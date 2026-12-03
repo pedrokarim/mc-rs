@@ -10,12 +10,18 @@
 .idea/
 .vscode/
 *.log
-.claude/
-.codex/
 .reference/
 tools/
 .tmp/
 .obsidian/
+
+# Agents de code : AGENTS.md, CLAUDE.md, .agents/ et .claude/settings.json sont versionnés. Restent
+# locaux les réglages personnels, les liens posés par scripts/dev/sync-agent-skills.mjs et les fichiers
+# de session de Claude Code.
+/.claude/*
+!/.claude/settings.json
+# Réglages locaux de Codex : ils peuvent porter des jetons (MCP, en-têtes HTTP), jamais versionnés.
+/.codex/config.toml
 
 # Outil de capture compilé
 scripts/dev/bds_capture/bds-capture.exe
