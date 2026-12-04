@@ -37,6 +37,11 @@ pub struct BlockUpdates {
     /// Même drapeau pour les blocs qui émettent de la lumière : la lumière des blocs n'est cherchée que près d'un
     /// sous-chunk qui en contient (lu depuis `BlockWorld`, d'où la cellule).
     emitters: std::cell::RefCell<HashMap<(i32, i32), Vec<u8>>>,
+    /// Blocs dont l'état a changé (position, ancien état), relevés par `ChunkCache::set_block` : observateurs,
+    /// fil de redstone retiré, sources éteintes (`crate::block::redstone::on_state_change`).
+    pub state_changes: Vec<([i32; 3], u32)>,
+    /// État passager du moteur de redstone (récepteurs alimentés, torches grillées).
+    pub redstone: crate::block::redstone::RedstoneState,
     pub effects: Effects,
     pub rules: Rules,
     /// Gestionnaire d'événements du serveur (croissance, propagation, formation, feu), branché au démarrage.
@@ -52,6 +57,11 @@ impl BlockUpdates {
         }
         self.due.insert(pos, at);
         self.queue.push(Reverse((at, pos)));
+    }
+
+    /// Retire la mise à jour programmée d'une position (bloc déplacé ou remplacé).
+    pub fn unschedule(&mut self, pos: [i32; 3]) {
+        self.due.remove(&pos);
     }
 
     /// Mise à jour programmée en attente à cette position.
@@ -111,6 +121,8 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
     scheduled_updates(cache);
     neighbour_updates(cache);
+    crate::block::redstone::tick(cache, players);
+    neighbour_updates(cache);
     random_ticks(cache, players);
 }
 
@@ -147,6 +159,10 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     let mut queued: HashSet<[i32; 3]> = cache.block_updates.neighbours.iter().copied().collect();
     let mut processed = 0;
     loop {
+        for (pos, old) in std::mem::take(&mut cache.block_updates.state_changes) {
+            let mut world = BlockWorld::new(cache);
+            crate::block::redstone::on_state_change(&mut world, pos, old);
+        }
         for changed in cache.take_changes() {
             for d in NEIGHBOURHOOD {
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];

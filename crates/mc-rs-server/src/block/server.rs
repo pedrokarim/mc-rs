@@ -38,6 +38,7 @@ pub fn rules(
         do_tile_drops: game_rules.bool("doTileDrops"),
         tnt_explodes: game_rules.bool("tntExplodes"),
         sky_light_reduction: sky_light_reduction(time),
+        sun_angle: (sun_angle_percentage(time) * std::f64::consts::TAU) as f32,
         raining,
         time_of_day: time.rem_euclid(24000),
         difficulty,

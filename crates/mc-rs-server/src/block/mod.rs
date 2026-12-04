@@ -6,11 +6,13 @@
 //! Documentation : `dev-docs/06-BLOCK-SYSTEM.md`.
 
 pub mod behavior;
+pub mod container;
 pub mod entities;
 pub mod facing;
 pub mod families;
 pub mod interact;
 pub mod physics;
+pub mod redstone;
 pub mod server;
 pub mod state;
 pub mod updater;

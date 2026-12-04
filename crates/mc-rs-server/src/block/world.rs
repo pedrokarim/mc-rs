@@ -30,6 +30,8 @@ pub struct Rules {
     pub tnt_explodes: bool,
     /// Baisse de la lumière du ciel selon l'heure (PMMP `World::getSkyLightReduction`, 0 à 11).
     pub sky_light_reduction: u8,
+    /// Angle du soleil en radians (vanilla `Level::getSunAngle`, 0 à midi ; capteur de lumière).
+    pub sun_angle: f32,
     /// Pluie en cours (PMMP `World::isRaining` ; utilisé par le feu).
     pub raining: bool,
     /// Heure du jour, de 0 à 23 999 (PMMP `World::getTimeOfDay` ; les lits ne servent que la nuit).
@@ -48,6 +50,7 @@ impl Default for Rules {
             do_tile_drops: true,
             tnt_explodes: true,
             sky_light_reduction: 0,
+            sun_angle: 0.0,
             raining: false,
             time_of_day: 0,
             difficulty: 2,
@@ -293,11 +296,31 @@ impl<'a> BlockWorld<'a> {
         true
     }
 
-    /// Un bloc a changé de puissance de redstone : met à jour ses voisins (PMMP
-    /// `World::notifyNeighbourBlockUpdate`). Point d'entrée du futur moteur de redstone, qui y branchera sa
-    /// propagation.
-    pub fn notify_redstone(&mut self, pos: [i32; 3]) {
+    /// PMMP `World::notifyNeighbourBlockUpdate` : met à jour le bloc et ses six voisins (au plus tard dans le
+    /// tick en cours), sans rien changer.
+    pub fn update_around(&mut self, pos: [i32; 3]) {
         self.cache.notify_neighbours(pos);
+    }
+
+    /// Un composant de redstone a changé de sortie : met à jour ses voisins et les voisins des conducteurs qui
+    /// le touchent (`crate::block::redstone::notify_around`).
+    pub fn notify_redstone(&mut self, pos: [i32; 3]) {
+        super::redstone::notify_around(self, pos);
+    }
+
+    /// État passager du moteur de redstone de la dimension.
+    pub fn redstone(&mut self) -> &mut super::redstone::RedstoneState {
+        &mut self.cache.block_updates.redstone
+    }
+
+    /// Une mise à jour programmée attend à cette position.
+    pub fn is_scheduled(&self, pos: [i32; 3]) -> bool {
+        self.cache.block_updates.is_scheduled(pos)
+    }
+
+    /// Annule la mise à jour programmée d'une position.
+    pub fn unschedule(&mut self, pos: [i32; 3]) {
+        self.updates().unschedule(pos);
     }
 
     /// PMMP `World::scheduleDelayedBlockUpdate`.
@@ -340,6 +363,14 @@ impl<'a> BlockWorld<'a> {
     /// Block entity d'une position (coffre, bloc de notes…).
     pub fn block_entity(&self, pos: [i32; 3]) -> Option<&crate::block_entities::BlockEntity> {
         self.cache.block_entity(pos)
+    }
+
+    /// Block entity modifiable d'une position (le chunk sera sauvegardé).
+    pub fn block_entity_mut(
+        &mut self,
+        pos: [i32; 3],
+    ) -> Option<&mut crate::block_entities::BlockEntity> {
+        self.cache.block_entity_mut(pos)
     }
 
     pub fn set_block_entity(&mut self, be: crate::block_entities::BlockEntity) {

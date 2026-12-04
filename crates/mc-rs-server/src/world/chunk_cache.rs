@@ -540,8 +540,14 @@ impl ChunkCache {
         }
 
         let sub = &mut chunk.sub_chunks[sub_idx];
+        let old = sub.get_block(local_x, local_y, local_z);
         sub.set_block(local_x, local_y, local_z, runtime_id);
         self.changes.push([world_x, world_y, world_z]);
+        if old != runtime_id {
+            self.block_updates
+                .state_changes
+                .push(([world_x, world_y, world_z], old));
+        }
         // Un bloc qui ne peut pas contenir d'eau perd celle de la seconde couche (BDS). L'air, que BDS
         // déclare capable d'en contenir, la perd aussi : un bloc retiré qui doit laisser son eau passe
         // par `break_block`.
@@ -777,6 +783,42 @@ impl ChunkCache {
             .block_entities
             .iter()
             .find(|b| b.position == pos)
+    }
+
+    /// Block entity modifiable d'une position (chunk chargé) ; le chunk est marqué à sauvegarder.
+    pub fn block_entity_mut(
+        &mut self,
+        pos: [i32; 3],
+    ) -> Option<&mut crate::block_entities::BlockEntity> {
+        let key = (pos[0].div_euclid(16), pos[2].div_euclid(16));
+        let chunk = self.chunks.get_mut(&key)?;
+        let be = chunk
+            .block_entities
+            .iter_mut()
+            .find(|b| b.position == pos)?;
+        self.dirty.insert(key);
+        Some(be)
+    }
+
+    /// Positions des block entities d'un type dans les chunks chargés de la liste.
+    pub fn block_entity_positions(
+        &self,
+        chunks: &[(i32, i32)],
+        kinds: &[crate::block_entities::BlockEntityKind],
+    ) -> Vec<[i32; 3]> {
+        let mut out = Vec::new();
+        for key in chunks {
+            if let Some(chunk) = self.chunks.get(key) {
+                out.extend(
+                    chunk
+                        .block_entities
+                        .iter()
+                        .filter(|b| kinds.contains(&b.kind))
+                        .map(|b| b.position),
+                );
+            }
+        }
+        out
     }
 
     /// Pose ou remplace le block entity de sa position ; le chunk sera sauvegardé et renvoyé aux joueurs.

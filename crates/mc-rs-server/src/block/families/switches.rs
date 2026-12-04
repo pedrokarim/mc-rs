@@ -6,8 +6,8 @@
 //! bloc (PMMP envoie `power.on` / `power.off` sans bloc).
 //!
 //! Redstone : les deux émettent 15 quand ils sont actifs (`weak_power`, et `strong_power` vers leur bloc
-//! d'appui), et préviennent leurs voisins à chaque changement par `BlockWorld::set` ; le moteur de redstone
-//! lira ces valeurs.
+//! d'appui). Chaque changement d'état passe par `redstone::on_state_change`, qui prévient leurs voisins et ceux
+//! de leur bloc d'appui.
 
 use super::adjacent_support;
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction};

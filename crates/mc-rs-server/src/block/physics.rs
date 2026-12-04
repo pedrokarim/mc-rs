@@ -19,6 +19,7 @@ struct RawData {
     light_dampening: HashMap<String, Vec<[u32; 2]>>,
     light_emission: HashMap<String, Vec<[u32; 2]>>,
     collision: Vec<[u32; 2]>,
+    solid: Vec<[u32; 2]>,
     instruments: HashMap<String, Vec<String>>,
 }
 
@@ -31,6 +32,8 @@ struct Data {
     emission: Vec<u8>,
     /// Par état, une boîte de collision au moins.
     collision: Vec<bool>,
+    /// Par état, solide pour BDS (`isSolid`, matériau).
+    solid: Vec<bool>,
     /// Par nom de bloc, instrument du bloc de notes posé dessus (absent : piano, 0).
     instruments: HashMap<String, u8>,
 }
@@ -49,6 +52,7 @@ static DATA: LazyLock<Data> = LazyLock::new(|| {
         dampening: vec![0; n],
         emission: vec![0; n],
         collision: vec![false; n],
+        solid: vec![false; n],
         instruments: HashMap::new(),
     };
     for (instrument, names) in raw.instruments {
@@ -59,6 +63,9 @@ static DATA: LazyLock<Data> = LazyLock::new(|| {
     }
     for [first, last] in raw.collision {
         data.collision[first as usize..=last as usize].fill(true);
+    }
+    for [first, last] in raw.solid {
+        data.solid[first as usize..=last as usize].fill(true);
     }
     for (code, ranges) in raw.support {
         let bytes = code.as_bytes();
@@ -138,6 +145,12 @@ pub fn is_full_cube(id: u32) -> bool {
 /// ont une collision chez BDS et comptent ici comme solides.
 pub fn is_solid(id: u32) -> bool {
     DATA.collision.get(id as usize).copied().unwrap_or(false)
+}
+
+/// Bloc solide pour BDS (`isSolid` du dump d'Allay : matériau solide). Base des conducteurs de redstone
+/// (`block::redstone::is_conductor`) ; à ne pas confondre avec [`is_solid`] (boîte de collision, PMMP).
+pub fn is_material_solid(id: u32) -> bool {
+    DATA.solid.get(id as usize).copied().unwrap_or(false)
 }
 
 /// Instrument d'un bloc de notes posé sur ce bloc (indice de `NoteSound` : 0 piano, 4 basse, 6 cloche…).

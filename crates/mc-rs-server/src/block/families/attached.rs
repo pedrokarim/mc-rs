@@ -37,7 +37,7 @@ fn torch_value(facing: Facing) -> Option<&'static str> {
     })
 }
 
-fn torch_facing(id: u32) -> Option<Facing> {
+pub fn torch_facing(id: u32) -> Option<Facing> {
     Some(match state::get_str(id, "torch_facing_direction")? {
         "east" => Facing::West,
         "north" => Facing::South,

@@ -43,6 +43,8 @@ pub enum BlockEntityKind {
     PistonArm,
     Cauldron,
     Bell,
+    /// Comparateur : signal de sortie (`OutputSignal`).
+    Comparator,
 }
 
 impl BlockEntityKind {
@@ -81,6 +83,7 @@ impl BlockEntityKind {
             Self::PistonArm => "PistonArm",
             Self::Cauldron => "Cauldron",
             Self::Bell => "Bell",
+            Self::Comparator => "Comparator",
         }
     }
 
@@ -121,6 +124,10 @@ pub struct BlockEntity {
     pub spawn_entity: Option<String>,
     /// Bloc de notes : hauteur de la note (0 à 24, PMMP `tile\Note`, tag `note`).
     pub note: u8,
+    /// Comparateur : signal de sortie (tag `OutputSignal`).
+    pub output_signal: u8,
+    /// Entonnoir : ticks avant le prochain transfert (tag `TransferCooldown`).
+    pub transfer_cooldown: u8,
 }
 
 impl BlockEntity {
@@ -137,6 +144,8 @@ impl BlockEntity {
             record_item_id: None,
             spawn_entity: None,
             note: 0,
+            output_signal: 0,
+            transfer_cooldown: 0,
         }
     }
 
@@ -159,6 +168,8 @@ impl BlockEntity {
             record_item_id: None,
             spawn_entity: None,
             note: 0,
+            output_signal: 0,
+            transfer_cooldown: 0,
         }
     }
 
@@ -195,6 +206,12 @@ impl BlockEntity {
             BlockEntityKind::NoteBlock => {
                 c.insert("note".into(), NbtTag::Byte(self.note as i8));
             }
+            BlockEntityKind::Comparator => {
+                c.insert(
+                    "OutputSignal".into(),
+                    NbtTag::Int(self.output_signal as i32),
+                );
+            }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
                 let items: Vec<NbtTag> = self
@@ -205,6 +222,12 @@ impl BlockEntity {
                     .filter_map(|(slot, it)| item_compound(it, slot as u8).map(NbtTag::Compound))
                     .collect();
                 c.insert("Items".into(), NbtTag::List(items));
+                if self.kind == BlockEntityKind::Hopper {
+                    c.insert(
+                        "TransferCooldown".into(),
+                        NbtTag::Int(self.transfer_cooldown as i32),
+                    );
+                }
             }
             _ => {}
         }
@@ -231,6 +254,12 @@ impl BlockEntity {
             if (1..=24).contains(note) {
                 be.note = *note as u8;
             }
+        }
+        if let Some(NbtTag::Int(signal)) = c.get("OutputSignal") {
+            be.output_signal = (*signal).clamp(0, 15) as u8;
+        }
+        if let Some(NbtTag::Int(cooldown)) = c.get("TransferCooldown") {
+            be.transfer_cooldown = (*cooldown).clamp(0, 8) as u8;
         }
         if let Some(NbtTag::String(entity)) = c.get("EntityIdentifier") {
             be.spawn_entity = Some(entity.clone());
@@ -300,6 +329,11 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "EnderChest" => BlockEntityKind::EnderChest,
         "Barrel" => BlockEntityKind::Barrel,
         "Music" => BlockEntityKind::NoteBlock,
+        "Hopper" => BlockEntityKind::Hopper,
+        "Dispenser" => BlockEntityKind::Dispenser,
+        "Dropper" => BlockEntityKind::Dropper,
+        "Comparator" => BlockEntityKind::Comparator,
+        "DaylightDetector" => BlockEntityKind::DaylightSensor,
         _ => return None,
     })
 }

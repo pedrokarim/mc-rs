@@ -81,6 +81,9 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     if let Some(b) = ui::behavior_for(short) {
         return Some(b);
     }
+    if let Some(b) = super::redstone::behavior_for(short, id) {
+        return Some(b);
+    }
     if state::has(id, "door_hinge_bit") {
         return Some(&DOOR);
     }

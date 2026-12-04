@@ -1,0 +1,144 @@
+//! Observateur (Allay `BlockObserverBaseComponentImpl`) : `minecraft:facing_direction` désigne la face qui
+//! observe ; tout changement d'état du bloc de ce côté programme une impulsion (`powered_bit`) émise par la face
+//! opposée, puissance faible et forte 15.
+
+use super::{notify_around, MAX_POWER};
+use crate::block::behavior::{Behavior, PlaceContext, Transaction};
+use crate::block::facing::{self, Facing};
+use crate::block::state;
+use crate::block::world::BlockWorld;
+
+pub struct Observer;
+
+const FACING: &str = "minecraft:facing_direction";
+
+/// Délai entre le changement observé et l'impulsion, en ticks de jeu.
+pub const ACTIVATION_DELAY: u64 = 2;
+/// Durée de l'impulsion.
+pub const PULSE: u64 = 2;
+
+fn facing_from_name(name: &str) -> Option<Facing> {
+    Some(match name {
+        "down" => Facing::Down,
+        "up" => Facing::Up,
+        "north" => Facing::North,
+        "south" => Facing::South,
+        "west" => Facing::West,
+        "east" => Facing::East,
+        _ => return None,
+    })
+}
+
+fn facing_name(face: Facing) -> &'static str {
+    match face {
+        Facing::Down => "down",
+        Facing::Up => "up",
+        Facing::North => "north",
+        Facing::South => "south",
+        Facing::West => "west",
+        Facing::East => "east",
+    }
+}
+
+/// Face observée.
+pub fn observed_face(id: u32) -> Option<Facing> {
+    if state::short_name(id) != "observer" {
+        return None;
+    }
+    facing_from_name(state::get_str(id, FACING)?)
+}
+
+fn powered(id: u32) -> bool {
+    state::get_bool(id, "powered_bit").unwrap_or(false)
+}
+
+/// Le bloc en `pos` a changé d'état : les observateurs tournés vers lui programment leur impulsion.
+pub fn on_observed_change(w: &mut BlockWorld, pos: [i32; 3]) {
+    for face in Facing::ALL {
+        let other = face.side(pos);
+        let id = w.get(other);
+        if observed_face(id) == Some(face.opposite()) && !powered(id) && !w.is_scheduled(other) {
+            w.schedule(other, ACTIVATION_DELAY);
+        }
+    }
+}
+
+impl Observer {
+    fn set_powered(w: &mut BlockWorld, pos: [i32; 3], id: u32, on: bool) {
+        let Some(new_id) = state::with_bool(id, "powered_bit", on) else {
+            return;
+        };
+        w.set(pos, new_id);
+        w.update_around(pos);
+        if let Some(face) = observed_face(id) {
+            notify_around(w, face.opposite().side(pos));
+        }
+    }
+}
+
+impl Behavior for Observer {
+    /// Allay `getPlacementFacing` : la face observée regarde dans le sens du regard du joueur (vers le haut ou
+    /// le bas au-delà de 45°).
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let face = match ctx.player {
+            Some(p) if p.pitch > 45.0 => Facing::Down,
+            Some(p) if p.pitch < -45.0 => Facing::Up,
+            Some(p) => facing::horizontal_facing_from_yaw(p.yaw),
+            None => Facing::South,
+        };
+        let id = state::with_str(ctx.block, FACING, facing_name(face)).unwrap_or(ctx.block);
+        tx.add(ctx.replace_pos, id);
+        true
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if powered(id) {
+            Self::set_powered(w, pos, id, false);
+        } else {
+            Self::set_powered(w, pos, id, true);
+            w.schedule(pos, PULSE);
+        }
+    }
+
+    fn weak_power(&self, _w: &BlockWorld, _pos: [i32; 3], id: u32, face: Facing) -> u8 {
+        if powered(id) && observed_face(id).map(Facing::opposite) == Some(face) {
+            MAX_POWER
+        } else {
+            0
+        }
+    }
+
+    fn strong_power(&self, w: &BlockWorld, pos: [i32; 3], id: u32, face: Facing) -> u8 {
+        self.weak_power(w, pos, id, face)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::block::testing::{block, flat_cache, ground, run};
+    use crate::world::block_registry::BLOCKS;
+
+    #[test]
+    fn observer_pulses_when_the_watched_block_changes() {
+        let mut cache = flat_cache("observer");
+        let y = ground(&mut cache);
+        // Observe l'ouest, sortie à l'est vers une lampe.
+        let observer = state::with_str(BLOCKS.get("minecraft:observer"), FACING, "west").unwrap();
+        cache.set_block(1, y, 0, observer);
+        cache.set_block(2, y, 0, BLOCKS.get("minecraft:redstone_lamp"));
+        run(&mut cache, 3);
+        assert!(!powered(block(&cache, [1, y, 0])));
+        cache.set_block(0, y, 0, BLOCKS.stone);
+        run(&mut cache, 2);
+        assert!(!powered(block(&cache, [1, y, 0])));
+        run(&mut cache, 1);
+        assert!(powered(block(&cache, [1, y, 0])));
+        assert_eq!(
+            state::short_name(block(&cache, [2, y, 0])),
+            "lit_redstone_lamp"
+        );
+        run(&mut cache, 2);
+        assert!(!powered(block(&cache, [1, y, 0])));
+    }
+}

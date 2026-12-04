@@ -1,0 +1,231 @@
+//! Redstone : puissance des blocs, propagation dans le fil, composants (torches, répéteurs, comparateurs,
+//! observateurs…) et récepteurs (lampes, portes, TNT, pistons…).
+//!
+//! PMMP n'a pas de redstone. Le modèle suit Allay (`block/component/redstone/`, `AllayDimension::getPowerAt`),
+//! serveur Bedrock qui porte celui de vanilla : chaque bloc déclare sa puissance faible et forte vers chacune de
+//! ses faces (`Behavior::weak_power`, `Behavior::strong_power`), un conducteur (bloc plein et solide) transmet la
+//! puissance forte qu'il reçoit, et chaque composant réagit aux mises à jour de ses voisins
+//! (`on_nearby_block_change`) et à ses mises à jour programmées (délais en ticks de jeu). Les durées et les
+//! états sont relevés sur BDS 1.26.66.1 (`dev-docs/06-BLOCK-SYSTEM.md`, section Redstone).
+//!
+//! Convention des faces : `weak_power(w, pos, id, face)` est la puissance que le bloc en `pos` envoie au voisin
+//! situé du côté `face` (Allay `getWeakPower(block, face)`).
+
+pub mod components;
+pub mod consumers;
+pub mod diode;
+pub mod observer;
+pub mod rail;
+pub mod sources;
+pub mod torch;
+pub mod tripwire;
+pub mod wire;
+
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+use super::behavior::{self, Behavior};
+use super::facing::Facing;
+use super::physics;
+use super::state;
+use super::world::BlockWorld;
+use crate::world::chunk_cache::ChunkCache;
+
+/// Puissance maximale.
+pub const MAX_POWER: u8 = 15;
+
+/// État passager du moteur de redstone d'une dimension (non sauvegardé).
+#[derive(Default)]
+pub struct RedstoneState {
+    /// Récepteurs sans propriété « alimenté » (portes, trappes, portillons, bloc de notes) vus alimentés à leur
+    /// dernière mise à jour : seuls les fronts changent leur état, comme vanilla, sans refermer une porte ouverte
+    /// à la main.
+    pub powered: HashSet<[i32; 3]>,
+    /// Torches : ticks des dernières extinctions forcées (fenêtre de 60 ticks).
+    pub torch_offs: HashMap<[i32; 3], Vec<u64>>,
+    /// Puissance des blocs cibles touchés (Bedrock n'a pas de propriété d'état pour elle).
+    pub target_power: HashMap<[i32; 3], u8>,
+    /// Boîtes des entités de la dimension, relevées par la boucle principale avant chaque tick (plaques de
+    /// pression, fil de déclenchement, rail détecteur).
+    pub entities: Vec<sources::EntityBox>,
+}
+
+/// Comportements de redstone de la palette (`short` : nom sans `minecraft:`).
+pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
+    if let Some(b) = components::behavior_for(short, id) {
+        return Some(b);
+    }
+    None
+}
+
+// ------------------------------------------------------------------------------------------- Conducteurs
+
+static CONDUCTORS: LazyLock<Vec<bool>> = LazyLock::new(|| {
+    (0..state::state_count())
+        .map(|id| {
+            physics::is_material_solid(id)
+                && physics::is_full_cube(id)
+                && !NON_CONDUCTORS.contains(&state::short_name(id))
+        })
+        .collect()
+});
+
+/// Blocs pleins et solides pour BDS qui ne conduisent pas la redstone. Relevé sur BDS 1.26.66.1 (répéteur
+/// alimenté contre le bloc, lampe derrière).
+const NON_CONDUCTORS: &[&str] = &[
+    "redstone_block",
+    "observer",
+    "glowstone",
+    "sea_lantern",
+    "barrier",
+    "beacon",
+    "slime",
+    "honey_block",
+    "piston",
+    "sticky_piston",
+    "tnt",
+    "underwater_tnt",
+    "target",
+];
+
+/// Conducteur de redstone : un bloc plein et solide transmet la puissance forte qu'il reçoit à ses voisins
+/// (vanilla `isRedstoneConductor`).
+pub fn is_conductor(id: u32) -> bool {
+    CONDUCTORS.get(id as usize).copied().unwrap_or(false)
+}
+
+pub fn is_wire(id: u32) -> bool {
+    id != crate::world::block_registry::BLOCKS.air && state::short_name(id) == "redstone_wire"
+}
+
+// --------------------------------------------------------------------------------------------- Puissance
+
+/// Puissance faible que le bloc `id` en `pos` envoie vers sa face `face`.
+pub fn weak_power(w: &BlockWorld, pos: [i32; 3], id: u32, face: Facing) -> u8 {
+    behavior::of(id).map_or(0, |b| b.weak_power(w, pos, id, face))
+}
+
+/// Puissance forte que le bloc `id` en `pos` envoie vers sa face `face`.
+pub fn strong_power(w: &BlockWorld, pos: [i32; 3], id: u32, face: Facing) -> u8 {
+    behavior::of(id).map_or(0, |b| b.strong_power(w, pos, id, face))
+}
+
+/// Puissance forte que reçoit le bloc en `pos` de ses voisins (Allay `getStrongPowerAt`), sauf du côté
+/// `except` ; `skip_wire` ignore le fil (le fil ne s'alimente pas lui-même à travers un bloc).
+pub fn strong_power_into(
+    w: &BlockWorld,
+    pos: [i32; 3],
+    except: Option<Facing>,
+    skip_wire: bool,
+) -> u8 {
+    let mut power = 0;
+    for face in Facing::ALL {
+        if Some(face) == except {
+            continue;
+        }
+        let other = face.side(pos);
+        let id = w.get(other);
+        if skip_wire && is_wire(id) {
+            continue;
+        }
+        power = power.max(strong_power(w, other, id, face.opposite()));
+        if power >= MAX_POWER {
+            break;
+        }
+    }
+    power
+}
+
+/// Puissance que le bloc en `pos` envoie vers sa face `toward` (vanilla `getSignal`) : un conducteur rend la
+/// puissance forte qu'il reçoit d'ailleurs, les autres blocs leur puissance faible.
+pub fn emitted(w: &BlockWorld, pos: [i32; 3], toward: Facing, skip_wire: bool) -> u8 {
+    let id = w.get(pos);
+    if skip_wire && is_wire(id) {
+        return 0;
+    }
+    let weak = weak_power(w, pos, id, toward);
+    if is_conductor(id) {
+        weak.max(strong_power_into(w, pos, Some(toward), skip_wire))
+    } else {
+        weak
+    }
+}
+
+/// Puissance qui arrive au bloc en `pos` par sa face `face` (du voisin de ce côté).
+pub fn power_from(w: &BlockWorld, pos: [i32; 3], face: Facing) -> u8 {
+    emitted(w, face.side(pos), face.opposite(), false)
+}
+
+/// Puissance la plus forte qui arrive au bloc en `pos` (Allay `getPowerAt`, vanilla `getBestNeighborSignal`).
+pub fn power_at(w: &BlockWorld, pos: [i32; 3]) -> u8 {
+    let mut power = 0;
+    for face in Facing::ALL {
+        power = power.max(power_from(w, pos, face));
+        if power >= MAX_POWER {
+            break;
+        }
+    }
+    power
+}
+
+/// Le bloc en `pos` reçoit de la puissance (vanilla `hasNeighborSignal`).
+pub fn is_powered(w: &BlockWorld, pos: [i32; 3]) -> bool {
+    Facing::ALL
+        .into_iter()
+        .any(|face| power_from(w, pos, face) > 0)
+}
+
+// ------------------------------------------------------------------------------------------ Mises à jour
+
+/// Un composant a changé de sortie : ses voisins, et les voisins de chaque conducteur qui le touche, sont mis à
+/// jour (Allay `updateNeighborsOnWireChange`, vanilla `updateNeighborsAt` sur le bloc alimenté).
+pub fn notify_around(w: &mut BlockWorld, pos: [i32; 3]) {
+    w.update_around(pos);
+    for face in Facing::ALL {
+        let other = face.side(pos);
+        if is_conductor(w.get(other)) {
+            w.update_around(other);
+        }
+    }
+}
+
+/// Une position a changé d'état (`ChunkCache::set_block`) : observateurs tournés vers elle, fil retiré dont les
+/// voisins en diagonale doivent se recalculer, source retirée dont les conducteurs voisins doivent prévenir
+/// leurs voisins.
+pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
+    observer::on_observed_change(w, pos);
+    let new = w.get(pos);
+    if is_wire(old) && !is_wire(new) {
+        wire::on_removed(w, pos);
+    }
+    // Une source qui change d'état (levier, bouton, plaque…) ou qui disparaît prévient aussi les voisins des
+    // conducteurs qui la touchent. Le fil s'en charge lui-même (`wire::update_network`).
+    if (components::is_component(old) || components::is_component(new))
+        && !is_wire(old)
+        && !is_wire(new)
+    {
+        notify_around(w, pos);
+    }
+}
+
+/// Tick de redstone d'une dimension, après les mises à jour programmées et des voisins : capteurs (plaques de
+/// pression, fil de déclenchement, capteur de lumière) et block entities qui agissent à chaque tick.
+pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
+    sources::tick(cache, players);
+}
+
+/// Récepteur sans propriété « alimenté » : met à jour la mémoire des récepteurs alimentés et rend le front
+/// (`Some(true)` montant, `Some(false)` descendant, `None` sans changement).
+pub fn power_edge(w: &mut BlockWorld, pos: [i32; 3], powered: bool) -> Option<bool> {
+    let state = w.redstone();
+    let was = state.powered.contains(&pos);
+    if was == powered {
+        return None;
+    }
+    if powered {
+        state.powered.insert(pos);
+    } else {
+        state.powered.remove(&pos);
+    }
+    Some(powered)
+}

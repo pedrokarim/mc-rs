@@ -13,6 +13,8 @@ n'a ni appui, ni collision, ni inflammabilité, ni lumière.
 - `fire` : `burnOdds` (PMMP `getFlammability`) et `flameOdds` (PMMP `getFlameEncouragement`), écrits `b,f`.
 - `light_dampening`, `light_emission` : lumière filtrée et émise (0 à 15), valeurs non nulles seulement.
 - `collision` : états qui ont une boîte de collision (base de PMMP `isSolid`, voir `physics::is_solid`).
+- `solid` : états que BDS déclare solides (`isSolid`, matériau), base des conducteurs de redstone
+  (`block::redstone::is_conductor`).
 - `instruments` : instrument du bloc de notes posé sur chaque bloc (indice de `NoteSound`, le piano 0 n'est pas
   écrit), par nom de bloc. Règles d'Allay (`Instrument::fromBlockBelow`, PMMP ne joue pas les blocs de notes) sur
   les tags de BDS (`block_types.json`) et les tags d'Allay (`block_tags_custom.json`).
@@ -124,7 +126,8 @@ def main() -> None:
         # shortcut: blocs absents du dump d'Allay laissés sans propriétés physiques, à refaire quand Allay publiera
         # un dump de BDS de la version de la palette
         print(f"absents du dump d'Allay, sans propriétés : {missing}")
-    empty = {"collisionShape": [], "burnOdds": 0, "flameOdds": 0, "lightDampening": 0, "lightEmission": 0}
+    empty = {"collisionShape": [], "burnOdds": 0, "flameOdds": 0, "lightDampening": 0, "lightEmission": 0,
+             "isSolid": False}
     allay = [a or empty for a in entries]
 
     support: dict[str, list[int]] = {}
@@ -132,6 +135,7 @@ def main() -> None:
     dampening: dict[str, list[int]] = {}
     emission: dict[str, list[int]] = {}
     collision: list[int] = []
+    solid: list[int] = []
     for i, a in enumerate(allay):
         boxes = a["collisionShape"]
         code = "".join(str(face_code(boxes, axis, pos)) for axis, pos in FACES)
@@ -143,6 +147,8 @@ def main() -> None:
             dampening.setdefault(str(a["lightDampening"]), []).append(i)
         if boxes:
             collision.append(i)
+        if a["isSolid"]:
+            solid.append(i)
         if a["lightEmission"]:
             emission.setdefault(str(a["lightEmission"]), []).append(i)
 
@@ -154,6 +160,7 @@ def main() -> None:
         "light_dampening": {k: ranges(v) for k, v in sorted(dampening.items())},
         "light_emission": {k: ranges(v) for k, v in sorted(emission.items())},
         "collision": ranges(collision),
+        "solid": ranges(solid),
         "instruments": instruments({p["name"] for p in palette}),
     }
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
