@@ -1229,16 +1229,16 @@ impl MobKind {
         matches!(self, Self::Wither | Self::EnderDragon)
     }
 
-    /// Le mob peut-il despawner naturellement quand il est loin des joueurs ?
-    /// Fidèle à la persistance vanilla : **despawnent** les hostiles, les
-    /// aquatiques (water_animal) et les ambiants (bat) ; **persistent** les
-    /// animaux de ferme (Passive terrestre), les neutres (loup/golem/…) et les
-    /// boss. (Nommés/apprivoisés persisteront aussi une fois ces états gérés.)
+    /// Le mob peut-il disparaître loin des joueurs ? Oui si sa définition vanilla porte
+    /// `minecraft:despawn` (vache, mouton, cochon, lama… comme les monstres : sur BDS 1.26.66.1,
+    /// `mobs_spawn.json`, 28 des 38 animaux apparus en 20 minutes ont été retirés sans `/kill`) ;
+    /// non pour le villageois, le golem de fer, le dragon, le wither, le warden… Seul un mob du
+    /// spawner naturel est concerné (`MobEntity::natural`).
     pub fn can_despawn(self) -> bool {
         if self.is_boss() || self.category() == MobCategory::Object {
             return false;
         }
-        self.is_hostile() || self.is_aquatic() || matches!(self, Self::Bat)
+        crate::mob_definitions::get(self.actor_type()).is_some_and(|d| d.despawn)
     }
 
     /// Mort-vivant qui prend feu en plein jour à découvert (hors de l'eau).
@@ -1411,7 +1411,10 @@ impl MobKind {
 pub struct MobEntity {
     pub base: EntityBase,
     pub kind: MobKind,
-    /// Ticks de jeu depuis le dernier coup reçu (un mob blessé depuis moins de 30 s ne disparaît pas).
+    /// Ticks de jeu depuis l'apparition ou le dernier coup reçu : un mob ne disparaît au hasard qu'après
+    /// 30 s sans coup (Java `noActionTime`, remis à zéro à l'apparition). Relevé sur BDS 1.26.66.1
+    /// (`mobs_spawn.json`) : 8 mobs naturels sur 199 retirés dans leurs 5 premières secondes ; avec un
+    /// compteur qui partait de l'infini, mc-rs en retirait 61 sur 307.
     ticks_since_hurt: u32,
     /// Lieu d'apparition, pour un mob du spawner naturel : il compte dans le plafond de surface ou de
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
@@ -1469,7 +1472,7 @@ impl MobEntity {
         let mut mob = Self {
             base,
             kind,
-            ticks_since_hurt: u32::MAX,
+            ticks_since_hurt: 0,
             natural: None,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -1561,7 +1564,7 @@ pub struct TickResult {
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
 /// 44 blocs du joueur le plus proche, tout de suite ; au-delà de 32 blocs, une chance sur 800 par tick
-/// s'ils n'ont pas été blessés depuis 30 s.
+/// s'ils sont là depuis 30 s sans avoir été blessés.
 const DESPAWN_INSTANT_DIST_SQ: f64 = 44.0 * 44.0;
 const DESPAWN_RANDOM_DIST_SQ: f64 = 32.0 * 32.0;
 const DESPAWN_RANDOM_CHANCE: u32 = 800;
@@ -2340,6 +2343,17 @@ mod tests {
         // Générateur "flat" : air au-dessus de la couche de surface basse, donc
         // y >= 64 est dégagé → collisions/step-up déterministes (on place nous-mêmes les blocs).
         (ChunkCache::new(&dir, 1, "flat"), dir)
+    }
+
+    /// Disparition selon `minecraft:despawn` de la définition vanilla.
+    #[test]
+    fn despawn_follows_the_vanilla_definition() {
+        for kind in [MobKind::Cow, MobKind::Sheep, MobKind::Zombie, MobKind::Bat] {
+            assert!(kind.can_despawn(), "{kind:?}");
+        }
+        for kind in [MobKind::Villager, MobKind::IronGolem, MobKind::Wither] {
+            assert!(!kind.can_despawn(), "{kind:?}");
+        }
     }
 
     /// AddActor d'un mob : les neuf attributs de BDS 1.26.66.1, dans son ordre, vitesses de la définition.

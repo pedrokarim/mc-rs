@@ -3,7 +3,7 @@
 //!
 //! Seules les valeurs que la physique, l'IA et l'AddActor lisent y sont : vitesses (`minecraft:movement`,
 //! `minecraft:underwater_movement`, `minecraft:lava_movement`), paramètres de chaque comportement,
-//! résistance au recul, portée de suivi.
+//! résistance au recul, portée de suivi, disparition (`minecraft:despawn`).
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -30,6 +30,9 @@ pub struct Definition {
     pub lava_movement: Option<f32>,
     pub knockback_resistance: Option<f32>,
     pub follow_range: Option<f32>,
+    /// Composant `minecraft:despawn` présent chez l'adulte apparu naturellement.
+    #[serde(default)]
+    pub despawn: bool,
     #[serde(default)]
     pub behaviors: HashMap<String, serde_json::Value>,
     pub baby: Option<BabyDefinition>,
