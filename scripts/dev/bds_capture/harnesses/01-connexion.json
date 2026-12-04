@@ -39,24 +39,28 @@
     {
       "name": "item-registry",
       "domain": "réseau",
+      "known": "Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs).",
       "description": "Liste des items (ItemRegistry).",
       "compare": [{"window": "login", "packets": ["ItemRegistry"]}]
     },
     {
       "name": "creative-content",
       "domain": "objets",
+      "known": "Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS.",
       "description": "Inventaire créatif : groupes et entrées.",
       "compare": [{"window": "login", "packets": ["CreativeContent"]}]
     },
     {
       "name": "crafting-data",
       "domain": "objets",
+      "known": "Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge.",
       "description": "Recettes (CraftingData).",
       "compare": [{"window": "login", "packets": ["CraftingData"]}]
     },
     {
       "name": "biome-definitions",
       "domain": "génération",
+      "known": "Génération : choix documenté dans connection/spawn.rs, mc-rs n'envoie pas BiomeDefinitionList (une liste vide déconnecte le client) ; la liste complète reste à faire.",
       "description": "Définitions des biomes (BiomeDefinitionList).",
       "compare": [{"window": "login", "packets": ["BiomeDefinitionList"]}]
     },

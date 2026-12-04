@@ -666,11 +666,8 @@ impl Connection {
         self.player.dead_ticks = 0;
 
         // DeathPacketHandler::setUp
-        let respawn = combat_packets::encode_respawn(
-            self.spawn_position,
-            respawn_state::SEARCHING_FOR_SPAWN,
-            self.entity_runtime_id,
-        );
+        let respawn =
+            combat_packets::encode_respawn(self.spawn_position, respawn_state::SEARCHING_FOR_SPAWN);
         self.player.out.to_self.push((packet_id::RESPAWN, respawn));
         self.player
             .out
@@ -830,11 +827,8 @@ impl Connection {
         if state != respawn_state::CLIENT_READY_TO_SPAWN {
             return Vec::new();
         }
-        let respawn = combat_packets::encode_respawn(
-            self.spawn_position,
-            respawn_state::READY_TO_SPAWN,
-            self.entity_runtime_id,
-        );
+        let respawn =
+            combat_packets::encode_respawn(self.spawn_position, respawn_state::READY_TO_SPAWN);
         vec![self.encode_compressed_packet(packet_id::RESPAWN, &respawn)]
     }
 

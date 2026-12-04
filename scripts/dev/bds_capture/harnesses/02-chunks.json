@@ -12,12 +12,14 @@
     {
       "name": "surface",
       "domain": "génération",
+      "known": "Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes.",
       "description": "Premier bloc non vide de chaque colonne des chunks -1 à 1 (48 × 48 colonnes, de y = 319 à -64).",
       "compare": [{"surface": {"from": [-16, -64, -16], "to": [31, 319, 31]}}]
     },
     {
       "name": "colonne-0-0",
       "domain": "génération",
+      "known": "Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs) et écarts de relief.",
       "description": "Tous les blocs du chunk (0, 0), de y = -64 à 319.",
       "compare": [{"blocks": {"from": [0, -64, 0], "to": [15, 319, 15]}}]
     },
@@ -30,6 +32,7 @@
     {
       "name": "bedrock",
       "domain": "génération",
+      "known": "Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs).",
       "description": "Couche de bedrock du chunk (0, 0), de y = -64 à -60.",
       "compare": [{"blocks": {"from": [0, -64, 0], "to": [15, -60, 15]}}]
     }

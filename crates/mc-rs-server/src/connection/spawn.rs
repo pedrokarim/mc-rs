@@ -48,9 +48,9 @@ fn encode_update_attrs_inline(
     w.into_bytes()
 }
 
-/// Hauteur des yeux au-dessus des pieds : la position d'un joueur est celle de ses yeux (PMMP
-/// `Human::getOffsetPosition`, 1,62 + 0,001).
-pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.621;
+/// Hauteur des yeux au-dessus des pieds : la position d'un joueur est celle de ses yeux. BDS 1.26.66.1
+/// envoie 1,62 (MovePlayer de `/tp`, Respawn) ; PMMP `Human::getOffsetPosition` ajoutait 0,001.
+pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.62;
 
 pub(super) fn make_spawn_position(world_x: i32, world_y: i32, world_z: i32) -> [f32; 3] {
     let feet_y = (world_y + 1) as f32;
@@ -185,6 +185,19 @@ impl Connection {
             packet_id::SYNC_WORLD_CLOCKS,
             &crate::world_clock::registry(time),
         ));
+        // Puis, chez BDS 1.26.66.1 : difficulté, commandes permises et règles de jeu (déjà dans StartGame,
+        // renvoyées en entier par GameRulesChanged).
+        let difficulty = mc_rs_proto::packets::world::SetDifficulty {
+            difficulty: self.current_difficulty.max(0) as u32,
+        };
+        responses
+            .push(self.encode_compressed_packet(packet_id::SET_DIFFICULTY, &difficulty.encode()));
+        responses.push(self.encode_compressed_packet(packet_id::SET_COMMANDS_ENABLED, &[1]));
+        let rules = mc_rs_proto::packets::world::GameRulesChanged {
+            rules: self.game_rules.wire_rules(),
+        };
+        responses
+            .push(self.encode_compressed_packet(packet_id::GAME_RULES_CHANGED, &rules.encode()));
 
         // AvailableActorIdentifiers -- real NBT from PMMP
         static ENTITY_IDENTIFIERS_NBT: &[u8] = include_bytes!("../../data/entity_identifiers.nbt");
@@ -382,6 +395,16 @@ impl Connection {
             self.sent_chunks.len(),
             self.chunk_load_queue.len()
         );
+
+        // SetHealth juste avant PLAYER_SPAWN, comme BDS 1.26.66.1.
+        let mut health = mc_rs_proto::io::ProtoWriter::with_capacity(4);
+        health.write_var_i32(
+            self.attributes
+                .must_get(crate::attribute::ids::HEALTH)
+                .current_value
+                .ceil() as i32,
+        );
+        responses.push(self.encode_compressed_packet(packet_id::SET_HEALTH, health.as_bytes()));
 
         // PLAYER_SPAWN
         let spawn_status = PlayStatus {

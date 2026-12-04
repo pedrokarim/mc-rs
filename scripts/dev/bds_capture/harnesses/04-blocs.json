@@ -20,6 +20,7 @@
     {
       "name": "pose-terre",
       "domain": "blocs",
+      "known": "Blocs : BDS renvoie à la pose des UpdateBlock pour les blocs voisins, mc-rs un seul.",
       "description": "Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).",
       "steps": [{"place": [2, 199, 0], "face": 1}],
       "compare": [
@@ -31,6 +32,7 @@
     {
       "name": "casse-terre-main-nue",
       "domain": "blocs",
+      "known": "Blocs : UpdateBlock du bloc cassé absent chez mc-rs.",
       "description": "La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé.",
       "settle": "3s",
       "steps": [{"hotbar": 1}, {"break": [2, 200, 0], "face": 1, "ticks": 20}],
@@ -44,6 +46,7 @@
     {
       "name": "casse-pierre-pioche",
       "domain": "blocs",
+      "known": "Blocs : inventaire final différent (4 blocs de terre chez BDS, 3 chez mc-rs) ; cause à chercher dans la pose ou le ramassage.",
       "description": "Pierre cassée avec une pioche en fer : drop de pierre taillée (cobblestone).",
       "settle": "3s",
       "steps": [

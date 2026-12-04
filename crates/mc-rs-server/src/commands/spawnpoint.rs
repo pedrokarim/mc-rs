@@ -44,7 +44,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 );
             }
             let sender = runtime.sender_addr();
-            let sender_pos = sender.and_then(|addr| runtime.player_position(addr));
+            let sender_pos = sender.and_then(|addr| runtime.player_feet_position(addr));
 
             let (targets, position) = match invocation.args.len() {
                 0 => (

@@ -225,8 +225,10 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn auto_save_enabled(&self) -> bool;
     fn kick(&mut self, addr: SocketAddr, reason: &str);
     fn transfer(&mut self, addr: SocketAddr, host: &str, port: u16);
+    /// Point de réapparition d'un joueur ; `pos` est celle des pieds (coordonnées de `/spawnpoint`).
     fn set_player_spawn(&mut self, addr: SocketAddr, pos: [f32; 3]) -> Result<(), String>;
     fn player_spawn(&self, addr: SocketAddr) -> Option<[f32; 3]>;
+    /// Point d'apparition du monde ; `pos` est celle des pieds (coordonnées de `/setworldspawn`).
     fn set_world_spawn(&mut self, pos: [f32; 3]);
     fn world_spawn(&self) -> [f32; 3];
     fn op(&mut self, name: &str);
@@ -1736,7 +1738,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn set_player_spawn(&mut self, addr: SocketAddr, pos: [f32; 3]) -> Result<(), String> {
         if let Some(connection) = self.connections.get_mut(&addr) {
-            connection.spawn_position = pos;
+            connection.spawn_position = spawn_eye_position(pos);
             let block_pos = [
                 pos[0].floor() as i32,
                 pos[1].floor() as i32,
@@ -1763,11 +1765,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_world_spawn(&mut self, pos: [f32; 3]) {
+        let block_feet = pos;
+        let pos = spawn_eye_position(block_feet);
         self.server_state.world_spawn = Some(pos);
         let block_pos = [
-            pos[0].floor() as i32,
-            pos[1].floor() as i32,
-            pos[2].floor() as i32,
+            block_feet[0].floor() as i32,
+            block_feet[1].floor() as i32,
+            block_feet[2].floor() as i32,
         ];
         let packet = SetSpawnPosition {
             spawn_type: 1,
@@ -2604,6 +2608,16 @@ pub fn build_command_system() -> ServerCommandSystem {
     transferserver::register(&mut permissions, &mut map);
 
     ServerCommandSystem { permissions, map }
+}
+
+/// Point de réapparition à partir des pieds, comme BDS 1.26.66.1 (`/spawnpoint @s 0 200 0` donne un Respawn
+/// en (0,5 ; 201,62 ; 0,5)) : centre du bloc, position des yeux.
+fn spawn_eye_position(feet: [f32; 3]) -> [f32; 3] {
+    [
+        feet[0].floor() + 0.5,
+        feet[1].floor() + crate::connection::PLAYER_EYE_HEIGHT,
+        feet[2].floor() + 0.5,
+    ]
 }
 
 #[cfg(test)]

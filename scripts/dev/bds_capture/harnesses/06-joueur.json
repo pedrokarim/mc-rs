@@ -35,6 +35,7 @@
     {
       "name": "degats",
       "domain": "joueur",
+      "known": "Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs.",
       "description": "/damage de 5 points : santé et paquets de dégâts.",
       "steps": [{"command": "/damage @s 5"}, {"wait": "1s"}],
       "compare": [

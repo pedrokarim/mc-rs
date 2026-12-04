@@ -81,14 +81,15 @@ pub mod respawn_state {
     pub const CLIENT_READY_TO_SPAWN: u8 = 2;
 }
 
-/// `RespawnPacket` : Vec3 position, u8 state, VarU64 runtime_entity_id.
-pub fn encode_respawn(position: [f32; 3], state: u8, runtime_entity_id: u64) -> Vec<u8> {
+/// `RespawnPacket` : Vec3 position, u8 state, VarU64 runtime_entity_id. L'identifiant vaut 0, comme chez
+/// BDS 1.26.66.1 pour les deux états envoyés (PMMP y mettait l'identifiant du joueur).
+pub fn encode_respawn(position: [f32; 3], state: u8) -> Vec<u8> {
     let mut w = ProtoWriter::with_capacity(16);
     w.write_f32_le(position[0]);
     w.write_f32_le(position[1]);
     w.write_f32_le(position[2]);
     w.write_u8(state);
-    w.write_var_u64(runtime_entity_id);
+    w.write_var_u64(0);
     w.into_bytes()
 }
 
@@ -119,7 +120,7 @@ mod tests {
 
     #[test]
     fn respawn_len_is_correct() {
-        let bytes = encode_respawn([1.0, 64.0, 2.0], respawn_state::READY_TO_SPAWN, 1);
+        let bytes = encode_respawn([1.0, 64.0, 2.0], respawn_state::READY_TO_SPAWN);
         // 3 f32 (12) + u8 (1) + VarU64(1) (1) = 14
         assert_eq!(bytes.len(), 14);
     }

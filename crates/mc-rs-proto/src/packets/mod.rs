@@ -47,6 +47,10 @@ pub mod packet_id {
     pub const CRAFTING_DATA: u32 = 0x34;
     pub const LEVEL_CHUNK: u32 = 0x3A;
     pub const SET_DIFFICULTY: u32 = 0x3C;
+    /// gophertunnel `IDSetCommandsEnabled` = 59 (un booléen).
+    pub const SET_COMMANDS_ENABLED: u32 = 0x3B;
+    /// gophertunnel `IDSetHealth` = 42 (un VarInt32).
+    pub const SET_HEALTH: u32 = 0x2A;
     pub const PLAYER_LIST: u32 = 0x3F;
     pub const REQUEST_CHUNK_RADIUS: u32 = 0x45;
     pub const CHUNK_RADIUS_UPDATED: u32 = 0x46;

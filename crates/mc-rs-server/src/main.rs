@@ -3423,6 +3423,13 @@ fn process_peer_events(
                             continue;
                         };
                         let was_in_game = conn.is_in_game();
+                        // Statut d'opérateur dès que le nom est connu : les capacités envoyées avant
+                        // l'apparition (UpdateAbilities) en dépendent.
+                        if !was_in_game {
+                            if let Some(name) = conn.display_name.as_deref() {
+                                conn.is_op = server_state.is_op(name);
+                            }
+                        }
 
                         let responses = conn.handle_raw_batch(&data);
                         let responses: Vec<Vec<u8>> = responses
