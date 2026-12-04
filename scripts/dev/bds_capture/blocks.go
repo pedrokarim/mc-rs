@@ -89,6 +89,10 @@ func blocks(args []string) {
 	if err := conn.DoSpawn(); err != nil {
 		log.Fatalf("spawn : %v", err)
 	}
+	// Fin de l'écran de chargement, comme le vrai client : tant que BDS le croit en chargement, il ignore ses
+	// clics.
+	_ = conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeStart})
+	_ = conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeEnd})
 	data := conn.GameData()
 	eyes := data.PlayerPosition
 	log.Printf("en jeu en %v", eyes)
@@ -181,6 +185,20 @@ func blocks(args []string) {
 				// joueur reste en attente de réapparition.
 				if p.State == packet.RespawnStateSearchingForSpawn {
 					conn.WritePacket(&packet.Respawn{Position: p.Position, State: packet.RespawnStateClientReadyToSpawn, EntityRuntimeID: data.EntityRuntimeID})
+				}
+			case *packet.UpdateBlockSynced:
+				// BDS annonce ainsi les blocs liés à une entité (bloc qui tombe : départ puis arrivée).
+				record(blockEvent{Kind: "block", X: p.Position.X(), Y: p.Position.Y(), Z: p.Position.Z(), RuntimeID: p.NewBlockRuntimeID, Layer: p.Layer})
+			case *packet.LevelChunk:
+				// Chunk renvoyé entier (BDS après une explosion, par exemple) : position du chunk, en blocs.
+				record(blockEvent{Kind: "chunk", X: p.Position.X() * 16, Z: p.Position.Z() * 16})
+			case *packet.CorrectPlayerMovePrediction:
+				// BDS calcule lui-même la position (mouvement côté serveur) et corrige le client qui s'en écarte ;
+				// les clics suivants partent de la position corrigée.
+				if p.PredictionType == packet.PredictionTypePlayer {
+					mu.Lock()
+					eyes = p.Position
+					mu.Unlock()
 				}
 			case *packet.MovePlayer:
 				// BDS annonce dans StartGame une hauteur provisoire (32767) et place le joueur ensuite.
@@ -321,6 +339,8 @@ func blocks(args []string) {
 	command(fmt.Sprintf("/give %s wheat_seeds 4", target))
 	command(fmt.Sprintf("/give %s stone_button 1", target))
 	command(fmt.Sprintf("/give %s flint_and_steel 1", target))
+	command(fmt.Sprintf("/give %s lever 1", target))
+	time.Sleep(time.Second)
 
 	// Porte posée en regardant vers l'est (le joueur est trois blocs à l'ouest), puis ouverte à main nue par la
 	// moitié haute.
@@ -339,6 +359,14 @@ func blocks(args []string) {
 	setStep("button_press")
 	click(protocol.BlockPos{x0 + 1, feet, z0}, 4, mgl32.Vec3{0.5, 0.5, 0.5}, empty)
 	time.Sleep(1500 * time.Millisecond)
+
+	// Levier posé sur le bloc de pierre, abaissé puis relevé.
+	setStep("lever_place")
+	click(protocol.BlockPos{x0 + 2, feet, z0}, 1, top, 4)
+	setStep("lever_on")
+	click(protocol.BlockPos{x0 + 2, feet + 1, z0}, 1, mgl32.Vec3{0.5, 0.5, 0.5}, empty)
+	setStep("lever_off")
+	click(protocol.BlockPos{x0 + 2, feet + 1, z0}, 1, mgl32.Vec3{0.5, 0.5, 0.5}, empty)
 
 	// Blé semé sur de la terre labourée près de l'eau (sans eau, elle sèche et redevient de la terre), ticks
 	// aléatoires accélérés.

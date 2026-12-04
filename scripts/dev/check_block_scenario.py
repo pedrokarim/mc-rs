@@ -2,7 +2,7 @@
 
 Traduit chaque runtime ID reçu avec la palette de mc-rs (`bds_palette.load_palette`), affiche les blocs changés
 et les sons par étape, puis contrôle les états attendus : porte posée vers l'est sur deux blocs, ouverte puis
-fermée avec ses sons, bouton enfoncé puis relâché, blé semé qui pousse jusqu'à `growth` 7, sable qui tombe, note
+fermée avec ses sons, bouton enfoncé puis relâché, levier, blé semé qui pousse jusqu'à `growth` 7, sable qui tombe, note
 jouée sur un bloc d'or, part de gâteau mangée, TNT allumée qui explose.
 
 BDS envoie des hashs d'états au lieu d'indices (`blockNetworkIdsAreHashes`) : un enregistrement dont un runtime ID
@@ -55,6 +55,8 @@ def main(path: str) -> int:
                 print(f"  bloc {pos} couche {layer} : {describe(state)}")
             elif ev["kind"] == "entity":
                 print(f"  entité {pos} : {ev['entity']}")
+            elif ev["kind"] == "chunk":
+                print(f"  chunk {pos} renvoyé")
             else:
                 print(f"  son  {pos} : {ev['sound']} ({ev.get('data', 0)})")
 
@@ -84,33 +86,54 @@ def main(path: str) -> int:
         if not cond:
             failures.append(what)
 
-    door = blocks("door_place", "minecraft:wooden_door")
+    def history(step: str, name: str) -> dict[tuple, list[dict]]:
+        """États successifs de chaque position, sans les renvois identiques (BDS renvoie souvent un bloc)."""
+        out: dict[tuple, list[dict]] = defaultdict(list)
+        for ev in steps.get(step, []):
+            if ev["kind"] == "block" and ev.get("layer", 0) == 0 and palette[ev["runtime_id"]]["name"] == name:
+                state = values(palette[ev["runtime_id"]])
+                seq = out[(ev["x"], ev["y"], ev["z"])]
+                if not seq or seq[-1] != state:
+                    seq.append(state)
+        return out
+
+    def final(step: str, name: str) -> list[dict]:
+        return [seq[-1] for seq in history(step, name).values()]
+
+    door = final("door_place", "minecraft:wooden_door")
     check(len(door) == 2, "porte posée sur deux blocs")
     check(
         bool(door) and all(s["minecraft:cardinal_direction"] == "south" for s in door),
         "porte tournée vers l'est (encodée « south »)",
     )
-    check(
-        sorted(s["upper_block_bit"] for s in door) == [0, 1],
-        "moitiés basse et haute",
-    )
-    opened = blocks("door_open", "minecraft:wooden_door")
-    check(len(opened) == 2 and all(s["open_bit"] == 1 for s in opened), "porte ouverte (deux moitiés)")
+    check(sorted(s["upper_block_bit"] for s in door) == [0, 1], "moitiés basse et haute")
+    # Comme BDS : l'ouverture est portée par la moitié basse seule.
+    opened = {s["upper_block_bit"]: s["open_bit"] for s in final("door_open", "minecraft:wooden_door")}
+    check(opened.get(0) == 1 and opened.get(1, 0) == 0, f"porte ouverte, moitié basse seule ({opened})")
     check("door.open" in sounds("door_open"), "son door.open")
-    closed = blocks("door_close", "minecraft:wooden_door")
-    check(len(closed) == 2 and all(s["open_bit"] == 0 for s in closed), "porte refermée")
+    closed = final("door_close", "minecraft:wooden_door")
+    check(bool(closed) and all(s["open_bit"] == 0 for s in closed), "porte refermée")
     check("door.close" in sounds("door_close"), "son door.close")
 
-    button = blocks("button_place", "minecraft:stone_button")
+    button = final("button_place", "minecraft:stone_button")
     check(len(button) == 1 and button[0]["facing_direction"] == 4, "bouton posé face ouest")
-    pressed = blocks("button_press", "minecraft:stone_button")
+    pressed = [[s["button_pressed_bit"] for s in seq] for seq in history("button_press", "minecraft:stone_button").values()]
+    check(pressed == [[1, 0]], f"bouton enfoncé puis relâché ({pressed})")
     check(
-        [s["button_pressed_bit"] for s in pressed] == [1, 0],
-        "bouton enfoncé puis relâché",
+        {"button.click_on", "button.click_off"} <= sounds("button_press"),
+        "sons button.click_on et button.click_off",
     )
-    check({"power.on", "power.off"} <= sounds("button_press"), "sons power.on et power.off")
 
-    planted = blocks("wheat_plant", "minecraft:wheat")
+    lever = final("lever_place", "minecraft:lever")
+    check(len(lever) == 1 and lever[0]["open_bit"] == 0, f"levier posé ({lever})")
+    on = final("lever_on", "minecraft:lever")
+    off = final("lever_off", "minecraft:lever")
+    check(
+        [s["open_bit"] for s in on + off] == [1, 0],
+        f"levier abaissé puis relevé ({sorted(sounds('lever_on'))}, {sorted(sounds('lever_off'))})",
+    )
+
+    planted = final("wheat_plant", "minecraft:wheat")
     check(len(planted) == 1 and planted[0]["growth"] == 0, "blé semé")
     grown = [s["growth"] for s in blocks("wheat_grow", "minecraft:wheat")]
     check(grown == sorted(grown) and grown[-1:] == [7], f"blé poussé jusqu'à 7 ({grown})")
@@ -124,11 +147,14 @@ def main(path: str) -> int:
     )
     note = sound_data("note_play", "note")
     check(note == [6 << 8 | 1], f"note 1 jouée à la cloche ({note})")
-    cake = blocks("cake_eat", "minecraft:cake")
+    cake = final("cake_eat", "minecraft:cake")
     check(len(cake) == 1 and cake[0]["bite_counter"] == 1, "une part de gâteau mangée")
     check("burp" in sounds("cake_eat"), "son burp")
     check("minecraft:tnt" in entities("tnt_light") and "minecraft:air" in names("tnt_light"), "TNT amorcée")
-    check("explode" in sounds("tnt_explode") and names("tnt_explode").count("minecraft:air") > 20, "explosion")
+    check("explode" in sounds("tnt_explode"), "son explode")
+    destroyed = names("tnt_explode").count("minecraft:air")
+    resent = sum(1 for ev in steps.get("tnt_explode", []) if ev["kind"] == "chunk")
+    check(destroyed > 20 or resent > 0, f"blocs détruits ({destroyed} en UpdateBlock, {resent} chunk(s) renvoyé(s))")
 
     print(f"\n{len(failures)} échec(s)")
     return 1 if failures else 0

@@ -63,17 +63,19 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
   n'envoie pas les items au bot ; au début, un chunk peut manquer tant que le bot ne l'a pas reçu. D'où un
   **étalonnage** au démarrage : terre cassée à la main sur toute la grille, répété jusqu'à ce que chaque case
   reçoive son item.
-- `blocks` joue le scénario du système de blocs  porte posée, ouverte et refermée, bouton enfoncé, blé semé
-  sur de la terre labourée qui pousse sous `randomTickSpeed` 1000 pendant `-growth`, sable qui tombe, bloc de
-  notes sur de l'or, part de gâteau, TNT allumée au briquet. Sortie  une ligne JSON par `UpdateBlock`,
-  `UpdateSubChunkBlocks`, `LevelSoundEvent` et `AddActor`, avec l'étape et l'heure  vérification par
-  `scripts/dev/check_block_scenario.py`. Le bot envoie un PlayerAuthInput à 20 par seconde, tourne la tête vers
-  chaque point cliqué et tient l'objet du clic (`MobEquipment`, `HeldItem`), comme le vrai client. Contre mc-rs
-  (RakNet, hors ligne), le joueur doit être opérateur. Avec `-bds`, l'outil lance BDS sur une copie du dossier
-  (il y crée son monde  `allow-cheats=true`, un port libre), passe les commandes par la console et aplanit le
-  terrain autour du joueur. **Limite**  BDS 1.26.66.1 refuse tous les clics du bot (blocs renvoyés tels quels,
-  inventaire renvoyé), par InventoryTransaction comme par PlayerAuthInput, et la cause n'est pas trouvée  seules
-  les étapes menées par commandes (sable) se comparent pour l'instant.
+- `blocks` joue le scénario du système de blocs  porte posée, ouverte et refermée, bouton enfoncé, levier abaissé
+  puis relevé, blé semé sur de la terre labourée qui pousse sous `randomTickSpeed` 1000 pendant `-growth`, sable
+  qui tombe, bloc de notes sur de l'or, part de gâteau, TNT allumée au briquet. Sortie  une ligne JSON par
+  `UpdateBlock`, `UpdateSubChunkBlocks`, `UpdateBlockSynced`, `LevelChunk`, `LevelSoundEvent` et `AddActor`, avec
+  l'étape et l'heure  vérification par `scripts/dev/check_block_scenario.py`, qui lit les états par indice (mc-rs)
+  ou par hash (BDS). Le bot se comporte comme le vrai client  fin de l'écran de chargement
+  (`ServerBoundLoadingScreen`), réponse au `Respawn` de BDS, PlayerAuthInput à 20 par seconde, tête tournée vers
+  chaque point cliqué, objet du clic annoncé (`MobEquipment`, `HeldItem`) d'après l'inventaire reçu, position
+  corrigée par `CorrectPlayerMovePrediction`. Contre mc-rs (RakNet, hors ligne), le joueur doit être opérateur.
+  Avec `-bds`, l'outil lance BDS sur une copie du dossier (`allow-cheats=true`, `level-type=FLAT`, un port libre,
+  monde à supprimer entre deux passes), passe les commandes par la console (`@a`) et aplanit le terrain autour du
+  joueur. Sur le monde plat, BDS 1.26.66.1 refuse la pose de la porte (cause non trouvée)  elle passe sur un monde
+  normal.
 - La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
   exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. Le jeton est enregistré dans
   `%APPDATA%\mc-rs\bds-capture-token.json`, hors du dépôt.
