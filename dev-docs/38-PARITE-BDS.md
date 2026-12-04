@@ -132,10 +132,13 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 | `{"restart": true}` | `stop` à la console, attente de la fin du processus, relance sur le même monde, reconnexion |
 | `{"player2": {étape}}` | étape jouée par « Survivant2 », second joueur hors ligne connecté à sa première étape ; seuls les paquets du premier joueur sont comparés |
 | `{"chat": "…"}` | message de chat du joueur |
+| `{"look": [30, 0]}` | regard [tangage, lacet] en degrés, tangage positif vers le bas |
+| `{"use_air": true}` | clic dans le vide avec l'objet tenu, dans le `PlayerAuthInput` suivant (début de tension d'un arc) |
+| `{"release": true}` | relâchement de l'objet en usage (`ReleaseItem`, tir de l'arc) |
 
 Actions d'une demande de pile (mêmes noms que dans les scénarios de `bds-capture scenario`) : `place` et `take`
 (`src` et `dst` en `[conteneur, case]`, `count`, `stack` à -1 pour l'objet créé par la même demande, `dst_stack` à 0
-quand la destination a été vidée plus tôt dans la demande), `consume` et `destroy` (`src`, `count`), `craft_recipe`
+quand la destination a été vidée plus tôt dans la demande), `consume`, `drop` (objet jeté au sol) et `destroy` (`src`, `count`), `craft_recipe`
 (`recipe`, ou `recipe_name` : nom d'une recette de `CraftingData` ou UUID d'une recette multiple ; `trade` : rang de
 l'option du dernier `PlayerEnchantOptions`), `craft_optional` (`text` : nom saisi à l'enclume), `craft_grindstone`
 (`cost`), `craft_loom` (`text` : motif), `beacon_payment` (`primary`, `secondary`), `craft_results`. Les conteneurs
@@ -164,7 +167,7 @@ Options des observations de paquets : `fields` (chemins gardés, `*` pour tout 
 (chemins retirés), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),
 `within` (paquets dont le champ `Position` est dans une région `from`/`to`, pour écarter les mises à jour
 aléatoires du monde loin de l'action),
-`actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus), `window` (`login` pour la
+`actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus ; `minecraft:item` pour les objets au sol, d'après les `AddItemActor`), `window` (`login` pour la
 connexion), `each` (chaque élément d'une liste du paquet devient une valeur, par exemple `Commands`),
 `names` (ordre des types de paquets, contenu ignoré) et `order` : `sequence` (défaut, même suite),
 `any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté),
