@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::fs;
-use std::sync::{Arc, Mutex};
 use tracing::{info, warn};
 
 const SERVER_STATE_FILE: &str = "server-state.json";
@@ -36,8 +35,10 @@ pub struct ServerState {
     /// Spawn du monde chargé (`level.dat.json`), fixé par `/setworldspawn`.
     pub world_spawn: Option<[f32; 3]>,
     pub max_players: u32,
-    /// Scoreboard manager partagé (pour /scoreboard).
-    pub scoreboards: Arc<Mutex<crate::scoreboard::ScoreboardManager>>,
+    /// Tableau des scores du monde (`worlds/<monde>/scoreboard.json`).
+    pub scoreboard: crate::scoreboard::Scoreboard,
+    /// État des commandes : fonctions, programmations, zones chargées, permissions d'entrée.
+    pub command_state: crate::commands::CommandState,
     /// Game rules — défauts vanilla (PMMP `GameRule.php`). Mutables via
     /// /gamerule + broadcast `GameRulesChanged` aux clients.
     pub game_rules: crate::game_rules::GameRules,
@@ -78,11 +79,14 @@ impl ServerState {
             persistent,
             auto_save_enabled: true,
             server_motd,
-            world_name,
+            world_name: world_name.clone(),
             world_seed,
             world_spawn: None,
             max_players,
-            scoreboards: Arc::new(Mutex::new(crate::scoreboard::ScoreboardManager::default())),
+            scoreboard: crate::scoreboard::Scoreboard::load(&crate::config::world_dir(&world_name)),
+            command_state: crate::commands::CommandState::load(&crate::config::world_dir(
+                &world_name,
+            )),
             game_rules: crate::game_rules::GameRules::vanilla_defaults(),
         }
     }

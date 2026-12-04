@@ -224,7 +224,7 @@ impl Connection {
         //    complète sera resync plus tard via sync_available_commands_for_all.
         responses.push(self.encode_compressed_packet(
             packet_id::AVAILABLE_COMMANDS,
-            &AvailableCommands::encode_rich(&[]),
+            &mc_rs_proto::packets::commands::AvailableCommandsPacket::default().encode(),
         ));
 
         // 7. UpdateAbilities

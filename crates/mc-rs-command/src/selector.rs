@@ -1,485 +1,1111 @@
+//! Sélecteurs de cibles Bedrock : `@a @p @r @s @e @n @initiator` et leurs arguments `type`, `name`,
+//! `tag`, `family`, `r`/`rm`, `x y z dx dy dz`, `c`, `m`, `l`/`lm`, `rx rxm ry rym`, `scores`,
+//! `hasitem`, `haspermission`, `has_property`, avec négation `!`.
+//!
+//! Sémantique (documentation Microsoft « Target selectors », vérifiée sur BDS 1.26.66.1) :
+//! - `@p` et `@n` : le plus proche (joueur, entité), `c` vaut 1 par défaut ;
+//! - `@r` : joueur au hasard (ou entité si `type` est donné), `c` vaut 1 par défaut ;
+//! - `c` négatif : les plus éloignés d'abord ;
+//! - un argument de position (`x y z r rm dx dy dz`) limite la recherche à la dimension d'exécution ;
+//! - `dx dy dz` : la boîte d'entité doit toucher le volume `[origine, origine + d + 1]`.
+
 use std::fmt;
 
-use crate::CommandSender;
+use crate::coords::Coord;
+use crate::range::IntRange;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectorKind {
+    /// `@s`
     Sender,
+    /// `@p`
     NearestPlayer,
+    /// `@r`
     RandomPlayer,
+    /// `@a`
     AllPlayers,
+    /// `@e`
     AllEntities,
+    /// `@n`
+    NearestEntity,
+    /// `@initiator`
+    Initiator,
+}
+
+impl SelectorKind {
+    pub fn from_token(token: &str) -> Option<Self> {
+        Some(match token {
+            "@s" => Self::Sender,
+            "@p" => Self::NearestPlayer,
+            "@r" => Self::RandomPlayer,
+            "@a" => Self::AllPlayers,
+            "@e" => Self::AllEntities,
+            "@n" => Self::NearestEntity,
+            "@initiator" => Self::Initiator,
+            _ => return None,
+        })
+    }
+
+    /// Le sélecteur ne vise que des joueurs (sans `type`).
+    pub fn players_only(self) -> bool {
+        matches!(
+            self,
+            Self::NearestPlayer | Self::RandomPlayer | Self::AllPlayers | Self::Initiator
+        )
+    }
+}
+
+/// Valeur d'argument éventuellement niée (`type=!pig`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Negatable<T> {
+    pub value: T,
+    pub negated: bool,
+}
+
+/// Critère `hasitem={item=…, data=…, quantity=…, location=…, slot=…}`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HasItemFilter {
+    pub item: String,
+    pub data: Option<i32>,
+    pub quantity: Option<IntRange>,
+    pub location: Option<String>,
+    pub slot: Option<IntRange>,
+}
+
+/// Critère `has_property={property=…}` ou `{nom=valeur}` / `{!nom=valeur}`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PropertyFilter {
+    pub name: String,
+    pub value: Option<String>,
+    pub negated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Selector {
     pub kind: SelectorKind,
-    pub name: Option<String>,
-    pub entity_type: Option<String>,
-    pub x: Option<f32>,
-    pub y: Option<f32>,
-    pub z: Option<f32>,
-    pub dx: Option<f32>,
-    pub dy: Option<f32>,
-    pub dz: Option<f32>,
-    pub r: Option<f32>,
-    pub rm: Option<f32>,
-    pub c: Option<usize>,
-    pub gamemode: Option<i32>,
+    pub x: Option<Coord>,
+    pub y: Option<Coord>,
+    pub z: Option<Coord>,
+    pub r: Option<f64>,
+    pub rm: Option<f64>,
+    pub dx: Option<f64>,
+    pub dy: Option<f64>,
+    pub dz: Option<f64>,
+    pub rx: Option<f32>,
+    pub rxm: Option<f32>,
+    pub ry: Option<f32>,
+    pub rym: Option<f32>,
+    pub l: Option<i32>,
+    pub lm: Option<i32>,
+    pub count: Option<i32>,
+    pub names: Vec<Negatable<String>>,
+    pub types: Vec<Negatable<String>>,
+    pub families: Vec<Negatable<String>>,
+    pub tags: Vec<Negatable<String>>,
+    pub gamemodes: Vec<Negatable<i32>>,
+    pub scores: Vec<(String, IntRange)>,
+    pub has_items: Vec<HasItemFilter>,
+    pub permissions: Vec<(String, bool)>,
+    pub properties: Vec<PropertyFilter>,
+    /// Pour chaque `type=` : (décalage, longueur, nom) dans le texte du sélecteur, pour que
+    /// l'analyseur puisse signaler un type inconnu à sa place.
+    pub type_offsets: Vec<(usize, usize, String)>,
 }
 
 impl Selector {
-    fn origin(&self, sender: &dyn CommandSender) -> [f32; 3] {
-        let sender_pos = sender.sender_position();
-        [
-            self.x.unwrap_or(sender_pos[0]),
-            self.y.unwrap_or(sender_pos[1]),
-            self.z.unwrap_or(sender_pos[2]),
-        ]
+    pub fn new(kind: SelectorKind) -> Self {
+        Self {
+            kind,
+            x: None,
+            y: None,
+            z: None,
+            r: None,
+            rm: None,
+            dx: None,
+            dy: None,
+            dz: None,
+            rx: None,
+            rxm: None,
+            ry: None,
+            rym: None,
+            l: None,
+            lm: None,
+            count: None,
+            names: Vec::new(),
+            types: Vec::new(),
+            families: Vec::new(),
+            tags: Vec::new(),
+            gamemodes: Vec::new(),
+            scores: Vec::new(),
+            has_items: Vec::new(),
+            permissions: Vec::new(),
+            properties: Vec::new(),
+            type_offsets: Vec::new(),
+        }
+    }
+
+    /// Le sélecteur ne peut viser que des joueurs.
+    pub fn players_only(&self) -> bool {
+        let typed_player = self
+            .types
+            .iter()
+            .any(|t| !t.negated && normalize_type(&t.value) == "minecraft:player");
+        match self.kind {
+            SelectorKind::RandomPlayer => self.types.iter().all(|t| t.negated) || typed_player,
+            SelectorKind::NearestPlayer | SelectorKind::AllPlayers | SelectorKind::Initiator => {
+                true
+            }
+            _ => typed_player,
+        }
+    }
+
+    /// Le sélecteur peut viser plusieurs cibles.
+    pub fn may_select_multiple(&self) -> bool {
+        match self.kind {
+            SelectorKind::Sender | SelectorKind::Initiator => false,
+            SelectorKind::NearestPlayer
+            | SelectorKind::NearestEntity
+            | SelectorKind::RandomPlayer => self.count.is_some_and(|c| c.abs() > 1),
+            SelectorKind::AllPlayers | SelectorKind::AllEntities => {
+                self.count.is_none_or(|c| c.abs() > 1)
+            }
+        }
+    }
+
+    fn has_position_filter(&self) -> bool {
+        self.x.is_some()
+            || self.y.is_some()
+            || self.z.is_some()
+            || self.r.is_some()
+            || self.rm.is_some()
+            || self.dx.is_some()
+            || self.dy.is_some()
+            || self.dz.is_some()
     }
 }
 
+/// Une entité candidate, telle que le serveur la décrit au sélecteur.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectorEntity {
+    /// Identifiant d'exécution.
     pub id: u64,
+    pub unique_id: i64,
+    /// Nom affiché (joueur) ou nom donné (`nameTag`).
     pub name: Option<String>,
+    /// Identifiant complet (`minecraft:pig`, `minecraft:player`).
     pub entity_type: String,
+    pub families: Vec<String>,
+    /// Position des pieds.
     pub position: [f32; 3],
+    /// `[lacet, tangage]` en degrés.
+    pub rotation: [f32; 2],
+    pub dimension: i32,
+    /// `[largeur, hauteur]` de la boîte de collision.
+    pub size: [f32; 2],
+    /// Mode de jeu (joueurs).
     pub gamemode: Option<i32>,
+    /// Niveau d'expérience (joueurs).
+    pub level: Option<i32>,
+    pub tags: Vec<String>,
+    pub is_player: bool,
+    /// Nom affiché dans les réponses quand l'entité n'a pas de nom (`Cow`).
+    pub display: Option<String>,
 }
 
+impl SelectorEntity {
+    /// Entité minimale (les champs facultatifs sont vides).
+    pub fn new(id: u64, entity_type: &str, position: [f32; 3]) -> Self {
+        Self {
+            id,
+            unique_id: id as i64,
+            name: None,
+            entity_type: normalize_type(entity_type),
+            families: Vec::new(),
+            position,
+            rotation: [0.0, 0.0],
+            dimension: 0,
+            size: [0.6, 1.8],
+            gamemode: None,
+            level: None,
+            tags: Vec::new(),
+            is_player: normalize_type(entity_type) == "minecraft:player",
+            display: None,
+        }
+    }
+}
+
+/// Lieu, rotation et entité d'exécution (pour `@s`, `~`, `^` et les distances).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SelectorOrigin {
+    pub position: [f64; 3],
+    pub rotation: [f32; 2],
+    pub dimension: i32,
+    pub executor: Option<u64>,
+    pub initiator: Option<u64>,
+}
+
+/// Ce que le sélecteur demande au monde en plus de la liste des entités.
+pub trait SelectorWorld {
+    fn selector_candidates(&self) -> Vec<SelectorEntity>;
+    /// Score d'une entité dans un objectif ; `None` sans score.
+    fn selector_score(&self, _entity: &SelectorEntity, _objective: &str) -> Option<i32> {
+        None
+    }
+    /// Nombre d'items correspondant au filtre (`quantity` ignoré) dans l'inventaire de l'entité.
+    fn selector_item_count(&self, _entity: &SelectorEntity, _filter: &HasItemFilter) -> u32 {
+        0
+    }
+    /// État d'une permission d'entrée (`camera`, `movement`…) : `Some(true)` si activée.
+    fn selector_input_permission(
+        &self,
+        _entity: &SelectorEntity,
+        _permission: &str,
+    ) -> Option<bool> {
+        Some(true)
+    }
+    /// Valeur d'une propriété d'entité, `None` si l'entité ne l'a pas.
+    fn selector_property(&self, _entity: &SelectorEntity, _name: &str) -> Option<String> {
+        None
+    }
+}
+
+/// Erreur de lecture ou de résolution d'un sélecteur, sous forme de clé de traduction Bedrock.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SelectorError {
-    InvalidSelector(String),
-    UnsupportedSelector(String),
-    SenderHasNoEntity,
-    NoTargetsMatched,
-    InvalidTarget(String),
+pub struct SelectorError {
+    pub key: &'static str,
+    pub params: Vec<String>,
+}
+
+impl SelectorError {
+    pub fn new(key: &'static str, params: Vec<String>) -> Self {
+        Self { key, params }
+    }
+
+    pub fn no_target() -> Self {
+        Self::new("commands.generic.noTargetMatch", Vec::new())
+    }
+
+    pub fn is_no_target(&self) -> bool {
+        self.key == "commands.generic.noTargetMatch"
+    }
 }
 
 impl fmt::Display for SelectorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SelectorError::InvalidSelector(message) => write!(f, "{message}"),
-            SelectorError::UnsupportedSelector(message) => write!(f, "{message}"),
-            SelectorError::SenderHasNoEntity => {
-                write!(f, "This command requires an in-game sender")
-            }
-            SelectorError::NoTargetsMatched => write!(f, "No targets matched"),
-            SelectorError::InvalidTarget(token) => write!(f, "Unknown target: {token}"),
+        write!(f, "{}", self.key)?;
+        if !self.params.is_empty() {
+            write!(f, " {:?}", self.params)?;
         }
+        Ok(())
     }
 }
 
-pub fn parse_selector(token: &str) -> Result<Option<Selector>, SelectorError> {
+/// Erreur de syntaxe à l'intérieur d'un sélecteur : décalage (en octets, dans le texte du sélecteur)
+/// du morceau fautif et sa longueur.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SelectorParseError {
+    Syntax { offset: usize, len: usize },
+    Semantic(SelectorError),
+}
+
+/// Identifiant d'entité complet : `pig` → `minecraft:pig`.
+pub fn normalize_type(name: &str) -> String {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains(':') {
+        lower
+    } else {
+        format!("minecraft:{lower}")
+    }
+}
+
+/// Mode de jeu d'un argument `m` (numérotation interne : 0 survie, 1 créatif, 2 aventure,
+/// 3 spectateur).
+pub fn parse_gamemode_filter(value: &str) -> Option<i32> {
+    match value.to_ascii_lowercase().as_str() {
+        "0" | "s" | "survival" => Some(0),
+        "1" | "c" | "creative" => Some(1),
+        "2" | "a" | "adventure" => Some(2),
+        "6" | "spectator" => Some(3),
+        _ => None,
+    }
+}
+
+/// Découpe `a=1,b={c=2,d=3},e="x,y"` aux virgules de premier niveau. Renvoie (début, texte).
+fn split_top_level(body: &str, base: usize) -> Result<Vec<(usize, &str)>, SelectorParseError> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut in_quote = false;
+    let mut escape = false;
+    let mut start = 0;
+    for (i, ch) in body.char_indices() {
+        if in_quote {
+            if escape {
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else if ch == '"' {
+                in_quote = false;
+            }
+            continue;
+        }
+        match ch {
+            '"' => in_quote = true,
+            '{' | '[' => depth += 1,
+            '}' | ']' => {
+                depth -= 1;
+                if depth < 0 {
+                    return Err(SelectorParseError::Syntax {
+                        offset: base + i,
+                        len: 1,
+                    });
+                }
+            }
+            ',' if depth == 0 => {
+                parts.push((base + start, &body[start..i]));
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    if in_quote || depth != 0 {
+        return Err(SelectorParseError::Syntax {
+            offset: base + start,
+            len: body.len() - start,
+        });
+    }
+    parts.push((base + start, &body[start..]));
+    Ok(parts)
+}
+
+fn unquote(value: &str) -> String {
+    let v = value.trim();
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        let mut out = String::new();
+        let mut escape = false;
+        for ch in v[1..v.len() - 1].chars() {
+            if escape {
+                out.push(ch);
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else {
+                out.push(ch);
+            }
+        }
+        out
+    } else {
+        v.to_string()
+    }
+}
+
+fn negatable(value: &str) -> Negatable<String> {
+    let v = value.trim();
+    match v.strip_prefix('!') {
+        Some(rest) => Negatable {
+            value: unquote(rest),
+            negated: true,
+        },
+        None => Negatable {
+            value: unquote(v),
+            negated: false,
+        },
+    }
+}
+
+/// Lit un sélecteur complet (`@e[type=pig,r=5]`). `None` si le texte ne commence pas par `@`.
+pub fn parse_selector(token: &str) -> Result<Option<Selector>, SelectorParseError> {
     if !token.starts_with('@') {
         return Ok(None);
     }
-
-    let (selector_token, filter_blob) = if let Some(bracket_start) = token.find('[') {
-        if !token.ends_with(']') {
-            return Err(SelectorError::InvalidSelector(format!(
-                "Invalid selector syntax: {token}"
+    let (head, body) = match token.find('[') {
+        Some(open) => {
+            if !token.ends_with(']') {
+                return Err(SelectorParseError::Syntax {
+                    offset: open,
+                    len: token.len() - open,
+                });
+            }
+            (
+                &token[..open],
+                Some((open + 1, &token[open + 1..token.len() - 1])),
+            )
+        }
+        None => (token, None),
+    };
+    let kind = SelectorKind::from_token(head).ok_or(SelectorParseError::Syntax {
+        offset: 0,
+        len: head.len(),
+    })?;
+    let mut selector = Selector::new(kind);
+    let Some((base, body)) = body else {
+        return Ok(Some(selector));
+    };
+    if body.trim().is_empty() {
+        return Ok(Some(selector));
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for (offset, part) in split_top_level(body, base)? {
+        let syntax = SelectorParseError::Syntax {
+            offset,
+            len: part.len(),
+        };
+        let (raw_key, raw_value) = part.split_once('=').ok_or(syntax.clone())?;
+        let key_offset = offset + (raw_key.len() - raw_key.trim_start().len());
+        let key = raw_key.trim().to_ascii_lowercase();
+        let value = raw_value.trim();
+        let value_offset =
+            offset + raw_key.len() + 1 + (raw_value.len() - raw_value.trim_start().len());
+        // Valeur fautive : BDS désigne la valeur seule.
+        let syntax = SelectorParseError::Syntax {
+            offset: value_offset,
+            len: value.len(),
+        };
+        let single = matches!(
+            key.as_str(),
+            "x" | "y"
+                | "z"
+                | "r"
+                | "rm"
+                | "dx"
+                | "dy"
+                | "dz"
+                | "rx"
+                | "rxm"
+                | "ry"
+                | "rym"
+                | "l"
+                | "lm"
+                | "c"
+                | "scores"
+                | "hasitem"
+                | "haspermission"
+                | "has_property"
+        );
+        if single && seen.contains(&key) {
+            return Err(SelectorParseError::Semantic(SelectorError::new(
+                "commands.generic.duplicateSelectorArgument",
+                vec![key],
             )));
         }
-        (
-            &token[..bracket_start],
-            Some(&token[bracket_start + 1..token.len() - 1]),
-        )
-    } else {
-        (token, None)
-    };
-
-    let mut selector = Selector {
-        kind: match selector_token {
-            "@s" => SelectorKind::Sender,
-            "@p" => SelectorKind::NearestPlayer,
-            "@r" => SelectorKind::RandomPlayer,
-            "@a" => SelectorKind::AllPlayers,
-            "@e" => SelectorKind::AllEntities,
-            _ => {
-                return Err(SelectorError::InvalidSelector(format!(
-                    "Unsupported selector: {selector_token}"
-                )));
+        seen.push(key.clone());
+        let float = |v: &str| v.parse::<f64>().ok().filter(|f| f.is_finite());
+        match key.as_str() {
+            "x" | "y" | "z" => {
+                let coord = Coord::parse(value)
+                    .filter(|c| c.kind != crate::coords::CoordKind::Local)
+                    .ok_or(syntax.clone())?;
+                match key.as_str() {
+                    "x" => selector.x = Some(coord),
+                    "y" => selector.y = Some(coord),
+                    _ => selector.z = Some(coord),
+                }
             }
-        },
-        name: None,
-        entity_type: None,
-        x: None,
-        y: None,
-        z: None,
-        dx: None,
-        dy: None,
-        dz: None,
-        r: None,
-        rm: None,
-        c: None,
-        gamemode: None,
-    };
-
-    if let Some(filter_blob) = filter_blob {
-        if filter_blob.trim().is_empty() {
-            return Ok(Some(selector));
-        }
-
-        for filter in filter_blob.split(',') {
-            let (key, value) = filter.split_once('=').ok_or_else(|| {
-                SelectorError::InvalidSelector(format!("Invalid filter: {filter}"))
-            })?;
-            let key = key.trim();
-            let value = value.trim();
-            match key {
-                "name" => selector.name = Some(value.to_string()),
-                "type" => selector.entity_type = Some(value.to_ascii_lowercase()),
-                "x" => selector.x = Some(parse_float(key, value)?),
-                "y" => selector.y = Some(parse_float(key, value)?),
-                "z" => selector.z = Some(parse_float(key, value)?),
-                "dx" => selector.dx = Some(parse_float(key, value)?),
-                "dy" => selector.dy = Some(parse_float(key, value)?),
-                "dz" => selector.dz = Some(parse_float(key, value)?),
-                "r" => selector.r = Some(parse_float(key, value)?),
-                "rm" => selector.rm = Some(parse_float(key, value)?),
-                "c" => {
-                    let count = value.parse::<i32>().map_err(|_| {
-                        SelectorError::InvalidSelector(format!("Invalid c value: {value}"))
-                    })?;
-                    if count <= 0 {
-                        return Err(SelectorError::InvalidSelector(
-                            "Selector count must be greater than zero".to_string(),
-                        ));
+            "r" | "rm" | "dx" | "dy" | "dz" => {
+                let v = float(value).ok_or(syntax.clone())?;
+                match key.as_str() {
+                    "r" => selector.r = Some(v),
+                    "rm" => selector.rm = Some(v),
+                    "dx" => selector.dx = Some(v),
+                    "dy" => selector.dy = Some(v),
+                    _ => selector.dz = Some(v),
+                }
+            }
+            "rx" | "rxm" | "ry" | "rym" => {
+                let v = float(value).ok_or(syntax.clone())? as f32;
+                match key.as_str() {
+                    "rx" => selector.rx = Some(v),
+                    "rxm" => selector.rxm = Some(v),
+                    "ry" => selector.ry = Some(v),
+                    _ => selector.rym = Some(v),
+                }
+            }
+            "l" | "lm" | "c" => {
+                let v = value.parse::<i32>().map_err(|_| syntax.clone())?;
+                match key.as_str() {
+                    "l" => selector.l = Some(v),
+                    "lm" => selector.lm = Some(v),
+                    _ => selector.count = Some(v),
+                }
+            }
+            "name" => selector.names.push(negatable(value)),
+            "type" => {
+                let n = negatable(value);
+                if !n.value.is_empty() {
+                    let neg = usize::from(n.negated);
+                    selector.type_offsets.push((
+                        value_offset + neg,
+                        value.len() - neg,
+                        n.value.clone(),
+                    ));
+                }
+                selector.types.push(n);
+            }
+            "family" => selector.families.push(negatable(value)),
+            "tag" => selector.tags.push(negatable(value)),
+            "m" => {
+                let n = negatable(value);
+                let mode = parse_gamemode_filter(&n.value).ok_or(syntax.clone())?;
+                selector.gamemodes.push(Negatable {
+                    value: mode,
+                    negated: n.negated,
+                });
+            }
+            "scores" => {
+                let inner = braces(value).ok_or(syntax.clone())?;
+                for (_, entry) in split_top_level(inner, 0)? {
+                    if entry.trim().is_empty() {
+                        continue;
                     }
-                    selector.c = Some(count as usize);
+                    let (obj, range) = entry.split_once('=').ok_or(syntax.clone())?;
+                    let range = IntRange::parse(range.trim()).ok_or(syntax.clone())?;
+                    selector.scores.push((unquote(obj), range));
                 }
-                "m" => {
-                    selector.gamemode = Some(value.parse::<i32>().map_err(|_| {
-                        SelectorError::InvalidSelector(format!("Invalid gamemode filter: {value}"))
-                    })?);
+            }
+            "hasitem" => {
+                let value = value.trim();
+                let objects: Vec<&str> =
+                    if let Some(list) = value.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
+                        split_top_level(list, 0)?
+                            .into_iter()
+                            .map(|(_, s)| s)
+                            .collect()
+                    } else {
+                        vec![value]
+                    };
+                for object in objects {
+                    let inner = braces(object).ok_or(syntax.clone())?;
+                    selector
+                        .has_items
+                        .push(parse_has_item(inner).ok_or(syntax.clone())?);
                 }
-                other => {
-                    return Err(SelectorError::UnsupportedSelector(format!(
-                        "Unsupported selector filter: {other}"
-                    )));
+            }
+            "haspermission" => {
+                let inner = braces(value).ok_or(syntax.clone())?;
+                for (_, entry) in split_top_level(inner, 0)? {
+                    if entry.trim().is_empty() {
+                        continue;
+                    }
+                    let (name, state) = entry.split_once('=').ok_or(syntax.clone())?;
+                    let enabled = match unquote(state).to_ascii_lowercase().as_str() {
+                        "enabled" => true,
+                        "disabled" => false,
+                        _ => return Err(syntax.clone()),
+                    };
+                    selector
+                        .permissions
+                        .push((unquote(name).to_ascii_lowercase(), enabled));
                 }
+            }
+            "has_property" => {
+                let inner = braces(value).ok_or(syntax.clone())?;
+                for (_, entry) in split_top_level(inner, 0)? {
+                    if entry.trim().is_empty() {
+                        continue;
+                    }
+                    let (name, v) = entry.split_once('=').ok_or(syntax.clone())?;
+                    let name = name.trim();
+                    if name == "property" {
+                        let n = negatable(v);
+                        selector.properties.push(PropertyFilter {
+                            name: n.value,
+                            value: None,
+                            negated: n.negated,
+                        });
+                    } else {
+                        let (negated, name) = match name.strip_prefix('!') {
+                            Some(rest) => (true, rest),
+                            None => (false, name),
+                        };
+                        selector.properties.push(PropertyFilter {
+                            name: unquote(name),
+                            value: Some(unquote(v)),
+                            negated,
+                        });
+                    }
+                }
+            }
+            // Argument inconnu : BDS désigne la clé.
+            _ => {
+                return Err(SelectorParseError::Syntax {
+                    offset: key_offset,
+                    len: key.len(),
+                })
             }
         }
     }
-
+    validate(&selector)?;
     Ok(Some(selector))
 }
 
-fn parse_float(key: &str, value: &str) -> Result<f32, SelectorError> {
+fn braces(value: &str) -> Option<&str> {
     value
-        .parse::<f32>()
-        .map_err(|_| SelectorError::InvalidSelector(format!("Invalid {key} value: {value}")))
+        .trim()
+        .strip_prefix('{')
+        .and_then(|v| v.strip_suffix('}'))
 }
 
-pub fn resolve_targets(
-    selector: &Selector,
-    sender: &dyn CommandSender,
-    candidates: &[SelectorEntity],
-) -> Result<Vec<SelectorEntity>, SelectorError> {
-    resolve_targets_with_index(selector, sender, candidates, 0)
-}
-
-pub fn resolve_targets_with_seed(
-    selector: &Selector,
-    sender: &dyn CommandSender,
-    candidates: &[SelectorEntity],
-    seed: u64,
-) -> Result<Vec<SelectorEntity>, SelectorError> {
-    resolve_targets_with_index(selector, sender, candidates, seed as usize)
-}
-
-pub fn resolve_targets_with_index(
-    selector: &Selector,
-    sender: &dyn CommandSender,
-    candidates: &[SelectorEntity],
-    random_index: usize,
-) -> Result<Vec<SelectorEntity>, SelectorError> {
-    let origin = selector.origin(sender);
-    let sender_entity_id = sender.sender_entity_id();
-
-    let mut filtered = candidates
-        .iter()
-        .filter(|entity| match selector.kind {
-            SelectorKind::Sender => sender_entity_id == Some(entity.id),
-            SelectorKind::NearestPlayer | SelectorKind::RandomPlayer | SelectorKind::AllPlayers => {
-                entity.entity_type.eq_ignore_ascii_case("player")
-            }
-            SelectorKind::AllEntities => true,
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-
-    if matches!(selector.kind, SelectorKind::Sender) && sender_entity_id.is_none() {
-        return Err(SelectorError::SenderHasNoEntity);
-    }
-
-    filtered.retain(|entity| entity_matches(selector, entity, origin));
-
-    if filtered.is_empty() {
-        return Err(SelectorError::NoTargetsMatched);
-    }
-
-    match selector.kind {
-        SelectorKind::NearestPlayer => filtered.sort_by(|left, right| {
-            distance_sq(left.position, origin)
-                .partial_cmp(&distance_sq(right.position, origin))
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| left.id.cmp(&right.id))
-        }),
-        SelectorKind::RandomPlayer => {
-            filtered.sort_by_key(|entity| entity.id);
-            if !filtered.is_empty() {
-                let len = filtered.len();
-                filtered.rotate_left(random_index % len);
-            }
+fn parse_has_item(inner: &str) -> Option<HasItemFilter> {
+    let mut filter = HasItemFilter {
+        item: String::new(),
+        data: None,
+        quantity: None,
+        location: None,
+        slot: None,
+    };
+    for (_, entry) in split_top_level(inner, 0).ok()? {
+        if entry.trim().is_empty() {
+            continue;
         }
-        SelectorKind::AllPlayers | SelectorKind::AllEntities | SelectorKind::Sender => {
-            filtered.sort_by_key(|entity| entity.id);
+        let (key, value) = entry.split_once('=')?;
+        let value = unquote(value);
+        match key.trim() {
+            "item" => filter.item = value,
+            "data" => filter.data = Some(value.parse().ok()?),
+            "quantity" => filter.quantity = Some(IntRange::parse(&value)?),
+            "location" => filter.location = Some(value),
+            "slot" => filter.slot = Some(IntRange::parse(&value)?),
+            _ => return None,
         }
     }
-
-    if let Some(count) = selector.c {
-        filtered.truncate(count);
-    } else if matches!(
-        selector.kind,
-        SelectorKind::NearestPlayer | SelectorKind::RandomPlayer
-    ) {
-        filtered.truncate(1);
+    if filter.item.is_empty() {
+        return None;
     }
-
-    Ok(filtered)
+    Some(filter)
 }
 
-pub fn resolve_target_token(
-    token: &str,
-    sender: &dyn CommandSender,
-    candidates: &[SelectorEntity],
-) -> Result<Vec<SelectorEntity>, SelectorError> {
-    resolve_target_token_with_index(token, sender, candidates, 0)
+fn validate(selector: &Selector) -> Result<(), SelectorParseError> {
+    let semantic = |key: &'static str| {
+        Err(SelectorParseError::Semantic(SelectorError::new(
+            key,
+            Vec::new(),
+        )))
+    };
+    if selector.count == Some(0) {
+        // Message brut de BDS, sans clé de traduction.
+        return semantic("Entity count cannot be 0");
+    }
+    if selector.r.is_some_and(|r| r < 0.0) || selector.rm.is_some_and(|r| r < 0.0) {
+        return semantic("commands.generic.radiusNegative");
+    }
+    if let (Some(r), Some(rm)) = (selector.r, selector.rm) {
+        if rm > r {
+            return semantic("commands.generic.radiusError");
+        }
+    }
+    if let (Some(l), Some(lm)) = (selector.l, selector.lm) {
+        if lm > l {
+            return semantic("commands.generic.levelError");
+        }
+    }
+    if selector.names.iter().filter(|n| !n.negated).count() > 1 {
+        return semantic("commands.generic.tooManyNames");
+    }
+    if selector.types.iter().filter(|t| !t.negated).count() > 1 {
+        return semantic("commands.generic.duplicateType");
+    }
+    if selector.kind.players_only()
+        && selector
+            .types
+            .iter()
+            .any(|t| !t.negated && normalize_type(&t.value) != "minecraft:player")
+        && selector.kind != SelectorKind::RandomPlayer
+    {
+        return semantic("commands.generic.invalidPlayerType");
+    }
+    Ok(())
 }
 
-pub fn resolve_target_token_with_index(
-    token: &str,
-    sender: &dyn CommandSender,
-    candidates: &[SelectorEntity],
-    random_index: usize,
-) -> Result<Vec<SelectorEntity>, SelectorError> {
-    if let Some(selector) = parse_selector(token)? {
-        return resolve_targets_with_index(&selector, sender, candidates, random_index);
+fn wrap_degrees(value: f32) -> f32 {
+    let mut v = value % 360.0;
+    if v >= 180.0 {
+        v -= 360.0;
+    }
+    if v < -180.0 {
+        v += 360.0;
+    }
+    v
+}
+
+impl Selector {
+    /// Types nommés par `type=` avec leur place dans le texte : (décalage, longueur, nom).
+    pub fn type_spans(&self) -> Vec<(usize, usize, String)> {
+        self.type_offsets.clone()
     }
 
-    let token_lower = token.to_ascii_lowercase();
-    let mut exact = candidates
-        .iter()
-        .filter(|entity| {
-            entity
+    /// Origine des distances : arguments `x y z` (relatifs à l'origine d'exécution) ou origine.
+    pub fn base_position(&self, origin: &SelectorOrigin) -> [f64; 3] {
+        let axis = |c: Option<Coord>, o: f64| match c {
+            None => o,
+            Some(c) if c.kind == crate::coords::CoordKind::Absolute => c.value,
+            Some(c) => o + c.value,
+        };
+        [
+            axis(self.x, origin.position[0]),
+            axis(self.y, origin.position[1]),
+            axis(self.z, origin.position[2]),
+        ]
+    }
+
+    fn matches(&self, entity: &SelectorEntity, base: [f64; 3], world: &dyn SelectorWorld) -> bool {
+        // Type (le sélecteur de joueurs n'accepte que des joueurs, sauf @r avec type).
+        let explicit_type = self.types.iter().any(|t| !t.negated);
+        let players_only = match self.kind {
+            SelectorKind::RandomPlayer => !explicit_type,
+            k => k.players_only(),
+        };
+        if players_only && !entity.is_player {
+            return false;
+        }
+        for t in &self.types {
+            let same = normalize_type(&t.value) == entity.entity_type;
+            if same == t.negated {
+                return false;
+            }
+        }
+        for n in &self.names {
+            let same = entity
                 .name
                 .as_deref()
-                .is_some_and(|name| name.eq_ignore_ascii_case(&token_lower))
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-    if exact.is_empty() {
-        exact = candidates
-            .iter()
-            .filter(|entity| {
-                entity
-                    .name
-                    .as_deref()
-                    .is_some_and(|name| name.to_ascii_lowercase().starts_with(&token_lower))
+                .is_some_and(|name| name.eq_ignore_ascii_case(&n.value));
+            if same == n.negated {
+                return false;
+            }
+        }
+        for f in &self.families {
+            let has = entity
+                .families
+                .iter()
+                .any(|family| family.eq_ignore_ascii_case(&f.value));
+            if has == f.negated {
+                return false;
+            }
+        }
+        for t in &self.tags {
+            let has = if t.value.is_empty() {
+                // `tag=` : aucune étiquette ; `tag=!` : au moins une.
+                entity.tags.is_empty()
+            } else {
+                entity.tags.iter().any(|tag| tag == &t.value)
+            };
+            if has == t.negated {
+                return false;
+            }
+        }
+        for g in &self.gamemodes {
+            let same = entity.gamemode == Some(g.value);
+            if entity.gamemode.is_none() || same == g.negated {
+                return false;
+            }
+        }
+        if self.l.is_some() || self.lm.is_some() {
+            let level = entity.level.unwrap_or(0);
+            if !entity.is_player
+                || self.l.is_some_and(|l| level > l)
+                || self.lm.is_some_and(|lm| level < lm)
+            {
+                return false;
+            }
+        }
+        let pos = [
+            entity.position[0] as f64,
+            entity.position[1] as f64,
+            entity.position[2] as f64,
+        ];
+        let dist_sq =
+            (pos[0] - base[0]).powi(2) + (pos[1] - base[1]).powi(2) + (pos[2] - base[2]).powi(2);
+        if self.r.is_some_and(|r| dist_sq > r * r) || self.rm.is_some_and(|rm| dist_sq < rm * rm) {
+            return false;
+        }
+        if self.dx.is_some() || self.dy.is_some() || self.dz.is_some() {
+            let span = |d: Option<f64>| {
+                let d = d.unwrap_or(0.0);
+                (d.min(0.0), d.max(0.0) + 1.0)
+            };
+            let (x0, x1) = span(self.dx);
+            let (y0, y1) = span(self.dy);
+            let (z0, z1) = span(self.dz);
+            let half = entity.size[0] as f64 / 2.0;
+            let height = entity.size[1] as f64;
+            let overlaps = pos[0] + half >= base[0] + x0
+                && pos[0] - half <= base[0] + x1
+                && pos[1] + height >= base[1] + y0
+                && pos[1] <= base[1] + y1
+                && pos[2] + half >= base[2] + z0
+                && pos[2] - half <= base[2] + z1;
+            if !overlaps {
+                return false;
+            }
+        }
+        let pitch = entity.rotation[1];
+        let yaw = wrap_degrees(entity.rotation[0]);
+        if self.rx.is_some_and(|rx| pitch > rx) || self.rxm.is_some_and(|rxm| pitch < rxm) {
+            return false;
+        }
+        if self.ry.is_some() || self.rym.is_some() {
+            let max = wrap_degrees(self.ry.unwrap_or(180.0));
+            let min = wrap_degrees(self.rym.unwrap_or(-180.0));
+            let inside = if min <= max {
+                yaw >= min && yaw <= max
+            } else {
+                yaw >= min || yaw <= max
+            };
+            if !inside && !(self.ry == Some(180.0) && self.rym == Some(-180.0)) {
+                return false;
+            }
+        }
+        for (objective, range) in &self.scores {
+            match world.selector_score(entity, objective) {
+                Some(score) if range.contains(score) => {}
+                _ => return false,
+            }
+        }
+        for filter in &self.has_items {
+            let count = world.selector_item_count(entity, filter);
+            let wanted = filter.quantity.unwrap_or(IntRange::at_least(1));
+            if !wanted.contains(count as i32) {
+                return false;
+            }
+        }
+        for (permission, enabled) in &self.permissions {
+            if !entity.is_player
+                || world.selector_input_permission(entity, permission) != Some(*enabled)
+            {
+                return false;
+            }
+        }
+        for property in &self.properties {
+            let actual = world.selector_property(entity, &property.name);
+            let ok = match (&property.value, actual) {
+                (None, actual) => actual.is_some(),
+                (Some(want), Some(actual)) => want.eq_ignore_ascii_case(&actual),
+                (Some(_), None) => false,
+            };
+            if ok == property.negated {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Entités visées, dans l'ordre de Bedrock. `random(n)` tire un entier dans `0..n`.
+    pub fn resolve(
+        &self,
+        origin: &SelectorOrigin,
+        world: &dyn SelectorWorld,
+        random: &mut dyn FnMut(usize) -> usize,
+    ) -> Vec<SelectorEntity> {
+        let base = self.base_position(origin);
+        let mut list: Vec<SelectorEntity> = world
+            .selector_candidates()
+            .into_iter()
+            .filter(|e| match self.kind {
+                SelectorKind::Sender => Some(e.id) == origin.executor,
+                SelectorKind::Initiator => Some(e.id) == origin.initiator,
+                _ => true,
             })
-            .cloned()
-            .collect::<Vec<_>>();
-    }
-    exact.sort_by_key(|entity| entity.id);
-    if exact.is_empty() {
-        Err(SelectorError::InvalidTarget(token.to_string()))
-    } else {
-        Ok(exact)
-    }
-}
-
-fn entity_matches(selector: &Selector, entity: &SelectorEntity, origin: [f32; 3]) -> bool {
-    if let Some(name) = &selector.name {
-        let Some(entity_name) = entity.name.as_deref() else {
-            return false;
+            .filter(|e| {
+                // Distance entre dimensions : sans objet, `c` restreint donc aussi à la dimension
+                // d'exécution.
+                let same_dimension_only = self.has_position_filter()
+                    || self.count.is_some()
+                    || matches!(
+                        self.kind,
+                        SelectorKind::NearestPlayer | SelectorKind::NearestEntity
+                    );
+                !same_dimension_only || e.dimension == origin.dimension
+            })
+            .filter(|e| self.matches(e, base, world))
+            .collect();
+        let dist = |e: &SelectorEntity| {
+            (e.position[0] as f64 - base[0]).powi(2)
+                + (e.position[1] as f64 - base[1]).powi(2)
+                + (e.position[2] as f64 - base[2]).powi(2)
         };
-        if !entity_name.eq_ignore_ascii_case(name) {
-            return false;
-        }
-    }
-
-    if let Some(entity_type) = &selector.entity_type {
-        // `type=!player` : toutes les entités sauf ce type (syntaxe vanilla).
-        let (negated, wanted) = match entity_type.strip_prefix('!') {
-            Some(rest) => (true, rest),
-            None => (false, entity_type.as_str()),
+        let by_distance = |list: &mut Vec<SelectorEntity>| {
+            list.sort_by(|a, b| {
+                dist(a)
+                    .partial_cmp(&dist(b))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(a.id.cmp(&b.id))
+            })
         };
-        let selector_type = normalize_entity_type(wanted);
-        let candidate_type = normalize_entity_type(&entity.entity_type);
-        if candidate_type.eq_ignore_ascii_case(selector_type) == negated {
-            return false;
+        let default_count = match self.kind {
+            SelectorKind::NearestPlayer
+            | SelectorKind::NearestEntity
+            | SelectorKind::RandomPlayer => Some(1),
+            _ => None,
+        };
+        let count = self.count.or(default_count);
+        match self.kind {
+            SelectorKind::RandomPlayer => {
+                // Mélange de Fisher-Yates avec le tirage du serveur.
+                for i in (1..list.len()).rev() {
+                    let j = random(i + 1);
+                    list.swap(i, j);
+                }
+            }
+            SelectorKind::NearestPlayer | SelectorKind::NearestEntity => by_distance(&mut list),
+            _ if count.is_some() => by_distance(&mut list),
+            _ => list.sort_by_key(|e| e.id),
         }
-    }
-
-    if let Some(gamemode) = selector.gamemode {
-        if entity.gamemode != Some(gamemode) {
-            return false;
+        if let Some(c) = count {
+            if c < 0 && self.kind != SelectorKind::RandomPlayer {
+                list.reverse();
+            }
+            list.truncate(c.unsigned_abs() as usize);
         }
+        list
     }
-
-    let distance_sq = distance_sq(entity.position, origin);
-    if let Some(max_radius) = selector.r {
-        if distance_sq > max_radius * max_radius {
-            return false;
-        }
-    }
-    if let Some(min_radius) = selector.rm {
-        if distance_sq < min_radius * min_radius {
-            return false;
-        }
-    }
-
-    if selector.dx.is_some() || selector.dy.is_some() || selector.dz.is_some() {
-        let dx = selector.dx.unwrap_or(0.0);
-        let dy = selector.dy.unwrap_or(0.0);
-        let dz = selector.dz.unwrap_or(0.0);
-        let min_x = origin[0].min(origin[0] + dx);
-        let max_x = origin[0].max(origin[0] + dx);
-        let min_y = origin[1].min(origin[1] + dy);
-        let max_y = origin[1].max(origin[1] + dy);
-        let min_z = origin[2].min(origin[2] + dz);
-        let max_z = origin[2].max(origin[2] + dz);
-        if entity.position[0] < min_x
-            || entity.position[0] > max_x
-            || entity.position[1] < min_y
-            || entity.position[1] > max_y
-            || entity.position[2] < min_z
-            || entity.position[2] > max_z
-        {
-            return false;
-        }
-    }
-
-    true
-}
-
-fn normalize_entity_type(entity_type: &str) -> &str {
-    entity_type
-        .strip_prefix("minecraft:")
-        .unwrap_or(entity_type)
-}
-
-fn distance_sq(position: [f32; 3], origin: [f32; 3]) -> f32 {
-    let dx = position[0] - origin[0];
-    let dy = position[1] - origin[1];
-    let dz = position[2] - origin[2];
-    dx * dx + dy * dy + dz * dz
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CommandSender, SoftEnumSource};
 
-    struct TestSender;
+    struct World(Vec<SelectorEntity>);
 
-    impl CommandSender for TestSender {
-        fn sender_name(&self) -> &str {
-            "Tester"
+    impl SelectorWorld for World {
+        fn selector_candidates(&self) -> Vec<SelectorEntity> {
+            self.0.clone()
         }
-
-        fn sender_is_player(&self) -> bool {
-            true
+        fn selector_score(&self, entity: &SelectorEntity, objective: &str) -> Option<i32> {
+            (objective == "obj" && entity.id == 2).then_some(7)
         }
-
-        fn sender_position(&self) -> [f32; 3] {
-            [0.0, 64.0, 0.0]
-        }
-
-        fn sender_entity_id(&self) -> Option<u64> {
-            Some(1)
-        }
-
-        fn sender_is_op(&self) -> bool {
-            true
-        }
-
-        fn sender_has_permission(&self, _permission: &str) -> bool {
-            true
+        fn selector_item_count(&self, entity: &SelectorEntity, filter: &HasItemFilter) -> u32 {
+            if entity.id == 1 && filter.item == "diamond" {
+                3
+            } else {
+                0
+            }
         }
     }
 
-    impl SoftEnumSource for TestSender {
-        fn soft_enum_values(&self, _name: &str) -> Vec<String> {
-            Vec::new()
+    fn world() -> World {
+        let mut steve = SelectorEntity::new(1, "player", [0.0, 64.0, 0.0]);
+        steve.name = Some("Steve".into());
+        steve.gamemode = Some(1);
+        steve.level = Some(5);
+        steve.tags = vec!["hero".into()];
+        let mut alex = SelectorEntity::new(2, "minecraft:player", [4.0, 64.0, 0.0]);
+        alex.name = Some("Alex".into());
+        alex.gamemode = Some(0);
+        alex.level = Some(0);
+        alex.rotation = [90.0, 10.0];
+        let mut pig = SelectorEntity::new(3, "pig", [1.0, 64.0, 1.0]);
+        pig.families = vec!["pig".into(), "mob".into()];
+        pig.size = [0.9, 0.9];
+        let mut zombie = SelectorEntity::new(4, "zombie", [10.0, 64.0, 0.0]);
+        zombie.families = vec!["zombie".into(), "monster".into(), "mob".into()];
+        zombie.dimension = 0;
+        let mut far = SelectorEntity::new(5, "cow", [0.0, 64.0, 0.0]);
+        far.dimension = 1;
+        World(vec![steve, alex, pig, zombie, far])
+    }
+
+    fn origin() -> SelectorOrigin {
+        SelectorOrigin {
+            position: [0.0, 64.0, 0.0],
+            rotation: [0.0, 0.0],
+            dimension: 0,
+            executor: Some(1),
+            initiator: None,
         }
     }
 
-    fn candidates() -> Vec<SelectorEntity> {
-        vec![
-            SelectorEntity {
-                id: 1,
-                name: Some("Tester".to_string()),
-                entity_type: "player".to_string(),
-                position: [0.0, 64.0, 0.0],
-                gamemode: Some(1),
-            },
-            SelectorEntity {
-                id: 2,
-                name: Some("Alex".to_string()),
-                entity_type: "player".to_string(),
-                position: [4.0, 64.0, 0.0],
-                gamemode: Some(0),
-            },
-            SelectorEntity {
-                id: 3,
-                name: None,
-                entity_type: "item".to_string(),
-                position: [1.0, 64.0, 1.0],
-                gamemode: None,
-            },
-        ]
+    fn ids(sel: &str) -> Vec<u64> {
+        let s = parse_selector(sel).unwrap().unwrap();
+        s.resolve(&origin(), &world(), &mut |_| 0)
+            .into_iter()
+            .map(|e| e.id)
+            .collect()
     }
 
     #[test]
-    fn parses_selector_filters() {
-        let selector = parse_selector("@a[x=10,y=70,z=10,r=8,m=1]")
-            .unwrap()
-            .unwrap();
-        assert_eq!(selector.kind, SelectorKind::AllPlayers);
-        assert_eq!(selector.x, Some(10.0));
-        assert_eq!(selector.gamemode, Some(1));
+    fn basic_kinds() {
+        assert_eq!(ids("@s"), vec![1]);
+        assert_eq!(ids("@a"), vec![1, 2]);
+        assert_eq!(ids("@p"), vec![1]);
+        assert_eq!(ids("@e"), vec![1, 2, 3, 4, 5]);
+        assert_eq!(ids("@n[type=!player]"), vec![3]);
+        assert_eq!(ids("@initiator"), Vec::<u64>::new());
     }
 
     #[test]
-    fn resolves_nearest_player() {
-        let selector = parse_selector("@p").unwrap().unwrap();
-        let resolved = resolve_targets(&selector, &TestSender, &candidates()).unwrap();
-        assert_eq!(resolved[0].name.as_deref(), Some("Tester"));
+    fn type_family_name_tag() {
+        assert_eq!(ids("@e[type=pig]"), vec![3]);
+        assert_eq!(ids("@e[type=!player,type=!pig]"), vec![4, 5]);
+        assert_eq!(ids("@e[family=mob,family=!monster]"), vec![3]);
+        assert_eq!(ids("@a[name=alex]"), vec![2]);
+        assert_eq!(ids("@a[name=!Alex]"), vec![1]);
+        assert_eq!(ids("@a[name=\"Steve\"]"), vec![1]);
+        assert_eq!(ids("@a[tag=hero]"), vec![1]);
+        assert_eq!(ids("@a[tag=]"), vec![2]);
+        assert_eq!(ids("@a[tag=!]"), vec![1]);
+        assert_eq!(ids("@a[tag=!hero]"), vec![2]);
     }
 
     #[test]
-    fn resolves_all_entities_with_filters() {
-        let selector = parse_selector("@e[type=item,r=4]").unwrap().unwrap();
-        let resolved = resolve_targets(&selector, &TestSender, &candidates()).unwrap();
-        assert_eq!(resolved.len(), 1);
-        assert_eq!(resolved[0].entity_type, "item");
+    fn distance_volume_and_count() {
+        assert_eq!(ids("@e[r=2]"), vec![1, 3]);
+        assert_eq!(ids("@e[rm=3]"), vec![2, 4]);
+        assert_eq!(ids("@e[c=2]"), vec![1, 3]);
+        assert_eq!(ids("@e[c=-1]"), vec![4]);
+        assert_eq!(ids("@e[x=10,y=64,z=0,r=1]"), vec![4]);
+        assert_eq!(ids("@e[x=~10,y=~,z=~,r=1]"), vec![4]);
+        assert_eq!(ids("@e[x=3,y=63,z=-1,dx=2,dy=2,dz=2]"), vec![2]);
     }
 
     #[test]
-    fn negated_type_excludes_players() {
-        let selector = parse_selector("@e[type=!player]").unwrap().unwrap();
-        let resolved = resolve_targets(&selector, &TestSender, &candidates()).unwrap();
-        assert_eq!(resolved.len(), 1);
-        assert_eq!(resolved[0].entity_type, "item");
+    fn gamemode_level_rotation_scores_items() {
+        assert_eq!(ids("@a[m=creative]"), vec![1]);
+        assert_eq!(ids("@a[m=!c]"), vec![2]);
+        assert_eq!(ids("@a[lm=1]"), vec![1]);
+        assert_eq!(ids("@a[l=0]"), vec![2]);
+        assert_eq!(ids("@a[ry=100,rym=80]"), vec![2]);
+        assert_eq!(ids("@a[rxm=5]"), vec![2]);
+        assert_eq!(ids("@e[scores={obj=7}]"), vec![2]);
+        assert_eq!(ids("@e[scores={obj=!7}]"), Vec::<u64>::new());
+        assert_eq!(ids("@a[hasitem={item=diamond}]"), vec![1]);
+        assert_eq!(
+            ids("@a[hasitem={item=diamond,quantity=4..}]"),
+            Vec::<u64>::new()
+        );
+        assert_eq!(ids("@a[hasitem={item=diamond,quantity=0}]"), vec![2]);
+        assert_eq!(
+            ids("@a[hasitem=[{item=diamond},{item=apple,quantity=0}]]"),
+            vec![1]
+        );
     }
 
     #[test]
-    fn resolves_plain_player_prefix() {
-        let resolved = resolve_target_token("Al", &TestSender, &candidates()).unwrap();
-        assert_eq!(resolved[0].name.as_deref(), Some("Alex"));
+    fn errors() {
+        let err = |s: &str| parse_selector(s).unwrap_err();
+        assert!(matches!(err("@x"), SelectorParseError::Syntax { .. }));
+        assert!(matches!(
+            err("@e[foo=1]"),
+            SelectorParseError::Syntax { .. }
+        ));
+        assert!(matches!(err("@e[c=a]"), SelectorParseError::Syntax { .. }));
+        assert_eq!(
+            err("@e[r=1,r=2]"),
+            SelectorParseError::Semantic(SelectorError::new(
+                "commands.generic.duplicateSelectorArgument",
+                vec!["r".into()]
+            ))
+        );
+        assert_eq!(
+            err("@e[r=-1]"),
+            SelectorParseError::Semantic(SelectorError::new(
+                "commands.generic.radiusNegative",
+                vec![]
+            ))
+        );
+        assert_eq!(
+            err("@e[type=pig,type=cow]"),
+            SelectorParseError::Semantic(SelectorError::new(
+                "commands.generic.duplicateType",
+                vec![]
+            ))
+        );
     }
 }

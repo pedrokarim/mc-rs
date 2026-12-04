@@ -115,6 +115,20 @@ pub struct PendingBlockActorUpdate {
     pub nbt: Vec<u8>,
 }
 
+/// Commande en attente d'exécution, avec l'origine envoyée par le client (`CommandRequest`) pour que
+/// la réponse lui revienne (`CommandOutput`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingCommand {
+    pub line: String,
+    pub origin: Option<mc_rs_proto::packets::commands::CommandOrigin>,
+}
+
+impl From<String> for PendingCommand {
+    fn from(line: String) -> Self {
+        Self { line, origin: None }
+    }
+}
+
 /// Manages a single client connection's protocol state machine.
 pub struct Connection {
     pub addr: SocketAddr,
@@ -173,7 +187,7 @@ pub struct Connection {
     // compressé par destinataire (1 zlib au lieu de N).
     pub broadcasts: Vec<(u32, Vec<u8>)>,
 
-    pub pending_commands: Vec<crate::command_output::PendingCommand>,
+    pub pending_commands: Vec<PendingCommand>,
     pub pending_item_spawns: Vec<PendingItemEntitySpawn>,
     /// XP rendue par les blocs cassés (position, points), répartie en orbes par `main.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
@@ -565,7 +579,7 @@ impl Connection {
         std::mem::take(&mut self.broadcasts)
     }
 
-    pub fn take_pending_commands(&mut self) -> Vec<crate::command_output::PendingCommand> {
+    pub fn take_pending_commands(&mut self) -> Vec<PendingCommand> {
         std::mem::take(&mut self.pending_commands)
     }
 

@@ -1,6 +1,7 @@
 pub mod chunks;
 pub mod combat;
 pub mod command;
+pub mod commands;
 pub mod dimension;
 pub mod entity;
 pub mod forms;
@@ -128,4 +129,27 @@ pub mod packet_id {
     /// PMMP `PlayerStartItemCooldownPacket`).
     pub const PLAYER_START_ITEM_COOLDOWN: u32 = 0xB0;
     pub const SYNC_WORLD_CLOCKS: u32 = 0x158;
+    /// Paquets des commandes (identifiants `[cereal:packet]` des schémas Mojang 1.26.66) :
+    /// réponse d'une commande (79), mise à jour d'une énumération dynamique (114), tableau des scores
+    /// (106, 107, 108, 112), caméra (159 secousse, 300 instruction), animation d'entité (158),
+    /// dialogue de PNJ (169), brouillard (160), interface (308), verrous d'entrée (196), schéma de
+    /// contrôle (327), recettes débloquées (199), toast (186), offre de boutique (91), aide à la visée
+    /// (316).
+    pub const UPDATE_SOFT_ENUM: u32 = 114;
+    pub const REMOVE_OBJECTIVE: u32 = 106;
+    pub const SET_DISPLAY_OBJECTIVE: u32 = 107;
+    pub const SET_SCORE: u32 = 108;
+    pub const SET_SCOREBOARD_IDENTITY: u32 = 112;
+    pub const CAMERA_SHAKE: u32 = 159;
+    pub const CAMERA_INSTRUCTION: u32 = 300;
+    pub const ANIMATE_ENTITY: u32 = 158;
+    pub const NPC_DIALOGUE: u32 = 169;
+    pub const PLAYER_FOG: u32 = 160;
+    pub const SET_HUD: u32 = 308;
+    pub const UPDATE_CLIENT_INPUT_LOCKS: u32 = 196;
+    pub const CLIENTBOUND_CONTROL_SCHEME_SET: u32 = 327;
+    pub const UNLOCKED_RECIPES: u32 = 199;
+    pub const TOAST_REQUEST: u32 = 186;
+    pub const SHOW_STORE_OFFER: u32 = 91;
+    pub const CAMERA_AIM_ASSIST: u32 = 316;
 }

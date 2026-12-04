@@ -31,6 +31,8 @@ pub struct EntityBase {
     /// Hauteur ajoutée aux pieds dans la position réseau : BDS place un bateau à
     /// pieds + 0,375 et un wagonnet à pieds + 0,35 (AddActor, MoveActorAbsolute).
     pub network_y_offset: f32,
+    /// Étiquettes posées par `/tag` (sélecteur `tag=`).
+    pub tags: Vec<String>,
 }
 
 impl EntityBase {
@@ -61,6 +63,7 @@ impl EntityBase {
             dimension: 0,
             links: Vec::new(),
             network_y_offset: 0.0,
+            tags: Vec::new(),
         }
     }
 

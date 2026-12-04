@@ -3479,7 +3479,7 @@ fn process_peer_events(
                         dispatch_command_line(
                             CommandSource::Player(addr),
                             &command.line,
-                            command.origin,
+                            command.origin.as_ref(),
                             command_system,
                             connections,
                             peers,

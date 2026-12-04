@@ -52,21 +52,21 @@ impl Connection {
     }
 
     pub(super) fn handle_command_request(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        let Ok(request) = mc_rs_proto::packets::command::CommandRequest::decode(reader) else {
-            warn!("[{}] Failed to decode CommandRequest", self.addr);
-            return Vec::new();
+        let request = match mc_rs_proto::packets::commands::CommandRequest::decode(reader) {
+            Ok(request) => request,
+            Err(error) => {
+                warn!("[{}] CommandRequest illisible : {error:?}", self.addr);
+                return Vec::new();
+            }
         };
-
         info!(
             "[{}] CommandRequest received: {}",
-            self.addr, request.command
+            self.addr, request.command_line
         );
-        // L'origine revient dans le CommandOutput (crate::command_output).
-        self.pending_commands
-            .push(crate::command_output::PendingCommand {
-                line: request.command,
-                origin: Some(request.origin),
-            });
+        self.pending_commands.push(super::PendingCommand {
+            line: request.command_line,
+            origin: Some(request.origin),
+        });
         Vec::new()
     }
 

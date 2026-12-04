@@ -1,0 +1,111 @@
+//! Exécution d'une ligne de commande : recherche de la commande, contrôle de permission, analyse
+//! d'après le catalogue vanilla, appel du gestionnaire, réponse au format de BDS.
+//!
+//! Les commandes vanilla passent par l'analyseur typé (`mc_rs_command::parse`). Les commandes propres
+//! à mc-rs et celles des plugins gardent leurs arguments en texte libre (`legacy.rs`) ; un plugin qui
+//! déclare une commande portant le nom d'une commande vanilla la remplace, comme dans PocketMine-MP.
+
+use mc_rs_command::{parse_command, ParseValidator, ParsedCommand};
+
+use super::catalog;
+use super::context::{CommandCx, MAX_COMMAND_DEPTH};
+use super::{vanilla, ServerCommandRuntime, ServerCommandSystem};
+
+/// Gestionnaire d'une commande vanilla.
+pub type VanillaHandler = fn(&mut dyn ServerCommandRuntime, &mut CommandCx, &ParsedCommand);
+
+/// Types d'entités connus (énumération `EntityType` du catalogue), pour `type=` des sélecteurs.
+struct EntityTypes;
+
+impl ParseValidator for EntityTypes {
+    fn is_entity_type(&self, name: &str) -> bool {
+        let catalog = catalog::vanilla();
+        catalog
+            .enum_index("EntityType")
+            .is_none_or(|index| catalog.match_enum(index, name).is_some())
+    }
+}
+
+/// Analyse une ligne vanilla (sans `/`).
+pub fn parse_vanilla(line: &str) -> Result<ParsedCommand, mc_rs_command::ParseError> {
+    parse_command(catalog::vanilla(), line, &EntityTypes)
+}
+
+/// Exécute une ligne dans le contexte donné ; la réponse s'ajoute à `cx.out`.
+pub fn run_line(
+    system: &ServerCommandSystem,
+    runtime: &mut dyn ServerCommandRuntime,
+    cx: &mut CommandCx,
+    line: &str,
+) {
+    let line = line.trim();
+    let line = line.strip_prefix('/').unwrap_or(line).trim_start();
+    if line.is_empty() {
+        return;
+    }
+    if cx.depth > MAX_COMMAND_DEPTH {
+        cx.out.error("commands.generic.exception", Vec::new());
+        return;
+    }
+    let label = line
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+
+    let catalog = catalog::vanilla();
+    let vanilla_command = catalog.command(&label);
+    let plugin_override = system.map.command_owner(&label).is_some();
+    let legacy_known = system.map.definition(&label).is_some();
+    let handler = vanilla_command.and_then(|c| vanilla::handler(&c.name));
+
+    if plugin_override
+        || (legacy_known && handler.is_none())
+        || (vanilla_command.is_none() && legacy_known)
+    {
+        run_legacy(system, runtime, cx, line);
+        return;
+    }
+
+    let Some(command) = vanilla_command else {
+        // Commande inconnue : erreur de syntaxe sur le nom, comme BDS.
+        if let Err(error) = parse_vanilla(line) {
+            let (key, params) = error.key_params();
+            cx.out.error(key, params);
+        }
+        return;
+    };
+
+    if command.permission_level > 0 && !cx.origin.is_op {
+        cx.out
+            .error("commands.generic.unknown", vec![label.to_string()]);
+        return;
+    }
+
+    let parsed = match parse_vanilla(line) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let (key, params) = error.key_params();
+            cx.out.error(key, params);
+            return;
+        }
+    };
+
+    match handler {
+        Some(handler) => handler(runtime, cx, &parsed),
+        None => cx.out.error("commands.generic.notimplemented", Vec::new()),
+    }
+}
+
+/// Commande à arguments libres : elle répond elle-même à l'expéditeur ; une erreur rejoint la réponse.
+fn run_legacy(
+    system: &ServerCommandSystem,
+    runtime: &mut dyn ServerCommandRuntime,
+    cx: &mut CommandCx,
+    line: &str,
+) {
+    match system.map.dispatch(runtime, line) {
+        Ok(()) => cx.out.count(1),
+        Err(error) => cx.out.error(error.to_string(), Vec::new()),
+    }
+}
