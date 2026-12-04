@@ -4,6 +4,10 @@
 //! Écart volontaire avec PMMP : les portes et trappes en fer ne s'ouvrent pas à la main (vanilla ; PMMP les
 //! enregistre comme des portes ordinaires). Sons : `door.open` / `door.close`, `trapdoor.*`, `fence_gate.*`
 //! avec le runtime ID du bloc, comme dragonfly (PMMP envoie l'ancien `LevelEvent::SOUND_DOOR`).
+//!
+//! Porte comparée à BDS 1.26.66.1 (scénario `bds-capture blocks`) : mêmes états à la pose (direction, charnière,
+//! moitiés) ; l'ouverture n'est écrite que dans la moitié basse et le son porte l'état de cette moitié avant le
+//! clic.
 
 use super::{adjacent_support, player_facing};
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction};
@@ -129,24 +133,30 @@ impl Behavior for Door {
         if is_iron(id) {
             return false;
         }
-        let Some((mut door, other)) = Self::merged(w, pos, id) else {
+        let Some((door, other)) = Self::merged(w, pos, id) else {
             return false;
         };
-        door.open = !door.open;
-        if let Some((other_pos, other_id)) = other {
-            if let Some(mut other_state) = DoorState::read(other_id) {
-                other_state.open = door.open;
-                if let Some(new_other) = other_state.write(other_id) {
-                    w.set(other_pos, new_other);
-                }
-            }
-        }
-        let Some(new_id) = door.write(id) else {
+        // Comme BDS 1.26.66.1 (relevé du bot) : l'ouverture est écrite dans la moitié basse seule, la haute garde
+        // `open_bit` 0 (PMMP l'écrit dans les deux, mais ne lit que la basse). Le son porte l'état de la moitié
+        // basse avant le clic.
+        let (lower_pos, lower_id) = match other {
+            Some(other) if door.top => other,
+            _ => (pos, id),
+        };
+        let Some(mut lower) = DoorState::read(lower_id) else {
             return false;
         };
-        w.set(pos, new_id);
-        let sound = if door.open { "door.open" } else { "door.close" };
-        w.block_sound(sound, pos, new_id);
+        lower.open = !door.open;
+        let Some(new_lower) = lower.write(lower_id) else {
+            return false;
+        };
+        w.set(lower_pos, new_lower);
+        let sound = if lower.open {
+            "door.open"
+        } else {
+            "door.close"
+        };
+        w.block_sound(sound, pos, lower_id);
         true
     }
 
@@ -338,20 +348,25 @@ mod tests {
         // PMMP : « a door facing north is encoded as east ».
         assert_eq!(state::get_str(bottom, CARDINAL), Some("east"));
 
-        // Ouvrir par la moitié haute : les deux moitiés s'ouvrent.
-        let ctx = use_item(
-            &mut cache,
-            "minecraft:air",
-            [0, y + 1, 0],
-            Facing::South,
-            [0.5; 3],
-            NORTH,
-        );
-        assert!(ctx.is_some());
+        // Ouvrir par la moitié haute : comme BDS, seule la moitié basse porte `open_bit`.
+        let click_top = |cache: &mut crate::world::chunk_cache::ChunkCache| {
+            use_item(
+                cache,
+                "minecraft:air",
+                [0, y + 1, 0],
+                Facing::South,
+                [0.5; 3],
+                NORTH,
+            )
+        };
+        assert!(click_top(&mut cache).is_some());
         assert!(DoorState::read(block(&cache, [0, y, 0])).unwrap().open);
-        assert!(DoorState::read(block(&cache, [0, y + 1, 0])).unwrap().open);
+        assert!(!DoorState::read(block(&cache, [0, y + 1, 0])).unwrap().open);
         let effects = cache.block_updates.take_effects();
         assert!(!effects.packets.is_empty(), "son door.open attendu");
+        // Le second clic sur la moitié haute lit l'ouverture dans la basse et referme.
+        assert!(click_top(&mut cache).is_some());
+        assert!(!DoorState::read(block(&cache, [0, y, 0])).unwrap().open);
 
         // Retirer le sol : la porte tombe (moitié basse sans appui, moitié haute avec elle).
         cache.set_block(0, y - 1, 0, crate::world::block_registry::BLOCKS.air);

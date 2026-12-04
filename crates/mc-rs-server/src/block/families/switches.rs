@@ -2,6 +2,9 @@
 //! comme `encodeButton` (`facing_direction`, `button_pressed_bit`) et le modèle `LEVER` (`lever_direction`,
 //! `open_bit`).
 //!
+//! Sons relevés sur BDS 1.26.66.1 : `button.click_on` / `button.click_off` pour les deux, avec le nouvel état du
+//! bloc (PMMP envoie `power.on` / `power.off` sans bloc).
+//!
 //! Redstone : les deux émettent 15 quand ils sont actifs (`weak_power`, et `strong_power` vers leur bloc
 //! d'appui), et préviennent leurs voisins à chaque changement par `BlockWorld::set` ; le moteur de redstone
 //! lira ces valeurs.
@@ -63,7 +66,8 @@ impl Behavior for Button {
             if let Some(pressed) = state::with_bool(id, "button_pressed_bit", true) {
                 w.set(pos, pressed);
                 w.schedule(pos, Self::activation_time(id));
-                w.sound("power.on", crate::block::world::center(pos));
+                // Son et état comme BDS 1.26.66.1 (PMMP : `RedstonePowerOnSound`, « power.on »).
+                w.block_sound("button.click_on", pos, pressed);
             }
         }
         true
@@ -73,7 +77,7 @@ impl Behavior for Button {
         if Self::pressed(id) {
             if let Some(released) = state::with_bool(id, "button_pressed_bit", false) {
                 w.set(pos, released);
-                w.sound("power.off", crate::block::world::center(pos));
+                w.block_sound("button.click_off", pos, released);
             }
         }
     }
@@ -182,10 +186,13 @@ impl Behavior for Lever {
             return false;
         };
         w.set(pos, new_id);
-        w.sound(
-            if on { "power.on" } else { "power.off" },
-            crate::block::world::center(pos),
-        );
+        // Comme BDS 1.26.66.1 : les sons du bouton, avec le nouvel état (PMMP : « power.on » / « power.off »).
+        let sound = if on {
+            "button.click_on"
+        } else {
+            "button.click_off"
+        };
+        w.block_sound(sound, pos, new_id);
         true
     }
 

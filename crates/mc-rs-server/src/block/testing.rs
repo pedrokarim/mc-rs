@@ -74,7 +74,7 @@ pub fn use_item(
     }
     if let Some(block) = super::interact::block_for_item(item_name) {
         if let Some((_, tx)) = super::interact::placement_transaction(&world, &use_ctx, block) {
-            super::interact::apply_placement(&mut world, &tx);
+            super::interact::apply_placement(&mut world, &tx, block);
         }
     }
     None

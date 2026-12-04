@@ -133,7 +133,7 @@ impl Connection {
                 return;
             };
             let mut world = BlockWorld::new(&mut cache);
-            interact::apply_placement(&mut world, &tx)
+            interact::apply_placement(&mut world, &tx, block)
         };
         // `Item::pop` : survie et aventure.
         if self.gamemode != 1 {

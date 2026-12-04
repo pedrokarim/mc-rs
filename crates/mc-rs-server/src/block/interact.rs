@@ -144,8 +144,9 @@ pub fn placement_transaction(
 
 /// Applique une transaction de pose (PMMP `BlockTransaction::apply` puis `onPostPlace` et son de pose). Un bloc
 /// qui peut contenir de l'eau, posé dans une source d'eau ou à la place d'un bloc gorgé d'eau, la garde dans la
-/// seconde couche (BDS) ; sinon l'eau disparaît.
-pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction) -> Placed {
+/// seconde couche (BDS) ; sinon l'eau disparaît. Le son de pose porte `item_block`, l'état par défaut du bloc de
+/// l'item, comme BDS (PMMP envoie l'état posé).
+pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction, item_block: u32) -> Placed {
     let replaced = tx.blocks.first().map_or(BLOCKS.air, |&(pos, _)| w.get(pos));
     for &(pos, id) in &tx.blocks {
         let existing = w.get(pos);
@@ -164,8 +165,8 @@ pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction) -> Placed {
             b.on_post_place(w, pos, id);
         }
     }
-    if let Some(&(pos, id)) = tx.blocks.first() {
-        w.block_sound(LevelSoundEvent::PLACE, pos, id);
+    if let Some(&(pos, _)) = tx.blocks.first() {
+        w.block_sound(LevelSoundEvent::PLACE, pos, item_block);
     }
     Placed {
         blocks: tx.blocks.clone(),
