@@ -138,18 +138,22 @@ l'insèrent. Voir `dev-docs/06-BLOCK-SYSTEM.md` pour la lumière.
 
 ### Mesures
 
-Bot `mc-rs-sim`, 45 mobs invoqués de nuit autour du point d'apparition, 40 s par série, build release, Windows
-(2026-12-04) :
+Bot `mc-rs-sim` (marche au hasard), 45 mobs invoqués de nuit autour du point d'apparition, 40 s par série, build
+release avec le moteur d'éclairage, Windows (2026-12-04). Les entités sont comptées par `/status` à la fin de la
+série.
 
-| Bots | TPS de jeu (min, moyenne, max) | Phase `mobs` | Phase `blocks` | Phase `entity_moves` |
-|---|---|---|---|---|
-| 1 | 19,9, 20,0, 20,1 | 5,6 % du temps, 0,56 ms par tick | 0,7 % | 0,1 % |
-| 5 | 19,5, 20,2, 26,5 | 14,2 %, 1,42 ms | 2,9 % | 0,4 % |
-| 10 | 19,6, 20,0, 20,5 | 39,9 %, 3,99 ms | 3,8 % | 1,0 % |
+| Bots | TPS de jeu (min, moyenne, max) | Chunks, entités | Phase `mobs` | Phase `blocks` | Phase `entity_moves` |
+|---|---|---|---|---|---|
+| 1 | 20,0, 20,0, 20,0 | 186, 46 | 14,1 % du temps, 1,41 ms par tick | 0,4 % | 0,2 % |
+| 5 | 19,9, 20,0, 20,1 | 394, 45 | 27,8 %, 2,78 ms | 0,7 % | 0,3 % |
+| 10 | 16,8, 20,0, 25,3 | 466, 51 | 20,8 %, 2,08 ms | 1,1 % | 0,8 % |
 
-Au repos, le serveur tient 20 ticks de jeu par seconde pour 2 % d'un cœur (0,45 s de processeur en 20 s). La
-pointe à 26,5 suit un rattrapage de ticks en retard. Avant l'envoi groupé des mouvements, la phase `mobs` prenait
-8,3 % du temps avec un bot et 27 % avec dix.
+Une première série à dix bots a eu un arrêt d'environ 1,2 s (123 ticks serveur abandonnés, TPS minimal 7,4) qu'aucune
+phase mesurée n'explique (la plus longue a duré 91 ms) ; il ne s'est pas reproduit dans la série suivante, celle du
+tableau. Les pointes au-dessus de 20 suivent un rattrapage de ticks en retard.
+
+Au repos, le serveur tient 20 ticks de jeu par seconde pour 2 % d'un cœur (0,45 s de processeur en 20 s). Sur la
+version précédente, sans la lumière, les mêmes séries donnaient 20,0 de moyenne à 1, 5 et 10 bots.
 
 La phase `mobs` est la plus chère : l'IA et la physique de chaque mob tournent à chaque tick serveur (100 par
 seconde) alors que PMMP fait tout au tick de jeu. Ses minuteurs sont comptés en ticks serveur ; les passer au tick
