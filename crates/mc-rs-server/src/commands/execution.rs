@@ -323,7 +323,21 @@ impl ExecutionContext<'_> {
         }
     }
 
-    fn sync_available_commands_for_addr(&mut self, addr: SocketAddr) {
+    /// Liste des commandes renvoyée aux joueurs en jeu, sauf `addr`.
+    pub(crate) fn sync_available_commands_for_others(&mut self, addr: SocketAddr) {
+        let addrs = self
+            .connections
+            .iter()
+            .filter_map(|(other, connection)| {
+                (connection.is_in_game() && *other != addr).then_some(*other)
+            })
+            .collect::<Vec<_>>();
+        for other in addrs {
+            self.sync_available_commands_for_addr(other);
+        }
+    }
+
+    pub(crate) fn sync_available_commands_for_addr(&mut self, addr: SocketAddr) {
         let Some(is_op) = self.connections.get(&addr).map(|c| c.is_op) else {
             return;
         };
@@ -443,10 +457,11 @@ impl SoftEnumSource for ViewerContext<'_> {
     fn soft_enum_values(&self, name: &str) -> Vec<String> {
         match name.to_ascii_lowercase().as_str() {
             "online_players" => {
+                // Le joueur qui reçoit sa liste avant d'apparaître y figure déjà.
                 let mut values = self
                     .connections
                     .values()
-                    .filter(|connection| connection.is_in_game())
+                    .filter(|connection| connection.is_in_game() || connection.is_pre_spawn())
                     .filter_map(|connection| connection.display_name.clone())
                     .collect::<Vec<_>>();
                 values.sort();

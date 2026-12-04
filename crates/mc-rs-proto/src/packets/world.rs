@@ -295,7 +295,9 @@ impl StartGame {
             yaw: 0.0,
             seed: 0,
             spawn_biome_type: 0, // default
-            custom_biome_name: String::new(),
+            // BDS 1.26.52.3 et 1.26.66.1, deux mondes de graines différentes : « minecraft:plains »
+            // avec le type par défaut (PMMP laisse vide).
+            custom_biome_name: "minecraft:plains".to_string(),
             dimension: 0,      // overworld
             generator: 2,      // flat
             world_gamemode: 0, // survival
@@ -330,7 +332,8 @@ impl StartGame {
             has_locked_behavior_pack: false,
             has_locked_resource_pack: false,
             is_from_locked_world_template: false,
-            msa_gamertags_only: false,
+            // Vrai chez BDS 1.26.52.3 et 1.26.66.1, même en `online-mode=false`.
+            msa_gamertags_only: true,
             is_from_world_template: false,
             is_world_template_option_locked: false,
             only_spawn_v1_villagers: false,
@@ -339,9 +342,11 @@ impl StartGame {
             mute_emote_announcements: false,
             // `*` : comportements de la dernière version, comme BDS 1.26.52.3.
             vanilla_version: crate::BASE_GAME_VERSION.to_string(),
-            limited_world_width: 0,
-            limited_world_length: 0,
-            is_new_nether: true,
+            // Largeur et profondeur du monde limité (anciens mondes) et type de Nether : 16, 16 et
+            // faux chez BDS 1.26.52.3 et 1.26.66.1 (PMMP : 0, 0 et vrai).
+            limited_world_width: 16,
+            limited_world_length: 16,
+            is_new_nether: false,
             edu_shared_uri_button: String::new(),
             edu_shared_uri_link: String::new(),
             experimental_gameplay_override: None,
@@ -533,18 +538,6 @@ impl StopSound {
         w.write_bool(self.stop_all);
         w.write_bool(self.stop_legacy_music);
         w.into_bytes()
-    }
-}
-
-// ── BiomeDefinitionList (S→C, 0x7A) ──
-
-pub struct BiomeDefinitionList {
-    pub nbt_data: Vec<u8>,
-}
-
-impl BiomeDefinitionList {
-    pub fn encode(&self) -> Vec<u8> {
-        self.nbt_data.clone()
     }
 }
 

@@ -3,6 +3,11 @@
  "capture": "bds/captures/1.26.66.1/2026-12-04_bot-nethernet-20s/s2c.bin",
  "generated_by": "scripts/import_bds_packets.py",
  "packets": {
+  "biome_definition_list": {
+   "id": 122,
+   "size": 7667,
+   "sha256": "6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69"
+  },
   "jigsaw_structure_data": {
    "id": 313,
    "size": 209535,

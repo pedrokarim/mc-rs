@@ -3054,6 +3054,7 @@ fn process_peer_events(
                     // Extract data from connection (scoped borrow)
                     let (
                         responses,
+                        entered_pre_spawn,
                         broadcasts,
                         join_info,
                         pending_commands,
@@ -3066,6 +3067,7 @@ fn process_peer_events(
                             continue;
                         };
                         let was_in_game = conn.is_in_game();
+                        let was_pre_spawn = conn.is_pre_spawn();
                         // Statut d'opérateur dès que le nom est connu : les capacités envoyées avant
                         // l'apparition (UpdateAbilities) en dépendent.
                         if !was_in_game {
@@ -3080,6 +3082,7 @@ fn process_peer_events(
                             .map(|r| conn.prepare_for_send(r))
                             .collect();
 
+                        let entered_pre_spawn = !was_pre_spawn && conn.is_pre_spawn();
                         let join_info = if !was_in_game && conn.is_in_game() {
                             Some((
                                 conn.display_name.clone().unwrap_or_default(),
@@ -3120,6 +3123,7 @@ fn process_peer_events(
 
                         (
                             responses,
+                            entered_pre_spawn,
                             broadcasts,
                             join_info,
                             pending_commands,
@@ -3134,6 +3138,25 @@ fn process_peer_events(
                     // Send responses to this player
                     for response in responses {
                         raknet.send_to_session(&addr, response, Reliability::ReliableOrdered, true);
+                    }
+                    // Commandes disponibles, à la suite des paquets d'avant l'apparition.
+                    if entered_pre_spawn {
+                        ExecutionContext::new(
+                            CommandSource::Console,
+                            command_system,
+                            connections,
+                            peers,
+                            raknet,
+                            registry,
+                            item_entities,
+                            mob_entities,
+                            world_state,
+                            server_state,
+                            plugin_manager,
+                            chunk_cache,
+                            should_stop,
+                        )
+                        .sync_available_commands_for_addr(addr);
                     }
 
                     // If player just joined, broadcast to others
@@ -3242,7 +3265,9 @@ fn process_peer_events(
                             }
                         }
 
-                        let mut command_runtime = ExecutionContext::new(
+                        // Les autres joueurs voient le nouveau nom dans leurs commandes ; le nouveau
+                        // a reçu sa liste à la fin des paquets d'avant l'apparition.
+                        ExecutionContext::new(
                             CommandSource::Console,
                             command_system,
                             connections,
@@ -3256,8 +3281,8 @@ fn process_peer_events(
                             plugin_manager,
                             chunk_cache,
                             should_stop,
-                        );
-                        command_runtime.sync_available_commands_for_all();
+                        )
+                        .sync_available_commands_for_others(addr);
                     }
 
                     // Broadcast packets to all OTHER connections.

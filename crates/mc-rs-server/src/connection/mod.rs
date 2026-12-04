@@ -606,6 +606,10 @@ impl Connection {
         self.state == ConnectionState::InGame
     }
 
+    pub fn is_pre_spawn(&self) -> bool {
+        self.state == ConnectionState::PreSpawn
+    }
+
     // -- Packet encoding helpers --
 
     /// Encode a raw packet (no compression, no algo byte, no encryption).

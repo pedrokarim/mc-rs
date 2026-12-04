@@ -2,6 +2,8 @@
 
 Certains paquets ne contiennent que des définitions du jeu, sans identifiant propre au serveur : le client
 1.26.50+ les exige (JigsawStructureData : sans lui, déconnexion `MissingStructureData`, écran « Boat »).
+BiomeDefinitionList complète, envoyée par BDS, remplace l'absence de liste (une liste vide fait refuser les
+chunks au client).
 mc-rs les renvoie octet pour octet. Ce script copie la charge utile du premier paquet de chaque type dans
 `crates/mc-rs-server/data/bds_packets/<nom>.bin` et écrit `manifest.json` (provenance, taille, SHA-256).
 
@@ -23,6 +25,7 @@ OUTPUT = ROOT / "crates" / "mc-rs-server" / "data" / "bds_packets"
 
 # Identifiant (gophertunnel `packet/id.go`) → nom du fichier.
 PACKETS = {
+    122: "biome_definition_list",
     313: "jigsaw_structure_data",
     337: "voxel_shapes",
 }

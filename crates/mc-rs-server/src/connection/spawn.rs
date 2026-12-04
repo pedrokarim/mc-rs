@@ -199,6 +199,16 @@ impl Connection {
         responses
             .push(self.encode_compressed_packet(packet_id::GAME_RULES_CHANGED, &rules.encode()));
 
+        // BiomeDefinitionList complète de BDS, à sa place dans l'ordre de BDS (après
+        // GameRulesChanged). Une liste vide remplaçait les définitions du client
+        // (déconnexion « Block » en 1.26.45) ; voir `bds_packets.rs`.
+        if !super::prespawn_debug_empty("biomes") {
+            responses.push(self.encode_compressed_packet(
+                packet_id::BIOME_DEFINITION_LIST,
+                crate::bds_packets::BIOME_DEFINITION_LIST,
+            ));
+        }
+
         // AvailableActorIdentifiers -- real NBT from PMMP
         static ENTITY_IDENTIFIERS_NBT: &[u8] = include_bytes!("../../data/entity_identifiers.nbt");
         responses.push(self.encode_compressed_packet(
@@ -214,26 +224,16 @@ impl Connection {
             ),
         ));
 
-        // BiomeDefinitionList : volontairement NON envoyé. Une liste vide remplace
-        // les définitions intégrées du client, qui ne reconnaît alors plus les
-        // biomes des chunks (déconnexion « Block » en 1.26.45). gophertunnel a
-        // retiré cet envoi (commit 6615fd4, 2026-07-20) : sans paquet, le client
-        // garde ses définitions vanilla. dragonfly envoie la liste complète ;
-        // à faire si des biomes personnalisés sont un jour nécessaires.
-
         // 5. UpdateAttributes : tous les attributs, comme PMMP (voir
         //    `AttributeMap::sync_all`).
         let all_attributes = self.attributes.sync_all();
         let payload = encode_update_attrs_inline(self.entity_runtime_id, &all_attributes);
         responses.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &payload));
 
-        // 6. AvailableCommands (PMMP PreSpawnPacketHandler.php:134-135 :
-        //    syncAvailableCommands AVANT abilities). Envoi minimal — la liste
-        //    complète sera resync plus tard via sync_available_commands_for_all.
-        responses.push(self.encode_compressed_packet(
-            packet_id::AVAILABLE_COMMANDS,
-            &mc_rs_proto::packets::commands::AvailableCommandsPacket::default().encode(),
-        ));
+        // 6. AvailableCommands : la liste complète part juste après ces paquets,
+        //    envoyée par la boucle principale qui connaît les commandes (BDS
+        //    1.26.66.1 l'envoie une fois, après CraftingData ; une liste vide
+        //    ici laissait le client sans commandes jusqu'à l'apparition).
 
         // 7. UpdateAbilities
         let is_op = self.is_op;

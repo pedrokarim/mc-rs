@@ -14,3 +14,9 @@ pub const JIGSAW_STRUCTURE_DATA: &[u8] =
 
 /// Table des formes de blocs vanilla (dalles, murets, escaliers…).
 pub const VOXEL_SHAPES: &[u8] = include_bytes!("../data/bds_packets/voxel_shapes.bin");
+
+/// Définitions des biomes vanilla (BiomeDefinitionList complète, 7 667 octets), envoyées par BDS
+/// entre GameRulesChanged et AvailableActorIdentifiers. Une liste vide fait refuser les chunks au
+/// client (écran « Block ») ; la liste de BDS est celle que le client accepte de lui.
+pub const BIOME_DEFINITION_LIST: &[u8] =
+    include_bytes!("../data/bds_packets/biome_definition_list.bin");
