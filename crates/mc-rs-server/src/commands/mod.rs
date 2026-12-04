@@ -229,6 +229,11 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn sync_available_commands_for_all(&mut self);
     fn server_motd(&self) -> &str;
     fn world_name(&self) -> &str;
+    /// Chunks en mémoire et entités (mobs, items) du monde principal, pour `/status` (PMMP `StatusCommand` :
+    /// `getLoadedChunks`, `getEntities`).
+    fn world_load(&self) -> Option<(usize, usize)> {
+        None
+    }
     fn world_seed(&self) -> u64;
     /// Résout un nom de bloc (`minecraft:stone`, `stone`, …) vers son network_id
     /// canonique. Retourne `None` si inconnu.
@@ -1850,6 +1855,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn world_name(&self) -> &str {
         &self.server_state.world_name
+    }
+
+    fn world_load(&self) -> Option<(usize, usize)> {
+        let chunks = self.chunk_cache.lock().ok()?.cached_count();
+        Some((
+            chunks,
+            self.mob_entities.all().count() + self.item_entities.all().count(),
+        ))
     }
 
     fn world_seed(&self) -> u64 {

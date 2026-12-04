@@ -6,6 +6,7 @@ use tracing::{debug, error, info};
 use super::block_registry::BLOCKS;
 use super::chunk_serializer::{self, SubChunk};
 use super::chunk_workers::ChunkWorkers;
+use super::light::{Bounds, LightKind, LightStore, LightUpdate};
 use super::storage::WorldStorage;
 use super::terrain_generator;
 
@@ -36,6 +37,8 @@ pub struct ChunkColumn {
     /// Block entities de la colonne (coffres, spawners, panneaux…). Inclus dans le
     /// payload réseau (après le border byte) et persistés en LevelDB (clé '1').
     pub block_entities: Vec<crate::block_entities::BlockEntity>,
+    /// Lumière des blocs et du ciel (`world/light.rs`), calculée à l'arrivée du chunk.
+    pub light: super::light::ChunkLight,
 }
 
 impl ChunkColumn {
@@ -87,10 +90,13 @@ fn load_or_generate(
     cx: i32,
     cz: i32,
 ) -> (ChunkColumn, bool) {
-    if let Some(column) = storage.and_then(|s| load_stored(s, dim, cx, cz)) {
-        return (column, false);
-    }
-    (generate(generator, seed, cx, cz), true)
+    let (mut column, generated) = match storage.and_then(|s| load_stored(s, dim, cx, cz)) {
+        Some(column) => (column, false),
+        None => (generate(generator, seed, cx, cz), true),
+    };
+    // PMMP `LightPopulationTask` : la lumière n'est pas sauvegardée, elle est recalculée à chaque arrivée.
+    column.light = super::light::populate(&column.sub_chunks, cx, cz, dim);
+    (column, generated)
 }
 
 /// Chunk lu dans la LevelDB, `None` s'il n'y est pas.
@@ -147,6 +153,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         sub_chunk_count: sub_count,
         cached_zlib_batch: None,
         block_entities,
+        light: super::light::ChunkLight::dark(0, 0),
     })
 }
 
@@ -189,6 +196,7 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         sub_chunk_count: sub_count,
         cached_zlib_batch: None,
         block_entities,
+        light: super::light::ChunkLight::dark(0, 0),
     }
 }
 
@@ -266,6 +274,87 @@ pub struct ChunkCache {
     /// Mises à jour programmées, file des voisins, règles et effets des blocs de cette dimension
     /// (`crate::block::updater`).
     pub block_updates: crate::block::updater::BlockUpdates,
+    /// Mises à jour de lumière préparées par `set_block`, propagées une fois par tick de jeu (PMMP
+    /// `World::$skyLightUpdate`, `World::$blockLightUpdate`).
+    sky_light_update: LightUpdate,
+    block_light_update: LightUpdate,
+}
+
+/// Les chunks en mémoire d'une dimension, vus par le moteur d'éclairage (PMMP `SubChunkExplorer` sur `World`).
+struct CacheLightStore<'a> {
+    chunks: &'a mut HashMap<(i32, i32), ChunkColumn>,
+    bounds: Bounds,
+}
+
+impl CacheLightStore<'_> {
+    fn column(&self, x: i32, z: i32) -> &ChunkColumn {
+        &self.chunks[&(x >> 4, z >> 4)]
+    }
+
+    fn column_mut(&mut self, x: i32, z: i32) -> &mut ChunkColumn {
+        self.chunks.get_mut(&(x >> 4, z >> 4)).unwrap()
+    }
+}
+
+impl LightStore for CacheLightStore<'_> {
+    fn bounds(&self) -> Bounds {
+        self.bounds
+    }
+
+    fn has_chunk(&self, cx: i32, cz: i32) -> bool {
+        self.chunks.contains_key(&(cx, cz))
+    }
+
+    fn block(&self, x: i32, y: i32, z: i32) -> u32 {
+        let sub = ((y - self.bounds.min_y) >> 4) as usize;
+        self.column(x, z)
+            .sub_chunks
+            .get(sub)
+            .map_or(BLOCKS.air, |s| {
+                s.get_block((x & 15) as usize, self.bounds.local_y(y), (z & 15) as usize)
+            })
+    }
+
+    fn light(&self, kind: LightKind, x: i32, y: i32, z: i32) -> u8 {
+        let sub = ((y - self.bounds.min_y) >> 4) as usize;
+        let light = &self.column(x, z).light;
+        let arrays = match kind {
+            LightKind::Block => &light.block,
+            LightKind::Sky => &light.sky,
+        };
+        arrays.get(sub).map_or(0, |a| {
+            a.get((x & 15) as usize, self.bounds.local_y(y), (z & 15) as usize)
+        })
+    }
+
+    fn set_light(&mut self, kind: LightKind, x: i32, y: i32, z: i32, level: u8) {
+        let sub = ((y - self.bounds.min_y) >> 4) as usize;
+        let local_y = self.bounds.local_y(y);
+        let light = &mut self.column_mut(x, z).light;
+        let arrays = match kind {
+            LightKind::Block => &mut light.block,
+            LightKind::Sky => &mut light.sky,
+        };
+        if let Some(array) = arrays.get_mut(sub) {
+            array.set((x & 15) as usize, local_y, (z & 15) as usize, level);
+        }
+    }
+
+    fn height(&self, x: i32, z: i32) -> i32 {
+        self.column(x, z)
+            .light
+            .height((x & 15) as usize, (z & 15) as usize)
+    }
+
+    fn set_height(&mut self, x: i32, z: i32, height: i32) {
+        self.column_mut(x, z)
+            .light
+            .set_height((x & 15) as usize, (z & 15) as usize, height);
+    }
+
+    fn highest_block(&self, x: i32, z: i32) -> Option<i32> {
+        super::light::highest_block_in(&self.column(x, z).sub_chunks, self.bounds, x, z)
+    }
 }
 
 impl ChunkCache {
@@ -335,6 +424,8 @@ impl ChunkCache {
             pending: HashSet::new(),
             workers: None,
             block_updates: Default::default(),
+            sky_light_update: LightUpdate::new(LightKind::Sky),
+            block_light_update: LightUpdate::new(LightKind::Block),
         }
     }
 
@@ -559,6 +650,82 @@ impl ChunkCache {
         self.dirty.insert((cx, cz));
         self.block_updates
             .forget_tickable([world_x, world_y, world_z], sub_idx);
+        if old != runtime_id && super::light::changes_light(old, runtime_id) {
+            self.update_all_light(world_x, world_y, world_z);
+        }
+    }
+
+    /// Le bloc d'une position a changé : prépare la mise à jour de la lumière (PMMP `World::updateAllLight`).
+    fn update_all_light(&mut self, x: i32, y: i32, z: i32) {
+        let mut store = CacheLightStore {
+            chunks: &mut self.chunks,
+            bounds: Bounds::for_dimension(self.dimension),
+        };
+        if super::light::has_sky_light(self.dimension) {
+            self.sky_light_update.recalculate_node(&mut store, x, y, z);
+        }
+        self.block_light_update
+            .recalculate_node(&mut store, x, y, z);
+    }
+
+    /// Propage les mises à jour de lumière en attente (PMMP `World::executeQueuedLightUpdates`, une fois par tick
+    /// de jeu).
+    pub fn execute_light_updates(&mut self) {
+        if self.sky_light_update.is_empty() && self.block_light_update.is_empty() {
+            return;
+        }
+        let mut store = CacheLightStore {
+            chunks: &mut self.chunks,
+            bounds: Bounds::for_dimension(self.dimension),
+        };
+        self.block_light_update.execute(&mut store);
+        self.sky_light_update.execute(&mut store);
+    }
+
+    /// Lumière des blocs à une position (PMMP `World::getBlockLightAt`) ; 0 si son chunk n'est pas en mémoire.
+    pub fn block_light_at(&self, x: i32, y: i32, z: i32) -> u8 {
+        self.light_at(LightKind::Block, x, y, z)
+    }
+
+    /// Lumière du ciel sans la baisse due à l'heure (PMMP `World::getPotentialBlockSkyLightAt`) : 15 au-dessus du
+    /// monde, 0 hors de l'Overworld ou si le chunk n'est pas en mémoire.
+    pub fn potential_sky_light_at(&self, x: i32, y: i32, z: i32) -> u8 {
+        if !super::light::has_sky_light(self.dimension) {
+            return 0;
+        }
+        if y >= Bounds::for_dimension(self.dimension).max_y {
+            return 15;
+        }
+        self.light_at(LightKind::Sky, x, y, z)
+    }
+
+    /// Lumière la plus forte à une position, ciel réduit selon l'heure (PMMP `World::getFullLightAt`).
+    pub fn full_light_at(&self, x: i32, y: i32, z: i32, sky_reduction: u8) -> u8 {
+        let sky = self
+            .potential_sky_light_at(x, y, z)
+            .saturating_sub(sky_reduction);
+        if sky < 15 {
+            sky.max(self.block_light_at(x, y, z))
+        } else {
+            sky
+        }
+    }
+
+    fn light_at(&self, kind: LightKind, x: i32, y: i32, z: i32) -> u8 {
+        let bounds = Bounds::for_dimension(self.dimension);
+        let Some(sub) = bounds.sub(y) else {
+            return 0;
+        };
+        let Some(column) = self.chunks.get(&(x >> 4, z >> 4)) else {
+            return 0;
+        };
+        let arrays = match kind {
+            LightKind::Block => &column.light.block,
+            LightKind::Sky => &column.light.sky,
+        };
+        arrays.get(sub).map_or(0, |a| {
+            a.get((x & 15) as usize, bounds.local_y(y), (z & 15) as usize)
+        })
     }
 
     /// `set_block` sans mise à jour des voisins (PMMP `World::setBlock($pos, $block, update: false)`).

@@ -12,7 +12,6 @@ use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 use rand::Rng;
 
 use super::facing::Facing;
-use super::physics;
 use super::updater::BlockUpdates;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
@@ -458,94 +457,39 @@ impl<'a> BlockWorld<'a> {
         }
     }
 
-    /// Lumière du ciel à une position, sans moteur d'éclairage : 15 moins la lumière filtrée par les blocs de la
-    /// colonne au-dessus, moins la baisse due à l'heure. 0 hors de l'Overworld.
-    // shortcut: pas de propagation horizontale de la lumière, à remplacer quand mc-rs aura un moteur d'éclairage
+    /// Lumière du ciel à une position, moins la baisse due à l'heure (PMMP `World::getRealBlockSkyLightAt`). 0 hors
+    /// de l'Overworld.
     pub fn sky_light(&self, pos: [i32; 3]) -> u8 {
         self.potential_sky_light(pos)
             .saturating_sub(self.rules().sky_light_reduction)
     }
 
-    /// Lumière du ciel sans la baisse due à l'heure (même approximation que `sky_light`).
+    /// Lumière du ciel sans la baisse due à l'heure (PMMP `World::getPotentialBlockSkyLightAt`).
     pub fn potential_sky_light(&self, pos: [i32; 3]) -> u8 {
-        if self.dimension() != 0 {
-            return 0;
-        }
-        let mut light: i32 = 15;
-        let top = self.cache.highest_loaded_y(pos[0], pos[2]);
-        let mut y = pos[1] + 1;
-        while y <= top && light > 0 {
-            light -= physics::light_dampening(self.get([pos[0], y, pos[2]])) as i32;
-            y += 1;
-        }
-        light.max(0) as u8
+        self.cache.potential_sky_light_at(pos[0], pos[1], pos[2])
     }
 
-    /// Lumière émise par les blocs voisins à une position : l'émetteur le plus fort, moins la distance de
-    /// Manhattan, sans tenir compte des obstacles. Seuls les émetteurs assez proches pour atteindre `min` sont
-    /// cherchés.
-    // shortcut: lumière des blocs sans obstacles ni moteur d'éclairage, à remplacer quand mc-rs aura un moteur d'éclairage
+    /// PMMP `World::getBlockLightAt($pos) >= $min`.
     pub fn block_light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
-        let radius = 15 - min.min(15) as i32;
-        if !self.emitters_near(pos, radius) {
-            return false;
-        }
-        for dx in -radius..=radius {
-            let rest_x = radius - dx.abs();
-            for dy in -rest_x..=rest_x {
-                let rest_y = rest_x - dy.abs();
-                for dz in -rest_y..=rest_y {
-                    let id = self.get([pos[0] + dx, pos[1] + dy, pos[2] + dz]);
-                    let emission = physics::light_emission(id) as i32;
-                    if emission > 0 && emission - (dx.abs() + dy.abs() + dz.abs()) >= min as i32 {
-                        return true;
-                    }
-                }
-            }
-        }
-        false
-    }
-
-    /// Un sous-chunk du cube de rayon `radius` autour de `pos` contient-il un bloc qui émet de la lumière ?
-    fn emitters_near(&self, pos: [i32; 3], radius: i32) -> bool {
-        let first_sub = self.cache.sub_chunk_index(pos[1] - radius);
-        let last_sub = self.cache.sub_chunk_index(pos[1] + radius);
-        for cx in (pos[0] - radius).div_euclid(16)..=(pos[0] + radius).div_euclid(16) {
-            for cz in (pos[2] - radius).div_euclid(16)..=(pos[2] + radius).div_euclid(16) {
-                if !self.cache.is_loaded(cx * 16, cz * 16) {
-                    continue;
-                }
-                for sub in first_sub..=last_sub {
-                    let found = self.cache.block_updates.has_emitters((cx, cz), sub, || {
-                        self.cache
-                            .sub_chunk_any(cx, cz, sub, |id| physics::light_emission(id) > 0)
-                    });
-                    if found {
-                        return true;
-                    }
-                }
-            }
-        }
-        false
+        self.block_light(pos) >= min
     }
 
     /// PMMP `World::getPotentialLightAt($pos) >= $min` : lumière du ciel sans la baisse due à l'heure, ou lumière
     /// des blocs (croissance des cultures).
     pub fn potential_light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
-        self.potential_sky_light(pos) >= min || self.block_light_at_least(pos, min)
+        self.potential_sky_light(pos).max(self.block_light(pos)) >= min
     }
 
     /// PMMP `World::getFullLightAt($pos) >= $min`.
     pub fn light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
-        self.sky_light(pos) >= min || self.block_light_at_least(pos, min)
+        self.cache
+            .full_light_at(pos[0], pos[1], pos[2], self.rules().sky_light_reduction)
+            >= min
     }
 
-    /// Lumière émise par les blocs à une position (PMMP `World::getBlockLightAt`), même approximation.
+    /// Lumière émise par les blocs à une position (PMMP `World::getBlockLightAt`).
     pub fn block_light(&self, pos: [i32; 3]) -> u8 {
-        (1..=15u8)
-            .rev()
-            .find(|&level| self.block_light_at_least(pos, level))
-            .unwrap_or(0)
+        self.cache.block_light_at(pos[0], pos[1], pos[2])
     }
 
     /// Tirage aléatoire (`mt_rand` de PMMP).

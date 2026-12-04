@@ -195,8 +195,9 @@ mod tests {
         cache.set_block(0, y, 0, ice);
         on_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0], ice);
         assert_eq!(block(&cache, [0, y, 0]), ice);
-        // Torche (lumière 14) posée à côté : la glace fond en eau.
+        // Torche (lumière 14) posée à côté : la glace fond en eau, une fois la lumière propagée (fin du tick).
         cache.set_block(1, y, 0, BLOCKS.get("minecraft:torch"));
+        cache.execute_light_updates();
         on_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0], ice);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.water);
     }

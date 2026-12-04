@@ -1,10 +1,10 @@
-# 01 - Server Core
+# 01, cœur du serveur
 
-## PocketMine : comment ça marche
+## PocketMine : comment ça marche
 
 ### Point d'entrée
 
-`PocketMine.php` → vérifie les dépendances → crée `Server` → appelle `tickProcessor()`.
+`PocketMine.php` vérifie les dépendances, crée `Server` et appelle `tickProcessor()`.
 
 ### Boucle principale (20 TPS)
 
@@ -14,25 +14,25 @@ while running:
     sleep_until(next_tick)  // auto-correctif
 ```
 
-Chaque tick (50ms) exécute dans l'ordre :
+Chaque tick (50 ms) exécute dans l'ordre :
 
-1. **Scheduler tick** — exécuter les tâches planifiées
-2. **Async pool collect** — récupérer les résultats des tâches asynchrones
-3. **World tick** — tous les mondes chargés font un tick
-4. **Network tick** — traiter les paquets de toutes les interfaces réseau
-5. **Opérations par seconde** (1x toutes les 20 ticks) :
+1. Scheduler tick : exécuter les tâches planifiées
+2. Async pool collect : récupérer les résultats des tâches asynchrones
+3. World tick : tous les mondes chargés font un tick
+4. Network tick : traiter les paquets de toutes les interfaces réseau
+5. Opérations par seconde (1x toutes les 20 ticks) :
    - Mise à jour barre de titre
    - Régénération infos Query
    - Rotation stats bande passante
-6. **Vérification mémoire**
-7. **Entrée console** — traiter les commandes console
-8. **Calcul TPS/performance**
+6. Vérification mémoire
+7. Entrée console : traiter les commandes console
+8. Calcul TPS/performance
 
 ### Constantes clés
 
 | Constante | Valeur | Description |
 |---|---|---|
-| `TARGET_TICKS_PER_SECOND` | 20 | 50ms par tick |
+| `TARGET_TICKS_PER_SECOND` | 20 | 50 ms par tick |
 | `TPS_OVERLOAD_WARNING` | 12 | Seuil d'alerte surcharge |
 
 ### Initialisation du serveur (ordre)
@@ -43,93 +43,126 @@ Chaque tick (50ms) exécute dans l'ordre :
 4. Initialiser CommandMap
 5. Initialiser CraftingManager (recettes)
 6. Initialiser ResourcePackManager
-7. Initialiser PluginManager → charger plugins (phase STARTUP)
-8. Initialiser WorldManager → charger les mondes
+7. Initialiser PluginManager, charger les plugins (phase STARTUP)
+8. Initialiser WorldManager, charger les mondes
 9. Activer plugins (phase POSTWORLD)
 10. Initialiser interfaces réseau (RakLib, Query, UPnP)
 11. Démarrer console input handler
 12. Entrer dans `tickProcessor()`
 
----
+## Dans mc-rs
 
-## Équivalent Rust
+### Boucle principale
 
-### Crate : `mc-rs-server`
+Il n'y a pas de structure `Server` : tout l'état vit dans `main()` (`crates/mc-rs-server/src/main.rs`), une boucle
+`tokio::select!` à trois branches :
 
-```rust
-pub struct Server {
-    config: ServerConfig,
-    network: NetworkManager,
-    worlds: WorldManager,
-    plugins: PluginManager,
-    commands: CommandMap,
-    crafting: CraftingManager,
-    scheduler: Scheduler,
-    players: PlayerManager,
-    running: AtomicBool,
-    current_tick: u64,
-}
+- `raknet.recv_and_process()` : un datagramme reçu, décodé puis traité tout de suite (phase `network_receive`) ;
+- `tick_clock.tick()` : un tick serveur ;
+- `console_rx.recv()` : une ligne de la console.
 
-impl Server {
-    pub fn new(config: ServerConfig) -> Result<Self>;
-    pub fn run(&mut self); // boucle principale
-    fn tick(&mut self);
-    pub fn shutdown(&mut self);
-}
-```
+Le serveur fait 100 ticks par seconde (`[server] tick_rate = 10`, en millisecondes) et un tick de jeu tous les cinq
+(`tick_clock::SERVER_TICKS_PER_GAME_TICK`), soit 20 ticks de jeu par seconde comme PMMP. La physique des mobs, des
+items et des flèches est réglée sur les 100 ticks serveur ; tout ce qui suit le rythme de PMMP (heure, blocs, faim,
+apparitions, lumière, mouvements envoyés) tourne au tick de jeu. Un seul compteur, `server_tick`, décide du tick de
+jeu pour tout le serveur.
 
-### Boucle principale Rust
+### Cadence (`tick_clock.rs`)
 
-```rust
-fn run(&mut self) {
-    let tick_duration = Duration::from_millis(50);
+Port de PMMP `Server::tickProcessor` : l'échéance avance d'une période par tick, un tick en retard est rattrapé au
+tour suivant et un retard de plus d'une seconde est abandonné (compté dans `skipped_server_ticks`). Un thread
+`tick-clock` dort jusqu'à l'échéance avec `std::thread::sleep` (minuteur haute résolution de Windows depuis Rust
+1.75), compte les ticks dus et réveille la boucle par un `Notify` ; la boucle en exécute un par passage.
 
-    while self.running.load(Ordering::Relaxed) {
-        let tick_start = Instant::now();
+Avant le 2026-12-04, la boucle attendait `tokio::time::interval(10 ms)` en `MissedTickBehavior::Skip`. Sous
+Windows, le minuteur de tokio ne se réveille qu'à la résolution du système (15,6 ms) : environ un tick sur trois
+tombait sans qu'aucun tick soit lent. Mesuré au repos : 64 ticks serveur par seconde, soit 12,8 ticks de jeu (14,8
+relevés avec des joueurs, 64 à 79 ticks serveur par l'agent de la redstone). Autre défaut corrigé au même moment :
+chaque connexion avait son propre compteur de tick de jeu (`game_tick_accum`), et le tick des blocs partait une fois
+par connexion, donc deux fois plus vite avec deux joueurs.
 
-        self.tick();
+### Phases et mesure (`timings.rs`)
 
-        let elapsed = tick_start.elapsed();
-        if elapsed < tick_duration {
-            std::thread::sleep(tick_duration - elapsed);
-        }
+Chaque phase du tick est mesurée par un garde (`timings::phase("blocks")`) qui ajoute sa durée au cumul de la phase
+à sa destruction. Phases : `network_receive`, `webui`, `raknet`, `world_time`, `players`, `blocks`,
+`block_effects`, `containers`, `plugins`, `spawning`, `chunk_send`, `items`, `xp_orbs`, `entity_interact`, `mobs`,
+`entity_moves`, `mob_sounds_bosses`, `visibility`, `autosave`, `player_packets`, `player_presence`,
+`projectiles`.
 
-        self.current_tick += 1;
-    }
-}
+- TPS : ticks de jeu par seconde sur la dernière seconde et sur la dernière minute, calculés sur les intervalles
+  entre ticks (compter les ticks d'une fenêtre fixe donne 19 ou 21 selon la phase) ; charge : part du temps passée
+  à travailler (PMMP `getTickUsage`).
+- `/status` : durée de fonctionnement, TPS et charge courants et moyens, avec les couleurs de PMMP (rouge sous 12,
+  orange sous 17, vert sinon).
+- `/timings` ou `/timings report` : phases triées par temps total (part du temps, durée moyenne et maximale, nombre
+  d'appels) ; `/timings reset` remet les cumuls à zéro.
+- Webui : le tableau de bord et `/api/health` donnent le TPS de jeu, avec les mêmes seuils.
 
-fn tick(&mut self) {
-    self.scheduler.tick(self.current_tick);
-    self.scheduler.collect_async_results();
-    self.worlds.tick(self.current_tick);
-    self.network.tick();
+### Mouvements des entités (`entity_moves.rs`)
 
-    if self.current_tick % 20 == 0 {
-        self.update_tps();
-        self.check_memory();
-    }
+Les mobs, les items et les flèches bougent à chaque tick serveur, mais leur position ne part qu'une fois par tick de
+jeu, comme PMMP (`Entity::updateMovement`, appelé au tick de l'entité) : `PendingMoves` garde le dernier mouvement de
+chaque entité, et la boucle envoie le lot au tick de jeu, filtré sur les entités encore vivantes, à chaque joueur qui
+voit l'entité. Les paquets d'apparition, de mouvement et de vitesse ne sont compressés que s'il faut les envoyer.
 
-    self.process_console_commands();
-}
-```
+### Présence des joueurs (`player/presence.rs`)
 
-### Modèle de concurrence
+Port de PMMP `NetworkSession::syncPlayerList`, `onPlayerAdded`, `onPlayerRemoved`, `Player::spawnTo` et
+`Human::sendSpawnPacket` :
 
-| PocketMine (PHP) | MC-RS (Rust) |
-|---|---|
-| Main thread (tick loop) | Main thread (tick loop) |
-| pmmpthread (network) | tokio async runtime |
-| AsyncPool (workers) | rayon / tokio::spawn_blocking |
-| Logger thread | tracing + async file writer |
+- à l'arrivée, le joueur reçoit la liste des joueurs en jeu et les autres reçoivent son entrée ;
+- chaque connexion garde l'ensemble des joueurs dont elle a reçu l'entité (`seen_players`). À chaque tick de jeu,
+  `sync()` envoie AddPlayer, SetActorData, l'objet en main et l'armure des joueurs qu'elle doit voir (en jeu, vivant,
+  pas spectateur, même dimension) et RemoveActor pour les autres. Mort, réapparition, passage en spectateur et
+  changement de dimension passent par là ;
+- au départ (notification RakNet, fin de session, expulsion), RemoveActor et le retrait de la liste partent tout de
+  suite, et les mobs oublient le joueur (`Memory::forget_player`).
 
-### Config : `server.toml`
+Vérifié avec trois bots (`bds-capture scenario`) : le deuxième et le troisième arrivant reçoivent la liste et les
+entités des joueurs présents, les présents voient les arrivées, et un départ est vu des autres dans la seconde. Le
+même scénario sur BDS 1.26.66.1 donne la même suite (liste, puis entités ; au départ, RemoveActor et retrait de la
+liste dans la même milliseconde). Différences restantes avec BDS : BDS envoie au nouvel arrivant une seule liste avec
+tous les joueurs, lui compris, met `GameType` 5 (mode par défaut) dans AddPlayer et n'envoie ni SetActorData ni
+MobEquipment après AddPlayer pour une main vide ; mc-rs suit PMMP sur ces trois points.
+
+L'entité d'un joueur parti restait une dizaine de secondes chez les autres quand le client fermait sans
+notification : la session RakNet n'expire qu'au bout de 10 s (`SESSION_TIMEOUT_SECS`). Le bot de `bds-capture`
+était dans ce cas (go-raknet n'envoie la notification qu'une seconde après `Close`, le processus se terminait
+avant) ; il attend maintenant cette seconde.
+
+### Chunks hors de la boucle (`world/chunk_workers.rs`)
+
+Un chunk absent est confié aux workers (cœurs moins deux, entre 1 et 4), qui le lisent dans la LevelDB ou le
+génèrent, calculent sa lumière (`world/light.rs`) et compressent son paquet sans tenir le verrou du cache, puis
+l'insèrent. Voir `dev-docs/06-BLOCK-SYSTEM.md` pour la lumière.
+
+### Mesures
+
+Bot `mc-rs-sim`, 45 mobs invoqués de nuit autour du point d'apparition, 40 s par série, build release, Windows
+(2026-12-04) :
+
+| Bots | TPS de jeu (min, moyenne, max) | Phase `mobs` | Phase `blocks` | Phase `entity_moves` |
+|---|---|---|---|---|
+| 1 | 19,9, 20,0, 20,1 | 5,6 % du temps, 0,56 ms par tick | 0,7 % | 0,1 % |
+| 5 | 19,5, 20,2, 26,5 | 14,2 %, 1,42 ms | 2,9 % | 0,4 % |
+| 10 | 19,6, 20,0, 20,5 | 39,9 %, 3,99 ms | 3,8 % | 1,0 % |
+
+Au repos, le serveur tient 20 ticks de jeu par seconde pour 2 % d'un cœur (0,45 s de processeur en 20 s). La
+pointe à 26,5 suit un rattrapage de ticks en retard. Avant l'envoi groupé des mouvements, la phase `mobs` prenait
+8,3 % du temps avec un bot et 27 % avec dix.
+
+La phase `mobs` est la plus chère : l'IA et la physique de chaque mob tournent à chaque tick serveur (100 par
+seconde) alors que PMMP fait tout au tick de jeu. Ses minuteurs sont comptés en ticks serveur ; les passer au tick
+de jeu est un chantier de l'IA des mobs (`dev-docs/18-MOB-AI.md`).
+
+### Config : `server.toml`
 
 Le serveur lit `server.toml` dans son dossier courant et y écrit tout le reste (`worlds/`, `logs/`,
 `plugin_data/`, `server-state.json`, `webui.db`), comme le dossier de données de PMMP (`--data`). En
-développement, ce dossier est `run/`, ignoré par git ; son `server.toml` lit le contenu du dépôt avec
+développement, ce dossier est `run/`, ignoré par git ; son `server.toml` lit le contenu du dépôt avec
 `[plugins] directory = "../plugins"`, `[resource_pack] directory = "../resource_packs"` et
 `[menu_forge] directory = "../menu_forge/export"`. Les données des plugins restent dans `plugin_data/` du
-dossier courant (PMMP : `<data>/plugin_data`), quel que soit le dossier des plugins.
+dossier courant (PMMP : `<data>/plugin_data`), quel que soit le dossier des plugins.
 
 ```toml
 [server]

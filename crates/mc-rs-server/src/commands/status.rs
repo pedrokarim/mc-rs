@@ -29,6 +29,12 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 runtime.current_default_gamemode(),
                 runtime.auto_save_enabled()
             ));
+            if let Some((chunks, entities)) = runtime.world_load() {
+                runtime.send_feedback(&format!(
+                    "§6Monde « {} » : §c{chunks}§6 chunks, §c{entities}§6 entités",
+                    runtime.world_name()
+                ));
+            }
             Ok(())
         },
     );

@@ -8,14 +8,16 @@
 //!     sont automatiquement ignorées)
 //!   - Pick une position dans un rayon SPAWN_RADIUS_MIN..MAX autour du joueur
 //!   - Vérifie : sol solide, headroom, bloc-support (`spawns_on_block`), biome
-//!     (`biome_allows`), habitat/dimension, nuit (monstres en overworld)
+//!     (`biome_allows`), habitat/dimension, lumière (`brightness_filter`)
 //!   - Vérifie le mob cap par catégorie
 //!   - Apparition en groupe (`herd`), ~5 % d'animaux en bébé
 //!
+//! Lumière : `minecraft:brightness_filter` des règles vanilla, comparé à la lumière
+//! du point d'apparition (`ChunkCache::full_light_at`, moteur `world/light.rs`,
+//! ciel réduit selon l'heure). La baisse due à la météo (`adjust_for_weather`)
+//! n'est pas appliquée : mc-rs ne l'a pas encore, PMMP non plus.
+//!
 //! ⚠️ NON implémenté (voir `dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`) :
-//!   - **light level réel** au point de spawn (`brightness_range`) : nécessite un
-//!     moteur de lumière (light stocké/requêtable) qui n'existe pas encore. On se
-//!     rabat sur le gate nuit global pour les monstres. NE PAS prétendre l'inverse.
 //!   - spawn souterrain/grotte, aquatique, par structure ; `density_limit` ;
 //!     `difficulty_filter` ; `height_filter`.
 
@@ -110,7 +112,6 @@ pub fn tick<R: Rng>(
     registry: &PlayerRegistry,
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
-    is_night: bool,
 ) {
     // On ne spawn QUE autour des joueurs de la dimension de ce cache, et on
     // compte les caps par dimension (chaque dimension a son propre budget de mobs).
@@ -172,12 +173,6 @@ pub fn tick<R: Rng>(
             _ => {}
         }
 
-        // Monster ne spawn que dans la nuit — uniquement en overworld. Le Nether
-        // et l'End n'ont pas de cycle jour/nuit : les hostiles y spawnent toujours.
-        if cat == "monster" && cache.dimension() == 0 && !is_night {
-            continue;
-        }
-
         // Pick position aléatoire dans anneau autour du joueur.
         let angle = rng.gen_range(0.0_f32..std::f32::consts::TAU);
         let radius = rng.gen_range(SPAWN_RADIUS_MIN..SPAWN_RADIUS_MAX) as f32;
@@ -204,6 +199,18 @@ pub fn tick<R: Rng>(
             .unwrap_or("");
         if !crate::spawn_rules_vanilla::spawns_on_block(entity_id_for(picked), ground_name) {
             continue;
+        }
+
+        // Lumière au point d'apparition (`minecraft:brightness_filter`) : monstres dans
+        // le noir (0 à 7, la nuit ou sous terre), animaux à la lumière (7 à 15).
+        if let Some((min, max)) =
+            crate::spawn_rules_vanilla::brightness_range(entity_id_for(picked))
+        {
+            let light =
+                cache.full_light_at(sx, sy, sz, cache.block_updates.rules.sky_light_reduction);
+            if light < min || light > max {
+                continue;
+            }
         }
 
         // Filtrage par biome : le mob doit être autorisé par le `biome_filter`

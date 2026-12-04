@@ -37,9 +37,6 @@ pub struct BlockUpdates {
     /// Par chunk et par sous-chunk : contient-il un bloc à ticks aléatoires (0 inconnu, 1 non, 2 oui) ? Évite
     /// de tirer des blocs dans les sous-chunks qui n'en ont aucun (PMMP saute de même les sous-chunks vides).
     tickable: HashMap<(i32, i32), Vec<u8>>,
-    /// Même drapeau pour les blocs qui émettent de la lumière : la lumière des blocs n'est cherchée que près d'un
-    /// sous-chunk qui en contient (lu depuis `BlockWorld`, d'où la cellule).
-    emitters: std::cell::RefCell<HashMap<(i32, i32), Vec<u8>>>,
     /// Blocs dont l'état a changé (position, ancien état), relevés par `ChunkCache::set_block` : observateurs,
     /// fil de redstone retiré, sources éteintes (`crate::block::redstone::on_state_change`).
     pub state_changes: Vec<([i32; 3], u32)>,
@@ -79,39 +76,12 @@ impl BlockUpdates {
     }
 
     /// Le sous-chunk de `pos` (indice `sub`) a changé : il faudra revoir s'il contient des blocs à ticks
-    /// aléatoires ou des blocs lumineux. Appelé par `ChunkCache::set_block` à chaque écriture.
+    /// aléatoires. Appelé par `ChunkCache::set_block` à chaque écriture.
     pub fn forget_tickable(&mut self, pos: [i32; 3], sub: usize) {
         let chunk = (pos[0].div_euclid(16), pos[2].div_euclid(16));
         if let Some(flag) = self.tickable.get_mut(&chunk).and_then(|f| f.get_mut(sub)) {
             *flag = UNKNOWN;
         }
-        if let Some(flag) = self
-            .emitters
-            .get_mut()
-            .get_mut(&chunk)
-            .and_then(|f| f.get_mut(sub))
-        {
-            *flag = UNKNOWN;
-        }
-    }
-
-    /// Le sous-chunk `sub` du chunk contient-il un bloc qui émet de la lumière ? `compute` le cherche quand le
-    /// drapeau est inconnu ; à n'appeler que pour un chunk chargé.
-    pub fn has_emitters(
-        &self,
-        chunk: (i32, i32),
-        sub: usize,
-        compute: impl FnOnce() -> bool,
-    ) -> bool {
-        let mut map = self.emitters.borrow_mut();
-        let flags = map.entry(chunk).or_default();
-        if flags.len() <= sub {
-            flags.resize(sub + 1, UNKNOWN);
-        }
-        if flags[sub] == UNKNOWN {
-            flags[sub] = if compute() { SOME } else { NONE };
-        }
-        flags[sub] == SOME
     }
 
     /// Effets accumulés depuis le dernier appel (vidés).
@@ -128,6 +98,8 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     crate::block::redstone::tick(cache, players);
     neighbour_updates(cache);
     random_ticks(cache, players);
+    // PMMP `World::doTick` : la lumière se propage en fin de tick.
+    cache.execute_light_updates();
 }
 
 fn scheduled_updates(cache: &mut ChunkCache) {

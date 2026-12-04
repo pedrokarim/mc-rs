@@ -62,7 +62,8 @@ items rendus au joueur (`returned`), fenêtre à ouvrir (`ui`), point de réappa
   capteurs, joueurs devant un conteneur) ;
 - `sound`, `block_sound`, `sound_with_data`, `level_event`, `packet` ;
 - `block_entity`, `set_block_entity`, `remove_block_entity` ;
-- lumière : `block_light_at_least`, `light_at_least` (voir les raccourcis) ;
+- lumière : `block_light`, `sky_light`, `potential_sky_light`, `block_light_at_least`, `light_at_least`,
+  `potential_light_at_least`, lues dans le moteur d'éclairage (voir « Lumière ») ;
 - `rules()` : `randomTickSpeed`, `doFireTick`, `doTileDrops`, `tntExplodes`, baisse de la lumière du ciel, pluie,
   difficulté, rayon des ticks.
 
@@ -81,10 +82,45 @@ Un tick de jeu (20 par seconde) de chaque dimension, dans l'ordre de PMMP `World
 3. ticks aléatoires : chunks à moins de `tick_radius` d'un joueur (4, borné par la distance de vue) dont les huit
    voisins sont chargés, `3 × randomTickSpeed` blocs tirés par sous-chunk. Un drapeau par sous-chunk (« contient un
    bloc à ticks aléatoires ») évite de tirer dans les sous-chunks qui n'en ont pas ; il est remis à zéro à chaque
-   écriture (`ChunkCache::set_block`).
+   écriture (`ChunkCache::set_block`) ;
+4. propagation de la lumière préparée par les blocs changés pendant le tick (`ChunkCache::execute_light_updates`,
+   PMMP `World::executeQueuedLightUpdates`).
 
 `randomTickSpeed` de Bedrock est une vitesse relative (1 par défaut) ; PMMP et dragonfly tirent 3 blocs par
 sous-chunk, mc-rs aussi. Les liquides (`liquid_flow.rs`) passent par les mêmes étapes.
+
+## Lumière (`world/light.rs`)
+
+Port de PMMP `world/light/` (`LightUpdate`, `BlockLightUpdate`, `SkyLightUpdate`, `LightPopulationTask`) et de
+`LightArray`. Le client Bedrock calcule sa propre lumière : celle du serveur ne part jamais sur le réseau, elle sert
+au jeu.
+
+- Stockage : chaque `ChunkColumn` porte un `ChunkLight`, deux tableaux par sous-chunk de la dimension (lumière des
+  blocs, lumière du ciel, un demi-octet par case, sans mémoire tant que le tableau est uniforme) et la carte des
+  hauteurs (première hauteur au-dessus du plus haut bloc qui arrête la lumière directe du ciel). La lumière n'est
+  pas sauvegardée, comme chez PMMP.
+- Données : filtre d'un état = lumière filtrée relevée sur BDS (`physics::light_dampening`) + 1, au plus 15 ;
+  émission = `physics::light_emission` ; la lumière directe du ciel est arrêtée par tout bloc qui filtre, par les
+  feuilles et par la toile d'araignée (PMMP `blocksDirectSkyLight`).
+- Arrivée d'un chunk : `light::populate`, appelé dans `load_or_generate`, donc dans le worker qui lit ou génère le
+  chunk (hors de la boucle principale). Le chunk est éclairé seul, comme dans `LightPopulationTask` : la lumière ne
+  passe pas d'un chunk à l'autre à ce moment-là. Environ 6,5 ms par chunk du générateur « noise » en debug.
+- Bloc changé : `ChunkCache::set_block` prépare les cases à revoir (PMMP `World::updateAllLight`) si l'ancien et le
+  nouvel état n'ont pas la même lumière (filtre, émission, arrêt du ciel) ; la propagation, en largeur, retire
+  puis répand la lumière à travers tous les chunks en mémoire, une fois par tick de jeu.
+- Lecture : `ChunkCache::block_light_at`, `potential_sky_light_at` (15 au-dessus du monde), `full_light_at` (PMMP
+  `getFullLightAt`, ciel réduit selon l'heure). 0 dans un chunk absent. Seul l'Overworld a de la lumière du ciel,
+  comme avant le moteur.
+- Branché sur : croissance des cultures (`potential_light_at_least(pos, 9)`), herbe et mycélium, champignons,
+  glace (lumière des blocs voisine d'au moins 12), neige, capteur de lumière, apparition des mobs
+  (`minecraft:brightness_filter` des règles vanilla dans `mob_spawner.rs`, à la place de la seule condition de
+  nuit : monstres entre 0 et 7, animaux entre 7 et 15).
+- Tests : `cargo test -p mc-rs-server world::light` (ciel au-dessus du sol, torche qui baisse d'un niveau par case,
+  toit posé puis retiré, salle fermée éclairée puis éteinte, passage d'un chunk à l'autre, terrain généré).
+
+Pas de comparaison avec BDS : le serveur n'envoie pas sa lumière et aucune commande de BDS ne la donne. Seuls le
+capteur de lumière (puissance tirée de la lumière du ciel) et la fonte de la glace la laissent voir ; à rejouer
+avec les scénarios de la redstone.
 
 ## Clic droit (`interact.rs`, `connection/block_use.rs`)
 
@@ -179,7 +215,7 @@ après chaque mise à jour programmée. C'est ce qui donne à l'horloge de deux 
     piston collant, torche cassée par un bloc poussé, entonnoirs qui vident un coffre dans un autre lu par un
     comparateur. Mêmes états partout, sauf le crafteur (sans comportement), les écarts de `/setblock` listés
     plus bas et la glace posée à 3 blocs d'une lampe allumée, fondue sur mc-rs aux deux passages et pas sur BDS
-    (règle de PMMP, lumière voisine d'au moins 12, et lumière des blocs approchée, voir les raccourcis).
+    (règle de PMMP, lumière voisine d'au moins 12 ; relevé avant le moteur d'éclairage, à rejouer).
   - Écarts trouvés et corrigés : horloge d'observateurs de 4 ticks (6 sur BDS) ; sable des âmes, boue et bloc de
     miel non conducteurs ; ampoule de cuivre inerte ; torche devant un bloc poussé cassée deux ticks trop tôt.
 - Connexions (`bds-capture connections`, `scripts/dev/check_connections.py`) : clôture contre un mur, murs, vitres,
@@ -191,10 +227,10 @@ après chaque mise à jour programmée. C'est ce qui donne à l'horloge de deux 
   `/api/health` de la webui. La redstone ne fait pas baisser les TPS ; le même calcul coûte 2,1 ms par tick de jeu
   (test ignoré `redstone_clock_cost`, en release).
 
-Les dates des scénarios ne se comparent qu'à quelques ticks près : la boucle de mc-rs tourne à 70 à 79 ticks
-serveur par seconde sur Windows, pour 100 attendus (deux autres instances de mc-rs mesurées à 64 et 65 TPS au repos),
-donc ses ticks de jeu durent environ 65 ms, et BDS reçoit les commandes d'un scénario une par tick quand mc-rs les
-exécute toutes à la fois. Les délais en ticks de jeu sont vérifiés par les tests unitaires.
+Les dates des scénarios ne se comparent qu'à quelques ticks près : quand ils ont été joués, la boucle de mc-rs
+tournait à 70 à 79 ticks serveur par seconde sur Windows, pour 100 attendus (cadence corrigée depuis, voir
+`dev-docs/01-SERVER-CORE.md`), et BDS reçoit les commandes d'un scénario une par tick quand mc-rs les exécute toutes
+à la fois. Les délais en ticks de jeu sont vérifiés par les tests unitaires.
 
 Écarts de `/setblock` sans rapport avec la redstone, vus pendant les scénarios : le coffre posé sans état regarde
 le sud sur mc-rs et le nord sur BDS ; `shulker_box` et `stone_block_slab`, acceptés par BDS, sont refusés par mc-rs ;
@@ -222,8 +258,6 @@ calcule tout de suite (comme à la pose par un joueur) ; `time set day` met l'h
 
 Raccourcis marqués `shortcut:` dans le code :
 
-- lumière : pas de propagation, la lumière d'un bloc est cherchée sans obstacle autour des sources
-  (`world.rs`), en attendant un moteur d'éclairage ;
 - entités des blocs : collisions par bloc entier sur la colonne du centre, exposition à une explosion toujours à 1,
   zone d'explosion en sphère (`explosion.rs`), joueur arrivé après l'apparition qui ne voit pas l'entité
   (`entities.rs`) ;

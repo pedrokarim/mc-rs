@@ -98,8 +98,6 @@ pub mod block_comparison;
 pub mod block_entities;
 #[allow(dead_code)]
 pub mod block_entities_map;
-#[allow(dead_code)]
-pub mod block_light_update;
 pub mod block_liquid;
 #[allow(dead_code)]
 pub mod bogged;
@@ -407,8 +405,6 @@ pub mod level_dat;
 #[allow(dead_code)]
 pub mod level_db_keys;
 #[allow(dead_code)]
-pub mod light_level;
-#[allow(dead_code)]
 pub mod lightning;
 #[allow(dead_code)]
 pub mod liquid_flow;
@@ -649,8 +645,6 @@ pub mod skeleton;
 pub mod skins;
 #[allow(dead_code)]
 pub mod skull;
-#[allow(dead_code)]
-pub mod sky_light_update;
 #[allow(dead_code)]
 pub mod sleep;
 #[allow(dead_code)]
@@ -1766,9 +1760,6 @@ async fn main() {
                     }
 
                     // Spawner naturel mob — utilise spawn_rules_vanilla.
-                    // is_night : world_time entre 13000 et 23000 (PMMP convention).
-                    let world_time = world_state.time.rem_euclid(24000);
-                    let is_night = (13000..23000).contains(&world_time);
                     // Tick par dimension active : chaque monde spawne ses propres mobs
                     // (overworld toujours + toute dimension où se trouve un joueur).
                     let mut rng = rand::thread_rng();
@@ -1780,7 +1771,6 @@ async fn main() {
                                 &registry,
                                 &mut cache,
                                 &mut mob_entities,
-                                is_night,
                             );
                             // Spawners (block entities) : forteresse → blazes.
                             crate::mob_spawner::tick_spawners(

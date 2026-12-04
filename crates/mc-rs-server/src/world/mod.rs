@@ -11,6 +11,7 @@ pub mod end_generator;
 pub mod end_portal_build;
 pub mod feature;
 pub mod flat_generator;
+pub mod light;
 pub mod nether_decorate;
 pub mod nether_fortress;
 pub mod nether_generator;
