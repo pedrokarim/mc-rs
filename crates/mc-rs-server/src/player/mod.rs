@@ -51,6 +51,13 @@ pub enum WorldRequest {
         runtime_id: u64,
         source: Box<DamageSource>,
     },
+    /// Recul d'une autre entité, poussée à l'opposé de `from` (attaquant repoussé par un bouclier).
+    KnockBack {
+        runtime_id: u64,
+        from: [f32; 3],
+        force: f32,
+        vertical_limit: f32,
+    },
 }
 
 /// Paquets et demandes produits par le joueur pendant un tick.

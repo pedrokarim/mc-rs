@@ -145,6 +145,26 @@ impl World<'_> {
                 let mut source = *source;
                 self.damage_entity(runtime_id, &mut source);
             }
+            WorldRequest::KnockBack {
+                runtime_id,
+                from,
+                force,
+                vertical_limit,
+            } => match self.player_by_runtime_id(runtime_id) {
+                Some(addr) => {
+                    if let Some(conn) = self.connections.get_mut(&addr) {
+                        let feet = conn.feet_position();
+                        conn.knock_back(
+                            feet[0] - from[0],
+                            feet[2] - from[2],
+                            force,
+                            vertical_limit,
+                        );
+                    }
+                }
+                // Le recul des mobs a une composante verticale fixe de 0,4.
+                None => self.mob_entities.apply_knockback(runtime_id, from, force),
+            },
         }
     }
 
@@ -271,6 +291,8 @@ impl World<'_> {
             strength,
             weakness,
         );
+        source.disables_shield =
+            durable.is_some_and(|d| d.tool_type == crate::durability::ToolType::Axe);
         if !can_interact(attacker, target_feet, MAX_REACH_ENTITY)
             || attacker.gamemode == 3
             || (target_player.is_some() && !attacker.game_rules.bool("pvp"))

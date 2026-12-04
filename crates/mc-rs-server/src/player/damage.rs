@@ -106,6 +106,10 @@ pub struct DamageSource {
     pub block: Option<&'static str>,
     /// Bloc tombé (`FallingBlock`) : vrai pour une enclume.
     pub falling_anvil: bool,
+    /// Coup qui désactive le bouclier paré : hache en main (Allay `shouldDisableShield`).
+    pub disables_shield: bool,
+    /// Coup paré par un bouclier (annulé aussi) : ni feu ni recul de Frappe.
+    pub blocked_by_shield: bool,
     pub cancelled: bool,
 }
 
@@ -123,6 +127,8 @@ impl DamageSource {
             child: None,
             block: None,
             falling_anvil: false,
+            disables_shield: false,
+            blocked_by_shield: false,
             cancelled: false,
         }
     }

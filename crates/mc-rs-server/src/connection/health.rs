@@ -333,6 +333,12 @@ impl Connection {
         if source.cancelled {
             return;
         }
+        // Allay : le totem passe avant le bouclier ; un coup paré n'enlève rien.
+        if source.modifier(DamageModifier::Totem) >= 0.0 && self.block_with_shield(source) {
+            source.blocked_by_shield = true;
+            source.cancelled = true;
+            return;
+        }
         self.player.last_damage = Some(source.clone());
         self.set_health(self.player.health - source.final_damage());
 

@@ -48,6 +48,8 @@ impl Connection {
             if sneak != self.is_sneaking {
                 self.is_sneaking = sneak;
                 self.player.metadata_dirty = true;
+                // Allay `setSneaking` : le bouclier se lève ou se baisse avec le joueur.
+                self.update_blocking_flag();
             }
         }
         if let Some(sprint) = on_off(flags, input::START_SPRINTING, input::STOP_SPRINTING) {

@@ -1512,6 +1512,9 @@ fn apply_damage(
             return;
         };
         conn.attack(&mut source);
+        if source.blocked_by_shield {
+            return;
+        }
         if on_fire {
             conn.set_on_fire(5);
         }
