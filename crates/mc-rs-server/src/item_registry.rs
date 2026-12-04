@@ -84,10 +84,14 @@ impl ItemRegistryData {
             payload.write_raw(&nbt);
         }
 
-        let by_name = entries
+        let by_name: std::collections::HashMap<_, _> = entries
             .iter()
             .map(|entry| (entry.string_id.clone(), entry.runtime_id))
             .collect();
+        // Les données d'un bouclier portent un horodatage de blocage en plus (voir mc-rs-proto).
+        if let Some(&shield) = by_name.get("minecraft:shield") {
+            mc_rs_proto::packets::player::set_shield_network_id(shield);
+        }
         let by_runtime_id = entries
             .iter()
             .map(|entry| (entry.runtime_id, entry.string_id.clone()))

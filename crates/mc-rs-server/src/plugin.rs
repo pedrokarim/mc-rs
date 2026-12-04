@@ -1857,7 +1857,12 @@ mod tests {
             Vec::new()
         }
 
-        fn damage_player(&mut self, _addr: SocketAddr, _amount: f32) -> Result<bool, String> {
+        fn damage_player(
+            &mut self,
+            _addr: SocketAddr,
+            _amount: f32,
+            _cause: crate::event::entity::DamageCause,
+        ) -> Result<bool, String> {
             Ok(false)
         }
 

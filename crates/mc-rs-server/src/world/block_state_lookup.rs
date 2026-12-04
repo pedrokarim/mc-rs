@@ -69,6 +69,16 @@ static PALETTE: LazyLock<Palette> = LazyLock::new(|| {
     palette
 });
 
+/// Valeur entière (ou booléenne, 0 / 1) de l'état `key` d'un état de la palette, `None` si le bloc
+/// n'a pas cet état.
+pub fn state_int(runtime_id: u32, key: &str) -> Option<i32> {
+    match PALETTE.states.get(runtime_id as usize)?.get(key)? {
+        StateValue::Byte(v) => Some(i32::from(*v)),
+        StateValue::Int(v) => Some(*v),
+        StateValue::String(_) => None,
+    }
+}
+
 /// Compare une valeur écrite dans une commande à celle d'un état.
 fn matches(written: &str, value: &StateValue) -> bool {
     match value {
@@ -131,15 +141,6 @@ pub fn join_block_states(args: &[String], index: usize) -> Option<(String, usize
             Some((format!("{name}{next}"), 2))
         }
         _ => Some((name.clone(), 1)),
-    }
-}
-
-/// Valeur entière d'un état d'un bloc de la palette (`rail_direction`…), `None` si le bloc n'a pas cet état.
-pub fn state_int(runtime_id: u32, key: &str) -> Option<i32> {
-    match PALETTE.states.get(runtime_id as usize)?.get(key)? {
-        StateValue::Int(v) => Some(*v),
-        StateValue::Byte(v) => Some(i32::from(*v)),
-        StateValue::String(_) => None,
     }
 }
 

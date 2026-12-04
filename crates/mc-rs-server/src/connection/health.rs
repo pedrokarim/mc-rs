@@ -1,0 +1,1648 @@
+//! Santé du joueur : coups encaissés, mort, réapparition, effets, dégâts de l'environnement et
+//! métadonnées. Port de PMMP `Player::attack`, `Living::attack`, `Entity::attack`,
+//! `Living::applyPostDamageEffects`, `Human::applyPostDamageEffects`, `setHealth`,
+//! `Player::onDeath`, `Player::actuallyRespawn`, `Entity::entityBaseTick`,
+//! `Living::entityBaseTick`, `Human::entityBaseTick`, `Entity::updateFallState` et
+//! `Living::onHitGround`. Le gel dans la neige poudreuse, absent de PMMP, suit Allay.
+
+use rand::Rng;
+use tracing::info;
+
+use mc_rs_proto::packets::combat;
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{
+    entity_flags, player_metadata, ItemStack, ItemStackWrapper, MetadataValue, RemoveEntity,
+    SetActorData,
+};
+use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent, MobEffect};
+
+use super::Connection;
+use crate::attribute::ids;
+use crate::combat_packets::{self, actor_event, respawn_state};
+use crate::effects::{EffectAction, EffectInstance, EffectKind};
+use crate::enchantments::EnchantmentKind;
+use crate::inventory_manager::InvKey;
+use crate::item_extra_data::enchantment_level;
+use crate::player::damage::{
+    self, Attacker, AttackerKind, DamageCause, DamageModifier, DamageSource, DefenseState,
+};
+use crate::player::{blocks, WorldRequest, EYE_HEIGHT, MAX_AIR_TICKS, MAX_DEAD_TICKS};
+use crate::player::{PlayerState, MAX_FREEZE_TICKS};
+
+/// Largeur et hauteur de la boîte du joueur (PMMP `Human::getInitialSizeInfo`, 0.6 × 1.8).
+const PLAYER_WIDTH: f32 = 0.6;
+const PLAYER_HEIGHT: f32 = 1.8;
+
+/// Ce qu'un joueur porte, lu pour les modificateurs de dégâts.
+fn armor_piece_enchantments(stack: &ItemStack) -> Vec<(EnchantmentKind, u8)> {
+    use EnchantmentKind as E;
+    [
+        E::Protection,
+        E::FireProtection,
+        E::FeatherFalling,
+        E::BlastProtection,
+        E::ProjectileProtection,
+    ]
+    .into_iter()
+    .map(|kind| (kind, enchantment_level(stack, kind)))
+    .filter(|(_, level)| *level > 0)
+    .collect()
+}
+
+fn is_totem(stack: &ItemStack) -> bool {
+    !stack.is_air()
+        && crate::item_registry::item_name_by_id(stack.id) == Some("minecraft:totem_of_undying")
+}
+
+/// PMMP `Item::keepOnDeath` : NBT `minecraft:keep_on_death` non nul.
+fn keeps_on_death(stack: &ItemStack) -> bool {
+    crate::item_extra_data::nbt_int(stack, "minecraft:keep_on_death").unwrap_or(0) != 0
+}
+
+impl Connection {
+    /// Position des pieds (`Entity::$location`) ; `self.position` est celle des yeux.
+    pub fn feet_position(&self) -> [f32; 3] {
+        [
+            self.position[0],
+            self.position[1] - EYE_HEIGHT,
+            self.position[2],
+        ]
+    }
+
+    pub fn health(&self) -> f32 {
+        self.player.health
+    }
+
+    pub fn max_health(&self) -> f32 {
+        self.attributes.must_get(ids::HEALTH).max_value
+    }
+
+    /// `Entity::isAlive`.
+    pub fn is_alive(&self) -> bool {
+        self.player.health > 0.0
+    }
+
+    /// `Player::hasFiniteResources` : survie et aventure.
+    pub fn has_finite_resources(&self) -> bool {
+        matches!(self.gamemode, 0 | 2)
+    }
+
+    /// Ce joueur vu comme l'auteur d'un coup (`EntityDamageByEntityEvent::$damager`).
+    pub fn as_attacker(&self) -> Attacker {
+        Attacker {
+            runtime_id: self.entity_runtime_id,
+            position: self.feet_position(),
+            kind: AttackerKind::Player {
+                name: self.display_name.clone().unwrap_or_default(),
+            },
+        }
+    }
+
+    /// Coup d'une entité de bloc : TNT amorcée (PMMP `Explosion::explodeB`, dégâts puis mouvement
+    /// ajouté selon l'impact) ou bloc qui tombe (`FallingBlock::onHitGround`).
+    pub fn take_block_entity_hit(&mut self, hit: &crate::block::entities::Hit) {
+        use crate::block::entities::Damage;
+        if !self.is_in_game() || self.current_dimension != hit.dimension {
+            return;
+        }
+        let feet = self.feet_position();
+        let Some(damage) = hit.damage.amount_at(hit.source_position, feet) else {
+            return;
+        };
+        let (cause, actor_type) = match hit.damage {
+            Damage::Explosion { .. } => (DamageCause::EntityExplosion, "minecraft:tnt"),
+            Damage::FallingBlock { .. } => (DamageCause::FallingBlock, "minecraft:falling_block"),
+        };
+        let attacker = Attacker {
+            runtime_id: hit.source_id,
+            position: hit.source_position,
+            kind: AttackerKind::Object {
+                actor_type: actor_type.to_string(),
+            },
+        };
+        let mut source = DamageSource::by_entity(attacker, cause, damage, 0, 0);
+        self.attack(&mut source);
+        if let Damage::Explosion { center, size } = hit.damage {
+            let d = [
+                feet[0] - center[0],
+                feet[1] - center[1],
+                feet[2] - center[2],
+            ];
+            let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            // shortcut: exposition prise à 1 comme pour les dégâts (`Damage::amount_at`).
+            let impact = 1.0 - len / size;
+            if len > 0.0 && impact > 0.0 {
+                let k = impact / len;
+                let motion = [d[0] * k, d[1] * k, d[2] * k];
+                let payload =
+                    combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
+                self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+            }
+        }
+    }
+
+    /// Niveaux de Force et de Faiblesse, lus par `EntityDamageByEntityEvent::addAttackerModifiers`.
+    pub fn attacker_effect_levels(&self) -> (u32, u32) {
+        (
+            self.player.effects.level(EffectKind::Strength),
+            self.player.effects.level(EffectKind::Weakness),
+        )
+    }
+
+    /// Paquet pour le joueur et pour ceux qui le voient.
+    fn broadcast(&mut self, id: u32, payload: Vec<u8>) {
+        self.player.out.to_all(id, payload);
+    }
+
+    fn broadcast_sound_all(&mut self, sound: LevelSoundEvent) {
+        self.broadcast(packet_id::LEVEL_SOUND_EVENT, sound.encode());
+    }
+
+    fn broadcast_actor_event(&mut self, event: u32, data: i32) {
+        let payload = combat_packets::encode_actor_event(self.entity_runtime_id, event, data);
+        self.broadcast(packet_id::ACTOR_EVENT, payload);
+    }
+
+    // ── Santé ──────────────────────────────────────────────────────────────
+
+    /// `Entity::setHealth` puis `Living::setHealth` : à zéro le joueur meurt, l'attribut reçoit
+    /// l'arrondi supérieur, et revenir à la vie joue l'animation de réapparition.
+    pub fn set_health(&mut self, amount: f32) {
+        if amount == self.player.health {
+            return;
+        }
+        let was_alive = self.is_alive();
+        if amount <= 0.0 {
+            if was_alive {
+                self.kill();
+            }
+        } else if amount <= self.max_health() || amount < self.player.health {
+            self.player.health = amount;
+        } else {
+            self.player.health = self.max_health();
+        }
+        let shown = self.player.health.ceil();
+        self.attributes
+            .must_get_mut(ids::HEALTH)
+            .set_value(shown, true);
+        if self.is_alive() && !was_alive {
+            self.broadcast_actor_event(actor_event::RESPAWN, 0);
+        }
+    }
+
+    /// `Entity::heal` : `EntityRegainHealthEvent` puis `setHealth`.
+    pub fn heal(&mut self, amount: f32, reason: crate::event::entity::RegainReason) {
+        if !self.is_alive() || amount <= 0.0 {
+            return;
+        }
+        let mut ev = crate::event::entity::EntityRegainHealthEvent {
+            entity_id: self.entity_runtime_id,
+            amount,
+            reason,
+            cancelled: false,
+        };
+        if let Ok(mut events) = self.events.lock() {
+            events.call(&mut ev);
+        }
+        if ev.cancelled {
+            return;
+        }
+        self.set_health(self.player.health + ev.amount);
+    }
+
+    /// `Entity::kill`.
+    pub fn kill(&mut self) {
+        if !self.is_alive() {
+            return;
+        }
+        self.player.health = 0.0;
+        self.attributes
+            .must_get_mut(ids::HEALTH)
+            .set_value(0.0, true);
+        self.on_death();
+    }
+
+    fn absorption(&self) -> f32 {
+        self.attributes.must_get(ids::ABSORPTION).current_value
+    }
+
+    fn set_absorption(&mut self, value: f32) {
+        self.attributes
+            .must_get_mut(ids::ABSORPTION)
+            .set_value(value, true);
+    }
+
+    // ── Coups encaissés ────────────────────────────────────────────────────
+
+    /// Règles de jeu qui annulent une cause de dégâts (vanilla ; PMMP n'a pas de règles).
+    fn damage_allowed_by_rules(&self, cause: DamageCause) -> bool {
+        let rule = match cause {
+            DamageCause::Fall => "fallDamage",
+            DamageCause::Fire | DamageCause::FireTick | DamageCause::Lava => "fireDamage",
+            DamageCause::Drowning => "drowningDamage",
+            DamageCause::Freezing => "freezeDamage",
+            _ => return true,
+        };
+        self.game_rules.bool(rule)
+    }
+
+    /// Ce que `applyDamageModifiers` lit sur le joueur pour cette cause.
+    fn defense_state(&self, cause: DamageCause) -> DefenseState {
+        let mut armor_points = 0;
+        let mut pieces = Vec::new();
+        for slot in &self.inventory.armor {
+            if let Some(info) = crate::armor::armor_info(slot.item.id) {
+                if !slot.item.is_air() {
+                    armor_points += info.defense_points;
+                    pieces.push(armor_piece_enchantments(&slot.item));
+                }
+            }
+        }
+        let helmet = &self.inventory.armor[crate::armor::SLOT_HEAD].item;
+        DefenseState {
+            last_damage_base_in_cooldown: if self.player.attack_time > 0 {
+                self.player
+                    .last_damage
+                    .as_ref()
+                    .map(DamageSource::base_damage)
+            } else {
+                None
+            },
+            armor_points,
+            resistance_level: self.player.effects.level(EffectKind::Resistance),
+            armor_epf: damage::armor_epf(&pieces, cause),
+            absorption: self.absorption(),
+            wears_helmet: !helmet.is_air() && crate::armor::armor_info(helmet.id).is_some(),
+            health: self.player.health,
+            holds_totem: is_totem(&self.inventory.held_item().item)
+                || is_totem(&self.inventory.offhand.item),
+        }
+    }
+
+    /// `Living::getHighestArmorEnchantmentLevel`.
+    fn highest_armor_enchantment(&self, kind: EnchantmentKind) -> u8 {
+        self.inventory
+            .armor
+            .iter()
+            .map(|s| enchantment_level(&s.item, kind))
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// `Player::attack` → `Human` → `Living::attack` → `Entity::attack`. La source ressort
+    /// annulée ou non, avec ses modificateurs : l'attaquant en lit le résultat (son, coup
+    /// critique, enchantements).
+    pub fn attack(&mut self, source: &mut DamageSource) {
+        if !self.is_in_game() || !self.is_alive() {
+            source.cancelled = true;
+            return;
+        }
+        // Player::attack : le créatif et le spectateur n'encaissent que le suicide.
+        if matches!(self.gamemode, 1 | 3) && source.cause != DamageCause::Suicide {
+            source.cancelled = true;
+        }
+        if !self.damage_allowed_by_rules(source.cause) {
+            source.cancelled = true;
+        }
+
+        // Living::attack
+        if self.player.no_damage_ticks > 0 && source.cause != DamageCause::Suicide {
+            source.cancelled = true;
+        }
+        if self.player.effects.has(EffectKind::FireResistance)
+            && matches!(
+                source.cause,
+                DamageCause::Fire | DamageCause::FireTick | DamageCause::Lava
+            )
+        {
+            source.cancelled = true;
+        }
+        if source.cause != DamageCause::Suicide {
+            let defense = self.defense_state(source.cause);
+            let roll = damage::epf_roll(&mut rand::thread_rng());
+            damage::apply_damage_modifiers(source, &defense, roll);
+        }
+        if source.attacker.is_some() && source.is_explosion() {
+            let base = source.knockback;
+            let blast = f32::from(self.highest_armor_enchantment(EnchantmentKind::BlastProtection));
+            source.knockback = base - base.min(base * blast * 0.15);
+        }
+
+        // Entity::attack : événement pour les extensions, puis la santé.
+        self.call_damage_event(source);
+        if source.cancelled {
+            return;
+        }
+        self.player.last_damage = Some(source.clone());
+        self.set_health(self.player.health - source.final_damage());
+
+        if self.player.attack_time <= 0 {
+            // Coup « à froid » : recul et animation.
+            self.player.attack_time = source.attack_cooldown;
+            let feet = self.feet_position();
+            let direction = match (&source.child, &source.attacker) {
+                (Some(child), _) => Some((child.motion[0], child.motion[2])),
+                (None, Some(attacker)) => Some((
+                    feet[0] - attacker.position[0],
+                    feet[2] - attacker.position[2],
+                )),
+                _ => None,
+            };
+            if let Some((dx, dz)) = direction {
+                self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
+            }
+            if self.is_alive() {
+                self.broadcast_actor_event(actor_event::HURT_ANIMATION, 0);
+            }
+        }
+
+        if self.is_alive() {
+            self.apply_post_damage_effects(source);
+        }
+    }
+
+    fn call_damage_event(&mut self, source: &mut DamageSource) {
+        let mut ev = crate::event::entity::EntityDamageEvent {
+            target_entity_id: self.entity_runtime_id,
+            cause: source.cause,
+            base_damage: source.base_damage(),
+            final_damage: source.final_damage(),
+            knockback: source.knockback,
+            attacker_entity_id: source.attacker.as_ref().map(|a| a.runtime_id),
+            cancelled: source.cancelled,
+        };
+        if let Ok(mut events) = self.events.lock() {
+            events.call(&mut ev);
+        }
+        source.cancelled = ev.cancelled;
+        source.knockback = ev.knockback;
+    }
+
+    /// `Living::knockBack` puis `Player::setMotion` : le serveur ne suit pas le mouvement du
+    /// joueur, le mouvement courant est pris nul (PMMP : `$this->motion` d'un joueur reste nul
+    /// hors recul).
+    pub fn knock_back(&mut self, dx: f32, dz: f32, force: f32, vertical_limit: f32) {
+        let resistance = self
+            .attributes
+            .must_get(ids::KNOCKBACK_RESISTANCE)
+            .current_value;
+        let roll: f32 = rand::thread_rng().gen();
+        if let Some(motion) =
+            damage::knockback_motion(dx, dz, force, vertical_limit, resistance, [0.0; 3], roll)
+        {
+            let payload =
+                combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
+            self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+        }
+    }
+
+    /// `Living::applyPostDamageEffects` puis `Human::applyPostDamageEffects`.
+    fn apply_post_damage_effects(&mut self, source: &DamageSource) {
+        let absorption = (self.absorption() + source.modifier(DamageModifier::Absorption)).max(0.0);
+        self.set_absorption(absorption);
+        if source.can_be_reduced_by_armor() {
+            self.damage_armor(source.base_damage());
+        }
+
+        if let Some(attacker) = &source.attacker {
+            let mut rng = rand::thread_rng();
+            let mut thorns_damage = 0;
+            for slot in 0..4 {
+                let item = &self.inventory.armor[slot].item;
+                if item.is_air() || crate::armor::armor_info(item.id).is_none() {
+                    continue;
+                }
+                let level = u32::from(enchantment_level(item, EnchantmentKind::Thorns));
+                if level == 0 {
+                    continue;
+                }
+                if rng.gen_range(0..=99) < level * 15 {
+                    self.damage_armor_slot(slot, 3);
+                    thorns_damage += if level > 10 {
+                        level - 10
+                    } else {
+                        1 + rng.gen_range(0..=3)
+                    };
+                } else {
+                    // Épines use la pièce même quand elles ne se déclenchent pas.
+                    self.damage_armor_slot(slot, 1);
+                }
+            }
+            if thorns_damage > 0 {
+                let (strength, weakness) = self.attacker_effect_levels();
+                let thorns = DamageSource::by_entity(
+                    self.as_attacker(),
+                    DamageCause::Magic,
+                    thorns_damage as f32,
+                    strength,
+                    weakness,
+                );
+                self.player.out.requests.push(WorldRequest::DamageEntity {
+                    runtime_id: attacker.runtime_id,
+                    source: Box::new(thorns),
+                });
+            }
+        }
+        // PMMP ne lit ce modificateur que pour un `EntityDamageByEntityEvent` : un bloc qui tombe
+        // y est toujours une entité ; ici la source d'un bloc tombé peut ne pas avoir d'auteur.
+        if source.modifier(DamageModifier::ArmorHelmet) < 0.0 {
+            let helmet = &self.inventory.armor[crate::armor::SLOT_HEAD].item;
+            if !helmet.is_air() && crate::armor::armor_info(helmet.id).is_some() {
+                let final_damage = source.final_damage();
+                let roll: f32 = rand::thread_rng().gen();
+                let wear = (final_damage * 4.0 + roll * final_damage * 2.0).round() as u32;
+                self.damage_armor_slot(crate::armor::SLOT_HEAD, wear);
+            }
+        }
+
+        // Human : le totem a empêché la mort.
+        if source.modifier(DamageModifier::Totem) < 0.0 {
+            self.clear_effects();
+            self.add_effect(EffectInstance::new(EffectKind::Regeneration, 40 * 20, 1));
+            self.add_effect(EffectInstance::new(EffectKind::FireResistance, 40 * 20, 1));
+            self.add_effect(EffectInstance::new(EffectKind::Absorption, 5 * 20, 1));
+            self.broadcast_actor_event(actor_event::CONSUME_TOTEM, 0);
+            let sound = LevelEvent {
+                event_id: LevelEvent::SOUND_TOTEM,
+                position: self.position,
+                event_data: 0,
+            }
+            .encode();
+            self.broadcast(packet_id::LEVEL_EVENT, sound);
+            self.pop_totem();
+        }
+    }
+
+    /// Retire le totem utilisé : main principale d'abord, puis main secondaire.
+    fn pop_totem(&mut self) {
+        let held = self.inventory.held_slot as usize;
+        if is_totem(&self.inventory.slots[held].item) {
+            let mut item = self.inventory.slots[held].item.clone();
+            item.count -= 1;
+            let item = if item.count == 0 {
+                ItemStack::AIR
+            } else {
+                item
+            };
+            self.inventory_manager
+                .set_slot(&mut self.inventory, InvKey::Main, held, item);
+            self.player.held_item_dirty = true;
+        } else if is_totem(&self.inventory.offhand.item) {
+            let mut item = self.inventory.offhand.item.clone();
+            item.count -= 1;
+            let item = if item.count == 0 {
+                ItemStack::AIR
+            } else {
+                item
+            };
+            self.inventory_manager
+                .set_slot(&mut self.inventory, InvKey::Offhand, 0, item);
+        }
+    }
+
+    /// `Living::damageArmor`.
+    fn damage_armor(&mut self, damage: f32) {
+        let removed = ((damage / 4.0).floor() as u32).max(1);
+        for slot in 0..4 {
+            let item = &self.inventory.armor[slot].item;
+            if !item.is_air() && crate::armor::armor_info(item.id).is_some() {
+                self.damage_armor_slot(slot, removed);
+            }
+        }
+    }
+
+    /// `Living::damageItem` sur une pièce portée : usure avec Solidité, son de bris.
+    fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
+        let mut item = self.inventory.armor[slot].item.clone();
+        let before = crate::durability::damage_of(&item);
+        let broken = crate::durability::apply_damage_with_unbreaking(
+            &mut item,
+            amount,
+            &mut rand::thread_rng(),
+        );
+        if broken {
+            self.broadcast_sound_all(LevelSoundEvent::non_actor(
+                LevelSoundEvent::BREAK,
+                self.position,
+            ));
+            item = ItemStack::AIR;
+        }
+        if broken || crate::durability::damage_of(&item) != before {
+            self.inventory_manager
+                .set_slot(&mut self.inventory, InvKey::Armor, slot, item);
+            self.player.armor_dirty = true;
+        }
+    }
+
+    /// Usure de l'objet tenu après une action (`Durable::applyDamage` puis
+    /// `Player::returnItemsFromAction` : seulement avec des ressources finies, son de bris).
+    pub(crate) fn damage_held_item(&mut self, amount: u32) {
+        if amount == 0 || !self.has_finite_resources() {
+            return;
+        }
+        let slot = self.inventory.held_slot as usize;
+        let mut item = self.inventory.slots[slot].item.clone();
+        let before = crate::durability::damage_of(&item);
+        let broken = crate::durability::apply_damage_with_unbreaking(
+            &mut item,
+            amount,
+            &mut rand::thread_rng(),
+        );
+        if broken {
+            self.broadcast_sound_all(LevelSoundEvent::non_actor(
+                LevelSoundEvent::BREAK,
+                self.position,
+            ));
+            item = ItemStack::AIR;
+        }
+        if broken || crate::durability::damage_of(&item) != before {
+            self.inventory_manager
+                .set_slot(&mut self.inventory, InvKey::Main, slot, item);
+            self.player.held_item_dirty = true;
+        }
+    }
+
+    // ── Mort et réapparition ───────────────────────────────────────────────
+
+    /// `Human::getDrops` : inventaire, armure et main secondaire, sans Malédiction de disparition
+    /// ni objets gardés à la mort.
+    fn death_drops(&self) -> Vec<ItemStack> {
+        self.inventory
+            .slots
+            .iter()
+            .chain(self.inventory.armor.iter())
+            .chain(std::iter::once(&self.inventory.offhand))
+            .map(|s| &s.item)
+            .filter(|item| !item.is_air())
+            .filter(|item| {
+                enchantment_level(item, EnchantmentKind::VanishingCurse) == 0
+                    && !keeps_on_death(item)
+            })
+            .cloned()
+            .collect()
+    }
+
+    fn xp_level(&self) -> i32 {
+        self.attributes
+            .must_get(ids::EXPERIENCE_LEVEL)
+            .current_value as i32
+    }
+
+    /// `Player::onDeath`.
+    fn on_death(&mut self) {
+        let mut out = Vec::new();
+        self.inventory_manager.on_current_window_remove(&mut out);
+        self.player.out.to_self.extend(out);
+
+        let feet = self.feet_position();
+        self.player.death_position = Some((
+            [
+                feet[0].floor() as i32,
+                feet[1].floor() as i32,
+                feet[2].floor() as i32,
+            ],
+            self.current_dimension,
+        ));
+        self.player.metadata_dirty = true;
+
+        let name = self.display_name.clone().unwrap_or_default();
+        let (key, params) = damage::death_message(&name, self.player.last_damage.as_ref());
+        let keep = self.game_rules.bool("keepInventory");
+        let xp = if self.has_finite_resources() {
+            (7 * self.xp_level()).clamp(0, 100) as u32
+        } else {
+            0
+        };
+        let mut ev = crate::event::player::PlayerDeathEvent {
+            player_addr: self.addr,
+            death_message: key.clone(),
+            drops: self.death_drops(),
+            xp_drop: xp,
+            keep_inventory: keep,
+            keep_xp: keep,
+        };
+        if let Ok(mut events) = self.events.lock() {
+            events.call(&mut ev);
+        }
+
+        if !ev.keep_inventory {
+            for stack in ev.drops {
+                self.player.out.requests.push(WorldRequest::DropItem {
+                    stack,
+                    position: feet,
+                });
+            }
+            self.clear_inventory_on_death();
+        }
+        if !ev.keep_xp {
+            if ev.xp_drop > 0 {
+                self.player.out.requests.push(WorldRequest::DropXp {
+                    position: feet,
+                    amount: ev.xp_drop,
+                });
+            }
+            for id in [ids::EXPERIENCE_LEVEL, ids::EXPERIENCE] {
+                self.attributes.must_get_mut(id).set_value(0.0, true);
+            }
+        }
+
+        // Message : une extension peut le vider ; un message modifié n'est pas encore pris en
+        // charge (seule la clé de traduction calculée est envoyée).
+        if !ev.death_message.is_empty() && self.game_rules.bool("showDeathMessages") {
+            self.player
+                .out
+                .requests
+                .push(WorldRequest::BroadcastText(combat::text_translation(
+                    &key, &params,
+                )));
+        }
+
+        self.broadcast_actor_event(actor_event::DEATH_ANIMATION, 0);
+        self.player.dead_ticks = 0;
+
+        // DeathPacketHandler::setUp
+        let respawn = combat_packets::encode_respawn(
+            self.spawn_position,
+            respawn_state::SEARCHING_FOR_SPAWN,
+            self.entity_runtime_id,
+        );
+        self.player.out.to_self.push((packet_id::RESPAWN, respawn));
+        self.player
+            .out
+            .to_self
+            .push((packet_id::DEATH_INFO, combat::death_info(&key, &params)));
+        info!("[{}] mort : {} {:?}", self.addr, key, params);
+    }
+
+    /// Vide l'inventaire en gardant les objets marqués « gardés à la mort », sélection en 0.
+    fn clear_inventory_on_death(&mut self) {
+        for slot in 0..self.inventory.slots.len() {
+            if !keeps_on_death(&self.inventory.slots[slot].item)
+                && !self.inventory.slots[slot].item.is_air()
+            {
+                self.inventory_manager.set_slot(
+                    &mut self.inventory,
+                    InvKey::Main,
+                    slot,
+                    ItemStack::AIR,
+                );
+            }
+        }
+        for slot in 0..4 {
+            if !keeps_on_death(&self.inventory.armor[slot].item)
+                && !self.inventory.armor[slot].item.is_air()
+            {
+                self.inventory_manager.set_slot(
+                    &mut self.inventory,
+                    InvKey::Armor,
+                    slot,
+                    ItemStack::AIR,
+                );
+                self.player.armor_dirty = true;
+            }
+        }
+        if !keeps_on_death(&self.inventory.offhand.item) && !self.inventory.offhand.item.is_air() {
+            self.inventory_manager.set_slot(
+                &mut self.inventory,
+                InvKey::Offhand,
+                0,
+                ItemStack::AIR,
+            );
+        }
+        self.inventory.held_slot = 0;
+        self.player.held_item_dirty = true;
+    }
+
+    /// `Player::respawn` → `actuallyRespawn`, sur l'action RESPAWN du client (par PlayerAction ou
+    /// par les actions de bloc de PlayerAuthInput).
+    pub fn respawn(&mut self) -> Vec<Vec<u8>> {
+        use mc_rs_proto::packets::player::UpdateAbilities;
+        if self.is_alive() {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+
+        let mut ev = crate::event::player::PlayerRespawnEvent {
+            player_addr: self.addr,
+            respawn_position: self.spawn_position,
+        };
+        if let Ok(mut events) = self.events.lock() {
+            events.call(&mut ev);
+        }
+
+        // Mort dans le Nether ou l'End : renaissance dans l'overworld.
+        if self.current_dimension != 0 {
+            self.current_dimension = 0;
+            self.chunk_cache = self.worlds.arc(0);
+            self.sent_chunks.clear();
+            self.chunk_load_queue.clear();
+            self.visible_entities.clear();
+            self.last_chunk_x = (ev.respawn_position[0] as i32) >> 4;
+            self.last_chunk_z = (ev.respawn_position[2] as i32) >> 4;
+            self.chunk_order_countdown = 0;
+            let change = mc_rs_proto::packets::dimension::ChangeDimension {
+                dimension: 0,
+                position: ev.respawn_position,
+                respawn: true,
+                loading_screen_id: None,
+            };
+            out.push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
+        }
+        out.extend(self.teleport_to(ev.respawn_position));
+        self.chunk_order_countdown = 0;
+
+        self.is_sprinting = false;
+        self.is_sneaking = false;
+        self.player.flying = false;
+        self.player.gliding = false;
+        self.player.fire_ticks = 0;
+        self.player.air_ticks = MAX_AIR_TICKS;
+        self.player.breathing = true;
+        self.player.freeze_ticks = 0;
+        self.player.fall_distance = 0.0;
+        self.player.dead_ticks = 0;
+        self.player.no_damage_ticks = 60;
+        self.player.attack_time = 0;
+        self.player.last_damage = None;
+        self.player.set_using_item(false);
+
+        self.clear_effects();
+        self.set_health(self.max_health());
+        for (id, attribute) in self.attributes.attrs.iter_mut() {
+            if id != ids::EXPERIENCE && id != ids::EXPERIENCE_LEVEL {
+                attribute.reset_to_default();
+                attribute.desynchronized = true;
+            }
+        }
+        self.attributes
+            .must_get_mut(ids::HEALTH)
+            .set_value(self.player.health.ceil(), true);
+
+        // spawnToAll : les autres joueurs l'avaient retiré après l'animation de mort.
+        if self.player.despawned_for_viewers {
+            self.player.despawned_for_viewers = false;
+            let add = self.add_player_packet();
+            self.player
+                .out
+                .to_viewers
+                .push((packet_id::ADD_PLAYER, add));
+            self.player.armor_dirty = true;
+            self.player.held_item_dirty = true;
+        }
+
+        // NetworkSession::onServerRespawn
+        let desync = self.attributes.drain_desync();
+        if !desync.is_empty() {
+            let payload =
+                super::inventory::encode_update_attributes(self.entity_runtime_id, &desync);
+            out.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &payload));
+        }
+        let data = self.metadata_packet();
+        out.push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &data));
+        self.player
+            .out
+            .to_viewers
+            .push((packet_id::SET_ACTOR_DATA, data));
+        self.player.metadata_dirty = false;
+        let rid = self.entity_runtime_id as i64;
+        let abilities = match self.gamemode {
+            1 => UpdateAbilities::default_creative(rid, self.is_op),
+            3 => UpdateAbilities::default_spectator(rid, self.is_op),
+            _ => UpdateAbilities::default_survival(rid, self.is_op),
+        };
+        out.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
+        self.push_inventory_sync(&mut out);
+
+        info!("[{}] réapparition", self.addr);
+        out
+    }
+
+    /// RespawnPacket du client : à `CLIENT_READY_TO_SPAWN`, confirmer par `READY_TO_SPAWN`
+    /// (`DeathPacketHandler::handleRespawn`).
+    pub(super) fn handle_client_respawn(
+        &mut self,
+        reader: &mut mc_rs_proto::io::ProtoReader,
+    ) -> Vec<Vec<u8>> {
+        // Vec3 position, u8 état, VarU64 acteur.
+        let _ = (
+            reader.read_f32_le(),
+            reader.read_f32_le(),
+            reader.read_f32_le(),
+        );
+        let state = reader.read_u8().unwrap_or(0);
+        if state != respawn_state::CLIENT_READY_TO_SPAWN {
+            return Vec::new();
+        }
+        let respawn = combat_packets::encode_respawn(
+            self.spawn_position,
+            respawn_state::READY_TO_SPAWN,
+            self.entity_runtime_id,
+        );
+        vec![self.encode_compressed_packet(packet_id::RESPAWN, &respawn)]
+    }
+
+    /// AddPlayer de ce joueur pour un autre (même contenu qu'à la connexion).
+    pub(crate) fn add_player_packet(&self) -> Vec<u8> {
+        mc_rs_proto::packets::player::AddPlayer {
+            uuid: self.uuid.map(|u| *u.as_bytes()).unwrap_or([0u8; 16]),
+            username: self.display_name.clone().unwrap_or_default(),
+            runtime_entity_id: self.entity_runtime_id,
+            platform_chat_id: String::new(),
+            position: self.position,
+            velocity: [0.0, 0.0, 0.0],
+            pitch: self.pitch,
+            yaw: self.yaw,
+            head_yaw: self.head_yaw,
+            gamemode: super::protocol_game_type(self.gamemode),
+            entity_unique_id: self.entity_runtime_id as i64,
+            permission_level: if self.is_op { 2 } else { 1 },
+            command_permission: if self.is_op { 1 } else { 0 },
+        }
+        .encode()
+    }
+
+    // ── Sauvegarde ─────────────────────────────────────────────────────────
+
+    /// Données sauvegardées du joueur, santé et faim comprises. Un joueur mort est sauvegardé
+    /// comme réapparu (santé et faim pleines, au point d'apparition) : mc-rs ne rejoue pas l'écran
+    /// de mort à la reconnexion.
+    pub fn save_data(&self) -> crate::player_data::PlayerSaveData {
+        let food = self.attributes.must_get(ids::HUNGER).current_value;
+        let (position, health, food) = if self.is_alive() {
+            (self.position, self.player.health, food)
+        } else {
+            (self.spawn_position, self.max_health(), 20.0)
+        };
+        crate::player_data::PlayerSaveData::from_runtime(
+            position,
+            [self.yaw, self.pitch],
+            self.gamemode,
+            health,
+            food,
+            self.spawn_position,
+            self.current_dimension,
+            &self.inventory,
+        )
+    }
+
+    /// Santé et faim relues d'une sauvegarde.
+    pub(super) fn restore_saved_health(&mut self, health: f32, food: f32) {
+        let max = self.max_health();
+        self.player.health = if health > 0.0 { health.min(max) } else { max };
+        let shown = self.player.health.ceil();
+        self.attributes
+            .must_get_mut(ids::HEALTH)
+            .set_value(shown, true);
+        self.attributes
+            .must_get_mut(ids::HUNGER)
+            .set_value(food, true);
+    }
+
+    // ── Effets ─────────────────────────────────────────────────────────────
+
+    /// `Living::addEffect` (`EffectManager::add`) : vrai si l'effet a été appliqué.
+    pub fn add_effect(&mut self, effect: EffectInstance) -> bool {
+        match self.player.effects.add(effect) {
+            Some(action) => {
+                self.apply_effect_action(action);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn remove_effect(&mut self, kind: EffectKind) {
+        if let Some(action) = self.player.effects.remove(kind) {
+            self.apply_effect_action(action);
+        }
+    }
+
+    pub fn clear_effects(&mut self) {
+        for action in self.player.effects.clear() {
+            self.apply_effect_action(action);
+        }
+    }
+
+    /// Effets instantanés d'une potion (`Effect::applyEffect` avec une puissance, PMMP
+    /// `SplashPotion::onHit` et `Living::addEffect` d'un effet instantané).
+    pub fn apply_instant_effect(&mut self, effect: &EffectInstance, potency: f32) {
+        let mut actions = Vec::new();
+        crate::effects::apply_effect(
+            effect,
+            self.player.health,
+            self.max_health(),
+            potency,
+            &mut actions,
+        );
+        for action in actions {
+            self.apply_effect_action(action);
+        }
+    }
+
+    fn apply_effect_action(&mut self, action: EffectAction) {
+        use crate::event::entity::RegainReason;
+        match action {
+            EffectAction::Heal(amount) => self.heal(amount, RegainReason::Magic),
+            EffectAction::Damage {
+                amount,
+                fatal_poison: _,
+            } => {
+                let mut source = DamageSource::new(DamageCause::Magic, amount);
+                self.attack(&mut source);
+            }
+            EffectAction::Exhaust(amount) => {
+                self.hunger.exhaust(&mut self.attributes, amount);
+            }
+            EffectAction::Feed { food, saturation } => {
+                self.hunger.add_food(&mut self.attributes, food);
+                self.hunger.add_saturation(&mut self.attributes, saturation);
+            }
+            EffectAction::Added { effect, replaced } => {
+                if let Some(old) = &replaced {
+                    self.effect_side_effects(old, false);
+                }
+                self.effect_side_effects(&effect, true);
+                let event_id = if replaced.is_some() {
+                    MobEffect::EVENT_MODIFY
+                } else {
+                    MobEffect::EVENT_ADD
+                };
+                let pkt = MobEffect {
+                    actor_runtime_id: self.entity_runtime_id,
+                    event_id,
+                    effect_id: i32::from(effect.kind.id()),
+                    amplifier: i32::from(effect.amplifier),
+                    particles: effect.visible,
+                    duration_ticks: if effect.is_infinite() {
+                        -1
+                    } else {
+                        effect.duration_ticks
+                    },
+                    tick: 0,
+                    ambient: effect.ambient,
+                };
+                self.player
+                    .out
+                    .to_self
+                    .push((packet_id::MOB_EFFECT, pkt.encode()));
+                self.player.metadata_dirty = true;
+            }
+            EffectAction::Removed(effect) => {
+                self.effect_side_effects(&effect, false);
+                let pkt = MobEffect {
+                    actor_runtime_id: self.entity_runtime_id,
+                    event_id: MobEffect::EVENT_REMOVE,
+                    effect_id: i32::from(effect.kind.id()),
+                    amplifier: 0,
+                    particles: false,
+                    duration_ticks: 0,
+                    tick: 0,
+                    ambient: false,
+                };
+                self.player
+                    .out
+                    .to_self
+                    .push((packet_id::MOB_EFFECT, pkt.encode()));
+                self.player.metadata_dirty = true;
+            }
+        }
+    }
+
+    /// `Effect::add` / `Effect::remove` des effets qui modifient l'entité.
+    fn effect_side_effects(&mut self, effect: &EffectInstance, added: bool) {
+        let level = effect.effect_level() as f32;
+        match effect.kind {
+            EffectKind::Absorption => {
+                let new = if added { 4.0 * level } else { 0.0 };
+                if !added || new > self.absorption() {
+                    self.set_absorption(new);
+                }
+            }
+            EffectKind::HealthBoost => {
+                let attr = self.attributes.must_get_mut(ids::HEALTH);
+                let max = if added {
+                    attr.max_value + 4.0 * level
+                } else {
+                    attr.max_value - 4.0 * level
+                };
+                attr.max_value = max;
+                attr.desynchronized = true;
+                if self.player.health > max {
+                    self.set_health(max);
+                }
+            }
+            EffectKind::Speed | EffectKind::Slowness => {
+                let factor = if effect.kind == EffectKind::Speed {
+                    1.0 + 0.2 * level
+                } else {
+                    1.0 - 0.15 * level
+                };
+                let attr = self.attributes.must_get_mut(ids::MOVEMENT_SPEED);
+                let value = if added {
+                    attr.current_value * factor
+                } else {
+                    attr.current_value / factor
+                };
+                attr.set_value(value, true);
+            }
+            EffectKind::Invisibility | EffectKind::Levitation => {
+                self.player.metadata_dirty = true;
+            }
+            _ => {}
+        }
+    }
+
+    // ── Tick ───────────────────────────────────────────────────────────────
+
+    /// Un tick de jeu (20 par seconde) de la santé : `Entity`, `Living` puis `Human::entityBaseTick`,
+    /// gel (Allay), objets portés. Les paquets partent par la boîte d'envoi du joueur.
+    pub(super) fn tick_health(&mut self) {
+        self.player.game_tick += 1;
+        if !self.is_alive() {
+            // Living::onDeathUpdate : le corps disparaît de la vue des autres.
+            if self.player.dead_ticks < MAX_DEAD_TICKS {
+                self.player.dead_ticks += 1;
+                if self.player.dead_ticks >= MAX_DEAD_TICKS && !self.player.despawned_for_viewers {
+                    self.player.despawned_for_viewers = true;
+                    let remove = RemoveEntity {
+                        entity_unique_id: self.entity_runtime_id as i64,
+                    }
+                    .encode();
+                    self.player
+                        .out
+                        .to_viewers
+                        .push((packet_id::REMOVE_ACTOR, remove));
+                }
+            }
+            return;
+        }
+
+        // Entity::entityBaseTick
+        self.check_block_intersections();
+        let min_y = if self.current_dimension == 0 {
+            -64.0
+        } else {
+            0.0
+        };
+        if self.feet_position()[1] <= min_y - 16.0 && self.is_alive() {
+            self.attack(&mut DamageSource::new(DamageCause::Void, 10.0));
+        }
+        if self.player.fire_ticks > 0 {
+            self.do_on_fire_tick();
+        }
+        if self.player.no_damage_ticks > 0 {
+            self.player.no_damage_ticks -= 1;
+        }
+
+        // Living::entityBaseTick
+        if self.is_alive() {
+            let actions = self
+                .player
+                .effects
+                .tick(self.player.health, self.max_health());
+            for action in actions {
+                self.apply_effect_action(action);
+            }
+            if self.is_inside_of_solid() {
+                self.attack(&mut DamageSource::new(DamageCause::Suffocation, 1.0));
+            }
+            self.do_air_supply_tick();
+            self.tick_worn_items();
+        }
+        if self.player.attack_time > 0 {
+            self.player.attack_time -= 1;
+        }
+
+        // Gel dans la neige poudreuse (Allay `tickFreeze`).
+        self.tick_freeze();
+
+        // Human::entityBaseTick : faim.
+        self.hunger.enabled = self.has_finite_resources();
+        let tick = self.hunger.tick(
+            &mut self.attributes,
+            self.player.health,
+            self.current_difficulty,
+            self.game_rules.bool("naturalRegeneration"),
+        );
+        if tick.heal > 0.0 {
+            let before = self.player.health;
+            self.heal(tick.heal, crate::event::entity::RegainReason::Saturation);
+            if self.player.health > before && tick.exhaust_after_heal > 0.0 {
+                self.hunger
+                    .exhaust(&mut self.attributes, tick.exhaust_after_heal);
+            }
+        }
+        if tick.starve {
+            self.attack(&mut DamageSource::new(DamageCause::Starvation, 1.0));
+        }
+        if tick.stop_sprint && self.is_sprinting {
+            self.is_sprinting = false;
+            self.player.metadata_dirty = true;
+        }
+    }
+
+    /// `Entity::doOnFireTick` : 1 dégât toutes les 20 ticks.
+    fn do_on_fire_tick(&mut self) {
+        self.player.fire_ticks -= 1;
+        if self.player.fire_ticks % 20 == 0 {
+            self.attack(&mut DamageSource::new(DamageCause::FireTick, 1.0));
+        }
+        if self.player.fire_ticks <= 0 {
+            self.extinguish();
+        }
+    }
+
+    /// `Entity::setOnFire`.
+    pub fn set_on_fire(&mut self, seconds: i32) {
+        let ticks = seconds * 20;
+        if ticks > self.player.fire_ticks {
+            self.player.fire_ticks = ticks;
+        }
+        self.player.metadata_dirty = true;
+    }
+
+    /// `Entity::extinguish`.
+    pub fn extinguish(&mut self) {
+        self.player.fire_ticks = 0;
+        self.player.metadata_dirty = true;
+    }
+
+    fn block_at(&self, x: f32, y: f32, z: f32) -> u32 {
+        match self.chunk_cache.lock() {
+            Ok(mut cache) => cache.get_block(x.floor() as i32, y.floor() as i32, z.floor() as i32),
+            Err(_) => 0,
+        }
+    }
+
+    /// `Entity::isInsideOfSolid`.
+    fn is_inside_of_solid(&self) -> bool {
+        let eye = self.position;
+        blocks::suffocates(self.block_at(eye[0], eye[1], eye[2]))
+    }
+
+    /// `Living::doAirSupplyTick` et `canBreathe` (Respiration sur le casque).
+    fn do_air_supply_tick(&mut self) {
+        let old = self.player.air_ticks;
+        let can_breathe = self.player.effects.has(EffectKind::WaterBreathing)
+            || self.player.effects.has(EffectKind::ConduitPower)
+            || !self.is_underwater();
+        if !can_breathe {
+            if self.player.breathing {
+                self.player.breathing = false;
+                self.player.metadata_dirty = true;
+            }
+            let respiration = enchantment_level(
+                &self.inventory.armor[crate::armor::SLOT_HEAD].item,
+                EnchantmentKind::Respiration,
+            );
+            let roll: f32 = rand::thread_rng().gen();
+            if respiration == 0 || roll <= 1.0 / (f32::from(respiration) + 1.0) {
+                self.player.air_ticks -= 1;
+                if self.player.air_ticks <= -20 {
+                    self.player.air_ticks = 0;
+                    self.attack(&mut DamageSource::new(DamageCause::Drowning, 2.0));
+                }
+            }
+        } else if !self.player.breathing {
+            if self.player.air_ticks < MAX_AIR_TICKS {
+                self.player.air_ticks += 5;
+            }
+            if self.player.air_ticks >= MAX_AIR_TICKS {
+                self.player.air_ticks = MAX_AIR_TICKS;
+                self.player.breathing = true;
+            }
+        }
+        if self.player.air_ticks != old {
+            self.player.metadata_dirty = true;
+        }
+    }
+
+    /// `Item::onTickWorn` des pièces portées : la carapace de tortue donne Apnée hors de l'eau
+    /// (PMMP `TurtleHelmet::onTickWorn`).
+    fn tick_worn_items(&mut self) {
+        let helmet = &self.inventory.armor[crate::armor::SLOT_HEAD].item;
+        if !helmet.is_air()
+            && crate::item_registry::item_name_by_id(helmet.id) == Some("minecraft:turtle_helmet")
+            && !self.is_underwater()
+        {
+            let mut effect = EffectInstance::new(EffectKind::WaterBreathing, 200, 0);
+            effect.visible = false;
+            self.add_effect(effect);
+        }
+    }
+
+    /// Blocs traversés par la boîte du joueur (`Entity::checkBlockIntersections`, appelée à
+    /// chaque mouvement et à chaque tick) : lave, feu, cactus, baies, eau, neige poudreuse.
+    pub(super) fn check_block_intersections(&mut self) {
+        let feet = self.feet_position();
+        let half = PLAYER_WIDTH / 2.0;
+        let height = if self.is_sneaking { 1.5 } else { PLAYER_HEIGHT };
+        const INSET: f32 = 0.001;
+        let min = [
+            feet[0] - half + INSET,
+            feet[1] + INSET,
+            feet[2] - half + INSET,
+        ];
+        let max = [
+            feet[0] + half - INSET,
+            feet[1] + height - INSET,
+            feet[2] + half - INSET,
+        ];
+        let mut found: Vec<(u32, &'static str)> = Vec::new();
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            for x in min[0].floor() as i32..=max[0].floor() as i32 {
+                for y in min[1].floor() as i32..=max[1].floor() as i32 {
+                    for z in min[2].floor() as i32..=max[2].floor() as i32 {
+                        let id = cache.get_block(x, y, z);
+                        if let Some(name) = blocks::state_name(id) {
+                            found.push((id, name));
+                        }
+                    }
+                }
+            }
+        }
+        for (id, name) in found {
+            if !self.is_alive() {
+                return;
+            }
+            self.on_entity_inside(id, name);
+        }
+    }
+
+    /// `Block::onEntityInside` des blocs qui agissent sur le joueur.
+    fn on_entity_inside(&mut self, runtime_id: u32, name: &'static str) {
+        match name {
+            "minecraft:lava" | "minecraft:flowing_lava" => {
+                let mut source = DamageSource::by_block(name, DamageCause::Lava, 4.0);
+                self.attack(&mut source);
+                self.set_on_fire(8);
+                self.player.fall_distance = 0.0;
+            }
+            "minecraft:fire" | "minecraft:soul_fire" => {
+                let damage = if name == "minecraft:soul_fire" {
+                    2.0
+                } else {
+                    1.0
+                };
+                let mut source = DamageSource::by_block(name, DamageCause::Fire, damage);
+                self.attack(&mut source);
+                self.set_on_fire(8);
+            }
+            "minecraft:campfire" | "minecraft:soul_campfire" => {
+                // PMMP `Campfire::onEntityInside` : seulement allumé (`extinguished` faux).
+                let lookup = crate::world::block_state_lookup::state_int;
+                if lookup(runtime_id, "extinguished").unwrap_or(0) == 0 {
+                    let damage = if name == "minecraft:soul_campfire" {
+                        2.0
+                    } else {
+                        1.0
+                    };
+                    let mut source = DamageSource::by_block(name, DamageCause::Fire, damage);
+                    self.attack(&mut source);
+                    self.set_on_fire(8);
+                }
+            }
+            "minecraft:magma" => {
+                let frost_walker = enchantment_level(
+                    &self.inventory.armor[crate::armor::SLOT_FEET].item,
+                    EnchantmentKind::FrostWalker,
+                );
+                if !self.is_sneaking && frost_walker == 0 {
+                    let mut source = DamageSource::by_block(name, DamageCause::Fire, 1.0);
+                    self.attack(&mut source);
+                }
+            }
+            "minecraft:cactus" => {
+                let mut source = DamageSource::by_block(name, DamageCause::Contact, 1.0);
+                self.attack(&mut source);
+            }
+            "minecraft:sweet_berry_bush" => {
+                // PMMP : à partir de l'âge 1 (`STAGE_BUSH_NO_BERRIES`).
+                let lookup = crate::world::block_state_lookup::state_int;
+                if lookup(runtime_id, "growth").unwrap_or(0) >= 1 {
+                    self.player.fall_distance = 0.0;
+                    let mut source = DamageSource::by_block(name, DamageCause::Contact, 1.0);
+                    self.attack(&mut source);
+                }
+            }
+            "minecraft:water" | "minecraft:flowing_water" => {
+                self.player.fall_distance = 0.0;
+                if self.player.fire_ticks > 0 {
+                    self.extinguish();
+                }
+            }
+            "minecraft:web" => self.player.fall_distance = 0.0,
+            "minecraft:powder_snow" => {
+                // Allay `BlockPowderSnowBaseComponentImpl::onEntityInside` : pas avec des bottes de cuir.
+                let boots = &self.inventory.armor[crate::armor::SLOT_FEET].item;
+                let leather = !boots.is_air()
+                    && crate::item_registry::item_name_by_id(boots.id)
+                        == Some("minecraft:leather_boots");
+                if !leather {
+                    self.player.in_powder_snow = true;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Allay `EntityLivingComponentImpl::tickFreeze`.
+    fn tick_freeze(&mut self) {
+        let old = self.player.freeze_ticks;
+        if self.player.in_powder_snow {
+            if self.player.freeze_ticks < MAX_FREEZE_TICKS {
+                self.player.freeze_ticks += 1;
+            }
+            if self.player.freeze_ticks >= MAX_FREEZE_TICKS
+                && self.player.game_tick.is_multiple_of(40)
+            {
+                self.attack(&mut DamageSource::new(DamageCause::Freezing, 1.0));
+            }
+        } else if self.player.freeze_ticks > 0 {
+            self.player.freeze_ticks -= 1;
+        }
+        self.player.in_powder_snow = false;
+        if self.player.freeze_ticks != old {
+            self.player.metadata_dirty = true;
+        }
+    }
+
+    /// Téléportation par le serveur (`Entity::teleport`) : la chute repart de zéro, et les
+    /// mouvements envoyés par le client avant d'avoir reçu la téléportation sont ignorés
+    /// (`InGamePacketHandler::$forceMoveSync`).
+    pub(crate) fn on_teleported(&mut self, eye_position: [f32; 3]) {
+        self.player.fall_distance = 0.0;
+        self.player.teleport_pending = Some(eye_position);
+    }
+
+    /// Mouvement reçu du client (`Entity::move` pour un joueur) : blocs traversés puis
+    /// `updateFallState`. `dy` : déplacement vertical ; `self.on_ground` vient du client.
+    pub(super) fn on_player_moved(&mut self, dy: f32) {
+        if let Some(expected) = self.player.teleport_pending {
+            let d: f32 = (0..3)
+                .map(|i| (self.position[i] - expected[i]).powi(2))
+                .sum();
+            if d > 1.0 {
+                return;
+            }
+            // Premier mouvement proche de la destination : la téléportation est reçue.
+            self.player.teleport_pending = None;
+            return;
+        }
+        if !self.is_alive() {
+            return;
+        }
+        self.check_block_intersections();
+        if dy < self.player.fall_distance {
+            self.player.fall_distance -= dy;
+        } else {
+            self.player.fall_distance = 0.0;
+        }
+        // En vol plané ou en vol, la chute ne compte pas (PMMP : vol ; vanilla : élytres).
+        if self.player.flying || self.player.gliding {
+            self.player.fall_distance = 0.0;
+        }
+        if self.on_ground && self.player.fall_distance > 0.0 {
+            self.on_hit_ground();
+            self.player.fall_distance = 0.0;
+        }
+    }
+
+    /// `Living::onHitGround` : bloc d'atterrissage, dégâts de chute, sons.
+    fn on_hit_ground(&mut self) {
+        let feet = self.feet_position();
+        let mut landed = self.block_at(feet[0], feet[1], feet[2]);
+        let air = crate::world::block_registry::BLOCKS.air;
+        if landed == air || !crate::block_liquid::is_solid(landed) {
+            landed = self.block_at(feet[0], feet[1] - 1.0, feet[2]);
+        }
+        // Block::onEntityLand des blocs qui amortissent.
+        match blocks::state_name(landed) {
+            Some("minecraft:bed") if !self.is_sneaking => self.player.fall_distance *= 0.5,
+            Some("minecraft:hay_block") => self.player.fall_distance *= 0.2,
+            Some("minecraft:slime") if !self.is_sneaking => self.player.fall_distance = 0.0,
+            _ => {}
+        }
+        // Terre labourée piétinée (`Farmland::onEntityLand`, système de blocs).
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            let below = [
+                feet[0].floor() as i32,
+                (feet[1] - 0.0625).floor() as i32,
+                feet[2].floor() as i32,
+            ];
+            crate::block::families::ground::Farmland::on_entity_land(
+                &mut crate::block::world::BlockWorld::new(&mut cache),
+                below,
+                self.player.fall_distance,
+            );
+        }
+        let jump_boost = self.player.effects.level(EffectKind::JumpBoost) as f32;
+        let damage = if self.player.flying {
+            0.0
+        } else {
+            (self.player.fall_distance - 3.0 - jump_boost).ceil()
+        };
+        if damage > 0.0 {
+            self.attack(&mut DamageSource::new(DamageCause::Fall, damage));
+            let sound = if damage > 4.0 {
+                LevelSoundEvent::actor_sound(
+                    "fall.big",
+                    self.feet_position(),
+                    "minecraft:player",
+                    self.entity_runtime_id as i64,
+                    false,
+                )
+            } else {
+                LevelSoundEvent::actor_sound(
+                    "fall.small",
+                    self.feet_position(),
+                    "minecraft:player",
+                    -1,
+                    false,
+                )
+            };
+            self.broadcast_sound_all(sound);
+        }
+    }
+
+    // ── Métadonnées ────────────────────────────────────────────────────────
+
+    /// SetActorData complet du joueur (PMMP `Entity`, `Living`, `Human` et
+    /// `Player::syncNetworkData`).
+    pub fn metadata_packet(&self) -> Vec<u8> {
+        SetActorData {
+            runtime_entity_id: self.entity_runtime_id,
+            metadata: self.player_metadata(),
+            tick: 0,
+        }
+        .encode()
+    }
+
+    fn player_metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+        let name = self.display_name.clone().unwrap_or_default();
+        let player = &self.player;
+        let mut flags = if self.gamemode == 3 {
+            entity_flags::CAN_SHOW_NAMETAG | entity_flags::HAS_GRAVITY | entity_flags::SILENT
+        } else {
+            entity_flags::PLAYER_BASE
+        };
+        let invisible = player.effects.has(EffectKind::Invisibility);
+        let set = |flags: &mut i64, bit: u32, on: bool| {
+            if on {
+                *flags |= 1 << bit;
+            } else {
+                *flags &= !(1 << bit);
+            }
+        };
+        set(&mut flags, flag::ONFIRE, player.fire_ticks > 0);
+        set(&mut flags, flag::SNEAKING, self.is_sneaking);
+        set(&mut flags, flag::SPRINTING, self.is_sprinting);
+        set(&mut flags, flag::ACTION, player.is_using_item());
+        set(&mut flags, flag::INVISIBLE, invisible);
+        set(&mut flags, flag::CAN_SHOW_NAMETAG, !invisible);
+        set(&mut flags, flag::BREATHING, player.breathing);
+        set(&mut flags, flag::GLIDING, player.gliding);
+        set(&mut flags, flag::SWIMMING, self.is_swimming);
+        set(
+            &mut flags,
+            flag::AFFECTED_BY_GRAVITY,
+            !player.effects.has(EffectKind::Levitation),
+        );
+        let mut flags2 = 0i64;
+        set(&mut flags2, flag::BLOCKING - 64, player.blocking);
+        set(&mut flags2, flag::SLEEPING - 64, player.sleeping.is_some());
+
+        let mut md = player_metadata(&name, flags);
+        let mut put = |key: u32, ty: u32, value: MetadataValue| match md
+            .iter_mut()
+            .find(|(k, _, _)| *k == key)
+        {
+            Some(entry) => *entry = (key, ty, value),
+            None => md.push((key, ty, value)),
+        };
+        put(7, 1, MetadataValue::Short(player.air_ticks as i16));
+        put(
+            26,
+            0,
+            MetadataValue::Byte(if player.sleeping.is_some() { 1 << 1 } else { 0 }),
+        );
+        put(28, 6, MetadataValue::Pos(player.sleeping.unwrap_or([0; 3])));
+        put(92, 7, MetadataValue::Long(flags2));
+        put(
+            120,
+            3,
+            MetadataValue::Float(player.freeze_ticks as f32 / MAX_FREEZE_TICKS as f32),
+        );
+        let (death_pos, has_died) = match player.death_position {
+            Some((pos, dim)) if dim == self.current_dimension => (pos, 1),
+            _ => ([0; 3], 0),
+        };
+        put(127, 6, MetadataValue::Pos(death_pos));
+        put(128, 2, MetadataValue::Int(self.current_dimension));
+        put(129, 0, MetadataValue::Byte(has_died));
+        put(131, 7, MetadataValue::Long(visible_effects_bits(player)));
+        md
+    }
+
+    /// Paquets d'équipement vus par les autres : main (MobEquipment) et armure
+    /// (MobArmorEquipment), comme PMMP à chaque changement de ces inventaires.
+    pub(crate) fn equipment_packets(&self) -> Vec<(u32, Vec<u8>)> {
+        let held = self.inventory.held_slot;
+        let item = ItemStackWrapper::new(self.inventory.held_item().item.clone(), 0);
+        let armor =
+            std::array::from_fn(|i| ItemStackWrapper::new(self.inventory.armor[i].item.clone(), 0));
+        vec![
+            (
+                packet_id::MOB_EQUIPMENT,
+                mc_rs_proto::packets::player::MobEquipment::encode_item(
+                    self.entity_runtime_id,
+                    &item,
+                    held,
+                ),
+            ),
+            (
+                packet_id::MOB_ARMOR_EQUIPMENT,
+                combat::mob_armor_equipment(self.entity_runtime_id, &armor),
+            ),
+        ]
+    }
+
+    /// Fin de tick : métadonnées et équipement changés partent à tous ceux qui voient le joueur.
+    pub(crate) fn flush_player_state(&mut self) {
+        if self.player.metadata_dirty && self.is_in_game() {
+            self.player.metadata_dirty = false;
+            let data = self.metadata_packet();
+            self.broadcast(packet_id::SET_ACTOR_DATA, data);
+        }
+        if self.player.armor_dirty || self.player.held_item_dirty {
+            let packets = self.equipment_packets();
+            if self.player.held_item_dirty {
+                self.player.out.to_viewers.push(packets[0].clone());
+            }
+            if self.player.armor_dirty {
+                self.player.out.to_viewers.push(packets[1].clone());
+            }
+            self.player.armor_dirty = false;
+            self.player.held_item_dirty = false;
+        }
+    }
+}
+
+/// Bits de drapeaux d'entité (PMMP `EntityMetadataFlags`) ; au-delà de 63 ils vont dans `FLAGS2`.
+mod flag {
+    pub const ONFIRE: u32 = 0;
+    pub const SNEAKING: u32 = 1;
+    pub const SPRINTING: u32 = 3;
+    pub const ACTION: u32 = 4;
+    pub const INVISIBLE: u32 = 5;
+    pub const CAN_SHOW_NAMETAG: u32 = 14;
+    pub const GLIDING: u32 = 32;
+    pub const BREATHING: u32 = 35;
+    pub const AFFECTED_BY_GRAVITY: u32 = 49;
+    pub const SWIMMING: u32 = 57;
+    pub const BLOCKING: u32 = 72;
+    pub const SLEEPING: u32 = 76;
+}
+
+/// `Living::syncNetworkData` : les 8 premiers effets visibles (avec bulles), triés par
+/// identifiant, 6 bits d'identifiant et 1 bit « ambiant » chacun.
+fn visible_effects_bits(player: &PlayerState) -> i64 {
+    let mut visible: Vec<(u8, bool)> = player
+        .effects
+        .all()
+        .iter()
+        .filter(|e| e.visible && e.kind.has_bubbles())
+        .map(|e| (e.kind.id(), e.ambient))
+        .collect();
+    visible.sort_unstable_by_key(|(id, _)| *id);
+    let mut bits = 0i64;
+    for (id, ambient) in visible.into_iter().take(8) {
+        bits = (bits << 7) | ((i64::from(id) & 0x3f) << 1) | i64::from(ambient);
+    }
+    bits
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn visible_effects_are_packed_like_pmmp() {
+        let mut player = PlayerState::default();
+        player
+            .effects
+            .add(EffectInstance::new(EffectKind::Speed, 100, 0));
+        let mut ambient = EffectInstance::new(EffectKind::Regeneration, 100, 0);
+        ambient.ambient = true;
+        player.effects.add(ambient);
+        // Soin instantané : pas de bulles.
+        player
+            .effects
+            .add(EffectInstance::new(EffectKind::InstantHealth, 1, 0));
+        // Vitesse (1) puis Régénération (10, ambiant).
+        assert_eq!(
+            visible_effects_bits(&player),
+            ((1 << 1) << 7) | (10 << 1) | 1
+        );
+    }
+}

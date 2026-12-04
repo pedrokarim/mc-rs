@@ -6,6 +6,8 @@ use mc_rs_command::{
     ParamType, PermissionDefault, PermissionRegistry,
 };
 
+use crate::event::entity::DamageCause;
+
 use super::{register_command, resolve_player_targets, ServerCommandMap, ServerCommandRuntime};
 
 pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCommandMap) {
@@ -39,12 +41,15 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             if amount < 0.0 {
                 return Err(CommandDispatchError::Message("Amount must be ≥ 0.".into()));
             }
-            // Note : la `cause` est ignorée pour l'instant — combat::attack_entity
-            // utilise toujours DamageCause::Custom pour /damage (les modifiers
-            // armor/effect ne dépendent pas de cause atm).
+            let cause = match invocation.arg(2) {
+                Some(name) => damage_cause(name).ok_or_else(|| {
+                    CommandDispatchError::Message(format!("Unknown damage cause: {name}"))
+                })?,
+                None => DamageCause::Custom,
+            };
             let mut died_count = 0;
             for addr in &targets {
-                if runtime.damage_player(*addr, amount).unwrap_or(false) {
+                if runtime.damage_player(*addr, amount, cause).unwrap_or(false) {
                     died_count += 1;
                 }
             }
@@ -61,4 +66,30 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             Ok(())
         },
     );
+}
+
+/// Causes de `/damage` (noms de `ActorDamageCause` de Bedrock) que mc-rs sait appliquer ; les
+/// autres causes vanilla n'ont pas d'équivalent ici.
+fn damage_cause(name: &str) -> Option<DamageCause> {
+    Some(match name {
+        "none" | "override" => DamageCause::Custom,
+        "contact" => DamageCause::Contact,
+        "entity_attack" => DamageCause::EntityAttack,
+        "projectile" => DamageCause::Projectile,
+        "suffocation" => DamageCause::Suffocation,
+        "fall" => DamageCause::Fall,
+        "fire" | "campfire" | "soul_campfire" | "magma" => DamageCause::Fire,
+        "fire_tick" => DamageCause::FireTick,
+        "lava" => DamageCause::Lava,
+        "drowning" => DamageCause::Drowning,
+        "block_explosion" => DamageCause::BlockExplosion,
+        "entity_explosion" => DamageCause::EntityExplosion,
+        "void" => DamageCause::Void,
+        "suicide" => DamageCause::Suicide,
+        "magic" => DamageCause::Magic,
+        "starve" => DamageCause::Starvation,
+        "falling_block" | "anvil" => DamageCause::FallingBlock,
+        "freezing" => DamageCause::Freezing,
+        _ => return None,
+    })
 }

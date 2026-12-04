@@ -1229,12 +1229,13 @@ impl InventoryManager {
                         let (key, core_slot) = target;
                         let current = inv.slot_ref(key, core_slot).map(|w| w.item.clone());
                         if let Some(item) = current {
-                            if let Some(dinfo) = crate::durability::durable_info(item.id) {
-                                let max = dinfo.tier.max_durability() as i32;
+                            if let Some(max) = crate::durability::max_durability(&item) {
+                                let max = max as i32;
                                 let pred = *predicted_durability;
                                 if pred >= 0 && pred <= max {
                                     let mut new_item = item.clone();
-                                    new_item.meta = pred as u32;
+                                    // L'usure vit dans la NBT `Damage` (voir `durability.rs`).
+                                    crate::durability::set_damage(&mut new_item, pred as u32);
                                     // PMMP `addPredictedSlotChange` AVANT
                                     // l'écriture pour que `on_slot_change`
                                     // détecte la prédiction et n'émette pas

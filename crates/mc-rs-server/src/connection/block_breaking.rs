@@ -172,7 +172,7 @@ impl Connection {
     }
 
     /// PMMP `Entity::isUnderwater` : yeux dans un bloc d'eau, sous la surface du liquide.
-    fn is_underwater(&self) -> bool {
+    pub(crate) fn is_underwater(&self) -> bool {
         let eye = self.position;
         let block_y = eye[1].floor();
         let block = match self.chunk_cache.lock() {

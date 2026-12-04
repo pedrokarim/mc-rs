@@ -64,6 +64,63 @@ impl ItemExtraData {
     }
 }
 
+impl ItemExtraData {
+    /// Réencode les données (PMMP `ItemStackExtraData::write`, ou `ItemStackExtraDataShield::write`
+    /// quand `is_shield` : horodatage de blocage i64 LE en fin, toujours 0 côté serveur).
+    pub fn encode(&self, is_shield: bool) -> Vec<u8> {
+        use bytes::BytesMut;
+        let mut out = Vec::with_capacity(32);
+        match self.nbt.as_ref().filter(|nbt| !nbt.is_empty()) {
+            Some(nbt) => {
+                out.extend_from_slice(&(-1i16).to_le_bytes());
+                out.push(1);
+                let mut buf = BytesMut::new();
+                mc_rs_nbt::write_nbt_le(&mut buf, &mc_rs_nbt::NbtRoot::new("", nbt.clone()));
+                out.extend_from_slice(&buf);
+            }
+            None => out.extend_from_slice(&0i16.to_le_bytes()),
+        }
+        for list in [&self.can_place_on, &self.can_destroy] {
+            out.extend_from_slice(&(list.len() as u32).to_le_bytes());
+            for s in list {
+                out.extend_from_slice(&(s.len() as u16).to_le_bytes());
+                out.extend_from_slice(s.as_bytes());
+            }
+        }
+        if is_shield {
+            out.extend_from_slice(&0i64.to_le_bytes());
+        }
+        out
+    }
+}
+
+/// Vrai si `item_id` est le bouclier, dont les données portent l'horodatage de blocage.
+pub fn is_shield(item_id: i32) -> bool {
+    crate::item_registry::network_id("minecraft:shield") == Some(item_id)
+}
+
+/// Lit un entier de la NBT d'un item (`Int` ou `Short`), `None` si absent.
+pub fn nbt_int(stack: &ItemStack, key: &str) -> Option<i32> {
+    let data = ItemExtraData::parse(&stack.extra_data)?;
+    match data.nbt.as_ref()?.get(key)? {
+        NbtTag::Int(v) => Some(*v),
+        NbtTag::Short(v) => Some(i32::from(*v)),
+        NbtTag::Byte(v) => Some(i32::from(*v)),
+        _ => None,
+    }
+}
+
+/// Modifie la NBT d'un item en place, puis réencode ses données. Sans effet si les données
+/// existantes sont illisibles (on ne détruit pas ce qu'on ne comprend pas).
+pub fn edit_nbt(stack: &mut ItemStack, edit: impl FnOnce(&mut NbtCompound)) {
+    let Some(mut data) = ItemExtraData::parse(&stack.extra_data) else {
+        return;
+    };
+    let nbt = data.nbt.get_or_insert_with(NbtCompound::new);
+    edit(nbt);
+    stack.extra_data = data.encode(is_shield(stack.id));
+}
+
 /// Niveau d'un enchantement sur une pile d'items, 0 si absent ou données illisibles.
 pub fn enchantment_level(stack: &ItemStack, kind: EnchantmentKind) -> u8 {
     ItemExtraData::parse(&stack.extra_data).map_or(0, |data| data.enchantment_level(kind))

@@ -5,16 +5,26 @@ use mc_rs_proto::io::ProtoWriter;
 
 // ── ActorEvent (S→C, 0x1B) ──────────────────────────────────────────────────
 
-/// PMMP `ActorEvent::EVENT_*` constants.
+/// PMMP `ActorEvent::*` (bedrock-protocol `types/ActorEvent.php`).
 pub mod actor_event {
     pub const HURT_ANIMATION: u32 = 2;
     pub const DEATH_ANIMATION: u32 = 3;
-    pub const COMPLETE_TRADE: u32 = 4;
+    pub const ARM_SWING: u32 = 4;
     pub const TAME_FAIL: u32 = 6;
     pub const TAME_SUCCESS: u32 = 7;
     pub const SHAKE_WET: u32 = 8;
+    pub const FISH_HOOK_BUBBLE: u32 = 11;
+    pub const FISH_HOOK_POSITION: u32 = 12;
+    pub const FISH_HOOK_HOOK: u32 = 13;
+    pub const FISH_HOOK_TEASE: u32 = 14;
+    pub const RESPAWN: u32 = 18;
+    pub const FIREWORK_PARTICLES: u32 = 25;
+    pub const ARROW_SHAKE: u32 = 39;
     pub const EATING_ITEM: u32 = 57;
-    pub const RESPAWN: u32 = 58;
+    pub const COMPLETE_TRADE: u32 = 62;
+    pub const CONSUME_TOTEM: u32 = 65;
+    pub const CHARGED_ITEM: u32 = 74;
+    pub const DRINK_MILK: u32 = 78;
 }
 
 /// `ActorEventPacket` encoding : VarU64 actorRuntimeId, u8 eventId, VarI32 data,

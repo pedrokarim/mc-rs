@@ -1306,6 +1306,13 @@ pub struct LevelEvent {
 impl LevelEvent {
     /// Block destroy particles.
     pub const PARTICLE_DESTROY: i32 = 2001;
+    /// Sons et particules des objets (BedrockProtocol `types/LevelEvent.php`).
+    pub const SOUND_SHOOT: i32 = 1002;
+    pub const SOUND_ENDERMAN_TELEPORT: i32 = 1018;
+    pub const SOUND_POP: i32 = 1030;
+    pub const SOUND_TOTEM: i32 = 1052;
+    pub const PARTICLE_SPLASH: i32 = 2002;
+    pub const PARTICLE_EYE_DESPAWN: i32 = 2003;
     /// Particules de coup sur un bloc en cours de cassage (BedrockProtocol
     /// `LevelEvent::PARTICLE_PUNCH_BLOCK`) : data = runtime ID | face << 24.
     pub const PARTICLE_PUNCH_BLOCK: i32 = 2014;
@@ -1362,6 +1369,62 @@ impl LevelSoundEvent {
     pub const BUCKET_FILL_LAVA: &'static str = "bucket.fill.lava";
     pub const BUCKET_EMPTY_WATER: &'static str = "bucket.empty.water";
     pub const BUCKET_EMPTY_LAVA: &'static str = "bucket.empty.lava";
+    /// Combat, objets utilisés, armure (noms de gophertunnel `level_sound_event.go`, v1.62.0 ;
+    /// constantes PMMP de même nom dans `types/LevelSoundEvent.php`).
+    pub const ATTACK_STRONG: &'static str = "attack.strong";
+    pub const ATTACK_NODAMAGE: &'static str = "attack.nodamage";
+    pub const BURP: &'static str = "burp";
+    pub const EAT: &'static str = "eat";
+    pub const DRINK: &'static str = "drink";
+    pub const DRINK_MILK: &'static str = "drink.milk";
+    pub const DRINK_HONEY: &'static str = "drink.honey";
+    pub const THROW: &'static str = "throw";
+    pub const BOW: &'static str = "bow";
+    pub const BOW_HIT: &'static str = "bow.hit";
+    pub const POP: &'static str = "pop";
+    pub const GLASS: &'static str = "glass";
+    pub const SPLASH: &'static str = "splash";
+    pub const ITEM_FIZZ: &'static str = "item.fizz";
+    pub const LAUNCH: &'static str = "launch";
+    pub const BLAST: &'static str = "blast";
+    pub const LARGE_BLAST: &'static str = "large.blast";
+    pub const TWINKLE: &'static str = "twinkle";
+    pub const ITEM_SHIELD_BLOCK: &'static str = "item.shield.block";
+    pub const ARMOR_EQUIP_GENERIC: &'static str = "armor.equip_generic";
+    pub const ARMOR_EQUIP_CHAIN: &'static str = "armor.equip_chain";
+    pub const ARMOR_EQUIP_DIAMOND: &'static str = "armor.equip_diamond";
+    pub const ARMOR_EQUIP_GOLD: &'static str = "armor.equip_gold";
+    pub const ARMOR_EQUIP_IRON: &'static str = "armor.equip_iron";
+    pub const ARMOR_EQUIP_LEATHER: &'static str = "armor.equip_leather";
+    pub const ARMOR_EQUIP_ELYTRA: &'static str = "armor.equip_elytra";
+    pub const ARMOR_EQUIP_NETHERITE: &'static str = "armor.equip_netherite";
+    pub const ARMOR_EQUIP_COPPER: &'static str = "armor.equip_copper";
+    pub const ITEM_TRIDENT_THROW: &'static str = "item.trident.throw";
+    pub const ITEM_TRIDENT_HIT: &'static str = "item.trident.hit";
+    pub const ITEM_TRIDENT_HIT_GROUND: &'static str = "item.trident.hit_ground";
+    pub const ITEM_TRIDENT_RETURN: &'static str = "item.trident.return";
+    pub const ITEM_TRIDENT_RIPTIDE_1: &'static str = "item.trident.riptide_1";
+    pub const ITEM_TRIDENT_RIPTIDE_2: &'static str = "item.trident.riptide_2";
+    pub const ITEM_TRIDENT_RIPTIDE_3: &'static str = "item.trident.riptide_3";
+    pub const ITEM_TRIDENT_THUNDER: &'static str = "item.trident.thunder";
+    pub const CROSSBOW_LOADING_START: &'static str = "crossbow.loading.start";
+    pub const CROSSBOW_LOADING_MIDDLE: &'static str = "crossbow.loading.middle";
+    pub const CROSSBOW_LOADING_END: &'static str = "crossbow.loading.end";
+    pub const CROSSBOW_QUICK_CHARGE_START: &'static str = "crossbow.quick_charge.start";
+    pub const CROSSBOW_QUICK_CHARGE_MIDDLE: &'static str = "crossbow.quick_charge.middle";
+    pub const CROSSBOW_QUICK_CHARGE_END: &'static str = "crossbow.quick_charge.end";
+    pub const CROSSBOW_SHOOT: &'static str = "crossbow.shoot";
+
+    /// PMMP `LevelSoundEventPacket::nonActorSound` : type d'entité `":"`, pas d'acteur.
+    pub fn non_actor(sound: &'static str, position: [f32; 3]) -> Self {
+        Self::block_sound(sound, position, -1)
+    }
+
+    /// Son émis « par un joueur » (PMMP `EntityAttackSound`, `ThrowSound` :
+    /// type `minecraft:player`, pas d'identifiant d'acteur).
+    pub fn player_sound(sound: &'static str, position: [f32; 3]) -> Self {
+        Self::actor_sound(sound, position, "minecraft:player", -1, false)
+    }
 
     /// Create a non-actor block sound event.
     pub fn block_sound(sound: &'static str, position: [f32; 3], block_runtime_id: i32) -> Self {

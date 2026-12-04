@@ -500,51 +500,18 @@ impl Connection {
             .collect()
     }
 
-    /// Tick game state : hunger, combat timers, attribute desync sync,
-    /// dégâts environnementaux (drowning/lava), détection de mort.
-    /// À appeler à chaque game-tick (20 TPS = 1 tick / 5 server-ticks).
-    /// Retourne les paquets à envoyer au joueur (UpdateAttributes si desync).
+    /// Un tick de jeu (20 TPS = 1 tick / 5 ticks serveur) : santé, effets, faim et dégâts de
+    /// l'environnement (`connection/health.rs`), cassage en cours, puis attributs désynchronisés.
+    /// Retourne les paquets pour le joueur ; ceux des autres partent par `player.out`.
     pub fn tick_game_state(&mut self) -> Vec<Vec<u8>> {
         use mc_rs_proto::packets::packet_id;
 
-        // Combat timers (attack_time, no_damage_ticks).
-        self.combat.tick();
-        // Hunger (exhaustion drain + regen/starvation).
-        self.hunger
-            .tick(&mut self.attributes, self.current_difficulty);
+        self.tick_health();
 
-        // Dégâts environnementaux (survival only).
-        if self.gamemode == 0 && !self.dead {
-            self.tick_environment_damage();
-        }
-
-        // Détection de mort — quand HEALTH tombe à 0, bascule en état "dead"
-        // et envoie Respawn(SEARCHING_FOR_SPAWN) + DeathAnimation. Le joueur
-        // doit alors cliquer Respawn côté client (PlayerAction::RESPAWN=7).
         let mut out = Vec::new();
         // Cassage en cours (PMMP `Player::onUpdate` → `SurvivalBlockBreakHandler::update`).
-        if !self.dead {
+        if self.is_alive() {
             out.extend(self.tick_block_break());
-        }
-        if !self.dead
-            && self
-                .attributes
-                .must_get(crate::attribute::ids::HEALTH)
-                .current_value
-                <= 0.0
-        {
-            self.dead = true;
-            let spawn = self.spawn_position;
-            let runtime_id = self.entity_runtime_id;
-            let death_anim = crate::combat_packets::death_animation(runtime_id);
-            out.push(self.encode_compressed_packet(packet_id::ACTOR_EVENT, &death_anim));
-            let respawn = crate::combat_packets::encode_respawn(
-                spawn,
-                crate::combat_packets::respawn_state::SEARCHING_FOR_SPAWN,
-                runtime_id,
-            );
-            out.push(self.encode_compressed_packet(packet_id::RESPAWN, &respawn));
-            info!("[{}] Player died — awaiting respawn action", self.addr);
         }
 
         // Drain désync → UpdateAttributesPacket si non-vide.
@@ -554,71 +521,6 @@ impl Connection {
             out.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &payload));
         }
         out
-    }
-
-    /// Tick des dégâts environnementaux : drowning (eyes in water),
-    /// lava (feet in lava), fire (on_fire ticks). Port simplifié PMMP
-    /// `Living::entityBaseTick` + `Living::updateAir`.
-    ///
-    /// Fréquence : 20 TPS (appel par tick_game_state). Air supply max=300
-    /// (15s). Sous l'eau : décrément d'air, dégâts 2 HP/s quand air≤0.
-    /// Dans la lave : 4 HP toutes les 10 ticks (0.5s) + met le joueur en feu.
-    fn tick_environment_damage(&mut self) {
-        self.environment_tick = self.environment_tick.wrapping_add(1);
-
-        let feet_x = self.position[0].floor() as i32;
-        let feet_y = self.position[1].floor() as i32;
-        let feet_z = self.position[2].floor() as i32;
-        // Eyes ≈ feet + 1.62. Block contenant les yeux = feet_y + 1.
-        let eye_block_y = (self.position[1] + 1.62).floor() as i32;
-
-        let (eye_block, feet_block) = {
-            let Ok(mut cache) = self.chunk_cache.lock() else {
-                return;
-            };
-            (
-                cache.get_block(feet_x, eye_block_y, feet_z),
-                cache.get_block(feet_x, feet_y, feet_z),
-            )
-        };
-
-        // ── Drowning ──
-        let water_id = crate::world::block_registry::BLOCKS.water;
-        if eye_block == water_id {
-            self.air_supply = (self.air_supply - 1).max(-20);
-            if self.air_supply <= 0 && self.environment_tick % 20 == 0 {
-                // 2 HP de dégâts toutes les secondes.
-                let hp = self
-                    .attributes
-                    .must_get(crate::attribute::ids::HEALTH)
-                    .current_value;
-                let new_hp = (hp - 2.0).max(0.0);
-                self.attributes
-                    .must_get_mut(crate::attribute::ids::HEALTH)
-                    .set_value(new_hp, true);
-                info!("[{}] Drowning damage: hp={:.1}", self.addr, new_hp);
-            }
-        } else {
-            // Hors de l'eau → recharge rapide de l'air.
-            if self.air_supply < 300 {
-                self.air_supply = (self.air_supply + 4).min(300);
-            }
-        }
-
-        // ── Lava ──
-        let lava_id = crate::world::block_registry::BLOCKS.lava;
-        if feet_block == lava_id && self.environment_tick % 10 == 0 {
-            // 4 HP toutes les 10 ticks (0.5s) — PMMP `EntityCombustEvent` damage.
-            let hp = self
-                .attributes
-                .must_get(crate::attribute::ids::HEALTH)
-                .current_value;
-            let new_hp = (hp - 4.0).max(0.0);
-            self.attributes
-                .must_get_mut(crate::attribute::ids::HEALTH)
-                .set_value(new_hp, true);
-            info!("[{}] Lava damage: hp={:.1}", self.addr, new_hp);
-        }
     }
 
     /// Consomme l'item tenu (eat / drink). Restaure faim+saturation via
@@ -681,150 +583,13 @@ impl Connection {
             );
         }
     }
-
-    /// Respawn : restaure HEALTH/hunger/position, envoie Respawn(READY) au
-    /// client + re-sync complet (attributes, SetActorData, abilities, inventory)
-    /// comme PMMP `NetworkSession::onServerRespawn`. À appeler sur PlayerAction::RESPAWN.
-    pub fn handle_respawn_request(&mut self) -> Vec<Vec<u8>> {
-        use mc_rs_proto::packets::packet_id;
-        use mc_rs_proto::packets::player::{MovePlayer, SetActorData, UpdateAbilities};
-
-        if !self.dead {
-            return Vec::new();
-        }
-        self.dead = false;
-
-        // Restauration attributs (force desync pour resync client).
-        for id in [
-            crate::attribute::ids::HEALTH,
-            crate::attribute::ids::HUNGER,
-            crate::attribute::ids::SATURATION,
-            crate::attribute::ids::EXHAUSTION,
-            crate::attribute::ids::ABSORPTION,
-        ] {
-            let a = self.attributes.must_get_mut(id);
-            a.reset_to_default();
-            a.desynchronized = true;
-        }
-
-        // Téléportation au spawn + reset état environnemental.
-        self.position = self.spawn_position;
-        self.fall_peak_y = None;
-        self.air_supply = 300;
-        self.environment_tick = 0;
-
-        let mut out = Vec::new();
-
-        // Mort dans le Nether/End → renaissance dans l'overworld (vanilla). On bascule
-        // le cache + la dimension et on prévient le client (ChangeDimension respawn).
-        if self.current_dimension != 0 {
-            self.current_dimension = 0;
-            self.chunk_cache = self.worlds.arc(0);
-            self.sent_chunks.clear();
-            self.chunk_load_queue.clear();
-            self.visible_entities.clear();
-            self.last_chunk_x = (self.spawn_position[0] as i32) >> 4;
-            self.last_chunk_z = (self.spawn_position[2] as i32) >> 4;
-            self.chunk_order_countdown = 0; // re-stream les chunks overworld
-            let change = mc_rs_proto::packets::dimension::ChangeDimension {
-                dimension: 0,
-                position: self.spawn_position,
-                respawn: true,
-                loading_screen_id: None,
-            };
-            out.push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
-        }
-
-        // PMMP onServerRespawn : syncAttributes.
-        let desync = self.attributes.drain_desync();
-        if !desync.is_empty() {
-            let payload = encode_update_attributes(self.entity_runtime_id, &desync);
-            out.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &payload));
-        }
-
-        // PMMP onServerRespawn : sendData (SetActorData) — reset metadata (remove
-        // DEAD flag si on en avait un). player_in_game() rétablit les flags vivants.
-        let player_name = self.display_name.clone().unwrap_or_default();
-        let actor_data = SetActorData::player_in_game(self.entity_runtime_id, &player_name);
-        out.push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
-
-        // PMMP onServerRespawn : syncAbilities — réapplique les abilities
-        // selon le gamemode actuel (créatif = fly, survival = no fly, etc.).
-        let is_op = self.is_op;
-        let abilities = match self.gamemode {
-            1 => UpdateAbilities::default_creative(self.entity_runtime_id as i64, is_op),
-            3 => UpdateAbilities::default_spectator(self.entity_runtime_id as i64, is_op),
-            _ => UpdateAbilities::default_survival(self.entity_runtime_id as i64, is_op),
-        };
-        out.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
-
-        // PMMP onServerRespawn : invManager.syncAll() — resync tous les
-        // inventaires (utile si mort a modifié ou vidé l'inventaire).
-        self.push_inventory_sync(&mut out);
-
-        // Téléportation.
-        let move_pkt = MovePlayer {
-            runtime_entity_id: self.entity_runtime_id,
-            position: self.position,
-            pitch: 0.0,
-            yaw: 0.0,
-            head_yaw: 0.0,
-            mode: 1, // reset
-            on_ground: true,
-            riding_runtime_id: 0,
-            tick: self.tick,
-        };
-        out.push(self.encode_compressed_packet(packet_id::MOVE_PLAYER, &move_pkt.encode()));
-
-        // Respawn(READY_TO_SPAWN) → le client se téléporte.
-        let respawn = crate::combat_packets::encode_respawn(
-            self.spawn_position,
-            crate::combat_packets::respawn_state::READY_TO_SPAWN,
-            self.entity_runtime_id,
-        );
-        out.push(self.encode_compressed_packet(packet_id::RESPAWN, &respawn));
-
-        info!("[{}] Player respawned at spawn", self.addr);
-        out
-    }
-
-    /// RespawnPacket C→S : reçu quand le client a terminé sa téléportation et
-    /// envoie CLIENT_READY_TO_SPAWN (state=2). PMMP `DeathPacketHandler::handleRespawn`
-    /// répond par un autre Respawn(READY_TO_SPAWN) pour confirmer la transition
-    /// et débloquer l'écran de réapparition.
-    pub(super) fn handle_client_respawn(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        use mc_rs_proto::packets::packet_id;
-
-        // Payload : Vec3 position (f32×3), u8 state, VarU64 runtime_id.
-        let _px = reader.read_f32_le().unwrap_or(0.0);
-        let _py = reader.read_f32_le().unwrap_or(0.0);
-        let _pz = reader.read_f32_le().unwrap_or(0.0);
-        let state = reader.read_u8().unwrap_or(0);
-        let _rid = reader.read_var_u64().unwrap_or(0);
-
-        if state != crate::combat_packets::respawn_state::CLIENT_READY_TO_SPAWN {
-            return Vec::new();
-        }
-
-        // Confirme au client qu'il peut reprendre la main.
-        let respawn = crate::combat_packets::encode_respawn(
-            self.spawn_position,
-            crate::combat_packets::respawn_state::READY_TO_SPAWN,
-            self.entity_runtime_id,
-        );
-        info!(
-            "[{}] CLIENT_READY_TO_SPAWN ACK → sending READY_TO_SPAWN",
-            self.addr
-        );
-        vec![self.encode_compressed_packet(packet_id::RESPAWN, &respawn)]
-    }
 }
 
 /// Helper : encode un `UpdateAttributesPacket` à partir d'une liste d'attributs
 /// désynchronisés. PMMP `UpdateAttributesPacket` format :
 /// VarU64 actorRuntimeId, VarU32 count, { f32 min, f32 max, f32 current, f32 default,
 /// string id, VarU32 modCount (=0) } × count, VarU64 tick.
-fn encode_update_attributes(
+pub(super) fn encode_update_attributes(
     entity_runtime_id: u64,
     attrs: &[crate::attribute::Attribute],
 ) -> Vec<u8> {

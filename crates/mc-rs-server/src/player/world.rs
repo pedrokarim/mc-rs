@@ -1,0 +1,431 @@
+//! Ce qui relie un joueur au reste du serveur : envoi de sa boîte d'envoi ([`Outbox`]) aux
+//! joueurs qui le voient, objets et orbes lâchés, messages, dégâts aux autres entités, et le coup
+//! porté par un joueur (PMMP `Player::attackEntity`).
+
+use std::collections::HashMap;
+use std::net::SocketAddr;
+
+use mc_rs_proto::packets::combat::{animate, animate_action};
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::world::LevelSoundEvent;
+use mc_rs_raknet::{RakNetServer, Reliability};
+use tracing::info;
+
+use super::damage::{
+    Attacker, AttackerKind, ChildProjectile, DamageCause, DamageModifier, DamageSource,
+    DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
+};
+use super::WorldRequest;
+use crate::connection::Connection;
+use crate::effects::EffectKind;
+use crate::enchantments::EnchantmentKind;
+use crate::item_entities::{ItemEntityManager, PendingItemEntitySpawn};
+use crate::item_extra_data::enchantment_level;
+use crate::mob_entities::MobEntityManager;
+use crate::passive_entities::PassiveEntityManager;
+
+/// Portée d'un coup au corps à corps (PMMP `Player::MAX_REACH_DISTANCE_ENTITY_INTERACTION`).
+const MAX_REACH_ENTITY: f32 = 8.0;
+/// Hauteur d'un joueur (PMMP `Human::getInitialSizeInfo`).
+const PLAYER_HEIGHT: f32 = 1.8;
+
+/// Ce dont le joueur a besoin pour agir sur le monde.
+pub struct World<'a> {
+    pub connections: &'a mut HashMap<SocketAddr, Connection>,
+    pub raknet: &'a mut RakNetServer,
+    pub item_entities: &'a mut ItemEntityManager,
+    pub passive_entities: &'a mut PassiveEntityManager,
+    pub mob_entities: &'a mut MobEntityManager,
+}
+
+fn send(
+    conn: &mut Connection,
+    raknet: &mut RakNetServer,
+    addr: &SocketAddr,
+    id: u32,
+    payload: &[u8],
+) {
+    let pkt = conn.encode_compressed_packet(id, payload);
+    let prep = conn.prepare_for_send(pkt);
+    raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
+}
+
+impl World<'_> {
+    /// Vide la boîte d'envoi de chaque joueur : métadonnées et équipement changés, paquets pour
+    /// lui et pour ceux qui le voient (joueurs en jeu de la même dimension), puis demandes au
+    /// monde. Une demande peut en produire d'autres (épines) : quelques passes au plus.
+    pub fn flush(&mut self) {
+        for _ in 0..4 {
+            let mut work = Vec::new();
+            for (addr, conn) in self.connections.iter_mut() {
+                if !conn.is_in_game() {
+                    continue;
+                }
+                conn.flush_player_state();
+                if !conn.player.out.is_empty() {
+                    work.push((
+                        *addr,
+                        conn.current_dimension,
+                        std::mem::take(&mut conn.player.out),
+                    ));
+                }
+            }
+            if work.is_empty() {
+                return;
+            }
+            for (addr, dimension, out) in work {
+                if let Some(conn) = self.connections.get_mut(&addr) {
+                    for (id, payload) in &out.to_self {
+                        send(conn, self.raknet, &addr, *id, payload);
+                    }
+                }
+                if !out.to_viewers.is_empty() {
+                    for (other_addr, other) in self.connections.iter_mut() {
+                        if *other_addr == addr
+                            || !other.is_in_game()
+                            || other.current_dimension != dimension
+                        {
+                            continue;
+                        }
+                        for (id, payload) in &out.to_viewers {
+                            send(other, self.raknet, other_addr, *id, payload);
+                        }
+                    }
+                }
+                for request in out.requests {
+                    self.handle_request(dimension, request);
+                }
+            }
+        }
+    }
+
+    fn handle_request(&mut self, dimension: i32, request: WorldRequest) {
+        match request {
+            WorldRequest::DropItem { stack, position } => {
+                crate::spawn_and_broadcast_item_entity(
+                    "player-drop",
+                    self.connections,
+                    self.raknet,
+                    self.item_entities,
+                    PendingItemEntitySpawn::with_scatter(stack, position).with_dimension(dimension),
+                );
+            }
+            WorldRequest::DropXp { position, amount } => {
+                crate::spawn_and_broadcast_xp_orb(
+                    self.connections,
+                    self.raknet,
+                    self.passive_entities,
+                    position,
+                    amount,
+                );
+            }
+            WorldRequest::BroadcastText(payload) => {
+                crate::broadcast_packet_all(
+                    self.connections,
+                    self.raknet,
+                    packet_id::TEXT,
+                    &payload,
+                );
+            }
+            WorldRequest::DamageEntity { runtime_id, source } => {
+                let mut source = *source;
+                self.damage_entity(runtime_id, &mut source);
+            }
+        }
+    }
+
+    fn player_by_runtime_id(&self, runtime_id: u64) -> Option<SocketAddr> {
+        self.connections
+            .iter()
+            .find(|(_, c)| c.entity_runtime_id == runtime_id && c.is_in_game())
+            .map(|(a, _)| *a)
+    }
+
+    /// Dégâts à une entité quelconque : un joueur passe par `Connection::attack`, un mob par son
+    /// propre modèle (`MobEntityManager::apply_attack`, sans armure).
+    pub fn damage_entity(&mut self, runtime_id: u64, source: &mut DamageSource) {
+        if let Some(addr) = self.player_by_runtime_id(runtime_id) {
+            if let Some(conn) = self.connections.get_mut(&addr) {
+                conn.attack(source);
+            }
+            return;
+        }
+        if source.cancelled {
+            return;
+        }
+        let attacker = source.attacker.as_ref().map(|a| a.runtime_id);
+        crate::apply_mob_damage_broadcast(
+            self.mob_entities,
+            self.connections,
+            self.raknet,
+            self.item_entities,
+            self.passive_entities,
+            runtime_id,
+            source.final_damage(),
+            attacker,
+        );
+    }
+
+    /// L'auteur d'un coup venant d'un mob (`AttackerKind::Mob`), `None` si le mob n'existe plus.
+    pub fn mob_attacker(&self, runtime_id: u64, position: [f32; 3]) -> Attacker {
+        let actor_type = self
+            .mob_entities
+            .all()
+            .find(|e| e.base.entity_runtime_id == runtime_id)
+            .map(|e| e.kind.actor_type().to_string())
+            .unwrap_or_default();
+        Attacker {
+            runtime_id,
+            position,
+            kind: AttackerKind::Mob { actor_type },
+        }
+    }
+
+    /// Coup d'un mob sur un joueur : mêlée (`ENTITY_ATTACK`), flèche (`PROJECTILE`, avec le
+    /// mouvement du projectile pour le recul) ou explosion (`ENTITY_EXPLOSION`).
+    pub fn mob_hits_player(
+        &mut self,
+        attacker_runtime_id: u64,
+        attacker_position: [f32; 3],
+        target_runtime_id: u64,
+        cause: DamageCause,
+        damage: f32,
+        projectile_motion: Option<[f32; 3]>,
+    ) {
+        let attacker = self.mob_attacker(attacker_runtime_id, attacker_position);
+        let mut source = match projectile_motion {
+            Some(motion) => DamageSource::by_child(
+                Some(attacker),
+                ChildProjectile {
+                    is_trident: false,
+                    motion,
+                },
+                damage,
+            ),
+            // Les mobs de mc-rs n'ont pas d'effets : ni Force ni Faiblesse.
+            None => DamageSource::by_entity(attacker, cause, damage, 0, 0),
+        };
+        if let Some(addr) = self.player_by_runtime_id(target_runtime_id) {
+            if let Some(conn) = self.connections.get_mut(&addr) {
+                conn.attack(&mut source);
+            }
+        }
+    }
+
+    /// `Player::attackEntity` : coup au corps à corps d'un joueur sur un autre joueur ou un mob.
+    /// Vrai si le coup a porté.
+    pub fn player_attack_entity(
+        &mut self,
+        attacker_addr: SocketAddr,
+        target_runtime_id: u64,
+    ) -> bool {
+        let Some(attacker) = self.connections.get(&attacker_addr) else {
+            return false;
+        };
+        if !attacker.is_alive() {
+            return false;
+        }
+        let target_player = self
+            .player_by_runtime_id(target_runtime_id)
+            .filter(|a| *a != attacker_addr);
+        let (target_feet, target_height, target_alive) = match target_player {
+            Some(addr) => {
+                let t = &self.connections[&addr];
+                (t.feet_position(), PLAYER_HEIGHT, t.is_alive())
+            }
+            None => match self
+                .mob_entities
+                .all()
+                .find(|e| e.base.entity_runtime_id == target_runtime_id)
+            {
+                Some(mob) => (mob.base.position, mob.kind.size().1, true),
+                None => return false,
+            },
+        };
+        if !target_alive {
+            return false;
+        }
+
+        let held = attacker.inventory.held_item().item.clone();
+        let durable = crate::durability::durable_info(held.id);
+        let attack_points = durable.map_or(1, |d| d.attack_points()) as f32;
+        let (strength, weakness) = attacker.attacker_effect_levels();
+        let mut source = DamageSource::by_entity(
+            attacker.as_attacker(),
+            DamageCause::EntityAttack,
+            attack_points,
+            strength,
+            weakness,
+        );
+        if !can_interact(attacker, target_feet, MAX_REACH_ENTITY)
+            || attacker.gamemode == 3
+            || (target_player.is_some() && !attacker.game_rules.bool("pvp"))
+        {
+            source.cancelled = true;
+        }
+
+        // Enchantements de mêlée de PMMP : Tranchant (dégâts), Recul et Aura de feu (après le coup).
+        let sharpness = enchantment_level(&held, EnchantmentKind::Sharpness);
+        let knockback_level = enchantment_level(&held, EnchantmentKind::Knockback);
+        let fire_aspect = enchantment_level(&held, EnchantmentKind::FireAspect);
+        let weapon_bonus = if sharpness > 0 {
+            0.5 * (f32::from(sharpness) + 1.0)
+        } else {
+            0.0
+        };
+        source.set_modifier(DamageModifier::WeaponEnchantments, weapon_bonus);
+        if !attacker.is_sprinting
+            && !attacker.player.flying
+            && attacker.player.fall_distance > 0.0
+            && !attacker.player.effects.has(EffectKind::Blindness)
+            && !attacker.is_underwater()
+        {
+            let critical = source.final_damage() / 2.0;
+            source.set_modifier(DamageModifier::Critical, critical);
+        }
+        let attacker_rid = attacker.entity_runtime_id;
+        let attacker_feet = attacker.feet_position();
+
+        match target_player {
+            Some(addr) => {
+                if let Some(target) = self.connections.get_mut(&addr) {
+                    target.attack(&mut source);
+                }
+            }
+            None => {
+                if !source.cancelled {
+                    self.damage_entity(target_runtime_id, &mut source);
+                    // Recul du mob (`Living::attack` : direction depuis l'attaquant).
+                    self.mob_entities.apply_knockback(
+                        target_runtime_id,
+                        attacker_feet,
+                        source.knockback,
+                    );
+                }
+            }
+        }
+
+        let Some(attacker) = self.connections.get_mut(&attacker_addr) else {
+            return false;
+        };
+        // Bras levé, vu des autres seulement.
+        let swing = crate::combat_packets::encode_actor_event(
+            attacker_rid,
+            crate::combat_packets::actor_event::ARM_SWING,
+            0,
+        );
+        attacker
+            .player
+            .out
+            .to_viewers
+            .push((packet_id::ACTOR_EVENT, swing));
+        let sound_pos = [
+            target_feet[0],
+            target_feet[1] + target_height / 2.0,
+            target_feet[2],
+        ];
+        if source.cancelled {
+            let sound = LevelSoundEvent::player_sound(LevelSoundEvent::ATTACK_NODAMAGE, sound_pos);
+            attacker
+                .player
+                .out
+                .to_all(packet_id::LEVEL_SOUND_EVENT, sound.encode());
+            return false;
+        }
+        let sound = LevelSoundEvent::player_sound(LevelSoundEvent::ATTACK_STRONG, sound_pos);
+        attacker
+            .player
+            .out
+            .to_all(packet_id::LEVEL_SOUND_EVENT, sound.encode());
+        if source.modifier(DamageModifier::Critical) > 0.0 {
+            let anim = animate(animate_action::CRITICAL_HIT, target_runtime_id);
+            attacker.player.out.to_all(packet_id::ANIMATE, anim);
+        }
+        if source.modifier(DamageModifier::WeaponEnchantments) > 0.0 {
+            let anim = animate(animate_action::MAGIC_CRITICAL_HIT, target_runtime_id);
+            attacker.player.out.to_all(packet_id::ANIMATE, anim);
+        }
+
+        // MeleeWeaponEnchantment::onPostAttack
+        if knockback_level > 0 || fire_aspect > 0 {
+            let force = f32::from(knockback_level) * 0.5;
+            match target_player.and_then(|a| self.connections.get_mut(&a)) {
+                Some(target) => {
+                    if knockback_level > 0 {
+                        let feet = target.feet_position();
+                        target.knock_back(
+                            feet[0] - attacker_feet[0],
+                            feet[2] - attacker_feet[2],
+                            force,
+                            DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
+                        );
+                    }
+                    if fire_aspect > 0 {
+                        target.set_on_fire(i32::from(fire_aspect) * 4);
+                    }
+                }
+                None => {
+                    if knockback_level > 0 {
+                        self.mob_entities
+                            .apply_knockback(target_runtime_id, attacker_feet, force);
+                    }
+                    // shortcut: les mobs de mc-rs ne brûlent qu'au soleil, Aura de feu sans effet sur eux, à brancher quand les mobs auront un état « en feu »
+                }
+            }
+        }
+
+        // Usure de l'arme et épuisement, si l'attaquant a survécu (épines).
+        if let Some(attacker) = self.connections.get_mut(&attacker_addr) {
+            if attacker.is_alive() {
+                if let Some(durable) = durable {
+                    attacker.damage_held_item(durable.attack_wear());
+                }
+                attacker.hunger.exhaust(&mut attacker.attributes, 0.1);
+            }
+        }
+        info!(
+            "[{}] coup sur {} : {:.1} dégâts",
+            attacker_addr,
+            target_runtime_id,
+            source.final_damage()
+        );
+        true
+    }
+}
+
+/// `Location::getDirectionVector` à partir du lacet et du tangage (degrés).
+fn direction_vector(yaw: f32, pitch: f32) -> [f32; 3] {
+    let (yaw, pitch) = (yaw.to_radians(), pitch.to_radians());
+    let y = -pitch.sin();
+    let xz = pitch.cos();
+    [-xz * yaw.sin(), y, xz * yaw.cos()]
+}
+
+/// `Player::canInteract` : à portée des yeux et pas derrière le joueur.
+fn can_interact(player: &Connection, target: [f32; 3], max_distance: f32) -> bool {
+    let eye = player.position;
+    let d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
+    if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > max_distance * max_distance {
+        return false;
+    }
+    let dir = direction_vector(player.yaw, player.pitch);
+    let dot = dir[0] * d[0] + dir[1] * d[1] + dir[2] * d[2];
+    dot >= -(3f32.sqrt() / 2.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direction_vector_matches_pmmp() {
+        // Lacet 0, tangage 0 : vers +Z.
+        let d = direction_vector(0.0, 0.0);
+        assert!(d[0].abs() < 1e-6 && d[1].abs() < 1e-6 && (d[2] - 1.0).abs() < 1e-6);
+        // Lacet 90 : vers -X ; tangage 90 : vers le bas.
+        let d = direction_vector(90.0, 0.0);
+        assert!((d[0] + 1.0).abs() < 1e-6);
+        let d = direction_vector(0.0, 90.0);
+        assert!((d[1] + 1.0).abs() < 1e-6);
+    }
+}

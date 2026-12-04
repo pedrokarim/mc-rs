@@ -116,6 +116,8 @@ pub struct ArrowHit {
     /// Position de la flèche au moment de l'impact (origine du knockback).
     pub from_position: [f32; 3],
     pub shooter_runtime_id: u64,
+    /// Mouvement de la flèche à l'impact : direction du recul (PMMP `Living::attack`).
+    pub motion: [f32; 3],
 }
 
 #[derive(Default)]
@@ -269,6 +271,7 @@ impl ArrowEntityManager {
                     damage: arrow.damage,
                     from_position: pos,
                     shooter_runtime_id: arrow.shooter_runtime_id,
+                    motion: arrow.base.velocity,
                 });
                 if let Some(a) = self.arrows.remove(&id) {
                     result.despawned.push(a);

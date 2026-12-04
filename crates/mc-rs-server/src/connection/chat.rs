@@ -77,6 +77,7 @@ impl Connection {
 
     pub fn teleport_to(&mut self, position: [f32; 3]) -> Vec<Vec<u8>> {
         self.position = position;
+        self.on_teleported(position);
         let move_pkt = MovePlayer {
             runtime_entity_id: self.entity_runtime_id,
             position: self.position,

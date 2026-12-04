@@ -1909,6 +1909,8 @@ pub enum MetadataValue {
     /// Vecteur (type 8, trois f32 LE) : décalage de siège (gophertunnel
     /// `EntityDataTypeVec3`, BDS 1.26.52.3 `SeatOffset`).
     Vec3([f32; 3]),
+    /// Position de bloc (type 6 `Pos` du schéma `DataItemPosPayload` : 3 × VarInt32).
+    Pos([i32; 3]),
 }
 
 fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValue)]) {
@@ -1933,6 +1935,11 @@ fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValu
                 w.write_f32_le(v[0]);
                 w.write_f32_le(v[1]);
                 w.write_f32_le(v[2]);
+            }
+            MetadataValue::Pos(p) => {
+                w.write_var_i32(p[0]);
+                w.write_var_i32(p[1]);
+                w.write_var_i32(p[2]);
             }
         }
     }
@@ -2147,21 +2154,27 @@ impl ItemStackWrapper {
     }
 }
 
-fn minimal_item_extra_data(_item_id: i32) -> Vec<u8> {
-    // Matches PMMP ItemStackExtraData::write() / gophertunnel 944 ItemInstance
-    // for an item with no NBT and no can-place-on / can-destroy lists.
-    // Bedrock expects fixed-width LE counts, NOT VarInts.
-    //
-    // Note: shields (protocol 944 = `minecraft:shield`, network id 387) carry
-    // an additional Int64 "blocking tick" trailer. mc-rs does not currently
-    // synthesize shield items, and the previous hardcoded `item_id == 355`
-    // check was incorrect — id 355 is actually `minecraft:golden_shovel` on
-    // protocol 944, so adding the trailer here corrupted that specific item.
-    // When shield support lands, add a real registry-driven check.
-    let mut extra = ProtoWriter::with_capacity(10);
+/// Identifiant réseau du bouclier, posé au démarrage par le serveur depuis son registre d'objets
+/// (gophertunnel le lit de la même façon dans la liste d'objets de StartGame) ; 0 tant qu'inconnu.
+static SHIELD_NETWORK_ID: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+
+/// Déclare l'identifiant réseau du bouclier, dont les données d'objet finissent par un horodatage
+/// de blocage (PMMP `ItemStackExtraDataShield`, gophertunnel `ItemStack` : `blockingTick` i64).
+pub fn set_shield_network_id(id: i32) {
+    SHIELD_NETWORK_ID.store(id, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
+    // PMMP `ItemStackExtraData::write` / gophertunnel `ItemInstance` pour un objet sans NBT ni
+    // listes canPlaceOn / canDestroy ; nombres en largeur fixe LE, pas en VarInt.
+    let mut extra = ProtoWriter::with_capacity(18);
     extra.write_i16_le(0); // NBT length (0 = no NBT compound tag)
     extra.write_i32_le(0); // canPlaceOn count
     extra.write_i32_le(0); // canDestroy count
+    let shield = SHIELD_NETWORK_ID.load(std::sync::atomic::Ordering::Relaxed);
+    if shield != 0 && item_id == shield {
+        extra.write_i64_le(0); // blockingTick
+    }
     extra.into_bytes()
 }
 

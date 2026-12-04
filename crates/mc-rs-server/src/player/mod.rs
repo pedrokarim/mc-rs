@@ -1,0 +1,190 @@
+//! Mécaniques du joueur : santé et dégâts, effets, usage des objets, états (sprint, nage, vol
+//! plané, sommeil). Port de PMMP `Living`, `Human` et `Player`.
+//!
+//! L'état vit dans [`PlayerState`] (un champ de `Connection`) ; la logique qui touche la connexion
+//! est dans `connection/health.rs` et `connection/item_use.rs`. Ce que le joueur demande au reste
+//! du serveur (paquets pour les autres joueurs, objets lâchés, projectiles…) passe par
+//! [`Outbox`], vidée à chaque tick serveur par [`world::flush`].
+
+pub mod blocks;
+pub mod damage;
+pub mod world;
+
+use std::collections::HashMap;
+
+use mc_rs_proto::packets::player::ItemStack;
+
+use crate::effects::EffectManager;
+use damage::DamageSource;
+
+/// Réserve d'air d'un joueur en ticks (PMMP `Living::DEFAULT_BREATH_TICKS`).
+pub const MAX_AIR_TICKS: i32 = 300;
+/// Hauteur des yeux (PMMP `Human::getInitialSizeInfo`) : `Connection::position` est celle des yeux.
+pub const EYE_HEIGHT: f32 = 1.62;
+/// Ticks avant de retirer un joueur mort de la vue des autres (PMMP `Living::$maxDeadTicks`).
+pub const MAX_DEAD_TICKS: i32 = 25;
+/// Gel maximal dans la neige poudreuse (Allay `EntityLivingComponent::MAX_FREEZE_TICKS`).
+pub const MAX_FREEZE_TICKS: i32 = 140;
+
+/// Ce qu'un joueur demande au monde, traité par [`world::flush`] qui a accès aux autres joueurs
+/// et aux gestionnaires d'entités.
+#[derive(Debug, Clone)]
+pub enum WorldRequest {
+    /// `World::dropItem` : objet lâché avec une petite dispersion.
+    DropItem {
+        stack: ItemStack,
+        position: [f32; 3],
+    },
+    /// `World::dropExperience`.
+    DropXp { position: [f32; 3], amount: u32 },
+    /// Message à tous les joueurs (`Server::broadcastMessage`), payload de TextPacket.
+    BroadcastText(Vec<u8>),
+    /// Dégâts infligés à une autre entité (épines, joueur ou mob).
+    DamageEntity {
+        runtime_id: u64,
+        source: Box<DamageSource>,
+    },
+}
+
+/// Paquets et demandes produits par le joueur pendant un tick.
+#[derive(Debug, Default)]
+pub struct Outbox {
+    /// Paquets pour le joueur lui-même.
+    pub to_self: Vec<(u32, Vec<u8>)>,
+    /// Paquets pour les joueurs qui le voient (même dimension), lui exclu.
+    pub to_viewers: Vec<(u32, Vec<u8>)>,
+    pub requests: Vec<WorldRequest>,
+}
+
+impl Outbox {
+    /// Paquet pour le joueur et ceux qui le voient (PMMP `broadcastSound`, `broadcastAnimation`
+    /// avec le joueur parmi les destinataires).
+    pub fn to_all(&mut self, id: u32, payload: Vec<u8>) {
+        self.to_viewers.push((id, payload.clone()));
+        self.to_self.push((id, payload));
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.to_self.is_empty() && self.to_viewers.is_empty() && self.requests.is_empty()
+    }
+}
+
+/// État de jeu d'un joueur.
+#[derive(Debug)]
+pub struct PlayerState {
+    /// Santé exacte (`Entity::$health`) ; l'attribut envoyé au client en est l'arrondi supérieur.
+    pub health: f32,
+    /// Ticks depuis la mort (`Living::$deadTicks`).
+    pub dead_ticks: i32,
+    pub effects: EffectManager,
+    /// Dernier coup encaissé (`Entity::$lastDamageCause`) : refroidissement et message de mort.
+    pub last_damage: Option<DamageSource>,
+    /// Refroidissement entre deux coups (`Living::$attackTime`).
+    pub attack_time: i32,
+    /// Invulnérabilité (`Entity::$noDamageTicks`), 60 après la réapparition.
+    pub no_damage_ticks: i32,
+    /// Ticks de feu restants (`Entity::$fireTicks`).
+    pub fire_ticks: i32,
+    /// Distance de chute (`Entity::$fallDistance`).
+    pub fall_distance: f32,
+    /// Réserve d'air en ticks et état « respire » (`Living::$breathTicks`, `$breathing`).
+    pub air_ticks: i32,
+    pub breathing: bool,
+    /// Ticks de gel dans la neige poudreuse (Allay `freezeTicks`, 140 = gelé).
+    pub freeze_ticks: i32,
+    /// Compteur de ticks de jeu, horloge de l'usage des objets.
+    pub game_tick: u64,
+    /// Début de l'usage de l'objet tenu (`Player::$startAction`), `None` si aucun.
+    pub using_item_since: Option<u64>,
+    /// Fin des temps de recharge par catégorie (`Player::$usedItemsCooldown`).
+    pub item_cooldowns: HashMap<String, u64>,
+    /// Vol (abilities) : pas de dégâts de chute, pas de coup critique.
+    pub flying: bool,
+    pub gliding: bool,
+    /// Bouclier levé (`EntityMetadataFlags::BLOCKING`).
+    pub blocking: bool,
+    /// Lit occupé (`Player::$sleeping`).
+    pub sleeping: Option<[i32; 3]>,
+    /// Lieu et dimension de la dernière mort (métadonnées `PLAYER_DEATH_POSITION`).
+    pub death_position: Option<([i32; 3], i32)>,
+    /// Destination d'une téléportation que le client n'a pas encore confirmée.
+    pub teleport_pending: Option<[f32; 3]>,
+    /// Derniers drapeaux d'entrée de PlayerAuthInput (`lastPlayerAuthInputFlags`).
+    pub last_input_flags: Option<u128>,
+    /// Contact avec la neige poudreuse pendant ce tick (Allay `inPowderSnow`).
+    pub in_powder_snow: bool,
+    /// Les autres joueurs ont retiré ce joueur mort de leur vue (`despawnFromAll`).
+    pub despawned_for_viewers: bool,
+    /// Les métadonnées ont changé : renvoyer SetActorData au prochain tick.
+    pub metadata_dirty: bool,
+    /// L'armure ou l'objet en main a changé : renvoyer l'équipement aux autres joueurs.
+    pub armor_dirty: bool,
+    pub held_item_dirty: bool,
+    pub out: Outbox,
+}
+
+impl Default for PlayerState {
+    fn default() -> Self {
+        Self {
+            health: 20.0,
+            dead_ticks: 0,
+            effects: EffectManager::new(),
+            last_damage: None,
+            attack_time: 0,
+            no_damage_ticks: 0,
+            fire_ticks: 0,
+            fall_distance: 0.0,
+            air_ticks: MAX_AIR_TICKS,
+            breathing: true,
+            freeze_ticks: 0,
+            game_tick: 0,
+            using_item_since: None,
+            item_cooldowns: HashMap::new(),
+            flying: false,
+            gliding: false,
+            blocking: false,
+            sleeping: None,
+            death_position: None,
+            teleport_pending: None,
+            last_input_flags: None,
+            in_powder_snow: false,
+            despawned_for_viewers: false,
+            metadata_dirty: false,
+            armor_dirty: false,
+            held_item_dirty: false,
+            out: Outbox::default(),
+        }
+    }
+}
+
+impl PlayerState {
+    pub fn is_on_fire(&self) -> bool {
+        self.fire_ticks > 0
+    }
+
+    pub fn is_using_item(&self) -> bool {
+        self.using_item_since.is_some()
+    }
+
+    /// `Player::getItemUseDuration` : ticks depuis le début de l'usage, -1 sans usage.
+    pub fn item_use_duration(&self) -> i64 {
+        self.using_item_since
+            .map_or(-1, |start| (self.game_tick - start) as i64)
+    }
+
+    /// `Player::setUsingItem`.
+    pub fn set_using_item(&mut self, using: bool) {
+        let new = using.then_some(self.game_tick);
+        if new.is_some() != self.using_item_since.is_some() {
+            self.metadata_dirty = true;
+        }
+        self.using_item_since = new;
+    }
+
+    /// `Player::hasItemCooldown` pour une catégorie.
+    pub fn has_cooldown(&self, category: &str) -> bool {
+        self.item_cooldowns
+            .get(category)
+            .is_some_and(|&until| until > self.game_tick)
+    }
+}

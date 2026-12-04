@@ -183,8 +183,6 @@ pub mod chunk_ticket;
 #[allow(dead_code)]
 pub mod climb;
 #[allow(dead_code)]
-pub mod combat;
-#[allow(dead_code)]
 pub mod combat_packets;
 #[allow(dead_code)]
 pub mod command_blocks;
@@ -245,10 +243,6 @@ pub mod crossbow;
 pub mod custom_commands;
 #[allow(dead_code)]
 pub mod custom_nameplate;
-#[allow(dead_code)]
-pub mod damage_modifiers;
-#[allow(dead_code)]
-pub mod damage_sources;
 #[allow(dead_code)]
 pub mod datapack;
 #[allow(dead_code)]
@@ -335,8 +329,6 @@ pub mod entity_culling;
 #[allow(dead_code)]
 pub mod entity_drops;
 #[allow(dead_code)]
-pub mod entity_fall;
-#[allow(dead_code)]
 pub mod entity_identifiers;
 #[allow(dead_code)]
 pub mod entity_ids;
@@ -345,8 +337,6 @@ mod entity_interact;
 pub mod entity_persistence;
 #[allow(dead_code)]
 pub mod entity_tick;
-#[allow(dead_code)]
-pub mod equipment_slots;
 #[allow(dead_code)]
 pub mod event;
 #[allow(dead_code)]
@@ -422,8 +412,6 @@ pub mod honey_block;
 #[allow(dead_code)]
 pub mod hopper;
 #[allow(dead_code)]
-pub mod hunger;
-#[allow(dead_code)]
 pub mod husk;
 #[allow(dead_code)]
 pub mod inventory;
@@ -435,8 +423,6 @@ pub mod inventory_drag;
 pub mod inventory_manager;
 #[allow(dead_code)]
 pub mod item_attributes;
-#[allow(dead_code)]
-pub mod item_cooldown;
 #[allow(dead_code)]
 mod item_entities;
 pub mod item_extra_data;
@@ -611,8 +597,9 @@ pub mod piston;
 #[allow(dead_code)]
 pub mod pitcher_plant;
 #[allow(dead_code)]
-pub mod player_abilities;
+pub mod player;
 #[allow(dead_code)]
+pub mod player_abilities;
 pub mod player_data;
 #[allow(dead_code)]
 pub mod player_inventory_slots;
@@ -779,8 +766,6 @@ pub mod splash_damage;
 #[allow(dead_code)]
 pub mod spore_blossom;
 #[allow(dead_code)]
-pub mod sprinting;
-#[allow(dead_code)]
 pub mod spyglass;
 #[allow(dead_code)]
 pub mod squid;
@@ -794,10 +779,6 @@ pub mod stonecutter;
 pub mod stray_loot;
 #[allow(dead_code)]
 pub mod structure_block;
-#[allow(dead_code)]
-pub mod suffocation;
-#[allow(dead_code)]
-pub mod survival;
 #[allow(dead_code)]
 pub mod suspicious_sand;
 #[allow(dead_code)]
@@ -824,8 +805,6 @@ pub mod title_packet;
 pub mod torch;
 #[allow(dead_code)]
 pub mod torchflower;
-#[allow(dead_code)]
-pub mod totem;
 #[allow(dead_code)]
 pub mod transfer;
 #[allow(dead_code)]
@@ -870,8 +849,6 @@ pub mod warden;
 #[allow(dead_code)]
 pub mod watchdog;
 pub mod water_physics;
-#[allow(dead_code)]
-pub mod weapon_stats;
 #[allow(dead_code)]
 pub mod weather;
 #[allow(dead_code)]
@@ -1390,16 +1367,7 @@ async fn main() {
             // Save all connected players
             for conn in connections.values() {
                 if let Some(ref xuid) = conn.xuid {
-                    let save = player_data::PlayerSaveData::from_runtime(
-                        conn.position,
-                        [conn.yaw, conn.pitch],
-                        conn.gamemode,
-                        20.0,
-                        20.0,
-                        conn.spawn_position,
-                        conn.current_dimension,
-                        &conn.inventory,
-                    );
+                    let save = conn.save_data();
                     let _ = player_data::save_player(&world_dir, xuid, &save);
                 }
             }
@@ -1594,7 +1562,7 @@ async fn main() {
 
                 crate::watchdog::checkpoint(7); // game_tick
                 // Game tick (20 TPS = 1 game tick / 5 server ticks).
-                // Met à jour : combat i-frames, hunger drain/regen, attribute desync sync.
+                // Santé, effets, faim, dégâts de l'environnement (`connection/health.rs`).
                 let mut world_gametick_fired = false;
                 for (addr, conn) in connections.iter_mut() {
                     if !conn.is_in_game() {
@@ -2244,10 +2212,15 @@ async fn main() {
                                 apply_mob_attack_to_player(
                                     &mut connections,
                                     &mut raknet,
+                                    &mut item_entities,
+                                    &mut passive_entities,
+                                    &mut mob_entities,
                                     attacker_runtime_id,
                                     attacker_position,
                                     target_runtime_id,
+                                    crate::event::entity::DamageCause::EntityAttack,
                                     damage * dmg_mult,
+                                    None,
                                 );
                             }
                             crate::ai::AiEffect::Explode {
@@ -2257,6 +2230,8 @@ async fn main() {
                                 apply_mob_explosion(
                                     &mut connections,
                                     &mut raknet,
+                                    &mut item_entities,
+                                    &mut passive_entities,
                                     &mut mob_entities,
                                     &dim_cache_arc,
                                     attacker_runtime_id,
@@ -2412,10 +2387,15 @@ async fn main() {
                         apply_mob_attack_to_player(
                             &mut connections,
                             &mut raknet,
+                            &mut item_entities,
+                            &mut passive_entities,
+                            &mut mob_entities,
                             hit.shooter_runtime_id,
                             hit.from_position,
                             hit.target_runtime_id,
+                            crate::event::entity::DamageCause::Projectile,
                             hit.damage * dmg_mult,
+                            Some(hit.motion),
                         );
                     }
                 }
@@ -2538,6 +2518,16 @@ async fn main() {
                     &mut furnace_manager,
                     &mut dragon_fight,
                 );
+
+                // Paquets et demandes des joueurs (santé, coups, objets) : `player/world.rs`.
+                crate::player::world::World {
+                    connections: &mut connections,
+                    raknet: &mut raknet,
+                    item_entities: &mut item_entities,
+                    passive_entities: &mut passive_entities,
+                    mob_entities: &mut mob_entities,
+                }
+                .flush();
             }
 
             console_line = console_rx.recv(), if console_input_open => {
@@ -2639,26 +2629,10 @@ fn send_block_effects(
         for b in &out.broadcasts {
             send_to_dimension(connections, raknet, b.dimension, &b.packets);
         }
-        for hit in out.hits {
-            let targets: Vec<(u64, f32)> = connections
-                .values()
-                .filter(|c| c.is_in_game() && c.current_dimension == hit.dimension)
-                .filter_map(|c| {
-                    let feet = [c.position[0], c.position[1] - 1.621, c.position[2]];
-                    hit.damage
-                        .amount_at(hit.source_position, feet)
-                        .map(|d| (c.entity_runtime_id, d))
-                })
-                .collect();
-            for (rid, damage) in targets {
-                apply_mob_attack_to_player(
-                    connections,
-                    raknet,
-                    hit.source_id,
-                    hit.source_position,
-                    rid,
-                    damage,
-                );
+        // Dégâts aux joueurs : `Connection::take_block_entity_hit` (`connection/health.rs`).
+        for hit in &out.hits {
+            for conn in connections.values_mut() {
+                conn.take_block_entity_hit(hit);
             }
         }
     }
@@ -2872,117 +2846,47 @@ fn apply_mob_damage_broadcast(
     }
 }
 
-/// Applique une attaque mob→joueur : réutilise `combat::attack_entity` puis
-/// broadcast hurt/knockback et gère la mort/respawn — calque du chemin PvP.
+/// Coup d'un mob sur un joueur (mêlée, flèche ou explosion) : `crate::player::world`.
+#[allow(clippy::too_many_arguments)]
 fn apply_mob_attack_to_player(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
+    item_entities: &mut ItemEntityManager,
+    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
+    mob_entities: &mut MobEntityManager,
     attacker_runtime_id: u64,
     attacker_position: [f32; 3],
     target_runtime_id: u64,
+    cause: crate::event::entity::DamageCause,
     damage: f32,
+    projectile_motion: Option<[f32; 3]>,
 ) {
-    let Some(tgt_addr) = connections
-        .iter()
-        .find(|(_, c)| c.entity_runtime_id == target_runtime_id && c.is_in_game())
-        .map(|(a, _)| *a)
-    else {
-        return;
-    };
-
-    let outcome_info = if let Some(tc) = connections.get_mut(&tgt_addr) {
-        let outcome = {
-            let events = tc.events.clone();
-            let mut ev = events.lock().unwrap();
-            crate::combat::attack_entity(
-                &mut ev,
-                tc.entity_runtime_id,
-                tc.position,
-                &mut tc.attributes,
-                &mut tc.combat,
-                crate::event::entity::DamageCause::EntityAttack,
-                damage,
-                Some(attacker_runtime_id),
-                Some(attacker_position),
-                crate::combat::DEFAULT_KNOCKBACK_FORCE,
-            )
-        };
-        Some((
-            tc.entity_runtime_id,
-            outcome.knockback,
-            outcome.died,
-            outcome.applied_damage > 0.0,
-            tc.spawn_position,
-            tc.tick,
-        ))
-    } else {
-        None
-    };
-
-    let Some((target_rid, kb, died, hit, target_spawn, tick)) = outcome_info else {
-        return;
-    };
-
-    // Hurt animation broadcast à tous les viewers en jeu.
-    if hit && !died {
-        let hurt_bytes = crate::combat_packets::hurt_animation(target_rid);
-        for (other_addr, other_conn) in connections.iter_mut() {
-            if other_conn.is_in_game() {
-                let pkt = other_conn.encode_compressed_packet(packet_id::ACTOR_EVENT, &hurt_bytes);
-                let prep = other_conn.prepare_for_send(pkt);
-                raknet.send_to_session(other_addr, prep, Reliability::ReliableOrdered, true);
-            }
-        }
+    crate::player::world::World {
+        connections,
+        raknet,
+        item_entities,
+        passive_entities,
+        mob_entities,
     }
-
-    // Knockback motion → envoyé à la cible.
-    if let Some((kx, ky, kz)) = kb {
-        if let Some(tc) = connections.get_mut(&tgt_addr) {
-            let bytes =
-                crate::combat_packets::encode_set_actor_motion(target_rid, [kx, ky, kz], tick);
-            let pkt = tc.encode_compressed_packet(packet_id::SET_ACTOR_MOTION, &bytes);
-            let prep = tc.prepare_for_send(pkt);
-            raknet.send_to_session(&tgt_addr, prep, Reliability::ReliableOrdered, false);
-        }
-    }
-
-    // Mort → death animation + respawn (HP/hunger restaurés, position au spawn).
-    if died {
-        let death_bytes = crate::combat_packets::death_animation(target_rid);
-        for (other_addr, other_conn) in connections.iter_mut() {
-            if other_conn.is_in_game() {
-                let pkt = other_conn.encode_compressed_packet(packet_id::ACTOR_EVENT, &death_bytes);
-                let prep = other_conn.prepare_for_send(pkt);
-                raknet.send_to_session(other_addr, prep, Reliability::ReliableOrdered, true);
-            }
-        }
-        if let Some(tc) = connections.get_mut(&tgt_addr) {
-            tc.attributes
-                .must_get_mut(crate::attribute::ids::HEALTH)
-                .set_value(20.0, true);
-            tc.attributes
-                .must_get_mut(crate::attribute::ids::HUNGER)
-                .set_value(20.0, true);
-            tc.combat = crate::combat::CombatState::new();
-            tc.position = target_spawn;
-            let respawn_bytes = crate::combat_packets::encode_respawn(
-                target_spawn,
-                crate::combat_packets::respawn_state::READY_TO_SPAWN,
-                target_rid,
-            );
-            let pkt = tc.encode_compressed_packet(packet_id::RESPAWN, &respawn_bytes);
-            let prep = tc.prepare_for_send(pkt);
-            raknet.send_to_session(&tgt_addr, prep, Reliability::ReliableOrdered, true);
-        }
-    }
+    .mob_hits_player(
+        attacker_runtime_id,
+        attacker_position,
+        target_runtime_id,
+        cause,
+        damage,
+        projectile_motion,
+    );
 }
 
 /// Applique l'explosion d'un mob (creeper) : détruit les blocs cassables
 /// (broadcast UpdateBlock), inflige les dégâts radiaux aux joueurs (réutilise le
 /// chemin combat) et retire le mob. Réutilise `explosion::Explosion`.
+#[allow(clippy::too_many_arguments)]
 fn apply_mob_explosion(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
+    item_entities: &mut ItemEntityManager,
+    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
     mob_entities: &mut crate::mob_entities::MobEntityManager,
     chunk_cache: &std::sync::Arc<std::sync::Mutex<ChunkCache>>,
     attacker_runtime_id: u64,
@@ -3054,7 +2958,19 @@ fn apply_mob_explosion(
         })
         .collect();
     for (rid, dmg) in targets {
-        apply_mob_attack_to_player(connections, raknet, attacker_runtime_id, center, rid, dmg);
+        apply_mob_attack_to_player(
+            connections,
+            raknet,
+            item_entities,
+            passive_entities,
+            mob_entities,
+            attacker_runtime_id,
+            center,
+            rid,
+            crate::event::entity::DamageCause::EntityExplosion,
+            dmg,
+            None,
+        );
     }
 
     // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity.
@@ -3839,170 +3755,21 @@ fn process_peer_events(
                             continue;
                         }
 
-                        // Si la target est un autre joueur → combat PvP via combat::attack_entity.
-                        let target_player_addr = connections
-                            .iter()
-                            .find(|(other_addr, c)| {
-                                **other_addr != addr
-                                    && c.entity_runtime_id == attack.target_runtime_id
-                                    && c.is_in_game()
-                            })
-                            .map(|(a, _)| *a);
-
-                        if let Some(tgt_addr) = target_player_addr {
-                            // Récupère la position de l'attaquant (sera utilisée pour knockback).
-                            let attacker_pos = connections
-                                .get(&addr)
-                                .map(|c| c.position)
-                                .unwrap_or([0.0, 0.0, 0.0]);
-                            // Calcule dégât de base depuis held item (durability::base_attack_points) + 1 main nue.
-                            let base_damage = connections
-                                .get(&addr)
-                                .and_then(|c| {
-                                    let held = &c.inventory.slots[c.inventory.held_slot as usize];
-                                    crate::durability::durable_info(held.item.id)
-                                        .map(|i| i.tier.base_attack_points() as f32)
-                                })
-                                .unwrap_or(1.0);
-
-                            // Appliquer l'attaque sur la target.
-                            let outcome_info =
-                                if let Some(target_conn) = connections.get_mut(&tgt_addr) {
-                                    let outcome = {
-                                        let events = target_conn.events.clone();
-                                        let mut ev = events.lock().unwrap();
-                                        crate::combat::attack_entity(
-                                            &mut ev,
-                                            target_conn.entity_runtime_id,
-                                            target_conn.position,
-                                            &mut target_conn.attributes,
-                                            &mut target_conn.combat,
-                                            crate::event::entity::DamageCause::EntityAttack,
-                                            base_damage,
-                                            Some(attack.target_runtime_id),
-                                            Some(attacker_pos),
-                                            crate::combat::DEFAULT_KNOCKBACK_FORCE,
-                                        )
-                                    };
-                                    info!(
-                                        "[{}] PvP attack on {}: {} damage, died={}",
-                                        addr,
-                                        target_conn.entity_runtime_id,
-                                        outcome.applied_damage,
-                                        outcome.died,
-                                    );
-                                    Some((
-                                        target_conn.entity_runtime_id,
-                                        target_conn.position,
-                                        outcome.knockback,
-                                        outcome.died,
-                                        outcome.applied_damage > 0.0,
-                                        target_conn.spawn_position,
-                                    ))
-                                } else {
-                                    None
-                                };
-
-                            if let Some((target_rid, target_pos, kb, died, hit, target_spawn)) =
-                                outcome_info
-                            {
-                                // Hurt animation broadcast à tous les viewers.
-                                if hit && !died {
-                                    let hurt_bytes =
-                                        crate::combat_packets::hurt_animation(target_rid);
-                                    for (other_addr, other_conn) in connections.iter_mut() {
-                                        if other_conn.is_in_game() {
-                                            let pkt = other_conn.encode_compressed_packet(
-                                                packet_id::ACTOR_EVENT,
-                                                &hurt_bytes,
-                                            );
-                                            let prep = other_conn.prepare_for_send(pkt);
-                                            raknet.send_to_session(
-                                                other_addr,
-                                                prep,
-                                                Reliability::ReliableOrdered,
-                                                true,
-                                            );
-                                        }
-                                    }
-                                }
-
-                                // Knockback motion → envoyé à la target.
-                                if let Some((kx, ky, kz)) = kb {
-                                    if let Some(tc) = connections.get_mut(&tgt_addr) {
-                                        let tick = tc.tick;
-                                        let bytes = crate::combat_packets::encode_set_actor_motion(
-                                            target_rid,
-                                            [kx, ky, kz],
-                                            tick,
-                                        );
-                                        let pkt = tc.encode_compressed_packet(
-                                            packet_id::SET_ACTOR_MOTION,
-                                            &bytes,
-                                        );
-                                        let prep = tc.prepare_for_send(pkt);
-                                        raknet.send_to_session(
-                                            &tgt_addr,
-                                            prep,
-                                            Reliability::ReliableOrdered,
-                                            false,
-                                        );
-                                    }
-                                }
-
-                                if died {
-                                    // Death animation à tous + message broadcast.
-                                    let death_bytes =
-                                        crate::combat_packets::death_animation(target_rid);
-                                    for (other_addr, other_conn) in connections.iter_mut() {
-                                        if other_conn.is_in_game() {
-                                            let pkt = other_conn.encode_compressed_packet(
-                                                packet_id::ACTOR_EVENT,
-                                                &death_bytes,
-                                            );
-                                            let prep = other_conn.prepare_for_send(pkt);
-                                            raknet.send_to_session(
-                                                other_addr,
-                                                prep,
-                                                Reliability::ReliableOrdered,
-                                                true,
-                                            );
-                                        }
-                                    }
-                                    // Respawn packet envoyé à la target pour
-                                    // l'autoriser à respawn (READY_TO_SPAWN=1).
-                                    if let Some(tc) = connections.get_mut(&tgt_addr) {
-                                        // Restore full HP pour le respawn.
-                                        tc.attributes
-                                            .must_get_mut(crate::attribute::ids::HEALTH)
-                                            .set_value(20.0, true);
-                                        tc.attributes
-                                            .must_get_mut(crate::attribute::ids::HUNGER)
-                                            .set_value(20.0, true);
-                                        tc.combat = crate::combat::CombatState::new();
-                                        tc.position = target_spawn;
-                                        let respawn_bytes = crate::combat_packets::encode_respawn(
-                                            target_spawn,
-                                            crate::combat_packets::respawn_state::READY_TO_SPAWN,
-                                            target_rid,
-                                        );
-                                        let pkt = tc.encode_compressed_packet(
-                                            packet_id::RESPAWN,
-                                            &respawn_bytes,
-                                        );
-                                        let prep = tc.prepare_for_send(pkt);
-                                        raknet.send_to_session(
-                                            &tgt_addr,
-                                            prep,
-                                            Reliability::ReliableOrdered,
-                                            true,
-                                        );
-                                    }
-                                }
-
-                                // Ignore unused
-                                let _ = target_pos;
+                        // Coup sur un autre joueur : `Player::attackEntity` (`player/world.rs`).
+                        let target_is_player = connections.iter().any(|(other_addr, c)| {
+                            *other_addr != addr
+                                && c.entity_runtime_id == attack.target_runtime_id
+                                && c.is_in_game()
+                        });
+                        if target_is_player {
+                            crate::player::world::World {
+                                connections,
+                                raknet,
+                                item_entities,
+                                passive_entities,
+                                mob_entities,
                             }
+                            .player_attack_entity(addr, attack.target_runtime_id);
                             continue;
                         }
 
@@ -4030,33 +3797,15 @@ fn process_peer_events(
                             continue;
                         }
 
-                        // Dégâts joueur→mob selon l'arme tenue (poing 1.0, épée/
-                        // hache/… via `weapon_stats`) : son + mort + drops.
-                        let (attacker_pos, held_item_id, attacker_rid) = connections
-                            .get(&addr)
-                            .map(|c| {
-                                let held = c
-                                    .inventory
-                                    .slots
-                                    .get(c.inventory.held_slot as usize)
-                                    .map(|s| s.item.id)
-                                    .unwrap_or(0);
-                                (c.position, held, c.entity_runtime_id)
-                            })
-                            .unwrap_or(([0.0; 3], 0, 0));
-                        let melee_damage = crate::weapon_stats::player_attack_damage(held_item_id);
-                        apply_mob_damage_broadcast(
-                            mob_entities,
+                        // Coup sur un mob : `Player::attackEntity` (`player/world.rs`).
+                        crate::player::world::World {
                             connections,
                             raknet,
                             item_entities,
                             passive_entities,
-                            attack.target_runtime_id,
-                            melee_damage,
-                            Some(attacker_rid),
-                        );
-                        // Knockback du mob (no-op s'il est mort).
-                        mob_entities.apply_knockback(attack.target_runtime_id, attacker_pos, 0.4);
+                            mob_entities,
+                        }
+                        .player_attack_entity(addr, attack.target_runtime_id);
                     }
 
                     // Clics droits, survol, montures, poses d'objets, commerce.
@@ -4088,16 +3837,7 @@ fn process_peer_events(
                     // Save player data before removing
                     if let Some(conn) = connections.get(&addr) {
                         if let Some(ref xuid) = conn.xuid {
-                            let save_data = player_data::PlayerSaveData::from_runtime(
-                                conn.position,
-                                [conn.yaw, conn.pitch],
-                                conn.gamemode,
-                                20.0,
-                                20.0,
-                                conn.spawn_position,
-                                conn.current_dimension,
-                                &conn.inventory,
-                            );
+                            let save_data = conn.save_data();
                             if let Err(e) = player_data::save_player(
                                 &crate::config::world_dir(&server_state.world_name),
                                 xuid,

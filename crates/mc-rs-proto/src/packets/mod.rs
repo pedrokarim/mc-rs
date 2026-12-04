@@ -1,4 +1,5 @@
 pub mod chunks;
+pub mod combat;
 pub mod dimension;
 pub mod entity;
 pub mod forms;
@@ -65,6 +66,7 @@ pub mod packet_id {
     pub const TRANSFER: u32 = 0x55;
     pub const SET_TITLE: u32 = 0x58;
     pub const MOB_EQUIPMENT: u32 = 0x1F;
+    pub const MOB_ARMOR_EQUIPMENT: u32 = 0x20;
     pub const INVENTORY_CONTENT: u32 = 0x31;
     pub const INVENTORY_SLOT: u32 = 0x32;
     pub const LEVEL_EVENT: u32 = 0x19;
@@ -107,4 +109,9 @@ pub mod packet_id {
     pub const UPDATE_TRADE: u32 = 0x50;
     /// Tableau (gophertunnel `IDAddPainting`).
     pub const ADD_PAINTING: u32 = 0x16;
+    /// Message de l'écran de mort (gophertunnel `IDDeathInfo` = 189, PMMP `DeathInfoPacket`).
+    pub const DEATH_INFO: u32 = 0xBD;
+    /// Début du temps de recharge d'un objet (gophertunnel `IDClientStartItemCooldown` = 176,
+    /// PMMP `PlayerStartItemCooldownPacket`).
+    pub const PLAYER_START_ITEM_COOLDOWN: u32 = 0xB0;
 }

@@ -289,9 +289,14 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     /// Roll une chest loot table par nom (ex `minecraft:simple_dungeon`) et
     /// renvoie les drops résolus (name, count).
     fn roll_chest_loot_drops(&self, table_name: &str) -> Vec<(String, u32)>;
-    /// Inflige `amount` HP de dégâts à un joueur via combat::attack_entity.
-    /// Retourne true si le joueur est mort suite au dégât.
-    fn damage_player(&mut self, addr: SocketAddr, amount: f32) -> Result<bool, String>;
+    /// Inflige `amount` dégâts de cause `cause` à un joueur (`Connection::attack`, modificateurs
+    /// d'armure et d'effets compris). Retourne vrai si le joueur en est mort.
+    fn damage_player(
+        &mut self,
+        addr: SocketAddr,
+        amount: f32,
+        cause: crate::event::entity::DamageCause,
+    ) -> Result<bool, String>;
     /// Broadcast un ActorEvent (event_id + data) pour une entité — pour /event.
     fn actor_event_broadcast(&mut self, runtime_entity_id: u64, event_id: u32, data: i32);
     /// Récupère le runtime entity ID pour un selector unique (premier match).
@@ -1035,16 +1040,7 @@ impl ExecutionContext<'_> {
     fn save_player_state(&self, addr: SocketAddr) {
         if let Some(connection) = self.connections.get(&addr) {
             if let Some(ref xuid) = connection.xuid {
-                let save = player_data::PlayerSaveData::from_runtime(
-                    connection.position,
-                    [connection.yaw, connection.pitch],
-                    connection.gamemode,
-                    20.0,
-                    20.0,
-                    connection.spawn_position,
-                    connection.current_dimension,
-                    &connection.inventory,
-                );
+                let save = connection.save_data();
                 let _ = player_data::save_player(
                     &crate::config::world_dir(&self.server_state.world_name),
                     xuid,
@@ -1431,14 +1427,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         Ok(runtime_id)
     }
 
+    /// PMMP `KillCommand` : dégâts `SUICIDE` de 1000, qui passent outre le mode de jeu.
     fn kill_player(&mut self, addr: SocketAddr) {
         if let Some(connection) = self.connections.get_mut(&addr) {
-            connection.position = connection.spawn_position;
-            let packets = connection.teleport_to(connection.spawn_position);
-            for packet in packets {
-                self.send_prepared(addr, packet);
-            }
-            self.send_message(addr, "You died!");
+            let mut source = crate::player::damage::DamageSource::new(
+                crate::event::entity::DamageCause::Suicide,
+                1000.0,
+            );
+            connection.attack(&mut source);
         }
     }
 
@@ -1602,25 +1598,20 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let Some(connection) = self.connections.get_mut(&addr) else {
             return Err("Player not connected".into());
         };
-        // Send Bedrock MobEffectPacket (event=ADD).
-        let event_id = if duration_ticks <= 0 {
-            mc_rs_proto::packets::world::MobEffect::EVENT_REMOVE
+        let kind = u8::try_from(effect_id)
+            .ok()
+            .and_then(crate::effects::EffectKind::from_id)
+            .ok_or_else(|| format!("Unknown effect id {effect_id}"))?;
+        // PMMP `EffectCommand` : une durée nulle retire l'effet.
+        if duration_ticks <= 0 {
+            connection.remove_effect(kind);
         } else {
-            mc_rs_proto::packets::world::MobEffect::EVENT_ADD
-        };
-        let pkt = mc_rs_proto::packets::world::MobEffect {
-            actor_runtime_id: connection.entity_runtime_id,
-            event_id,
-            effect_id,
-            amplifier: amplifier as i32,
-            particles: true,
-            duration_ticks,
-            tick: 0,
-            ambient: false,
-        };
-        let bytes = connection.encode_compressed_packet(packet_id::MOB_EFFECT, &pkt.encode());
-        let prepared = connection.prepare_for_send(bytes);
-        self.send_prepared(addr, prepared);
+            connection.add_effect(crate::effects::EffectInstance::new(
+                kind,
+                duration_ticks,
+                amplifier,
+            ));
+        }
         tracing::info!(
             "/effect applied: addr={addr} effect_id={effect_id} duration={duration_ticks} amplifier={amplifier}"
         );
@@ -2142,30 +2133,19 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         Ok(())
     }
 
-    fn damage_player(&mut self, addr: SocketAddr, amount: f32) -> Result<bool, String> {
+    fn damage_player(
+        &mut self,
+        addr: SocketAddr,
+        amount: f32,
+        cause: crate::event::entity::DamageCause,
+    ) -> Result<bool, String> {
         let Some(conn) = self.connections.get_mut(&addr) else {
             return Err("Player not connected.".into());
         };
-        // attack_entity gère i-frames + event dispatch. cause::Custom car
-        // /damage est une source admin générique.
-        let mut ev_guard = conn
-            .events
-            .lock()
-            .map_err(|_| "Event manager poisoned.".to_string())?;
-        let outcome = crate::combat::attack_entity(
-            &mut ev_guard,
-            conn.entity_runtime_id,
-            conn.position,
-            &mut conn.attributes,
-            &mut conn.combat,
-            crate::event::entity::DamageCause::Custom,
-            amount,
-            None,
-            None,
-            0.0,
-        );
-        drop(ev_guard);
-        Ok(outcome.died)
+        let was_alive = conn.is_alive();
+        let mut source = crate::player::damage::DamageSource::new(cause, amount);
+        conn.attack(&mut source);
+        Ok(was_alive && !conn.is_alive())
     }
 
     fn replace_player_slot(
@@ -2254,6 +2234,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             return Err(format!("Value type doesn't match rule '{name}'"));
         }
         self.server_state.game_rules.set(&key, value.clone());
+        // Chaque joueur garde sa copie des règles (lue par `connection/health.rs`).
+        for connection in self.connections.values_mut() {
+            connection.game_rules.set(&key, value.clone());
+        }
 
         // Broadcast GameRulesChanged contenant uniquement le rule mis à jour
         // (PMMP fait pareil — Network.php envoie un diff, pas le set complet),
@@ -3149,7 +3133,12 @@ mod tests {
             Vec::new()
         }
 
-        fn damage_player(&mut self, _addr: SocketAddr, _amount: f32) -> Result<bool, String> {
+        fn damage_player(
+            &mut self,
+            _addr: SocketAddr,
+            _amount: f32,
+            _cause: crate::event::entity::DamageCause,
+        ) -> Result<bool, String> {
             Ok(false)
         }
 

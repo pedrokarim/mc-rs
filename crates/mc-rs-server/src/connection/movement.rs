@@ -43,28 +43,6 @@ impl Connection {
             return Vec::new(); // ignore invalid position
         }
 
-        // Void kill check
-        if pkt.position[1] < -128.0 {
-            // Tomber dans le vide du Nether/End ramène à l'overworld (au spawn).
-            if self.current_dimension != 0 {
-                let spawn = self.spawn_position;
-                return self.change_dimension(0, spawn, true);
-            }
-            self.position = self.spawn_position;
-            let reset = MovePlayer {
-                runtime_entity_id: self.entity_runtime_id,
-                position: self.position,
-                pitch: 0.0,
-                yaw: 0.0,
-                head_yaw: 0.0,
-                mode: 1, // reset
-                on_ground: true,
-                riding_runtime_id: 0,
-                tick: self.tick,
-            };
-            return vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &reset.encode())];
-        }
-
         // Anti-fly: if player is moving UP by more than 1.5 blocks per tick,
         // clamp their Y to prevent fly hacking
         let dy = pkt.position[1] - self.position[1];
@@ -87,6 +65,10 @@ impl Connection {
             return vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &reset.encode())];
         }
 
+        // Drapeaux d'entrée (sprint, accroupi, nage, vol plané, saut), traités avant le
+        // mouvement comme chez PMMP (`connection/player_input.rs`).
+        self.handle_input_flags(pkt.input_flags);
+
         // Monture : position et entrées transmises à `entity_interact::riding`.
         let riding = crate::entity_interact::riding::on_auth_input(
             &mut self.entity_link,
@@ -97,80 +79,18 @@ impl Connection {
             pkt.client_predicted_vehicle,
             (pkt.input_flags >> 27) & 1 == 1,
         );
-        if riding != 0 {
-            self.fall_peak_y = None;
-        }
 
-        // Fall damage detection : on suit le pic Y pendant la chute ; à
-        // l'atterrissage (Y stable après descente) on applique les dégâts.
-        //
-        // Survival only — le mode créatif/spectateur est exempt. Cette logique
-        // touche directement `attributes.HEALTH` donc sera propagée au client
-        // via UpdateAttributes dans le prochain `tick_game_state`.
-        let dy = pkt.position[1] - self.position[1];
-        if self.gamemode == 0 && riding == 0 {
-            if dy > 0.01 {
-                // Monte (saut/eau) → reset fall tracking.
-                self.fall_peak_y = None;
-            } else if dy < -0.01 {
-                // Descend → mémorise le pic (le max Y depuis le début de la chute).
-                let peak = self.fall_peak_y.unwrap_or(self.position[1]);
-                self.fall_peak_y = Some(peak.max(self.position[1]));
-            } else if let Some(peak) = self.fall_peak_y.take() {
-                // Y stable après chute → atterrissage.
-                let fall_distance = peak - pkt.position[1];
-                // PMMP `Living::onHitGround` puis `Block::onEntityLand` (terre labourée piétinée).
-                if let Ok(mut cache) = self.chunk_cache.lock() {
-                    let feet = pkt.position[1] - 1.621;
-                    let below = [
-                        pkt.position[0].floor() as i32,
-                        (feet - 0.0625).floor() as i32,
-                        pkt.position[2].floor() as i32,
-                    ];
-                    crate::block::families::ground::Farmland::on_entity_land(
-                        &mut crate::block::world::BlockWorld::new(&mut cache),
-                        below,
-                        fall_distance,
-                    );
-                }
-                if fall_distance > crate::entity_fall::FALL_THRESHOLD {
-                    let damage = crate::entity_fall::compute_damage(fall_distance, 0);
-                    if damage > 0.0 {
-                        let current = self
-                            .attributes
-                            .must_get(crate::attribute::ids::HEALTH)
-                            .current_value;
-                        let new_hp = (current - damage).max(0.0);
-                        self.attributes
-                            .must_get_mut(crate::attribute::ids::HEALTH)
-                            .set_value(new_hp, true);
-                        info!(
-                            "[{}] Fall damage: distance={:.2}, damage={:.1}, hp={:.1}",
-                            self.addr, fall_distance, damage, new_hp
-                        );
-                    }
-                }
-            }
-        }
-
-        // Exhaustion par mouvement (survival only) — PMMP `Human::onMovement`
-        // utilise 0.005/block walk, 0.1/block sprint, 0.015/block swim.
-        // On discrimine via `is_sprinting` pour respecter les valeurs vanilla.
-        if self.gamemode == 0 {
+        // Épuisement du déplacement (PMMP `Player::processMostRecentMovements` : 0.01 par bloc
+        // en sprint, rien en marchant).
+        let horizontal = {
             let dx = pkt.position[0] - self.position[0];
             let dz = pkt.position[2] - self.position[2];
-            let horizontal = (dx * dx + dz * dz).sqrt();
-            if horizontal > 0.01 {
-                let rate = if self.is_sprinting {
-                    0.1
-                } else if self.is_swimming {
-                    0.015
-                } else {
-                    0.005
-                };
-                self.hunger.exhaust(&mut self.attributes, horizontal * rate);
-            }
+            (dx * dx + dz * dz).sqrt()
+        };
+        if horizontal > 0.0 && self.is_sprinting {
+            self.hunger.exhaust(&mut self.attributes, 0.01 * horizontal);
         }
+        let moved_dy = pkt.position[1] - self.position[1];
 
         // Update player position
         // Au sol : collision verticale sans montée (drapeau `VerticalCollision`, gophertunnel
@@ -182,6 +102,12 @@ impl Connection {
         self.yaw = pkt.yaw;
         self.head_yaw = pkt.head_yaw;
         self.tick += 1;
+        // Blocs traversés et chute (`connection/health.rs`).
+        self.on_player_moved(moved_dy);
+        // En selle, la monture porte le joueur : pas de chute.
+        if riding != 0 {
+            self.player.fall_distance = 0.0;
+        }
 
         // Broadcast MovePlayer to all other players
         let move_pkt = MovePlayer {
@@ -249,7 +175,7 @@ impl Connection {
             );
             // RESPAWN (7) — client a cliqué Respawn après l'écran de mort.
             if action.action_type == 7 {
-                responses.extend(self.handle_respawn_request());
+                responses.extend(self.respawn());
                 continue;
             }
             if !self.handle_block_break_action(
@@ -266,70 +192,6 @@ impl Connection {
         }
 
         // Handle block placement (item interaction with ACTION_CLICK_BLOCK)
-        // State edge-triggered : sprint/sneak/swim. Les bits 25/26/27/28/29/30
-        // de input_flags sont edge-triggered par le client (START_* / STOP_*).
-        // On détecte le changement → update Connection state → broadcast
-        // SetActorData aux autres viewers.
-        let start_sprint = (pkt.input_flags >> 25) & 1 == 1;
-        let stop_sprint = (pkt.input_flags >> 26) & 1 == 1;
-        let start_sneak = (pkt.input_flags >> 27) & 1 == 1;
-        let stop_sneak = (pkt.input_flags >> 28) & 1 == 1;
-        let start_swim = (pkt.input_flags >> 29) & 1 == 1;
-        let stop_swim = (pkt.input_flags >> 30) & 1 == 1;
-
-        let mut state_changed = false;
-        if start_sprint && !self.is_sprinting {
-            self.is_sprinting = true;
-            state_changed = true;
-        }
-        if stop_sprint && self.is_sprinting {
-            self.is_sprinting = false;
-            state_changed = true;
-        }
-        if start_sneak && !self.is_sneaking {
-            self.is_sneaking = true;
-            state_changed = true;
-        }
-        if stop_sneak && self.is_sneaking {
-            self.is_sneaking = false;
-            state_changed = true;
-        }
-        if start_swim && !self.is_swimming {
-            self.is_swimming = true;
-            state_changed = true;
-        }
-        if stop_swim && self.is_swimming {
-            self.is_swimming = false;
-            state_changed = true;
-        }
-
-        if state_changed {
-            // Build SetActorData avec flags actuels (sprint, sneak, swim + base).
-            use mc_rs_proto::packets::player::entity_flags;
-            let mut flags = entity_flags::PLAYER_BASE;
-            if self.is_sprinting {
-                flags |= entity_flags::SPRINTING;
-            }
-            if self.is_sneaking {
-                flags |= entity_flags::SNEAKING;
-            }
-            if self.entity_link.vehicle.is_some() {
-                flags |= entity_flags::RIDING;
-            }
-            let _player_name = self.display_name.clone().unwrap_or_default();
-            let actor_data = SetActorData {
-                runtime_entity_id: self.entity_runtime_id,
-                metadata: vec![(
-                    0,
-                    7, // MetadataValue::Long type id
-                    mc_rs_proto::packets::player::MetadataValue::Long(flags),
-                )],
-                tick: self.tick,
-            };
-            self.broadcasts
-                .push((packet_id::SET_ACTOR_DATA, actor_data.encode()));
-        }
-
         if let Some(ref interaction) = pkt.item_interaction {
             info!(
                 "[{}] item_interaction: action_type={} face={} hotbar_slot={}",
@@ -388,7 +250,7 @@ impl Connection {
             // RESPAWN (7) — client clique "respawn" après l'écran de mort.
             // Duplique le handler qu'on a déjà dans block_actions (même action
             // peut arriver par les deux voies selon version client).
-            7 => self.handle_respawn_request(),
+            7 => self.respawn(),
             // 5/6 SLEEPING, 8 JUMP, 9/10 START/STOP_SPRINT, 11/12 START/STOP_SNEAK :
             // PMMP met à jour les metadata entity flags. Pas encore implémenté
             // côté mc-rs (nécessite SetActorData push aux autres viewers).

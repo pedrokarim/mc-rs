@@ -1,0 +1,139 @@
+//! Paquets de la santé du joueur : message de mort traduit, écran de mort, recharge d'objet.
+//!
+//! Formats vérifiés pour le protocole 2193 dans le schéma Mojang (`TextPacketPayload`,
+//! `DeathInfoPacketPayload`, tag `v1.26.51`), gophertunnel (`text.go`, `death_info.go`,
+//! `client_start_item_cooldown.go`) et PMMP (`TextPacket`, `DeathInfoPacket`,
+//! `PlayerStartItemCooldownPacket`).
+
+use crate::io::ProtoWriter;
+use crate::packets::player::ItemStackWrapper;
+
+/// Nombre maximal de paramètres d'un TextPacket traduit (gophertunnel : « too many parameters »).
+pub const MAX_TEXT_PARAMETERS: usize = 4;
+
+/// TextPacket « translate » (variante `MessageAndParams` du schéma) :
+///
+/// ```text
+/// bool   localize (needsTranslation) = vrai
+/// u8     catégorie = 2 (MessageWithParameters)
+/// u8     type = 2 (translate)
+/// string clé de traduction
+/// varu32 n + n × string paramètres (4 au plus)
+/// string XUID (vide), string identifiant de plateforme (vide)
+/// bool   message filtré absent
+/// ```
+pub fn text_translation(key: &str, params: &[String]) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(32 + key.len());
+    w.write_bool(true);
+    w.write_u8(2);
+    w.write_u8(2);
+    w.write_string(key);
+    let params = &params[..params.len().min(MAX_TEXT_PARAMETERS)];
+    w.write_var_u32(params.len() as u32);
+    for p in params {
+        w.write_string(p);
+    }
+    w.write_string("");
+    w.write_string("");
+    w.write_bool(false);
+    w.into_bytes()
+}
+
+/// DeathInfo (S→C) : clé du message de mort puis ses paramètres (`string` + `varu32 n` + `n × string`).
+pub fn death_info(cause_key: &str, params: &[String]) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(16 + cause_key.len());
+    w.write_string(cause_key);
+    w.write_var_u32(params.len() as u32);
+    for p in params {
+        w.write_string(p);
+    }
+    w.into_bytes()
+}
+
+/// PlayerStartItemCooldown (S→C) : catégorie de recharge (`ender_pearl`, `chorusfruit`…) puis
+/// durée en ticks (VarInt32).
+pub fn player_start_item_cooldown(category: &str, ticks: i32) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(8 + category.len());
+    w.write_string(category);
+    w.write_var_i32(ticks);
+    w.into_bytes()
+}
+
+/// Actions d'AnimatePacket : valeurs de PMMP (`AnimatePacket::ACTION_*`), gophertunnel v1.62.0 et
+/// CloudburstProtocol (`AnimateSerializer_v291`), qui concordent. Le schéma Mojang ne liste que les
+/// noms (`NoAction`, `Swing`, `WakeUp`, `CriticalHit`, `MagicCriticalHit`) sans leurs valeurs, et
+/// la valeur 2 n'existe pas.
+pub mod animate_action {
+    pub const SWING_ARM: u8 = 1;
+    pub const CRITICAL_HIT: u8 = 4;
+    pub const MAGIC_CRITICAL_HIT: u8 = 5;
+}
+
+/// Animate (S→C) : u8 action, VarU64 acteur, f32 donnée, source du coup optionnelle (absente).
+/// gophertunnel v1.62.0 (protocole 2193) `animate.go`.
+pub fn animate(action: u8, actor_runtime_id: u64) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(16);
+    w.write_u8(action);
+    w.write_var_u64(actor_runtime_id);
+    w.write_f32_le(0.0);
+    w.write_bool(false);
+    w.into_bytes()
+}
+
+/// MobArmorEquipment (S→C, 0x20) : acteur puis tête, torse, jambes, pieds et corps
+/// (`ItemStackWrapper`), PMMP `MobArmorEquipmentPacket`, gophertunnel v1.62.0
+/// `mob_armour_equipment.go`. Le corps (armure de cheval, de loup) est vide pour un joueur.
+pub fn mob_armor_equipment(actor_runtime_id: u64, armor: &[ItemStackWrapper; 4]) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(64);
+    w.write_var_u64(actor_runtime_id);
+    for piece in armor {
+        piece.encode_descriptor(&mut w);
+    }
+    ItemStackWrapper::air().encode_descriptor(&mut w);
+    w.into_bytes()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::io::ProtoReader;
+
+    #[test]
+    fn translation_layout() {
+        let bytes = text_translation("death.attack.player", &["Steve".into(), "Alex".into()]);
+        let mut r = ProtoReader::new(&bytes);
+        assert!(r.read_bool().unwrap());
+        assert_eq!(r.read_u8().unwrap(), 2);
+        assert_eq!(r.read_u8().unwrap(), 2);
+        assert_eq!(r.read_string().unwrap(), "death.attack.player");
+        assert_eq!(r.read_var_u32().unwrap(), 2);
+        assert_eq!(r.read_string().unwrap(), "Steve");
+        assert_eq!(r.read_string().unwrap(), "Alex");
+        assert_eq!(r.read_string().unwrap(), "");
+        assert_eq!(r.read_string().unwrap(), "");
+        assert!(!r.read_bool().unwrap());
+        assert_eq!(r.remaining(), 0);
+    }
+
+    #[test]
+    fn translation_caps_parameters() {
+        let params: Vec<String> = (0..6).map(|i| i.to_string()).collect();
+        let bytes = text_translation("k", &params);
+        let mut r = ProtoReader::new(&bytes);
+        r.read_bool().unwrap();
+        r.read_u8().unwrap();
+        r.read_u8().unwrap();
+        r.read_string().unwrap();
+        assert_eq!(r.read_var_u32().unwrap(), 4);
+    }
+
+    #[test]
+    fn death_info_layout() {
+        let bytes = death_info("death.fell.accident.generic", &["Steve".into()]);
+        let mut r = ProtoReader::new(&bytes);
+        assert_eq!(r.read_string().unwrap(), "death.fell.accident.generic");
+        assert_eq!(r.read_var_u32().unwrap(), 1);
+        assert_eq!(r.read_string().unwrap(), "Steve");
+        assert_eq!(r.remaining(), 0);
+    }
+}

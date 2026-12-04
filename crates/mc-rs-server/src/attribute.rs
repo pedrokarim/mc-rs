@@ -263,13 +263,27 @@ mod sync_all_tests {
 /// `HungerManager::exhaust`).
 const EXHAUSTION_PER_FOOD_POINT: f32 = 4.0;
 
-/// Port de `HungerManager.php`.
-/// Gère faim, saturation, exhaustion — décrément et régénération/damage.
+/// Port de `HungerManager.php` : faim, saturation, épuisement, régénération et famine.
 #[derive(Debug, Clone)]
 pub struct HungerManager {
+    /// PMMP `setEnabled` : faux hors survie/aventure.
     pub enabled: bool,
-    /// Ticks depuis dernier food update (exhaustion accumulée en unités).
+    /// Compteur 0..80 (`foodTickTimer`).
     pub food_tick_timer: i32,
+}
+
+/// Ce que demande un tick de faim ; le joueur l'applique (PMMP appelle `heal`/`attack` sur
+/// l'entité depuis `HungerManager::tick`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HungerTick {
+    /// Soin de saturation (`EntityRegainHealthEvent::CAUSE_SATURATION`).
+    pub heal: f32,
+    /// Épuisement à appliquer après un soin réussi (6.0, `CAUSE_HEALTH_REGEN`).
+    pub exhaust_after_heal: f32,
+    /// Dégâts de famine (`CAUSE_STARVATION`, 1).
+    pub starve: bool,
+    /// Faim ≤ 6 : le joueur ne peut plus sprinter.
+    pub stop_sprint: bool,
 }
 
 impl HungerManager {
@@ -280,67 +294,111 @@ impl HungerManager {
         }
     }
 
-    /// PMMP `HungerManager::exhaust()` : ajoute de l'exhaustion. Chaque palier
-    /// de 4.0 diminue la saturation, puis la faim (`while($exhaustion >= 4.0)`).
-    pub fn exhaust(&self, attrs: &mut AttributeMap, amount: f32) {
-        let ex = attrs.must_get_mut(ids::EXHAUSTION);
-        let mut new_ex = ex.current_value + amount;
-        while new_ex >= EXHAUSTION_PER_FOOD_POINT {
-            new_ex -= EXHAUSTION_PER_FOOD_POINT;
-            // Saturation d'abord.
-            let sat = attrs.must_get(ids::SATURATION).current_value;
-            if sat > 0.0 {
-                attrs
-                    .must_get_mut(ids::SATURATION)
-                    .set_value((sat - 1.0).max(0.0), true);
-            } else {
-                let hunger = attrs.must_get(ids::HUNGER).current_value;
-                attrs
-                    .must_get_mut(ids::HUNGER)
-                    .set_value((hunger - 1.0).max(0.0), true);
-            }
+    /// `HungerManager::setFood` : remet le compteur à zéro quand la faim franchit 17, 6 ou 0.
+    pub fn set_food(&mut self, attrs: &mut AttributeMap, new: f32) {
+        let old = attrs.must_get(ids::HUNGER).current_value;
+        attrs.must_get_mut(ids::HUNGER).set_value(new, true);
+        let new = attrs.must_get(ids::HUNGER).current_value;
+        if [17.0, 6.0, 0.0]
+            .iter()
+            .any(|&bound| (old > bound) != (new > bound))
+        {
+            self.food_tick_timer = 0;
         }
-        attrs.must_get_mut(ids::EXHAUSTION).set_value(new_ex, true);
     }
 
-    /// À appeler chaque game tick (20 TPS). Décrémente passivement, ou
-    /// regénère la santé si saturé.
-    /// PMMP `HungerManager::onTick()` (partiel).
-    pub fn tick(&mut self, attrs: &mut AttributeMap, difficulty: i32) {
+    /// `HungerManager::addFood`.
+    pub fn add_food(&mut self, attrs: &mut AttributeMap, amount: f32) {
+        let a = attrs.must_get(ids::HUNGER);
+        let v = (a.current_value + amount).min(a.max_value).max(a.min_value);
+        self.set_food(attrs, v);
+    }
+
+    /// `HungerManager::addSaturation` (bornée par la faim, `fit`).
+    pub fn add_saturation(&self, attrs: &mut AttributeMap, amount: f32) {
+        let sat = attrs.must_get(ids::SATURATION).current_value;
+        let food = attrs.must_get(ids::HUNGER).current_value;
+        attrs
+            .must_get_mut(ids::SATURATION)
+            .set_value((sat + amount).min(food), true);
+    }
+
+    /// `HungerManager::exhaust` : chaque tranche de 4.0 retire 1 de saturation, sinon 1 de faim.
+    pub fn exhaust(&mut self, attrs: &mut AttributeMap, amount: f32) {
         if !self.enabled {
             return;
         }
-        self.food_tick_timer = (self.food_tick_timer + 1).min(100);
-        if self.food_tick_timer < 80 {
-            return;
-        }
-        self.food_tick_timer = 0;
-
-        let hunger = attrs.must_get(ids::HUNGER).current_value;
-        let _sat = attrs.must_get(ids::SATURATION).current_value;
-        let health = attrs.must_get(ids::HEALTH).current_value;
-        let max_health = attrs.must_get(ids::HEALTH).max_value;
-
-        // Regen si faim ≥ 18 et vie < max.
-        if hunger >= 18.0 && health < max_health && health > 0.0 {
-            attrs
-                .must_get_mut(ids::HEALTH)
-                .set_value(health + 1.0, true);
-            self.exhaust(attrs, 6.0); // 6 exhaustion per heal
-        } else if hunger <= 0.0 && health > 1.0 {
-            // Starvation damage si faim nulle.
-            let min_health = match difficulty {
-                0 => f32::MAX, // peaceful: no starvation damage beyond 10
-                1 => 10.0,     // easy
-                2 => 1.0,      // normal
-                _ => 0.0,      // hard
-            };
-            if health > min_health {
+        let mut exhaustion = attrs.must_get(ids::EXHAUSTION).current_value + amount;
+        while exhaustion >= EXHAUSTION_PER_FOOD_POINT {
+            exhaustion -= EXHAUSTION_PER_FOOD_POINT;
+            let saturation = attrs.must_get(ids::SATURATION).current_value;
+            if saturation > 0.0 {
                 attrs
-                    .must_get_mut(ids::HEALTH)
-                    .set_value((health - 1.0).max(0.0), true);
+                    .must_get_mut(ids::SATURATION)
+                    .set_value((saturation - 1.0).max(0.0), true);
+            } else {
+                let food = attrs.must_get(ids::HUNGER).current_value;
+                if food > 0.0 {
+                    self.set_food(attrs, (food - 1.0).max(0.0));
+                }
             }
         }
+        attrs
+            .must_get_mut(ids::EXHAUSTION)
+            .set_value(exhaustion, true);
+    }
+
+    /// `HungerManager::tick`, une fois par tick de jeu. `health` : santé exacte du joueur (PMMP
+    /// `getHealth`, pas la valeur arrondie de l'attribut). `difficulty` : 0 paisible … 3
+    /// difficile. `natural_regeneration` : règle `naturalRegeneration` (les soins de saturation,
+    /// comme vanilla ; PMMP n'a pas de règles de jeu).
+    pub fn tick(
+        &mut self,
+        attrs: &mut AttributeMap,
+        health: f32,
+        difficulty: i32,
+        natural_regeneration: bool,
+    ) -> HungerTick {
+        let mut out = HungerTick::default();
+        if !self.enabled || health <= 0.0 {
+            return out;
+        }
+        let max_health = attrs.must_get(ids::HEALTH).max_value;
+        let mut food = attrs.must_get(ids::HUNGER).current_value;
+        let max_food = attrs.must_get(ids::HUNGER).max_value;
+
+        self.food_tick_timer += 1;
+        if self.food_tick_timer >= 80 {
+            self.food_tick_timer = 0;
+        }
+
+        if difficulty == 0 && self.food_tick_timer % 10 == 0 {
+            if food < max_food {
+                self.add_food(attrs, 1.0);
+                food = attrs.must_get(ids::HUNGER).current_value;
+            }
+            if self.food_tick_timer % 20 == 0 && health < max_health && natural_regeneration {
+                out.heal += 1.0;
+            }
+        }
+
+        if self.food_tick_timer == 0 {
+            if food >= 18.0 {
+                if health < max_health && natural_regeneration {
+                    out.heal += 1.0;
+                    out.exhaust_after_heal = 6.0;
+                }
+            } else if food <= 0.0
+                && ((difficulty == 1 && health > 10.0)
+                    || (difficulty == 2 && health > 1.0)
+                    || difficulty == 3)
+            {
+                out.starve = true;
+            }
+        }
+
+        out.stop_sprint = food <= 6.0;
+        out
     }
 }
 
@@ -457,7 +515,7 @@ mod tests {
 
     #[test]
     fn exhaust_decrements_saturation_first_then_hunger() {
-        let mgr = HungerManager::new();
+        let mut mgr = HungerManager::new();
         let mut attrs = AttributeMap::default_for_player();
         mgr.exhaust(&mut attrs, 4.0);
         assert_eq!(attrs.must_get(ids::SATURATION).current_value, 4.0);
@@ -471,6 +529,44 @@ mod tests {
         }
         assert_eq!(attrs.must_get(ids::SATURATION).current_value, 0.0);
         assert!(attrs.must_get(ids::HUNGER).current_value < 20.0);
+    }
+
+    #[test]
+    fn hunger_tick_regenerates_every_80_ticks_when_fed() {
+        let mut mgr = HungerManager::new();
+        let mut attrs = AttributeMap::default_for_player();
+        let heals: Vec<usize> = (1..=160)
+            .filter(|_| mgr.tick(&mut attrs, 15.0, 2, true).heal > 0.0)
+            .collect();
+        assert_eq!(heals, vec![80, 160]);
+        // Règle naturalRegeneration fausse : aucun soin.
+        assert!((1..=160).all(|_| mgr.tick(&mut attrs, 15.0, 2, false).heal == 0.0));
+    }
+
+    #[test]
+    fn starvation_depends_on_difficulty() {
+        let mut attrs = AttributeMap::default_for_player();
+        let mut mgr = HungerManager::new();
+        mgr.set_food(&mut attrs, 0.0);
+        let starved = |mgr: &mut HungerManager, attrs: &mut AttributeMap, health, d| {
+            (0..80).any(|_| mgr.tick(attrs, health, d, true).starve)
+        };
+        // Facile : pas sous 10 ; normal : jusqu'à 1 ; difficile : toujours.
+        assert!(!starved(&mut mgr, &mut attrs, 10.0, 1));
+        assert!(starved(&mut mgr, &mut attrs, 10.0, 2));
+        assert!(!starved(&mut mgr, &mut attrs, 1.0, 2));
+        assert!(starved(&mut mgr, &mut attrs, 1.0, 3));
+    }
+
+    #[test]
+    fn set_food_resets_timer_on_bounds() {
+        let mut attrs = AttributeMap::default_for_player();
+        let mut mgr = HungerManager::new();
+        mgr.food_tick_timer = 40;
+        mgr.set_food(&mut attrs, 19.0);
+        assert_eq!(mgr.food_tick_timer, 40);
+        mgr.set_food(&mut attrs, 17.0);
+        assert_eq!(mgr.food_tick_timer, 0);
     }
 
     #[test]

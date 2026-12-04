@@ -95,6 +95,7 @@ impl Connection {
                             ];
                         }
                         self.inventory = save.inventory.into_runtime();
+                        self.restore_saved_health(save.health, save.hunger);
                         // Restaure la dimension : on bascule le cache de chunks vers le
                         // bon monde pour que StartGame + le chargement initial s'y fassent.
                         self.current_dimension = save.dimension;

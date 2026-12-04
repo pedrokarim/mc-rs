@@ -5,6 +5,8 @@ mod chat;
 mod chunks;
 mod dimension;
 mod forms;
+mod health;
+mod player_input;
 // Anciens formulaires de /menu : référence des tests de parité du moteur Menu Forge.
 #[cfg(test)]
 pub(crate) use forms::{legacy_click, legacy_form, LegacyClick};
@@ -28,7 +30,6 @@ use mc_rs_proto::io::ProtoReader;
 use mc_rs_proto::packets::packet_id;
 
 use crate::attribute::{AttributeMap, HungerManager};
-use crate::combat::CombatState;
 use crate::config::ConnectionConfig;
 use crate::event::EventManager;
 use crate::inventory::PlayerInventory;
@@ -231,26 +232,13 @@ pub struct Connection {
     pub(super) player_inventory_window_id: u8,
     pub(super) player_inventory_open: bool,
 
-    // Player stats : attributs (santé, faim, XP), combat, hunger.
+    // Player stats : attributs (santé, faim, XP), faim, état de jeu (santé, effets, objets).
     pub attributes: AttributeMap,
-    pub combat: CombatState,
     pub hunger: HungerManager,
+    /// Santé, effets, usage des objets, états : `crate::player`, logique dans `health.rs`.
+    pub player: crate::player::PlayerState,
     /// Horloge game-tick (20 TPS = 1 tick / 5 server-ticks).
     pub(super) game_tick_accum: u64,
-
-    /// Y du pic pendant le fall en cours ; None si pas en chute.
-    pub(super) fall_peak_y: Option<f32>,
-
-    /// Player est mort (HEALTH=0) et attend l'action RESPAWN du client.
-    pub(super) dead: bool,
-
-    /// Réserve d'air en game ticks (15 sec = 300). Décrémentée quand les
-    /// yeux sont dans l'eau ; drowning damage quand = 0.
-    pub(super) air_supply: i32,
-
-    /// Compteur interne entre tick (drowning, lava) — incrémenté à chaque
-    /// tick_game_state, utilisé pour espacer les tics de dégâts.
-    pub(super) environment_tick: i32,
 
     /// Position du dernier bloc attaqué (en cours de cassage). PMMP
     /// `InGamePacketHandler::lastBlockAttacked` — permet d'ignorer les
@@ -365,13 +353,9 @@ impl Connection {
             player_inventory_window_id: PLAYER_INVENTORY_SCREEN_ID,
             player_inventory_open: false,
             attributes: AttributeMap::default_for_player(),
-            combat: CombatState::new(),
             hunger: HungerManager::new(),
+            player: crate::player::PlayerState::default(),
             game_tick_accum: 0,
-            fall_peak_y: None,
-            dead: false,
-            air_supply: 300,
-            environment_tick: 0,
             last_block_attacked: None,
             block_break_handler: None,
             on_ground: true,

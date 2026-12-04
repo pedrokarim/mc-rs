@@ -36,6 +36,9 @@ pub enum DamageCause {
     Magic,
     Custom,
     Starvation,
+    FallingBlock,
+    /// Gel dans la neige poudreuse (absent de PMMP ; règle `freezeDamage`).
+    Freezing,
 }
 
 /// Port de `EntityDeathEvent.php`. Porte les drops et XP drop.
