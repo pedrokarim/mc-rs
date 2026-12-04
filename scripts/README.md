@@ -68,6 +68,10 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   `bds-capture connections` (clôtures, murs, vitres, escaliers, feu, chorus), position par position relative à
   l'origine du scénario ; avec deux relevés (BDS et mc-rs), liste les écarts. `--raw <relevé> <étape>` : tous les
   blocs reçus pendant une étape, dans l'ordre.
+- `dev/compare_redstone_scenario.py <préfixe BDS> <préfixe mc-rs> [--tolerance 2] [--steps a,b]` : compare deux
+  captures d'un même scénario `bds-capture scenario` (décodées), étape par étape : suite des états de chaque
+  position et dates en ticks de jeu. Scénarios de redstone dans `dev/bds_capture/scenarios/`, résultats dans
+  [`../dev-docs/06-BLOCK-SYSTEM.md`](../dev-docs/06-BLOCK-SYSTEM.md), section Redstone.
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

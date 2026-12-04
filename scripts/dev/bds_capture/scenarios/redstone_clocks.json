@@ -1,0 +1,425 @@
+[
+{
+"cmd": "gamerule doMobSpawning false"
+},
+{
+"cmd": "gamerule doDaylightCycle false"
+},
+{
+"cmd": "time set day"
+},
+{
+"cmd": "tp @a 0 -60 0"
+},
+{
+"wait": 3
+},
+{
+"cmd": "fill 18 -60 -40 40 -54 40 air"
+},
+{
+"wait": 1
+},
+{
+"mark": "idle"
+},
+{
+"wait": 20
+},
+{
+"mark": "setup"
+},
+{
+"cmd": "fill 22 -60 -36 36 -60 -36 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -36 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -36 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -33 36 -60 -33 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -33 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -33 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -30 36 -60 -30 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -30 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -30 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -27 36 -60 -27 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -27 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -27 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -24 36 -60 -24 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -24 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -24 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -21 36 -60 -21 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -21 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -21 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -18 36 -60 -18 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -18 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -18 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -15 36 -60 -15 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -15 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -15 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -12 36 -60 -12 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -12 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -12 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -9 36 -60 -9 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -9 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -9 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -6 36 -60 -6 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -6 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -6 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 -3 36 -60 -3 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 -3 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 -3 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 0 36 -60 0 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 0 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 0 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 3 36 -60 3 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 3 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 3 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 6 36 -60 6 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 6 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 6 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 9 36 -60 9 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 9 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 9 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 12 36 -60 12 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 12 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 12 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 15 36 -60 15 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 15 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 15 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 18 36 -60 18 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 18 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 18 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 21 36 -60 21 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 21 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 21 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 24 36 -60 24 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 24 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 24 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 27 36 -60 27 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 27 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 27 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 30 36 -60 30 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 30 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 30 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 33 36 -60 33 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 33 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 33 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 22 -60 36 36 -60 36 redstone_wire"
+},
+{
+"cmd": "setblock 37 -60 36 redstone_lamp"
+},
+{
+"cmd": "setblock 21 -60 36 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 20 -60 -36 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -33 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -30 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -27 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -24 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -21 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -18 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -15 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -12 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -9 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -6 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 -3 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 0 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 3 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 6 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 9 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 12 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 15 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 18 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 21 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 24 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 27 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 30 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 33 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 20 -60 36 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"wait": 3
+},
+{
+"mark": "clocks"
+},
+{
+"wait": 30
+},
+{
+"mark": "stop"
+},
+{
+"cmd": "setblock 20 -60 -36 air"
+},
+{
+"cmd": "setblock 20 -60 -33 air"
+},
+{
+"cmd": "setblock 20 -60 -30 air"
+},
+{
+"cmd": "setblock 20 -60 -27 air"
+},
+{
+"cmd": "setblock 20 -60 -24 air"
+},
+{
+"cmd": "setblock 20 -60 -21 air"
+},
+{
+"cmd": "setblock 20 -60 -18 air"
+},
+{
+"cmd": "setblock 20 -60 -15 air"
+},
+{
+"cmd": "setblock 20 -60 -12 air"
+},
+{
+"cmd": "setblock 20 -60 -9 air"
+},
+{
+"cmd": "setblock 20 -60 -6 air"
+},
+{
+"cmd": "setblock 20 -60 -3 air"
+},
+{
+"cmd": "setblock 20 -60 0 air"
+},
+{
+"cmd": "setblock 20 -60 3 air"
+},
+{
+"cmd": "setblock 20 -60 6 air"
+},
+{
+"cmd": "setblock 20 -60 9 air"
+},
+{
+"cmd": "setblock 20 -60 12 air"
+},
+{
+"cmd": "setblock 20 -60 15 air"
+},
+{
+"cmd": "setblock 20 -60 18 air"
+},
+{
+"cmd": "setblock 20 -60 21 air"
+},
+{
+"cmd": "setblock 20 -60 24 air"
+},
+{
+"cmd": "setblock 20 -60 27 air"
+},
+{
+"cmd": "setblock 20 -60 30 air"
+},
+{
+"cmd": "setblock 20 -60 33 air"
+},
+{
+"cmd": "setblock 20 -60 36 air"
+},
+{
+"wait": 2
+},
+{
+"mark": "end"
+}
+]

@@ -1,0 +1,869 @@
+[
+{
+"cmd": "gamerule doMobSpawning false"
+},
+{
+"cmd": "gamerule doDaylightCycle false"
+},
+{
+"cmd": "time set day"
+},
+{
+"cmd": "tp @a 0 -60 0"
+},
+{
+"wait": 3
+},
+{
+"cmd": "fill 2 -60 -40 50 -54 40 air"
+},
+{
+"wait": 1
+},
+{
+"mark": "setup"
+},
+{
+"cmd": "setblock 10 -60 18 piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "fill 11 -60 18 13 -60 18 stone"
+},
+{
+"cmd": "setblock 10 -60 20 sticky_piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "setblock 11 -60 20 stone"
+},
+{
+"cmd": "setblock 10 -60 22 piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "fill 11 -60 22 22 -60 22 stone"
+},
+{
+"cmd": "setblock 10 -60 24 piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "fill 11 -60 24 23 -60 24 stone"
+},
+{
+"cmd": "setblock 10 -60 26 piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "setblock 11 -60 26 stone"
+},
+{
+"cmd": "setblock 12 -60 26 redstone_torch [\"torch_facing_direction\"=\"top\"]"
+},
+{
+"cmd": "setblock 10 -60 28 piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "setblock 11 -60 28 stone"
+},
+{
+"cmd": "setblock 12 -60 28 obsidian"
+},
+{
+"cmd": "setblock 10 -60 30 sticky_piston [\"facing_direction\"=4]"
+},
+{
+"cmd": "setblock 11 -60 30 slime"
+},
+{
+"cmd": "setblock 11 -59 30 stone"
+},
+{
+"cmd": "setblock 11 -60 31 honey_block"
+},
+{
+"cmd": "setblock 10 -58 33 piston [\"facing_direction\"=1]"
+},
+{
+"cmd": "setblock 10 -57 33 stone"
+},
+{
+"cmd": "setblock 10 -59 -4 chest"
+},
+{
+"cmd": "setblock 10 -60 -4 hopper [\"facing_direction\"=5]"
+},
+{
+"cmd": "setblock 11 -60 -4 chest"
+},
+{
+"cmd": "setblock 9 -60 -4 chest"
+},
+{
+"cmd": "setblock 10 -60 -5 chest"
+},
+{
+"cmd": "setblock 10 -60 -3 chest"
+},
+{
+"cmd": "setblock 12 -60 -4 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 13 -60 -4 redstone_wire"
+},
+{
+"cmd": "setblock 8 -60 -4 unpowered_comparator [\"minecraft:cardinal_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 7 -60 -4 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 -6 unpowered_comparator [\"minecraft:cardinal_direction\"=\"south\"]"
+},
+{
+"cmd": "setblock 10 -60 -7 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 -2 unpowered_comparator [\"minecraft:cardinal_direction\"=\"north\"]"
+},
+{
+"cmd": "setblock 10 -60 -1 redstone_wire"
+},
+{
+"cmd": "setblock 10 -59 -10 chest"
+},
+{
+"cmd": "setblock 10 -60 -10 hopper [\"facing_direction\"=2]"
+},
+{
+"cmd": "setblock 11 -60 -10 chest"
+},
+{
+"cmd": "setblock 9 -60 -10 chest"
+},
+{
+"cmd": "setblock 10 -60 -11 chest"
+},
+{
+"cmd": "setblock 10 -60 -9 chest"
+},
+{
+"cmd": "setblock 12 -60 -10 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 13 -60 -10 redstone_wire"
+},
+{
+"cmd": "setblock 8 -60 -10 unpowered_comparator [\"minecraft:cardinal_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 7 -60 -10 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 -12 unpowered_comparator [\"minecraft:cardinal_direction\"=\"south\"]"
+},
+{
+"cmd": "setblock 10 -60 -13 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 -8 unpowered_comparator [\"minecraft:cardinal_direction\"=\"north\"]"
+},
+{
+"cmd": "setblock 10 -60 -7 redstone_wire"
+},
+{
+"cmd": "setblock 30 -60 -36 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -36 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -36 stone"
+},
+{
+"cmd": "setblock 33 -60 -36 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -33 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -33 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -33 glass"
+},
+{
+"cmd": "setblock 33 -60 -33 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -30 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -30 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -30 glowstone"
+},
+{
+"cmd": "setblock 33 -60 -30 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -27 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -27 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -27 sea_lantern"
+},
+{
+"cmd": "setblock 33 -60 -27 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -24 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -24 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -24 slime"
+},
+{
+"cmd": "setblock 33 -60 -24 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -21 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -21 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -21 honey_block"
+},
+{
+"cmd": "setblock 33 -60 -21 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -18 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -18 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -18 stone"
+},
+{
+"cmd": "setblock 33 -60 -18 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -15 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -15 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -15 target"
+},
+{
+"cmd": "setblock 33 -60 -15 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -12 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -12 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -12 observer"
+},
+{
+"cmd": "setblock 33 -60 -12 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -9 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -9 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -9 ice"
+},
+{
+"cmd": "setblock 33 -60 -9 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -6 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -6 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -6 packed_ice"
+},
+{
+"cmd": "setblock 33 -60 -6 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 -3 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 -3 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 -3 oak_leaves"
+},
+{
+"cmd": "setblock 33 -60 -3 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 0 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 0 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 0 soul_sand"
+},
+{
+"cmd": "setblock 33 -60 0 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 3 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 3 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 3 mud"
+},
+{
+"cmd": "setblock 33 -60 3 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 6 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 6 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 6 chest"
+},
+{
+"cmd": "setblock 33 -60 6 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 9 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 9 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 9 furnace"
+},
+{
+"cmd": "setblock 33 -60 9 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 12 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 12 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 12 dispenser"
+},
+{
+"cmd": "setblock 33 -60 12 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 15 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 15 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 15 bookshelf"
+},
+{
+"cmd": "setblock 33 -60 15 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 18 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 18 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 18 jukebox"
+},
+{
+"cmd": "setblock 33 -60 18 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 21 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 21 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 21 noteblock"
+},
+{
+"cmd": "setblock 33 -60 21 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 24 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 24 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 24 pumpkin"
+},
+{
+"cmd": "setblock 33 -60 24 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 27 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 27 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 27 melon_block"
+},
+{
+"cmd": "setblock 33 -60 27 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 30 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 30 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 30 crafting_table"
+},
+{
+"cmd": "setblock 33 -60 30 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 33 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 33 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 33 iron_block"
+},
+{
+"cmd": "setblock 33 -60 33 redstone_lamp"
+},
+{
+"cmd": "setblock 30 -60 36 redstone_block"
+},
+{
+"cmd": "setblock 31 -60 36 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 32 -60 36 barrier"
+},
+{
+"cmd": "setblock 33 -60 36 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -36 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -36 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -36 beacon"
+},
+{
+"cmd": "setblock 43 -60 -36 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -33 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -33 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -33 redstone_lamp"
+},
+{
+"cmd": "setblock 43 -60 -33 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -30 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -30 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -30 snow"
+},
+{
+"cmd": "setblock 43 -60 -30 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -27 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -27 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -27 stone_block_slab"
+},
+{
+"cmd": "setblock 43 -60 -27 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -24 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -24 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -24 oak_stairs"
+},
+{
+"cmd": "setblock 43 -60 -24 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -21 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -21 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -21 daylight_detector"
+},
+{
+"cmd": "setblock 43 -60 -21 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -18 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -18 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -18 hopper"
+},
+{
+"cmd": "setblock 43 -60 -18 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -15 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -15 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -15 scaffolding"
+},
+{
+"cmd": "setblock 43 -60 -15 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -12 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -12 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -12 farmland"
+},
+{
+"cmd": "setblock 43 -60 -12 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -9 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -9 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -9 dirt_path"
+},
+{
+"cmd": "setblock 43 -60 -9 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -6 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -6 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -6 copper_bulb"
+},
+{
+"cmd": "setblock 43 -60 -6 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 -3 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 -3 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 -3 lectern"
+},
+{
+"cmd": "setblock 43 -60 -3 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 0 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 0 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 0 shulker_box"
+},
+{
+"cmd": "setblock 43 -60 0 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 3 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 3 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 3 piston"
+},
+{
+"cmd": "setblock 43 -60 3 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 6 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 6 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 6 sticky_piston"
+},
+{
+"cmd": "setblock 43 -60 6 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 9 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 9 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 9 command_block"
+},
+{
+"cmd": "setblock 43 -60 9 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 12 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 12 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 12 structure_block"
+},
+{
+"cmd": "setblock 43 -60 12 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 15 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 15 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 15 bedrock"
+},
+{
+"cmd": "setblock 43 -60 15 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 18 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 18 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 18 obsidian"
+},
+{
+"cmd": "setblock 43 -60 18 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 21 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 21 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 21 leaf_litter"
+},
+{
+"cmd": "setblock 43 -60 21 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 24 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 24 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 24 oak_log"
+},
+{
+"cmd": "setblock 43 -60 24 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 27 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 27 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 27 cobweb"
+},
+{
+"cmd": "setblock 43 -60 27 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 30 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 30 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 30 spawner"
+},
+{
+"cmd": "setblock 43 -60 30 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 33 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 33 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 33 crafter"
+},
+{
+"cmd": "setblock 43 -60 33 redstone_lamp"
+},
+{
+"cmd": "setblock 40 -60 36 redstone_block"
+},
+{
+"cmd": "setblock 41 -60 36 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 42 -60 36 barrel"
+},
+{
+"cmd": "setblock 43 -60 36 redstone_lamp"
+},
+{
+"cmd": "setblock 3 -60 -14 redstone_block"
+},
+{
+"cmd": "setblock 4 -60 -14 redstone_wire"
+},
+{
+"cmd": "setblock 5 -60 -14 stone"
+},
+{
+"cmd": "setblock 5 -59 -14 redstone_wire"
+},
+{
+"cmd": "setblock 6 -59 -14 redstone_wire"
+},
+{
+"cmd": "setblock 4 -60 -15 redstone_lamp"
+},
+{
+"wait": 3
+},
+{
+"wait": 16
+},
+{
+"mark": "hopper_fill"
+},
+{
+"cmd": "replaceitem block 10 -59 -4 slot.container 0 cobblestone 3"
+},
+{
+"cmd": "replaceitem block 10 -59 -10 slot.container 0 cobblestone 3"
+},
+{
+"wait": 3
+},
+{
+"mark": "pistons_on"
+},
+{
+"cmd": "setblock 9 -60 18 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 20 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 22 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 24 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 26 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 28 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 30 redstone_block"
+},
+{
+"cmd": "setblock 10 -59 33 redstone_block"
+},
+{
+"wait": 2.5
+},
+{
+"mark": "pistons_off"
+},
+{
+"cmd": "setblock 9 -60 18 air"
+},
+{
+"cmd": "setblock 9 -60 20 air"
+},
+{
+"cmd": "setblock 9 -60 22 air"
+},
+{
+"cmd": "setblock 9 -60 24 air"
+},
+{
+"cmd": "setblock 9 -60 26 air"
+},
+{
+"cmd": "setblock 9 -60 28 air"
+},
+{
+"cmd": "setblock 9 -60 30 air"
+},
+{
+"cmd": "setblock 10 -59 33 air"
+},
+{
+"wait": 2.5
+},
+{
+"mark": "end"
+}
+]

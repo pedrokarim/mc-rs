@@ -1,0 +1,338 @@
+[
+{
+"cmd": "gamerule doMobSpawning false"
+},
+{
+"cmd": "gamerule doDaylightCycle false"
+},
+{
+"cmd": "time set day"
+},
+{
+"cmd": "tp @a 0 -60 0"
+},
+{
+"wait": 3
+},
+{
+"cmd": "fill 2 -60 -12 40 -54 26 air"
+},
+{
+"wait": 1
+},
+{
+"mark": "setup"
+},
+{
+"cmd": "setblock 3 -60 0 lever [\"lever_direction\"=\"up_east_west\",\"open_bit\"=false]"
+},
+{
+"cmd": "fill 4 -60 0 18 -60 0 redstone_wire"
+},
+{
+"cmd": "setblock 19 -60 0 redstone_lamp"
+},
+{
+"cmd": "setblock 11 -60 3 unpowered_repeater [\"minecraft:cardinal_direction\"=\"east\",\"repeater_delay\"=3]"
+},
+{
+"cmd": "setblock 12 -60 3 redstone_lamp"
+},
+{
+"cmd": "setblock 9 -60 3 redstone_lamp"
+},
+{
+"cmd": "setblock 11 -60 5 unpowered_repeater [\"minecraft:cardinal_direction\"=\"west\",\"repeater_delay\"=3]"
+},
+{
+"cmd": "setblock 12 -60 5 redstone_lamp"
+},
+{
+"cmd": "setblock 9 -60 5 redstone_lamp"
+},
+{
+"cmd": "setblock 11 -60 7 unpowered_comparator [\"minecraft:cardinal_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 12 -60 7 redstone_lamp"
+},
+{
+"cmd": "setblock 9 -60 7 redstone_lamp"
+},
+{
+"cmd": "setblock 11 -60 9 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 12 -60 9 redstone_lamp"
+},
+{
+"cmd": "setblock 9 -60 9 redstone_lamp"
+},
+{
+"cmd": "setblock 10 -60 11 chest"
+},
+{
+"cmd": "setblock 11 -60 11 unpowered_comparator [\"minecraft:cardinal_direction\"=\"east\"]"
+},
+{
+"cmd": "fill 12 -60 11 13 -60 11 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 13 chest"
+},
+{
+"cmd": "setblock 11 -60 13 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"
+},
+{
+"cmd": "fill 12 -60 13 13 -60 13 redstone_wire"
+},
+{
+"cmd": "setblock 10 -60 -7 stone"
+},
+{
+"cmd": "setblock 10 -59 -7 redstone_torch [\"torch_facing_direction\"=\"top\"]"
+},
+{
+"cmd": "setblock 10 -58 -7 redstone_lamp"
+},
+{
+"cmd": "setblock 10 -60 18 piston [\"facing_direction\"=5]"
+},
+{
+"cmd": "fill 11 -60 18 13 -60 18 stone"
+},
+{
+"cmd": "setblock 10 -60 20 sticky_piston [\"facing_direction\"=5]"
+},
+{
+"cmd": "setblock 11 -60 20 stone"
+},
+{
+"cmd": "setblock 10 -60 22 piston [\"facing_direction\"=5]"
+},
+{
+"cmd": "fill 11 -60 22 22 -60 22 stone"
+},
+{
+"cmd": "setblock 10 -60 24 piston [\"facing_direction\"=5]"
+},
+{
+"cmd": "fill 11 -60 24 23 -60 24 stone"
+},
+{
+"cmd": "setblock 10 -59 -4 chest"
+},
+{
+"cmd": "setblock 10 -60 -4 hopper [\"facing_direction\"=5]"
+},
+{
+"cmd": "setblock 11 -60 -4 chest"
+},
+{
+"cmd": "replaceitem block 10 -59 -4 slot.container 0 cobblestone 3"
+},
+{
+"wait": 2
+},
+{
+"mark": "lever_on"
+},
+{
+"cmd": "setblock 3 -60 0 lever [\"lever_direction\"=\"up_east_west\",\"open_bit\"=true]"
+},
+{
+"wait": 1.5
+},
+{
+"mark": "lever_off"
+},
+{
+"cmd": "setblock 3 -60 0 lever [\"lever_direction\"=\"up_east_west\",\"open_bit\"=false]"
+},
+{
+"wait": 1.5
+},
+{
+"mark": "diodes_on"
+},
+{
+"cmd": "setblock 10 -60 3 redstone_block"
+},
+{
+"cmd": "setblock 10 -60 5 redstone_block"
+},
+{
+"cmd": "setblock 10 -60 7 redstone_block"
+},
+{
+"cmd": "setblock 10 -60 9 redstone_block"
+},
+{
+"wait": 2
+},
+{
+"mark": "diodes_off"
+},
+{
+"cmd": "setblock 10 -60 3 air"
+},
+{
+"cmd": "setblock 10 -60 5 air"
+},
+{
+"cmd": "setblock 10 -60 7 air"
+},
+{
+"cmd": "setblock 10 -60 9 air"
+},
+{
+"wait": 2
+},
+{
+"mark": "chest_fill"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 0 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 1 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 2 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 3 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 4 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 5 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 6 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 7 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 8 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 11 slot.container 9 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 0 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 1 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 2 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 3 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 4 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 5 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 6 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 7 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 8 cobblestone 64"
+},
+{
+"cmd": "replaceitem block 10 -60 13 slot.container 9 cobblestone 64"
+},
+{
+"wait": 2
+},
+{
+"mark": "torch_on"
+},
+{
+"cmd": "setblock 11 -60 -7 lever [\"lever_direction\"=\"east\",\"open_bit\"=true]"
+},
+{
+"wait": 1.5
+},
+{
+"mark": "torch_off"
+},
+{
+"cmd": "setblock 11 -60 -7 air"
+},
+{
+"wait": 1.5
+},
+{
+"mark": "pistons_on"
+},
+{
+"cmd": "setblock 9 -60 18 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 20 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 22 redstone_block"
+},
+{
+"cmd": "setblock 9 -60 24 redstone_block"
+},
+{
+"wait": 2.5
+},
+{
+"mark": "pistons_off"
+},
+{
+"cmd": "setblock 9 -60 18 air"
+},
+{
+"cmd": "setblock 9 -60 20 air"
+},
+{
+"cmd": "setblock 9 -60 22 air"
+},
+{
+"cmd": "setblock 9 -60 24 air"
+},
+{
+"wait": 2.5
+},
+{
+"mark": "observer_clock"
+},
+{
+"cmd": "setblock 10 -60 15 observer [\"minecraft:facing_direction\"=\"east\"]"
+},
+{
+"cmd": "setblock 11 -60 15 observer [\"minecraft:facing_direction\"=\"west\"]"
+},
+{
+"cmd": "setblock 9 -60 15 redstone_lamp"
+},
+{
+"wait": 3
+},
+{
+"mark": "observer_stop"
+},
+{
+"cmd": "setblock 10 -60 15 air"
+},
+{
+"wait": 1
+},
+{
+"mark": "end"
+}
+]

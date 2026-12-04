@@ -3,7 +3,7 @@ Lines par `bds-capture decode`).
 
 Pour chaque étape (intervalle entre deux marques), garde, position par position, la suite des états reçus sur
 la première couche (`UpdateBlock`, `UpdateSubChunkBlocks`), datée en ticks de jeu (50 ms par tick, arrondi) depuis le
-premier changement d'une position reçue des deux serveurs. Deux serveurs concordent sur une position quand ils envoient la même suite
+premier changement d'une position reçue des deux serveurs ; seul le dernier état de chaque tick compte. Deux serveurs concordent sur une position quand ils envoient la même suite
 d'états ; l'écart de date de chaque changement est signalé au-delà de `--tolerance` ticks (BDS reçoit les
 commandes une par tick, mc-rs toutes à la fois : les dates des étapes de préparation, `--untimed`, ne sont pas
 comparées).
@@ -74,9 +74,14 @@ def timelines(prefix: str, states: list) -> dict:
         for ms, pos, rid in inside:
             state = palette.get(rid)
             name = describe(state) if state else f"?{rid}"
+            tick = round((ms - first) / 50)
             seq = by_pos.setdefault(pos, [])
+            # Le client ne voit que le dernier état d'un même tick (BDS envoie l'air puis le bloc mobile d'un
+            # piston dans le même tick).
+            if seq and seq[-1][0] == tick:
+                seq.pop()
             if not seq or seq[-1][1] != name:
-                seq.append((round((ms - first) / 50), name))
+                seq.append((tick, name))
         out[step] = by_pos
     return out
 

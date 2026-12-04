@@ -103,6 +103,9 @@ bds-capture connections -addr 127.0.0.1:19249 -name blockbot -out mcrs-connectio
   du bot, joint au PlayerAuthInput suivant), `{"player_action": 6}` (paquet PlayerAction, ici « quitter le lit »).
   `-name` donne le nom du joueur hors ligne (deux bots à la fois, par exemple un attaquant et sa cible) ; les autres
   joueurs se visent avec `"minecraft:player"` dans `use_on` et `attack`.
-  Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. BDS ignore les clics d'un client qui n'a
+  Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. Scénarios de redstone dans
+  `scenarios/` (`redstone_1.json` : fil, diodes, torche, pistons, horloge d'observateurs ; `redstone_2.json` :
+  conducteurs, rangées de 12 et 13 blocs poussés, entonnoirs ; `redstone_clocks.json` : 25 horloges pour mesurer
+  les TPS), comparés par `../compare_redstone_scenario.py`. BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.

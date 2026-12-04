@@ -7,8 +7,8 @@
 //!
 //! Déroulé, relevé sur BDS (un pas = un tick de jeu) :
 //! 1. le piston voit le changement de puissance et envoie son block entity `PistonArm` (`State` 1 ou 3,
-//!    `AttachedBlocks`, `BreakBlocks`) ; les blocs à casser cassent ;
-//! 2. les blocs quittent leur place et deviennent des `moving_block` à leur arrivée (block entity `MovingBlock`
+//!    `AttachedBlocks`, `BreakBlocks`) ;
+//! 2. les blocs à casser cassent, les autres quittent leur place et deviennent des `moving_block` à leur arrivée (block entity `MovingBlock`
 //!    qui porte l'état d'origine), la tête `piston_arm_collision` se pose (ou se retire) ;
 //! 3. le bras a fini : `State` 2 ou 0, son `piston.out` ou `piston.in` ;
 //! 4. les `moving_block` redeviennent les blocs d'origine.
@@ -616,11 +616,8 @@ impl Piston {
         arm.state = if extending { 1 } else { 3 };
         arm.step = Step::Started;
         arm.attached = plan.moves;
-        arm.breaks = plan.breaks.clone();
+        arm.breaks = plan.breaks;
         store(w, pos, &arm, true);
-        for broken in plan.breaks {
-            w.break_naturally(broken);
-        }
         w.schedule(pos, 1);
     }
 
@@ -630,6 +627,11 @@ impl Piston {
         let extending = arm.state == 1;
         let movement = if extending { push } else { push.opposite() };
         let head = push.side(pos);
+        // BDS 1.26.66.1 casse les blocs fragiles au tick où les autres partent (une torche devant le bloc poussé
+        // devient directement `moving_block`), pas au tick où le piston reçoit la puissance.
+        for &broken in &arm.breaks {
+            w.break_naturally(broken);
+        }
         let mut carried = Vec::with_capacity(arm.attached.len());
         for &from in &arm.attached {
             let block = w.get(from);
@@ -896,6 +898,16 @@ mod tests {
         assert_eq!(name_at(&cache, [1, y, 3]), "piston_arm_collision");
         assert_eq!(name_at(&cache, [2, y, 3]), "air");
         cache.set_block(-1, y, 0, BLOCKS.air);
+        cache.set_block(-1, y, 3, BLOCKS.air);
+        run(&mut cache, 6);
+        // La torche devant le bloc poussé tient jusqu'au départ des blocs (tick 3).
+        cache.set_block(1, y, 3, BLOCKS.get("minecraft:stone"));
+        cache.set_block(2, y, 3, BLOCKS.get("minecraft:torch"));
+        cache.set_block(-1, y, 3, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 2);
+        assert_eq!(name_at(&cache, [2, y, 3]), "torch");
+        run(&mut cache, 1);
+        assert_eq!(name_at(&cache, [2, y, 3]), "moving_block");
         run(&mut cache, 6);
         assert_eq!(name_at(&cache, [1, y, 0]), "stone");
         assert_eq!(name_at(&cache, [2, y, 0]), "air");
