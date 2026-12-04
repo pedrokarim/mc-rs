@@ -29,6 +29,7 @@ pub fn rules(
     game_rules: &crate::game_rules::GameRules,
     time: i32,
     raining: bool,
+    difficulty: i32,
     view_distance: i32,
 ) -> Rules {
     Rules {
@@ -38,6 +39,7 @@ pub fn rules(
         tnt_explodes: game_rules.bool("tntExplodes"),
         sky_light_reduction: sky_light_reduction(time),
         raining,
+        difficulty,
         tick_radius: 4.min(view_distance.max(1)),
     }
 }

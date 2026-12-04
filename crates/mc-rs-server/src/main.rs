@@ -1118,6 +1118,7 @@ async fn main() {
     let mut peers: HashMap<SocketAddr, mc_rs_raknet::RakNetPeer> = HashMap::new();
     let mut registry = PlayerRegistry::new();
     let mut item_entities = ItemEntityManager::new();
+    let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
     let mut furnace_manager = crate::furnace::FurnaceManager::new();
@@ -1698,6 +1699,7 @@ async fn main() {
                         &server_state.game_rules,
                         world_state.time,
                         world_state.is_raining,
+                        server_state.effective_difficulty(config.gameplay.difficulty_id()),
                         config.server.view_distance,
                     );
                     let players: Vec<(i32, i32, i32)> = connections
@@ -1713,7 +1715,14 @@ async fn main() {
                         .collect();
                     crate::block::server::tick(&worlds, &rules, &players);
                 }
-                send_block_effects(&worlds, &mut connections, &mut raknet, &mut item_entities);
+                send_block_effects(
+                    &worlds,
+                    &mut connections,
+                    &mut raknet,
+                    &mut item_entities,
+                    &mut block_entities,
+                    world_gametick_fired,
+                );
 
                 // Furnace tick (20 TPS, partagé — une seule passe par game tick
                 // quel que soit le nombre de joueurs). Les furnaces enregistrés
@@ -2696,16 +2705,44 @@ fn send_block_effects(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &mut ItemEntityManager,
+    block_entities: &mut crate::block::entities::BlockEntities,
+    game_tick: bool,
 ) {
-    for out in crate::block::server::drain(worlds) {
-        for (id, payload) in &out.packets {
-            for (addr, conn) in connections.iter_mut() {
-                if conn.is_in_game() && conn.current_dimension == out.dimension {
-                    let pkt = conn.encode_compressed_packet(*id, payload);
-                    let prepared = conn.prepare_for_send(pkt);
-                    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
-                }
+    // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
+    // explosion ou leur arrivée a produits.
+    if game_tick {
+        let out = block_entities.tick(worlds);
+        for b in &out.broadcasts {
+            send_to_dimension(connections, raknet, b.dimension, &b.packets);
+        }
+        for hit in out.hits {
+            let targets: Vec<(u64, f32)> = connections
+                .values()
+                .filter(|c| c.is_in_game() && c.current_dimension == hit.dimension)
+                .filter_map(|c| {
+                    let feet = [c.position[0], c.position[1] - 1.621, c.position[2]];
+                    hit.damage
+                        .amount_at(hit.source_position, feet)
+                        .map(|d| (c.entity_runtime_id, d))
+                })
+                .collect();
+            for (rid, damage) in targets {
+                apply_mob_attack_to_player(
+                    connections,
+                    raknet,
+                    hit.source_id,
+                    hit.source_position,
+                    rid,
+                    damage,
+                );
             }
+        }
+    }
+    for out in crate::block::server::drain(worlds) {
+        send_to_dimension(connections, raknet, out.dimension, &out.packets);
+        for request in out.entities {
+            let spawned = block_entities.spawn(out.dimension, request);
+            send_to_dimension(connections, raknet, spawned.dimension, &spawned.packets);
         }
         for (center, drop) in out.drops {
             spawn_and_broadcast_item_entity(
@@ -2715,6 +2752,24 @@ fn send_block_effects(
                 item_entities,
                 PendingItemEntitySpawn::with_scatter(drop, center),
             );
+        }
+    }
+}
+
+/// Envoie des paquets à tous les joueurs en jeu d'une dimension.
+fn send_to_dimension(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    dimension: i32,
+    packets: &[(u32, Vec<u8>)],
+) {
+    for (id, payload) in packets {
+        for (addr, conn) in connections.iter_mut() {
+            if conn.is_in_game() && conn.current_dimension == dimension {
+                let pkt = conn.encode_compressed_packet(*id, payload);
+                let prepared = conn.prepare_for_send(pkt);
+                raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+            }
         }
     }
 }

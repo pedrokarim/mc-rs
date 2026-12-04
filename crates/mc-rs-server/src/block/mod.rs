@@ -6,6 +6,7 @@
 //! Documentation : `dev-docs/06-BLOCK-SYSTEM.md`.
 
 pub mod behavior;
+pub mod entities;
 pub mod facing;
 pub mod families;
 pub mod interact;

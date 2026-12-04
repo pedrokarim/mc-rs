@@ -1,0 +1,569 @@
+//! Entités créées par des blocs (`EntityRequest`) : TNT amorcée (PMMP `PrimedTNT`) et bloc qui tombe (PMMP
+//! `FallingBlock`). La boucle principale les crée à partir des effets du système de blocs, les fait avancer à chaque
+//! tick de jeu et envoie leurs paquets aux joueurs de leur dimension ; l'explosion et la pose du bloc passent par
+//! `BlockWorld`, donc par les effets eux aussi.
+
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{
+    entity_flags, AddActor, MetadataValue, MoveActorAbsolute, RemoveEntity,
+};
+use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
+
+use super::behavior;
+use super::families::{fire, gravity};
+use super::physics;
+use super::state;
+use super::world::{center, BlockWorld, EntityRequest};
+use crate::block_break::HeldTool;
+use crate::world::block_registry::BLOCKS;
+use crate::world::chunk_cache::ChunkCache;
+use crate::world::worlds::Worlds;
+
+/// PMMP `FallingBlock` et `PrimedTNT` : gravité, frottement de l'air, taille.
+const GRAVITY: f32 = 0.04;
+const DRAG: f32 = 0.02;
+const SIZE: f32 = 0.98;
+/// PMMP `Block::getFrictionFactor` par défaut, appliqué au sol.
+const GROUND_FRICTION: f32 = 0.6;
+/// PMMP `Entity::getOffsetPosition` des deux entités : position envoyée au client.
+const NETWORK_OFFSET: f32 = 0.49;
+/// PMMP `Entity::entityBaseTick` : sous le monde de plus de 16 blocs, l'entité meurt (dégâts du vide).
+const VOID_DEPTH: i32 = 16;
+
+/// Corps d'une entité de bloc : position (bas de la boîte), mouvement, sol.
+struct Body {
+    unique_id: i64,
+    position: [f32; 3],
+    motion: [f32; 3],
+    on_ground: bool,
+    fall_distance: f32,
+    sent: [f32; 3],
+}
+
+impl Body {
+    fn new(position: [f32; 3], motion: [f32; 3]) -> Self {
+        Body {
+            unique_id: crate::player_registry::next_entity_id(),
+            position,
+            motion,
+            on_ground: false,
+            fall_distance: 0.0,
+            sent: position,
+        }
+    }
+
+    /// PMMP `Entity::tryChangeMovement` puis `move` : gravité, frottement, puis déplacement. Renvoie la distance
+    /// de chute si l'entité vient de toucher le sol (PMMP `updateFallState`, qui appelle `onHitGround`).
+    // shortcut: collisions par bloc entier, sur la colonne du centre de l'entité, au lieu des boîtes de collision
+    // de PMMP (une dalle arrête la chute un demi-bloc trop haut), à remplacer quand mc-rs aura la physique des
+    // entités de PMMP
+    fn step(&mut self, w: &BlockWorld) -> Option<f32> {
+        let mut friction = 1.0 - DRAG;
+        self.motion[1] = (self.motion[1] - GRAVITY) * friction;
+        if self.on_ground {
+            friction *= GROUND_FRICTION;
+        }
+        self.motion[0] *= friction;
+        self.motion[2] *= friction;
+
+        let solid = |p: [f32; 3]| physics::is_solid(w.get(block_of(p)));
+        for axis in [0, 2] {
+            let mut next = self.position;
+            next[axis] += self.motion[axis];
+            if solid(next) {
+                self.motion[axis] = 0.0;
+            } else {
+                self.position = next;
+            }
+        }
+        let mut next = self.position;
+        next[1] += self.motion[1];
+        let was_on_ground = self.on_ground;
+        self.on_ground = false;
+        if self.motion[1] < 0.0 && solid(next) {
+            next[1] = next[1].floor() + 1.0;
+            self.motion[1] = 0.0;
+            self.on_ground = true;
+        }
+        let dy = next[1] - self.position[1];
+        self.position = next;
+        if self.on_ground {
+            let fallen = self.fall_distance;
+            self.fall_distance = 0.0;
+            return (!was_on_ground).then_some(fallen);
+        }
+        if dy < 0.0 {
+            self.fall_distance -= dy;
+        }
+        None
+    }
+
+    fn network_position(&self) -> [f32; 3] {
+        [
+            self.position[0],
+            self.position[1] + NETWORK_OFFSET,
+            self.position[2],
+        ]
+    }
+
+    /// Position envoyée seulement si elle a changé (PMMP `Entity::updateMovement`).
+    fn move_packet(&mut self) -> Option<(u32, Vec<u8>)> {
+        if self.sent == self.position {
+            return None;
+        }
+        self.sent = self.position;
+        let payload = MoveActorAbsolute {
+            runtime_entity_id: self.unique_id as u64,
+            position: self.network_position(),
+            pitch: 0.0,
+            yaw: 0.0,
+            head_yaw: 0.0,
+            flags: if self.on_ground {
+                MoveActorAbsolute::FLAG_GROUND
+            } else {
+                0
+            },
+        }
+        .encode();
+        Some((packet_id::MOVE_ACTOR_ABSOLUTE, payload))
+    }
+
+    fn remove_packet(&self) -> (u32, Vec<u8>) {
+        let payload = RemoveEntity {
+            entity_unique_id: self.unique_id,
+        }
+        .encode();
+        (packet_id::REMOVE_ACTOR, payload)
+    }
+
+    fn add_packet(
+        &self,
+        actor_type: &str,
+        mut metadata: Vec<(u32, u32, MetadataValue)>,
+    ) -> (u32, Vec<u8>) {
+        // PMMP `Entity::syncNetworkData` : échelle et taille de la boîte.
+        metadata.extend([
+            (38, 3, MetadataValue::Float(1.0)),
+            (53, 3, MetadataValue::Float(SIZE)),
+            (54, 3, MetadataValue::Float(SIZE)),
+        ]);
+        let payload = AddActor {
+            entity_unique_id: self.unique_id,
+            entity_runtime_id: self.unique_id as u64,
+            actor_type: actor_type.to_string(),
+            position: self.network_position(),
+            velocity: self.motion,
+            pitch: 0.0,
+            yaw: 0.0,
+            head_yaw: 0.0,
+            body_yaw: 0.0,
+            attributes: Vec::new(),
+            metadata,
+        }
+        .encode();
+        (packet_id::ADD_ACTOR, payload)
+    }
+
+    /// Tombé dans le vide.
+    fn in_void(&self, dimension: i32) -> bool {
+        let min_y = crate::dimensions::DimensionId::from_id(dimension)
+            .map(|d| d.min_y())
+            .unwrap_or(-64);
+        (self.position[1] as i32) < min_y - VOID_DEPTH
+    }
+}
+
+fn block_of(p: [f32; 3]) -> [i32; 3] {
+    [
+        p[0].floor() as i32,
+        p[1].floor() as i32,
+        p[2].floor() as i32,
+    ]
+}
+
+struct PrimedTnt {
+    dimension: i32,
+    body: Body,
+    fuse: u32,
+}
+
+struct FallingBlock {
+    dimension: i32,
+    body: Body,
+    block: u32,
+}
+
+/// Paquets à envoyer aux joueurs d'une dimension.
+pub struct Broadcast {
+    pub dimension: i32,
+    pub packets: Vec<(u32, Vec<u8>)>,
+}
+
+/// Dégâts à infliger aux joueurs : par une explosion ou par un bloc qui tombe.
+pub struct Hit {
+    pub dimension: i32,
+    /// L'entité qui frappe (TNT, bloc qui tombe), pour l'attaquant et le recul.
+    pub source_id: u64,
+    pub source_position: [f32; 3],
+    pub damage: Damage,
+}
+
+pub enum Damage {
+    /// PMMP `Explosion::explodeB` : dégâts selon la distance au centre, sur `size` blocs (deux fois le rayon de
+    /// l'explosion).
+    Explosion { center: [f32; 3], size: f32 },
+    /// PMMP `FallingBlock::onHitGround` : entités dans la boîte du bloc à l'arrivée.
+    FallingBlock { amount: f32 },
+}
+
+impl Damage {
+    /// Dégâts reçus par une entité dont les pieds sont en `feet`, `None` hors de portée.
+    pub fn amount_at(&self, source: [f32; 3], feet: [f32; 3]) -> Option<f32> {
+        match *self {
+            Damage::Explosion { center, size } => {
+                let d = ((feet[0] - center[0]).powi(2)
+                    + (feet[1] - center[1]).powi(2)
+                    + (feet[2] - center[2]).powi(2))
+                .sqrt()
+                    / size;
+                if d > 1.0 {
+                    return None;
+                }
+                // shortcut: exposition toujours à 1 (PMMP `Explosion::getExposure` lance des rayons vers la boîte de
+                // l'entité), à faire avec les boîtes de collision des entités
+                let impact = 1.0 - d;
+                Some((((impact * impact + impact) / 2.0) * 8.0 * size + 1.0).floor())
+            }
+            Damage::FallingBlock { amount } => {
+                let inside = (feet[0] - source[0]).abs() < SIZE
+                    && (feet[2] - source[2]).abs() < SIZE
+                    && (feet[1] - source[1]).abs() < 1.8;
+                inside.then_some(amount)
+            }
+        }
+    }
+}
+
+/// Ce qu'un tick des entités de blocs a produit.
+#[derive(Default)]
+pub struct TickOutput {
+    pub broadcasts: Vec<Broadcast>,
+    pub hits: Vec<Hit>,
+}
+
+#[derive(Default)]
+pub struct BlockEntities {
+    tnt: Vec<PrimedTnt>,
+    falling: Vec<FallingBlock>,
+}
+
+impl BlockEntities {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn len(&self) -> usize {
+        self.tnt.len() + self.falling.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Crée l'entité demandée par un bloc ; renvoie ses paquets d'apparition.
+    // shortcut: un joueur qui arrive dans la dimension ou à portée ne reçoit pas les entités déjà en vol (quelques
+    // secondes de vie), à faire si le culling des entités de mc-rs les prend un jour en charge
+    pub fn spawn(&mut self, dimension: i32, request: EntityRequest) -> Broadcast {
+        let packets = match request {
+            EntityRequest::PrimedTnt {
+                position,
+                fuse,
+                works_underwater,
+            } => {
+                // PMMP `TNT::ignite` : petit saut dans une direction au hasard.
+                let angle = rand::random::<f32>() * std::f32::consts::TAU;
+                let motion = [-angle.sin() * 0.02, 0.2, -angle.cos() * 0.02];
+                let body = Body::new(position, motion);
+                // PMMP `PrimedTNT::syncNetworkData` : drapeau IGNITED, VARIANT (sous l'eau), durée de la mèche.
+                let flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION | (1 << 10);
+                let metadata = vec![
+                    (0, 7, MetadataValue::Long(flags)),
+                    (2, 2, MetadataValue::Int(works_underwater as i32)),
+                    (55, 2, MetadataValue::Int(fuse as i32)),
+                ];
+                let add = body.add_packet("minecraft:tnt", metadata);
+                self.tnt.push(PrimedTnt {
+                    dimension,
+                    body,
+                    fuse,
+                });
+                vec![add]
+            }
+            EntityRequest::FallingBlock { position, block } => {
+                // PMMP `FallableTrait` : `Location` au centre du bloc, au niveau de sa base.
+                let at = [
+                    position[0] as f32 + 0.5,
+                    position[1] as f32,
+                    position[2] as f32 + 0.5,
+                ];
+                let body = Body::new(at, [0.0, 0.0, 0.0]);
+                // PMMP `FallingBlock::syncNetworkData` : VARIANT = identifiant réseau de l'état.
+                let flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION;
+                let metadata = vec![
+                    (0, 7, MetadataValue::Long(flags)),
+                    (2, 2, MetadataValue::Int(block as i32)),
+                ];
+                let add = body.add_packet("minecraft:falling_block", metadata);
+                self.falling.push(FallingBlock {
+                    dimension,
+                    body,
+                    block,
+                });
+                vec![add]
+            }
+        };
+        Broadcast { dimension, packets }
+    }
+
+    /// Un tick de jeu de toutes les dimensions.
+    pub fn tick(&mut self, worlds: &Worlds) -> TickOutput {
+        let mut out = TickOutput::default();
+        if self.is_empty() {
+            return out;
+        }
+        for dim in 0..3 {
+            if !self.tnt.iter().any(|t| t.dimension == dim)
+                && !self.falling.iter().any(|f| f.dimension == dim)
+            {
+                continue;
+            }
+            if let Ok(mut cache) = worlds.get(dim).lock() {
+                self.tick_dimension(dim, &mut cache, &mut out);
+            }
+        }
+        out
+    }
+
+    /// Un tick de jeu des entités d'une dimension.
+    pub fn tick_dimension(&mut self, dim: i32, cache: &mut ChunkCache, out: &mut TickOutput) {
+        let mut packets = Vec::new();
+        let mut w = BlockWorld::new(cache);
+
+        let mut i = 0;
+        while i < self.tnt.len() {
+            if self.tnt[i].dimension != dim {
+                i += 1;
+                continue;
+            }
+            let tnt = &mut self.tnt[i];
+            tnt.body.step(&w);
+            packets.extend(tnt.body.move_packet());
+            // PMMP `PrimedTNT::entityBaseTick` : la mèche baisse, l'explosion à zéro.
+            tnt.fuse = tnt.fuse.saturating_sub(1);
+            if tnt.fuse == 0 || tnt.body.in_void(dim) {
+                let tnt = self.tnt.swap_remove(i);
+                packets.push(tnt.body.remove_packet());
+                if tnt.fuse == 0 {
+                    // PMMP `PrimedTNT::explode` : centre à mi-hauteur de la boîte.
+                    let mut middle = tnt.body.position;
+                    middle[1] += SIZE / 2.0;
+                    if let Some(hit) = explode(&mut w, dim, middle, tnt.body.unique_id) {
+                        out.hits.push(hit);
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+
+        let mut i = 0;
+        while i < self.falling.len() {
+            if self.falling[i].dimension != dim {
+                i += 1;
+                continue;
+            }
+            let falling = &mut self.falling[i];
+            let hit_ground = falling.body.step(&w);
+            packets.extend(falling.body.move_packet());
+            let mut block = Some(falling.block);
+            if let Some(fallen) = hit_ground {
+                // PMMP `FallingBlock::onHitGround` : dégâts aux entités dessous, usure de l'enclume.
+                let damage = gravity::fall_damage(falling.block, fallen);
+                if damage > 0.0 {
+                    out.hits.push(Hit {
+                        dimension: dim,
+                        source_id: falling.body.unique_id as u64,
+                        source_position: falling.body.position,
+                        damage: Damage::FallingBlock { amount: damage },
+                    });
+                }
+                block = gravity::on_hit_ground(falling.block, fallen, rand::random());
+            }
+            // PMMP `FallingBlock::entityBaseTick` : le bloc où se trouve le haut de l'entité.
+            let half = SIZE / 2.0;
+            let p = falling.body.position;
+            let pos = block_of([p[0] - half, p[1] + SIZE, p[2] - half]);
+            let target = gravity::tick_falling(&w, pos, falling.block);
+            let gone = block.is_none() || falling.body.in_void(dim);
+            if gone || falling.body.on_ground || target.is_some() {
+                let falling = self.falling.swap_remove(i);
+                packets.push(falling.body.remove_packet());
+                if let Some(block) = block.filter(|_| !gone) {
+                    land(&mut w, &falling, pos, target.unwrap_or(block));
+                }
+            } else {
+                i += 1;
+            }
+        }
+
+        if !packets.is_empty() {
+            out.broadcasts.push(Broadcast {
+                dimension: dim,
+                packets,
+            });
+        }
+    }
+}
+
+/// PMMP `FallingBlock::entityBaseTick` à l'arrivée : le bloc se pose s'il le peut, sinon il tombe en item avec le
+/// son de casse.
+fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) {
+    let landed_off_grid = falling.body.on_ground
+        && (falling.body.position[1] - falling.body.position[1].floor()).abs() > 0.001;
+    if !behavior::can_be_replaced(w.get(pos)) || !w.is_loaded(pos) || landed_off_grid {
+        // PMMP `Block::asItem` : l'item du bloc lui-même, ce que donne le Toucher de soie.
+        let mut as_item = HeldTool::hand();
+        as_item.silk_touch = true;
+        let drops =
+            crate::block_break::drop_stacks(falling.block, &as_item, &mut rand::thread_rng());
+        for drop in drops.into_iter().take(1) {
+            w.drop_item(falling.body.position, drop);
+        }
+        w.block_sound("break", pos, result);
+        return;
+    }
+    w.set(pos, result);
+    if falling.body.on_ground {
+        if let Some(event) = gravity::land_level_event(result) {
+            w.level_event(event, center(pos), 0);
+        }
+    }
+}
+
+/// PMMP `Explosion::explodeA` puis `explodeB` pour une TNT (rayon 4) : particules et son, TNT voisines amorcées
+/// (mèche de 10 à 30 ticks), les autres blocs remplacés par de l'air avec une chance de drop de 1 sur 4 (PMMP
+/// `$yield` = 100 / rayon). Renvoie les dégâts à infliger aux joueurs.
+// shortcut: zone de l'explosion calculée en sphère par `explosion.rs` au lieu des rayons de PMMP freinés par la
+// résistance des blocs, et la TNT sous l'eau casse les blocs comme ailleurs (PMMP ne le gère pas non plus), à
+// reprendre avec le port de `Explosion::explodeA`
+fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Option<Hit> {
+    if !w.rules().tnt_explodes {
+        return None;
+    }
+    let explosion =
+        crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Tnt, middle);
+    w.level_event(LevelEvent::PARTICLE_EXPLODE, middle, 0);
+    w.sound(LevelSoundEvent::EXPLODE, middle);
+    let result = explosion.compute_result(|x, y, z| {
+        let id = w.get([x, y, z]);
+        id != BLOCKS.air
+            && !matches!(
+                state::short_name(id),
+                "water" | "flowing_water" | "lava" | "flowing_lava"
+            )
+            && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
+    });
+    let chance = 1.0 / explosion.radius;
+    for pos in result.blocks_destroyed {
+        let id = w.get(pos);
+        if matches!(state::short_name(id), "tnt" | "underwater_tnt") {
+            let fuse = w.rand_range(10, 30) as u32;
+            fire::Tnt::ignite(w, pos, fuse);
+            continue;
+        }
+        if w.rules().do_tile_drops && rand::random::<f32>() < chance {
+            let drops =
+                crate::block_break::drop_stacks(id, &HeldTool::hand(), &mut rand::thread_rng());
+            for drop in drops {
+                w.drop_item(center(pos), drop);
+            }
+        }
+        w.set(pos, BLOCKS.air);
+    }
+    Some(Hit {
+        dimension: dim,
+        source_id: source as u64,
+        source_position: middle,
+        damage: Damage::Explosion {
+            center: middle,
+            size: explosion.radius * 2.0,
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::block::testing::{block, flat_cache, ground, run};
+
+    fn spawn_requests(cache: &mut ChunkCache, entities: &mut BlockEntities) {
+        for request in cache.block_updates.take_effects().entities {
+            entities.spawn(0, request);
+        }
+    }
+
+    #[test]
+    fn falling_sand_lands_on_the_ground() {
+        let mut cache = flat_cache("falling");
+        let y = ground(&mut cache);
+        let sand = BLOCKS.get("minecraft:sand");
+        cache.set_block(0, y + 10, 0, sand);
+        let mut entities = BlockEntities::new();
+        run(&mut cache, 1);
+        spawn_requests(&mut cache, &mut entities);
+        assert_eq!(entities.len(), 1);
+        for _ in 0..100 {
+            let mut out = TickOutput::default();
+            entities.tick_dimension(0, &mut cache, &mut out);
+            if entities.is_empty() {
+                break;
+            }
+        }
+        assert!(entities.is_empty());
+        assert_eq!(block(&cache, [0, y, 0]), sand);
+        assert_eq!(block(&cache, [0, y + 10, 0]), BLOCKS.air);
+    }
+
+    #[test]
+    fn primed_tnt_explodes_and_chains() {
+        let mut cache = flat_cache("tnt");
+        let y = ground(&mut cache);
+        let tnt = BLOCKS.get("minecraft:tnt");
+        cache.set_block(0, y, 0, tnt);
+        cache.set_block(2, y, 0, tnt);
+        let mut entities = BlockEntities::new();
+        fire::Tnt::ignite(&mut BlockWorld::new(&mut cache), [0, y, 0], 80);
+        spawn_requests(&mut cache, &mut entities);
+        assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
+        let mut hits = 0;
+        for _ in 0..80 {
+            let mut out = TickOutput::default();
+            entities.tick_dimension(0, &mut cache, &mut out);
+            hits += out.hits.len();
+        }
+        assert_eq!(hits, 1);
+        // Le sol sous la TNT est creusé, la TNT voisine est amorcée.
+        assert_eq!(block(&cache, [0, y - 1, 0]), BLOCKS.air);
+        assert_eq!(block(&cache, [2, y, 0]), BLOCKS.air);
+        spawn_requests(&mut cache, &mut entities);
+        assert_eq!(entities.len(), 1);
+        let damage = Damage::Explosion {
+            center: [0.5, y as f32 + 0.5, 0.5],
+            size: 8.0,
+        };
+        assert!(damage
+            .amount_at([0.0; 3], [0.5, y as f32, 0.5])
+            .is_some_and(|d| d > 20.0));
+        assert_eq!(damage.amount_at([0.0; 3], [20.0, y as f32, 0.5]), None);
+    }
+}

@@ -32,6 +32,8 @@ pub struct Rules {
     pub sky_light_reduction: u8,
     /// Pluie en cours (PMMP `World::isRaining` ; utilisé par le feu).
     pub raining: bool,
+    /// Difficulté (0 paisible à 3 difficile ; propagation du feu).
+    pub difficulty: i32,
     /// Rayon (en chunks) des ticks aléatoires autour des joueurs (PMMP `chunkTickRadius`).
     pub tick_radius: i32,
 }
@@ -45,6 +47,7 @@ impl Default for Rules {
             tnt_explodes: true,
             sky_light_reduction: 0,
             raining: false,
+            difficulty: 2,
             tick_radius: 4,
         }
     }
@@ -56,7 +59,11 @@ pub enum EntityRequest {
     /// Bloc soumis à la gravité qui commence à tomber (PMMP `FallableTrait::onNearbyBlockChange`).
     FallingBlock { position: [i32; 3], block: u32 },
     /// TNT allumée (PMMP `TNT::ignite`) : `fuse` en ticks de jeu.
-    PrimedTnt { position: [f32; 3], fuse: u32 },
+    PrimedTnt {
+        position: [f32; 3],
+        fuse: u32,
+        works_underwater: bool,
+    },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.

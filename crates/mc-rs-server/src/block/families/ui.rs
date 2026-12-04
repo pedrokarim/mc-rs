@@ -45,6 +45,13 @@ impl Behavior for Ui {
         ctx.ui = Some(self.ui);
         true
     }
+
+    /// PMMP `Anvil` utilise `FallableTrait`.
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if matches!(self.placement, Placement::Anvil) {
+            super::gravity::start_falling(w, pos, id);
+        }
+    }
 }
 
 static CHEST: Ui = Ui {

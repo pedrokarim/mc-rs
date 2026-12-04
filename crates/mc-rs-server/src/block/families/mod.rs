@@ -2,6 +2,8 @@
 
 pub mod attached;
 pub mod crops;
+pub mod fire;
+pub mod gravity;
 pub mod ground;
 pub mod openable;
 pub mod oriented;
@@ -57,6 +59,11 @@ static DIRT: ground::Dirt = ground::Dirt;
 static FARMLAND: ground::Farmland = ground::Farmland;
 static GRASS_PATH: ground::GrassPath = ground::GrassPath;
 static LEAVES: ground::Leaves = ground::Leaves;
+static FIRE: fire::Fire = fire::Fire;
+static SOUL_FIRE: fire::SoulFire = fire::SoulFire;
+static TNT: fire::Tnt = fire::Tnt;
+static FALLABLE: gravity::Fallable = gravity::Fallable;
+static CONCRETE_POWDER: gravity::ConcretePowder = gravity::ConcretePowder;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -90,10 +97,15 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "kelp" => return Some(&KELP),
         "vine" => return Some(&VINE),
         "grass_block" => return Some(&GRASS),
+        "fire" => return Some(&FIRE),
+        "soul_fire" => return Some(&SOUL_FIRE),
+        "tnt" | "underwater_tnt" => return Some(&TNT),
         "mycelium" => return Some(&MYCELIUM),
         "dirt" | "coarse_dirt" | "dirt_with_roots" => return Some(&DIRT),
         "farmland" => return Some(&FARMLAND),
         "grass_path" => return Some(&GRASS_PATH),
+        "sand" | "red_sand" | "gravel" | "dragon_egg" => return Some(&FALLABLE),
+        s if s.ends_with("_concrete_powder") => return Some(&CONCRETE_POWDER),
         _ if state::has(id, "persistent_bit") && state::has(id, "update_bit") => {
             return Some(&LEAVES)
         }

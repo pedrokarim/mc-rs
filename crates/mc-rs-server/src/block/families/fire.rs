@@ -1,0 +1,347 @@
+//! Feu (PMMP `Fire`, `SoulFire`), allumage au briquet (`FlintSteel::onInteractBlock`) et TNT (`TNT`).
+//!
+//! La règle `doFireTick` à faux arrête la propagation et l'extinction naturelle du feu, comme dans le jeu ; PMMP
+//! n'a pas de règles de jeu. Les propriétés `minecraft:connection_*` du feu (protocole 2225) restent à leur valeur
+//! par défaut : ni PMMP ni les notes de Mojang ne disent comment les calculer.
+
+use crate::block::behavior::{Behavior, InteractContext, ItemChange};
+use crate::block::facing::Facing;
+use crate::block::physics;
+use crate::block::state;
+use crate::block::world::{center, BlockWorld, EntityRequest};
+use crate::world::block_registry::BLOCKS;
+
+const MAX_AGE: i32 = 15;
+
+fn age(id: u32) -> i32 {
+    state::get_int(id, "age").unwrap_or(0)
+}
+
+fn fire_with_age(id: u32, age: i32) -> u32 {
+    state::with_int(id, "age", age.min(MAX_AGE)).unwrap_or(id)
+}
+
+/// PMMP `SoulFire::canBeSupportedBy`.
+fn supports_soul_fire(id: u32) -> bool {
+    matches!(state::short_name(id), "soul_sand" | "soul_soil")
+}
+
+/// PMMP `Block::burnsForever` : netherrack, magma, bedrock marquée `infiniburn_bit`.
+fn burns_forever(id: u32) -> bool {
+    match state::short_name(id) {
+        "netherrack" | "magma" => true,
+        "bedrock" => state::get_bool(id, "infiniburn_bit") == Some(true),
+        _ => false,
+    }
+}
+
+/// PMMP `FlintSteel::onInteractBlock` : du feu à la place de l'air, son `ignite`. `false` si la place n'est pas
+/// libre.
+pub fn light(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
+    if w.get(pos) != BLOCKS.air {
+        return false;
+    }
+    let fire = BLOCKS.get("minecraft:fire");
+    w.set(pos, fire);
+    w.sound("ignite", center(pos));
+    true
+}
+
+/// Feu (`age` 0 à 15).
+pub struct Fire;
+
+impl Fire {
+    fn can_be_supported_by(id: u32) -> bool {
+        physics::support(id, Facing::Up).is_full()
+    }
+
+    fn has_adjacent_flammable_blocks(w: &BlockWorld, pos: [i32; 3]) -> bool {
+        Facing::ALL
+            .iter()
+            .any(|f| physics::is_flammable(w.get(f.side(pos))))
+    }
+
+    /// PMMP `Fire::burnBlock`.
+    fn burn_block(w: &mut BlockWorld, pos: [i32; 3], id: u32, target: [i32; 3], chance_bound: i32) {
+        let block = w.get(target);
+        if w.rand_range(0, chance_bound) >= physics::flammability(block) as i32 {
+            return;
+        }
+        let mut ev = crate::event::block::BlockBurnEvent {
+            position: target,
+            block_runtime_id: block,
+            cause_position: pos,
+            cancelled: false,
+        };
+        if !w.call_event(&mut ev) {
+            return;
+        }
+        on_incinerate(w, target, block);
+        if w.get(target) != block {
+            return;
+        }
+        let fire_age = age(id);
+        let mut spread = false;
+        if w.rand_range(0, fire_age + 9) < 5 {
+            let new = fire_with_age(id, fire_age + (w.rand_range(0, 4) >> 2));
+            spread = w.spread(target, new, pos);
+        }
+        if !spread {
+            w.set(target, BLOCKS.air);
+        }
+    }
+
+    /// PMMP `Fire::spreadFire` : feu gagnant l'air voisin d'un bloc qui l'attise.
+    fn spread_fire(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        let difficulty_chance_increase = w.rules().difficulty * 7;
+        let fire_age = age(id);
+        let age_divisor = fire_age + 30;
+        for y in -1..=4 {
+            let random_bound = 100 + if y > 1 { (y - 1) * 100 } else { 0 };
+            for z in -1..=1 {
+                for x in -1..=1 {
+                    if x == 0 && y == 0 && z == 0 {
+                        continue;
+                    }
+                    let target = [pos[0] + x, pos[1] + y, pos[2] + z];
+                    if !w.is_loaded(target) || w.get(target) != BLOCKS.air {
+                        continue;
+                    }
+                    let encouragement = Facing::ALL
+                        .iter()
+                        .map(|f| physics::flame_encouragement(w.get(f.side(target))) as i32)
+                        .max()
+                        .unwrap_or(0);
+                    if encouragement <= 0 {
+                        continue;
+                    }
+                    let max_chance =
+                        (encouragement + 40 + difficulty_chance_increase) / age_divisor;
+                    if max_chance > 0 && w.rand_range(0, random_bound - 1) <= max_chance {
+                        let new = fire_with_age(id, fire_age + (w.rand_range(0, 4) >> 2));
+                        w.spread(target, new, pos);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// PMMP `Block::onIncinerate` : la TNT s'allume quand le feu la prend.
+fn on_incinerate(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if Tnt::is_tnt(id) {
+        Tnt::ignite(w, pos, 80);
+    }
+}
+
+impl Behavior for Fire {
+    fn can_be_replaced(&self, _id: u32) -> bool {
+        true
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        let down = w.get(Facing::Down.side(pos));
+        if supports_soul_fire(down) {
+            w.set(pos, BLOCKS.get("minecraft:soul_fire"));
+        } else if !Self::can_be_supported_by(down) && !Self::has_adjacent_flammable_blocks(w, pos) {
+            w.set(pos, BLOCKS.air);
+        } else {
+            let delay = w.rand_range(30, 40) as u64;
+            w.schedule(pos, delay);
+        }
+    }
+
+    fn ticks_randomly(&self, _id: u32) -> bool {
+        true
+    }
+
+    fn on_random_tick(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if !w.rules().do_fire_tick {
+            return;
+        }
+        let down = w.get(Facing::Down.side(pos));
+        let mut result = None;
+        let mut fire = id;
+        if age(id) < MAX_AGE && w.rand_range(0, 2) == 0 {
+            fire = fire_with_age(id, age(id) + 1);
+            result = Some(fire);
+        }
+        let mut can_spread = true;
+        if !burns_forever(down) {
+            if age(fire) == MAX_AGE {
+                if !physics::is_flammable(down) && w.rand_range(0, 3) == 3 {
+                    can_spread = false;
+                    result = Some(BLOCKS.air);
+                }
+            } else if !Self::has_adjacent_flammable_blocks(w, pos) {
+                can_spread = false;
+                if physics::is_transparent(down) || age(fire) > 3 {
+                    result = Some(BLOCKS.air);
+                }
+            }
+        }
+        if let Some(new) = result {
+            w.set(pos, new);
+        }
+        let delay = w.rand_range(30, 40) as u64;
+        w.schedule(pos, delay);
+        if can_spread {
+            for face in Facing::HORIZONTAL {
+                Self::burn_block(w, pos, fire, face.side(pos), 300);
+            }
+            Self::burn_block(w, pos, fire, Facing::Up.side(pos), 350);
+            Self::burn_block(w, pos, fire, Facing::Down.side(pos), 350);
+            Self::spread_fire(w, pos, fire);
+        }
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        self.on_random_tick(w, pos, id);
+    }
+}
+
+/// Feu des âmes : s'éteint sans sable ni terre des âmes dessous.
+pub struct SoulFire;
+
+impl Behavior for SoulFire {
+    fn can_be_replaced(&self, _id: u32) -> bool {
+        true
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if !supports_soul_fire(w.get(Facing::Down.side(pos))) {
+            w.set(pos, BLOCKS.air);
+        }
+    }
+}
+
+/// TNT (`explode_bit` = PMMP `unstable`), TNT sous-marine (`underwater_tnt`, PMMP `worksUnderwater`).
+pub struct Tnt;
+
+impl Tnt {
+    fn is_tnt(id: u32) -> bool {
+        matches!(state::short_name(id), "tnt" | "underwater_tnt")
+    }
+
+    /// PMMP `TNT::ignite` : le bloc devient une TNT amorcée (entité créée par la boucle principale, `block::entities`)
+    /// avec une mèche de `fuse` ticks.
+    pub fn ignite(w: &mut BlockWorld, pos: [i32; 3], fuse: u32) {
+        let id = w.get(pos);
+        w.set(pos, BLOCKS.air);
+        w.spawn(EntityRequest::PrimedTnt {
+            position: [pos[0] as f32 + 0.5, pos[1] as f32, pos[2] as f32 + 0.5],
+            fuse,
+            works_underwater: state::short_name(id) == "underwater_tnt",
+        });
+        // PMMP `IgniteSound` : LevelEvent `SOUND_IGNITE`.
+        w.level_event(
+            1005,
+            [pos[0] as f32 + 0.5, pos[1] as f32, pos[2] as f32 + 0.5],
+            0,
+        );
+    }
+}
+
+impl Behavior for Tnt {
+    fn on_interact(
+        &self,
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        _id: u32,
+        ctx: &mut InteractContext,
+    ) -> bool {
+        match ctx.item_short() {
+            "fire_charge" => ctx.item_change = ItemChange::Consume(1),
+            "flint_and_steel" => ctx.item_change = ItemChange::Damage(1),
+            // shortcut: l'aura de feu (Fire Aspect) allume aussi la TNT chez PMMP, à ajouter quand InteractContext
+            // portera les enchantements de l'item
+            _ => return false,
+        }
+        Self::ignite(w, pos, 80);
+        true
+    }
+
+    fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if state::get_bool(id, "explode_bit") == Some(true) {
+            Self::ignite(w, pos, 80);
+        } else {
+            w.remove(pos);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::block::testing::{block, flat_cache, ground, run};
+
+    #[test]
+    fn fire_spreads_to_wood_and_dies_on_stone() {
+        let mut cache = flat_cache("fire");
+        let y = ground(&mut cache);
+        cache.set_block(0, y - 1, 0, BLOCKS.stone);
+        light(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        assert_eq!(state::name(block(&cache, [0, y, 0])), "minecraft:fire");
+        // Sans rien d'inflammable autour, il finit par s'éteindre.
+        run(&mut cache, 200 * 5);
+        assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
+
+        // Entouré de planches, le feu en brûle.
+        let planks = BLOCKS.get("minecraft:oak_planks");
+        let around = [[1, y, 0], [-1, y, 0], [0, y, 1], [0, y, -1], [0, y + 1, 0]];
+        for p in around {
+            cache.set_block(p[0], p[1], p[2], planks);
+        }
+        light(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        run(&mut cache, 400 * 5);
+        let burnt = around
+            .iter()
+            .filter(|&&p| block(&cache, p) != planks)
+            .count();
+        assert!(burnt > 0);
+    }
+
+    #[test]
+    fn do_fire_tick_false_keeps_fire() {
+        let mut cache = flat_cache("fire-rule");
+        let y = ground(&mut cache);
+        cache.set_block(0, y - 1, 0, BLOCKS.stone);
+        cache.block_updates.rules.do_fire_tick = false;
+        light(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        run(&mut cache, 200 * 5);
+        assert_eq!(state::name(block(&cache, [0, y, 0])), "minecraft:fire");
+    }
+
+    #[test]
+    fn soul_fire_on_soul_sand() {
+        let mut cache = flat_cache("soul-fire");
+        let y = ground(&mut cache);
+        cache.set_block(0, y - 1, 0, BLOCKS.get("minecraft:soul_sand"));
+        light(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        run(&mut cache, 1);
+        assert_eq!(state::name(block(&cache, [0, y, 0])), "minecraft:soul_fire");
+    }
+
+    #[test]
+    fn flint_and_steel_primes_tnt() {
+        let mut cache = flat_cache("tnt");
+        let y = ground(&mut cache);
+        cache.set_block(0, y, 0, BLOCKS.get("minecraft:tnt"));
+        let ctx = crate::block::testing::use_item(
+            &mut cache,
+            "minecraft:flint_and_steel",
+            [0, y, 0],
+            Facing::Up,
+            [0.5; 3],
+            0.0,
+        )
+        .unwrap();
+        assert!(matches!(ctx.item_change, ItemChange::Damage(1)));
+        assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
+        let effects = cache.block_updates.take_effects();
+        assert!(matches!(
+            effects.entities.as_slice(),
+            [EntityRequest::PrimedTnt { fuse: 80, .. }]
+        ));
+    }
+}

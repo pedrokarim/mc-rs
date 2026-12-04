@@ -446,19 +446,14 @@ impl Connection {
 
         let obsidian = BLOCKS.get("minecraft:obsidian");
         let portal_id = BLOCKS.get("minecraft:portal");
-        let fire_id = BLOCKS.get("minecraft:fire");
-
-        let clicked_is_obsidian = {
-            let mut cache = self.chunk_cache.lock().unwrap();
-            cache.get_block(cx, cy, cz) == obsidian
-        };
-        if !clicked_is_obsidian {
-            return;
-        }
 
         let cells = {
             let mut cache = self.chunk_cache.lock().unwrap();
-            crate::world::nether_portal_build::try_ignite(&mut cache, ax, ay, az)
+            if cache.get_block(cx, cy, cz) == obsidian {
+                crate::world::nether_portal_build::try_ignite(&mut cache, ax, ay, az)
+            } else {
+                None
+            }
         };
 
         match cells {
@@ -481,27 +476,17 @@ impl Connection {
                 );
             }
             None => {
-                // Pas de cadre valide : flint&steel pose simplement du feu.
-                let placed = {
-                    let mut cache = self.chunk_cache.lock().unwrap();
-                    if cache.get_block(ax, ay, az) == BLOCKS.air {
-                        cache.set_block(ax, ay, az, fire_id);
-                        true
-                    } else {
-                        false
-                    }
-                };
-                if placed {
-                    let update = UpdateBlock {
-                        position: [ax, ay, az],
-                        runtime_id: fire_id,
-                        flags: 3,
-                        layer: 0,
-                    };
-                    let payload = update.encode();
-                    responses
-                        .push(self.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload));
-                    self.broadcasts.push((packet_id::UPDATE_BLOCK, payload));
+                // Pas de cadre valide : le briquet allume du feu (PMMP `FlintSteel::onInteractBlock`), envoyé
+                // par les effets du système de blocs, et s'use d'un point.
+                let lit = self.chunk_cache.lock().is_ok_and(|mut cache| {
+                    crate::block::families::fire::light(
+                        &mut crate::block::world::BlockWorld::new(&mut cache),
+                        [ax, ay, az],
+                    )
+                });
+                if lit && self.gamemode != 1 {
+                    let unbreaking = self.held_tool().unbreaking;
+                    self.wear_held_tool(1, unbreaking);
                 }
             }
         }
