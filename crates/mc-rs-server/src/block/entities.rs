@@ -159,6 +159,7 @@ impl Body {
             body_yaw: 0.0,
             attributes: Vec::new(),
             metadata,
+            links: Vec::new(),
         }
         .encode();
         (packet_id::ADD_ACTOR, payload)

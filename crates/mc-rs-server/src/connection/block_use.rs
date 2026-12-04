@@ -80,6 +80,18 @@ impl Connection {
         if self.try_use_bucket(interaction, responses) {
             return;
         }
+        // Bateau, wagonnet, porte-armure : entités posées par `entity_interact`.
+        if let Some(request) = crate::entity_interact::objects::place_request(
+            &self.chunk_cache,
+            clicked,
+            interaction.face,
+            item.id,
+            slot,
+            self.yaw,
+        ) {
+            self.entity_link.requests.push(request);
+            return;
+        }
 
         // 3. Pose.
         let Some(block) = interact::block_for_item(&item_name) else {
@@ -135,6 +147,17 @@ impl Connection {
                         kind,
                     });
             }
+        }
+        // Citrouille sur un corps de neige ou de fer : golem (`entity_interact::golems`).
+        let golem = self.chunk_cache.lock().ok().and_then(|mut cache| {
+            crate::entity_interact::golems::on_block_placed(&mut cache, main.0)
+        });
+        if let Some((packets, request)) = golem {
+            for (id, payload) in packets {
+                responses.push(self.encode_compressed_packet(id, &payload));
+                self.broadcasts.push((id, payload));
+            }
+            self.entity_link.requests.push(request);
         }
         info!(
             "[{}] bloc posé en {:?} : {} (remplace {})",
