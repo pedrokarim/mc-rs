@@ -20,7 +20,7 @@
     {
       "name": "pose-terre",
       "domain": "blocs",
-      "known": "Blocs : BDS renvoie à la pose des UpdateBlock pour les blocs voisins, mc-rs un seul.",
+      "known": "Banc : BDS refuse la pose du bot (terre rendue à l'inventaire, air renvoyé à la place), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, la pose n'est donc pas encore comparée.",
       "description": "Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).",
       "steps": [{"place": [2, 199, 0], "face": 1}],
       "compare": [
@@ -32,7 +32,7 @@
     {
       "name": "casse-terre-main-nue",
       "domain": "blocs",
-      "known": "Blocs : UpdateBlock du bloc cassé absent chez mc-rs.",
+      "known": "Banc : chez BDS la terre n'a pas été posée (pose du bot refusée, voir pose-terre), il n'y a rien à casser.",
       "description": "La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé.",
       "settle": "3s",
       "steps": [{"hotbar": 1}, {"break": [2, 200, 0], "face": 1, "ticks": 20}],
@@ -46,7 +46,7 @@
     {
       "name": "casse-pierre-pioche",
       "domain": "blocs",
-      "known": "Blocs : inventaire final différent (4 blocs de terre chez BDS, 3 chez mc-rs) ; cause à chercher dans la pose ou le ramassage.",
+      "known": "Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.",
       "description": "Pierre cassée avec une pioche en fer : drop de pierre taillée (cobblestone).",
       "settle": "3s",
       "steps": [
@@ -63,6 +63,7 @@
     {
       "name": "casse-pierre-main-nue",
       "domain": "blocs",
+      "known": "Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.",
       "description": "Pierre cassée à la main (7,5 s) : aucun drop.",
       "settle": "2s",
       "steps": [
@@ -77,6 +78,7 @@
     {
       "name": "casse-creatif",
       "domain": "blocs",
+      "known": "Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.",
       "description": "En créatif, un bloc cassé disparaît sans drop.",
       "steps": [
         {"command": "/gamemode creative"},

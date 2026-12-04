@@ -60,6 +60,7 @@
     {
       "name": "reapparition",
       "domain": "joueur",
+      "known": "Choix assumé : mc-rs suit PMMP (Player::respawn téléporte le joueur, d'où un MovePlayer) ; BDS n'envoie pas de MovePlayer à la réapparition.",
       "description": "Le client demande à réapparaître : position, santé et attributs remis à neuf.",
       "settle": "3s",
       "steps": [{"respawn": true}],

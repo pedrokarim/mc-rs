@@ -24,12 +24,12 @@
     {
       "name": "startgame",
       "domain": "réseau",
-      "description": "Champs de StartGame, hors identifiants et graines propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.",
+      "description": "Champs de StartGame, hors identifiants, graines et heure du monde propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.",
       "compare": [
         {
           "window": "login",
           "packets": ["StartGame"],
-          "ignore": ["Blocks", "Items", "Time", "WorldName", "TemplateContentIdentity", "LevelID", "ServerID",
+          "ignore": ["Blocks", "Items", "Time", "DayCycleLockTime", "WorldName", "TemplateContentIdentity", "LevelID", "ServerID",
             "WorldID", "ScenarioID", "OwnerID", "MultiPlayerCorrelationID", "ServerBlockStateChecksum",
             "WorldTemplateID", "PropertyData", "PlayerPropertyData", "GameVersion", "ServerJoinInformation",
             "EnchantmentSeed", "PlayerPosition", "WorldSpawn", "UseBlockNetworkIDHashes"]
@@ -100,6 +100,7 @@
     {
       "name": "metadonnees-joueur",
       "domain": "entités",
+      "known": "Entités : BDS envoie 73 clés de métadonnées pour le joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742) ; dans ce SetActorData, BDS n'a pas non plus le drapeau BREATHING (bit 35).",
       "description": "Métadonnées du joueur (dernier SetActorData le concernant).",
       "compare": [{"window": "login", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"], "order": "last"}]
     },

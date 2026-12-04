@@ -45,19 +45,24 @@ type botSession struct {
 	name, xuid  string
 	identity    string
 
-	mu        sync.Mutex
-	pos       mgl32.Vec3 // position des yeux, comme dans MovePlayer et PlayerAuthInput
-	yaw       float32
-	pitch     float32
-	tick      uint64
-	actions   []protocol.PlayerBlockAction
-	inv       map[[2]uint32]protocol.ItemInstance
-	held      int
-	attrs     map[string]protocol.Attribute
-	health    int32
-	dead      bool
-	itemNames map[int32]string
-	recipes   map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
+	mu      sync.Mutex
+	pos     mgl32.Vec3 // position des yeux, comme dans MovePlayer et PlayerAuthInput
+	yaw     float32
+	pitch   float32
+	tick    uint64
+	actions []protocol.PlayerBlockAction
+	inv     map[[2]uint32]protocol.ItemInstance
+	held    int
+	attrs   map[string]protocol.Attribute
+	health  int32
+	dead    bool
+	// teleportAck : MovePlayer reçu, à acquitter par InputFlagHandledTeleport au PlayerAuthInput suivant.
+	// Tant qu'il ne l'est pas, BDS ignore les actions du joueur (même règle que scenario.go).
+	teleportAck bool
+	// respawnReady : Respawn « prêt à réapparaître » (état 1) reçu du serveur.
+	respawnReady bool
+	itemNames    map[int32]string
+	recipes      map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
 
 	responses chan bool // réponse reçue : true pour CommandOutput, false pour Text
 	closed    chan struct{}
@@ -201,12 +206,16 @@ func (b *botSession) handle(pk packet.Packet) {
 		if p.EntityRuntimeID == b.selfRuntime {
 			b.mu.Lock()
 			b.pos, b.yaw, b.pitch = p.Position, p.Yaw, p.Pitch
+			b.teleportAck = true
 			b.mu.Unlock()
 		}
 	case *packet.Respawn:
 		if p.EntityRuntimeID == b.selfRuntime || p.EntityRuntimeID == 0 {
 			b.mu.Lock()
 			b.pos = p.Position
+			if p.State == packet.RespawnStateReadyToSpawn {
+				b.respawnReady = true
+			}
 			b.mu.Unlock()
 		}
 	case *packet.InventoryContent:
@@ -269,13 +278,17 @@ func (b *botSession) tickLoop() {
 		b.mu.Lock()
 		flags := protocol.NewInputFlags(packet.InputFlagCount)
 		pk := &packet.PlayerAuthInput{
-			Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, Position: b.pos,
+			Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, InteractPitch: b.pitch, InteractYaw: b.yaw, Position: b.pos,
 			InputMode: packet.InputModeMouse, PlayMode: packet.PlayModeNormal, InteractionModel: 1,
 			Tick: b.tick,
 		}
 		yaw, pitch := float64(b.yaw)*math.Pi/180, float64(b.pitch)*math.Pi/180
 		pk.CameraOrientation = mgl32.Vec3{
 			float32(-math.Sin(yaw) * math.Cos(pitch)), float32(-math.Sin(pitch)), float32(math.Cos(yaw) * math.Cos(pitch)),
+		}
+		if b.teleportAck {
+			flags.Set(packet.InputFlagHandledTeleport)
+			b.teleportAck = false
 		}
 		if len(b.actions) > 0 {
 			flags.Set(packet.InputFlagPerformBlockActions)
@@ -346,6 +359,7 @@ func (b *botSession) command(line string, id uuid.UUID) string {
 // breakBlock casse un bloc : StartBreak, CrackBreak à chaque tick pendant ticks, puis PredictDestroyBlock et
 // StopBreak (séquence du vrai client en cassage autoritatif serveur).
 func (b *botSession) breakBlock(pos protocol.BlockPos, face int32, ticks int) {
+	b.lookAt(faceCenter(pos, face))
 	b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionStartBreak, BlockPos: pos, Face: face})
 	for range ticks {
 		b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionCrackBreak, BlockPos: pos, Face: face})
@@ -373,8 +387,31 @@ func (b *botSession) selectHotbar(slot int) {
 	})
 }
 
+// faceCenter : centre de la face d'un bloc, en coordonnées du monde (faces 0 à 5 : bas, haut, nord, sud,
+// ouest, est).
+func faceCenter(pos protocol.BlockPos, face int32) mgl32.Vec3 {
+	c := mgl32.Vec3{float32(pos[0]) + 0.5, float32(pos[1]) + 0.5, float32(pos[2]) + 0.5}
+	offsets := [6]mgl32.Vec3{{0, -0.5, 0}, {0, 0.5, 0}, {0, 0, -0.5}, {0, 0, 0.5}, {-0.5, 0, 0}, {0.5, 0, 0}}
+	if face >= 0 && face < 6 {
+		c = c.Add(offsets[face])
+	}
+	return c
+}
+
+// lookAt tourne le regard vers un point et laisse partir quelques PlayerAuthInput. BDS refuse une pose ou
+// un cassage hors du regard (player-movement-action-direction-threshold) ; mc-rs ne le vérifie pas.
+func (b *botSession) lookAt(target mgl32.Vec3) {
+	b.mu.Lock()
+	d := target.Sub(b.pos)
+	b.yaw = float32(math.Atan2(float64(-d.X()), float64(d.Z())) * 180 / math.Pi)
+	b.pitch = float32(-math.Atan2(float64(d.Y()), math.Hypot(float64(d.X()), float64(d.Z()))) * 180 / math.Pi)
+	b.mu.Unlock()
+	time.Sleep(200 * time.Millisecond)
+}
+
 // placeBlock clique sur la face d'un bloc avec l'item tenu (InventoryTransaction UseItem, ClickBlock).
 func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
+	b.lookAt(faceCenter(pos, face))
 	held := b.heldItem()
 	b.mu.Lock()
 	playerPos := b.pos
@@ -389,16 +426,31 @@ func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
 			HotBarSlot:       int32(b.held),
 			HeldItem:         held,
 			Position:         playerPos,
-			ClickedPosition:  mgl32.Vec3{0.5, 1, 0.5},
+			ClickedPosition:  faceCenter(pos, face).Sub(mgl32.Vec3{float32(pos[0]), float32(pos[1]), float32(pos[2])}),
 			BlockRuntimeID:   clicked,
 			ClientPrediction: protocol.ClientPredictionSuccess,
 		},
 	})
 }
 
-// requestRespawn : après la mort, le client envoie Respawn (état « prêt côté client ») puis attend.
+// requestRespawn joue le bouton « Réapparaître » comme le vrai client : Respawn à l'état
+// « prêt côté client », attente du Respawn « prêt à réapparaître » du serveur, puis
+// PlayerAction Respawn. BDS ignore le PlayerAction reçu avant d'avoir envoyé cet état 1.
 func (b *botSession) requestRespawn() {
+	b.mu.Lock()
+	b.respawnReady = false
+	b.mu.Unlock()
 	b.conn.WritePacket(&packet.Respawn{State: packet.RespawnStateClientReadyToSpawn, EntityRuntimeID: b.selfRuntime})
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		b.mu.Lock()
+		ready := b.respawnReady
+		b.mu.Unlock()
+		if ready {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 	b.conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: b.selfRuntime, ActionType: protocol.PlayerActionRespawn})
 }
 
