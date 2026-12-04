@@ -199,6 +199,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         duration_ticks: i32,
         amplifier: u8,
     ) -> Result<(), String>;
+    /// Retire tous les effets du joueur (PMMP `EffectManager::clear`).
+    fn clear_player_effects(&mut self, addr: SocketAddr) -> Result<(), String>;
     /// Spawn une particule à la position donnée pour tous les joueurs.
     fn spawn_particle(&mut self, position: [f32; 3], particle_name: &str);
     /// Affiche un boss bar serveur-wide avec titre + health (0..1).
@@ -1466,12 +1468,30 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     /// PMMP `KillCommand` : dégâts `SUICIDE` de 1000, qui passent outre le mode de jeu.
     fn kill_player(&mut self, addr: SocketAddr) {
-        if let Some(connection) = self.connections.get_mut(&addr) {
-            let mut source = crate::player::damage::DamageSource::new(
-                crate::event::entity::DamageCause::Suicide,
-                1000.0,
-            );
-            connection.attack(&mut source);
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        let mut source = crate::player::damage::DamageSource::new(
+            crate::event::entity::DamageCause::Suicide,
+            1000.0,
+        );
+        connection.attack(&mut source);
+        // BDS 1.26.66.1 diffuse le message de mort avant la réponse de la commande : il part tout de
+        // suite, au lieu d'attendre la boucle principale après le CommandOutput.
+        let mut death_messages = Vec::new();
+        connection
+            .player
+            .out
+            .requests
+            .retain(|request| match request {
+                crate::player::WorldRequest::BroadcastText(payload) => {
+                    death_messages.push(payload.clone());
+                    false
+                }
+                _ => true,
+            });
+        for payload in death_messages {
+            self.broadcast_compressed(packet_id::TEXT, &payload);
         }
     }
 
@@ -1663,6 +1683,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         tracing::info!(
             "/effect applied: addr={addr} effect_id={effect_id} duration={duration_ticks} amplifier={amplifier}"
         );
+        Ok(())
+    }
+
+    fn clear_player_effects(&mut self, addr: SocketAddr) -> Result<(), String> {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return Err("Player not connected".into());
+        };
+        connection.clear_effects();
         Ok(())
     }
 
@@ -2988,6 +3016,9 @@ mod tests {
             _duration_ticks: i32,
             _amplifier: u8,
         ) -> Result<(), String> {
+            Ok(())
+        }
+        fn clear_player_effects(&mut self, _addr: SocketAddr) -> Result<(), String> {
             Ok(())
         }
         fn apply_held_enchant(

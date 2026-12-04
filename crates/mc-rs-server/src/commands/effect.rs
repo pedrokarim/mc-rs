@@ -38,6 +38,18 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             let Some(effect_tok) = invocation.arg(1) else {
                 return usage("Usage: /effect <target> <effect_name|id> [duration] [amplifier]");
             };
+            // PMMP `EffectCommand` : `clear` retire tous les effets de la cible.
+            if effect_tok.eq_ignore_ascii_case("clear") {
+                let targets = super::resolve_player_targets(runtime, Some(target_name), true)?;
+                for addr in targets {
+                    runtime
+                        .clear_player_effects(addr)
+                        .map_err(CommandDispatchError::Message)?;
+                    let name = runtime.player_name(addr).unwrap_or_default();
+                    runtime.send_output("commands.effect.success.removed.all", vec![name]);
+                }
+                return Ok(());
+            }
             // Accepte "minecraft:speed", "speed" ou un id numérique.
             let kind =
                 crate::effects::EffectKind::from_name_or_id(effect_tok).ok_or_else(|| {

@@ -1673,6 +1673,9 @@ mod tests {
         ) -> Result<(), String> {
             Ok(())
         }
+        fn clear_player_effects(&mut self, _addr: SocketAddr) -> Result<(), String> {
+            Ok(())
+        }
         fn apply_held_enchant(
             &mut self,
             _addr: SocketAddr,
