@@ -162,6 +162,19 @@ Résistance, absorption, Force et Faiblesse, coup critique, totem, temps d'invul
 `connection/health.rs` les applique au joueur : usure de l'armure, totem d'immortalité, mort,
 message de mort (`death_message`, règle `showDeathMessages`), réapparition, régénération naturelle.
 
+## Sommeil
+
+Le lit (`block/families/ui.rs`, PMMP `Bed::onInteract`) couche le joueur dans sa tête, la nuit (13 000
+à 23 000), à deux blocs au plus d'une moitié et si elle est libre ; sinon un message du jeu
+(`tile.bed.noSleep`, `tooFar`, `occupied`). `connection/sleep.rs` porte `Player::sleepOn` et
+`stopSleep` : lit occupé (le pied suit la tête au tick suivant), drapeau `SLEEP` et position du lit
+dans les métadonnées, point de réapparition, animation de réveil. Le joueur se lève par le bouton du
+client (PlayerAction `STOP_SLEEPING`), une téléportation ou sa déconnexion. `sleep.rs` porte le compte à
+rebours du monde (60 ticks après chaque coucher, annulé par un réveil) puis `World::checkSleep` : la
+nuit, si assez de joueurs de l'Overworld dorment, l'heure passe au matin et tout le monde se réveille.
+PMMP exige tous les joueurs ; la règle `playersSleepingPercentage` suit Nukkit (spectateurs exclus, un
+dormeur au moins).
+
 ## Raccourcis connus
 
 `git grep -n 'shortcut:'` les liste. Pour les objets :
@@ -174,12 +187,13 @@ message de mort (`death_message`, règle `showDeathMessages`), réapparition, r�
 - les flèches à effet ne sont pas gérées (l'arc consomme une flèche normale) ;
 - un projectile paré par un bouclier disparaît, il devrait rebondir.
 
-Pas encore portés : canne à pêche, fusées d'artifice et vol en élytres, sommeil
-(`playersSleepingPercentage`).
+Pas encore portés : canne à pêche, fusées d'artifice et vol en élytres. Le lit n'explose pas hors
+de l'Overworld et l'indicateur des dormeurs (dragonfly, Allay) n'est pas envoyé.
 
 ## Vérifier
 
-- `cargo test -p mc-rs-server -- projectile:: items item_use` : physique, dégâts de flèche, couleur
-  mélangée des potions, nuage, retour du trident, classement des objets.
-- `scripts/dev/bds_capture` (commande `scenario`, étapes `look`, `use_air`, `release`, `consume`) : le
+- `cargo test -p mc-rs-server -- projectile:: items item_use sleep bed_` : physique, dégâts de flèche,
+  couleur mélangée des potions, nuage, retour du trident, classement des objets, lit et sommeil.
+- `scripts/dev/bds_capture` (commande `scenario`, étapes `look`, `use_air`, `release`, `consume`, `use_block`,
+  `player_action`) : le
   même scénario contre mc-rs et BDS, à décoder avec `decode`.

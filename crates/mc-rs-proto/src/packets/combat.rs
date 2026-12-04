@@ -65,6 +65,7 @@ pub fn player_start_item_cooldown(category: &str, ticks: i32) -> Vec<u8> {
 /// la valeur 2 n'existe pas.
 pub mod animate_action {
     pub const SWING_ARM: u8 = 1;
+    pub const STOP_SLEEP: u8 = 3;
     pub const CRITICAL_HIT: u8 = 4;
     pub const MAGIC_CRITICAL_HIT: u8 = 5;
 }

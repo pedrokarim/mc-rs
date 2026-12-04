@@ -121,6 +121,8 @@ pub struct PlayerState {
     pub blocking: bool,
     /// Lit occupé (`Player::$sleeping`).
     pub sleeping: Option<[i32; 3]>,
+    /// Compte à rebours du sommeil à poser dans le monde (PMMP `World::setSleepTicks`), pris par `sleep::SleepClock`.
+    pub sleep_ticks_request: Option<u32>,
     /// Lieu et dimension de la dernière mort (métadonnées `PLAYER_DEATH_POSITION`).
     pub death_position: Option<([i32; 3], i32)>,
     /// Destination d'une téléportation que le client n'a pas encore confirmée.
@@ -165,6 +167,7 @@ impl Default for PlayerState {
             gliding: false,
             blocking: false,
             sleeping: None,
+            sleep_ticks_request: None,
             death_position: None,
             teleport_pending: None,
             last_input_flags: None,

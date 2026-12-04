@@ -256,9 +256,12 @@ impl Connection {
             // Duplique le handler qu'on a déjà dans block_actions (même action
             // peut arriver par les deux voies selon version client).
             7 => self.respawn(),
-            // 5/6 SLEEPING, 8 JUMP, 9/10 START/STOP_SPRINT, 11/12 START/STOP_SNEAK :
-            // PMMP met à jour les metadata entity flags. Pas encore implémenté
-            // côté mc-rs (nécessite SetActorData push aux autres viewers).
+            // STOP_SLEEPING : bouton « Quitter le lit » (PMMP `InGamePacketHandler::handlePlayerAction`).
+            6 => {
+                self.stop_sleep();
+                Vec::new()
+            }
+            // 5 START_SLEEPING est ignoré par PMMP ; sprint et accroupissement arrivent par PlayerAuthInput.
             _ => Vec::new(),
         }
     }

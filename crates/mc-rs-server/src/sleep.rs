@@ -1,66 +1,96 @@
-//! Sleep / Bed system — port PMMP `src/block/Bed.php` + `src/player/Player.php::sleepOn`.
+//! Nuit passée en dormant : compte à rebours de PMMP (`World::$sleepTicks`, relancé à chaque coucher) puis
+//! `World::checkSleep`, qui saute au matin et réveille tout le monde. PMMP exige que tous les joueurs dorment ;
+//! la règle `playersSleepingPercentage` (100 par défaut, donc le même résultat) suit Nukkit `Level::checkSleep` :
+//! spectateurs exclus, part de dormeurs comparée au pourcentage.
+//!
+//! Le joueur lui-même (coucher, réveil, lit occupé) est dans `connection/sleep.rs`.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::time::Instant;
 
-#[derive(Debug, Clone)]
-pub struct SleepState {
-    pub bed_position: [i32; 3],
-    pub started_at: Instant,
+use crate::connection::Connection;
+use crate::world::tick::WorldState;
+
+/// PMMP `World::TIME_NIGHT`.
+pub const TIME_NIGHT: i32 = 13000;
+/// PMMP `World::TIME_SUNRISE`.
+pub const TIME_SUNRISE: i32 = 23000;
+/// PMMP `World::TIME_FULL`.
+pub const TIME_FULL: i32 = 24000;
+/// Ticks de jeu entre un coucher et la vérification (PMMP `Player::sleepOn` : `setSleepTicks(60)`).
+pub const SLEEP_DELAY: u32 = 60;
+
+/// Il fait nuit : on peut dormir (PMMP `Bed::onInteract`, `World::checkSleep`).
+pub fn is_night(time: i32) -> bool {
+    (TIME_NIGHT..TIME_SUNRISE).contains(&time.rem_euclid(TIME_FULL))
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct SleepManager {
-    pub sleepers: HashMap<SocketAddr, SleepState>,
+/// Assez de joueurs dorment : un au moins, et `percentage` % des joueurs comptés.
+pub fn enough_sleeping(sleeping: usize, players: usize, percentage: i32) -> bool {
+    sleeping > 0 && sleeping as i64 * 100 >= i64::from(percentage.max(0)) * players as i64
 }
 
-impl SleepManager {
-    pub fn new() -> Self {
-        Self::default()
-    }
+/// Ticks du serveur (100 par seconde) par tick de jeu (20 par seconde).
+const SERVER_TICKS_PER_GAME_TICK: u32 = 5;
 
-    /// Un joueur se couche. Retourne true si tous les joueurs dorment
-    /// (condition pour faire passer la nuit).
-    pub fn player_sleep(
+/// Compte à rebours du monde (PMMP `World::$sleepTicks`), compté en ticks du serveur comme l'heure du monde
+/// (`WorldState::tick`) : la boucle principale peut lancer plusieurs ticks de jeu des joueurs par tranche de 5.
+#[derive(Debug, Default)]
+pub struct SleepClock {
+    ticks: u32,
+}
+
+impl SleepClock {
+    /// Un tick du serveur, après l'heure du monde (PMMP `World::actuallyDoTick`) : reprend les comptes posés par
+    /// les joueurs (coucher : 60 ticks de jeu, réveil : 0), décompte, et vérifie à zéro.
+    pub fn tick(
         &mut self,
-        addr: SocketAddr,
-        bed_position: [i32; 3],
-        total_players: usize,
-    ) -> bool {
-        self.sleepers.insert(
-            addr,
-            SleepState {
-                bed_position,
-                started_at: Instant::now(),
-            },
-        );
-        self.sleepers.len() >= total_players && total_players > 0
-    }
-
-    pub fn player_wake(&mut self, addr: SocketAddr) {
-        self.sleepers.remove(&addr);
-    }
-
-    pub fn is_sleeping(&self, addr: &SocketAddr) -> bool {
-        self.sleepers.contains_key(addr)
-    }
-
-    pub fn clear(&mut self) {
-        self.sleepers.clear();
+        connections: &mut HashMap<SocketAddr, Connection>,
+        world: &mut WorldState,
+        percentage: i32,
+    ) {
+        for conn in connections.values_mut() {
+            if let Some(ticks) = conn.player.sleep_ticks_request.take() {
+                self.ticks = ticks * SERVER_TICKS_PER_GAME_TICK;
+            }
+        }
+        if self.ticks == 0 {
+            return;
+        }
+        self.ticks -= 1;
+        if self.ticks == 0 {
+            check_sleep(connections, world, percentage);
+        }
     }
 }
 
-/// Condition pour dormir : il doit faire nuit (time >= 12541 && time <= 23458).
-pub fn can_sleep(game_time: i32) -> bool {
-    let t = game_time.rem_euclid(24000);
-    (12541..=23458).contains(&t)
-}
-
-/// Passer au matin (PMMP `sleep_until_morning`). Retourne le nouveau game_time.
-pub fn skip_night_to(game_time: i32) -> i32 {
-    let day = game_time / 24000;
-    (day + 1) * 24000
+/// PMMP `World::checkSleep` : la nuit, si assez de joueurs de l'Overworld dorment, l'heure passe au matin et
+/// tous se réveillent.
+fn check_sleep(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    world: &mut WorldState,
+    percentage: i32,
+) {
+    let counted = || {
+        connections
+            .values()
+            .filter(|c| c.is_in_game() && c.current_dimension == 0 && c.gamemode != 3)
+    };
+    let players = counted().count();
+    let sleeping = counted().filter(|c| c.player.sleeping.is_some()).count();
+    if !enough_sleeping(sleeping, players, percentage) {
+        return;
+    }
+    let time = world.time.rem_euclid(TIME_FULL);
+    if !is_night(time) {
+        return;
+    }
+    world.set_time(world.time + TIME_FULL - time);
+    for conn in connections.values_mut() {
+        if conn.is_in_game() && conn.current_dimension == 0 {
+            conn.stop_sleep();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -68,27 +98,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn night_detection() {
-        assert!(!can_sleep(6000));
-        assert!(can_sleep(13000));
-        assert!(can_sleep(20000));
-        assert!(!can_sleep(1000));
+    fn night_is_from_13000_to_23000() {
+        assert!(!is_night(12999));
+        assert!(is_night(13000));
+        assert!(is_night(22999));
+        assert!(!is_night(23000));
+        assert!(is_night(24000 + 18000));
     }
 
     #[test]
-    fn skip_night() {
-        assert_eq!(skip_night_to(15000), 24000);
-        assert_eq!(skip_night_to(38000), 48000);
-    }
-
-    #[test]
-    fn all_players_sleeping_triggers_skip() {
-        use std::net::SocketAddr;
-        use std::str::FromStr;
-        let mut mgr = SleepManager::new();
-        let addr1 = SocketAddr::from_str("127.0.0.1:1001").unwrap();
-        let addr2 = SocketAddr::from_str("127.0.0.1:1002").unwrap();
-        assert!(!mgr.player_sleep(addr1, [0, 64, 0], 2));
-        assert!(mgr.player_sleep(addr2, [5, 64, 0], 2));
+    fn sleeping_percentage() {
+        // 100 % (défaut, PMMP) : tout le monde.
+        assert!(!enough_sleeping(1, 2, 100));
+        assert!(enough_sleeping(2, 2, 100));
+        // 50 % : un sur deux, deux sur trois.
+        assert!(enough_sleeping(1, 2, 50));
+        assert!(!enough_sleeping(1, 3, 50));
+        assert!(enough_sleeping(2, 3, 50));
+        // 0 % : il faut tout de même un dormeur.
+        assert!(!enough_sleeping(0, 3, 0));
+        assert!(enough_sleeping(1, 3, 0));
     }
 }

@@ -1376,6 +1376,8 @@ impl Connection {
     /// mouvements envoyés par le client avant d'avoir reçu la téléportation sont ignorés
     /// (`InGamePacketHandler::$forceMoveSync`).
     pub(crate) fn on_teleported(&mut self, eye_position: [f32; 3]) {
+        // `Player::teleport` réveille le joueur.
+        self.stop_sleep();
         self.player.fall_distance = 0.0;
         self.player.teleport_pending = Some(eye_position);
     }
@@ -1515,7 +1517,6 @@ impl Connection {
         );
         let mut flags2 = 0i64;
         set(&mut flags2, flag::BLOCKING - 64, player.blocking);
-        set(&mut flags2, flag::SLEEPING - 64, player.sleeping.is_some());
 
         let mut md = player_metadata(&name, flags);
         let mut put = |key: u32, ty: u32, value: MetadataValue| match md
@@ -1526,6 +1527,7 @@ impl Connection {
             None => md.push((key, ty, value)),
         };
         put(7, 1, MetadataValue::Short(player.air_ticks as i16));
+        // `Player::syncNetworkData` : `PLAYER_FLAGS` (bit `SLEEP`) et `PLAYER_BED_POSITION`.
         put(
             26,
             0,
@@ -1606,7 +1608,6 @@ mod flag {
     pub const AFFECTED_BY_GRAVITY: u32 = 49;
     pub const SWIMMING: u32 = 57;
     pub const BLOCKING: u32 = 72;
-    pub const SLEEPING: u32 = 76;
 }
 
 /// `Living::syncNetworkData` : les 8 premiers effets visibles (avec bulles), triés par

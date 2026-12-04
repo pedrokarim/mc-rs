@@ -40,6 +40,7 @@ pub fn player(yaw: f32) -> super::behavior::PlayerView {
         yaw,
         pitch: 0.0,
         eyes: [0.5, 100.0, 0.5],
+        position: [0.5, 100.0 - crate::player::EYE_HEIGHT, 0.5],
         sneaking: false,
         creative: false,
     }

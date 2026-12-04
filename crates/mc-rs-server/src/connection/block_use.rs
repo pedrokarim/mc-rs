@@ -174,6 +174,7 @@ impl Connection {
             yaw: self.yaw,
             pitch: self.pitch,
             eyes: self.position,
+            position: self.feet_position(),
             sneaking: self.is_sneaking,
             creative: self.gamemode == 1,
             hungry: self
@@ -184,7 +185,7 @@ impl Connection {
         }
     }
 
-    /// Applique ce qu'une interaction demande au joueur : fenêtre à ouvrir, point de réapparition, item tenu
+    /// Applique ce qu'une interaction demande au joueur : fenêtre à ouvrir, message, lit où se coucher, item tenu
     /// consommé, usé ou remplacé, items rendus.
     fn apply_interaction(
         &mut self,
@@ -213,10 +214,12 @@ impl Connection {
             }
             None => {}
         }
-        if ctx.set_spawn {
-            self.spawn_position = [bx as f32 + 0.5, by as f32 + 1.0, bz as f32 + 0.5];
-            let msg = mc_rs_proto::packets::player::Text::system("§eRespawn point set");
-            responses.push(self.encode_compressed_packet(packet_id::TEXT, &msg));
+        if let Some(message) = ctx.message {
+            let text = mc_rs_proto::packets::combat::text_translation(&format!("§7{message}"), &[]);
+            responses.push(self.encode_compressed_packet(packet_id::TEXT, &text));
+        }
+        if let Some(head) = ctx.sleep_on {
+            self.sleep_on(head, responses);
         }
         let creative = self.gamemode == 1;
         match ctx.item_change {

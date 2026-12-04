@@ -39,6 +39,7 @@ pub fn rules(
         tnt_explodes: game_rules.bool("tntExplodes"),
         sky_light_reduction: sky_light_reduction(time),
         raining,
+        time_of_day: time.rem_euclid(24000),
         difficulty,
         tick_radius: 4.min(view_distance.max(1)),
     }

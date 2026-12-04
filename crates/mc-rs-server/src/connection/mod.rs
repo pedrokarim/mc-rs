@@ -9,6 +9,7 @@ mod health;
 mod item_use;
 mod player_input;
 mod shield;
+mod sleep;
 // Anciens formulaires de /menu : référence des tests de parité du moteur Menu Forge.
 #[cfg(test)]
 pub(crate) use forms::{legacy_click, legacy_form, LegacyClick};

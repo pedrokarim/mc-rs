@@ -1118,6 +1118,8 @@ async fn main() {
         config.gameplay.do_daylight_cycle,
         config.gameplay.do_weather_cycle,
     );
+    // Nuit passée en dormant (`sleep.rs`).
+    let mut sleep_clock = crate::sleep::SleepClock::default();
 
     // Restore level.dat metadata si présent (sinon reste sur défauts).
     if let Some(level) = crate::level_dat::LevelData::load(&world_dir) {
@@ -1532,6 +1534,13 @@ async fn main() {
                         }
                     }
                 }
+
+                // Lits : nuit sautée quand assez de joueurs dorment.
+                sleep_clock.tick(
+                    &mut connections,
+                    &mut world_state,
+                    server_state.game_rules.int("playersSleepingPercentage"),
+                );
 
                 crate::watchdog::checkpoint(7); // game_tick
                 // Game tick (20 TPS = 1 game tick / 5 server ticks).
@@ -3812,7 +3821,9 @@ fn process_peer_events(
                         addr,
                     );
                     // Save player data before removing
-                    if let Some(conn) = connections.get(&addr) {
+                    if let Some(conn) = connections.get_mut(&addr) {
+                        // `Player::onPostDisconnect` : le lit est libéré.
+                        conn.stop_sleep();
                         if let Some(ref xuid) = conn.xuid {
                             let save_data = conn.save_data();
                             if let Err(e) = player_data::save_player(
@@ -3921,6 +3932,9 @@ fn process_peer_events(
         if receiver_disconnected && peers.contains_key(&addr) {
             if let Some(player_info) = registry.remove(&addr) {
                 info!("[{}] {} connection lost", addr, player_info.name);
+            }
+            if let Some(conn) = connections.get_mut(&addr) {
+                conn.stop_sleep();
             }
             connections.remove(&addr);
             peers.remove(&addr);

@@ -32,6 +32,8 @@ pub struct Rules {
     pub sky_light_reduction: u8,
     /// Pluie en cours (PMMP `World::isRaining` ; utilisé par le feu).
     pub raining: bool,
+    /// Heure du jour, de 0 à 23 999 (PMMP `World::getTimeOfDay` ; les lits ne servent que la nuit).
+    pub time_of_day: i32,
     /// Difficulté (0 paisible à 3 difficile ; propagation du feu).
     pub difficulty: i32,
     /// Rayon (en chunks) des ticks aléatoires autour des joueurs (PMMP `chunkTickRadius`).
@@ -47,6 +49,7 @@ impl Default for Rules {
             tnt_explodes: true,
             sky_light_reduction: 0,
             raining: false,
+            time_of_day: 0,
             difficulty: 2,
             tick_radius: 4,
         }

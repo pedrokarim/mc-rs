@@ -28,6 +28,8 @@ pub struct PlayerView {
     pub pitch: f32,
     /// Position des yeux.
     pub eyes: [f32; 3],
+    /// Position des pieds (PMMP `Entity::getPosition`).
+    pub position: [f32; 3],
     pub sneaking: bool,
     /// Mode créatif (ressources infinies).
     pub creative: bool,
@@ -102,8 +104,10 @@ pub struct InteractContext {
     /// Items rendus au joueur (inventaire, ou au sol s'il est plein).
     pub returned: Vec<ItemStack>,
     pub ui: Option<UiRequest>,
-    /// Lit : point de réapparition du joueur.
-    pub set_spawn: bool,
+    /// Lit où le joueur se couche (PMMP `Player::sleepOn`), position de sa tête.
+    pub sleep_on: Option<[i32; 3]>,
+    /// Message au joueur (PMMP `Player::sendMessage`), en gris : texte du client, `%clé` traduite chez lui.
+    pub message: Option<&'static str>,
     /// Nourriture mangée (PMMP `Human::applyConsumptionResults` : faim, saturation), gâteau.
     pub food: Option<(u8, f32)>,
 }
@@ -119,7 +123,8 @@ impl InteractContext {
             item_change: ItemChange::None,
             returned: Vec::new(),
             ui: None,
-            set_spawn: false,
+            sleep_on: None,
+            message: None,
             food: None,
         }
     }
