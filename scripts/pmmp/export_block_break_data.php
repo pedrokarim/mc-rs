@@ -16,7 +16,13 @@
  * PMMP.
  *
  * Usage (PHP fourni avec PMMP, qui a l'extension `encoding`) :
- *   .reference/PocketMine-MP/bin/php/php.exe -d memory_limit=4G scripts/pmmp/export_block_break_data.php
+ *   .reference/PocketMine-MP/bin/php/php.exe -d memory_limit=4G scripts/pmmp/export_block_break_data.php \
+ *       [palette_du_dump_bds.nbt]
+ *
+ * `palette_du_dump_bds.nbt` : palette dans l'ordre de laquelle est rangé le dump de BDS d'Allay, quand ce dump
+ * date d'une version antérieure à la palette de mc-rs (défaut : la palette de mc-rs). Les états sont alors
+ * appariés par nom et propriétés, sans les propriétés de voisinage de IGNORED_PROPERTIES. Le dossier des
+ * références se change avec la variable d'environnement `MCRS_REFERENCE` (défaut : `.reference/` du dépôt).
  *
  * Sortie : crates/mc-rs-server/data/block_break.json. Méthode : dev-docs/36-CASSAGE-DE-BLOCS.md.
  */
@@ -24,7 +30,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
-$pmmp = $root . '/.reference/PocketMine-MP';
+$reference = getenv('MCRS_REFERENCE') ?: $root . '/.reference';
+$pmmp = $reference . '/PocketMine-MP';
 require $pmmp . '/vendor/autoload.php';
 
 use pocketmine\block\BaseBanner;
@@ -62,6 +69,14 @@ const IGNORED_PROPERTIES = [
 	'minecraft:connection_east' => 0,
 	'minecraft:connection_south' => 0,
 	'minecraft:connection_west' => 0,
+	// 1.26.60 (developer_notes r26u5/us_1636001, r26u6/us_1614728), sans schéma d'upgrade : connexions du feu
+	// et de la plante de chorus, branches de la poudre de redstone. Valeurs du premier état de chaque bloc.
+	'minecraft:connection_up' => 0,
+	'minecraft:connection_down' => 0,
+	'redstone_north' => 'none',
+	'redstone_east' => 'none',
+	'redstone_south' => 'none',
+	'redstone_west' => 'none',
 ];
 
 $palettePath = $root . '/crates/mc-rs-server/data/canonical_block_states.nbt';
@@ -82,6 +97,15 @@ function stateKey(BlockStateData $data) : string{
 function stateKeyFromValues(string $name, array $states) : string{
 	ksort($states);
 	return $name . json_encode($states);
+}
+
+/** Clé d'appariement avec le dump de BDS : nom et propriétés, sans celles de IGNORED_PROPERTIES. */
+function dumpKey(BlockStateData $data) : string{
+	$states = [];
+	foreach(array_diff_key($data->getStates(), IGNORED_PROPERTIES) as $k => $tag){
+		$states[$k] = $tag->getValue();
+	}
+	return stateKeyFromValues($data->getName(), $states);
 }
 
 // ── Palette de mc-rs ──
@@ -285,12 +309,24 @@ function incompatibleSilkTool(Block $block) : Item{
 }
 
 // ── Données de BDS (dump d'Allay) ──
-$allayRoot = $root . '/.reference/Allay';
+$allayRoot = $reference . '/Allay';
 $bdsStates = json_decode(file_get_contents($allayRoot . '/data/resources/block_states.json'), true, flags: JSON_THROW_ON_ERROR);
 $bdsTypes = json_decode(file_get_contents($allayRoot . '/data/resources/block_types.json'), true, flags: JSON_THROW_ON_ERROR);
-if(count($bdsStates) !== count($palette)){
-	fwrite(STDERR, "dump de BDS : " . count($bdsStates) . " états, palette : " . count($palette) . "\n");
+// Palette dans l'ordre du dump : runtime ID de mc-rs → indice dans le dump.
+$dumpPalettePath = $argv[1] ?? $palettePath;
+$dumpIndexByKey = [];
+$dumpPaletteCount = 0;
+foreach((new NetworkNbtSerializer())->readMultiple(file_get_contents($dumpPalettePath)) as $i => $root_){
+	$dumpIndexByKey[dumpKey(BlockStateData::fromNbt($root_->mustGetCompoundTag()))] ??= $i;
+	$dumpPaletteCount++;
+}
+if(count($bdsStates) !== $dumpPaletteCount){
+	fwrite(STDERR, "dump de BDS : " . count($bdsStates) . " états, palette du dump : $dumpPaletteCount\n");
 	exit(1);
+}
+$dumpIndex = [];
+foreach($palette as $runtimeId => $data){
+	$dumpIndex[$runtimeId] = $dumpIndexByKey[dumpKey($data)] ?? null;
 }
 
 /** Tags de type d'outil de BDS → bits `BlockToolType`. */
@@ -342,9 +378,9 @@ const PMMP_DROP_MODEL_CLASSES = [
  *
  * @return array{hardness: float, blast_resistance: float, tool_type: int, requires_correct_tool: bool, harvest_level: int}
  */
-function bdsBreakInfo(int $runtimeId) : array{
+function bdsBreakInfo(int $dumpIndex) : array{
 	global $bdsStates, $bdsTypes;
-	$state = $bdsStates[$runtimeId];
+	$state = $bdsStates[$dumpIndex];
 	$tags = $bdsTypes[$state['name']]['tags'] ?? [];
 	$toolType = 0;
 	$tier = 0;
@@ -372,12 +408,28 @@ $unmatched = [];
 $harvestDecisions = [];
 $differences = ['hardness' => [], 'blast_resistance' => [], 'tool_type' => []];
 
+$absentFromDump = [];
 foreach($palette as $runtimeId => $data){
-	if($bdsStates[$runtimeId]['name'] !== $data->getName()){
+	$index = $dumpIndex[$runtimeId];
+	if($index === null){
+		// Bloc plus récent que le dump de BDS (1.26.60 : `disc_press`, `ice_crystal`, `icicle`, tous trois
+		// expérimentaux, pack `experimental_y_2026_drop_4` de BDS) : ni dureté ni drops connus.
+		// shortcut: profil incassable faute de source, à refaire quand Allay publiera un dump de BDS 1.26.60.
+		$absentFromDump[$data->getName()] = ($absentFromDump[$data->getName()] ?? 0) + 1;
+		$profile = ['source' => 'absent', 'hardness' => -1.0, 'blast_resistance' => 0.0, 'tool_type' => 0, 'requires_correct_tool' => false, 'harvest_level' => 0];
+		$key = json_encode($profile);
+		if(!isset($profileIndex[$key])){
+			$profileIndex[$key] = count($profiles);
+			$profiles[] = $profile;
+		}
+		$states[$runtimeId] = $profileIndex[$key];
+		continue;
+	}
+	if($bdsStates[$index]['name'] !== $data->getName()){
 		fwrite(STDERR, "dump de BDS désaligné au runtime ID $runtimeId\n");
 		exit(1);
 	}
-	$bds = bdsBreakInfo($runtimeId);
+	$bds = bdsBreakInfo($index);
 
 	$known = array_diff_key($data->getStates(), IGNORED_PROPERTIES);
 	try{
@@ -514,6 +566,7 @@ $output = [
 	],
 	'harvest_level_decisions' => $harvestDecisions,
 	'pmmp_bds_differences' => $differences,
+	'absent_from_bds_dump' => $absentFromDump,
 	'unknown_to_pmmp' => array_map(fn(array $errors) => ['states' => count($errors), 'error' => $errors[0]], $unmatched),
 	'unresolved_block_items' => array_keys($unresolvedBlockItems),
 	'tools' => $tools,

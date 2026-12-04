@@ -29,7 +29,7 @@ from bds_palette import load_palette  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 BREAK_DATA = ROOT / "crates" / "mc-rs-server" / "data" / "block_break.json"
 OUT = ROOT / "crates" / "mc-rs-server" / "data" / "block_drops_bds.json"
-BDS_VERSION = "1.26.52.3"
+BDS_VERSION = "1.26.66.1"
 
 
 def tool_key(tool: dict) -> str:
@@ -109,7 +109,8 @@ def main() -> None:
         "source": {
             "bds": BDS_VERSION,
             "method": "bds-capture drops (loot spawn … mine), scripts/dev/build_bds_drops.py",
-            "surveys": [str(s.resolve().relative_to(ROOT)).replace("\\", "/") for s in args.surveys],
+            # Chemins à partir de `.reference/`, où que soit ce dossier (`MCRS_REFERENCE`).
+            "surveys": [".reference/" + s.resolve().as_posix().split("/.reference/", 1)[-1] for s in args.surveys],
         },
         "tools": sorted(tools),
         "tables": tables,

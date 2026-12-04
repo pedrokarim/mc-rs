@@ -6,8 +6,8 @@ use mc_rs_proto::io::ProtoWriter;
 
 use crate::item_migration_data::LEGACY_ITEM_TABLES;
 
-/// Table d'items Bedrock 1.26.50 (inchangée en 1.26.51) : dragonfly v0.11.5
-/// `server/world/vanilla_items.nbt` (commit `4c7b5074`), NBT réseau
+/// Table d'items Bedrock 1.26.60 (inchangée jusqu'à 1.26.66) : dragonfly v0.11.6
+/// `server/world/vanilla_items.nbt` (commit `51dd9c1d`), NBT réseau
 /// `{nom: {runtime_id: Int, component_based: Byte, version: Int, data?: Compound}}`.
 /// PMMP/BedrockData s'arrête à 1.26.30 (fin de support de PocketMine-MP).
 const VANILLA_ITEMS_NBT: &[u8] = include_bytes!("../data/vanilla_items.nbt");

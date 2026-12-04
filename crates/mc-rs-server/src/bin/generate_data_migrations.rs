@@ -22,6 +22,11 @@
 //!   `addedProperties` sont pris en charge : ils complètent, avec leur valeur
 //!   par défaut, les états hérités auxquels manque la propriété, avant
 //!   l'appariement. Toute autre opération fait échouer la génération.
+//!   Une propriété que la palette courante porte et que l'état hérité n'a
+//!   toujours pas reçoit ensuite la valeur du premier état de ce bloc dans la
+//!   palette courante : depuis 1.26.60, le jeu ajoute des propriétés sans
+//!   schéma ni changement de version d'état (feu, chorus, poudre de redstone),
+//!   et dragonfly les complète ainsi (`chunk/encoding.go`, `fillDefaults`).
 //! - `--items` : table d'items héritée, `required_item_list.json` (BedrockData)
 //!   ou `vanilla_items.nbt` (dragonfly). `premier_schéma` est le numéro du
 //!   premier schéma d'upgrade d'items (`item_id_upgrade_schema.json`) que cette
@@ -194,6 +199,12 @@ fn build_palette_table(
         exact.insert((name.as_str(), states_key(states)), id as u32);
         first_by_name.entry(name.as_str()).or_insert(id as u32);
     }
+    // États par défaut : premier état de chaque bloc dans la palette courante
+    // (dragonfly `BasicBlockRegistry::DefaultProperties`).
+    let defaults: HashMap<&str, &States> = first_by_name
+        .iter()
+        .map(|(name, &id)| (*name, &current[id as usize].1))
+        .collect();
     let air = *first_by_name
         .get("minecraft:air")
         .ok_or("current palette has no minecraft:air")?;
@@ -213,6 +224,14 @@ fn build_palette_table(
                         .entry(prop.clone())
                         .or_insert_with(|| value.clone());
                 }
+            }
+        }
+        // Propriétés ajoutées sans schéma : valeur de l'état par défaut.
+        if let Some(default) = defaults.get(name.as_str()) {
+            for (prop, value) in default.iter() {
+                upgraded
+                    .entry(prop.clone())
+                    .or_insert_with(|| value.clone());
             }
         }
         if upgraded != *states {
@@ -366,7 +385,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writeln!(out, "// Palette {} : {}", t.label, file_name(&t.source))?;
         writeln!(
             out,
-            "//   {} états hérités : {} appariés exactement (dont {} complétés par schéma), {} repliés sur le premier état du même nom, {} sans équivalent (→ air).",
+            "//   {} états hérités : {} appariés exactement (dont {} complétés par schéma ou état par défaut), {} repliés sur le premier état du même nom, {} sans équivalent (→ air).",
             t.states,
             t.states - t.fallback_same_name.len() - t.fallback_air.len(),
             t.completed,

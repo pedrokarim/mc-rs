@@ -1,7 +1,8 @@
 """Construit `crates/mc-rs-server/data/block_liquid.json` : propriétés liquides de BDS, par état de la palette.
 
-Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), dont les états suivent
-l'ordre de la palette de mc-rs (vérifié ici par le hash réseau de chaque état, `bds_palette.py`).
+Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), rattaché à chaque état de
+la palette de mc-rs par son hash réseau (`bds_palette.dump_entries`). Un bloc absent du dump (bloc plus récent)
+garde les valeurs par défaut : pas d'eau, non solide, `BLOCKING`.
 - `canContainLiquidSource` : l'état peut contenir une source d'eau (waterlogging), rangée par Bedrock dans la
   seconde couche du sous-chunk ;
 - `liquidReactionOnTouch` : ce que fait un liquide qui coule sur l'état (`BLOCKING` arrêté, `POPPED` bloc cassé
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bds_palette import ALLAY_STATES, load_palette  # noqa: E402
+from bds_palette import dump_entries, load_palette  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "crates" / "mc-rs-server" / "data" / "block_liquid.json"
@@ -38,12 +39,13 @@ def ranges(ids: list[int]) -> list[list[int]]:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     palette = load_palette()
-    allay = json.loads(ALLAY_STATES.read_text(encoding="utf-8"))
-    if len(allay) != len(palette):
-        sys.exit(f"palette : {len(palette)} états, dump d'Allay : {len(allay)}")
-    for i, (p, a) in enumerate(zip(palette, allay)):
-        if p["name"] != a["name"] or p["hash"] != a["blockStateHash"]:
-            sys.exit(f"état {i} différent : {p['command']} ≠ {a['name']} (hash {a['blockStateHash']})")
+    entries = dump_entries(palette)
+    missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
+    if missing:
+        # shortcut: blocs absents du dump d'Allay (1.26.60 : disc_press, ice_crystal, icicle, expérimentaux) laissés
+        # aux valeurs par défaut, à refaire quand Allay publiera un dump de BDS de la version de la palette.
+        print(f"absents du dump d'Allay, valeurs par défaut : {missing}")
+    allay = [a or {"canContainLiquidSource": False, "isSolid": False, "liquidReactionOnTouch": "BLOCKING"} for a in entries]
 
     reactions: dict[str, list[int]] = {}
     for i, a in enumerate(allay):

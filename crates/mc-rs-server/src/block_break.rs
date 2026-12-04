@@ -6,7 +6,7 @@
 //! `scripts/pmmp/export_block_break_data.php` : drops calculés par PMMP lui-même, dureté et outil requis
 //! de BDS (dump d'Allay).
 //!
-//! Les drops viennent d'abord de `data/block_drops_bds.json` : drops observés sur BDS 1.26.52.3 pour
+//! Les drops viennent d'abord de `data/block_drops_bds.json` : drops observés sur BDS 1.26.66.1 pour
 //! chaque état, avec chaque outil (`scripts/dev/build_bds_drops.py`), tirés selon les fréquences
 //! observées pour les blocs aléatoires. PMMP ne sert plus qu'aux états absents de ce relevé. Méthode et
 //! écarts : `dev-docs/36-CASSAGE-DE-BLOCS.md`.

@@ -4,20 +4,37 @@ Lit `crates/mc-rs-server/data/canonical_block_states.nbt` (NBT réseau : longueu
 VarInt32 zigzag, composés racine concaténés ; indice = runtime ID de mc-rs) et calcule pour chaque état le
 « network block hash » que BDS utilise quand `block-network-ids-are-hashes=true` (FNV-1a 32 bits du NBT
 little-endian `{name, states}` aux clés triées, d'après dragonfly `server/world/network_block_hash.go`).
-`check()` compare ces hashes à ceux du dump de BDS d'Allay (`blockStateHash`, même ordre d'états).
+`check()` compare ces hashes à ceux du dump de BDS d'Allay (`blockStateHash`).
+
+Le dump d'Allay peut dater d'une version antérieure à la palette (1.26.50 pour une palette 1.26.60) :
+`dump_entries()` rattache alors chaque état à l'entrée du dump de même hash, ou, à défaut, à celle de l'état
+privé des propriétés de voisinage ajoutées depuis (`ADDED_NEIGHBOUR_PROPERTIES`), et rend `None` pour un bloc
+que le dump ne connaît pas. Le dossier des références se change avec la variable d'environnement
+`MCRS_REFERENCE` (défaut : `.reference/` du dépôt).
 
 Usage en module : `from bds_palette import load_palette`. En script : `python scripts/dev/bds_palette.py`
 vérifie la palette contre le dump d'Allay.
 """
 
 import json
+import os
 import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PALETTE = ROOT / "crates" / "mc-rs-server" / "data" / "canonical_block_states.nbt"
-ALLAY_STATES = ROOT / ".reference" / "Allay" / "data" / "resources" / "block_states.json"
+REFERENCE = Path(os.environ.get("MCRS_REFERENCE", ROOT / ".reference"))
+ALLAY_STATES = REFERENCE / "Allay" / "data" / "resources" / "block_states.json"
+
+# Propriétés de voisinage ajoutées en 1.26.60 sans schéma d'upgrade (developer_notes r26u5/us_1636001,
+# r26u6/us_1614728) : connexions du feu et de la plante de chorus, branches de la poudre de redstone. Sans
+# effet sur la dureté, les drops ni les liquides.
+ADDED_NEIGHBOUR_PROPERTIES = {
+    "minecraft:connection_north", "minecraft:connection_east", "minecraft:connection_south",
+    "minecraft:connection_west", "minecraft:connection_up", "minecraft:connection_down",
+    "redstone_north", "redstone_east", "redstone_south", "redstone_west",
+}
 
 TAG_END, TAG_BYTE, TAG_SHORT, TAG_INT, TAG_LONG, TAG_FLOAT, TAG_DOUBLE = 0, 1, 2, 3, 4, 5, 6
 TAG_BYTE_ARRAY, TAG_STRING, TAG_LIST, TAG_COMPOUND, TAG_INT_ARRAY, TAG_LONG_ARRAY = 7, 8, 9, 10, 11, 12
@@ -153,16 +170,31 @@ def load_palette() -> list[dict]:
     return palette
 
 
+def dump_entries(palette: list[dict]) -> list[dict | None]:
+    """Entrée du dump de BDS d'Allay de chaque état de la palette (voir l'en-tête), `None` si absente."""
+    allay = json.loads(ALLAY_STATES.read_text(encoding="utf-8"))
+    by_hash = {a["blockStateHash"]: a for a in allay}
+    out = []
+    for p in palette:
+        entry = by_hash.get(p["hash"])
+        if entry is None:
+            reduced = {k: v for k, v in p["states"].items() if k not in ADDED_NEIGHBOUR_PROPERTIES}
+            if len(reduced) != len(p["states"]):
+                entry = by_hash.get(_hash_state(p["name"], reduced))
+        if entry is not None and entry["name"] != p["name"]:
+            sys.exit(f"hash {p['hash']} : {p['command']} ≠ {entry['name']} dans le dump d'Allay")
+        out.append(entry)
+    return out
+
+
 def check() -> None:
     palette = load_palette()
-    allay = json.loads(ALLAY_STATES.read_text(encoding="utf-8"))
-    if len(allay) != len(palette):
-        sys.exit(f"palette : {len(palette)} états, dump d'Allay : {len(allay)}")
-    bad = [i for i, (p, a) in enumerate(zip(palette, allay)) if p["name"] != a["name"] or p["hash"] != a["blockStateHash"]]
-    if bad:
-        i = bad[0]
-        sys.exit(f"{len(bad)} hashes différents, premier : {i} {palette[i]['command']} {palette[i]['hash']} ≠ {allay[i]['blockStateHash']}")
-    print(f"{len(palette)} états, hashes identiques à ceux de BDS (dump d'Allay)")
+    entries = dump_entries(palette)
+    exact = sum(1 for p, a in zip(palette, entries) if a is not None and a["blockStateHash"] == p["hash"])
+    missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
+    print(f"{len(palette)} états : {exact} au hash identique dans le dump d'Allay, "
+          f"{len(palette) - exact - sum(1 for a in entries if a is None)} rattachés sans les propriétés de voisinage "
+          f"récentes, absents : {missing or 'aucun'}")
 
 
 if __name__ == "__main__":
