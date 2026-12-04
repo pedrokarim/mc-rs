@@ -2221,6 +2221,11 @@ async fn main() {
             }
         }
     }
+    // La lecture de la console (`tokio::io::stdin`) occupe un thread bloquant que l'arrêt du runtime attend
+    // sans fin tant que l'entrée reste ouverte : le serveur restait bloqué après « World and player data saved. ».
+    // Tout est sauvegardé : journal vidé, puis sortie du processus.
+    drop(_log_guard);
+    std::process::exit(0);
 }
 
 /// Fait apparaître une orbe d'XP et diffuse son `AddActor` aux joueurs à portée

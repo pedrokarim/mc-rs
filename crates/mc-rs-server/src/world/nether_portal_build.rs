@@ -30,8 +30,19 @@ fn portal() -> u32 {
     BLOCKS.get("minecraft:portal")
 }
 
+/// Bloc de portail orienté comme son cadre : `portal_axis` vaut « x » pour un cadre dans le plan X-Y et « z »
+/// dans le plan Z-Y (BDS 1.26.66.1, harnais `survie-nether/allumage` de dev-docs/38-PARITE-BDS.md). L'état par
+/// défaut (« unknown ») est un portail que le client dessine mal.
+fn oriented_portal(axis: Axis) -> u32 {
+    let value = match axis {
+        Axis::X => "x",
+        Axis::Z => "z",
+    };
+    crate::block::state::with_str(portal(), "portal_axis", value).unwrap_or_else(portal)
+}
+
 pub fn is_portal_block(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
-    cache.get_block(x, y, z) == portal()
+    crate::player::blocks::state_name(cache.get_block(x, y, z)) == Some("minecraft:portal")
 }
 
 /// Tente d'allumer un portail depuis le bloc d'air `seed` (où le feu apparaît).
@@ -40,7 +51,7 @@ pub fn is_portal_block(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
 pub fn try_ignite(cache: &mut ChunkCache, sx: i32, sy: i32, sz: i32) -> Option<Vec<[i32; 3]>> {
     for axis in [Axis::X, Axis::Z] {
         if let Some(cells) = detect_axis(cache, sx, sy, sz, axis) {
-            let pid = portal();
+            let pid = oriented_portal(axis);
             for c in &cells {
                 cache.set_block(c[0], c[1], c[2], pid);
             }
@@ -163,7 +174,7 @@ fn detect_axis(
 /// `floor_y`, et renvoie la position d'arrivée (intérieur bas, position des pieds).
 pub fn create_portal(cache: &mut ChunkCache, x: i32, floor_y: i32, z: i32) -> [f32; 3] {
     let obs = obsidian();
-    let pid = portal();
+    let pid = oriented_portal(Axis::X);
     let air = BLOCKS.air;
 
     // Cadre : murs (x-1 et x+2), sol (floor_y-1) et plafond (floor_y+3).
@@ -238,6 +249,8 @@ mod tests {
         let cells = try_ignite(&mut cache, fx, floor, fz).expect("frame should ignite");
         assert_eq!(cells.len(), 6, "2×3 interior = 6 portal cells");
         assert!(is_portal_block(&mut cache, fx, floor, fz));
+        let id = cache.get_block(fx, floor, fz);
+        assert_eq!(crate::block::state::get_str(id, "portal_axis"), Some("x"));
     }
 
     #[test]

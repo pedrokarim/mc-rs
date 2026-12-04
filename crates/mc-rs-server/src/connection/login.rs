@@ -94,6 +94,7 @@ impl Connection {
                                 spawn_position[2] as f32,
                             ];
                         }
+                        self.restore_saved_survival(&save);
                         self.inventory = save.inventory.into_runtime();
                         self.restore_saved_health(save.health, save.hunger);
                         self.tags = save.tags.into_iter().collect();

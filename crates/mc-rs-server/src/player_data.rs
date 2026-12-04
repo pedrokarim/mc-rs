@@ -68,6 +68,38 @@ pub struct PlayerSaveData {
     /// Voir [`CURRENT_PLAYER_DATA_VERSION`]. Absent des sauvegardes antérieures.
     #[serde(default)]
     pub data_version: u32,
+    /// Ce que PMMP garde aussi dans la sauvegarde du joueur (`Human::saveNBT`, `Living::saveNBT`,
+    /// `Entity::saveNBT`) : XP, saturation, épuisement, effets, feu et air. Absent des sauvegardes
+    /// antérieures : le joueur garde alors les valeurs d'un nouveau joueur.
+    #[serde(default)]
+    pub survival: Option<SavedSurvivalState>,
+}
+
+/// XP, nourriture, effets, feu et air d'un joueur sauvegardé.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct SavedSurvivalState {
+    /// `XpLevel` et `XpP` (progression dans le niveau, de 0 à 1).
+    pub xp_level: f32,
+    pub xp_progress: f32,
+    /// `foodSaturationLevel` et `foodExhaustionLevel`.
+    pub saturation: f32,
+    pub exhaustion: f32,
+    /// `ActiveEffects`.
+    pub effects: Vec<SavedEffect>,
+    /// `Fire` (ticks de feu restants) et `Air` (réserve d'air, en ticks).
+    pub fire_ticks: i32,
+    pub air_ticks: i32,
+}
+
+/// Un effet actif (`ActiveEffects` de PMMP : `Id`, `Duration`, `Amplifier`, `ShowParticles`, `Ambient`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SavedEffect {
+    pub id: u8,
+    /// Ticks restants, -1 pour un effet sans fin.
+    pub duration_ticks: i32,
+    pub amplifier: u8,
+    pub visible: bool,
+    pub ambient: bool,
 }
 
 impl Default for PlayerSaveData {
@@ -83,6 +115,7 @@ impl Default for PlayerSaveData {
             inventory: SavedPlayerInventory::default(),
             tags: Vec::new(),
             data_version: CURRENT_PLAYER_DATA_VERSION,
+            survival: None,
         }
     }
 }
@@ -265,7 +298,14 @@ impl PlayerSaveData {
             inventory: SavedPlayerInventory::from_runtime(inventory),
             tags: Vec::new(),
             data_version: CURRENT_PLAYER_DATA_VERSION,
+            survival: None,
         }
+    }
+
+    /// Ajoute l'XP, la nourriture, les effets, le feu et l'air.
+    pub fn with_survival(mut self, survival: SavedSurvivalState) -> Self {
+        self.survival = Some(survival);
+        self
     }
 
     /// Ajoute les tags de `/tag` (triés, pour un fichier stable).

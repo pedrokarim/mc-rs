@@ -126,6 +126,14 @@ pub fn block_drop(block_runtime_id: u32) -> Option<ItemStack> {
     block_to_item(block_runtime_id).map(|(item_id, brid)| ItemStack::new(item_id, 1, brid))
 }
 
+/// Objet-bloc au sens de BDS : seule une pile de ces objets porte un état de bloc. Le registre d'objets de BDS
+/// 1.26.66.1 ne donne un bloc à aucun objet d'identifiant 256 ou plus (lit, porte en bois, chaudron…), ni aux
+/// portes et panneaux suspendus d'identifiant négatif (contenu créatif relevé par le banc, harnais
+/// `survie-blocs/coffre` de dev-docs/38-PARITE-BDS.md), même quand un bloc porte leur nom.
+pub fn is_block_item(item_id: i32, item_name: &str) -> bool {
+    item_id < 256 && !item_name.ends_with("_door") && !item_name.ends_with("_hanging_sign")
+}
+
 /// Item network ID → block runtime ID mapping for placement.
 ///
 /// Générique : pour un item_id, on récupère son nom via item_registry, puis on
@@ -133,6 +141,9 @@ pub fn block_drop(block_runtime_id: u32) -> Option<ItemStack> {
 /// dont le nom item == nom block (cas vanilla de la plupart des items).
 pub fn item_to_block(item_id: i32) -> Option<u32> {
     let item_name = item_registry::item_name_by_id(item_id)?;
+    if !is_block_item(item_id, item_name) {
+        return None;
+    }
     let block_id = BLOCKS.get(item_name);
     // BLOCKS.get retourne air (0) si non trouvé ; on exclut ce cas sauf si
     // item_name == "minecraft:air" (hypothèse invraisemblable pour un place).

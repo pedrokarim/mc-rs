@@ -188,7 +188,11 @@ fn resolve_stack(entry: &NbtCompound) -> Option<OwnedStack> {
     let meta = entry.get("meta").and_then(NbtTag::as_short).unwrap_or(0) as u32;
     // Bloc → premier état connu pour ce nom (voir la limite en tête de module).
     let brid = BLOCKS.get(name);
-    let block_runtime_id = if brid != BLOCKS.air { brid as i32 } else { 0 };
+    let block_runtime_id = if brid != BLOCKS.air && crate::inventory::is_block_item(item_id, name) {
+        brid as i32
+    } else {
+        0
+    };
     let nbt_le = entry
         .get("nbt")
         .and_then(NbtTag::as_compound)

@@ -210,7 +210,25 @@ impl Connection {
             None => {}
         }
         if let Some(message) = ctx.message {
-            let text = mc_rs_proto::packets::combat::text_translation(&format!("§7{message}"), &[]);
+            // Une clé de traduction part comme BDS 1.26.66.1 l'envoie (harnais `survie-blocs/lit-et-nuit` de
+            // dev-docs/38-PARITE-BDS.md) : message objet, `{"rawtext":[{"text":"§7"},{"translate":clé}]}`.
+            let text = match message.strip_prefix('%') {
+                Some(key) => {
+                    let json = serde_json::json!({"rawtext": [{"text": "§7"}, {"translate": key}]});
+                    crate::commands::encode_text(
+                        crate::commands::text_type::OBJECT,
+                        "",
+                        &format!(
+                            "{json}
+"
+                        ),
+                        "",
+                    )
+                }
+                None => {
+                    mc_rs_proto::packets::combat::text_translation(&format!("§7{message}"), &[])
+                }
+            };
             responses.push(self.encode_compressed_packet(packet_id::TEXT, &text));
         }
         if let Some(head) = ctx.sleep_on {

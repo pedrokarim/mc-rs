@@ -345,6 +345,15 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
     }
 }
 
+/// Dégâts d'une chute (`Living::calculateFallDamage` : `ceil(chute - 3 - saut amélioré)`). La chute
+/// s'additionne tick après tick à partir des positions du client, en `f32` : une chute de 10 blocs pile vaut
+/// 10,000 001 et `ceil` donnait 8 points, quand BDS 1.26.66.1 en retire 7 (harnais `survie-vie/chute` de
+/// dev-docs/38-PARITE-BDS.md). La distance est donc arrondie au millième avant `ceil`.
+pub fn fall_damage(fall_distance: f32, jump_boost: f32) -> f32 {
+    let blocks = (f64::from(fall_distance) * 1000.0).round() / 1000.0;
+    (blocks - 3.0 - f64::from(jump_boost)).ceil().max(0.0) as f32
+}
+
 /// `Living::knockBack` pour un joueur dont le serveur ne suit pas le mouvement (mouvement
 /// courant pris nul) : `(x, z)` direction, `force`, `vertical_limit`. `None` si la direction est
 /// nulle ou si la résistance au recul l'emporte (`roll` : tirage uniforme dans [0, 1)).
@@ -582,6 +591,26 @@ mod tests {
         assert!((s.modifier(DamageModifier::Weakness) + 2.0).abs() < 1e-5);
         let s = DamageSource::by_entity(attacker, DamageCause::Projectile, 10.0, 0, 1);
         assert_eq!(s.modifier(DamageModifier::Weakness), 0.0);
+    }
+
+    #[test]
+    fn fall_of_ten_blocks_costs_seven_points() {
+        // Somme des déplacements d'une chute de 10 blocs envoyés par le client, en f32.
+        let mut fall = 0.0f32;
+        let mut y = 211.62f32;
+        let mut vy = 0.0f32;
+        while y - vy > 201.62 {
+            let next = y + vy;
+            fall -= next - y;
+            y = next;
+            vy = (vy - 0.08) * 0.98;
+        }
+        fall -= 201.62 - y;
+        assert!((fall - 10.0).abs() < 1e-3);
+        assert_eq!(fall_damage(fall, 0.0), 7.0);
+        assert_eq!(fall_damage(10.002, 0.0), 8.0);
+        assert_eq!(fall_damage(3.0, 0.0), 0.0);
+        assert_eq!(fall_damage(10.0, 1.0), 6.0);
     }
 
     #[test]

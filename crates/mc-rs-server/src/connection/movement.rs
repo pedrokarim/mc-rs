@@ -322,15 +322,22 @@ impl Connection {
         let (ax, ay, az) = (cx + dx, cy + dy, cz + dz);
 
         let obsidian = BLOCKS.get("minecraft:obsidian");
-        let portal_id = BLOCKS.get("minecraft:portal");
-
-        let cells = {
+        // Bloc posé dans le cadre, orienté selon son plan (`portal_axis`).
+        let (cells, portal_id) = {
             let mut cache = self.chunk_cache.lock().unwrap();
-            if cache.get_block(cx, cy, cz) == obsidian {
+            let cells = if cache.get_block(cx, cy, cz) == obsidian {
                 crate::world::nether_portal_build::try_ignite(&mut cache, ax, ay, az)
             } else {
                 None
-            }
+            };
+            let placed = cells
+                .as_ref()
+                .and_then(|c| c.first())
+                .map(|c| cache.get_block(c[0], c[1], c[2]));
+            (
+                cells,
+                placed.unwrap_or_else(|| BLOCKS.get("minecraft:portal")),
+            )
         };
 
         match cells {

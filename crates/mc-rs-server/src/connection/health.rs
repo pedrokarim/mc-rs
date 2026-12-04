@@ -890,6 +890,76 @@ impl Connection {
             &self.inventory,
         )
         .with_tags(&self.tags)
+        .with_survival(self.saved_survival_state())
+    }
+
+    /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
+    /// Un joueur mort repart sans effet ni feu, avec la nourriture d'un réapparu.
+    fn saved_survival_state(&self) -> crate::player_data::SavedSurvivalState {
+        let value = |id: &str| self.attributes.must_get(id).current_value;
+        let alive = self.is_alive();
+        crate::player_data::SavedSurvivalState {
+            xp_level: value(ids::EXPERIENCE_LEVEL),
+            xp_progress: value(ids::EXPERIENCE),
+            saturation: if alive { value(ids::SATURATION) } else { 5.0 },
+            exhaustion: if alive { value(ids::EXHAUSTION) } else { 0.0 },
+            effects: if alive {
+                self.player
+                    .effects
+                    .all()
+                    .iter()
+                    .map(|e| crate::player_data::SavedEffect {
+                        id: e.kind.id(),
+                        duration_ticks: if e.is_infinite() {
+                            -1
+                        } else {
+                            e.duration_ticks
+                        },
+                        amplifier: e.amplifier,
+                        visible: e.visible,
+                        ambient: e.ambient,
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            fire_ticks: if alive { self.player.fire_ticks } else { 0 },
+            air_ticks: if alive {
+                self.player.air_ticks
+            } else {
+                MAX_AIR_TICKS
+            },
+        }
+    }
+
+    /// Relit l'XP, la nourriture, les effets, le feu et l'air d'une sauvegarde (`Human::initEntity`,
+    /// `Living::initEntity`). Les effets partent au client à son apparition, comme le `PreSpawnPacketHandler` de
+    /// PMMP les envoie avant l'inventaire.
+    pub(super) fn restore_saved_survival(&mut self, saved: &crate::player_data::PlayerSaveData) {
+        let Some(state) = saved.survival.as_ref() else {
+            return;
+        };
+        for (id, v) in [
+            (ids::EXPERIENCE_LEVEL, state.xp_level),
+            (ids::EXPERIENCE, state.xp_progress),
+            (ids::SATURATION, state.saturation),
+            (ids::EXHAUSTION, state.exhaustion),
+        ] {
+            self.attributes.must_get_mut(id).set_value(v, true);
+        }
+        for e in &state.effects {
+            let Some(kind) = EffectKind::from_id(e.id) else {
+                continue;
+            };
+            let mut effect = EffectInstance::new(kind, e.duration_ticks, e.amplifier);
+            effect.visible = e.visible;
+            effect.ambient = e.ambient;
+            self.add_effect(effect);
+        }
+        self.player.fire_ticks = state.fire_ticks.max(0);
+        self.player.air_ticks = state.air_ticks.min(MAX_AIR_TICKS);
+        self.player.breathing = self.player.air_ticks >= MAX_AIR_TICKS;
+        self.player.metadata_dirty = true;
     }
 
     /// Santé et faim relues d'une sauvegarde.
@@ -1456,7 +1526,7 @@ impl Connection {
         let damage = if self.player.flying {
             0.0
         } else {
-            (self.player.fall_distance - 3.0 - jump_boost).ceil()
+            damage::fall_damage(self.player.fall_distance, jump_boost)
         };
         if damage > 0.0 {
             self.attack(&mut DamageSource::new(DamageCause::Fall, damage));
