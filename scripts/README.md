@@ -78,6 +78,12 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   captures d'un même scénario `bds-capture scenario` (décodées), étape par étape : suite des états de chaque
   position et dates en ticks de jeu. Scénarios de redstone dans `dev/bds_capture/scenarios/`, résultats dans
   [`../dev-docs/06-BLOCK-SYSTEM.md`](../dev-docs/06-BLOCK-SYSTEM.md), section Redstone.
+- `dev/bds_commands.py <capture.jsonl>` : écrit `crates/mc-rs-server/data/bds_available_commands.json` (catalogue
+  des commandes relevé dans l'`AvailableCommands` de BDS) ; `--lang <en_US.lang>` écrit les textes anglais des
+  réponses.
+- `dev/bds_command_names.py suites <dossier>` puis `extract <résultats>` : suites du banc de parité qui font
+  afficher à BDS le nom des items, des blocs, des effets et des enchantements, puis écriture de
+  `crates/mc-rs-server/data/command_names.json` ; voir [`../dev-docs/12-COMMAND-SYSTEM.md`](../dev-docs/12-COMMAND-SYSTEM.md).
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

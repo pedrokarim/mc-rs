@@ -163,7 +163,47 @@ pub struct CommandState {
     pub fog_stacks: HashMap<String, Vec<(String, String)>>,
     /// Préréglage de caméra posé par `/camera … set`, par joueur (retiré par `clear`).
     pub active_cameras: HashMap<String, String>,
+    /// Packs de ressources envoyés aux joueurs, dans l'ordre (`/packstack client`).
+    pub resource_packs: Vec<PackSummary>,
     world_dir: PathBuf,
+}
+
+/// Nom, identifiant et version d'un pack, tels que `/packstack` les affiche.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackSummary {
+    pub name: String,
+    pub uuid: String,
+    pub version: String,
+}
+
+impl PackSummary {
+    pub fn of_resource_pack(pack: &crate::resource_pack::ResourcePack) -> Self {
+        Self {
+            name: pack.manifest.header.name.clone(),
+            uuid: pack.uuid().to_string(),
+            version: pack.version_string(),
+        }
+    }
+
+    /// En-tête d'un `manifest.json` ; la version est un tableau `[1, 0, 0]` ou une chaîne.
+    fn from_manifest(text: &str) -> Option<Self> {
+        let manifest: serde_json::Value = serde_json::from_str(text).ok()?;
+        let header = manifest.get("header")?;
+        let version = match header.get("version")? {
+            serde_json::Value::Array(parts) => parts
+                .iter()
+                .map(|p| p.as_u64().unwrap_or(0).to_string())
+                .collect::<Vec<_>>()
+                .join("."),
+            serde_json::Value::String(text) => text.clone(),
+            _ => return None,
+        };
+        Some(Self {
+            name: header.get("name")?.as_str()?.to_string(),
+            uuid: header.get("uuid")?.as_str()?.to_string(),
+            version,
+        })
+    }
 }
 
 impl CommandState {
@@ -210,6 +250,15 @@ impl CommandState {
             dirs.extend(packs);
         }
         dirs
+    }
+
+    /// Packs de comportement chargés, dans l'ordre (`/packstack server`).
+    pub fn behavior_packs(&self) -> Vec<PackSummary> {
+        self.pack_dirs()
+            .iter()
+            .filter_map(|dir| std::fs::read_to_string(dir.join("manifest.json")).ok())
+            .filter_map(|text| PackSummary::from_manifest(&text))
+            .collect()
     }
 
     /// Relit fonctions et structures des packs (`/reload`). Renvoie le nombre de fonctions.

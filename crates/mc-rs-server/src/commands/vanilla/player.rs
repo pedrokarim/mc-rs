@@ -289,16 +289,15 @@ pub fn enchant(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         let mut extra =
             crate::item_extra_data::ItemExtraData::parse(&held.extra_data).unwrap_or_default();
         let existing = extra.enchantments();
-        let conflict = existing.iter().find_map(|(id, _)| {
-            let (other, _) = names::enchant_by_id(i32::from(*id))?;
-            (other != enchant_name && info.conflicts.iter().any(|c| c == other)).then_some(other)
+        // BDS répond `cantEnchant` à un enchantement incompatible avec un autre déjà posé, comme à un
+        // item qui ne l'accepte pas.
+        let conflict = existing.iter().any(|(id, _)| {
+            names::enchant_by_id(i32::from(*id)).is_some_and(|(other, _)| {
+                other != enchant_name && info.conflicts.iter().any(|c| c == other)
+            })
         });
-        if let Some(other) = conflict {
-            let other_key = names::enchant(other)
-                .map(|(_, i)| format!("%{}", i.key))
-                .unwrap_or_default();
-            cx.out
-                .error("commands.enchant.cantCombine", vec![key.clone(), other_key]);
+        if conflict {
+            cx.out.error("commands.enchant.cantEnchant", vec![name]);
             continue;
         }
         extra.set_enchantment(info.id as i16, level as i16);
@@ -635,8 +634,12 @@ pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
     let Some(found) = parsed.target("target").and_then(|t| targets(env, cx, t)) else {
         return;
     };
+    // Un item du catalogue de BDS absent du registre de mc-rs : même réponse que `/give`, jamais
+    // de l'air posé en silence.
     let Some(mut stack) = item_stack(&identifier, amount as u16, parsed.int("data").unwrap_or(0))
     else {
+        cx.out
+            .error("commands.give.item.notFound", vec![identifier]);
         return;
     };
     if let Some(json) = parsed.text("components") {

@@ -74,7 +74,7 @@ use helpers::*;
 use legacy::register_command;
 pub use legacy::ServerCommandMap;
 pub use runtime::{ServerCommandRuntime, TitlePacketAction, SERVER_VERSION};
-pub use state::CommandState;
+pub use state::{CommandState, PackSummary};
 
 pub struct ServerCommandSystem {
     pub permissions: PermissionRegistry,

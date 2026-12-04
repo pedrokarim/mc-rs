@@ -127,6 +127,7 @@ pub fn handler(name: &str) -> Option<VanillaHandler> {
         "transfer" => server::transfer,
         "changesetting" => server::changesetting,
         "wsserver" => server::wsserver,
+        "packstack" => server::packstack,
         _ => return None,
     };
     Some(handler)

@@ -106,6 +106,38 @@ fn clear_counts_then_removes() {
 }
 
 #[test]
+fn replaceitem_uses_vanilla_slots() {
+    let (system, mut rt) = setup();
+    // BDS : `commands.replaceitem.success.entity` [emplacement, indice, joueur, nombre, nom].
+    let out = rt.run(
+        &system,
+        "replaceitem entity Steve slot.armor.head 0 diamond_helmet",
+    );
+    assert_eq!(
+        first(&out).message,
+        "commands.replaceitem.success.entity",
+        "{out:?}"
+    );
+    assert_eq!(first(&out).params[0], "slot.armor.head");
+    let out = rt.run(&system, "replaceitem entity Steve slot.hotbar 3 stone 5");
+    assert_eq!(
+        first(&out).message,
+        "commands.replaceitem.success.entity",
+        "{out:?}"
+    );
+    assert_eq!(rt.player("Steve").inventory[3].count, 5);
+    // Emplacement hors de l'énumération vanilla, objet inconnu : erreurs de syntaxe, comme BDS.
+    let out = rt.run(
+        &system,
+        "replaceitem entity Steve armor.head 0 diamond_helmet",
+    );
+    assert_eq!(first(&out).message, "commands.generic.syntax");
+    let out = rt.run(&system, "replaceitem entity Steve slot.hotbar 0 notanitem");
+    assert_eq!(first(&out).message, "commands.generic.syntax");
+    assert!(rt.player("Steve").inventory[0].is_air());
+}
+
+#[test]
 fn tag_add_list_remove_on_players_and_mobs() {
     let (system, mut rt) = setup();
     rt.run(&system, "summon pig 5 64 5");
@@ -449,6 +481,9 @@ fn scriptevent_checks_the_namespace() {
 #[test]
 fn camera_and_shake_send_their_packets() {
     let (system, mut rt) = setup();
+    // BDS, sans caméra libre posée : `commands.generic.wrongTargetCamera`.
+    let out = rt.run_by(&system, "Steve", "camera @s play_spline nope");
+    assert_eq!(first(&out).message, "commands.generic.wrongTargetCamera");
     let out = rt.run_by(
         &system,
         "Steve",
@@ -466,6 +501,34 @@ fn camera_and_shake_send_their_packets() {
         shake,
         mc_rs_proto::packets::presentation::encode_camera_shake(0.5, 2.0, 1, 0)
     );
+}
+
+#[test]
+fn packstack_lists_packs_like_bds() {
+    let (system, mut rt) = setup();
+    // BDS : « No packs found » quand la pile est vide, une réussite.
+    let out = rt.run_by(&system, "Steve", "packstack client");
+    assert_eq!(first(&out).message, "No packs found");
+    assert_eq!(out.success_count, 1);
+    rt.command_state.resource_packs = vec![
+        state::PackSummary {
+            name: "Pack A".into(),
+            uuid: "11111111-2222-3333-4444-555555555555".into(),
+            version: "1.0.0".into(),
+        },
+        state::PackSummary {
+            name: "Pack B".into(),
+            uuid: "66666666-2222-3333-4444-555555555555".into(),
+            version: "0.0.1".into(),
+        },
+    ];
+    let out = rt.run_by(&system, "Steve", "packstack client");
+    assert_eq!(keys(&out), vec!["Pack A (1.0.0)\n", "Pack B (0.0.1)\n"]);
+    assert_eq!(out.success_count, 2);
+    let out = rt.run_by(&system, "Steve", "packstack client verbose");
+    assert!(first(&out)
+        .message
+        .starts_with("Pack Name: Pack A\n  UUID: 11111111-2222-3333-4444-555555555555\n"));
 }
 
 #[test]

@@ -815,6 +815,10 @@ async fn main() {
     packs.extend(menu_forge_pack);
     let resource_packs = Arc::new(packs);
     info!("Loaded {} resource pack(s)", resource_packs.len());
+    server_state.command_state.resource_packs = resource_packs
+        .iter()
+        .map(crate::commands::PackSummary::of_resource_pack)
+        .collect();
 
     // Generate server GUID
     let server_guid: i64 = rand::random();

@@ -1,363 +1,185 @@
-# 12 - Command System
-
-## PocketMine : Système de commandes
-
-### Architecture
-
-```
-SimpleCommandMap
-├── commands: HashMap<String, Command>  (nom → commande)
-├── dispatch(sender, commandLine)       → parse et exécute
-└── register(command)                   → enregistre une commande
-
-Command (abstract)
-├── name, aliases, description, usage
-├── permission(s)
-├── execute(sender, label, args[]) → bool
-└── testPermission(sender) → bool
-
-CommandSender (interface)
-├── Player (joueur connecté)
-├── ConsoleCommandSender (console)
-└── [Custom senders]
-```
-
-### Dispatch d'une commande
-
-```
-1. Joueur tape "/gamemode creative"
-2. CommandMap.dispatch(player, "gamemode creative")
-3. Parse : command="gamemode", args=["creative"]
-4. Lookup : commands["gamemode"] → GamemodeCommand
-5. Permission check : player.hasPermission("minecraft.command.gamemode")
-6. Execute : command.execute(player, "gamemode", ["creative"])
-7. Résultat envoyé au joueur
-```
-
-### Commandes par défaut (~40)
-
-**Administration :**
-- `ban`, `banip`, `banlist`, `pardon`, `pardon-ip`
-- `op`, `deop`
-- `kick`, `transfer`
-- `whitelist`
-- `stop`
-
-**Gameplay :**
-- `gamemode` (survival, creative, adventure, spectator)
-- `give` (donner des items)
-- `effect` (effets de potion)
-- `enchant`
-- `kill`
-- `teleport` / `tp`
-- `xp`
-- `clear` (vider inventaire)
-- `spawnpoint`, `setworldspawn`
-
-**Monde :**
-- `time` (set, add, query)
-- `difficulty`
-- `defaultgamemode`
-- `save-all`, `save-off`, `save-on`
-- `seed`
-
-**Information :**
-- `help` / `?`
-- `list` (joueurs en ligne)
-- `version` / `ver`
-- `plugins` / `pl`
-- `status`
-
-**Communication :**
-- `say` (broadcast)
-- `tell` / `msg` / `w` (message privé)
-- `me` (action)
-- `title`
-
-**Debug :**
-- `dumpmemory`
-- `gc` (garbage collector)
-- `timings`
-- `particle`
-
-### AvailableCommandsPacket (0x4C) — Format binaire protocol 924
-
-Le serveur envoie la liste complète des commandes au client pour l'autocomplétion.
-Le paquet contient 8 sections sérialisées dans cet ordre :
-
-```
-1. enumValues: VarUInt count + String[]
-   → Pool global de strings pour les hard enums (ex: "survival", "creative", "day", "rain"...)
-
-2. chainedSubCommandValues: VarUInt count + String[]
-   → Pool de noms de sous-commandes chaînées (rarement utilisé)
-
-3. postfixes: VarUInt count + String[]
-   → Pool de suffixes (ex: "L" pour xp levels)
-
-4. enums (hard enums): VarUInt count + CommandEnumRawData[]
-   → Enums fixes, indices dans enumValues[]
-   → Format par enum :
-     - String enumName
-     - VarUInt valueCount
-     - UInt[] valueIndices (indices dans enumValues[])
-
-5. chainedSubCommandData: VarUInt count + ChainedSubCommandRawData[]
-
-6. commandData: VarUInt count + CommandRawData[]
-   → Les commandes elles-mêmes (voir ci-dessous)
-
-7. softEnums: VarUInt count + CommandSoftEnum[]
-   → Enums dynamiques (mises à jour en temps réel, ex: noms de joueurs)
-   → Format par soft enum :
-     - String name
-     - VarUInt valueCount
-     - String[] values (strings directes, pas d'indices)
-
-8. enumConstraints: VarUInt count + CommandEnumConstraintRawData[]
-   → Contraintes sur les valeurs d'enums hard
-```
-
-#### CommandRawData (par commande)
-
-```
-String name                          // nom en lowercase
-String description                   // description affichée dans /help
-UShort flags                         // généralement 0
-String permission                    // "any", "gamedirectors", "admin", "host", "owner", "internal"
-SignedInt aliasEnumIndex              // index dans enums[] ou -1 si pas d'alias
-VarUInt chainedSubCommandIndexCount  // généralement 0
-  UInt[] indices
-VarUInt overloadCount                // nombre de syntaxes
-  CommandOverloadRawData[] overloads
-```
-
-#### CommandOverloadRawData (par syntaxe)
-
-```
-Bool chaining                        // false en général
-VarUInt parameterCount
-  CommandParameterRawData[] parameters
-```
-
-#### CommandParameterRawData (par paramètre)
-
-```
-String paramName                     // ex: "player", "gamemode", "x"
-UInt typeInfo                        // type + flags (voir encodage ci-dessous)
-Bool isOptional                      // paramètre optionnel ?
-Byte flags                           // 0x1=FORCE_COLLAPSE_ENUM, 0x2=HAS_ENUM_CONSTRAINT
-```
-
-#### Encodage du typeInfo
-
-Le champ `typeInfo` encode le type du paramètre avec des flags :
-
-```
-Type basique :     ARG_FLAG_VALID (0x100000) | paramType
-Hard enum :        ARG_FLAG_ENUM (0x200000) | ARG_FLAG_VALID (0x100000) | enumIndex
-Soft enum :        ARG_FLAG_SOFT_ENUM (0x4000000) | ARG_FLAG_VALID (0x100000) | softEnumIndex
-Postfix :          ARG_FLAG_POSTFIX (0x1000000) | postfixIndex
-```
-
-#### Types de paramètres (CommandParameterTypes)
-
-```
-INT = 1                    SELECTION = 8 (@a, @p, @s, @e)
-VAL = 3 (float)            WILDCARDSELECTION = 10
-RVAL = 4                   FULLINTEGERRANGE = 23
-WILDCARDINT = 5            ID = 56 (string)
-OPERATOR = 6               POSITION = 64 (x y z int)
-COMPAREOPERATOR = 7        POSITION_FLOAT = 65 (x y z float)
-                           MESSAGE_ROOT = 68 (message)
-                           RAWTEXT = 70 (texte libre)
-                           JSON_OBJECT = 74
-                           BLOCK_STATE_ARRAY = 84
-```
-
-#### Hard Enums vs Soft Enums
-
-**Hard Enums** — fixes, envoyées une seule fois au login :
-- Gamemodes : `["survival", "creative", "adventure", "spectator", "s", "c", "a", "sp", "0", "1", "2", "3"]`
-- Difficultés : `["peaceful", "easy", "normal", "hard", "p", "e", "n", "h", "0", "1", "2", "3"]`
-- Weather : `["clear", "rain", "thunder"]`
-- Time presets : `["day", "noon", "sunset", "night", "midnight", "sunrise"]`
-- Boolean : `["true", "false"]`
-
-**Soft Enums** — dynamiques, mises à jour via UpdateSoftEnumPacket :
-- Noms de joueurs connectés (pour /tp, /tell, /kick, etc.)
-- Noms de scoreboard objectives
-- Tags d'entités
-
-#### Aliases
-
-PMMP crée une hard enum nommée `"{CommandName}Aliases"` contenant :
-- Le nom de la commande lui-même (workaround bug client)
-- Tous les alias (ex: pour `teleport` → `["teleport", "tp"]`)
-L'index de cette enum est passé dans `aliasEnumIndex`.
-
-#### Permission levels (CommandPermissions)
-
-```
-NORMAL = 0       → "any"           (tous les joueurs)
-OPERATOR = 1     → "gamedirectors" (opérateurs)
-AUTOMATION = 2   → "admin"         (command blocks)
-HOST = 3         → "host"          (hôte LAN)
-OWNER = 4        → "owner"         (console serveur)
-INTERNAL = 5     → "internal"      (interne)
-```
-
-#### Comportement par défaut PMMP
-
-Par défaut, PMMP envoie chaque commande avec un seul overload :
-```
-1 overload → 1 paramètre "args" de type RAWTEXT (70), optional=true
-```
-C'est ce que mc-rs fait actuellement. Le parsing réel se fait dans le handler, pas au niveau protocole.
-Pour avoir de l'autocomplétion riche, il faut envoyer les vrais overloads avec les bons types et enums.
-
-### Fichiers PocketMine de référence
-
-```
-src/command/Command.php
-src/command/SimpleCommandMap.php
-src/command/CommandSender.php
-src/command/PluginCommand.php
-src/command/ClosureCommand.php
-src/command/defaults/*.php        → ~40 commandes
-```
-
----
-
-## Équivalent Rust
-
-### Crate : `mc-rs-command`
-
-```rust
-/// Expéditeur de commande
-pub trait CommandSender: Send + Sync {
-    fn name(&self) -> &str;
-    fn send_message(&self, message: &str);
-    fn has_permission(&self, permission: &str) -> bool;
-    fn is_op(&self) -> bool;
-}
-
-/// Commande
-pub trait CommandHandler: Send + Sync {
-    fn execute(&self, sender: &dyn CommandSender, label: &str, args: &[&str]) -> Result<bool>;
-}
-
-/// Définition de commande
-pub struct CommandDefinition {
-    pub name: String,
-    pub description: String,
-    pub usage: String,
-    pub aliases: Vec<String>,
-    pub permissions: Vec<String>,
-    pub overloads: Vec<CommandOverload>,
-}
-
-pub struct CommandOverload {
-    pub parameters: Vec<CommandParameter>,
-}
-
-pub struct CommandParameter {
-    pub name: String,
-    pub param_type: CommandParamType,
-    pub optional: bool,
-    pub options: Vec<String>,  // enum values pour autocomplete
-}
-
-pub enum CommandParamType {
-    Int,
-    Float,
-    String,
-    Target,     // @a, @p, @r, @s, @e
-    Position,   // x y z
-    BlockPos,
-    Message,    // Rest of the line
-    Json,
-    Command,
-    Enum(String),
-}
-
-/// Registre de commandes
-pub struct CommandMap {
-    commands: HashMap<String, CommandEntry>,
-}
-
-struct CommandEntry {
-    definition: CommandDefinition,
-    handler: Box<dyn CommandHandler>,
-    plugin_id: Option<PluginId>,
-}
-
-impl CommandMap {
-    pub fn register(&mut self, def: CommandDefinition, handler: impl CommandHandler + 'static) {
-        let name = def.name.clone();
-        let aliases = def.aliases.clone();
-        self.commands.insert(name.clone(), CommandEntry {
-            definition: def,
-            handler: Box::new(handler),
-            plugin_id: None,
-        });
-        // Aussi enregistrer les aliases
-        for alias in aliases {
-            self.commands.insert(alias, /* reference to same entry */);
-        }
-    }
-
-    pub fn dispatch(&self, sender: &dyn CommandSender, command_line: &str) -> Result<bool> {
-        let parts: Vec<&str> = command_line.splitn(2, ' ').collect();
-        let label = parts[0];
-        let args: Vec<&str> = if parts.len() > 1 {
-            parts[1].split_whitespace().collect()
-        } else {
-            vec![]
-        };
-
-        let entry = self.commands.get(label)
-            .ok_or(CommandError::NotFound(label.to_string()))?;
-
-        // Permission check
-        for perm in &entry.definition.permissions {
-            if !sender.has_permission(perm) {
-                sender.send_message("You don't have permission to use this command.");
-                return Ok(false);
-            }
-        }
-
-        entry.handler.execute(sender, label, &args)
-    }
-
-    /// Générer le AvailableCommandsPacket pour un joueur
-    pub fn build_available_commands(&self, sender: &dyn CommandSender) -> Vec<CommandDefinition> {
-        self.commands.values()
-            .filter(|e| e.definition.permissions.iter().all(|p| sender.has_permission(p)))
-            .map(|e| e.definition.clone())
-            .collect()
-    }
-}
-
-/// Macro pour créer une commande simplement
-macro_rules! command {
-    ($name:expr, $desc:expr, |$sender:ident, $args:ident| $body:block) => {
-        {
-            struct Cmd;
-            impl CommandHandler for Cmd {
-                fn execute(&self, $sender: &dyn CommandSender, _label: &str, $args: &[&str]) -> Result<bool> {
-                    $body
-                }
-            }
-            (CommandDefinition {
-                name: $name.into(),
-                description: $desc.into(),
-                usage: format!("/{}", $name),
-                aliases: vec![],
-                permissions: vec![],
-                overloads: vec![],
-            }, Cmd)
-        }
-    };
-}
-```
+# 12 – Système de commandes
+
+mc-rs reprend les 82 commandes de BDS 1.26.66.1 (hors `gametest`) avec leur syntaxe, leurs
+sélecteurs et leurs réponses, et garde à côté ses propres commandes (`/status`, `/ban`, `/mf`…) et
+celles des plugins. La référence est BDS lui-même : catalogue relevé dans son paquet
+`AvailableCommands`, réponses relevées commande par commande avec `bds-capture`. PocketMine-MP ne sert
+plus que pour les commandes propres au serveur, qu'il a et que BDS n'a pas.
+
+## Deux crates
+
+`mc-rs-command` ne connaît pas le serveur. Il contient :
+
+- `catalog.rs` : le catalogue au format du paquet (tables de valeurs, énumérations, suffixes,
+  sous-commandes chaînées, commandes, surcharges, énumérations dynamiques, contraintes). Les indices
+  sont ceux du paquet, si bien qu'un catalogue relevé sur BDS se renvoie octet pour octet ;
+- `parse.rs` : l'analyse d'une ligne d'après les surcharges, comme BDS. Chaque surcharge est essayée,
+  la première qui lit toute la ligne l'emporte ; sinon l'erreur rapportée est celle de la surcharge
+  allée le plus loin (`commands.generic.syntax` avec les trois morceaux de la ligne) ;
+- `selector.rs` : les sélecteurs `@a @p @r @s @e @n @initiator` et tous leurs arguments (`type`,
+  `name`, `tag`, `family`, `r`/`rm`, `x y z dx dy dz`, `c`, `m`, `l`/`lm`, `rx rxm ry rym`, `scores`,
+  `hasitem`, `haspermission`, `has_property`), avec la négation `!` ;
+- `coords.rs` : coordonnées absolues, relatives (`~`) et locales (`^gauche ^haut ^avant`) ;
+- `range.rs` : intervalles `1..5`, `..5`, `3..`, `!2` des `scores`, de `hasitem` et de
+  `execute if score … matches` ;
+- `map.rs`, `parser.rs`, `permission.rs` : le registre des commandes à arguments libres (mc-rs et
+  plugins) et leurs permissions.
+
+`mc-rs-server/src/commands/` branche ce moteur sur le serveur :
+
+| Fichier | Rôle |
+|---|---|
+| `catalog.rs` | catalogue vanilla (`data/bds_available_commands.json`) et paquet `AvailableCommands` envoyé aux joueurs |
+| `engine.rs` | exécution d'une ligne : recherche, permission, analyse, gestionnaire |
+| `context.rs` | origine d'exécution et réponse accumulée |
+| `vanilla/` | un gestionnaire par commande de BDS, rangés par domaine |
+| `legacy.rs` et un fichier par commande | commandes propres à mc-rs (ports de PMMP) |
+| `runtime.rs` | trait `ServerCommandRuntime`, seul accès des commandes au serveur |
+| `execution.rs` | implémentation réelle du trait, sur les connexions et le monde |
+| `test_runtime.rs` | serveur simulé des tests (commandes et plugins) |
+| `state.rs` | état qui dure : fonctions, `/schedule`, `/tickingarea`, structures, brouillards, caméras |
+| `targets.rs`, `scores.rs`, `inventory_query.rs` | cibles, participants du tableau des scores, lecture d'inventaire |
+| `names.rs`, `lang.rs` | noms relevés sur BDS, textes anglais des réponses pour la console |
+| `mcstructure.rs` | lecture et écriture des fichiers `.mcstructure` |
+
+## Le catalogue
+
+`data/bds_available_commands.json` est le premier `AvailableCommands` que BDS envoie à un opérateur,
+repris tel quel par `scripts/dev/bds_commands.py`. Au spawn, mc-rs envoie un paquet vide (comme
+PMMP, avant les capacités), puis le catalogue complet : celui de BDS, limité aux commandes de
+membre si le joueur n'est pas opérateur, complété des commandes de mc-rs et des plugins qu'il a le
+droit de lancer. Le serveur remplit deux énumérations dynamiques, les objectifs du tableau des scores
+et les tags ; les autres gardent les valeurs de BDS (recettes, tags d'items, structures, préréglages
+de caméra).
+
+Le client vérifie les arguments avec ce même catalogue : ce que le serveur reçoit a déjà la forme
+d'une surcharge, et mc-rs l'analyse avec les mêmes tables.
+
+## Exécution d'une ligne
+
+`engine::run_line` reçoit une ligne et un `CommandCx` (origine et réponse) :
+
+1. `/help` et `/?` sont traités à part (aide de BDS, une ligne par surcharge et par alias, sept
+   lignes par page, plus les commandes de mc-rs) ;
+2. une commande déclarée par un plugin, ou une commande propre à mc-rs, part dans `legacy.rs` avec
+   ses arguments en texte libre. Un plugin qui reprend le nom d'une commande vanilla la remplace,
+   comme dans PMMP ;
+3. une commande inconnue reçoit l'erreur de syntaxe de BDS sur son nom ;
+4. un niveau de permission insuffisant donne `commands.generic.unknown` à un visiteur (la commande
+   n'est pas dans son catalogue) et `commands.generic.error.permissions` aux autres ;
+5. la ligne est analysée (`parse_vanilla`), puis le gestionnaire de `vanilla::handler` est appelé.
+
+La réponse est une liste de lignes (clé de traduction, paramètres, réussite) et un nombre de
+réussites, envoyés au joueur dans `CommandOutput` comme le fait BDS : le client traduit lui-même.
+La console et RCON rendent les mêmes réponses avec les textes anglais de BDS
+(`data/command_strings_en_us.json`, `lang.rs`). Avec `sendCommandFeedback` à `false`, un joueur ne
+reçoit plus que les réponses en erreur.
+
+Une origine (`ExecOrigin`) porte l'exécutant, sa position, sa rotation, sa dimension, l'ancrage
+(pieds ou yeux), l'initiateur et le niveau de permission. `/execute` et `/function` en dérivent de
+nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est bornée
+(`MAX_COMMAND_DEPTH`).
+
+## Gestionnaires vanilla
+
+| Module | Commandes |
+|---|---|
+| `chat` | say, me, tell (msg, w), tellraw, title, titleraw, list, help (?) |
+| `player` | gamemode, xp, effect, enchant, give, clear, kill, damage, spawnpoint, clearspawnpoint, replaceitem, recipe, inputpermission, kick, op, deop |
+| `entities` | ride, summon, event, loot |
+| `scoreboard` | tag, testfor, scoreboard |
+| `teleport` | teleport (tp), spreadplayers |
+| `world` | time, weather, toggledownfall, daylock (alwaysday), difficulty, gamerule, setworldspawn, locate, mobevent |
+| `blocks` | setblock, fill, clone, testforblock, testforblocks |
+| `structure` | structure |
+| `execute` | execute |
+| `functions` | function, schedule, tickingarea, scriptevent |
+| `presentation` | camera, camerashake, fog, hud, playanimation, controlscheme, aimassist, dialogue, music, playsound, stopsound, particle, sendshowstoreoffer |
+| `server` | stop, save, reload, reloadconfig, setmaxplayers, allowlist (whitelist), permission (ops), transfer, changesetting, wsserver (connect) |
+
+Quelques comportements de BDS repris tels quels :
+
+- `/execute` suit la syntaxe actuelle : `as`, `at`, `in`, `positioned` (position ou `as`), `rotated`
+  (valeurs ou `as`), `facing` (position ou `entity … eyes|feet`), `align`, `anchored`, puis
+  `if|unless block|blocks|entity|score` et `run`. Une condition seule répond `trueCondition`,
+  `trueConditionWithCount` (`blocks`) ou `falseCondition` ; une sous-commande en échec ajoute
+  `commands.execute.failed` avec le nom de la commande et celui de l'exécutant ;
+- `/setblock … destroy` et `/fill … destroy` lâchent les objets du bloc et envoient son effet de
+  casse ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
+  (`UpdateSubChunkBlocks`). `/clone` gère `filtered` et `force` et refuse le chevauchement sans
+  `force` ;
+- `/damage` applique la cause demandée (`entity_attack`, `fall`, `fire`…) et son agresseur ;
+- `/spreadplayers` reprend l'algorithme du jeu (positions sûres, distance minimale, hauteur
+  maximale) et répond `failure.players` quand il ne trouve pas de place ;
+- `/summon` crée le mob avec la vie de sa définition vanilla (`data/entities.json`, tirée dans ses
+  bornes pour les chevaux), son nom, son événement d'apparition s'il existe, sa rotation ou la
+  direction de `facing` ;
+- `/structure save|load|delete` lit et écrit des `.mcstructure` dans `run/worlds/<monde>/structures/`,
+  garde les structures `memory` en mémoire et charge celles des packs de comportement ;
+- `/function` lit les `.mcfunction` des packs de comportement (dossier du serveur puis du monde, le
+  monde l'emporte) et `tick.json` ; `/reload` les relit, `/reload all` relit aussi `server.toml`
+  (MOTD et nombre de joueurs maximum) ;
+- `/tag` est persistant : les tags des joueurs sont sauvegardés avec leurs données
+  (`players/<xuid>.json` du monde).
+
+## État qui dure
+
+`CommandState` (`state.rs`) est tenu par le serveur et passé aux commandes :
+
+- fonctions et fonctions de tick des packs, structures des packs ;
+- fonctions programmées par `/schedule` (horloge : ticks de jeu comptés par `run_game_tick`, appelé
+  à chaque tick de jeu par la boucle principale) ;
+- zones de `/tickingarea`, écrites dans `ticking_areas.json` du monde ;
+- événements de `/mobevent`, écrits dans `mob_events.json` du monde ;
+- verrous de `/inputpermission`, piles de `/fog`, caméra active de chaque joueur, structures en
+  mémoire.
+
+## Données relevées
+
+| Fichier | Contenu | Produit par |
+|---|---|---|
+| `data/bds_available_commands.json` | catalogue des commandes | `scripts/dev/bds_commands.py <capture>` |
+| `data/command_strings_en_us.json` | textes anglais des réponses `commands.*` | `scripts/dev/bds_commands.py --lang <en_US.lang>` |
+| `data/command_names.json` | nom anglais des items, traduction des blocs, effets, enchantements | `scripts/dev/bds_command_names.py` (suites `names` et `names2` jouées sur BDS) |
+| `data/entity_events.json`, `data/fog_ids.json` | événements des entités, brouillards vanilla | `scripts/extract_command_data.py` (bedrock-samples) |
+
+Les formats des paquets envoyés par les commandes de présentation (`CameraInstruction`,
+`CameraPresets`, `CameraShake`, `PlayerFog`, `SetHud`, `AnimateEntity`, `ClientboundControlSchemeSet`,
+`CameraAimAssist`, `NpcDialogue`, `ShowStoreOffer`, `LevelEventGeneric`) viennent des schémas Mojang,
+croisés avec gophertunnel et les captures de BDS ; ils sont dans
+`crates/mc-rs-proto/src/packets/presentation.rs`. Le serveur envoie `CameraPresets` au spawn, avec les
+six préréglages de BDS.
+
+## Tests
+
+- Tests unitaires du moteur dans `mc-rs-command` (analyse, sélecteurs, coordonnées, intervalles).
+- Tests fonctionnels dans `commands/tests.rs` : chaque ligne passe par `engine::run_line` sur le
+  serveur simulé de `test_runtime.rs`, et la réponse attendue est celle de BDS (message, paramètres,
+  nombre de réussites, paquets envoyés).
+- Comparaison avec BDS : `bds-capture parity` joue les mêmes commandes sur BDS et sur mc-rs avec un
+  bot et compare les `CommandOutput` et les paquets.
+
+## Limites connues
+
+Chaque limite porte un commentaire `shortcut:` dans le code ; `git grep -n 'shortcut:'
+crates/mc-rs-server/src/commands` les liste.
+
+- Commandes sans gestionnaire (`commands.generic.notimplemented`) : `place`, `packstack`, `script`,
+  `serveridentity`, `editor-allowlist`, `reloadpacketlimitconfig`, et `gametest`, écarté.
+- `/summon` ne crée que des mobs : bateaux, wagonnets, TNT, supports d'armure, éclairs et projectiles
+  répondent `commands.summon.failed`.
+- `/event` reconnaît les événements de la définition de l'entité sans appliquer leurs groupes de
+  composants ; `/effect` ne s'applique qu'aux joueurs ; `/ride` ne fait monter que des joueurs.
+- Les conteneurs de blocs (coffres…) ne sont pas lisibles par `/loot`, `/replaceitem block` et
+  `hasitem`.
+- `/structure` n'enregistre pas les entités, ne tourne pas les états des blocs (direction, axe) et ne
+  pose pas la seconde couche (eau des blocs immergés).
+- `/camera … play_spline` répond `camera.invalid` (les courbes des packs ne sont pas chargées) ;
+  `/camera … facing <entité>` vise ses pieds ; `/dialogue` ne connaît pas les scènes des packs. Le
+  serveur n'envoie pas `CameraAimAssistPresets` au spawn.
+- `/playsound` reprend la portée d'écoute de Java (16 blocs, multipliée par le volume au-delà de 1).
+- `/locate structure` ne trouve que les structures placées sur la grille de BDS.
+- Commandes de niveau 4 (`/setmaxplayers`, `/save query`, `/permission list`) : BDS les refuse au
+  joueur, leurs réponses de console n'ont pas été relevées ; `/changesetting allow-cheats` est
+  accepté sans effet, `/permission set … visitor` vaut `member`.
+- `/reload all` ne change à chaud que le MOTD et le nombre de joueurs maximum.

@@ -64,6 +64,20 @@ fn to_f32(v: [f64; 3]) -> [f32; 3] {
 
 // --- /camera ---
 
+/// Viser une entité et jouer une courbe demandent la caméra libre ; sinon BDS répond
+/// `commands.generic.wrongTargetCamera`.
+fn free_camera_or_error(env: &mut Env<'_>, cx: &mut CommandCx, found: &[SelectorEntity]) -> bool {
+    let state = env.rt.command_state();
+    let free = found.iter().all(|p| {
+        state.active_cameras.get(&name_of(p)).map(String::as_str) == Some("minecraft:free")
+    });
+    if !free {
+        cx.out
+            .error("commands.generic.wrongTargetCamera", Vec::new());
+    }
+    free
+}
+
 /// `/camera <joueurs> set|clear|fade|attach_to_entity|detach_from_entity|target_entity|remove_target|
 /// fov_set|fov_clear|play_spline …`.
 pub fn camera(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
@@ -120,13 +134,7 @@ pub fn camera(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 ]
                 .map(|n| parsed.float(n).unwrap_or(0.0))
             });
-            // Viser une entité demande la caméra libre (`commands.generic.wrongTargetCamera`).
-            let state = env.rt.command_state();
-            if found.iter().any(|p| {
-                state.active_cameras.get(&name_of(p)).map(String::as_str) != Some("minecraft:free")
-            }) {
-                cx.out
-                    .error("commands.generic.wrongTargetCamera", Vec::new());
+            if !free_camera_or_error(env, cx, &found) {
                 return;
             }
             instruction.target = Some((offset, entity.unique_id));
@@ -148,7 +156,10 @@ pub fn camera(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             clear: parsed.has("fov_clear"),
         });
     } else if parsed.has("play_spline") {
-        // shortcut: mc-rs ne charge pas les courbes de caméra des packs et la réponse de BDS à une courbe inconnue n'est pas relevée, à faire avec le chargement des courbes (`camera/splines`).
+        if !free_camera_or_error(env, cx, &found) {
+            return;
+        }
+        // shortcut: mc-rs ne charge pas les courbes de caméra des packs et la réponse de BDS à une courbe inconnue, caméra libre posée, n'est pas relevée, à faire avec le chargement des courbes (`camera/splines`).
         cx.out.error("commands.camera.invalid", Vec::new());
         return;
     } else {

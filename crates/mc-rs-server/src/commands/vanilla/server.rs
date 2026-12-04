@@ -1,6 +1,6 @@
 //! Commandes du serveur (niveaux 2 à 4, réservées à la console et aux opérateurs) : `/stop`, `/save`,
 //! `/reload`, `/reloadconfig`, `/setmaxplayers`, `/allowlist`, `/permission`, `/transfer`,
-//! `/changesetting`, `/wsserver`.
+//! `/changesetting`, `/wsserver`, et `/packstack` (ouverte à tous).
 //!
 //! BDS refuse ces commandes au joueur (`commands.generic.error.permissions`) : leurs réponses n'ont pas
 //! pu être relevées depuis un client. Les clés employées sont celles des textes de BDS pour chaque cas.
@@ -262,4 +262,37 @@ pub fn wsserver(_env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
     }
     cx.out
         .error("commands.wsserver.request.failed.disabled", Vec::new());
+}
+
+/// `/packstack server|client [verbose] [exclude-vanilla]` : packs de comportement (pile du serveur)
+/// ou de ressources (pile du client), en texte brut comme BDS, une réussite par pack.
+pub fn packstack(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
+    let client = parsed.enum_value("stackType") == Some("client");
+    let verbose = parsed.has("verbose");
+    let state = env.rt.command_state();
+    // mc-rs ne charge pas de pack vanilla : `exclude-vanilla` ne retire rien.
+    let packs = if client {
+        state.resource_packs.clone()
+    } else {
+        state.behavior_packs()
+    };
+    if packs.is_empty() {
+        cx.out.success("No packs found", Vec::new());
+        cx.out.count(1);
+        return;
+    }
+    // shortcut: libellé du type des packs de ressources non relevé (BDS n'en avait pas), « Resources » d'après le type de module du manifeste, à vérifier avec un pack de ressources sur BDS.
+    let kind = if client { "Resources" } else { "Behavior" };
+    for pack in &packs {
+        let line = if verbose {
+            format!(
+                "Pack Name: {}\n  UUID: {}\n  Type: {kind}\n  Version: {}\n\n",
+                pack.name, pack.uuid, pack.version
+            )
+        } else {
+            format!("{} ({})\n", pack.name, pack.version)
+        };
+        cx.out.success(line, Vec::new());
+    }
+    cx.out.count(packs.len() as u32);
 }

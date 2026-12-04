@@ -697,18 +697,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 let Some(connection) = self.connections.get(&addr) else {
                     return super::ExecOrigin::console(super::OriginKind::Console, spawn);
                 };
-                let eye = connection.position;
                 super::ExecOrigin {
                     kind: super::OriginKind::Player(addr),
                     executor: Some(connection.entity_runtime_id),
                     executor_addr: Some(addr),
                     executor_is_player: true,
                     name: connection.display_name.clone().unwrap_or_default(),
-                    position: [
-                        eye[0] as f64,
-                        eye[1] as f64 - super::context::PLAYER_EYE_HEIGHT,
-                        eye[2] as f64,
-                    ],
+                    position: super::context::feet_of_eyes(connection.position),
                     rotation: [connection.yaw, connection.pitch],
                     dimension: connection.current_dimension,
                     anchor_eyes: false,
@@ -736,11 +731,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             entity.gamemode = Some(player.gamemode);
             if let Some(connection) = connection {
                 // Le registre garde la position des yeux ; les sélecteurs mesurent depuis les pieds.
-                entity.position = [
-                    connection.position[0],
-                    connection.position[1] - super::context::PLAYER_EYE_HEIGHT as f32,
-                    connection.position[2],
-                ];
+                entity.position =
+                    super::context::feet_of_eyes(connection.position).map(|v| v as f32);
                 entity.level = Some(
                     connection
                         .attributes
@@ -1718,11 +1710,26 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         dimension: i32,
         name: Option<&str>,
     ) -> Result<u64, String> {
+        if !crate::entities_vanilla::is_summonable(entity_type) {
+            return Err(format!("{entity_type} n'est pas invocable"));
+        }
+        // shortcut: seules les entités qui ont un MobKind (mobs) s'invoquent ; bateaux, wagonnets, TNT, supports d'armure, éclairs et projectiles répondent `commands.summon.failed`, à brancher quand ces entités auront leur type côté serveur.
         let kind = MobKind::parse(entity_type)
-            .ok_or_else(|| format!("Unknown mob type: {entity_type}"))?;
+            .ok_or_else(|| format!("{entity_type} : entité sans type de mob"))?;
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
         let mut entity = self.mob_entities.spawn(kind, position);
         let runtime_id = entity.base.entity_runtime_id;
+        // Vie maximale de la définition vanilla (tirée dans ses bornes pour les chevaux, ânes…) ;
+        // celle des slimes suit leur taille.
+        let health_range = crate::entities_vanilla::health_range(entity_type);
+        if let Some((min, max)) = health_range.filter(|_| !kind.is_slime()) {
+            let health = if max > min {
+                (min + rand::random::<f32>() * (max - min)).round()
+            } else {
+                min
+            };
+            entity.base.attributes = crate::entity::health_attributes(health);
+        }
         entity.base.yaw = rotation[0];
         entity.base.head_yaw = rotation[0];
         entity.base.body_yaw = rotation[0];
@@ -1796,11 +1803,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 left -= add;
             }
         }
-        let feet = [
-            connection.position[0],
-            connection.position[1] - super::context::PLAYER_EYE_HEIGHT as f32,
-            connection.position[2],
-        ];
+        let feet = super::context::feet_of_eyes(connection.position).map(|v| v as f32);
         let dimension = connection.current_dimension;
         for packet in connection.prepared_inventory_sync_packets() {
             self.raknet

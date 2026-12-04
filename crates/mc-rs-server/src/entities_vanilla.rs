@@ -75,6 +75,24 @@ pub fn health(id: &str) -> Option<f32> {
         .and_then(extract_f32)
 }
 
+/// Bornes de la vie maximale (égales pour une valeur fixe), telles que la définition les donne.
+pub fn health_range(id: &str) -> Option<(f32, f32)> {
+    let value = ENTITIES.get(id)?.health.as_ref()?;
+    match value {
+        serde_json::Value::Number(n) => n.as_f64().map(|f| (f as f32, f as f32)),
+        serde_json::Value::Object(m) => {
+            let min = m.get("range_min").and_then(|v| v.as_f64());
+            let max = m.get("range_max").and_then(|v| v.as_f64());
+            match (min, max) {
+                (Some(a), Some(b)) => Some((a as f32, b as f32)),
+                (Some(a), None) | (None, Some(a)) => Some((a as f32, a as f32)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 pub fn families(id: &str) -> &'static [String] {
     ENTITIES.get(id).map(|e| e.family.as_slice()).unwrap_or(&[])
 }
@@ -90,6 +108,13 @@ pub fn all_identifiers() -> Vec<&'static String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn health_ranges_follow_the_definitions() {
+        assert_eq!(health_range("minecraft:sheep"), Some((8.0, 8.0)));
+        assert_eq!(health_range("minecraft:wither"), Some((600.0, 600.0)));
+        assert_eq!(health_range("minecraft:horse"), Some((15.0, 30.0)));
+    }
 
     #[test]
     fn all_vanilla_entities_loaded() {

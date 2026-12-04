@@ -9,6 +9,18 @@ use mc_rs_command::selector::SelectorOrigin;
 /// Hauteur des yeux d'un joueur (PMMP `Human::getEyeHeight`).
 pub const PLAYER_EYE_HEIGHT: f64 = 1.62;
 
+/// Pieds d'un joueur d'après la position de ses yeux, telle que le client l'envoie : 1,62 de moins,
+/// arrondi à 4 décimales comme PMMP (`InGamePacketHandler`), ce qui efface le bruit du `f32`.
+/// Les coordonnées relatives (`~`) et les sélecteurs partent de là, comme chez BDS.
+pub fn feet_of_eyes(eyes: [f32; 3]) -> [f64; 3] {
+    let round = |v: f64| (v * 10_000.0).round() / 10_000.0;
+    [
+        round(f64::from(eyes[0])),
+        round(f64::from(eyes[1]) - PLAYER_EYE_HEIGHT),
+        round(f64::from(eyes[2])),
+    ]
+}
+
 /// Une ligne de réponse : clé de traduction (ou texte brut) et ses paramètres.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputLine {
@@ -161,5 +173,16 @@ impl CommandCx {
             out: CommandOutputBuffer::default(),
             depth: self.depth + 1,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn feet_are_below_the_eyes_without_float_noise() {
+        // 64 + 1,62 en `f32` vaut 65,620003 : les pieds restent exactement à 64.
+        assert_eq!(feet_of_eyes([10.5, 65.62, -3.25]), [10.5, 64.0, -3.25]);
     }
 }
