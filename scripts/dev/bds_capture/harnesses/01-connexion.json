@@ -5,20 +5,19 @@
     {
       "name": "paquets-de-connexion",
       "domain": "réseau",
-      "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn (sans chunks ni entités).",
+      "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.",
       "compare": [
         {
           "window": "login",
           "names": true,
-          "limit": {"SyncWorldClocks": 2, "CurrentStructureFeature": 1},
           "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "ResourcePacksInfo", "ResourcePackStack",
-            "JigsawStructureData", "VoxelShapes", "StartGame", "ItemRegistry", "SetSpawnPosition", "SetTime", "SyncWorldClocks",
+            "JigsawStructureData", "VoxelShapes", "StartGame", "ItemRegistry", "SetSpawnPosition", "SetTime",
             "SetDifficulty", "SetCommandsEnabled", "UpdateAdventureSettings", "UpdateAbilities", "GameRulesChanged",
             "BiomeDefinitionList", "AvailableActorIdentifiers", "PlayerFog", "CameraPresets", "CameraAimAssistPresets",
             "CameraSpline", "CreativeContent", "TrimData", "PlayerHotBar", "CraftingData", "AvailableCommands",
             "ChunkRadiusUpdated", "SetHealth", "UnlockedRecipes", "UpdateAttributes", "PlayerList", "InventoryContent",
             "Respawn", "LevelEventGeneric", "SetPlayerGameType", "UpdatePlayerGameType", "SetLocalPlayerAsInitialised",
-            "CurrentStructureFeature", "MobEquipment", "MobArmourEquipment"]
+            "MobEquipment", "MobArmourEquipment"]
         }
       ]
     },

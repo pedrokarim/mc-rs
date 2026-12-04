@@ -95,9 +95,6 @@ type compareSpec struct {
 	// Filtre : paquets dont le champ Position (bloc) est dans la région, pour écarter les mises à jour
 	// aléatoires du monde (herbe qui s'étend, lianes) loin de l'action du harnais.
 	Within *region `json:"within"`
-	// Nombre maximal de paquets gardés par type, les premiers : paquets périodiques dont le nombre dépend
-	// de la durée de la fenêtre (`"SyncWorldClocks": 2`).
-	Limit map[string]int `json:"limit"`
 	// sequence (défaut) : même suite ; any : même multiensemble ; first, last : un seul paquet ; count :
 	// nombre de paquets ; set : valeurs distinctes.
 	Order string `json:"order"`

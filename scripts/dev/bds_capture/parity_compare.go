@@ -273,7 +273,6 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 		keep = append(keep, pathParts(f))
 	}
 	var items []any
-	seen := map[string]int{}
 	for _, p := range pks {
 		if p.ms < from || p.ms > to || !wanted[p.name] || p.raw == nil {
 			continue
@@ -295,12 +294,6 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 		}
 		if !match || (c.Within != nil && !c.Within.contains(t)) {
 			continue
-		}
-		if max, ok := c.Limit[p.name]; ok {
-			if seen[p.name] >= max {
-				continue
-			}
-			seen[p.name]++
 		}
 		if c.Names {
 			items = append(items, p.name)
