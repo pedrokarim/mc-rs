@@ -128,7 +128,7 @@ pub fn toggle_slot(w: &mut BlockWorld, pos: [i32; 3], slot: u8, disabled: bool) 
     } else {
         be.data.disabled_slots &= !(1 << slot);
     }
-    w.world_sound("crafter.disable_slot", center(pos));
+    // Pas de son : BDS laisse le client jouer `crafter.disable_slot` lui-même (banc `postes/crafteur-case`).
     w.send_block_entity(pos);
     w.update_around(pos);
     true
@@ -305,8 +305,8 @@ impl Behavior for Crafter {
     }
 }
 
-/// NBT du crafteur : clés relevées dans `bedrock_server.exe` (`disabled_slots`, `crafting_ticks_remaining`).
-// shortcut: types (Short, Int) pas encore observés sur BDS, à vérifier par un scénario de crafteur avant de rendre le chantier
+/// NBT du crafteur, types relevés sur BDS 1.26.66.1 (BlockActorData après un clic sur une case, banc `postes`) :
+/// `crafting_ticks_remaining` en Int, `disabled_slots` en Short.
 pub fn write_nbt(data: &BlockData, c: &mut NbtCompound) {
     c.insert(
         "crafting_ticks_remaining".into(),

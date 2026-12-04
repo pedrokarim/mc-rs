@@ -151,7 +151,7 @@ impl BlockEntity {
             items,
             sign_text: None,
             custom_name: None,
-            data: Default::default(),
+            data: crate::station::BlockData::for_kind(kind),
             record_item_id: None,
             spawn_entity: None,
             note: 0,

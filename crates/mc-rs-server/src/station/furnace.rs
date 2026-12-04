@@ -13,7 +13,7 @@ use rand::Rng;
 use super::{data, item_name, nbt_int, stack, BlockData};
 use crate::block::container::{max_stack, same_item};
 use crate::block::state;
-use crate::block::world::BlockWorld;
+use crate::block::world::{center, BlockWorld};
 use crate::block_entities::BlockEntityKind;
 use crate::world::chunk_cache::ChunkCache;
 
@@ -141,6 +141,23 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
     // PMMP `onStartSmelting` / `onStopSmelting` : bloc allumé ou éteint.
     if burning != was_burning || is_lit(w.get(pos)) != burning {
         set_lit(w, pos, burning);
+    }
+    // Crépitement du four allumé, une chance sur 62,5 par tick (dragonfly `Furnace::Tick`) ; BDS l'envoie aussi,
+    // toutes les 1,6 à 3,6 s sur le banc (`postes/four`).
+    if burning && w.rng().gen::<f64>() <= CRACKLE_CHANCE {
+        w.world_sound(crackle_sound(kind), center(pos));
+    }
+}
+
+/// Probabilité par tick du crépitement (dragonfly).
+const CRACKLE_CHANCE: f64 = 0.016;
+
+/// Son du crépitement (dragonfly `FurnaceCrackle`, `BlastFurnaceCrackle`, `SmokerCrackle`).
+fn crackle_sound(kind: BlockEntityKind) -> &'static str {
+    match kind {
+        BlockEntityKind::BlastFurnace => "block.blastfurnace.fire_crackle",
+        BlockEntityKind::Smoker => "block.smoker.smoke",
+        _ => "block.furnace.lit",
     }
 }
 

@@ -150,23 +150,23 @@ pub fn animate(w: &mut BlockWorld, pos: [i32; 3], viewers_before: u32, opening: 
         if let Some(next) = state::with_bool(id, "open_bit", opening) {
             w.set(pos, next);
         }
-    } else {
-        let targets = if is_chest(short) {
-            parts(w, pos)
-        } else {
-            vec![pos]
-        };
-        for target in targets {
-            let payload = BlockEvent {
-                position: target,
-                event_type: BlockEvent::TYPE_CHEST,
-                event_data: i32::from(opening),
-            }
-            .encode();
-            w.packet(packet_id::BLOCK_EVENT, payload);
-        }
     }
-    w.sound(sound, center(pos));
+    // BDS envoie aussi le `BlockEvent` pour le tonneau (`postes/tonneau-ouvre`), PMMP seulement l'état ouvert.
+    let targets = if is_chest(short) {
+        parts(w, pos)
+    } else {
+        vec![pos]
+    };
+    for target in targets {
+        let payload = BlockEvent {
+            position: target,
+            event_type: BlockEvent::TYPE_CHEST,
+            event_data: i32::from(opening),
+        }
+        .encode();
+        w.packet(packet_id::BLOCK_EVENT, payload);
+    }
+    w.world_sound_with_data(sound, center(pos), id as i32);
 }
 
 /// `pairx`, `pairz` (PMMP `tile\Chest::writeSaveData`).

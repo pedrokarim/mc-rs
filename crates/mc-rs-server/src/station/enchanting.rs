@@ -10,7 +10,7 @@ use mc_rs_proto::packets::player::ItemStack;
 use mc_rs_proto::packets::station::{EnchantEntry, EnchantOption, PlayerEnchantOptions};
 use rand::Rng;
 
-use super::{short_name, stack, Craft, CraftContext};
+use super::{item_name, short_name, stack, Craft, CraftContext};
 use crate::block::state;
 use crate::block::world::BlockWorld;
 use crate::enchantments::{self, EnchantmentInstance, EnchantmentKind, TABLE_ORDER};
@@ -211,32 +211,107 @@ pub fn enchant_item(item: &ItemStack, enchants: &[EnchantmentInstance]) -> ItemS
     result
 }
 
-/// Paquet `PlayerEnchantOptions` (PMMP `syncEnchantingTableOptions` : enchantements dans la première liste,
-/// case 0).
-pub fn options_packet(options: &[EnchantingOption], ids: &[u32]) -> PlayerEnchantOptions {
+/// Paquet `PlayerEnchantOptions`. PMMP met tous les enchantements dans la première liste avec la case 0 ; BDS
+/// 1.26.66.1 (banc `postes/enchantement`, pioche en fer) envoie le masque de l'objet (1024) et range chaque
+/// enchantement dans la liste de son type d'activation (Efficacité dans la troisième, Solidité dans la
+/// deuxième), d'où [`item_slot_flags`] et [`activation_list`].
+pub fn options_packet(
+    options: &[EnchantingOption],
+    ids: &[u32],
+    item: &ItemStack,
+) -> PlayerEnchantOptions {
+    let slot = item_name(item).map_or(0, item_slot_flags);
     PlayerEnchantOptions {
         options: options
             .iter()
             .zip(ids)
-            .map(|(option, id)| EnchantOption {
-                cost: option.required_level.clamp(0, 255) as u8,
-                slot: 0,
-                enchants: [
-                    option
-                        .enchants
-                        .iter()
-                        .map(|e| EnchantEntry {
-                            id: e.kind.id(),
-                            level: e.level,
-                        })
-                        .collect(),
-                    Vec::new(),
-                    Vec::new(),
-                ],
-                name: option.name.clone(),
-                recipe_net_id: *id,
+            .map(|(option, id)| {
+                let mut enchants: [Vec<EnchantEntry>; 3] = Default::default();
+                for e in &option.enchants {
+                    enchants[activation_list(e.kind)].push(EnchantEntry {
+                        id: e.kind.id(),
+                        level: e.level,
+                    });
+                }
+                EnchantOption {
+                    cost: option.required_level.clamp(0, 255) as u8,
+                    slot,
+                    enchants,
+                    name: option.name.clone(),
+                    recipe_net_id: *id,
+                }
             })
             .collect(),
+    }
+}
+
+/// Masque d'emplacement de l'objet (`Slot` de `ItemEnchants`) : valeurs de PMMP `ItemFlags`, celles du client
+/// (la pioche, 0x400, relevée sur BDS).
+// shortcut: arbalète, bouclier, masse, lance, livre, pinceau, boussole et têtes envoyés avec 0 (absents de
+// ItemFlags), à relever sur BDS si le client s'en sert
+fn item_slot_flags(name: &str) -> i32 {
+    use enchantments::Tag;
+    let flags = |tag: &Tag| match tag {
+        Tag::Helmet => 0x1,
+        Tag::Chestplate => 0x2,
+        Tag::Leggings => 0x4,
+        Tag::Boots => 0x8,
+        Tag::Sword => 0x10,
+        Tag::Bow => 0x20,
+        Tag::Hoe => 0x40,
+        Tag::Shears => 0x80,
+        Tag::FlintAndSteel => 0x100,
+        Tag::Axe => 0x200,
+        Tag::Pickaxe => 0x400,
+        Tag::Shovel => 0x800,
+        Tag::FishingRod => 0x1000,
+        Tag::CarrotOnStick => 0x2000,
+        Tag::Elytra => 0x4000,
+        Tag::Trident => 0x8000,
+        _ => 0,
+    };
+    enchantments::item_tags(name)
+        .iter()
+        .map(flags)
+        .fold(0, |a, b| a | b)
+}
+
+/// Liste d'un enchantement dans `ItemEnchants` selon son type d'activation : armure (0), objet tenu (1), le
+/// reste (2). Répartition du serveur vanilla documentée par gophertunnel (`protocol/enchant.go`), confirmée sur
+/// BDS pour Efficacité et Solidité.
+// shortcut: Agilité furtive, Densité, Brèche, Charge du vent et Fente absents de la liste de gophertunnel,
+// rangés d'après leur famille (armure, arme tenue), à relever sur BDS avec une masse, une lance, des jambières
+fn activation_list(kind: EnchantmentKind) -> usize {
+    use EnchantmentKind as E;
+    match kind {
+        E::Protection
+        | E::FireProtection
+        | E::FeatherFalling
+        | E::BlastProtection
+        | E::ProjectileProtection
+        | E::Thorns
+        | E::Respiration
+        | E::DepthStrider
+        | E::AquaAffinity
+        | E::FrostWalker
+        | E::SoulSpeed
+        | E::SwiftSneak => 0,
+        E::Sharpness
+        | E::Smite
+        | E::BaneOfArthropods
+        | E::FireAspect
+        | E::Looting
+        | E::SilkTouch
+        | E::Unbreaking
+        | E::Fortune
+        | E::Flame
+        | E::LuckOfTheSea
+        | E::Impaling
+        | E::Density
+        | E::Breach
+        | E::WindBurst
+        | E::Lunge => 1,
+        _ => 2,
     }
 }
 

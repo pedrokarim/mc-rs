@@ -42,6 +42,7 @@ pub mod container_ids {
 
 // `vendor/pocketmine/bedrock-protocol/src/types/inventory/WindowTypes.php`
 pub mod window_types {
+    pub const NONE: i8 = -9;
     pub const INVENTORY: i8 = -1;
     pub const CONTAINER: i8 = 0;
 }
@@ -694,12 +695,13 @@ impl InventoryManager {
             self.window_data_sent.clear();
         }
 
-        // Toujours renvoyer un ContainerClose (echo, server=false).
+        // Toujours renvoyer un ContainerClose (echo, server=false). PMMP y met le type de la fenêtre ; BDS
+        // 1.26.66.1 répond `NONE` (-9) quel que soit le poste (banc `postes`, coffre, crafteur, enclume).
         out.push((
             packet_id::CONTAINER_CLOSE,
             ContainerClose {
                 window_id: id,
-                window_type: self.current_window_type as u8,
+                window_type: window_types::NONE as u8,
                 server: false,
             }
             .encode(),
@@ -731,6 +733,7 @@ impl InventoryManager {
     pub fn sync_enchanting_options(
         &mut self,
         options: Vec<crate::station::enchanting::EnchantingOption>,
+        input: &ItemStack,
         out: &mut PacketOut,
     ) {
         let mut ids = Vec::with_capacity(options.len());
@@ -740,7 +743,7 @@ impl InventoryManager {
         }
         out.push((
             packet_id::PLAYER_ENCHANT_OPTIONS,
-            crate::station::enchanting::options_packet(&options, &ids).encode(),
+            crate::station::enchanting::options_packet(&options, &ids, input).encode(),
         ));
         self.enchant_offer = crate::station::enchanting::Offer {
             options,
@@ -1754,7 +1757,8 @@ impl InventoryManager {
                 hotbar_slot: *slot_id,
                 count: wrapper.item.count as u8,
                 stack_id,
-                filtered_custom_name: (!custom_name.is_empty()).then(|| custom_name.clone()),
+                // Nom filtré absent chez BDS 1.26.66.1 après un renommage à l'enclume (aucun filtre de texte).
+                filtered_custom_name: None,
                 custom_name,
                 durability_correction: crate::durability::max_durability(&wrapper.item)
                     .map_or(0, |_| crate::durability::damage_of(&wrapper.item) as i32),

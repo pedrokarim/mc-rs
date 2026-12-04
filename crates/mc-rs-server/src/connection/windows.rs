@@ -15,7 +15,7 @@ use super::Connection;
 use crate::attribute::ids;
 use crate::block::behavior::UiRequest;
 use crate::block::container;
-use crate::block::world::{center, BlockWorld};
+use crate::block::world::BlockWorld;
 use crate::block_entities::BlockEntityKind;
 use crate::inventory_manager::{InvKey, PendingOpen};
 use crate::item_entities::PendingItemEntitySpawn;
@@ -103,6 +103,15 @@ impl Connection {
             }
             WindowSource::Station(s) => {
                 self.inventory.station = vec![ItemStackWrapper::air(); s.size()];
+                if *s == Station::Enchanting {
+                    // BDS 1.26.66.1 envoie une liste d'options vide juste avant d'ouvrir la table.
+                    self.inventory_manager.sync_enchanting_options(
+                        Vec::new(),
+                        &ItemStack::AIR,
+                        &mut out,
+                    );
+                    self.inventory_manager.enchant_offer.input = Some(ItemStack::AIR);
+                }
             }
         }
         self.inventory_manager
@@ -346,14 +355,13 @@ impl Connection {
             ),
             Err(_) => return,
         };
-        self.inventory_manager.enchant_offer = Default::default();
-        if !options.is_empty() {
-            let mut out = Vec::new();
-            self.inventory_manager
-                .sync_enchanting_options(options, &mut out);
-            for (id, payload) in out {
-                responses.push(self.encode_compressed_packet(id, &payload));
-            }
+        // PMMP n'envoie que des options non vides ; BDS 1.26.66.1 renvoie aussi la liste vide quand l'objet est
+        // retiré ou enchanté, ce qui efface les options affichées.
+        let mut out = Vec::new();
+        self.inventory_manager
+            .sync_enchanting_options(options, &input, &mut out);
+        for (id, payload) in out {
+            responses.push(self.encode_compressed_packet(id, &payload));
         }
         self.inventory_manager.enchant_offer.input = Some(input);
     }
@@ -471,6 +479,11 @@ impl Connection {
     }
 }
 
+/// Coin du bloc : BDS 1.26.66.1 place le LevelEvent de l'enclume aux coordonnées entières du bloc.
+fn corner(pos: [i32; 3]) -> [f32; 3] {
+    [pos[0] as f32, pos[1] as f32, pos[2] as f32]
+}
+
 /// L'enclume sert : son, et hors créatif 12 % de chances de passer à l'état suivant (abîmée, très abîmée, cassée).
 fn damage_anvil(w: &mut BlockWorld, pos: [i32; 3], creative: bool) {
     use crate::block::state;
@@ -482,16 +495,16 @@ fn damage_anvil(w: &mut BlockWorld, pos: [i32; 3], creative: bool) {
         _ => return,
     };
     if creative || !rand::thread_rng().gen_bool(ANVIL_DAMAGE_CHANCE) {
-        w.level_event(LEVEL_EVENT_ANVIL_USED, center(pos), 0);
+        w.level_event(LEVEL_EVENT_ANVIL_USED, corner(pos), 0);
         return;
     }
     match next.and_then(|name| state::convert(id, name)) {
         Some(damaged) => {
-            w.level_event(LEVEL_EVENT_ANVIL_USED, center(pos), 0);
+            w.level_event(LEVEL_EVENT_ANVIL_USED, corner(pos), 0);
             w.set(pos, damaged);
         }
         None => {
-            w.level_event(LEVEL_EVENT_ANVIL_BROKEN, center(pos), 0);
+            w.level_event(LEVEL_EVENT_ANVIL_BROKEN, corner(pos), 0);
             w.remove(pos);
         }
     }

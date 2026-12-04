@@ -129,4 +129,20 @@ mod tests {
         assert_eq!(facing(&w, other), Facing::North);
         assert!(!accepts(&drops[0]));
     }
+
+    /// Une boîte posée par `/setblock` n'a pas de NBT : elle s'ouvre vers le haut, même posée sur un bloc plein.
+    #[test]
+    fn box_without_nbt_opens_upward() {
+        let mut cache = flat_cache("shulker_setblock");
+        let y = ground(&mut cache);
+        let pos = [0, y, 0];
+        let mut w = BlockWorld::new(&mut cache);
+        w.set(
+            pos,
+            state::default_state("minecraft:red_shulker_box").unwrap(),
+        );
+        crate::block::container::inventory_mut(&mut w, pos).unwrap();
+        assert_eq!(facing(&w, pos), Facing::Up);
+        assert!(crate::station::chest::can_open(&w, pos));
+    }
 }

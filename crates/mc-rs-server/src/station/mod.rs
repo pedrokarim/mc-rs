@@ -380,6 +380,19 @@ pub struct BlockData {
     pub crafting_ticks: i32,
 }
 
+impl BlockData {
+    /// État d'un block entity créé sans NBT (pose, `/setblock`, ouverture). Une boîte de Shulker s'ouvre alors vers
+    /// le haut, comme chez Allay (`BlockEntityShulkerBoxBaseComponentImpl`) et à la relecture d'une NBT sans
+    /// `facing` ; PMMP prend le nord.
+    pub fn for_kind(kind: BlockEntityKind) -> Self {
+        let mut data = Self::default();
+        if kind == BlockEntityKind::ShulkerBox {
+            data.facing = crate::block::facing::Facing::Up.index();
+        }
+        data
+    }
+}
+
 /// Blocs qui travaillent seuls, un tick de jeu : fours, alambics et balises des chunks actifs d'une dimension (le
 /// feu de camp et le crafteur passent par les mises à jour programmées, comme chez PMMP et BDS).
 pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {

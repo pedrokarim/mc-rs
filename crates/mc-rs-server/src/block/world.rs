@@ -382,9 +382,18 @@ impl<'a> BlockWorld<'a> {
     /// Son « monde » qui porte l'état du bloc (`extra_data`), au coin du bloc : relevé sur BDS 1.26.66.1 pour
     /// l'ampoule de cuivre.
     pub fn world_block_sound(&mut self, sound: &'static str, pos: [i32; 3], id: u32) {
-        let mut event =
-            LevelSoundEvent::world_sound(sound, [pos[0] as f32, pos[1] as f32, pos[2] as f32]);
-        event.extra_data = id as i32;
+        self.world_sound_with_data(
+            sound,
+            [pos[0] as f32, pos[1] as f32, pos[2] as f32],
+            id as i32,
+        );
+    }
+
+    /// Son « monde » (type vide) avec une donnée (`extra_data`) : BDS 1.26.66.1 envoie ainsi l'ouverture et la
+    /// fermeture d'un coffre, au centre du bloc, avec l'état du coffre.
+    pub fn world_sound_with_data(&mut self, sound: &'static str, position: [f32; 3], data: i32) {
+        let mut event = LevelSoundEvent::world_sound(sound, position);
+        event.extra_data = data;
         self.packet(packet_id::LEVEL_SOUND_EVENT, event.encode());
     }
 
