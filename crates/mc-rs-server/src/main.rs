@@ -2511,6 +2511,10 @@ async fn main() {
                 );
 
                 drop(phase);
+                if game_tick {
+                    let _phase = crate::timings::phase("player_presence");
+                    crate::player::presence::sync(&mut connections, &mut raknet);
+                }
                 // Projectiles, puis paquets et demandes des joueurs (santé, coups, objets) :
                 // `projectile/`, `player/world.rs`.
                 let phase = crate::timings::phase("projectiles");
@@ -3482,76 +3486,9 @@ fn process_peer_events(
                             },
                         );
 
-                        let add_player_bytes = AddPlayer {
-                            uuid,
-                            username: name.clone(),
-                            runtime_entity_id: runtime_id,
-                            platform_chat_id: String::new(),
-                            position,
-                            velocity: [0.0, 0.0, 0.0],
-                            pitch: 0.0,
-                            yaw: 0.0,
-                            head_yaw: 0.0,
-                            gamemode: crate::connection::protocol_game_type(player_gamemode),
-                            entity_unique_id: entity_id,
-                            permission_level: if is_op { 2 } else { 1 },
-                            command_permission: if is_op { 1 } else { 0 },
-                        }
-                        .encode();
-
-                        let player_skin = connections
-                            .get(&addr)
-                            .and_then(|c| c.skin.as_ref().map(|s| s.to_serialized()))
-                            .unwrap_or_default();
-                        let player_list_add = PlayerList {
-                            action: 0,
-                            entries: vec![PlayerListAdd {
-                                uuid,
-                                entity_id,
-                                username: name.clone(),
-                                xuid: xuid.clone(),
-                                platform_chat_id: String::new(),
-                                build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
-                                skin: player_skin,
-                                is_teacher: false,
-                                is_host: false,
-                                is_subclient: false,
-                            }],
-                        }
-                        .encode();
-
-                        // Don't broadcast AddPlayer for spectators (they're invisible)
-                        for (other_addr, other_conn) in connections.iter_mut() {
-                            if *other_addr != addr {
-                                // Always send PlayerList (needed for tab list)
-                                let pkt = other_conn.encode_compressed_packet(
-                                    packet_id::PLAYER_LIST,
-                                    &player_list_add,
-                                );
-                                let prepared = other_conn.prepare_for_send(pkt);
-                                raknet.send_to_session(
-                                    other_addr,
-                                    prepared,
-                                    Reliability::ReliableOrdered,
-                                    true,
-                                );
-
-                                // Only send AddPlayer if NOT spectator
-                                if player_gamemode != 3 {
-                                    let pkt = other_conn.encode_compressed_packet(
-                                        packet_id::ADD_PLAYER,
-                                        &add_player_bytes,
-                                    );
-                                    let prepared = other_conn.prepare_for_send(pkt);
-                                    raknet.send_to_session(
-                                        other_addr,
-                                        prepared,
-                                        Reliability::ReliableOrdered,
-                                        true,
-                                    );
-                                }
-                            }
-                        }
+                        // Liste des joueurs dans les deux sens ; les entités suivent au prochain tick de jeu
+                        // (`player/presence.rs`).
+                        crate::player::presence::on_join(connections, raknet, addr);
 
                         info!(
                             "[{}] {} joined the game (entity_id={})",
@@ -3913,7 +3850,8 @@ fn process_peer_events(
                         }
                     }
 
-                    // Broadcast RemoveEntity + PlayerList(REMOVE) to all others
+                    // Entité et entrée de liste retirées tout de suite chez les autres (`player/presence.rs`).
+                    crate::player::presence::on_leave(connections, raknet, addr);
                     if let Some(player_info) = registry.remove(&addr) {
                         info!("[{}] {} left the game", addr, player_info.name);
 
@@ -3930,55 +3868,6 @@ fn process_peer_events(
                             ev_mgr.call(&mut ev);
                         }
 
-                        let remove_entity = RemoveEntity {
-                            entity_unique_id: player_info.entity_id,
-                        }
-                        .encode();
-
-                        let player_list_remove = PlayerList {
-                            action: 1,
-                            entries: vec![PlayerListAdd {
-                                uuid: player_info.uuid,
-                                entity_id: player_info.entity_id,
-                                username: String::new(),
-                                xuid: String::new(),
-                                platform_chat_id: String::new(),
-                                build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
-                                skin: Default::default(),
-                                is_teacher: false,
-                                is_host: false,
-                                is_subclient: false,
-                            }],
-                        }
-                        .encode();
-
-                        for (other_addr, other_conn) in connections.iter_mut() {
-                            if *other_addr != addr {
-                                let pkt = other_conn.encode_compressed_packet(
-                                    packet_id::REMOVE_ACTOR,
-                                    &remove_entity,
-                                );
-                                let prepared = other_conn.prepare_for_send(pkt);
-                                raknet.send_to_session(
-                                    other_addr,
-                                    prepared,
-                                    Reliability::ReliableOrdered,
-                                    true,
-                                );
-
-                                let pkt = other_conn.encode_compressed_packet(
-                                    packet_id::PLAYER_LIST,
-                                    &player_list_remove,
-                                );
-                                let prepared = other_conn.prepare_for_send(pkt);
-                                raknet.send_to_session(
-                                    other_addr,
-                                    prepared,
-                                    Reliability::ReliableOrdered,
-                                    true,
-                                );
-                            }
-                        }
                         let mut command_runtime = ExecutionContext::new(
                             CommandSource::Console,
                             command_system,
@@ -4007,6 +3896,7 @@ fn process_peer_events(
         }
 
         if receiver_disconnected && peers.contains_key(&addr) {
+            crate::player::presence::on_leave(connections, raknet, addr);
             if let Some(player_info) = registry.remove(&addr) {
                 info!("[{}] {} connection lost", addr, player_info.name);
             }

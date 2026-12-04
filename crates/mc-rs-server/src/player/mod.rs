@@ -9,6 +9,7 @@
 pub mod blocks;
 pub mod damage;
 pub mod items;
+pub mod presence;
 pub mod world;
 
 use std::collections::HashMap;

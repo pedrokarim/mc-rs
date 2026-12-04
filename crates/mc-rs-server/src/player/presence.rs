@@ -1,0 +1,252 @@
+//! Présence des joueurs les uns pour les autres : liste des joueurs (PlayerList) et entité du joueur
+//! (AddPlayer, RemoveActor).
+//!
+//! PMMP : la liste est envoyée en entier à l'arrivée (`NetworkSession::syncPlayerList`), puis tenue à jour
+//! (`onPlayerAdded`, `onPlayerRemoved`) ; l'entité d'un joueur est montrée à chaque joueur qui doit la voir
+//! (`Player::spawnTo` : vivant, pas spectateur, même monde ; `Human::sendSpawnPacket` : AddPlayer, métadonnées,
+//! armure et main secondaire) et retirée quand il ne doit plus la voir (`Entity::despawnFrom`).
+//!
+//! Avant, l'AddPlayer d'un joueur ne partait qu'aux joueurs déjà présents à son arrivée : un nouvel arrivant
+//! ne voyait personne. Ici, chaque joueur garde l'ensemble des joueurs dont il a reçu l'entité
+//! ([`SeenPlayers`]) et [`sync`] le rapproche, à chaque tick de jeu, de ceux qu'il doit voir : arrivée, mort,
+//! réapparition, spectateur, changement de dimension passent tous par là.
+
+use std::collections::{HashMap, HashSet};
+use std::net::SocketAddr;
+
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{PlayerList, PlayerListAdd, RemoveEntity};
+use mc_rs_raknet::protocol::datagram::Reliability;
+use mc_rs_raknet::RakNetServer;
+
+use crate::connection::Connection;
+
+/// Entités de joueurs qu'un joueur a reçues.
+#[derive(Debug, Default)]
+pub struct SeenPlayers {
+    /// Identifiants d'entité des joueurs montrés.
+    ids: HashSet<u64>,
+    /// Dimension du joueur lors du dernier rapprochement : le client oublie les entités en changeant de
+    /// dimension.
+    dimension: Option<i32>,
+}
+
+impl SeenPlayers {
+    pub fn sees(&self, entity_runtime_id: u64) -> bool {
+        self.ids.contains(&entity_runtime_id)
+    }
+}
+
+/// Le joueur `subject` doit-il être montré à `viewer` ? PMMP `Player::spawnTo` et `Entity::spawnTo`.
+fn should_see(viewer: &Connection, subject: &Connection) -> bool {
+    subject.is_in_game()
+        && viewer.is_in_game()
+        && subject.entity_runtime_id != viewer.entity_runtime_id
+        && subject.gamemode != 3
+        && !subject.player.despawned_for_viewers
+        && subject.current_dimension == viewer.current_dimension
+}
+
+/// Entrée de liste d'un joueur (PMMP `PlayerListEntry::createAdditionEntry`).
+fn list_entry(conn: &Connection) -> PlayerListAdd {
+    PlayerListAdd {
+        uuid: conn.uuid.map(|u| *u.as_bytes()).unwrap_or([0u8; 16]),
+        entity_id: conn.entity_runtime_id as i64,
+        username: conn.display_name.clone().unwrap_or_default(),
+        xuid: conn.xuid.clone().unwrap_or_default(),
+        platform_chat_id: String::new(),
+        build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
+        skin: conn
+            .skin
+            .as_ref()
+            .map(|s| s.to_serialized())
+            .unwrap_or_default(),
+        is_teacher: false,
+        is_host: false,
+        is_subclient: false,
+    }
+}
+
+/// Paquets qui montrent un joueur à un autre (PMMP `Human::sendSpawnPacket`).
+fn spawn_packets(subject: &Connection) -> Vec<(u32, Vec<u8>)> {
+    let mut packets = vec![
+        (packet_id::ADD_PLAYER, subject.add_player_packet()),
+        (packet_id::SET_ACTOR_DATA, subject.metadata_packet()),
+    ];
+    packets.extend(subject.equipment_packets());
+    packets
+}
+
+fn send(
+    raknet: &mut RakNetServer,
+    addr: &SocketAddr,
+    conn: &mut Connection,
+    id: u32,
+    payload: &[u8],
+) {
+    let pkt = conn.encode_compressed_packet(id, payload);
+    let prepared = conn.prepare_for_send(pkt);
+    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+}
+
+/// Arrivée d'un joueur : il reçoit la liste des joueurs déjà en jeu (PMMP `syncPlayerList`, sa propre entrée
+/// est partie avant l'apparition) et les autres reçoivent son entrée (`onPlayerAdded`). Les entités suivent au
+/// prochain [`sync`].
+pub fn on_join(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    addr: SocketAddr,
+) {
+    let Some(joined) = connections.get(&addr) else {
+        return;
+    };
+    let joined_entry = PlayerList {
+        action: 0,
+        entries: vec![list_entry(joined)],
+    }
+    .encode();
+    let others: Vec<PlayerListAdd> = connections
+        .iter()
+        .filter(|(a, c)| **a != addr && c.is_in_game())
+        .map(|(_, c)| list_entry(c))
+        .collect();
+    if !others.is_empty() {
+        let list = PlayerList {
+            action: 0,
+            entries: others,
+        }
+        .encode();
+        if let Some(conn) = connections.get_mut(&addr) {
+            send(raknet, &addr, conn, packet_id::PLAYER_LIST, &list);
+        }
+    }
+    for (other_addr, other) in connections.iter_mut() {
+        if *other_addr != addr && other.is_in_game() {
+            send(
+                raknet,
+                other_addr,
+                other,
+                packet_id::PLAYER_LIST,
+                &joined_entry,
+            );
+        }
+    }
+}
+
+/// Départ d'un joueur : son entité disparaît tout de suite pour ceux qui la voyaient, et son entrée de la liste
+/// pour tous (PMMP `Player::onPostDisconnect` : `despawnFromAll`, `onPlayerRemoved`). À appeler avant de retirer
+/// la connexion.
+pub fn on_leave(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    addr: SocketAddr,
+) {
+    let Some(left) = connections.get(&addr) else {
+        return;
+    };
+    if !left.is_in_game() {
+        return;
+    }
+    let runtime_id = left.entity_runtime_id;
+    let mut entry = list_entry(left);
+    // Retrait : seul l'UUID est écrit (PMMP `PlayerListEntry::createRemovalEntry`).
+    entry.skin = Default::default();
+    let remove_entry = PlayerList {
+        action: 1,
+        entries: vec![entry],
+    }
+    .encode();
+    let remove_actor = RemoveEntity {
+        entity_unique_id: runtime_id as i64,
+    }
+    .encode();
+    for (other_addr, other) in connections.iter_mut() {
+        if *other_addr == addr || !other.is_in_game() {
+            continue;
+        }
+        if other.seen_players.ids.remove(&runtime_id) {
+            send(
+                raknet,
+                other_addr,
+                other,
+                packet_id::REMOVE_ACTOR,
+                &remove_actor,
+            );
+        }
+        send(
+            raknet,
+            other_addr,
+            other,
+            packet_id::PLAYER_LIST,
+            &remove_entry,
+        );
+    }
+}
+
+/// Rapproche ce que chaque joueur voit des joueurs qu'il doit voir : AddPlayer (avec métadonnées et équipement)
+/// pour ceux qui manquent, RemoveActor pour ceux qui ne doivent plus être vus. Une fois par tick de jeu.
+pub fn sync(connections: &mut HashMap<SocketAddr, Connection>, raknet: &mut RakNetServer) {
+    // Changement de dimension du spectateur : le client a oublié les entités de l'ancienne.
+    for conn in connections.values_mut() {
+        if !conn.is_in_game() {
+            continue;
+        }
+        if conn.seen_players.dimension != Some(conn.current_dimension) {
+            conn.seen_players.dimension = Some(conn.current_dimension);
+            conn.seen_players.ids.clear();
+        }
+    }
+    let addrs: Vec<SocketAddr> = connections.keys().copied().collect();
+    let mut to_show: Vec<(SocketAddr, SocketAddr)> = Vec::new();
+    let mut to_hide: Vec<(SocketAddr, u64)> = Vec::new();
+    for viewer_addr in &addrs {
+        let viewer = &connections[viewer_addr];
+        if !viewer.is_in_game() {
+            continue;
+        }
+        let mut expected = HashSet::new();
+        for subject_addr in &addrs {
+            let subject = &connections[subject_addr];
+            if should_see(viewer, subject) {
+                expected.insert(subject.entity_runtime_id);
+                if !viewer.seen_players.sees(subject.entity_runtime_id) {
+                    to_show.push((*viewer_addr, *subject_addr));
+                }
+            }
+        }
+        for id in &viewer.seen_players.ids {
+            if !expected.contains(id) {
+                to_hide.push((*viewer_addr, *id));
+            }
+        }
+    }
+    for (viewer_addr, id) in to_hide {
+        if let Some(viewer) = connections.get_mut(&viewer_addr) {
+            viewer.seen_players.ids.remove(&id);
+            let remove = RemoveEntity {
+                entity_unique_id: id as i64,
+            }
+            .encode();
+            send(
+                raknet,
+                &viewer_addr,
+                viewer,
+                packet_id::REMOVE_ACTOR,
+                &remove,
+            );
+        }
+    }
+    for (viewer_addr, subject_addr) in to_show {
+        let Some(subject) = connections.get(&subject_addr) else {
+            continue;
+        };
+        let subject_id = subject.entity_runtime_id;
+        let packets = spawn_packets(subject);
+        if let Some(viewer) = connections.get_mut(&viewer_addr) {
+            viewer.seen_players.ids.insert(subject_id);
+            for (id, payload) in &packets {
+                send(raknet, &viewer_addr, viewer, *id, payload);
+            }
+        }
+    }
+}

@@ -11,8 +11,7 @@ use tracing::info;
 use mc_rs_proto::packets::combat;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{
-    entity_flags, player_metadata, ItemStack, ItemStackWrapper, MetadataValue, RemoveEntity,
-    SetActorData,
+    entity_flags, player_metadata, ItemStack, ItemStackWrapper, MetadataValue, SetActorData,
 };
 use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent, MobEffect};
 
@@ -784,17 +783,9 @@ impl Connection {
             .must_get_mut(ids::HEALTH)
             .set_value(self.player.health.ceil(), true);
 
-        // spawnToAll : les autres joueurs l'avaient retiré après l'animation de mort.
-        if self.player.despawned_for_viewers {
-            self.player.despawned_for_viewers = false;
-            let add = self.add_player_packet();
-            self.player
-                .out
-                .to_viewers
-                .push((packet_id::ADD_PLAYER, add));
-            self.player.armor_dirty = true;
-            self.player.held_item_dirty = true;
-        }
+        // spawnToAll : les autres joueurs l'avaient retiré après l'animation de mort ; ils le retrouvent, avec
+        // son équipement, au prochain tick de jeu (`player/presence.rs`).
+        self.player.despawned_for_viewers = false;
 
         // NetworkSession::onServerRespawn
         let desync = self.attributes.drain_desync();
@@ -1068,16 +1059,9 @@ impl Connection {
             // Living::onDeathUpdate : le corps disparaît de la vue des autres.
             if self.player.dead_ticks < MAX_DEAD_TICKS {
                 self.player.dead_ticks += 1;
-                if self.player.dead_ticks >= MAX_DEAD_TICKS && !self.player.despawned_for_viewers {
+                // Le RemoveActor part aux autres au prochain tick de jeu (`player/presence.rs`).
+                if self.player.dead_ticks >= MAX_DEAD_TICKS {
                     self.player.despawned_for_viewers = true;
-                    let remove = RemoveEntity {
-                        entity_unique_id: self.entity_runtime_id as i64,
-                    }
-                    .encode();
-                    self.player
-                        .out
-                        .to_viewers
-                        .push((packet_id::REMOVE_ACTOR, remove));
                 }
             }
             return;

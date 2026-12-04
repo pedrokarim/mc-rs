@@ -561,6 +561,10 @@ func scenario(args []string) {
 	close(stopInput)
 	conn.Close()
 	<-done
+	// go-raknet n'envoie la notification de déconnexion (comme le client réel en quittant) qu'une seconde
+	// après Close, une fois ses paquets acquittés : sans cette attente, le processus se termine avant et le
+	// serveur ne voit partir le joueur qu'à l'expiration de la session (10 s).
+	time.Sleep(1500 * time.Millisecond)
 
 	mu.Lock()
 	defer mu.Unlock()

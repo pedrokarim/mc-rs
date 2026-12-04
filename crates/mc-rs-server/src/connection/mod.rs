@@ -239,6 +239,8 @@ pub struct Connection {
     pub hunger: HungerManager,
     /// Santé, effets, usage des objets, états : `crate::player`, logique dans `health.rs`.
     pub player: crate::player::PlayerState,
+    /// Joueurs dont ce joueur a reçu l'entité (`player/presence.rs`).
+    pub seen_players: crate::player::presence::SeenPlayers,
 
     /// Position du dernier bloc attaqué (en cours de cassage). PMMP
     /// `InGamePacketHandler::lastBlockAttacked` — permet d'ignorer les
@@ -355,6 +357,7 @@ impl Connection {
             attributes: AttributeMap::default_for_player(),
             hunger: HungerManager::new(),
             player: crate::player::PlayerState::default(),
+            seen_players: Default::default(),
             last_block_attacked: None,
             block_break_handler: None,
             on_ground: true,

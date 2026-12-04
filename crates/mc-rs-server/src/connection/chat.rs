@@ -98,7 +98,6 @@ impl Connection {
 
     /// Change the player's gamemode (PMMP syncGameMode flow).
     pub(super) fn apply_gamemode(&mut self, mode: i32) -> Vec<Vec<u8>> {
-        let old_mode = self.gamemode;
         self.gamemode = mode;
         let mut responses = Vec::new();
 
@@ -140,35 +139,8 @@ impl Connection {
         responses
             .push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
 
-        // 5. Broadcast despawn/respawn to other players
-        if mode == 3 && old_mode != 3 {
-            // Entering spectator -> despawn from others
-            let remove = RemoveEntity {
-                entity_unique_id: self.entity_runtime_id as i64,
-            }
-            .encode();
-            self.broadcasts.push((packet_id::REMOVE_ACTOR, remove));
-        } else if mode != 3 && old_mode == 3 {
-            // Leaving spectator -> respawn to others
-            let uuid = self.uuid.map(|u| *u.as_bytes()).unwrap_or([0u8; 16]);
-            let add = AddPlayer {
-                uuid,
-                username: player_name.clone(),
-                runtime_entity_id: self.entity_runtime_id,
-                platform_chat_id: String::new(),
-                position: self.position,
-                velocity: [0.0, 0.0, 0.0],
-                pitch: self.pitch,
-                yaw: self.yaw,
-                head_yaw: self.head_yaw,
-                gamemode: super::protocol_game_type(mode),
-                entity_unique_id: self.entity_runtime_id as i64,
-                permission_level: 1,
-                command_permission: 0,
-            }
-            .encode();
-            self.broadcasts.push((packet_id::ADD_PLAYER, add));
-        }
+        // 5. Les autres joueurs perdent ou retrouvent son entité au prochain tick de jeu
+        //    (`player/presence.rs` : un spectateur n'est montré à personne).
 
         info!(
             "[{}] Gamemode changed to {} for {}",

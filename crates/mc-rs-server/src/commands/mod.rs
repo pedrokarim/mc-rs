@@ -11,9 +11,7 @@ use mc_rs_command::{
 };
 use mc_rs_proto::packets::login::{Disconnect, DisconnectReason};
 use mc_rs_proto::packets::packet_id;
-use mc_rs_proto::packets::player::{
-    ItemStack, PlayerList, PlayerListAdd, SetTitle, Text, Transfer,
-};
+use mc_rs_proto::packets::player::{ItemStack, SetTitle, Text, Transfer};
 use mc_rs_proto::packets::world::{
     AvailableCommands, CmdEntry, CmdOverload, CmdParam, CmdParamType, SetDifficulty,
     SetSpawnPosition,
@@ -1077,41 +1075,9 @@ impl ExecutionContext<'_> {
 
         self.save_player_state(addr);
 
-        if let Some(player_info) = self.registry.remove(&addr) {
-            let remove_entity = mc_rs_proto::packets::player::RemoveEntity {
-                entity_unique_id: player_info.entity_id,
-            }
-            .encode();
-
-            let player_list_remove = PlayerList {
-                action: 1,
-                entries: vec![PlayerListAdd {
-                    uuid: player_info.uuid,
-                    entity_id: player_info.entity_id,
-                    username: String::new(),
-                    xuid: String::new(),
-                    platform_chat_id: String::new(),
-                    build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
-                    skin: Default::default(),
-                    is_teacher: false,
-                    is_host: false,
-                    is_subclient: false,
-                }],
-            }
-            .encode();
-
-            let other_addrs = self
-                .connections
-                .iter()
-                .filter_map(|(other_addr, connection)| {
-                    (*other_addr != addr && connection.is_in_game()).then_some(*other_addr)
-                })
-                .collect::<Vec<_>>();
-            for other_addr in other_addrs {
-                self.send_compressed(other_addr, packet_id::REMOVE_ACTOR, &remove_entity);
-                self.send_compressed(other_addr, packet_id::PLAYER_LIST, &player_list_remove);
-            }
-        }
+        // Entité et entrée de liste retirées chez les autres (`player/presence.rs`).
+        crate::player::presence::on_leave(self.connections, self.raknet, addr);
+        self.registry.remove(&addr);
 
         self.connections.remove(&addr);
         self.peers.remove(&addr);
