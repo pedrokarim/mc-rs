@@ -10,7 +10,8 @@
     {"wait_chunks": 2},
     {"command": "/kill @e[type=!player]"},
     {"wait": "1s"},
-    {"command": "/kill @e[type=item]"}
+    {"command": "/kill @e[type=item]"},
+    {"command": "/clear @s"}
   ],
   "harnesses": [
     {
@@ -92,6 +93,7 @@
     {
       "name": "clear",
       "domain": "commandes",
+      "known": "Inventaire : après /clear, BDS vide la case du curseur (InventorySlot) puis renvoie tout l'inventaire, un InventoryContent par fenêtre (0, 119, 120, 124) ; mc-rs le renvoie aussi en entier, au format de PMMP (InventoryManager::syncAll : chaque fenêtre vidée puis renvoyée, curseur et grille de l'interface 124 par InventorySlot).",
       "steps": [{"command": "/clear @s"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
