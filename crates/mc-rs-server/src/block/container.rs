@@ -253,6 +253,22 @@ pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
     }
 }
 
+/// `/replaceitem block` : remplace la case `slot` du conteneur en `pos`. Erreur si le bloc n'est pas un conteneur ou
+/// si la case n'existe pas.
+pub fn replace_slot(
+    cache: &mut ChunkCache,
+    pos: [i32; 3],
+    slot: usize,
+    item: ItemStack,
+) -> Result<(), String> {
+    let mut w = BlockWorld::new(cache);
+    let slots = inventory_mut(&mut w, pos).ok_or("pas de conteneur à cette position")?;
+    let target = slots.get_mut(slot).ok_or("case hors du conteneur")?;
+    *target = item;
+    w.update_around(pos);
+    Ok(())
+}
+
 /// Joueurs qui regardent le conteneur en `pos` (puissance du coffre piégé).
 pub fn viewers(w: &mut BlockWorld, pos: [i32; 3]) -> u32 {
     w.redstone().viewers.get(&pos).copied().unwrap_or(0)

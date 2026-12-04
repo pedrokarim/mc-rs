@@ -2,8 +2,9 @@
 //! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
 
 use mc_rs_command::{
-    hard_enum_param, param, usage, CommandDefinition, CommandDispatchError, CommandInvocation,
-    CommandOverload, ParamType, PermissionDefault, PermissionRegistry,
+    hard_enum_param, param, parse_position_triplet_for_source, usage, CommandDefinition,
+    CommandDispatchError, CommandInvocation, CommandOverload, ParamType, PermissionDefault,
+    PermissionRegistry,
 };
 
 use super::{
@@ -12,9 +13,11 @@ use super::{
 };
 
 pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCommandMap) {
-    let mut replaceitem =
-        CommandDefinition::new("replaceitem", "Replace an item slot of an entity");
-    replaceitem.usage = "/replaceitem entity <target> <slot_type> [slot] <item> [count]".into();
+    let mut replaceitem = CommandDefinition::new(
+        "replaceitem",
+        "Replace an item slot of an entity or a block",
+    );
+    replaceitem.usage = "/replaceitem entity <target> <slot_type> [slot] <item> [count] | /replaceitem block <x> <y> <z> slot.container <slot> <item> [count]".into();
     replaceitem.permissions = vec!["server.command.replaceitem".into()];
     replaceitem.overloads.push(CommandOverload {
         parameters: vec![
@@ -23,6 +26,22 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             param("slot_type", ParamType::String, false),
             param("slot_or_item", ParamType::String, false),
             param("item_or_count", ParamType::String, true),
+            param("count", ParamType::Int, true),
+        ],
+    });
+    // Vanilla : `/replaceitem block <position> slot.container <slotId> <itemName> [amount]`.
+    replaceitem.overloads.push(CommandOverload {
+        parameters: vec![
+            hard_enum_param("kind", "replaceitem_block", &["block"], false),
+            param("position", ParamType::Position, false),
+            hard_enum_param(
+                "slot_type",
+                "replaceitem_container",
+                &["slot.container"],
+                false,
+            ),
+            param("slot", ParamType::Int, false),
+            param("item", ParamType::String, false),
             param("count", ParamType::Int, true),
         ],
     });
@@ -39,8 +58,11 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 );
             }
             let kind = invocation.arg(0).unwrap();
+            if kind.eq_ignore_ascii_case("block") {
+                return replace_block_slot(runtime, invocation);
+            }
             if !kind.eq_ignore_ascii_case("entity") {
-                return usage("Only 'entity' kind is supported for /replaceitem.");
+                return usage("Kind must be 'entity' or 'block'.");
             }
             let target_token = invocation.arg(1).unwrap();
             let slot_type = invocation.arg(2).unwrap().to_ascii_lowercase();
@@ -120,4 +142,49 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             Ok(())
         },
     );
+}
+
+/// `/replaceitem block <x> <y> <z> slot.container <slot> <item> [count]` : une case d'un coffre, d'un entonnoir…
+fn replace_block_slot(
+    runtime: &mut dyn ServerCommandRuntime,
+    invocation: &CommandInvocation,
+) -> Result<(), CommandDispatchError> {
+    if invocation.args.len() < 7
+        || !invocation
+            .arg(4)
+            .unwrap()
+            .eq_ignore_ascii_case("slot.container")
+    {
+        return usage("Usage: /replaceitem block <x> <y> <z> slot.container <slot> <item> [count]");
+    }
+    let origin = runtime
+        .sender_is_player()
+        .then(|| runtime.sender_position());
+    let pos = parse_position_triplet_for_source(
+        runtime,
+        origin,
+        invocation.arg(1).unwrap(),
+        invocation.arg(2).unwrap(),
+        invocation.arg(3).unwrap(),
+    )?;
+    let slot: usize = invocation
+        .arg(5)
+        .unwrap()
+        .parse()
+        .map_err(|_| CommandDispatchError::Message("Slot must be a number".into()))?;
+    let count: u16 = invocation.arg(7).and_then(|s| s.parse().ok()).unwrap_or(1);
+    let stack = parse_item_stack(invocation.arg(6).unwrap(), count)?;
+    let at = [
+        pos[0].floor() as i32,
+        pos[1].floor() as i32,
+        pos[2].floor() as i32,
+    ];
+    runtime
+        .set_container_slot(at, slot, stack)
+        .map_err(CommandDispatchError::Message)?;
+    runtime.send_feedback(&format!(
+        "Replaced slot {slot} of the container at ({},{},{}).",
+        at[0], at[1], at[2]
+    ));
+    Ok(())
 }

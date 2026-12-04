@@ -244,6 +244,15 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     /// Retourne `true` si la valeur du bloc a changé.
     fn set_world_block(&mut self, x: i32, y: i32, z: i32, block_id: u32) -> bool;
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
+    /// Remplace une case de l'inventaire du conteneur en `pos` (`/replaceitem block`).
+    fn set_container_slot(
+        &mut self,
+        _pos: [i32; 3],
+        _slot: usize,
+        _item: mc_rs_proto::packets::player::ItemStack,
+    ) -> Result<(), String> {
+        Err("conteneurs indisponibles ici".into())
+    }
     /// Renvoie tous les game rules courants (name, value).
     fn gamerule_list(&self) -> Vec<(String, crate::game_rules::GameRuleValue)>;
     /// Renvoie la valeur d'un game rule par nom (case-insensitive).
@@ -1937,6 +1946,19 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             self.send_compressed(addr, packet_id::UPDATE_BLOCK, &update);
         }
         true
+    }
+
+    fn set_container_slot(
+        &mut self,
+        pos: [i32; 3],
+        slot: usize,
+        item: mc_rs_proto::packets::player::ItemStack,
+    ) -> Result<(), String> {
+        let mut cache = self
+            .chunk_cache
+            .lock()
+            .map_err(|_| "monde verrouillé".to_string())?;
+        crate::block::container::replace_slot(&mut cache, pos, slot, item)
     }
 
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32 {

@@ -150,8 +150,6 @@ pub mod chatchannels;
 #[allow(dead_code)]
 pub mod cherry_grove;
 #[allow(dead_code)]
-pub mod chest_system;
-#[allow(dead_code)]
 pub mod chicken;
 #[allow(dead_code)]
 pub mod chiseled_bookshelf;
@@ -205,8 +203,6 @@ pub mod copper_oxidation;
 pub mod coral;
 #[allow(dead_code)]
 pub mod cow;
-#[allow(dead_code)]
-pub mod crafter;
 #[allow(dead_code)]
 pub mod crafting;
 #[allow(dead_code)]
