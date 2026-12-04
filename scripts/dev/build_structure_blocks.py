@@ -1,0 +1,255 @@
+"""Construit la table des blocs des gabarits de structures : état Java -> état Bedrock.
+
+BDS livre ses gabarits de structures (`behavior_packs/*/structures/**/*.nbt`) au format Java (NBT gros-boutiste
+compressé, palette `Name` + `Properties` aux noms Java) et les convertit au chargement. mc-rs fait la même
+conversion avec cette table, limitée aux états réellement présents dans les gabarits copiés dans
+`crates/mc-rs-server/data/structures/`.
+
+Sources :
+- table Java -> Bedrock de PrismarineJS minecraft-data, `data/bedrock/1.26.0/blocksJ2B.json` ;
+- états par défaut des blocs Java (`blocks/data.json` du tag `26.2-summary` de misode/mcmeta), pour compléter
+  les gabarits qui omettent des propriétés (`waterlogged`, `powered`…) ;
+- quelques noms d'avant l'aplatissement de Java 1.13 (`planks[variant=oak]`…), renommés ici selon
+  l'aplatissement de Java (table `LEGACY` ci-dessous).
+
+Les états Bedrock produits sont vérifiés côté Rust contre la palette 1.26.50 (test
+`structures::template::tests::block_table_resolves`). Un état sans correspondance est écrit `null` et
+listé à la fin : le gabarit le pose en air.
+
+Usage : python scripts/dev/build_structure_blocks.py <blocksJ2B.json> <data.json 26.2-summary>
+"""
+import json
+import sys
+from pathlib import Path
+
+import nbtlib
+
+ROOT = Path(__file__).resolve().parents[2]
+TEMPLATES = ROOT / 'crates/mc-rs-server/data/structures'
+OUT = TEMPLATES / 'java_blocks.json'
+
+j2b = json.load(open(sys.argv[1], encoding='utf-8'))
+java_blocks = json.load(open(sys.argv[2], encoding='utf-8'))
+
+WOOD = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak']
+COLORS = {'silver': 'light_gray'}
+# États posés par les processeurs de vanilla (mousse, rues, etc.), absents des palettes des gabarits.
+EXTRA = [
+    'minecraft:mossy_cobblestone', 'minecraft:mossy_stone_bricks', 'minecraft:cracked_stone_bricks',
+    'minecraft:cobblestone', 'minecraft:dirt_path', 'minecraft:grass_block', 'minecraft:water', 'minecraft:dirt',
+    'minecraft:oak_planks', 'minecraft:spruce_planks', 'minecraft:snow_block', 'minecraft:packed_ice',
+    'minecraft:smooth_sandstone', 'minecraft:red_sand', 'minecraft:magma_block', 'minecraft:netherrack',
+    'minecraft:gold_block', 'minecraft:blackstone', 'minecraft:gilded_blackstone', 'minecraft:obsidian',
+    'minecraft:crying_obsidian', 'minecraft:air', 'minecraft:mossy_stone_brick_stairs', 'minecraft:stone_bricks',
+    'minecraft:polished_blackstone_bricks', 'minecraft:cracked_polished_blackstone_bricks',
+    'minecraft:lava', 'minecraft:jungle_planks', 'minecraft:spruce_log', 'minecraft:oak_log',
+]
+
+
+def color(c):
+    return COLORS.get(c, c)
+
+
+def legacy(name, props):
+    """Nom et propriétés Java modernes d'un bloc écrit avec un nom d'avant l'aplatissement (1.13)."""
+    p = dict(props)
+    v = p.pop('variant', None)
+    if name == 'planks':
+        return f'{v}_planks', {}
+    if name == 'wooden_slab':
+        return f'{v}_slab', {'type': p.get('half', 'bottom')}
+    if name == 'double_wooden_slab':
+        return f'{v}_slab', {'type': 'double'}
+    if name in ('log', 'log2'):
+        return f'{v}_log', {'axis': p.get('axis', 'y')}
+    if name in ('leaves', 'leaves2'):
+        return f'{v}_leaves', {'persistent': 'true' if p.get('decayable') == 'false' else 'false'}
+    if name == 'stone':
+        return {'stone': 'stone', 'granite': 'granite', 'smooth_granite': 'polished_granite',
+                'diorite': 'diorite', 'smooth_diorite': 'polished_diorite', 'andesite': 'andesite',
+                'smooth_andesite': 'polished_andesite'}.get(v), {}
+    if name == 'stonebrick':
+        return {'stonebrick': 'stone_bricks', 'mossy_stonebrick': 'mossy_stone_bricks',
+                'cracked_stonebrick': 'cracked_stone_bricks',
+                'chiseled_stonebrick': 'chiseled_stone_bricks'}.get(v), {}
+    if name == 'stone_slab':
+        return {'cobblestone': 'cobblestone_slab', 'stone': 'smooth_stone_slab', 'sandstone': 'sandstone_slab',
+                'brick': 'brick_slab', 'stone_brick': 'stone_brick_slab'}.get(v), {'type': p.get('half', 'bottom')}
+    if name == 'double_stone_slab':
+        return {'smoothstone': 'smooth_stone_slab', 'stone': 'smooth_stone_slab',
+                'cobblestone': 'cobblestone_slab'}.get(v), {'type': 'double'}
+    if name == 'purpur_slab':
+        return 'purpur_slab', {'type': p.get('half', 'bottom')}
+    if name in ('carpet', 'wool', 'stained_glass', 'stained_glass_pane', 'stained_hardened_clay'):
+        suffix = {'carpet': 'carpet', 'wool': 'wool', 'stained_glass': 'stained_glass',
+                  'stained_glass_pane': 'stained_glass_pane', 'stained_hardened_clay': 'terracotta'}[name]
+        return f"{color(p.pop('color'))}_{suffix}", p
+    if name == 'sapling':
+        return f"{p['type']}_sapling", {'stage': p.get('stage', '0')}
+    if name == 'dirt':
+        return {'dirt': 'dirt', 'coarse_dirt': 'coarse_dirt', 'podzol': 'podzol'}.get(v), {}
+    if name == 'sand':
+        return {'sand': 'sand', 'red_sand': 'red_sand'}.get(v), {}
+    if name == 'monster_egg':
+        return {'cobblestone': 'infested_cobblestone', 'stone': 'infested_stone',
+                'stone_brick': 'infested_stone_bricks', 'mossy_brick': 'infested_mossy_stone_bricks',
+                'chiseled_brick': 'infested_chiseled_stone_bricks'}.get(v), {}
+    if name == 'illager_captain_wall_banner':
+        # Bannière de capitaine (Bedrock) : le motif est dans l'entité de bloc, pas dans l'état.
+        return 'white_wall_banner', {'facing': p['facing']}
+    if name == 'torch':
+        f = p.get('facing', 'up')
+        return ('torch', {}) if f == 'up' else ('wall_torch', {'facing': f})
+    if name == 'flower_pot':
+        contents = p.get('contents', 'empty')
+        return ('flower_pot' if contents == 'empty' else f'potted_{contents}'), {}
+    if name in ('pumpkin_stem', 'melon_stem') and p.get('facing', 'up') != 'up':
+        return f'attached_{name}', {'facing': p['facing']}
+    if name == 'pumpkin' and 'facing' in p:
+        return 'carved_pumpkin', {'facing': p['facing']}
+    if name == 'skull':
+        f = p.get('facing', 'up')
+        return ('skeleton_skull', {}) if f == 'up' else ('skeleton_wall_skull', {'facing': f})
+    renames = {'fence': 'oak_fence', 'wooden_door': 'oak_door', 'trapdoor': 'oak_trapdoor',
+               'grass_path': 'dirt_path', 'grass': 'short_grass', 'web': 'cobweb', 'waterlily': 'lily_pad',
+               'melon_block': 'melon', 'mob_spawner': 'spawner', 'end_bricks': 'end_stone_bricks',
+               'wall_sign': 'oak_wall_sign', 'wall_banner': 'white_wall_banner'}
+    if name in renames:
+        return renames[name], p
+    return name, props
+
+
+def java_state(name, props):
+    """Nom court et propriétés complètes (état par défaut de Java pour celles qui manquent), ou None."""
+    short = name.removeprefix('minecraft:')
+    if short not in java_blocks:
+        short, props = legacy(short, props)
+    if short is None or short not in java_blocks:
+        return None
+    defs, default = java_blocks[short]
+    if short.endswith('_wall') and props.get('north') in ('true', 'false'):
+        # Murets d'avant Java 1.16 : côtés booléens, devenus none / low / tall.
+        props = {k: ({'true': 'low', 'false': 'none'}[v] if k in ('north', 'south', 'east', 'west') else v)
+                 for k, v in props.items()}
+    return short, {k: str(props.get(k, default[k])) for k in defs}
+
+
+CW = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}
+FB = {'east': 'west', 'west': 'east'}  # Mirror.FRONT_BACK : x inversé
+
+
+def rotate(name, props):
+    """`BlockState.rotate(Rotation.CLOCKWISE_90)` de Java, pour les propriétés des gabarits."""
+    p = dict(props)
+    if p.get('facing') in CW:
+        p['facing'] = CW[p['facing']]
+    if p.get('axis') in ('x', 'z'):
+        p['axis'] = 'z' if p['axis'] == 'x' else 'x'
+    if 'rotation' in p:
+        p['rotation'] = str((int(p['rotation']) + 4) % 16)
+    if all(k in props for k in CW):
+        for k in CW:
+            p[CW[k]] = props[k]
+    if 'shape' in p and ('rail' in name):
+        rails = {'north_south': 'east_west', 'east_west': 'north_south', 'ascending_east': 'ascending_south',
+                 'ascending_south': 'ascending_west', 'ascending_west': 'ascending_north',
+                 'ascending_north': 'ascending_east', 'south_east': 'south_west', 'south_west': 'north_west',
+                 'north_west': 'north_east', 'north_east': 'south_east'}
+        p['shape'] = rails[p['shape']]
+    return p
+
+
+def mirror(name, props):
+    """`BlockState.mirror(Mirror.FRONT_BACK)` de Java (est et ouest échangés)."""
+    p = dict(props)
+    if p.get('facing') in FB:
+        p['facing'] = FB[p['facing']]
+        if 'stairs' in name and p.get('shape', 'straight') != 'straight':
+            p['shape'] = {'inner_left': 'inner_right', 'inner_right': 'inner_left',
+                          'outer_left': 'outer_right', 'outer_right': 'outer_left'}[p['shape']]
+    elif 'stairs' in name and p.get('shape', 'straight') != 'straight' and p.get('facing') in ('north', 'south'):
+        p['shape'] = {'inner_left': 'inner_right', 'inner_right': 'inner_left',
+                      'outer_left': 'outer_right', 'outer_right': 'outer_left'}[p['shape']]
+    if 'hinge' in p and p.get('facing') in ('north', 'south'):
+        p['hinge'] = 'left' if p['hinge'] == 'right' else 'right'
+    if 'rotation' in p:
+        p['rotation'] = str((16 - int(p['rotation'])) % 16)
+    if 'east' in props and 'west' in props:
+        p['east'], p['west'] = props['west'], props['east']
+    return p
+
+
+def bedrock_spec(target):
+    """`minecraft:x[a=b,minecraft:c=d]` -> syntaxe de `block_state_lookup::resolve` (clés entre guillemets)."""
+    name, _, rest = target.partition('[')
+    rest = rest.rstrip(']')
+    if not rest:
+        return name
+    pairs = [p.split('=', 1) for p in rest.split(',')]
+    return name + '[' + ','.join(f'"{k}"={v}' for k, v in pairs) + ']'
+
+
+def parse_state(text):
+    name, _, rest = text.strip().partition('[')
+    rest = rest.rstrip(']')
+    props = dict(p.split('=', 1) for p in rest.split(',')) if rest else {}
+    return name, props
+
+
+specs = []
+spec_index = {}
+table = {}
+missing = set()
+
+
+def variants(raw):
+    """Huit états Bedrock (indices dans `specs`) : rotations 0, 90, 180, 270 sans miroir, puis avec miroir."""
+    name, props = parse_state(raw)
+    st = java_state(name, props)
+    if st is None:
+        missing.add(raw)
+        return None
+    short, full = st
+    out = []
+    for m in (False, True):
+        p = mirror(short, full) if m else full
+        for _ in range(4):
+            key = f"minecraft:{short}[{','.join(f'{k}={p[k]}' for k in sorted(p))}]"
+            target = j2b.get(key)
+            if target is None:
+                missing.add(key)
+                out.append(-1)
+            else:
+                spec = bedrock_spec(target)
+                if spec not in spec_index:
+                    spec_index[spec] = len(specs)
+                    specs.append(spec)
+                out.append(spec_index[spec])
+            p = rotate(short, p)
+    return out
+
+
+raws = set()
+for path in sorted(TEMPLATES.rglob('*.nbt')):
+    nbt = nbtlib.load(path)
+    palette = nbt.get('palette') or (nbt['palettes'][0] if 'palettes' in nbt else [])
+    for entry in palette:
+        props = {k: str(v) for k, v in entry.get('Properties', {}).items()}
+        raws.add(f"{entry['Name']}[{','.join(f'{k}={props[k]}' for k in sorted(props))}]")
+    for block in nbt.get('blocks', []):
+        final = block.get('nbt', {}).get('final_state')
+        if final is not None:
+            n, p = parse_state(str(final))
+            raws.add(f"{n}[{','.join(f'{k}={p[k]}' for k in sorted(p))}]")
+for extra in EXTRA:
+    n, p = parse_state(extra)
+    raws.add(f"{n}[{','.join(f'{k}={p[k]}' for k in sorted(p))}]")
+
+for raw in sorted(raws):
+    table[raw] = variants(raw)
+
+OUT.write_text(json.dumps({'states': specs, 'blocks': table}, separators=(',', ':'), sort_keys=True) + '\n',
+               encoding='utf-8')
+print(f'{len(table)} états Java, {len(specs)} états Bedrock, {len(missing)} sans correspondance -> {OUT}')
+for m in sorted(missing):
+    print('  ', m)

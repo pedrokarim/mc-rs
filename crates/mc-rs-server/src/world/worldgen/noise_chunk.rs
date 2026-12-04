@@ -188,6 +188,38 @@ pub fn locate_biome(
     None
 }
 
+/// Biome du générateur en un point, sans générer de chunk : pour le placement des structures et
+/// `/locate`. Le climat est lu par cellule de 4 × 4 × 4 blocs, comme pour la carte des biomes.
+pub(crate) struct BiomeProbe {
+    climate: super::climate::ClimateSampler,
+    preliminary_surface: std::sync::Arc<super::density::Df>,
+}
+
+impl BiomeProbe {
+    pub(crate) fn new(seed: u64) -> Self {
+        let router = with_router(seed, |r| r.clone());
+        Self {
+            climate: super::climate::ClimateSampler::from_router(&router),
+            preliminary_surface: router.preliminary_surface_level.clone(),
+        }
+    }
+
+    /// Surface préliminaire du terrain en `(x, z)` (fonction `preliminary_surface_level` du router,
+    /// comme l'aquifère) : altitude où lire le biome d'une structure posée en surface.
+    pub(crate) fn surface_y(&self, x: i32, z: i32) -> i32 {
+        self.preliminary_surface.compute(x, 0, z).floor() as i32
+    }
+
+    /// Nom Java du biome (sans préfixe `minecraft:`) au bloc `(x, y, z)`.
+    pub(crate) fn name(&self, x: i32, y: i32, z: i32) -> &'static str {
+        let idx = BIOMES
+            .params
+            .find(&self.climate.sample(x >> 2, y >> 2, z >> 2));
+        let name: &'static str = &BIOMES.names[idx as usize];
+        name.strip_prefix("minecraft:").unwrap_or(name)
+    }
+}
+
 /// Seed déterministe d'un chunk pour la passe d'arbres — ne dépend QUE du chunk
 /// d'origine (pas du chunk en cours de génération), pour que le même arbre soit
 /// calculé à l'identique qu'on le voie depuis son chunk ou depuis un voisin.

@@ -7,6 +7,7 @@
 //! la migration.
 
 pub mod aquifer;
+pub mod bedrock_random;
 pub mod blended_noise;
 pub mod climate;
 pub mod data;
@@ -19,5 +20,6 @@ pub mod noise_chunk;
 pub mod perlin;
 pub mod rng;
 pub mod spline;
+pub mod structures;
 pub mod surface;
 pub mod trees;

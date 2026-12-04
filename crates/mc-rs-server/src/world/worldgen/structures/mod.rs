@@ -1,0 +1,272 @@
+//! Structures de l'overworld : placement (identique à BDS), `/locate`, génération.
+
+pub mod placement;
+pub mod template;
+
+use super::noise_chunk::BiomeProbe;
+use placement::GridStructure;
+
+/// Biomes où chaque structure peut naître (étiquettes `has_structure` de vanilla, résolues).
+fn allowed_biomes(kind: GridStructure) -> &'static [&'static str] {
+    match kind {
+        GridStructure::Village => &[
+            "plains",
+            "meadow",
+            "desert",
+            "savanna",
+            "snowy_plains",
+            "taiga",
+            // Bedrock seulement : BDS accepte un village en taïga enneigée (dev-docs/14).
+            "snowy_taiga",
+        ],
+        GridStructure::Temple => &[
+            "desert",
+            "jungle",
+            "bamboo_jungle",
+            "swamp",
+            "snowy_plains",
+            "snowy_slopes",
+            "snowy_taiga",
+        ],
+        GridStructure::OceanRuins => &[
+            "cold_ocean",
+            "deep_cold_ocean",
+            "deep_frozen_ocean",
+            "deep_ocean",
+            "frozen_ocean",
+            "ocean",
+            "deep_lukewarm_ocean",
+            "lukewarm_ocean",
+            "warm_ocean",
+        ],
+        GridStructure::Monument => &[
+            "deep_cold_ocean",
+            "deep_frozen_ocean",
+            "deep_lukewarm_ocean",
+            "deep_ocean",
+        ],
+        GridStructure::Mansion => &["dark_forest", "pale_garden"],
+        GridStructure::Shipwreck => &[
+            "cold_ocean",
+            "deep_cold_ocean",
+            "deep_frozen_ocean",
+            "deep_lukewarm_ocean",
+            "deep_ocean",
+            "frozen_ocean",
+            "lukewarm_ocean",
+            "ocean",
+            "warm_ocean",
+            "beach",
+            "snowy_beach",
+        ],
+        GridStructure::PillagerOutpost => &[
+            "cherry_grove",
+            "desert",
+            "frozen_peaks",
+            "grove",
+            "jagged_peaks",
+            "meadow",
+            "plains",
+            "savanna",
+            "snowy_plains",
+            "snowy_slopes",
+            "stony_peaks",
+            "taiga",
+            // Bedrock seulement, comme le village.
+            "snowy_taiga",
+        ],
+        GridStructure::AncientCity => &["deep_dark"],
+    }
+}
+
+/// Biomes qu'un monument tolère autour de lui (étiquette `required_ocean_monument_surrounding` de vanilla :
+/// océans et rivières).
+const MONUMENT_SURROUNDING: &[&str] = &[
+    "cold_ocean",
+    "deep_cold_ocean",
+    "deep_frozen_ocean",
+    "deep_lukewarm_ocean",
+    "deep_ocean",
+    "frozen_ocean",
+    "lukewarm_ocean",
+    "ocean",
+    "warm_ocean",
+    "river",
+    "frozen_river",
+];
+
+/// Le candidat `(cx, cz)` de la grille accepte-t-il la structure ? Biome lu au centre du chunk
+/// (`cx * 16 + 8`, `cz * 16 + 8`) : à la surface préliminaire du terrain pour les structures de surface, à
+/// y = -27 pour la cité antique (hauteur de départ de son puzzle). Le monument exige en plus des océans ou des
+/// rivières dans un rayon de 29 blocs, comme vanilla. Mesure contre BDS : dev-docs/14.
+pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32) -> bool {
+    let (x, z) = (cx * 16 + 8, cz * 16 + 8);
+    let y = match kind {
+        GridStructure::AncientCity => -27,
+        _ => probe.surface_y(x, z),
+    };
+    if !allowed_biomes(kind).contains(&probe.name(x, y, z)) {
+        return false;
+    }
+    if kind == GridStructure::Monument {
+        // `BiomeSource.getBiomesWithin(x, y, z, 29)` : toutes les cases de 4 blocs du carré.
+        let (q0x, q0z, qy) = ((x - 29) >> 2, (z - 29) >> 2, y >> 2);
+        let (q1x, q1z) = ((x + 29) >> 2, (z + 29) >> 2);
+        for qx in q0x..=q1x {
+            for qz in q0z..=q1z {
+                if !MONUMENT_SURROUNDING.contains(&probe.name(qx << 2, qy << 2, qz << 2)) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+/// Chunk de la structure `kind` dans la région `(rx, rz)`, s'il y en a une.
+pub fn structure_in_region(
+    probe: &BiomeProbe,
+    seed: u64,
+    kind: GridStructure,
+    rx: i32,
+    rz: i32,
+) -> Option<(i32, i32)> {
+    let (cx, cz) = kind.spread().candidate(seed, rx, rz);
+    biome_ok(probe, kind, cx, cz).then_some((cx, cz))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Comparaison avec `/locate structure` de BDS : `MCRS_LOCATE_BDS=<locate_bds.json>`
+    /// (`[{kind, origin: [x, z], found: [x, z] | null}]`, graine 4817747595384169343) puis
+    /// `cargo test --release -p mc-rs-server --bin mc-rs-server locate_matches_bds -- --ignored --nocapture`.
+    /// Pour chaque réponse de BDS : le chunk rendu doit être accepté, et tout candidat plus proche refusé.
+    #[test]
+    #[ignore]
+    fn locate_matches_bds() {
+        let path = std::env::var("MCRS_LOCATE_BDS").expect("MCRS_LOCATE_BDS");
+        let data: Vec<serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let seed = 4_817_747_595_384_169_343u64;
+        let probe = BiomeProbe::new(seed);
+        let y: i32 = std::env::var("MCRS_PROBE_Y")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(64);
+        let mut stats = std::collections::BTreeMap::<&str, (u32, u32, u32)>::new();
+        for e in &data {
+            let Some(kind) = GridStructure::from_locate_name(e["kind"].as_str().unwrap()) else {
+                continue;
+            };
+            let Some(found) = e["found"].as_array() else {
+                continue;
+            };
+            let (fx, fz) = (
+                found[0].as_i64().unwrap() as i32,
+                found[1].as_i64().unwrap() as i32,
+            );
+            let (ox, oz) = (
+                e["origin"][0].as_i64().unwrap() as i32,
+                e["origin"][1].as_i64().unwrap() as i32,
+            );
+            let (fcx, fcz) = (fx >> 4, fz >> 4);
+            let dist2 = |cx: i32, cz: i32| {
+                let (dx, dz) = ((cx * 16 + 8 - ox) as i64, (cz * 16 + 8 - oz) as i64);
+                dx * dx + dz * dz
+            };
+            let spread = kind.spread();
+            let st = stats.entry(kind.locate_name()).or_default();
+            st.0 += 1;
+            if !biome_ok(&probe, kind, fcx, fcz) {
+                st.1 += 1;
+                println!(
+                    "{kind:?} rendu par BDS refusé : chunk {fcx},{fcz} biome {}",
+                    probe.name(fcx * 16 + 8, y, fcz * 16 + 8)
+                );
+            }
+            let (orx, orz) = (spread.region_of(ox >> 4), spread.region_of(oz >> 4));
+            let ring_of = |cx: i32, cz: i32| {
+                (spread.region_of(cx) - orx)
+                    .abs()
+                    .max((spread.region_of(cz) - orz).abs())
+            };
+            let fring = ring_of(fcx, fcz);
+            let ring_mode = std::env::var("MCRS_RING").is_ok();
+            for rx in orx - fring - 1..=orx + fring + 1 {
+                for rz in orz - fring - 1..=orz + fring + 1 {
+                    let (cx, cz) = spread.candidate(seed, rx, rz);
+                    if (cx, cz) == (fcx, fcz) {
+                        continue;
+                    }
+                    let ring = (rx - orx).abs().max((rz - orz).abs());
+                    let better = if ring_mode {
+                        ring < fring || (ring == fring && dist2(cx, cz) < dist2(fcx, fcz))
+                    } else {
+                        dist2(cx, cz) < dist2(fcx, fcz)
+                    };
+                    if better && biome_ok(&probe, kind, cx, cz) {
+                        st.2 += 1;
+                        println!(
+                            "{kind:?} candidat meilleur accepté : chunk {cx},{cz} (anneau {ring} contre {fring}) biome {}",
+                            probe.name(cx * 16 + 8, y, cz * 16 + 8)
+                        );
+                    }
+                }
+            }
+        }
+        for (k, (n, refused, closer)) in stats {
+            println!("{k}: {n} réponses, {refused} refusées par mc-rs, {closer} candidats plus proches acceptés");
+        }
+    }
+    /// Candidats de la grille jugés par BDS (`/locate` lancé au centre de chaque candidat) :
+    /// `MCRS_CANDIDATES_BDS=<candidates_bds.json>` (`[{kind, cx, cz, valid}]`).
+    #[test]
+    #[ignore]
+    fn candidates_match_bds() {
+        let path = std::env::var("MCRS_CANDIDATES_BDS").expect("MCRS_CANDIDATES_BDS");
+        let data: Vec<serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let probe = BiomeProbe::new(4_817_747_595_384_169_343);
+        let y: i32 = std::env::var("MCRS_PROBE_Y")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(64);
+        let mut stats = std::collections::BTreeMap::<&str, [u32; 4]>::new();
+        for e in &data {
+            let Some(kind) = GridStructure::from_locate_name(e["kind"].as_str().unwrap()) else {
+                continue;
+            };
+            let (cx, cz) = (
+                e["cx"].as_i64().unwrap() as i32,
+                e["cz"].as_i64().unwrap() as i32,
+            );
+            let bds = e["valid"].as_bool().unwrap();
+            let ours = biome_ok(&probe, kind, cx, cz);
+            let st = stats.entry(kind.locate_name()).or_default();
+            st[(bds as usize) * 2 + ours as usize] += 1;
+            if std::env::var("MCRS_ALL").is_ok()
+                && kind.locate_name() == std::env::var("MCRS_ALL").unwrap()
+            {
+                println!(
+                    "TOUS {kind:?} {cx},{cz} BDS {bds} biome {}",
+                    probe.name(cx * 16 + 8, y, cz * 16 + 8)
+                );
+            }
+            if bds != ours && std::env::var("MCRS_VERBOSE").is_ok() {
+                println!(
+                    "{kind:?} {cx},{cz} BDS {bds} mc-rs {ours} biome {}",
+                    probe.name(cx * 16 + 8, y, cz * 16 + 8)
+                );
+            }
+        }
+        for (k, [nn, ny, yn, yy]) in stats {
+            println!(
+                "{k}: accord {}/{} (BDS non/mc-rs oui {ny}, BDS oui/mc-rs non {yn})",
+                nn + yy,
+                nn + ny + yn + yy
+            );
+        }
+    }
+}
