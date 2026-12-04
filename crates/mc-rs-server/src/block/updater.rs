@@ -65,7 +65,7 @@ impl BlockUpdates {
     }
 
     /// Le sous-chunk de `pos` (indice `sub`) a changé : il faudra revoir s'il contient des blocs à ticks
-    /// aléatoires.
+    /// aléatoires ou des blocs lumineux. Appelé par `ChunkCache::set_block` à chaque écriture.
     pub fn forget_tickable(&mut self, pos: [i32; 3], sub: usize) {
         let chunk = (pos[0].div_euclid(16), pos[2].div_euclid(16));
         if let Some(flag) = self.tickable.get_mut(&chunk).and_then(|f| f.get_mut(sub)) {
@@ -148,8 +148,6 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     let mut processed = 0;
     loop {
         for changed in cache.take_changes() {
-            let sub = cache.sub_chunk_index(changed[1]);
-            cache.block_updates.forget_tickable(changed, sub);
             for d in NEIGHBOURHOOD {
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];
                 if queued.insert(pos) {

@@ -551,6 +551,8 @@ impl ChunkCache {
         chunk.payload_dirty = true;
         chunk.cached_zlib_batch = None;
         self.dirty.insert((cx, cz));
+        self.block_updates
+            .forget_tickable([world_x, world_y, world_z], sub_idx);
     }
 
     /// `set_block` sans mise à jour des voisins (PMMP `World::setBlock($pos, $block, update: false)`).

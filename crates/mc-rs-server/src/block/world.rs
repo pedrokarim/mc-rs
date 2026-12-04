@@ -164,10 +164,7 @@ impl<'a> BlockWorld<'a> {
         }
         self.cache
             .set_block_without_update(pos[0], pos[1], pos[2], id);
-        let sub = self.cache.sub_chunk_index(pos[1]);
-        let updates = self.updates();
-        updates.forget_tickable(pos, sub);
-        updates.effects.changed.push(pos);
+        self.updates().effects.changed.push(pos);
     }
 
     /// Fixe le liquide de la seconde couche.
