@@ -34,6 +34,9 @@ pub struct BlockUpdates {
     /// Par chunk et par sous-chunk : contient-il un bloc à ticks aléatoires (0 inconnu, 1 non, 2 oui) ? Évite
     /// de tirer des blocs dans les sous-chunks qui n'en ont aucun (PMMP saute de même les sous-chunks vides).
     tickable: HashMap<(i32, i32), Vec<u8>>,
+    /// Même drapeau pour les blocs qui émettent de la lumière : la lumière des blocs n'est cherchée que près d'un
+    /// sous-chunk qui en contient (lu depuis `BlockWorld`, d'où la cellule).
+    emitters: std::cell::RefCell<HashMap<(i32, i32), Vec<u8>>>,
     pub effects: Effects,
     pub rules: Rules,
     /// Gestionnaire d'événements du serveur (croissance, propagation, formation, feu), branché au démarrage.
@@ -64,14 +67,37 @@ impl BlockUpdates {
     /// Le sous-chunk de `pos` (indice `sub`) a changé : il faudra revoir s'il contient des blocs à ticks
     /// aléatoires.
     pub fn forget_tickable(&mut self, pos: [i32; 3], sub: usize) {
-        if let Some(flags) = self
-            .tickable
-            .get_mut(&(pos[0].div_euclid(16), pos[2].div_euclid(16)))
-        {
-            if let Some(flag) = flags.get_mut(sub) {
-                *flag = UNKNOWN;
-            }
+        let chunk = (pos[0].div_euclid(16), pos[2].div_euclid(16));
+        if let Some(flag) = self.tickable.get_mut(&chunk).and_then(|f| f.get_mut(sub)) {
+            *flag = UNKNOWN;
         }
+        if let Some(flag) = self
+            .emitters
+            .get_mut()
+            .get_mut(&chunk)
+            .and_then(|f| f.get_mut(sub))
+        {
+            *flag = UNKNOWN;
+        }
+    }
+
+    /// Le sous-chunk `sub` du chunk contient-il un bloc qui émet de la lumière ? `compute` le cherche quand le
+    /// drapeau est inconnu ; à n'appeler que pour un chunk chargé.
+    pub fn has_emitters(
+        &self,
+        chunk: (i32, i32),
+        sub: usize,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        let mut map = self.emitters.borrow_mut();
+        let flags = map.entry(chunk).or_default();
+        if flags.len() <= sub {
+            flags.resize(sub + 1, UNKNOWN);
+        }
+        if flags[sub] == UNKNOWN {
+            flags[sub] = if compute() { SOME } else { NONE };
+        }
+        flags[sub] == SOME
     }
 
     /// Effets accumulés depuis le dernier appel (vidés).

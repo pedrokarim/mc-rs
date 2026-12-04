@@ -378,6 +378,9 @@ impl<'a> BlockWorld<'a> {
     // shortcut: lumière des blocs sans obstacles ni moteur d'éclairage, à remplacer quand mc-rs aura un moteur d'éclairage
     pub fn block_light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
         let radius = 15 - min.min(15) as i32;
+        if !self.emitters_near(pos, radius) {
+            return false;
+        }
         for dx in -radius..=radius {
             let rest_x = radius - dx.abs();
             for dy in -rest_x..=rest_x {
@@ -386,6 +389,29 @@ impl<'a> BlockWorld<'a> {
                     let id = self.get([pos[0] + dx, pos[1] + dy, pos[2] + dz]);
                     let emission = physics::light_emission(id) as i32;
                     if emission > 0 && emission - (dx.abs() + dy.abs() + dz.abs()) >= min as i32 {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// Un sous-chunk du cube de rayon `radius` autour de `pos` contient-il un bloc qui émet de la lumière ?
+    fn emitters_near(&self, pos: [i32; 3], radius: i32) -> bool {
+        let first_sub = self.cache.sub_chunk_index(pos[1] - radius);
+        let last_sub = self.cache.sub_chunk_index(pos[1] + radius);
+        for cx in (pos[0] - radius).div_euclid(16)..=(pos[0] + radius).div_euclid(16) {
+            for cz in (pos[2] - radius).div_euclid(16)..=(pos[2] + radius).div_euclid(16) {
+                if !self.cache.is_loaded(cx * 16, cz * 16) {
+                    continue;
+                }
+                for sub in first_sub..=last_sub {
+                    let found = self.cache.block_updates.has_emitters((cx, cz), sub, || {
+                        self.cache
+                            .sub_chunk_any(cx, cz, sub, |id| physics::light_emission(id) > 0)
+                    });
+                    if found {
                         return true;
                     }
                 }

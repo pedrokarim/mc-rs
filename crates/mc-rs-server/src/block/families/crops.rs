@@ -533,19 +533,21 @@ mod tests {
 
     #[test]
     fn wheat_grows_with_random_ticks() {
+        // Chemin complet des ticks aléatoires (`updater::tick`, randomTickSpeed 1000), terre labourée près de
+        // l'eau : sans eau, elle sécherait puis redeviendrait de la terre et le blé tomberait.
         let mut cache = flat_cache("wheat-ticks");
         let y = ground(&mut cache);
+        cache.set_block(1, y - 1, 0, BLOCKS.water);
         cache.set_block(0, y - 1, 0, BLOCKS.get("minecraft:farmland"));
         cache.set_block(0, y, 0, BLOCKS.get("minecraft:wheat"));
-        // Ticks aléatoires tirés sur le blé seul : avec un randomTickSpeed élevé, l'herbe du monde plat
-        // ralentirait le test sans rien vérifier de plus.
-        for _ in 0..2000 {
-            let id = block(&cache, [0, y, 0]);
-            crate::block::behavior::on_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0], id);
+        cache.block_updates.rules.random_tick_speed = 1000;
+        for _ in 0..1000 {
+            crate::block::updater::tick(&mut cache, &[(0, 0)]);
             if age(block(&cache, [0, y, 0])) == CROP_MAX_AGE {
                 break;
             }
         }
+        assert_eq!(state::name(block(&cache, [0, y, 0])), "minecraft:wheat");
         assert_eq!(age(block(&cache, [0, y, 0])), CROP_MAX_AGE);
     }
 
