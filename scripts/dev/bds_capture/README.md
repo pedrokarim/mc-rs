@@ -90,6 +90,8 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
   `{"look": [tangage, lacet]}` (regard, en degrés), `{"use_air": true}` (clic dans le vide avec l'objet tenu, joint au
   PlayerAuthInput suivant comme le fait le client), `{"release": true}` et `{"consume": true}` (ReleaseItem : arc,
   trident, fin d'un repas).
+  `-name` donne le nom du joueur hors ligne (deux bots à la fois, par exemple un attaquant et sa cible) ; les autres
+  joueurs se visent avec `"minecraft:player"` dans `use_on` et `attack`.
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.

@@ -133,10 +133,8 @@ impl Connection {
             let impact = 1.0 - len / size;
             if len > 0.0 && impact > 0.0 {
                 let k = impact / len;
-                let motion = [d[0] * k, d[1] * k, d[2] * k];
-                let payload =
-                    combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
-                self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+                // `setMotion(getMotion() + …)` : s'ajoute au recul du coup.
+                self.add_motion([d[0] * k, d[1] * k, d[2] * k]);
             }
         }
     }
