@@ -6,14 +6,23 @@
 //! `(b·cz) ^ (a·cx) ^ graine` tire un `nextInt()` perdu, un `nextFloat()` et un `nextInt(80)`. Le chunk est un
 //! départ si le flottant est sous 0,004 et l'entier sous `max(|cx|, |cz|)` : les mines se raréfient près de
 //! l'origine.
+//!
+//! La mine elle-même (pièces, pose dans les chunks) est dans `mineshaft_pieces`.
 
-use crate::world::worldgen::bedrock_random::BedrockRandom;
+use super::canvas::Canvas;
+use super::mineshaft_pieces;
+use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
+use crate::world::worldgen::noise_chunk::BiomeProbe;
 
 /// Seuil du `nextFloat()` (constante 0x01198af4 de l'image).
 const CHANCE: f32 = 0.004;
 
 /// Anneaux de chunks parcourus par `/locate` avant d'abandonner.
 const LOCATE_MAX_RING: i32 = 200;
+
+/// Rayon (en chunks) autour d'un chunk où chercher les départs de mines qui peuvent l'atteindre : 80 blocs
+/// de la salle à l'entrée d'une pièce, plus la longueur d'un couloir (20 blocs au plus).
+const REACH: i32 = 7;
 
 /// Graines communes à tous les chunks d'un monde.
 pub(crate) struct MineshaftStarts {
@@ -33,12 +42,42 @@ impl MineshaftStarts {
 
     /// Le chunk `(cx, cz)` porte-t-il le départ d'une mine ?
     pub(crate) fn is_start(&self, cx: i32, cz: i32) -> bool {
+        self.start_rng(cx, cz).is_some()
+    }
+
+    /// Si `(cx, cz)` est un départ, le générateur du test, là où le test l'a laissé : BDS continue avec le
+    /// même objet pour créer la mine.
+    fn start_rng(&self, cx: i32, cz: i32) -> Option<BedrockRandom> {
         let s = self.b.wrapping_mul(cz as u32) ^ self.a.wrapping_mul(cx as u32) ^ self.level;
         let mut rng = BedrockRandom::new(s);
         rng.next_int_unbounded();
         let f = rng.next_float();
         let r = rng.next_int(80);
-        f < CHANCE && r < cx.unsigned_abs().max(cz.unsigned_abs()) as i32
+        (f < CHANCE && r < cx.unsigned_abs().max(cz.unsigned_abs()) as i32).then_some(rng)
+    }
+}
+
+/// Pose dans le chunk du `canvas` les mines dont la boîte le touche.
+///
+/// shortcut: BDS fait partager le générateur du chunk à toutes les mines qui le touchent, dans l'ordre de
+/// sa table des départs (non relevé) ; ici l'ordre est `cx` puis `cz` croissants, à reprendre si deux mines
+/// voisines diffèrent de BDS là où elles se croisent.
+pub(super) fn build(canvas: &mut Canvas, probe: &BiomeProbe, seeds: &ChunkSeeds) {
+    let starts = MineshaftStarts::new(canvas.seed);
+    let (cx, cz) = (canvas.chunk_x, canvas.chunk_z);
+    let mut rng = None;
+    for sx in cx - REACH..=cx + REACH {
+        for sz in cz - REACH..=cz + REACH {
+            let Some(mut start) = starts.start_rng(sx, sz) else {
+                continue;
+            };
+            let mine = mineshaft_pieces::create(&mut start, probe, sx, sz);
+            if !mine.bounds.touches_chunk(cx, cz) {
+                continue;
+            }
+            let rng = rng.get_or_insert_with(|| BedrockRandom::new(seeds.at(cx, cz)));
+            mineshaft_pieces::place(canvas, probe, rng, &mine);
+        }
     }
 }
 
@@ -83,5 +122,31 @@ mod tests {
             assert!(starts.is_start(x >> 4, z >> 4), "{x},{z}");
         }
         assert_eq!(locate(seed, -3000, -3000), Some((-2928, -2912)));
+    }
+
+    /// Coût de la passe des mines par chunk : chunks d'une mine (départ (-183, -182)) et chunks loin de
+    /// toute mine.
+    #[test]
+    #[ignore]
+    fn time_mineshaft_pass() {
+        use crate::world::worldgen::noise_chunk::generate_chunk_grid;
+        let seed = 4_817_747_595_384_169_343u64;
+        let probe = BiomeProbe::new(seed);
+        let seeds = ChunkSeeds::new(seed);
+        for (label, x0, z0) in [("mine", -186, -186), ("sans mine", 40, 40)] {
+            let mut total = std::time::Duration::ZERO;
+            let mut n = 0;
+            for cx in x0..x0 + 8 {
+                for cz in z0..z0 + 8 {
+                    let (mut grid, ..) = generate_chunk_grid(cx, cz, seed);
+                    let mut canvas = Canvas::new(&mut grid, seed, cx, cz);
+                    let t = std::time::Instant::now();
+                    build(&mut canvas, &probe, &seeds);
+                    total += t.elapsed();
+                    n += 1;
+                }
+            }
+            eprintln!("{label} : {:?} par chunk ({n} chunks)", total / n);
+        }
     }
 }

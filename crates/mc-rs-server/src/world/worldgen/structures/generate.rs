@@ -102,6 +102,7 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     let reach = super::outpost::REACH;
     let outposts = starts_near(&probe, seed, GridStructure::PillagerOutpost, cx, cz, reach);
     super::outpost::build(&mut canvas, &seeds, &outposts);
+    super::mineshaft::build(&mut canvas, &probe, &seeds);
     canvas.finish_shapes();
     canvas.block_entities
 }
