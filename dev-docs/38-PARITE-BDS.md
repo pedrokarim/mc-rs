@@ -196,28 +196,28 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
   puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun.
 - `/tp` : `MovePlayer` en mode téléportation avec la position des yeux à 1,62 au-dessus des pieds, `OnGround`
   faux, cause 3 (commande) et type d'acteur source 1. mc-rs envoyait la position des pieds.
-  Comme PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route avec
-  l'ancienne position sont ignorés jusqu'à ce que le client soit à moins d'un bloc de la destination : sans ce
-  verrou, mc-rs lisait une chute de 120 blocs et tuait le joueur. La hauteur des yeux passe de 1,621 (PMMP) à
-  1,62 (BDS).
+  Sans le verrou de PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route
+  avec l'ancienne position faisaient lire à mc-rs une chute de 120 blocs, mortelle ; le portage de la mort
+  du joueur (`connection/health.rs`, `teleport_pending`) le reprend. La hauteur des yeux passe de 1,621
+  (PMMP) à 1,62 (BDS).
 - Point de réapparition : `/spawnpoint @s 0 200 0` donne chez BDS un `Respawn` en (0,5 ; 201,62 ; 0,5),
   centre du bloc et hauteur des yeux ; mc-rs gardait (0 ; 200 ; 0). Les deux `Respawn` portent
   l'identifiant 0 chez BDS.
 - Réapparition : au `Respawn` du client (état 2), BDS répond par un `Respawn` à l'état 0 au bloc des pieds
-  (0 ; 200 ; 0), puis à l'état 1 à la position des yeux. mc-rs n'envoyait que le second, et en renvoyait
-  un autre après le `PlayerAction` du client, que ni BDS ni PMMP n'envoient.
+  (0 ; 200 ; 0), puis à l'état 1 à la position des yeux. mc-rs n'envoyait que le second.
 - Connexion : BDS envoie après le registre des horloges `SetDifficulty`, `SetCommandsEnabled` et
   `GameRulesChanged` (toutes les règles), puis `SetHealth` juste avant `PlayStatus(PlayerSpawn)`. mc-rs ne les
   envoyait pas. Il calculait aussi les capacités de connexion avant de savoir que le joueur était opérateur
   (`CommandPermissions` 0 et `PlayerPermissions` 1, contre 1 et 2 chez BDS).
 - `/kill` sur un joueur : BDS diffuse `death.attack.generic` (Text de type 2, paramètre : le nom), puis
-  l'animation de mort et `Respawn`. mc-rs téléportait le joueur au spawn avec « You died! ».
+  l'animation de mort et `Respawn`. mc-rs téléportait le joueur au spawn avec « You died! » ; il suit
+  maintenant PMMP (`KillCommand`, dégâts `SUICIDE`), ce que le harnais `joueur/mort` vérifie.
 - `/give` : avec 5 diamants en poche, 70 de plus donnent chez BDS une pile de 64 et une de 11. mc-rs
   complétait la première pile et perdait le reste (`PlayerInventory::add_item`, repris de PMMP
   `BaseInventory::addItem`).
 - Drapeaux du joueur : BDS envoie les bits 19, 35, 48 et 49, sans `CAN_SHOW_NAMETAG` (14).
-- Un `MobEffect` et les synchronisations d'inventaire de `/enchant` et `/replaceitem` étaient chiffrés deux
-  fois : le client perdait la connexion au premier `/effect`.
+- Un `MobEffect` (avant le système d'effets) et les synchronisations d'inventaire de `/enchant` et
+  `/replaceitem` étaient chiffrés deux fois : le client perdait la connexion au premier `/effect`.
 
 ### Limites du banc
 
@@ -228,6 +228,10 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 - Malgré cela, BDS refuse encore la pose et le cassage de blocs du bot : terre rendue à l'inventaire, bloc
   intact. La cause n'est pas trouvée ; les harnais de la suite `blocs` le portent dans leur écart connu, et
   la suite ne compare donc pas encore le comportement des blocs.
+- BDS ne fait pas non plus vivre le joueur du bot : un poison de 5 s ne lui retire aucun point de vie et
+  n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation (essai du 4 décembre 2026).
+  Les deux refus ont peut-être la même cause, côté `PlayerAuthInput`. En attendant, `joueur/faim-effet`
+  porte l'écart dans son texte connu.
 - Jusqu'au 4 décembre 2026, l'arbre typé écrasait toutes les clés numériques d'une map
   (`<uint64 Value>`) : les métadonnées d'entité n'étaient comparées que sur une valeur tirée au hasard, et
   `metadonnees-joueur` réussissait à tort.
@@ -243,7 +247,7 @@ de `scenario()`, à sortir en fonction avant de l'appeler depuis `parity_bot.go`
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**54 harnais, 27 réussis, 27 échoués.**
+**54 harnais, 25 réussis, 29 échoués.**
 
 ### Suite `connexion`
 
@@ -327,9 +331,9 @@ Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une pl
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `attributs-au-repos` | réseau | réussi |  |
-| `faim-effet` | joueur | réussi |  |
+| `faim-effet` | joueur | **échoué** | attributs : [1].Value : BDS = 20, mc-rs = 0 (2 écarts) |
 | `degats` | joueur | **échoué** | Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (6 écarts) |
-| `mort` | joueur | réussi |  |
+| `mort` | joueur | **échoué** | CommandOutput, Text : [0].CommandOutput : absent chez BDS, mc-rs = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMes… (4 écarts) |
 | `reapparition` | joueur | **échoué** | Choix assumé : mc-rs suit PMMP (Player::respawn téléporte le joueur, d'où un MovePlayer) ; BDS n'envoie pas de MovePlayer à la réapparition. MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 
 ### Suite `mobs`
@@ -339,7 +343,7 @@ Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitu
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs (20 écarts) |
-| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 10.08/s par entité (1060 paquets, 5 entités), mc-rs 1.48/s (124 paquets, 4 entités) |
+| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.41/s par entité (988 paquets, 5 entités), mc-rs 2.55/s (268 paquets, 5 entités) |
 
 ### Détail des écarts
 
@@ -819,7 +823,7 @@ AddItemActor : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 AddItemActor : [0] : seulement chez mc-rs : {"Item":{"Stack":{"BlockRuntimeID":"minecraft:cobblestone","BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":1,"ItemType":{"MetadataValue":0,"NetworkID":4},"NBTData":{"compound":{}}}}}
 blocs [-2 199 0] → [-2 199 0] : [0] : BDS = "-2 199 0 minecraft:stone", mc-rs = "-2 199 0 minecraft:air"
 inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
-inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:0])", mc-rs = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (meta 1)"
+inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:0])", mc-rs = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:1])"
 ```
 
 #### `blocs/casse-pierre-main-nue`
@@ -842,6 +846,15 @@ En créatif, un bloc cassé disparaît sans drop.
 blocs [3 199 3] → [3 199 3] : [0] : BDS = "3 199 3 minecraft:stone", mc-rs = "3 199 3 minecraft:air"
 ```
 
+#### `joueur/faim-effet`
+
+Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.
+
+```text
+attributs : [1].Value : BDS = 20, mc-rs = 0
+attributs : [2].Value : BDS = 5, mc-rs = 0
+```
+
 #### `joueur/degats`
 
 /damage de 5 points : santé et paquets de dégâts.
@@ -854,7 +867,18 @@ CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 éléme
 CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
 CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = false, mc-rs = true
 CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 0, mc-rs = 1
-attributs : [0].Value : BDS = 20, mc-rs = 16
+attributs : [0].Value : BDS = 20, mc-rs = 15
+```
+
+#### `joueur/mort`
+
+/kill du joueur : message de mort, paquets de mort.
+
+```text
+CommandOutput, Text : [0].CommandOutput : absent chez BDS, mc-rs = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMessages":[{"Message":"commands.kill.successful","… (273 car.)
+CommandOutput, Text : [0].Text : absent chez mc-rs, BDS = {"FilteredMessage":{"set":false,"val":""},"Message":"death.attack.generic","NeedsTranslation":true,"Parameters":["$player"],"PlatformChatID":"","SourceName":"","TextType":2,"XUID":""}
+CommandOutput, Text : [1].CommandOutput : absent chez mc-rs, BDS = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMessages":[{"Message":"commands.kill.successful","… (273 car.)
+CommandOutput, Text : [1].Text : absent chez BDS, mc-rs = {"FilteredMessage":{"set":false,"val":""},"Message":"death.attack.generic","NeedsTranslation":true,"Parameters":["$player"],"PlatformChatID":"","SourceName":"","TextType":2,"XUID":""}
 ```
 
 #### `joueur/reapparition`
@@ -865,7 +889,7 @@ Le client demande à réapparaître : position, santé et attributs remis à neu
 
 ```text
 MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-MovePlayer : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":1,"OnGround":true,"Pitch":0,"Position":[0.5,201.6199951171875,0.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":false,"val":{"TeleportCause":0,"Telepor… (231 car.)
+MovePlayer : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":2,"OnGround":true,"Pitch":0,"Position":[0.5,201.6199951171875,0.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":true,"val":{"TeleportCause":0,"Teleport… (230 car.)
 ```
 
 #### `mobs/apparition-cochon`
@@ -904,7 +928,7 @@ Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.
 Écart connu : Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).
 
 ```text
-fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 10.08/s par entité (1060 paquets, 5 entités), mc-rs 1.48/s (124 paquets, 4 entités)
+fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.41/s par entité (988 paquets, 5 entités), mc-rs 2.55/s (268 paquets, 5 entités)
 ```
 
 <!-- parity:fin -->

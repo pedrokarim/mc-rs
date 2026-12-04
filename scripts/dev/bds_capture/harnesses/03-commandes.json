@@ -151,7 +151,7 @@
     {
       "name": "effect-clear",
       "domain": "commandes",
-      "known": "Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait.",
+      "known": "Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot.",
       "steps": [{"command": "/effect @s clear"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},

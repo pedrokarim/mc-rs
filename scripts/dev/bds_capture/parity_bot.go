@@ -304,12 +304,15 @@ func (b *botSession) tickLoop() {
 	}
 }
 
-// queueActions ajoute des actions de bloc au prochain PlayerAuthInput et attend qu'il soit parti.
+// queueActions ajoute des actions de bloc au prochain PlayerAuthInput et attend qu'il soit parti. Au-delà
+// de 5 s, la boucle des PlayerAuthInput est arrêtée (connexion perdue, veille de la machine) : le bot
+// abandonne au lieu de bloquer le banc, et le harnais échoue sur ce qu'il a reçu.
 func (b *botSession) queueActions(actions ...protocol.PlayerBlockAction) {
 	b.mu.Lock()
 	b.actions = append(b.actions, actions...)
 	b.mu.Unlock()
-	for {
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 		b.mu.Lock()
 		empty := len(b.actions) == 0
@@ -318,6 +321,10 @@ func (b *botSession) queueActions(actions ...protocol.PlayerBlockAction) {
 			return
 		}
 	}
+	log.Printf("[%s] actions de bloc jamais envoyées, connexion perdue ?", b.target)
+	b.mu.Lock()
+	b.actions = nil
+	b.mu.Unlock()
 }
 
 // command envoie une commande comme le client (origine joueur) et attend sa réponse : un CommandOutput (BDS

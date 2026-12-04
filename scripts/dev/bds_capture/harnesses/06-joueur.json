@@ -25,6 +25,7 @@
     {
       "name": "faim-effet",
       "domain": "joueur",
+      "known": "Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect).",
       "description": "Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.",
       "steps": [{"command": "/effect @s hunger 4 99"}, {"wait": "5s"}],
       "compare": [
