@@ -55,7 +55,7 @@ son suivi.
 
 ## Items, inventaire et artisanat
 
-- [`08-ITEM-SYSTEM.md`](08-ITEM-SYSTEM.md) : items
+- [`08-ITEM-SYSTEM.md`](08-ITEM-SYSTEM.md) : usage des objets, projectiles, consommation
 - [`09-INVENTORY-SYSTEM.md`](09-INVENTORY-SYSTEM.md) : inventaire
 - [`15-CRAFTING-SYSTEM.md`](15-CRAFTING-SYSTEM.md) : artisanat
 - [`20-INVENTORY-ITEMS.md`](20-INVENTORY-ITEMS.md) : état réel et plan de portage inventaire, items et

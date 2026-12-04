@@ -1,266 +1,173 @@
-# 08 - Item System
+# 08 – Objets : usage, projectiles, consommation
 
-## PocketMine : Système d'items
+Ce document décrit ce que fait mc-rs quand un joueur se sert d'un objet, d'après le code de
+`crates/mc-rs-server`. La référence est PocketMine-MP (`src/item/`, `src/entity/projectile/`,
+`src/player/Player.php`) ; PMMP n'ayant ni arbalète, ni enchantements du trident, ni poussins d'œuf,
+ces cas suivent dragonfly ou Allay, cités à chaque fois. Les relevés de BDS 1.26.66.1 (protocole 2225)
+tranchent les détails visibles.
 
-### Structure
+L'inventaire et les piles (`ItemStack`, emplacements, transactions) sont décrits dans
+[`09-INVENTORY-SYSTEM.md`](09-INVENTORY-SYSTEM.md) et [`20-INVENTORY-ITEMS.md`](20-INVENTORY-ITEMS.md).
 
-```
-Item
-├── identifier: ItemIdentifier (type_id)
-├── count: int (1-64)
-├── nbt: CompoundTag? (données NBT custom)
-├── customName: string?
-├── lore: string[]
-├── enchantments: EnchantmentInstance[]
-├── canPlaceOn: string[]
-├── canDestroy: string[]
-└── blockData: int (pour les blocs en tant qu'items)
-```
+## Fichiers
 
-### Types d'items (~130 classes)
-
-**Armes :**
-- Sword (Wood, Stone, Iron, Gold, Diamond, Netherite)
-- Bow, Crossbow, Trident
-
-**Outils :**
-- Pickaxe, Axe, Shovel, Hoe (5 matériaux chacun)
-- Shears, FishingRod, FlintAndSteel
-
-**Armure :**
-- Helmet, Chestplate, Leggings, Boots (Leather, Chain, Iron, Gold, Diamond, Netherite)
-
-**Nourriture :**
-- Apple, GoldenApple, Bread, Steak, Porkchop, Chicken, Fish, Cake, Cookie, Melon, Carrot, Potato, Beetroot, Mushroom Stew, etc.
-
-**Projectiles :**
-- Egg, Snowball, EnderPearl, SplashPotion, LingeringPotion, ExperienceBottle
-
-**Blocs en items :**
-- `ItemBlock` : wrapper qui transforme un Block en Item
-
-**Divers :**
-- Bucket, Compass, Clock, Map, Book, NameTag, String, Redstone, Coal, Diamond, Emerald, etc.
-
-### Item durabilité
-
-```php
-class Durable extends Item {
-    maxDurability: int       // max avant cassure
-    damage: int              // dégâts actuels
-    unbreakable: bool
-
-    applyDamage(amount) → void
-    isBroken() → bool       // damage >= maxDurability
-}
-```
-
-**Durabilités par matériau :**
-
-| Matériau | Durabilité |
+| Fichier | Contenu |
 |---|---|
-| Gold | 32 |
-| Wood | 59 |
-| Stone | 131 |
-| Iron | 250 |
-| Diamond | 1561 |
-| Netherite | 2031 |
+| `player/items.rs` | Ce que fait chaque objet, sans accès à la connexion : `ItemUse`, nourriture et effets (`Consumable`), potions (`potion_effects`), objets lancés (`Throw`), temps de recharge, outils de pile (`item_name`, `stacks_with`, `max_stack`, `plain_stack`). |
+| `connection/item_use.rs` | Les méthodes de `Player` de PMMP sur la connexion : `use_held_item`, `consume_held_item`, `release_held_item`, `tick_item_use`, arc, trident, arbalète. |
+| `projectile/mod.rs` | Les projectiles en vol : mouvement, impact, effets, ramassage, diffusion aux joueurs. |
+| `projectile/ray.rs` | Lancer de rayon (`VoxelRayTrace`, `AxisAlignedBB::calculateIntercept`) sur les boîtes de collision de BDS. |
+| `projectile/cloud.rs` | Nuage d'une potion persistante (`AreaEffectCloud`). |
+| `data/block_collision.json` | Boîtes de collision de chaque état de la palette, écrites par `scripts/dev/build_block_collision.py` d'après le dump de BDS d'Allay. |
+| `player/damage.rs`, `connection/health.rs` | Dégâts reçus, armure, totem, mort (voir plus bas). |
 
-### Enchantements
+## Routes du client
 
-```php
-class EnchantmentInstance {
-    type: Enchantment      // type d'enchantement
-    level: int             // niveau (1-5 typiquement)
-}
-```
+Le client signale l'usage d'un objet par deux chemins, et les deux mènent aux mêmes méthodes :
 
-**Enchantements principaux :**
+- `InventoryTransaction` avec `UseItemTransactionData` (action `ClickAir`) ou `ReleaseItemTransactionData`
+  (`Release`, `Consume`) ;
+- `PlayerAuthInput` portant `ItemInteractionData` et le drapeau `PerformItemInteraction`, la route du client
+  actuel.
 
-| Enchantement | Max Level | Applicable à |
-|---|---|---|
-| Protection | 4 | Armure |
-| Sharpness | 5 | Épée |
-| Efficiency | 5 | Outils de minage |
-| Unbreaking | 3 | Tous durables |
-| Fortune | 3 | Pickaxe, Shovel, Hoe |
-| Silk Touch | 1 | Pickaxe, Shovel, Axe |
-| Looting | 3 | Épée |
-| Power | 5 | Arc |
-| Punch | 2 | Arc |
-| Infinity | 1 | Arc |
-| Mending | 1 | Tous durables |
-| Fire Aspect | 2 | Épée |
-| Knockback | 2 | Épée |
-| Thorns | 3 | Armure |
+`handle_click_air` choisit l'emplacement tenu puis appelle `use_held_item`, sauf si un usage est en cours :
+dans ce cas le deuxième clic termine un repas (`consume_held_item`) ou charge une arbalète.
+`handle_release_item` appelle `release_held_item`.
 
-### Sérialisation réseau des items
+## Usage d'un objet (`Player::useHeldItem`)
 
-```
-Pour un ItemStack réseau :
-  [VarInt32 network_id]          → 0 = air/vide
-  Si network_id != 0 :
-    [u16_le count]
-    [VarUInt32 aux_value]        → damage/metadata
-    [bool has_nbt]
-    Si has_nbt :
-      [i16_le nbt_version]       → -1
-      [u8 nbt_count]             → 1
-      [NBT compound]
-    [VarUInt32 can_place_on_count]
-    [String can_place_on[]]
-    [VarUInt32 can_destroy_count]
-    [String can_destroy[]]
-    Si network_id == shield :
-      [VarInt64 blocking_tick]
-```
+`items::item_use(nom)` classe l'objet tenu :
 
-### StringToItemParser
+| `ItemUse` | Objets | Clic dans le vide | Usage prolongé |
+|---|---|---|---|
+| `Consume` | nourriture, potions à boire, lait, ragoûts, fioles de miel | rien | oui, si le joueur peut manger (`StartCondition`) |
+| `Wear(emplacement)` | armures, élytres | échange avec la pièce portée, son d'équipement | non |
+| `Throw` | boule de neige, œuf, perle, fiole d'expérience, potions jetable et persistante | lance le projectile | non |
+| `Bow` | arc | rien | oui, s'il y a une flèche ou en créatif |
+| `Trident` | trident | rien | oui, s'il reste de la solidité |
+| `Crossbow` | arbalète | tire si chargée | oui, si vide et qu'il y a de quoi la charger |
+| `GoatHorn`, `Spyglass` | corne de chèvre, longue-vue | son de la corne | oui |
 
-Permet de parser des items depuis des strings :
-- `"stone"` → Stone block item
-- `"diamond_sword"` → Diamond Sword
-- `"potion:8"` → Potion with aux value 8
+Un objet en temps de recharge (`ClientStartItemCooldown`, catégories de Mojang : `chorusfruit`,
+`goat_horn`, `ender_pearl`) ne fait rien. Le résultat revient dans l'inventaire par
+`return_items_from_action` : en survie la main est remplacée, les restes (bol, seau, fiole vide) vont dans
+l'inventaire ou tombent au sol.
 
-### Fichiers PocketMine de référence
+`tick_item_use` arrête l'usage quand l'emplacement ou l'objet tenu change, envoie l'animation de
+consommation (`ActorEvent` 57) tous les 4 ticks et joue les sons de chargement de l'arbalète.
 
-```
-src/item/Item.php                  → Base
-src/item/ItemIdentifier.php        → Identifiant
-src/item/ItemBlock.php             → Bloc en item
-src/item/Durable.php               → Items durables
-src/item/Tool.php                  → Outils
-src/item/TieredTool.php            → Outils par tier
-src/item/Sword.php, Pickaxe.php... → Types spécifiques
-src/item/Armor.php                 → Armure
-src/item/Food.php                  → Nourriture
-src/item/enchantment/              → Enchantements
-generated/item/VanillaItems.php    → Registre
-src/item/StringToItemParser.php    → Parser
-```
+## Consommation
 
----
+`consume_held_item` vérifie la durée (`Consumable::duration`, 32 ticks par défaut, 16 pour le varech
+séché), applique nourriture et saturation, les effets (`consumption_effects`, potions par
+`potion_effects`) et l'effet propre à l'objet (`OnConsume` : lait qui retire les effets, fruit de chorus
+qui téléporte à 8 blocs, ragoût suspect, médecine). Le relevé de la pomme dorée sur mc-rs : animation
+57 tous les 4 ticks, puis absorption 4, régénération II pendant 100 ticks, absorption pendant
+2 400 ticks et rot.
 
-## Équivalent Rust
+## Projectiles
 
-### Crate : `mc-rs-item`
+### Lancement
 
-```rust
-/// Identifiant de type d'item
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ItemTypeId(pub u32);
+| Objet | Entité | Force | Gravité | Dégâts |
+|---|---|---|---|---|
+| boule de neige, œuf, perle | `snowball`, `egg`, `ender_pearl` | 1,5 | 0,03 | 0 |
+| fiole d'expérience | `xp_bottle` | 0,7 | 0,07 | aucun coup |
+| potion jetable, persistante | `splash_potion` (drapeau `LINGER`) | 0,5 | 0,05 | aucun coup |
+| arc | `arrow` | `min((p² + 2p) / 3, 1) × 3`, p = ticks / 20 | 0,05 | `ceil(vitesse × ceil(2 + Puissance))` |
+| trident | `thrown_trident` | même courbe × 2,4, après 14 ticks | 0,1 | 8 |
+| arbalète | `arrow` (critique) | 5,25 (Allay) | 0,05 | 10 (Allay) |
 
-/// Stack d'items
-#[derive(Debug, Clone)]
-pub struct ItemStack {
-    pub type_id: ItemTypeId,
-    pub count: u8,           // 0 = vide, 1-64
-    pub damage: u16,         // durabilité / metadata
-    pub nbt: Option<NbtCompound>,
-    pub custom_name: Option<String>,
-    pub lore: Vec<String>,
-    pub enchantments: Vec<EnchantmentInstance>,
-    pub can_place_on: Vec<String>,
-    pub can_destroy: Vec<String>,
-}
+Le projectile part des yeux (du torse, 0,1 plus bas, pour l'arbalète), dans le regard. L'arc tire
+critique à pleine tension (dégâts + `rand(0, base / 2 + 1)`), Infinité rend la flèche non ramassable
+hors créatif, Frappe ajoute un recul, Flamme met la flèche en feu 100 secondes. La perle a une recharge
+de 20 ticks.
 
-impl ItemStack {
-    pub const EMPTY: Self = Self {
-        type_id: ItemTypeId(0),
-        count: 0,
-        damage: 0,
-        nbt: None,
-        custom_name: None,
-        lore: Vec::new(),
-        enchantments: Vec::new(),
-        can_place_on: Vec::new(),
-        can_destroy: Vec::new(),
-    };
+### Mouvement (`Entity::onUpdate`, `Projectile::move`)
 
-    pub fn is_empty(&self) -> bool {
-        self.count == 0 || self.type_id.0 == 0
-    }
+`ProjectileManager::tick` est appelé à chaque tick serveur, avant la diffusion des paquets des joueurs
+(`World::flush`) : il prend les projectiles lancés (`PlayerState::launched`), les annonce, puis tous les
+5 ticks serveur fait un tick de jeu :
 
-    pub fn max_stack_size(&self) -> u8 {
-        // Lookup dans le registre
-        ItemRegistry::global().max_stack_size(self.type_id)
-    }
-}
+1. traînée puis gravité (`y = y × 0,99 − g`), composantes inférieures à 0,00001 annulées ;
+2. lancer de rayon jusqu'au point d'arrivée : premier bloc dont une boîte de collision est traversée,
+   puis l'entité la plus proche avant lui (boîte élargie de 0,3) ; le lanceur est épargné pendant
+   5 ticks ;
+3. impact (`onHit`, puis `onHitEntity` ou `onHitBlock`), sinon orientation recalculée depuis le
+   mouvement ;
+4. diffusion comme `Entity::updateMovement` : `MoveActorAbsolute` si la position bouge de plus de 0,01
+   ou l'orientation de plus d'un degré, `SetActorMotion` si le mouvement change de plus de 0,05,
+   `SetActorData` quand `NO_AI` bascule.
 
-/// Enchantement appliqué
-#[derive(Debug, Clone)]
-pub struct EnchantmentInstance {
-    pub enchantment: EnchantmentType,
-    pub level: u8,
-}
+Un projectile dont le tronçon n'est pas chargé disparaît, comme un projectile tombé sous le monde.
+La visibilité suit `entity_culling` : `AddActor` à l'entrée dans le champ de vue, `RemoveActor` à la
+sortie.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum EnchantmentType {
-    Protection,
-    FireProtection,
-    FeatherFalling,
-    BlastProtection,
-    ProjectileProtection,
-    Sharpness,
-    Smite,
-    BaneOfArthropods,
-    Knockback,
-    FireAspect,
-    Looting,
-    Efficiency,
-    SilkTouch,
-    Unbreaking,
-    Fortune,
-    Power,
-    Punch,
-    Flame,
-    Infinity,
-    LuckOfTheSea,
-    Lure,
-    Mending,
-    Thorns,
-    // ... etc
-}
+### Impacts
 
-/// Trait pour le comportement des items
-pub trait ItemBehavior: Send + Sync {
-    fn max_stack_size(&self) -> u8 { 64 }
-    fn max_durability(&self) -> Option<u16> { None }
-    fn on_use(&self, ctx: &mut ItemUseContext) -> bool { false }
-    fn on_attack(&self, ctx: &mut ItemAttackContext) -> bool { false }
-    fn tool_type(&self) -> ToolType { ToolType::None }
-    fn mining_speed(&self, block: BlockState) -> f32 { 1.0 }
-    fn attack_damage(&self) -> f32 { 1.0 }
-    fn is_food(&self) -> bool { false }
-    fn food_properties(&self) -> Option<FoodProperties> { None }
-    fn armor_properties(&self) -> Option<ArmorProperties> { None }
-}
+| Projectile | Effet |
+|---|---|
+| flèche | son `bow.hit` ; plantée : `ActorEvent` 39 (données 7), ramassable, disparaît après 1 200 ticks |
+| boule de neige | 6 × `LevelEvent` 2009, données 15 |
+| œuf | 6 × 2009, données `(id de l'œuf << 16) \| 14` ; 1 chance sur 8 d'un poussin, puis 1 sur 32 d'en avoir 4 (Allay) |
+| perle | `LevelEvent` 2013 et son 1018 au départ, téléportation au point d'impact, 1018 à l'arrivée, 5 de dégâts de chute |
+| fiole d'expérience | `LevelEvent` 2002 (couleur par défaut), son `glass`, 3 à 11 points d'expérience |
+| potion jetable | 2002 à la couleur mélangée des effets, 6 × 2009 (éclats de fiole), `glass` ; effets aux joueurs dans un rayon de 4, durée × 0,75 × (1 − distance / 4), pleine puissance sur la cible touchée |
+| potion persistante | même particule, puis un nuage (`area_effect_cloud`) de rayon 3 qui rétrécit et applique les effets toutes les 10 ticks (durée / 4, effets instantanés à moitié) |
+| potion d'eau | éteint le feu du bloc touché et de ses 4 voisins |
+| trident | `item.trident.hit` ou `hit_ground`, reste planté et se ramasse ; Loyauté : retour vers le lanceur (Allay) |
 
-pub struct FoodProperties {
-    pub nutrition: u32,
-    pub saturation: f32,
-    pub can_always_eat: bool,
-}
+La particule 2009 et sa donnée `objet << 16 | particule` viennent du relevé de BDS ; PMMP envoie une autre
+forme. Les dégâts passent par `EntityDamageByChildEntityEvent` : la Force du lanceur s'ajoute, le
+projectile en feu enflamme sa cible 5 secondes, le recul suit le sens du projectile.
 
-pub struct ArmorProperties {
-    pub slot: ArmorSlot,
-    pub defense: u32,
-    pub toughness: f32,
-}
+### Ramassage
 
-#[derive(Debug, Clone, Copy)]
-pub enum ArmorSlot {
-    Helmet,
-    Chestplate,
-    Leggings,
-    Boots,
-}
+Une flèche ou un trident planté se ramasse quand la boîte du joueur, élargie de (1, 0,5, 1), le touche :
+`TakeItemActor`, puis l'objet va en main secondaire (flèches déjà tenues) ou dans l'inventaire. Une flèche
+`Creative` (Infinité, flèches de côté du Tir multiple) ne se ramasse pas en survie. Un trident lancé en
+créatif disparaît sans être rendu : le joueur l'a gardé en main.
 
-/// Registre global des items
-pub struct ItemRegistry {
-    behaviors: HashMap<ItemTypeId, Box<dyn ItemBehavior>>,
-    string_to_id: HashMap<String, ItemTypeId>,
-    id_to_string: HashMap<ItemTypeId, String>,
-    id_to_network: HashMap<ItemTypeId, i32>,
-}
-```
+### Arbalète (dragonfly, Allay)
+
+Le premier clic dans le vide commence le chargement ; le second, après 25 ticks (5 de moins par niveau
+de Charge rapide, 10 au moins), prend une flèche (main secondaire, inventaire, offerte en créatif) et
+l'écrit dans le tag `chargedItem` (`Name`, `Damage`, `Count`, format de dragonfly), puis envoie
+`ActorEvent` 74 au joueur. Chargée, l'arbalète tire au clic suivant : une flèche, trois avec Tir
+multiple (à ±10°, celles de côté ne se ramassent pas), usure d'un point, son `crossbow.shoot`.
+
+### Trident
+
+Loyauté (Allay) : après un coup ou un bloc, le trident revient vers les yeux du lanceur à 5 % de la
+distance par niveau et par tick, à travers les blocs ; à moins de 1,5 bloc il est rendu dans
+l'emplacement d'où il est parti (rien s'il y a déjà un trident), sinon dans l'inventaire. Lanceur parti
+ou mort : le trident tombe au sol. Impulsion (Allay) : dans l'eau, le relâchement propulse le joueur à
+1,5 + niveau dans son regard, et le trident reste en main.
+
+## Dégâts, armure, mort
+
+`player/damage.rs` porte `EntityDamageEvent` et ses modificateurs (armure, enchantements d'armure,
+Résistance, absorption, Force et Faiblesse, coup critique, totem, temps d'invulnérabilité),
+`connection/health.rs` les applique au joueur : usure de l'armure, totem d'immortalité, mort,
+message de mort (`death_message`, règle `showDeathMessages`), réapparition, régénération naturelle.
+
+## Raccourcis connus
+
+`git grep -n 'shortcut:'` les liste. Pour les objets :
+
+- `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cible, cloche) attend un crochet des
+  blocs ;
+- les mobs ne reçoivent pas les effets des potions et ne prennent pas feu par une flèche enflammée ;
+- l'Impulsion sous la pluie, l'attaque tournoyante, la Perforation et les fusées chargées dans
+  l'arbalète ne sont pas portées ;
+- les flèches à effet ne sont pas gérées (l'arc consomme une flèche normale).
+
+Pas encore portés : bouclier, canne à pêche, fusées d'artifice et vol en élytres, sommeil
+(`playersSleepingPercentage`).
+
+## Vérifier
+
+- `cargo test -p mc-rs-server -- projectile:: items item_use` : physique, dégâts de flèche, couleur
+  mélangée des potions, nuage, retour du trident, classement des objets.
+- `scripts/dev/bds_capture` (commande `scenario`, étapes `look`, `use_air`, `release`, `consume`) : le
+  même scénario contre mc-rs et BDS, à décoder avec `decode`.
