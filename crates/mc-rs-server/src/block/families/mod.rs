@@ -1,6 +1,7 @@
 //! Familles de blocs : à chaque nom de la palette, son comportement (`behavior_for`).
 
 pub mod attached;
+pub mod openable;
 pub mod oriented;
 pub mod ui;
 
@@ -22,6 +23,9 @@ pub fn player_facing(ctx: &PlaceContext) -> Option<Facing> {
         .map(|p| facing::horizontal_facing_from_yaw(p.yaw))
 }
 
+static DOOR: openable::Door = openable::Door;
+static TRAPDOOR: openable::Trapdoor = openable::Trapdoor;
+static FENCE_GATE: openable::FenceGate = openable::FenceGate;
 static PILLAR: oriented::Pillar = oriented::Pillar;
 static FACES_OPPOSITE: oriented::FacesOppositePlayer = oriented::FacesOppositePlayer;
 static ANVIL: oriented::Anvil = oriented::Anvil;
@@ -35,6 +39,15 @@ static LADDER: attached::Ladder = attached::Ladder;
 pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     if let Some(b) = ui::behavior_for(short) {
         return Some(b);
+    }
+    if state::has(id, "door_hinge_bit") {
+        return Some(&DOOR);
+    }
+    if short.ends_with("trapdoor") && state::has(id, "upside_down_bit") {
+        return Some(&TRAPDOOR);
+    }
+    if state::has(id, "in_wall_bit") {
+        return Some(&FENCE_GATE);
     }
     if state::has(id, "torch_facing_direction") {
         return Some(&TORCH);
