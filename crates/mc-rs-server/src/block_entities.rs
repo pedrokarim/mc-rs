@@ -64,7 +64,7 @@ impl BlockEntityKind {
             Self::Bed => "Bed",
             Self::Banner => "Banner",
             Self::MobSpawner => "MobSpawner",
-            Self::Jukebox => "Music",
+            Self::Jukebox => "Jukebox",
             Self::Skull => "Skull",
             Self::FlowerPot => "FlowerPot",
             Self::EnderChest => "EnderChest",
@@ -119,6 +119,8 @@ pub struct BlockEntity {
     /// Pour MobSpawner : identifiant de l'entité à faire apparaître
     /// (`minecraft:blaze`…). Sert au rendu (mob qui tourne) et au tick de spawn.
     pub spawn_entity: Option<String>,
+    /// Bloc de notes : hauteur de la note (0 à 24, PMMP `tile\Note`, tag `note`).
+    pub note: u8,
 }
 
 impl BlockEntity {
@@ -134,6 +136,7 @@ impl BlockEntity {
             burn_time: 0,
             record_item_id: None,
             spawn_entity: None,
+            note: 0,
         }
     }
 
@@ -155,6 +158,7 @@ impl BlockEntity {
             burn_time: 0,
             record_item_id: None,
             spawn_entity: None,
+            note: 0,
         }
     }
 
@@ -188,6 +192,9 @@ impl BlockEntity {
                 c.insert("DisplayEntityHeight".into(), NbtTag::Float(1.8));
                 c.insert("DisplayEntityScale".into(), NbtTag::Float(1.0));
             }
+            BlockEntityKind::NoteBlock => {
+                c.insert("note".into(), NbtTag::Byte(self.note as i8));
+            }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
                 let items: Vec<NbtTag> = self
@@ -218,6 +225,12 @@ impl BlockEntity {
         let mut be = BlockEntity::new(kind, [geti("x"), geti("y"), geti("z")]);
         if let Some(NbtTag::String(name)) = c.get("CustomName") {
             be.custom_name = Some(name.clone());
+        }
+        // PMMP `tile\Note::readSaveData` : hauteur gardée si elle est dans 1 à 24.
+        if let Some(NbtTag::Byte(note)) = c.get("note") {
+            if (1..=24).contains(note) {
+                be.note = *note as u8;
+            }
         }
         if let Some(NbtTag::String(entity)) = c.get("EntityIdentifier") {
             be.spawn_entity = Some(entity.clone());
@@ -286,6 +299,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Sign" => BlockEntityKind::Sign,
         "EnderChest" => BlockEntityKind::EnderChest,
         "Barrel" => BlockEntityKind::Barrel,
+        "Music" => BlockEntityKind::NoteBlock,
         _ => return None,
     })
 }

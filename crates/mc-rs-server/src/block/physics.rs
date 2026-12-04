@@ -1,6 +1,6 @@
 //! Propriétés physiques des états relevées sur BDS (dump d'Allay, `data/block_physics.json`, produit par
 //! `scripts/dev/build_block_physics.py`) : appui de chaque face (PMMP `SupportType`), inflammabilité (PMMP
-//! `getFlammability` / `getFlameEncouragement`), lumière filtrée et émise.
+//! `getFlammability` / `getFlameEncouragement`), lumière filtrée et émise, instrument du bloc de notes posé dessus.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -19,6 +19,7 @@ struct RawData {
     light_dampening: HashMap<String, Vec<[u32; 2]>>,
     light_emission: HashMap<String, Vec<[u32; 2]>>,
     collision: Vec<[u32; 2]>,
+    instruments: HashMap<String, Vec<String>>,
 }
 
 struct Data {
@@ -30,6 +31,8 @@ struct Data {
     emission: Vec<u8>,
     /// Par état, une boîte de collision au moins.
     collision: Vec<bool>,
+    /// Par nom de bloc, instrument du bloc de notes posé dessus (absent : piano, 0).
+    instruments: HashMap<String, u8>,
 }
 
 static DATA: LazyLock<Data> = LazyLock::new(|| {
@@ -46,7 +49,14 @@ static DATA: LazyLock<Data> = LazyLock::new(|| {
         dampening: vec![0; n],
         emission: vec![0; n],
         collision: vec![false; n],
+        instruments: HashMap::new(),
     };
+    for (instrument, names) in raw.instruments {
+        let instrument: u8 = instrument.parse().expect("instrument invalide");
+        for name in names {
+            data.instruments.insert(name, instrument);
+        }
+    }
     for [first, last] in raw.collision {
         data.collision[first as usize..=last as usize].fill(true);
     }
@@ -128,6 +138,14 @@ pub fn is_full_cube(id: u32) -> bool {
 /// ont une collision chez BDS et comptent ici comme solides.
 pub fn is_solid(id: u32) -> bool {
     DATA.collision.get(id as usize).copied().unwrap_or(false)
+}
+
+/// Instrument d'un bloc de notes posé sur ce bloc (indice de `NoteSound` : 0 piano, 4 basse, 6 cloche…).
+pub fn note_instrument(id: u32) -> u8 {
+    DATA.instruments
+        .get(super::state::name(id))
+        .copied()
+        .unwrap_or(0)
 }
 
 /// PMMP `getFlammability` (BDS `burnOdds`).

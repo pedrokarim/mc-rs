@@ -31,6 +31,8 @@ pub struct PlayerView {
     pub sneaking: bool,
     /// Mode créatif (ressources infinies).
     pub creative: bool,
+    /// Faim pas au maximum (PMMP `HungerManager::isHungry`).
+    pub hungry: bool,
 }
 
 /// Contexte d'une pose (PMMP `Block::place` : item, bloc remplacé, bloc cliqué, face, point cliqué, joueur).
@@ -102,6 +104,8 @@ pub struct InteractContext {
     pub ui: Option<UiRequest>,
     /// Lit : point de réapparition du joueur.
     pub set_spawn: bool,
+    /// Nourriture mangée (PMMP `Human::applyConsumptionResults` : faim, saturation), gâteau.
+    pub food: Option<(u8, f32)>,
 }
 
 impl InteractContext {
@@ -116,6 +120,7 @@ impl InteractContext {
             returned: Vec::new(),
             ui: None,
             set_spawn: false,
+            food: None,
         }
     }
 

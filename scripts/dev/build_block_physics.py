@@ -13,6 +13,9 @@ n'a ni appui, ni collision, ni inflammabilité, ni lumière.
 - `fire` : `burnOdds` (PMMP `getFlammability`) et `flameOdds` (PMMP `getFlameEncouragement`), écrits `b,f`.
 - `light_dampening`, `light_emission` : lumière filtrée et émise (0 à 15), valeurs non nulles seulement.
 - `collision` : états qui ont une boîte de collision (base de PMMP `isSolid`, voir `physics::is_solid`).
+- `instruments` : instrument du bloc de notes posé sur chaque bloc (indice de `NoteSound`, le piano 0 n'est pas
+  écrit), par nom de bloc. Règles d'Allay (`Instrument::fromBlockBelow`, PMMP ne joue pas les blocs de notes) sur
+  les tags de BDS (`block_types.json`) et les tags d'Allay (`block_tags_custom.json`).
 
 Format : runtime IDs en intervalles `[premier, dernier]` (inclus).
 
@@ -26,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bds_palette import dump_entries, load_palette  # noqa: E402
+from bds_palette import ALLAY_STATES, dump_entries, load_palette  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "crates" / "mc-rs-server" / "data" / "block_physics.json"
@@ -73,6 +76,45 @@ def face_code(boxes: list[list[float]], axis: int, positive: bool) -> int:
     return (1 if center or full else 0) | (2 if edge or full else 0) | (4 if full else 0)
 
 
+# Allay `Instrument` : PIANO 0, BASS_DRUM 1, SNARE 2, CLICKS_AND_STICKS 3, BASS 4, FLUTE 5, BELL 6, GUITAR 7, CHIMES 8,
+# XYLOPHONE 9, IRON_XYLOPHONE 10, COW_BELL 11, DIDGERIDOO 12, BIT 13, BANJO 14, PLING 15. Première règle qui
+# s'applique, dans l'ordre d'Allay.
+INSTRUMENT_RULES: list[tuple[int, set[str], set[str]]] = [
+    (4, {"minecraft:wood", "minecraft:log"}, set()),
+    (2, {"minecraft:sand", "minecraft:gravel", "minecraft:concrete_powder"}, {"minecraft:heavy_core"}),
+    (1, {"minecraft:stone"}, set()),
+    (6, set(), {"minecraft:gold_block"}),
+    (5, {"minecraft:infested"}, {"minecraft:clay", "minecraft:honeycomb_block", "minecraft:resin_block"}),
+    (8, set(), {"minecraft:packed_ice"}),
+    (7, {"minecraft:wool"}, set()),
+    (9, set(), {"minecraft:bone_block"}),
+    (10, set(), {"minecraft:iron_block"}),
+    (11, set(), {"minecraft:soul_sand"}),
+    (12, set(), {"minecraft:pumpkin"}),
+    (13, set(), {"minecraft:emerald_block"}),
+    (14, set(), {"minecraft:hay_block"}),
+    (15, set(), {"minecraft:glowstone"}),
+]
+
+
+def instruments(names: set[str]) -> dict[str, list[str]]:
+    resources = ALLAY_STATES.parent
+    tags: dict[str, set[str]] = {}
+    for name, block_type in json.loads((resources / "block_types.json").read_text(encoding="utf-8")).items():
+        tags.setdefault(name, set()).update(block_type.get("tags", []))
+    custom = json.loads((resources / "block_tags_custom.json").read_text(encoding="utf-8"))
+    for tag, members in custom.items():
+        for name in members:
+            tags.setdefault(name, set()).add(tag)
+    out: dict[str, list[str]] = {}
+    for name in sorted(names):
+        for instrument, rule_tags, rule_names in INSTRUMENT_RULES:
+            if name in rule_names or tags.get(name, set()) & rule_tags:
+                out.setdefault(str(instrument), []).append(name)
+                break
+    return out
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     palette = load_palette()
@@ -112,6 +154,7 @@ def main() -> None:
         "light_dampening": {k: ranges(v) for k, v in sorted(dampening.items())},
         "light_emission": {k: ranges(v) for k, v in sorted(emission.items())},
         "collision": ranges(collision),
+        "instruments": instruments({p["name"] for p in palette}),
     }
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     full = sum(b - a + 1 for a, b in data["support"].get("777777", []))

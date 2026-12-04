@@ -153,6 +153,11 @@ impl Connection {
             eyes: self.position,
             sneaking: self.is_sneaking,
             creative: self.gamemode == 1,
+            hungry: self
+                .attributes
+                .must_get(crate::attribute::ids::HUNGER)
+                .current_value
+                < 20.0,
         }
     }
 
@@ -208,6 +213,17 @@ impl Connection {
                 if !creative {
                     self.set_held_item(stack);
                 }
+            }
+        }
+        // PMMP `Human::applyConsumptionResults` : faim et saturation (attributs plafonnés).
+        if let Some((food, saturation)) = ctx.food {
+            for (id, amount) in [
+                (crate::attribute::ids::HUNGER, food as f32),
+                (crate::attribute::ids::SATURATION, saturation),
+            ] {
+                let attr = self.attributes.must_get_mut(id);
+                let value = (attr.current_value + amount).min(attr.max_value);
+                attr.set_value(value, true);
             }
         }
         for item in ctx.returned {

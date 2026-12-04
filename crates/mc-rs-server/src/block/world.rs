@@ -91,6 +91,16 @@ impl Effects {
 }
 
 /// Centre d'un bloc.
+/// Pile de `count` items de nom `name` (`minecraft:candle`), `None` pour un item inconnu.
+pub fn item_stack(name: &str, count: u16) -> Option<ItemStack> {
+    let id = crate::item_registry::network_id(name)?;
+    Some(ItemStack {
+        id,
+        count,
+        ..ItemStack::AIR
+    })
+}
+
 pub fn center(pos: [i32; 3]) -> [f32; 3] {
     [
         pos[0] as f32 + 0.5,
@@ -316,6 +326,25 @@ impl<'a> BlockWorld<'a> {
     pub fn sound(&mut self, sound: &'static str, position: [f32; 3]) {
         let payload = LevelSoundEvent::block_sound(sound, position, -1).encode();
         self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
+    /// Son sans entité avec une donnée (`extra_data`), comme PMMP `LevelSoundEventPacket::nonActorSound`.
+    pub fn sound_with_data(&mut self, sound: &'static str, position: [f32; 3], data: i32) {
+        let payload = LevelSoundEvent::block_sound(sound, position, data).encode();
+        self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
+    /// Block entity d'une position (coffre, bloc de notes…).
+    pub fn block_entity(&self, pos: [i32; 3]) -> Option<&crate::block_entities::BlockEntity> {
+        self.cache.block_entity(pos)
+    }
+
+    pub fn set_block_entity(&mut self, be: crate::block_entities::BlockEntity) {
+        self.cache.set_block_entity(be);
+    }
+
+    pub fn remove_block_entity(&mut self, pos: [i32; 3]) {
+        self.cache.remove_block_entity(pos);
     }
 
     /// PMMP `World::dropItem`.

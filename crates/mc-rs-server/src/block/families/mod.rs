@@ -1,10 +1,12 @@
 //! Familles de blocs : à chaque nom de la palette, son comportement (`behavior_for`).
 
 pub mod attached;
+pub mod cake;
 pub mod crops;
 pub mod fire;
 pub mod gravity;
 pub mod ground;
+pub mod note;
 pub mod openable;
 pub mod oriented;
 pub mod plants;
@@ -68,6 +70,9 @@ static CONCRETE_POWDER: gravity::ConcretePowder = gravity::ConcretePowder;
 static ICE: snow::Ice = snow::Ice;
 static FROSTED_ICE: snow::FrostedIce = snow::FrostedIce;
 static SNOW_LAYER: snow::SnowLayer = snow::SnowLayer;
+static CAKE: cake::Cake = cake::Cake;
+static CAKE_WITH_CANDLE: cake::CakeWithCandle = cake::CakeWithCandle;
+static NOTE: note::Note = note::Note;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -113,6 +118,9 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "ice" => return Some(&ICE),
         "frosted_ice" => return Some(&FROSTED_ICE),
         "snow_layer" => return Some(&SNOW_LAYER),
+        "cake" => return Some(&CAKE),
+        s if s.ends_with("candle_cake") => return Some(&CAKE_WITH_CANDLE),
+        "noteblock" => return Some(&NOTE),
         _ if state::has(id, "persistent_bit") && state::has(id, "update_bit") => {
             return Some(&LEAVES)
         }

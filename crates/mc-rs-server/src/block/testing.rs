@@ -36,6 +36,7 @@ pub fn run(cache: &mut ChunkCache, ticks: u32) {
 /// Joueur debout, regard horizontal selon `yaw`.
 pub fn player(yaw: f32) -> super::behavior::PlayerView {
     super::behavior::PlayerView {
+        hungry: true,
         yaw,
         pitch: 0.0,
         eyes: [0.5, 100.0, 0.5],
@@ -45,12 +46,7 @@ pub fn player(yaw: f32) -> super::behavior::PlayerView {
 }
 
 fn item(name: &str) -> mc_rs_proto::packets::player::ItemStack {
-    let id = crate::item_registry::network_id(name).unwrap_or(0);
-    mc_rs_proto::packets::player::ItemStack {
-        id,
-        count: 1,
-        ..mc_rs_proto::packets::player::ItemStack::AIR
-    }
+    super::world::item_stack(name, 1).unwrap_or(mc_rs_proto::packets::player::ItemStack::AIR)
 }
 
 /// Clic droit avec `item_name` sur la face `face` du bloc `clicked`, comme `Connection::use_item_on` (sans

@@ -770,6 +770,40 @@ impl ChunkCache {
         Some(items)
     }
 
+    /// Block entity d'une position, s'il y en a un (chunk chargé).
+    pub fn block_entity(&self, pos: [i32; 3]) -> Option<&crate::block_entities::BlockEntity> {
+        self.chunks
+            .get(&(pos[0].div_euclid(16), pos[2].div_euclid(16)))?
+            .block_entities
+            .iter()
+            .find(|b| b.position == pos)
+    }
+
+    /// Pose ou remplace le block entity de sa position ; le chunk sera sauvegardé et renvoyé aux joueurs.
+    pub fn set_block_entity(&mut self, be: crate::block_entities::BlockEntity) {
+        let key = (be.position[0].div_euclid(16), be.position[2].div_euclid(16));
+        let Some(chunk) = self.chunks.get_mut(&key) else {
+            return;
+        };
+        chunk.block_entities.retain(|b| b.position != be.position);
+        chunk.block_entities.push(be);
+        chunk.payload_dirty = true;
+        self.dirty.insert(key);
+    }
+
+    /// Retire le block entity d'une position.
+    pub fn remove_block_entity(&mut self, pos: [i32; 3]) {
+        let key = (pos[0].div_euclid(16), pos[2].div_euclid(16));
+        if let Some(chunk) = self.chunks.get_mut(&key) {
+            let before = chunk.block_entities.len();
+            chunk.block_entities.retain(|b| b.position != pos);
+            if chunk.block_entities.len() != before {
+                chunk.payload_dirty = true;
+                self.dirty.insert(key);
+            }
+        }
+    }
+
     /// Positions des spawners de mobs (block entities `MobSpawner`) dans les chunks
     /// **chargés**, avec leur entité (`minecraft:blaze`…). Pour le tick des spawners.
     pub fn mob_spawner_positions(&self) -> Vec<([i32; 3], String)> {
