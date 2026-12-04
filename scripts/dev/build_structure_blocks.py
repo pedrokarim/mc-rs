@@ -9,6 +9,8 @@ Sources :
 - table Java -> Bedrock de PrismarineJS minecraft-data, `data/bedrock/1.26.0/blocksJ2B.json` ;
 - états par défaut des blocs Java (`blocks/data.json` du tag `26.2-summary` de misode/mcmeta), pour compléter
   les gabarits qui omettent des propriétés (`waterlogged`, `powered`…) ;
+- états de voisinage de Bedrock 1.26.50 (`minecraft:corner`, `minecraft:connection_*`), absents de la table
+  1.26.0, déduits des propriétés Java (`neighbour_states`) ;
 - quelques noms d'avant l'aplatissement de Java 1.13 (`planks[variant=oak]`…), renommés ici selon
   l'aplatissement de Java (table `LEGACY` ci-dessous).
 
@@ -189,6 +191,41 @@ def bedrock_spec(target):
     return name + '[' + ','.join(f'"{k}"={v}' for k, v in pairs) + ']'
 
 
+LEGACY_DOORS = {f'{w}_door' for w in WOOD} | {'iron_door'}
+CORNERS = {'straight': 'none', 'inner_left': 'inner_left', 'inner_right': 'inner_right',
+           'outer_left': 'outer_left', 'outer_right': 'outer_right'}
+
+
+def neighbour_states(short, props, target):
+    """Ajoute à l'état Bedrock les états de voisinage apparus en 1.26.50 que la table 1.26.0 ignore :
+    `minecraft:corner` des escaliers (propriété Java `shape`) et `minecraft:connection_*` des barrières, vitres
+    et barreaux (propriétés Java `north`, `east`, `south`, `west`). BDS les reprend du gabarit. Corrige aussi
+    les portes en bois et en fer, que BDS convertit par leurs anciennes valeurs de données (relevé sur les
+    épaves et les villages de BDS 1.26.66)."""
+    extra = []
+    if short.endswith('_stairs') and 'shape' in props:
+        extra.append(f"minecraft:corner={CORNERS[props['shape']]}")
+    if (short.endswith('_fence') or short.endswith('_pane') or short.endswith('_bars'))             and all(props.get(k) in ('true', 'false') for k in CW):
+        for k in ('east', 'north', 'south', 'west'):
+            extra.append(f"minecraft:connection_{k}={1 if props[k] == 'true' else 0}")
+    name, _, rest = target.partition('[')
+    rest = rest.rstrip(']')
+    parts = [r for r in rest.split(',') if r]
+    if short in LEGACY_DOORS:
+        # Porte d'avant l'aplatissement : comme dans ses anciennes valeurs de données, BDS ne garde que
+        # l'orientation et l'ouverture sur le bas, que la charnière sur le haut (haut orienté au sud).
+        upper = props.get('half') == 'upper'
+        fixed = {'door_hinge_bit': None if upper else 'false'}
+        if upper:
+            fixed.update({'minecraft:cardinal_direction': 'south', 'open_bit': 'false'})
+        parts = [f"{k}={fixed[k]}" if fixed.get(k) is not None else f"{k}={v}"
+                 for k, v in (q.split('=', 1) for q in parts)]
+    if not extra and short not in LEGACY_DOORS:
+        return target
+    parts += extra
+    return f"{name}[{','.join(parts)}]"
+
+
 def parse_state(text):
     name, _, rest = text.strip().partition('[')
     rest = rest.rstrip(']')
@@ -220,7 +257,7 @@ def variants(raw):
                 missing.add(key)
                 out.append(-1)
             else:
-                spec = bedrock_spec(target)
+                spec = bedrock_spec(neighbour_states(short, p, target))
                 if spec not in spec_index:
                     spec_index[spec] = len(specs)
                     specs.append(spec)

@@ -157,18 +157,15 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
     })
 }
 
-/// Génère un chunk avec le générateur configuré. Seul le Nether émet des block entities (forteresse) pour
-/// l'instant.
+/// Génère un chunk avec le générateur configuré. Le Nether (forteresse) et le générateur `noise`
+/// (structures) émettent des block entities.
 fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
     let (sub_count, payload, block_entities) = match generator {
         "flat" => {
             let (c, p) = super::flat_generator::generate_flat_chunk();
             (c, p, Vec::new())
         }
-        "noise" => {
-            let (c, p) = super::worldgen::noise_chunk::generate_noise_chunk(cx, cz, seed);
-            (c, p, Vec::new())
-        }
+        "noise" => super::worldgen::noise_chunk::generate_noise_chunk(cx, cz, seed),
         // Nether : terrain + décoration + forteresse (avec coffres/spawners).
         "nether" => super::nether_generator::generate_nether_chunk(cx, cz, seed),
         // End : île centrale flottante + piliers d'obsidienne + vide.

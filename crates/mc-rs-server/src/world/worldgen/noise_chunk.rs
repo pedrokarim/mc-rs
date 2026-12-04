@@ -132,6 +132,13 @@ fn chunk_surfaces(seed: u64, router: &NoiseRouter, cx: i32, cz: i32) -> SurfaceG
     s
 }
 
+/// Plus haut bloc de densité positive de chaque colonne du chunk `(cx, cz)` (`[x][z]`), sans générer le
+/// chunk : pour les structures qui lisent le terrain au-delà du chunk en cours.
+pub(super) fn surfaces_of(seed: u64, cx: i32, cz: i32) -> Box<[[i32; 16]; 16]> {
+    let router = with_router(seed, |r| r.clone());
+    chunk_surfaces(seed, &router, cx, cz)
+}
+
 /// Biomes overworld (param list multi-noise + noms + IDs Bedrock), chargé une
 /// fois. Partagé par la génération et la commande `/locate biome`.
 static BIOMES: LazyLock<super::climate::OverworldBiomes> =
@@ -294,13 +301,23 @@ fn density_at(corners: &[[[f64; NX]; NY]; NX], lx: usize, wy: i32, lz: usize) ->
 /// Génère un chunk via le générateur de bruit moderne.
 /// Retourne `(sub_chunk_count, payload réseau)` — même contrat que
 /// `terrain_generator::generate_terrain_chunk`.
-pub fn generate_noise_chunk(chunk_x: i32, chunk_z: i32, seed: u64) -> (u32, Vec<u8>) {
-    let (grid, biome3d, waterlogged) = generate_chunk_grid(chunk_x, chunk_z, seed);
-    serialize_chunk(&grid, &biome3d, &waterlogged)
+pub fn generate_noise_chunk(
+    chunk_x: i32,
+    chunk_z: i32,
+    seed: u64,
+) -> (u32, Vec<u8>, Vec<crate::block_entities::BlockEntity>) {
+    let (grid, biome3d, waterlogged, block_entities) = generate_chunk_grid(chunk_x, chunk_z, seed);
+    let (count, payload) = serialize_chunk(&grid, &biome3d, &waterlogged);
+    (count, payload, block_entities)
 }
 
 /// Grille de blocs d'un chunk (`grid_index`), biomes 3D par sous-chunk et blocs gorgés d'eau.
-pub(crate) type ChunkGrid = (Box<[u32]>, Vec<[[u16; 4]; 4]>, Box<[bool]>);
+pub(crate) type ChunkGrid = (
+    Box<[u32]>,
+    Vec<[[u16; 4]; 4]>,
+    Box<[bool]>,
+    Vec<crate::block_entities::BlockEntity>,
+);
 
 /// Construit la grille de blocs pleine hauteur d'un chunk (terrain + aquifères +
 /// biomes + surface rules + minerais + arbres cross-chunk + décoration) et la
@@ -534,6 +551,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &biome3d,
     );
 
+    // 6) Structures (épaves…), après la décoration.
+    let block_entities =
+        super::structures::generate::place_structures(&mut grid, seed, chunk_x, chunk_z);
+
     let waterlogged: Box<[bool]> = grid
         .iter()
         .zip(water_before.iter())
@@ -542,7 +563,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         })
         .collect();
 
-    (grid, biome3d, waterlogged)
+    (grid, biome3d, waterlogged, block_entities)
 }
 
 /// Sérialise une grille + biomes 3D au format réseau sub-chunk de Bedrock.
@@ -647,7 +668,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, _) = generate_chunk_grid(cx, cz, seed);
+            let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
             let columns: Vec<serde_json::Value> = (0..256usize)
                 .map(|i| {
                     let column: String = (MIN_Y..80)
@@ -683,7 +704,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, waterlogged) = generate_chunk_grid(cx, cz, seed);
+            let (grid, _, waterlogged, _) = generate_chunk_grid(cx, cz, seed);
             let mut cells = serde_json::Map::new();
             for y in 32..80 {
                 for x in 0..16usize {
@@ -707,6 +728,71 @@ mod tests {
                 }
             }
             result.insert(key.to_string(), cells.into());
+        }
+        std::fs::write(out, serde_json::Value::Object(result).to_string()).unwrap();
+    }
+
+    /// Blocs complets (nom et états, écrits comme l'extraction BDS) des chunks demandés, y = 0 à 127, pour
+    /// comparer les structures : `dump_chunk_states` (mêmes variables d'environnement). Écrit
+    /// `{"cx,cz": {"palette": [...], "ids": [...]}}`, indices dans l'ordre y, x, z.
+    #[test]
+    #[ignore]
+    fn dump_chunk_states() {
+        let seed: u64 = std::env::var("MCRS_DUMP_SEED")
+            .expect("MCRS_DUMP_SEED")
+            .parse()
+            .unwrap();
+        let chunks = std::env::var("MCRS_DUMP_CHUNKS").expect("MCRS_DUMP_CHUNKS");
+        let out = std::env::var("MCRS_DUMP_OUT").expect("MCRS_DUMP_OUT");
+        let describe = |b: u32| {
+            let name = BLOCKS.name_for(b).unwrap_or("?").to_string();
+            let mut states: Vec<String> = crate::world::block_state_lookup::states_nbt(b)
+                .iter()
+                .map(|(k, v)| match v {
+                    mc_rs_nbt::NbtTag::Byte(v) => format!("{k}={v}"),
+                    mc_rs_nbt::NbtTag::Int(v) => format!("{k}={v}"),
+                    mc_rs_nbt::NbtTag::String(v) => format!("{k}={v}"),
+                    _ => format!("{k}=?"),
+                })
+                .collect();
+            states.sort();
+            if states.is_empty() {
+                name
+            } else {
+                format!("{name}[{}]", states.join(","))
+            }
+        };
+        let mut result = serde_json::Map::new();
+        for key in chunks.split_whitespace() {
+            let (cx, cz) = key.split_once(',').unwrap();
+            let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
+            let (grid, _, _, bes) = generate_chunk_grid(cx, cz, seed);
+            let mut palette: Vec<u32> = Vec::new();
+            let mut ids = Vec::with_capacity(128 * 256);
+            for y in 0..128 {
+                for x in 0..16usize {
+                    for z in 0..16usize {
+                        let b = grid[grid_index(x, y, z)];
+                        let i = palette.iter().position(|&p| p == b).unwrap_or_else(|| {
+                            palette.push(b);
+                            palette.len() - 1
+                        });
+                        ids.push(i);
+                    }
+                }
+            }
+            let chests: Vec<_> = bes
+                .iter()
+                .map(|b| {
+                    let filled = b.items.iter().filter(|i| !i.is_air()).count();
+                    serde_json::json!([b.position, filled])
+                })
+                .collect();
+            let names: Vec<String> = palette.iter().map(|&b| describe(b)).collect();
+            result.insert(
+                key.to_string(),
+                serde_json::json!({ "palette": names, "ids": ids, "block_entities": chests }),
+            );
         }
         std::fs::write(out, serde_json::Value::Object(result).to_string()).unwrap();
     }
@@ -735,14 +821,21 @@ mod tests {
             std::hint::black_box(grid);
         }
         let carve = start.elapsed().as_secs_f64() * 1000.0 / chunks.len() as f64;
+        let start = std::time::Instant::now();
+        for &(cx, cz) in &chunks {
+            let mut grid = vec![BLOCKS.stone; GRID_LEN];
+            let bes = super::super::structures::generate::place_structures(&mut grid, seed, cx, cz);
+            std::hint::black_box((grid, bes));
+        }
+        let structures = start.elapsed().as_secs_f64() * 1000.0 / chunks.len() as f64;
         println!(
-            "chunk complet : {total:.2} ms ; grottes en tunnels (grille de pierre) : {carve:.2} ms"
+            "chunk complet : {total:.2} ms ; grottes en tunnels (grille de pierre) : {carve:.2} ms ; structures : {structures:.2} ms"
         );
     }
 
     #[test]
     fn generates_nonempty_chunk() {
-        let (count, payload) = generate_noise_chunk(0, 0, 42);
+        let (count, payload, _) = generate_noise_chunk(0, 0, 42);
         assert_eq!(count, SUB_CHUNK_COUNT as u32);
         assert!(!payload.is_empty());
     }
@@ -751,7 +844,7 @@ mod tests {
     fn deterministic_same_seed() {
         let a = generate_noise_chunk(3, -7, 123);
         let b = generate_noise_chunk(3, -7, 123);
-        assert_eq!(a, b);
+        assert_eq!((a.0, a.1), (b.0, b.1));
     }
 
     #[test]
@@ -779,7 +872,7 @@ mod tests {
         let (x0, z0) = (ccx - 2, ccz - 2);
         for cx in x0..x0 + 5 {
             for cz in z0..z0 + 5 {
-                let (grid, _, _) = generate_chunk_grid(cx, cz, seed);
+                let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
                 for lx in 0..16usize {
                     for lz in 0..16usize {
                         for wy in SEA_LEVEL..MAX_Y {
@@ -814,7 +907,7 @@ mod tests {
             std::collections::HashMap::new();
         for cx in x0..x0 + 5 {
             for cz in z0..z0 + 5 {
-                let (grid, _, _) = generate_chunk_grid(cx, cz, seed);
+                let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
                 for lx in 0..16usize {
                     for lz in 0..16usize {
                         for wy in SEA_LEVEL..MAX_Y {
@@ -960,7 +1053,11 @@ mod tests {
         let _ = generate_noise_chunk(5, 6, 777);
         let _ = generate_noise_chunk(4, 5, 777);
         let a2 = generate_noise_chunk(5, 5, 777);
-        assert_eq!(a, a2, "la génération d'un chunk dépend de ses voisins");
+        assert_eq!(
+            (a.0, a.1),
+            (a2.0, a2.1),
+            "la génération d'un chunk dépend de ses voisins"
+        );
     }
 
     #[test]

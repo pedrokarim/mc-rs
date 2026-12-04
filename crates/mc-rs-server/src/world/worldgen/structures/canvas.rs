@@ -1,0 +1,162 @@
+//! Pose des structures dans la grille d'un chunk.
+//!
+//! BDS construit une structure pendant le `postProcess` d'un chunk et écrit aussi dans les chunks voisins
+//! (une épave entière est posée depuis le chunk de son origine). mc-rs génère chaque chunk seul : chaque
+//! chunk rejoue donc les structures qui le touchent, avec le même générateur que BDS (celui du chunk qui
+//! les construit), et ne garde que les blocs qui tombent chez lui. [`Canvas`] fait ce découpage.
+
+use std::collections::HashMap;
+
+use crate::block_entities::BlockEntity;
+use crate::world::block_registry::BLOCKS;
+use crate::world::worldgen::noise_chunk::{grid_index, MAX_Y, MIN_Y};
+
+/// Niveau de la mer de la dimension chez BDS (champ lu par les structures : épaves échouées posées au moins
+/// à cette hauteur, eau à la place des blocs de données jusqu'à cette hauteur comprise).
+pub(crate) const BDS_SEA_LEVEL: i32 = 63;
+
+/// Grille du chunk en cours et ce qu'y ajoutent les structures.
+pub(crate) struct Canvas<'a> {
+    grid: &'a mut [u32],
+    pub chunk_x: i32,
+    pub chunk_z: i32,
+    pub seed: u64,
+    pub block_entities: Vec<BlockEntity>,
+    surfaces: HashMap<(i32, i32), Box<[[i32; 16]; 16]>>,
+    /// Blocs de structure posés juste au-delà du bord du chunk : voisins des blocs du chunk.
+    border: HashMap<(i32, i32, i32), u32>,
+    /// Blocs posés dans le chunk dont les états de voisinage restent à calculer.
+    shaped: Vec<(i32, i32, i32)>,
+}
+
+impl<'a> Canvas<'a> {
+    pub(crate) fn new(grid: &'a mut [u32], seed: u64, chunk_x: i32, chunk_z: i32) -> Self {
+        Self {
+            grid,
+            chunk_x,
+            chunk_z,
+            seed,
+            block_entities: Vec::new(),
+            surfaces: HashMap::new(),
+            border: HashMap::new(),
+            shaped: Vec::new(),
+        }
+    }
+
+    /// La colonne `(x, z)` (coordonnées du monde) appartient-elle au chunk en cours ?
+    pub(crate) fn contains(&self, x: i32, z: i32) -> bool {
+        x >> 4 == self.chunk_x && z >> 4 == self.chunk_z
+    }
+
+    fn index(&self, x: i32, y: i32, z: i32) -> Option<usize> {
+        (self.contains(x, z) && (MIN_Y..MAX_Y).contains(&y))
+            .then(|| grid_index((x & 15) as usize, y, (z & 15) as usize))
+    }
+
+    /// Bloc en `(x, y, z)`, `None` hors du chunk.
+    pub(crate) fn get(&self, x: i32, y: i32, z: i32) -> Option<u32> {
+        self.index(x, y, z).map(|i| self.grid[i])
+    }
+
+    /// La colonne `(x, z)` touche-t-elle le chunk (chunk ou bande d'un bloc autour) ?
+    pub(crate) fn near(&self, x: i32, z: i32) -> bool {
+        let (x0, z0) = (self.chunk_x * 16, self.chunk_z * 16);
+        (x0 - 1..=x0 + 16).contains(&x) && (z0 - 1..=z0 + 16).contains(&z)
+    }
+
+    /// Pose un bloc de structure. Dans le chunk, une block entity déjà posée à cet endroit disparaît ; juste
+    /// au-delà du bord, le bloc est seulement gardé comme voisin ; plus loin, il est ignoré.
+    pub(crate) fn set(&mut self, x: i32, y: i32, z: i32, block: u32) {
+        if let Some(i) = self.index(x, y, z) {
+            self.grid[i] = block;
+            self.block_entities.retain(|b| b.position != [x, y, z]);
+            if super::shapes::has_shape(block) {
+                self.shaped.push((x, y, z));
+            }
+        } else if self.near(x, z) {
+            self.border.insert((x, y, z), block);
+        }
+    }
+
+    /// Bloc voisin d'un bloc du chunk, au besoin au-delà du bord : bloc de structure posé là, sinon terrain
+    /// estimé par sa hauteur (pierre sous la surface, air au-dessus).
+    ///
+    /// shortcut: au-delà du bord, le terrain est réduit à pierre ou air (ni eau, ni arbres, ni grottes), à
+    /// reprendre si un écart de raccord des barrières ou des escaliers apparaît aux bords des chunks.
+    fn neighbour(&mut self, x: i32, y: i32, z: i32) -> u32 {
+        if let Some(b) = self.get(x, y, z) {
+            return b;
+        }
+        if let Some(&b) = self.border.get(&(x, y, z)) {
+            return b;
+        }
+        if y < self.above_top_solid(x, z) {
+            BLOCKS.stone
+        } else {
+            BLOCKS.air
+        }
+    }
+
+    /// Calcule les états de voisinage des blocs posés, une fois toutes les structures du chunk posées : les
+    /// angles des escaliers d'abord, puis les raccords des barrières et des vitres, qui dépendent de la face
+    /// que présente un escalier voisin.
+    pub(crate) fn finish_shapes(&mut self) {
+        let shaped = std::mem::take(&mut self.shaped);
+        for stairs_pass in [true, false] {
+            for &(x, y, z) in &shaped {
+                let Some(id) = self.get(x, y, z) else {
+                    continue;
+                };
+                if super::shapes::is_stairs(id) != stairs_pass {
+                    continue;
+                }
+                let mut around = [[BLOCKS.air; 3]; 3];
+                for (dx, row) in around.iter_mut().enumerate() {
+                    for (dz, cell) in row.iter_mut().enumerate() {
+                        if dx != 1 || dz != 1 {
+                            *cell = self.neighbour(x + dx as i32 - 1, y, z + dz as i32 - 1);
+                        }
+                    }
+                }
+                let new = super::shapes::refresh(id, |dx, _, dz| {
+                    around[(dx + 1) as usize][(dz + 1) as usize]
+                });
+                if new != id {
+                    let i = self.index(x, y, z).expect("bloc du chunk");
+                    self.grid[i] = new;
+                }
+            }
+        }
+    }
+
+    /// Ajoute une block entity (coffre, générateur) si elle tombe dans le chunk.
+    pub(crate) fn add_block_entity(&mut self, be: BlockEntity) {
+        let [x, y, z] = be.position;
+        if self.index(x, y, z).is_some() {
+            self.block_entities.retain(|b| b.position != be.position);
+            self.block_entities.push(be);
+        }
+    }
+
+    /// Hauteur juste au-dessus du plus haut bloc solide de la colonne `(x, z)` (l'eau ne compte pas),
+    /// lue sur le terrain avant décoration, identique quel que soit le chunk qui la demande.
+    pub(crate) fn above_top_solid(&mut self, x: i32, z: i32) -> i32 {
+        let key = (x >> 4, z >> 4);
+        let seed = self.seed;
+        let s = self
+            .surfaces
+            .entry(key)
+            .or_insert_with(|| super::super::noise_chunk::surfaces_of(seed, key.0, key.1));
+        s[(x & 15) as usize][(z & 15) as usize] + 1
+    }
+
+    /// Air ou eau selon l'altitude : ce que BDS laisse à la place d'un bloc de données d'un gabarit (eau
+    /// jusqu'au niveau de la mer de la dimension, 63, compris).
+    pub(crate) fn air_or_water(y: i32) -> u32 {
+        if y <= BDS_SEA_LEVEL {
+            BLOCKS.water
+        } else {
+            BLOCKS.air
+        }
+    }
+}

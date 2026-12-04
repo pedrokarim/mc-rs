@@ -20,7 +20,7 @@
 //! `scripts/dev/world_block_classes.py`) : voir dev-docs/14-WORLD-GENERATION.md.
 
 use super::aquifer::{Aquifer, Fluid};
-use super::bedrock_random::BedrockRandom;
+use super::bedrock_random::{BedrockRandom, ChunkSeeds};
 use super::noise_chunk::{grid_index, MIN_Y};
 use crate::world::block_registry::BLOCKS;
 
@@ -400,22 +400,6 @@ fn carve_segment(
     });
 }
 
-/// Graine 32 bits du monde et multiplicateurs `A`, `B` des graines de chunk source.
-fn source_seeds(seed: u64) -> (u32, u32, u32) {
-    let level_seed = seed as u32;
-    let mut base = BedrockRandom::new(level_seed);
-    let a = next_int_raw(&mut base) | 1;
-    let b = next_int_raw(&mut base) | 1;
-    (level_seed, a, b)
-}
-
-fn source_seed((level_seed, a, b): (u32, u32, u32), sx: i32, sz: i32) -> u32 {
-    (sz as u32)
-        .wrapping_mul(b)
-        .wrapping_add((sx as u32).wrapping_mul(a))
-        ^ level_seed
-}
-
 /// Creuse les grottes en tunnels des deux features vanilla dans la grille d'un chunk.
 pub(super) fn carve_caves(
     grid: &mut [u32],
@@ -424,13 +408,13 @@ pub(super) fn carve_caves(
     chunk_x: i32,
     chunk_z: i32,
 ) {
-    let seeds = source_seeds(seed);
+    let seeds = ChunkSeeds::new(seed);
     let mut segments = Vec::new();
     for sx in chunk_x - RANGE..=chunk_x + RANGE {
         for sz in chunk_z - RANGE..=chunk_z + RANGE {
             // Les deux features rejouent la même suite de tirages : les quatre premiers décident
             // déjà si la source creuse quelque chose, sans construire tout le générateur.
-            let [a, b, c, d] = BedrockRandom::first_outputs::<4>(source_seed(seeds, sx, sz));
+            let [a, b, c, d] = BedrockRandom::first_outputs::<4>(seeds.at(sx, sz));
             let b = b % (a % START_BOUND as u32 + 1);
             if c.is_multiple_of(b + 1) {
                 continue;
@@ -440,7 +424,7 @@ pub(super) fn carve_caves(
                     continue;
                 }
                 segments.clear();
-                let mut rnd = BedrockRandom::new(source_seed(seeds, sx, sz));
+                let mut rnd = BedrockRandom::new(seeds.at(sx, sz));
                 source_segments(&mut rnd, params, sx, sz, &mut segments);
                 for s in &segments {
                     carve_segment(grid, aquifer, params, chunk_x, chunk_z, s);
@@ -470,7 +454,7 @@ mod tests {
             skip_carve_chance: 1,
             ..CAVE
         };
-        let seeds = source_seeds(seed);
+        let seeds = ChunkSeeds::new(seed);
         let mut result = serde_json::Map::new();
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
@@ -481,7 +465,7 @@ mod tests {
                 for sz in cz - RANGE..=cz + RANGE {
                     segments.clear();
                     source_segments(
-                        &mut BedrockRandom::new(source_seed(seeds, sx, sz)),
+                        &mut BedrockRandom::new(seeds.at(sx, sz)),
                         &params,
                         sx,
                         sz,

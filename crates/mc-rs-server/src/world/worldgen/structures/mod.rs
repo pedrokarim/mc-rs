@@ -1,6 +1,11 @@
 //! Structures de l'overworld : placement (identique à BDS), `/locate`, génération.
 
+pub(crate) mod canvas;
+pub(crate) mod generate;
+pub(crate) mod place;
 pub mod placement;
+mod shapes;
+mod shipwreck;
 pub mod template;
 
 use super::noise_chunk::BiomeProbe;

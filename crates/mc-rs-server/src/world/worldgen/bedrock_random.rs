@@ -75,9 +75,42 @@ impl BedrockRandom {
         (self.next_u32() % bound as u32) as i32
     }
 
+    /// Entier positif sur 31 bits (`Random::nextInt()` sans borne de Bedrock : tirage décalé d'un bit).
+    pub fn next_int_unbounded(&mut self) -> i32 {
+        (self.next_u32() >> 1) as i32
+    }
+
     /// Flottant dans `[0, 1)`.
     pub fn next_float(&mut self) -> f32 {
         (self.next_u32() as f64 * (1.0 / 4_294_967_296.0)) as f32
+    }
+}
+
+/// Graines par chunk de Bedrock, communes aux grottes en tunnels (chunks sources) et à la passe des
+/// structures (`OverworldGenerator::postProcess` de BDS 1.26.52.3) : un MT19937 initialisé avec les 32 bits
+/// faibles de la graine du monde donne `a = nextInt() | 1` puis `b = nextInt() | 1`, et la graine du chunk
+/// `(cx, cz)` vaut `(cz * b + cx * a) ^ graine`, sur 32 bits.
+#[derive(Debug, Clone, Copy)]
+pub struct ChunkSeeds {
+    level: u32,
+    a: u32,
+    b: u32,
+}
+
+impl ChunkSeeds {
+    pub fn new(seed: u64) -> Self {
+        let level = seed as u32;
+        let mut base = BedrockRandom::new(level);
+        let a = base.next_int_unbounded() as u32 | 1;
+        let b = base.next_int_unbounded() as u32 | 1;
+        Self { level, a, b }
+    }
+
+    pub fn at(&self, cx: i32, cz: i32) -> u32 {
+        (cz as u32)
+            .wrapping_mul(self.b)
+            .wrapping_add((cx as u32).wrapping_mul(self.a))
+            ^ self.level
     }
 }
 

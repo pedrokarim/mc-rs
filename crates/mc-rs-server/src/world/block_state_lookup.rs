@@ -144,6 +144,47 @@ pub fn join_block_states(args: &[String], index: usize) -> Option<(String, usize
     }
 }
 
+/// Bloc `name` qui porte les mêmes états que `runtime_id` (même orientation d'un escalier d'une autre
+/// essence…) : les états absents de `runtime_id` gardent leur valeur par défaut. `None` si le nom est
+/// inconnu ou si aucun état ne correspond.
+pub fn with_name(runtime_id: u32, name: &str) -> Option<u32> {
+    let source = PALETTE.states.get(runtime_id as usize)?;
+    let candidates = PALETTE.by_name.get(name)?;
+    let defaults = &PALETTE.states[BLOCKS.get(name) as usize];
+    candidates.iter().copied().find(|&id| {
+        PALETTE.states[id as usize]
+            .iter()
+            .all(|(key, value)| source.get(key).or_else(|| defaults.get(key)) == Some(value))
+    })
+}
+
+/// Même bloc que `runtime_id` avec les états `changes` (`clé`, valeur écrite comme dans une commande) et les
+/// autres inchangés. `None` si une clé ou une valeur est inconnue du bloc.
+pub fn with_states(runtime_id: u32, changes: &[(&str, &str)]) -> Option<u32> {
+    let source = PALETTE.states.get(runtime_id as usize)?;
+    if changes.iter().any(|(key, _)| !source.contains_key(*key)) {
+        return None;
+    }
+    let name = BLOCKS.name_for(runtime_id)?;
+    PALETTE.by_name.get(name)?.iter().copied().find(|&id| {
+        PALETTE.states[id as usize].iter().all(|(key, value)| {
+            match changes.iter().find(|(k, _)| k == key) {
+                Some((_, text)) => matches(text, value),
+                None => source.get(key) == Some(value),
+            }
+        })
+    })
+}
+
+/// Valeur textuelle d'un état d'un bloc de la palette (`minecraft:corner`…), `None` si le bloc n'a pas cet
+/// état ou s'il n'est pas une chaîne.
+pub fn state_string(runtime_id: u32, key: &str) -> Option<&'static str> {
+    match PALETTE.states.get(runtime_id as usize)?.get(key)? {
+        StateValue::String(v) => Some(v.as_str()),
+        _ => None,
+    }
+}
+
 /// États d'un bloc de la palette en NBT (champ `states` des descriptions de bloc d'un objet).
 pub fn states_nbt(runtime_id: u32) -> mc_rs_nbt::NbtCompound {
     let mut out = mc_rs_nbt::NbtCompound::new();
