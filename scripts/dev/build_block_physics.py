@@ -11,6 +11,7 @@ l'ordre de la palette de mc-rs (vérifié par le hash réseau de chaque état, `
   (bas, haut, nord, sud, ouest, est).
 - `fire` : `burnOdds` (PMMP `getFlammability`) et `flameOdds` (PMMP `getFlameEncouragement`), écrits `b,f`.
 - `light_dampening`, `light_emission` : lumière filtrée et émise (0 à 15), valeurs non nulles seulement.
+- `collision` : états qui ont une boîte de collision (base de PMMP `isSolid`, voir `physics::is_solid`).
 
 Format : runtime IDs en intervalles `[premier, dernier]` (inclus).
 
@@ -89,6 +90,7 @@ def main() -> None:
     fire: dict[str, list[int]] = {}
     dampening: dict[str, list[int]] = {}
     emission: dict[str, list[int]] = {}
+    collision: list[int] = []
     for i, a in enumerate(allay):
         boxes = a["collisionShape"]
         code = "".join(str(face_code(boxes, axis, pos)) for axis, pos in FACES)
@@ -98,6 +100,8 @@ def main() -> None:
             fire.setdefault(f"{a['burnOdds']},{a['flameOdds']}", []).append(i)
         if a["lightDampening"]:
             dampening.setdefault(str(a["lightDampening"]), []).append(i)
+        if boxes:
+            collision.append(i)
         if a["lightEmission"]:
             emission.setdefault(str(a["lightEmission"]), []).append(i)
 
@@ -108,6 +112,7 @@ def main() -> None:
         "fire": {k: ranges(v) for k, v in sorted(fire.items())},
         "light_dampening": {k: ranges(v) for k, v in sorted(dampening.items())},
         "light_emission": {k: ranges(v) for k, v in sorted(emission.items())},
+        "collision": ranges(collision),
     }
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     full = sum(b - a + 1 for a, b in data["support"].get("777777", []))

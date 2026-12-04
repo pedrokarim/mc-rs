@@ -4,6 +4,7 @@ pub mod attached;
 pub mod crops;
 pub mod openable;
 pub mod oriented;
+pub mod plants;
 pub mod switches;
 pub mod ui;
 
@@ -41,6 +42,13 @@ static STEM: crops::Stem = crops::Stem;
 static NETHER_WART: crops::NetherWart = crops::NetherWart;
 static SWEET_BERRY_BUSH: crops::SweetBerryBush = crops::SweetBerryBush;
 static COCOA: crops::Cocoa = crops::Cocoa;
+static SAPLING: plants::Sapling = plants::Sapling;
+static SUGARCANE: plants::Sugarcane = plants::Sugarcane;
+static CACTUS: plants::Cactus = plants::Cactus;
+static BAMBOO: plants::Bamboo = plants::Bamboo;
+static BAMBOO_SAPLING: plants::BambooSapling = plants::BambooSapling;
+static KELP: plants::Kelp = plants::Kelp;
+static VINE: plants::Vine = plants::Vine;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -67,6 +75,13 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "nether_wart" => return Some(&NETHER_WART),
         "sweet_berry_bush" => return Some(&SWEET_BERRY_BUSH),
         "cocoa" => return Some(&COCOA),
+        "reeds" => return Some(&SUGARCANE),
+        "cactus" => return Some(&CACTUS),
+        "bamboo" => return Some(&BAMBOO),
+        "bamboo_sapling" => return Some(&BAMBOO_SAPLING),
+        "kelp" => return Some(&KELP),
+        "vine" => return Some(&VINE),
+        s if s.ends_with("_sapling") && state::has(id, "age_bit") => return Some(&SAPLING),
         _ => {}
     }
     if state::has(id, "torch_facing_direction") {

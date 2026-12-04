@@ -18,6 +18,7 @@ struct RawData {
     fire: HashMap<String, Vec<[u32; 2]>>,
     light_dampening: HashMap<String, Vec<[u32; 2]>>,
     light_emission: HashMap<String, Vec<[u32; 2]>>,
+    collision: Vec<[u32; 2]>,
 }
 
 struct Data {
@@ -27,6 +28,8 @@ struct Data {
     fire: Vec<(u8, u8)>,
     dampening: Vec<u8>,
     emission: Vec<u8>,
+    /// Par état, une boîte de collision au moins.
+    collision: Vec<bool>,
 }
 
 static DATA: LazyLock<Data> = LazyLock::new(|| {
@@ -42,7 +45,11 @@ static DATA: LazyLock<Data> = LazyLock::new(|| {
         fire: vec![(0, 0); n],
         dampening: vec![0; n],
         emission: vec![0; n],
+        collision: vec![false; n],
     };
+    for [first, last] in raw.collision {
+        data.collision[first as usize..=last as usize].fill(true);
+    }
     for (code, ranges) in raw.support {
         let bytes = code.as_bytes();
         assert_eq!(bytes.len(), 6, "code d'appui invalide : {code}");
@@ -116,6 +123,13 @@ pub fn is_full_cube(id: u32) -> bool {
         .is_some_and(|faces| faces.iter().all(|f| f & 4 != 0))
 }
 
+/// PMMP `isSolid`, rendu par « a une boîte de collision » et pas un liquide : PMMP le code classe par classe
+/// (faux pour `Flowable`, l'air et les liquides). Écart connu : tapis et couches de neige, `Flowable` chez PMMP,
+/// ont une collision chez BDS et comptent ici comme solides.
+pub fn is_solid(id: u32) -> bool {
+    DATA.collision.get(id as usize).copied().unwrap_or(false)
+}
+
 /// PMMP `getFlammability` (BDS `burnOdds`).
 pub fn flammability(id: u32) -> u8 {
     DATA.fire.get(id as usize).map_or(0, |f| f.0)
@@ -155,6 +169,9 @@ mod tests {
     fn supports_follow_collision_shapes() {
         assert!(is_full_cube(BLOCKS.stone));
         assert!(!is_full_cube(BLOCKS.air));
+        assert!(is_solid(BLOCKS.stone) && is_solid(BLOCKS.get("minecraft:glass")));
+        assert!(!is_solid(BLOCKS.air) && !is_solid(BLOCKS.get("minecraft:torch")));
+        assert!(!is_solid(BLOCKS.water));
         let fence = BLOCKS.get("minecraft:oak_fence");
         assert!(support(fence, Facing::Up).has_center_support());
         assert!(!support(fence, Facing::Up).has_edge_support());

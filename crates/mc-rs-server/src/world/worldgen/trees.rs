@@ -20,7 +20,7 @@ use std::sync::LazyLock;
 use super::super::block_registry::BLOCKS;
 use super::super::random::Random;
 use super::decoration::Species;
-use super::noise_chunk::{grid_index, MAX_Y, MIN_Y};
+use super::noise_chunk::{grid_index, COLS, MAX_Y, MIN_Y};
 
 /// IDs runtime des blocs d'arbres (résolus une fois).
 struct TreeBlocks {
@@ -1374,6 +1374,40 @@ fn mangrove_simple(ctx: &mut Ctx, rng: &mut Random, x: i32, y: i32, z: i32, log:
 #[inline]
 fn uniform(rng: &mut Random, min: i32, max: i32) -> i32 {
     rng.next_range(min, max)
+}
+
+/// Arbre poussé d'une pousse (système de blocs, `crate::block`) : blocs de l'arbre relatifs à la pousse (le
+/// premier bûche du tronc en `[0, 0, 0]`, la terre posée dessous en `[0, -1, 0]`), formés sur un monde vide comme
+/// à la génération. `None` pour une pousse sans arbre ici.
+pub fn sapling_tree(sapling: &str, seed: i64) -> Option<Vec<([i32; 3], u32)>> {
+    let species = match sapling {
+        "oak_sapling" => Species::Oak,
+        "birch_sapling" => Species::Birch,
+        // PMMP `TreeFactory` : un bouleau sur 39 est un grand bouleau, tiré par l'appelant.
+        "super_birch" => Species::SuperBirch,
+        "spruce_sapling" => Species::Spruce,
+        "jungle_sapling" => Species::JungleTree,
+        "acacia_sapling" => Species::Acacia,
+        "cherry_sapling" => Species::Cherry,
+        _ => return None,
+    };
+    // Grille d'un chunk, tronc au centre ; une branche qui dépasserait du chunk est coupée.
+    const GROUND: i32 = 0;
+    let mut grid = vec![BLOCKS.air; COLS * (MAX_Y - MIN_Y) as usize];
+    let mut rng = Random::new(seed);
+    place(&mut grid, &mut rng, species, 8, GROUND, 8, &|_, _| MIN_Y);
+    let mut blocks = Vec::new();
+    for wy in MIN_Y..MAX_Y {
+        for lx in 0..16 {
+            for lz in 0..16 {
+                let id = grid[grid_index(lx, wy, lz)];
+                if id != BLOCKS.air {
+                    blocks.push(([lx as i32 - 8, wy - GROUND - 1, lz as i32 - 8], id));
+                }
+            }
+        }
+    }
+    Some(blocks)
 }
 
 /// Pose un arbre de l'espèce donnée, origine au sol `(x, ground, z)` (coords
