@@ -7,7 +7,7 @@
 //! ensuite [`process_player`] avec le [`Ctx`], qui a accès aux autres joueurs et aux mobs.
 //! [`tick`] fait vivre ce qui dure (cœurs, laisses, montures, réapprovisionnement).
 //!
-//! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3).
+//! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3 et 1.26.66.1).
 
 pub mod animals;
 pub mod golems;

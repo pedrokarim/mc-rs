@@ -1,336 +1,166 @@
-# 07 - Entity System
+# 07 – Entités
 
-## PocketMine : Système d'entités
+État des entités de mc-rs au 2026-12-04 et de leurs interactions avec les joueurs. L'ancien plan
+d'un crate `mc-rs-entity` calqué sur la hiérarchie de classes de PocketMine-MP n'a jamais été
+écrit et ne sert plus de référence. L'IA des mobs a sa propre documentation :
+[`18-MOB-AI.md`](18-MOB-AI.md) et [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md).
 
-### Hiérarchie des classes
+## Fichiers
 
-```
-Entity (abstract)
-├── Living (a de la vie, armure, effets)
-│   ├── Human (inventaire, XP, faim, skin)
-│   │   └── Player (connecté au réseau)
-│   ├── Squid
-│   ├── Villager
-│   ├── Zombie, Skeleton, Creeper, Spider, ...
-│   ├── Cow, Pig, Sheep, Chicken, ...
-│   └── Wolf, Cat, Horse, ...
-├── Projectile (abstract)
-│   ├── Arrow
-│   ├── Snowball
-│   ├── Egg
-│   ├── EnderPearl
-│   ├── SplashPotion
-│   └── Trident
-└── Object
-    ├── ItemEntity (item droppé)
-    ├── ExperienceOrb
-    ├── FallingBlock
-    ├── PrimedTNT
-    └── Painting
-```
+Tout est dans `crates/mc-rs-server/src/`.
 
-### Entity (classe de base)
+| Fichier | Rôle |
+|---|---|
+| `entity.rs` | `EntityBase` : identifiants, position, rotation, attributs, métadonnées, dimension, liens de monture envoyés dans AddActor |
+| `mob_entities.rs` | `MobEntityManager` et `MobKind` : apparition, physique, IA, mort et butin, reproduction, broutage |
+| `ai/` | capteurs, comportements, contrôleurs ; reproduction et nourriture tenue dans `executor.rs` |
+| `item_entities.rs` | objets au sol |
+| `passive_entities.rs` | TNT amorcée, bloc qui tombe, orbes d'expérience |
+| `entity_culling.rs` | diffusion des AddActor, mouvements et RemoveActor selon la distance |
+| `entity_interact/` | interactions des joueurs avec les entités, détaillées plus bas |
+| `item_frame.rs`, `block_entities.rs` | cadres : en Bedrock, ce sont des blocs avec une entité de bloc, pas des entités |
 
-**Propriétés principales :**
+Les modules dormants qui décrivaient montures, commerce, laisses, golems et étiquettes sans être
+appelés (`boat.rs`, `minecart.rs`, `horse.rs`, `camel.rs`, `strider.rs`, `vehicles.rs`,
+`villager.rs`, `trading*.rs`, `wandering_trader.rs`, `zombie_villager.rs`, `leads.rs`,
+`name_tag.rs`, `iron_golem.rs`, `snow_golem.rs`, `golem_crafting.rs`, `breeding_items.rs`…) ont
+été supprimés en décembre 2026, remplacés par `entity_interact/`. `painting.rs` reste dormant :
+aucun code ne l'appelle.
 
-| Propriété | Type | Description |
-|---|---|---|
-| `id` | int | Runtime ID auto-incrémenté |
-| `location` | Location | Position + monde + rotation |
-| `motion` | Vector3 | Vélocité |
-| `boundingBox` | AxisAlignedBB | Hitbox |
-| `health` | float | Points de vie actuels |
-| `maxHealth` | int | Points de vie max |
-| `ySize` | float | Taille Y (offset) |
-| `stepHeight` | float | Hauteur de marche |
-| `keepMovement` | bool | Garder le mouvement |
-| `fallDistance` | float | Distance de chute |
-| `ticksLived` | int | Âge en ticks |
-| `fireTicks` | int | Ticks de feu restants |
-| `noDamageTicks` | int | Invincibilité |
-| `nameTag` | string | Nom affiché |
-| `nameTagVisible` | bool | Nom visible |
-| `nameTagAlwaysVisible` | bool | Toujours visible |
-| `scale` | float | Échelle (1.0 = normal) |
-| `invisible` | bool | Invisible |
-| `silent` | bool | Pas de sons |
-| `gravity` | float | Gravité (0.04 défaut) |
-| `drag` | float | Résistance air (0.02) |
-| `canClimb` | bool | Peut grimper |
+## Interactions des joueurs (`entity_interact/`)
 
-**Tick d'une entité :**
-```
-1. entityBaseTick()
-   - Vérifier position valide (Void damage si Y < -64)
-   - Mettre à jour fire ticks
-   - Mettre à jour air supply (noyade)
-   - Mettre à jour effets de potion
-2. Mouvement / physique
-   - Appliquer gravité
-   - Appliquer drag
-   - Vérifier collisions
-   - Mettre à jour position
-3. updateMovement()
-   - Envoyer les changements de position aux viewers
-```
+Les paquets arrivent dans `connection/` et sont mis en attente dans `PlayerLink`, par joueur :
 
-### Living
+- InventoryTransaction « utiliser un objet sur une entité » : clic droit (action 0) ou coup
+  (action 1) ;
+- Interact : survol (action 4, texte du bouton), sortie de véhicule (action 3) ;
+- PlayerAuthInput : position prédite de la monture, saut et accroupissement ;
+- clic sur un bloc avec un objet posable (bateau, wagonnet, porte-armure) ou citrouille qui
+  complète un golem.
 
-Ajoute à Entity :
-- `ArmorInventory` (4 slots)
-- `EffectManager` (effets de potion)
-- `AttributeMap` (attributs : santé, vitesse, dégâts)
-- Knockback
-- Respiration / noyade
+`main.rs` appelle ensuite `process_player` avec un `Ctx`, qui donne accès aux connexions, aux mobs,
+aux objets au sol et aux règles de jeu ; `tick` fait vivre ce qui dure (cœurs, laisses,
+montures, réapprovisionnement, secousse des bateaux). Les formats des paquets ajoutés
+(`SetActorLink`, `UpdateTrade`, actions d'Interact) sont dans `mc-rs-proto/src/packets/entity.rs`.
 
-**Attributs :**
+| Fichier | Contenu |
+|---|---|
+| `plan.rs` | décision d'un clic droit selon le mob et l'objet tenu ; la même décision donne le texte du bouton |
+| `state.rs` | état d'un mob lié aux joueurs (propriétaire, selle, passagers, laisse, commerce), index des métadonnées, métadonnées initiales par espèce |
+| `animals.rs` | nourrir, soigner, faire grandir, apprivoiser, assis et debout, tondre, traire, teindre, nommer, laisse, selle et coffre, naissances |
+| `riding.rs` | monter, descendre, position de la monture, wagonnet sur rails, cheval qui se cabre |
+| `trading.rs` | métier pris auprès d'un poste de travail, offres, écran, échange, expérience et niveaux, réapprovisionnement, marchand ambulant |
+| `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures |
+| `golems.rs` | golems de fer et de neige construits, golem de fer réparé au lingot |
 
-| Attribut | ID | Défaut | Min | Max |
-|---|---|---|---|---|
-| Health | `minecraft:health` | 20.0 | 0.0 | 20.0 |
-| Absorption | `minecraft:absorption` | 0.0 | 0.0 | 16.0 |
-| Movement Speed | `minecraft:movement` | 0.1 | 0.0 | 340282346638528859811704183484516925440.0 |
-| Attack Damage | `minecraft:attack_damage` | 1.0 | 0.0 | ∞ |
-| Knockback Resistance | `minecraft:knockback_resistance` | 0.0 | 0.0 | 1.0 |
-| Follow Range | `minecraft:follow_range` | 16.0 | 0.0 | 2048.0 |
+`Ctx::sync_mob(id, keys)` n'envoie que les index de métadonnées donnés, comme BDS, qui n'envoie
+jamais tout l'état d'une entité pour un seul changement.
 
-### Human
+## Relevés sur BDS
 
-Ajoute à Living :
-- `PlayerInventory` (36 slots)
-- `EnderChestInventory` (27 slots)
-- `ExperienceManager`
-- `HungerManager`
-- `Skin`
-- `UUID`
+Les formats et les effets viennent de captures de BDS 1.26.52.3 (protocole 2193) puis 1.26.66.1
+(protocole 2225), faites par le bot `scripts/dev/bds_capture` (sous-commande `scenario`, voir son
+README) qui joue le même scénario sur BDS et sur mc-rs. Le texte qui suit décrit ce que BDS envoie
+et que mc-rs reproduit.
 
-**HungerManager :**
-- `food` : 0-20
-- `saturation` : 0.0-20.0, **5 à l'apparition** (BDS 1.26.52.3 ; PMMP met 20)
-- `exhaustion` : chaque palier de 4.0 consomme un point de saturation puis de faim (PMMP
-  `HungerManager::exhaust`) ; l'attribut réseau est borné à 0-20 chez BDS
-- Tick : exhaustion → saturation → food → dégâts
+### Survol et bouton
 
-**ExperienceManager :**
-- `currentLevel` : 0-∞
-- `currentProgress` : 0.0-1.0
-- XP total calculé à partir du niveau
-- Enchanting cost basé sur le niveau
+Au survol, BDS envoie au joueur seul un SetActorData avec l'index 100 (texte, par exemple
+`action.interact.ride.boat`, `action.interact.feed`, `action.interact.trade`,
+`action.interact.shear`, `action.interact.leash`) et, depuis le protocole 2225, l'index 141 (octet)
+à 1. Les deux repassent à `""` et 0 après l'action ou quand le regard quitte l'entité.
+CloudburstProtocol appelle l'index 141 `UNKNOWN_141`.
 
-### Player
+### Montures
 
-Ajoute à Human :
-- `NetworkSession` (connexion réseau)
-- `username`, `uuid`, `xboxUserId`
-- `gamemode` (Survival, Creative, Adventure, Spectator)
-- `viewDistance` (distance de vue en chunks)
-- `usedChunks` : set des chunks envoyés
-- `ChunkSelector` : algorithme de sélection de chunks
+Montée : SetActorData du joueur avec les index de siège 56 à 60 (bateau : `[0, 1.02001, 0]`, 1, 90,
+1, −90 ; cochon : `[0, 1.85001, 0]`, 0, 181, 0, 0 ; cheval : `[0, 2.3200102, −0.2]`), Animate,
+LevelSoundEvent `mount` émis par la monture, SetActorLink type 1 pour le conducteur ou 2 pour un
+passager, `rider_initiated` vrai. BDS ne touche pas aux drapeaux du joueur : le drapeau RIDING ne
+part jamais, le client le déduit du lien. Descente : SetActorLink type 0, index 56 à 60 remis à
+zéro. Un cheval sauvage s'apprivoise en le montant (ActorEvent 7 quand il accepte, il se cabre
+sinon).
 
-**Chunk loading du joueur :**
-1. Calculer les chunks dans le rayon de vue
-2. Trier par distance (plus proche en premier)
-3. Envoyer `LevelChunkPacket` pour chaque nouveau chunk
-4. Décharger les chunks hors de portée
+Coup sur un bateau : l'intégrité (index 1, 40 au départ) perd 10 et la secousse (index 11) passe à 9 ;
+le premier SetActorData part au tick suivant avec l'intégrité déjà remontée d'un point (31, 9) et
+le sens de la secousse (index 12, −1 puis +1 en alternance). L'intégrité remonte d'un point par tick
+de jeu. En créatif, un coup suffit et rien ne tombe.
 
-### EntityFactory
+### Animaux
 
-Registre de types d'entités → factory functions.
+Nourrir : ActorEvent 57 (donnée : identifiant réseau de l'objet décalé de 16 bits), drapeau
+IN_LOVE, ActorEvent 21 (cœurs) toutes les 0,8 s environ. Deux animaux de la même espèce en amour
+marchent l'un vers l'autre (8 blocs au plus) ; à la naissance, AddActor du petit puis
+LevelSoundEvent `born` avec `BabyMob` vrai, et des orbes d'expérience. Apprivoiser : ActorEvent 6
+(échec) ou 7 (réussite), drapeau TAMED, index 5 (propriétaire) et 3 (collier, 14). Tondre : son
+`shear`, laine au sol, drapeau SHEARED ; le mouton qui broute de l'herbe la retrouve. Laisse :
+drapeau LEASHED, index 37 (porteur), sons `lead.leash` et `lead.unleash`, ActorEvent 63 au
+détachement.
 
-```php
-EntityFactory::register(class, function(World, CompoundTag) → Entity)
-```
+BDS envoie aussi des paquets Event (télémétrie et succès : nourrir, apprivoiser, naissance) que
+mc-rs n'envoie pas.
 
-### Entity Metadata (données réseau)
+### Commerce
 
-Les entités ont des métadonnées synchronisées avec le client via `SetActorDataPacket` (clé 0, drapeaux
-en `Long`). Bits corrigés le 2026-10-25 d'après gophertunnel (`EntityDataFlag*`), dont les captures de
-BDS 1.26.52.3 valident le décodage (`dev-docs/34-BDS-RETRO-INGENIERIE.md`) :
+À l'ouverture : UpdateTrade (fenêtre 2, type 15, `NewTradeUI` et `DemandBasedPrices` vrais, NBT
+`Recipes` et `TierExpRequirements`), son `haggle`, index 68 du villageois (joueur en face). BDS
+1.26.66.1 envoie toutes les offres du métier d'un coup (9 pour le maçon) ; le client verrouille
+celles des niveaux suivants, et mc-rs refuse de les échanger.
 
-| Flag | Bit | Description |
-|---|---|---|
-| ON_FIRE | 0 | En feu |
-| SNEAKING | 1 | Accroupi |
-| RIDING | 2 | Monte une entité |
-| SPRINTING | 3 | Sprint |
-| USING_ITEM | 4 | Utilise un item |
-| INVISIBLE | 5 | Invisible |
-| BABY | 11 | Bébé |
-| CAN_SHOW_NAMETAG | 14 | Nom affiché |
-| NO_AI | 16 | Pas d'IA ni de physique côté client |
-| SILENT | 17 | Silencieux |
-| WALL_CLIMBING | 18 | Grimpe aux murs |
-| CAN_CLIMB | 19 | Peut grimper (échelles, lianes) : obligatoire pour un joueur |
-| CAN_SWIM | 20 | Peut nager |
-| CAN_FLY | 21 | Peut voler |
-| GLIDING | 32 | Plane (élytres) |
-| BREATHING | 35 | Respire |
-| HAS_COLLISION | 48 | Collisions |
-| HAS_GRAVITY | 49 | Soumis à la gravité |
-| SWIMMING | 57 | Nage |
-| SLEEPING | 76 | Dort |
+Échange accepté (réponse de statut 0) : `Place` des ingrédients vers 47/4, puis `CraftRecipe(netId)`,
+`Consume` des ingrédients et `Take` ou `Place` depuis la sortie créée (60/50). Ensuite orbes
+d'expérience, son `haggle.yes` et index 103 du villageois (expérience). L'écran n'est renvoyé qu'à la
+montée de niveau. Les identifiants de demande du client sont impairs et négatifs.
 
-### Fichiers PocketMine de référence
+### Golems
 
-```
-src/entity/Entity.php              → Base
-src/entity/Living.php              → Living
-src/entity/Human.php               → Human
-src/entity/Location.php            → Location
-src/entity/Attribute.php           → Attribut
-src/entity/AttributeMap.php        → Map d'attributs
-src/entity/AttributeFactory.php    → Factory
-src/entity/EntityFactory.php       → Registre
-src/entity/Skin.php                → Skin
-src/entity/effect/                 → Effets de potion
-src/entity/projectile/             → Projectiles
-src/entity/object/                 → Objets (items, XP, TNT)
-src/player/Player.php              → Joueur
-src/player/GameMode.php            → Mode de jeu
-src/player/ChunkSelector.php       → Sélection chunks
-```
+La citrouille qui complète un golem retire ses blocs (LevelEvent 2021, particules sans son, sur
+chacun) avant l'AddActor du golem : colonne de deux blocs de neige, ou T de quatre blocs de fer
+aux coins du bas vides.
 
----
+## Position des montures : écart avec BDS
 
-## Équivalent Rust
+BDS mène le bateau côté serveur : il le déplace d'après les touches du joueur, envoie les index
+d'aviron 13 et 14, et corrige le client par CorrectPlayerMovePrediction de type 1 environ tous les
+six ticks. Nukkit fait de même (`EntityBoat.onPlayerInput`). mc-rs suit la position que le client
+prédit : la monture est placée sous le joueur, siège retiré (position du joueur moins le siège
+tourné selon son lacet, avec 1.22001 de hauteur de plus pour un joueur). Ce modèle n'a pas été
+essayé avec un vrai client ; le bot ne fait que se déplacer en ligne droite.
 
-### Crate : `mc-rs-entity`
+## Règles de jeu
 
-```rust
-use std::collections::HashMap;
+| Règle | Effet |
+|---|---|
+| `doMobSpawning` | apparitions naturelles (`main.rs`) |
+| `doMobLoot` | butin des mobs tués |
+| `mobGriefing` | le mouton ne broute plus l'herbe, l'explosion du creeper ne casse plus de blocs |
+| `doEntityDrops` | objet rendu à la casse d'un bateau, d'un wagonnet ou d'un porte-armure, laisse rendue |
 
-/// ID unique d'entité (auto-incrémenté)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct EntityId(pub u64);
+## Raccourcis en place
 
-/// Position + rotation + monde
-#[derive(Debug, Clone)]
-pub struct Location {
-    pub world: String,  // nom du monde
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
-    pub yaw: f32,
-    pub pitch: f32,
-}
+Chacun porte un commentaire `shortcut:` dans le code :
 
-/// Données communes à toutes les entités
-#[derive(Debug)]
-pub struct EntityBase {
-    pub id: EntityId,
-    pub location: Location,
-    pub motion: Vec3f64,
-    pub bounding_box: Aabb,
-    pub on_ground: bool,
-    pub health: f32,
-    pub max_health: f32,
-    pub fire_ticks: i32,
-    pub fall_distance: f32,
-    pub ticks_lived: u64,
-    pub no_damage_ticks: i32,
-    pub name_tag: String,
-    pub name_tag_visible: bool,
-    pub scale: f32,
-    pub invisible: bool,
-    pub gravity: f32,
-    pub drag: f32,
-    pub metadata: EntityMetadata,
-}
+- les cisailles ne s'usent pas ;
+- le coffre d'un âne, d'un mulet ou d'un lama ne s'ouvre pas (pas d'inventaire de monture) ;
+- le porte-armure ne s'équipe pas (MobArmorEquipment absent du protocole de mc-rs) ;
+- pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
+  ou cartes d'exploration sont retirées ;
+- les anciens seaux remplis (`bucket:N`) des tables de commerce ne sont pas traduits ;
+- le réapprovisionnement a lieu à intervalle fixe, sans emploi du temps ni poste à toucher ;
+- seuls les animaux passifs cherchent leur partenaire, pas le loup ni le lama.
 
-/// Trait pour tous les types d'entités
-pub trait Entity: Send + Sync {
-    fn base(&self) -> &EntityBase;
-    fn base_mut(&mut self) -> &mut EntityBase;
-    fn entity_type(&self) -> &str; // "minecraft:zombie", etc.
+## Absent
 
-    fn tick(&mut self, world: &mut WorldAccess) {
-        self.base_tick(world);
-    }
+- Peintures (`painting.rs` dormant) et équipement du porte-armure.
+- Guérison du villageois zombie.
+- Inventaire des chevaux, ânes et lamas.
+- Paquets Event de BDS (télémétrie, succès).
+- Bateau mené par le serveur comme sur BDS, si le suivi du client se révèle faux sur un vrai
+  client.
 
-    fn base_tick(&mut self, world: &mut WorldAccess) {
-        let base = self.base_mut();
-        base.ticks_lived += 1;
-        // Fire, void damage, etc.
-    }
+## Vérifier
 
-    fn on_spawn(&mut self) {}
-    fn on_despawn(&mut self) {}
-    fn save_nbt(&self) -> NbtCompound;
-    fn load_nbt(&mut self, nbt: &NbtCompound);
-}
-
-/// Entité vivante (a de la vie, des attributs)
-pub struct LivingEntity {
-    pub base: EntityBase,
-    pub attributes: AttributeMap,
-    pub effects: EffectManager,
-    pub armor: ArmorInventory,
-    pub air_supply: i16,
-    pub max_air_supply: i16,
-}
-
-/// Humain (inventaire, XP, faim)
-pub struct HumanEntity {
-    pub living: LivingEntity,
-    pub inventory: PlayerInventory,
-    pub ender_inventory: EnderChestInventory,
-    pub experience: ExperienceManager,
-    pub hunger: HungerManager,
-    pub skin: Skin,
-    pub uuid: Uuid,
-}
-
-/// Joueur connecté
-pub struct Player {
-    pub human: HumanEntity,
-    pub username: String,
-    pub xbox_user_id: String,
-    pub gamemode: GameMode,
-    pub view_distance: u32,
-    pub session: SessionHandle,  // handle vers NetworkSession
-    // Chunk management
-    pub loaded_chunks: HashSet<ChunkPos>,
-    pub chunk_send_queue: VecDeque<ChunkPos>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GameMode {
-    Survival = 0,
-    Creative = 1,
-    Adventure = 2,
-    Spectator = 6,
-}
-
-/// Attributs d'entité
-pub struct AttributeMap {
-    attributes: HashMap<String, Attribute>,
-}
-
-pub struct Attribute {
-    pub id: String,
-    pub value: f32,
-    pub default: f32,
-    pub min: f32,
-    pub max: f32,
-    pub dirty: bool,
-}
-
-/// Gestionnaire de faim
-pub struct HungerManager {
-    pub food: u32,        // 0-20
-    pub saturation: f32,  // 0.0-20.0
-    pub exhaustion: f32,  // 0.0-4.0
-    pub tick_timer: u32,
-}
-
-/// Gestionnaire d'XP
-pub struct ExperienceManager {
-    pub level: u32,
-    pub progress: f32,  // 0.0-1.0
-}
-
-/// Factory d'entités
-pub struct EntityFactory {
-    creators: HashMap<String, Box<dyn Fn(Location, &NbtCompound) -> Box<dyn Entity>>>,
-}
-```
+Tests unitaires : `cargo test -p mc-rs-server entity_interact` et `mob_entities`. Scénarios de
+bot : voir `scripts/dev/bds_capture/README.md`. Le même script JSON se joue sur mc-rs
+(`-network raknet -offline`) et sur une copie de BDS lancée par l'outil (`-exe`), puis
+`decode` transforme les captures en JSON lisible pour les comparer paquet par paquet.
