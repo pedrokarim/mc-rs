@@ -93,9 +93,11 @@ communs) et `2026-10-25_detail_startgame-attributes-playerlist.txt`.
 | CraftingData | 1 217 façonnées, 2 068 sans forme, 1 456 à données, 210 potions, 2 changements de contenant, 14 multi, 13 forge ; identifiant texte (`minecraft:barrel`), UUID, priorités 0 à 50, bloc de sortie renseigné | 1 064 façonnées, 778 sans forme, rien d'autre ; identifiant numérique, UUID nul, priorité 50 partout, bloc de sortie 0 |
 | ResourcePacksInfo | `WorldTemplateVersion = "0.0.0"` | chaîne vide |
 
-Paquets envoyés par BDS et absents de mc-rs : BiomeDefinitionList (définitions complètes), CameraPresets,
+Paquets envoyés par BDS et absents de mc-rs à ce relevé : BiomeDefinitionList (définitions complètes), CameraPresets,
 CameraAimAssistPresets, GameRulesChanged, TrimData, UnlockedRecipes, VoxelShapes, JigsawStructureData,
-SyncWorldClocks, PlayerFog, entre autres.
+SyncWorldClocks, PlayerFog, entre autres. Depuis, mc-rs envoie BiomeDefinitionList (celle de BDS
+1.26.66.1), GameRulesChanged, TrimData, VoxelShapes, JigsawStructureData et SyncWorldClocks ; l'état à jour est
+dans [`38-PARITE-BDS.md`](38-PARITE-BDS.md), harnais `connexion/paquets-de-connexion`.
 
 ### 4.3 Écarts attendus
 

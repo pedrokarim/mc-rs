@@ -112,7 +112,7 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 
 | Étape | Effet |
 |---|---|
-| `{"console": "…"}` | commande à la console du serveur (sortie non comparée) |
+| `{"console": "…"}` | commande à la console du serveur (sortie non comparée) ; celles qui ouvrent la mise en place partent avant la connexion du bot |
 | `{"command": "/…"}` | commande du joueur, avec attente de la réponse |
 | `{"wait": "2s"}` | attente (durée Go) |
 | `{"wait_chunks": 2}` | attente des chunks autour du joueur, rayon en chunks |
@@ -164,8 +164,10 @@ Options des observations de paquets : `fields` (chemins gardés, `*` pour tout 
 `within` (paquets dont le champ `Position` est dans une région `from`/`to`, pour écarter les mises à jour
 aléatoires du monde loin de l'action),
 `actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus), `window` (`login` pour la
-connexion), `names` (ordre des types de paquets, contenu ignoré) et `order` : `sequence` (défaut, même suite),
-`any` (même ensemble, ordre libre), `set` (valeurs distinctes), `first`, `last`, `count`.
+connexion), `each` (chaque élément d'une liste du paquet devient une valeur, par exemple `Commands`),
+`names` (ordre des types de paquets, contenu ignoré) et `order` : `sequence` (défaut, même suite),
+`any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté),
+`first`, `last`, `count`.
 
 Un harnais doit pouvoir échouer : avant de le garder, le voir échouer au moins une fois, sur un écart réel ou
 provoqué (valeur changée dans mc-rs, ou champ comparé volontairement faux). Un écart qui relève d'un autre

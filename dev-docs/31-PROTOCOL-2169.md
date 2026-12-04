@@ -151,7 +151,8 @@ schéma JSON Mojang et dragonfly (qui fonctionne avec le client officiel).
    64. Les biomes sauvegardés à l’ancien format (64 cellules 4×4×4) sont convertis au chargement du chunk
    (`chunk_serializer::upgrade_legacy_biome_data`) puis réécrits.
 3. **BiomeDefinitionList vide** : plus envoyée. Une liste vide remplace les définitions intégrées du
-   client ; gophertunnel a retiré cet envoi (commit 6615fd4).
+   client ; gophertunnel a retiré cet envoi (commit 6615fd4). Depuis le 2026-12-04, mc-rs envoie la liste
+   complète de BDS 1.26.66.1 (`bds_packets.rs`).
 4. **PlayerList (skin)** :
    - `GeometryData` est un `Json::Value` : la chaîne vide est refusée, on envoie `{}` comme dragonfly ;
    - `Build Platform` est une énumération « Enum-as-Value » (1 à 15 et -1) : 0 est refusé, on envoie -1
