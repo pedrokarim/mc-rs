@@ -1,6 +1,6 @@
 # 15 - Crafting System
 
-## PocketMine : Système de crafting
+## PocketMine : Système de crafting
 
 ### Types de recettes
 
@@ -52,9 +52,9 @@ Output : Iron Ingot
 ```
 
 **Types de fourneau :**
-- `FURNACE` : fourneau classique
-- `BLAST_FURNACE` : haut-fourneau (2x plus rapide, minerais seulement)
-- `SMOKER` : fumoir (2x plus rapide, nourriture seulement)
+- `FURNACE` : fourneau classique
+- `BLAST_FURNACE` : haut-fourneau (2x plus rapide, minerais seulement)
+- `SMOKER` : fumoir (2x plus rapide, nourriture seulement)
 
 ### RecipeIngredient (matching d'ingrédients)
 
@@ -66,7 +66,7 @@ Output : Iron Ingot
 
 ### CraftingDataPacket
 
-Envoyé au client avec toutes les recettes :
+Envoyé au client avec toutes les recettes :
 ```
 shaped_recipes: Vec<ShapedRecipeData>
 shapeless_recipes: Vec<ShapelessRecipeData>
@@ -108,154 +108,59 @@ src/crafting/json/                       → données JSON
 
 ---
 
-## Équivalent Rust
+## Dans mc-rs
 
-### Crate : `mc-rs-crafting`
+Les recettes ne viennent pas des JSON de PMMP : ce sont celles que BDS 1.26.66.1 envoie dans son `CraftingData`,
+relevées sur une capture par `scripts/import_bds_recipes.py` et rangées dans
+`crates/mc-rs-server/data/recipes/bds.json`. Chaque recette garde l'identifiant, l'UUID, le bloc, la priorité et
+l'identifiant réseau que BDS lui donne ; les tags d'ingrédients sont résolus avec `data/recipes/item_tags.json`
+(dragonfly).
 
-```rust
-/// Recette shaped (grille 2D)
-pub struct ShapedRecipe {
-    pub width: u8,        // 1-3
-    pub height: u8,       // 1-3
-    pub pattern: Vec<Vec<Option<RecipeIngredient>>>,  // [row][col]
-    pub results: Vec<ItemStack>,
-}
+| Liste de `bds.json` | Nombre | Où elle sert |
+|---|---|---|
+| `shaped` | 1 219 | établi et grille 2×2 du joueur, crafteur |
+| `shapeless` | 2 068 | établi, fours (`furnace`, `blast_furnace`, `smoker`), feux de camp, tailleur de pierre, table de cartographie |
+| `user_data_shapeless` | 1 456 | envoyées au client, refusées à la fabrication (le résultat doit reprendre la NBT de l'entrée) |
+| `multi` | 14 | envoyées au client (réparation, carte, bannière sur bouclier…), aucune n'est fabriquée par le serveur |
+| `smithing_transform`, `smithing_trim` | 12, 1 | table de forgeron |
+| `potion_mixes`, `container_mixes` | 210, 2 | alambic |
 
-impl ShapedRecipe {
-    pub fn matches(&self, grid: &CraftingGrid) -> bool {
-        // Essayer normal et miroir horizontal
-        self.matches_at(grid, false) || self.matches_at(grid, true)
-    }
+### Code
 
-    fn matches_at(&self, grid: &CraftingGrid, mirrored: bool) -> bool {
-        let (gw, gh) = grid.recipe_bounds();
-        if gw != self.width || gh != self.height {
-            return false;
-        }
-        for row in 0..self.height {
-            for col in 0..self.width {
-                let pattern_col = if mirrored { self.width - 1 - col } else { col };
-                let ingredient = &self.pattern[row as usize][pattern_col as usize];
-                let grid_item = grid.get(col, row);
-                match ingredient {
-                    Some(ing) => if !ing.matches(&grid_item) { return false; }
-                    None => if !grid_item.is_empty() { return false; }
-                }
-            }
-        }
-        true
-    }
-}
+| Fichier | Rôle |
+|---|---|
+| `src/recipes_bds.rs` | lecture de `bds.json`, construction des recettes (`register_all`) |
+| `src/crafting.rs` | `CraftingManager` (une liste par type, plus `furnace`, `blast_furnace`, `smoker` et `campfire` tirées des recettes sans forme), recherche (`match_crafting`, `match_furnace`, `recipe_by_net_id`…), encodage du paquet `CraftingData` |
+| `src/inventory_manager.rs` | fabrication demandée par le client (`CraftRecipe`, `CraftRecipeAuto`) : recette d'établi vérifiée contre la grille (`match_recipe_by_net_id`), sinon recette de poste passée à `station::craft` |
+| `src/station/` | recettes de poste, voir [09-INVENTORY-SYSTEM.md](09-INVENTORY-SYSTEM.md) |
 
-/// Recette shapeless (sans ordre)
-pub struct ShapelessRecipe {
-    pub ingredients: Vec<RecipeIngredient>,
-    pub results: Vec<ItemStack>,
-}
+Au démarrage, `main.rs` charge les recettes dans `RECIPE_DB` (un `OnceLock` partagé, lu par les postes sans passer
+de référence) et encode une seule fois le paquet `CraftingData`, envoyé tel quel à chaque joueur pendant le
+PreSpawn. Une recette dont un ingrédient n'a pas de nom dans le registre d'items est omise et signalée au démarrage.
+La condition de déblocage reste « toujours débloquée » : BDS en décrit une par recette, puis débloque par le paquet
+`UnlockedRecipes`, que mc-rs n'envoie pas.
 
-impl ShapelessRecipe {
-    pub fn matches(&self, grid: &CraftingGrid) -> bool {
-        let items = grid.non_empty_items();
-        if items.len() != self.ingredients.len() {
-            return false;
-        }
-        let mut used = vec![false; self.ingredients.len()];
-        for item in &items {
-            let found = self.ingredients.iter().enumerate()
-                .find(|(i, ing)| !used[*i] && ing.matches(item));
-            match found {
-                Some((i, _)) => used[i] = true,
-                None => return false,
-            }
-        }
-        used.iter().all(|&u| u)
-    }
-}
+### Fabrication
 
-/// Recette de fourneau
-pub struct FurnaceRecipe {
-    pub input: RecipeIngredient,
-    pub result: ItemStack,
-}
+Le client désigne la recette par son identifiant réseau ; le serveur ne lui fait pas confiance pour le résultat.
 
-/// Ingrédient de recette
-pub enum RecipeIngredient {
-    Exact(ItemStack),
-    TypeWildcard(ItemTypeId),
-    TagWildcard(String),
-}
+- Établi et grille 2×2 : la recette doit être une recette d'établi (`crafting_table`) et correspondre à la grille,
+  forme comprise (miroir horizontal accepté). Le résultat est recalculé par le serveur et posé dans la sortie créée,
+  puis `CraftResultsDeprecated` est ignoré.
+- Tailleur de pierre et table de cartographie : recette sans forme de leur bloc, vérifiée contre la case d'entrée ;
+  `times` fabrications à la fois au tailleur.
+- Table de forgeron : modèle, objet et matériau vérifiés contre `smithing_transform` ou `smithing_trim` ; la NBT de
+  l'objet (enchantements, nom, usure) passe à l'objet amélioré.
+- Fours et feux de camp : recette cherchée à chaque tick dans la liste du bloc (`match_furnace`, `match_blast`,
+  `match_smoker`, `match_campfire`).
+- Alambic : `container_mixes` d'abord (contenant changé), puis `potion_mixes` (type de potion changé).
+- Crafteur : `match_crafting` sur ses neuf cases, à chaque front montant du signal de redstone.
 
-impl RecipeIngredient {
-    pub fn matches(&self, item: &ItemStack) -> bool {
-        match self {
-            Self::Exact(expected) => item.type_id == expected.type_id && item.damage == expected.damage,
-            Self::TypeWildcard(type_id) => item.type_id == *type_id,
-            Self::TagWildcard(tag) => ItemRegistry::global().has_tag(item.type_id, tag),
-        }
-    }
-}
+La table d'enchantement, l'enclume, la meule, le métier à tisser et la balise ne passent pas par des recettes : leur
+résultat est calculé par leur module dans `station/`.
 
-/// Grille de craft
-pub struct CraftingGrid {
-    size: u8,  // 2 ou 3
-    slots: Vec<ItemStack>,
-}
+### Vérification
 
-impl CraftingGrid {
-    pub fn get(&self, x: u8, y: u8) -> &ItemStack {
-        &self.slots[(y as usize) * self.size as usize + x as usize]
-    }
-
-    pub fn recipe_bounds(&self) -> (u8, u8) {
-        // Calculer la plus petite zone non-vide
-        todo!()
-    }
-
-    pub fn non_empty_items(&self) -> Vec<&ItemStack> {
-        self.slots.iter().filter(|s| !s.is_empty()).collect()
-    }
-}
-
-/// Type de fourneau
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum FurnaceType {
-    Furnace,
-    BlastFurnace,
-    Smoker,
-}
-
-/// Registre de recettes
-pub struct CraftingManager {
-    shaped: Vec<ShapedRecipe>,
-    shapeless: Vec<ShapelessRecipe>,
-    furnace: HashMap<FurnaceType, Vec<FurnaceRecipe>>,
-}
-
-impl CraftingManager {
-    pub fn match_recipe(&self, grid: &CraftingGrid) -> Option<&dyn CraftingRecipe> {
-        // D'abord essayer shaped, puis shapeless
-        for recipe in &self.shaped {
-            if recipe.matches(grid) {
-                return Some(recipe);
-            }
-        }
-        for recipe in &self.shapeless {
-            if recipe.matches(grid) {
-                return Some(recipe);
-            }
-        }
-        None
-    }
-
-    pub fn match_furnace(&self, furnace_type: FurnaceType, input: &ItemStack) -> Option<&FurnaceRecipe> {
-        self.furnace.get(&furnace_type)?
-            .iter()
-            .find(|r| r.input.matches(input))
-    }
-
-    pub fn load_from_json(&mut self, path: &Path) -> Result<()> {
-        // Charger les recettes depuis les fichiers JSON de PocketMine
-        todo!()
-    }
-}
-```
+Les tests unitaires de `crafting.rs`, `recipes_bds.rs` et `station/` couvrent le chargement, la correspondance des
+grilles et chaque poste. Sur le banc de parité (suite `postes`, `scripts/dev/bds_capture/harnesses/08-postes.json`),
+le tailleur de pierre, le métier à tisser, la table de forgeron et le four donnent les mêmes réponses que BDS.

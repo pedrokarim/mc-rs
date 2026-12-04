@@ -50,7 +50,7 @@ Pour chaque suite, `run/parity/results/<suite>/` garde de quoi rejouer l'analyse
 4. Les deux serveurs sont arrêtés (mc-rs est tué après 3 s : sa sauvegarde d'arrêt prend une trentaine de
    secondes et ne sert à rien ici).
 
-Le bot envoie un `PlayerAuthInput` toutes les 50 ms, comme un client immobile. Une commande part en
+Le bot envoie un `PlayerAuthInput` toutes les 50 ms, comme un client immobile. Après son apparition, il annonce la fin de l'écran de chargement (`ServerBoundLoadingScreen`) comme le vrai client : sans elle, BDS ignore ses clics sur les blocs et ses demandes de pile. Une commande part en
 `CommandRequest` avec un UUID tiré du nom de la suite, du harnais et du rang de l'étape : il est le même pour
 les deux serveurs, et l'UUID renvoyé dans `CommandOutput` se compare tel quel. Après une commande, le bot
 attend la réponse (`CommandOutput`, ou à défaut un `Text` dans les 3 s) puis 300 ms de silence ; une commande
@@ -117,8 +117,26 @@ joué avant les harnais et n'est pas comparé.
 | `{"wait_chunks": 2}` | attente des chunks autour du joueur, rayon en chunks |
 | `{"break": [x, y, z], "face": 1, "ticks": 20}` | cassage maintenu `ticks` ticks (0 en créatif) |
 | `{"place": [x, y, z], "face": 1}` | clic de l'item tenu sur la face du bloc |
+| `{"use": [x, y, z], "face": 1}` | même clic joint au `PlayerAuthInput` (`ItemInteractionData`) après 150 ms de regard vers la face ; BDS n'ouvre un conteneur ou un poste que par cette voie |
 | `{"hotbar": 0}` | slot tenu |
 | `{"respawn": true}` | demande de réapparition après la mort |
+| `{"stack": [actions]}` | demande de pile jointe au `PlayerAuthInput` suivant, avec attente de sa réponse (3 s) |
+| `{"close": true}` | fermeture de la fenêtre ouverte par le joueur (`ContainerClose`) |
+| `{"crafter_slot": [x, y, z, case, 1]}` | case d'un crafteur désactivée (1) ou activée (0) |
+
+Actions d'une demande de pile (mêmes noms que dans les scénarios de `bds-capture scenario`) : `place` et `take`
+(`src` et `dst` en `[conteneur, case]`, `count`, `stack` à -1 pour l'objet créé par la même demande, `dst_stack` à 0
+quand la destination a été vidée plus tôt dans la demande), `consume` et `destroy` (`src`, `count`), `craft_recipe`
+(`recipe`, ou `recipe_name` : nom d'une recette de `CraftingData` ou UUID d'une recette multiple ; `trade` : rang de
+l'option du dernier `PlayerEnchantOptions`), `craft_optional` (`text` : nom saisi à l'enclume), `craft_grindstone`
+(`cost`), `craft_loom` (`text` : motif), `beacon_payment` (`primary`, `secondary`), `craft_results`. Les conteneurs
+sont ceux de `ContainerEnumName` dans le schéma Mojang (28 pour la barre d'outils, 29 pour l'inventaire, 60 pour la
+sortie créée). Le bot ne suit pas les objets que ses propres demandes déplacent : l'objet tenu pendant les clics doit
+rester dans une case qu'aucune demande ne touche, sinon BDS refuse le clic, l'objet annoncé n'étant pas le sien.
+
+Un `/tp` en hauteur se fait au-dessus d'un sol déjà posé : BDS simule la chute du joueur (`CorrectPlayerMovePrediction`)
+et le bot le suit, mc-rs le laisse en l'air. Une plateforme remplie après la téléportation laisse le joueur de BDS
+130 blocs plus bas, hors de portée des blocs à cliquer.
 
 Observations (`compare`, une par entrée) :
 
@@ -229,8 +247,11 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
   visée avant de poser ou de casser, et attend le `Respawn` à l'état 1 avant d'envoyer `PlayerAction`
   Respawn (BDS ignore celui qui arrive plus tôt).
 - Malgré cela, BDS refuse encore la pose et le cassage de blocs du bot : terre rendue à l'inventaire, bloc
-  intact. La cause n'est pas trouvée ; les harnais de la suite `blocs` le portent dans leur écart connu, et
-  la suite ne compare donc pas encore le comportement des blocs.
+  intact. Les harnais de la suite `blocs` le portent dans leur écart connu, et la suite ne compare donc pas
+  encore le comportement des blocs. Cause probable, vue avec la suite `postes` : `04-blocs.json` téléporte le
+  joueur avant de remplir la plateforme, et BDS le fait tomber pendant ce temps (`CorrectPlayerMovePrediction`) ;
+  le joueur se retrouve loin des blocs visés. Dans `08-postes.json`, où le `/fill` passe avant le `/tp`, BDS accepte
+  les clics du bot.
 - BDS ne fait pas non plus vivre le joueur du bot : un poison de 5 s ne lui retire aucun point de vie et
   n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation (essai du 4 décembre 2026).
   Les deux refus ont peut-être la même cause, côté `PlayerAuthInput`. En attendant, `joueur/faim-effet`
@@ -241,10 +262,9 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 
 ### Scénarios de `bds-capture scenario`
 
-Les actions de `scripts/dev/bds_capture/scenario.go` (interaction avec une entité, attaque, véhicule,
-`stack_request` pour l'inventaire, l'artisanat et le commerce) ne sont pas réécrites dans le banc. Une suite
-d'inventaire et d'artisanat devra réutiliser ce code : son exécuteur d'étapes est aujourd'hui une fermeture
-de `scenario()`, à sortir en fonction avant de l'appeler depuis `parity_bot.go`.
+Les demandes de pile des scénarios de `scripts/dev/bds_capture/scenario.go` et celles de l'étape `stack` du
+banc sont construites par la même fonction, `buildStackRequest`. Les autres actions des scénarios (interaction
+avec une entité, attaque, véhicule) ne sont pas encore reprises dans le banc.
 
 ## État
 
