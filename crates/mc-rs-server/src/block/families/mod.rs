@@ -2,6 +2,7 @@
 
 pub mod attached;
 pub mod crops;
+pub mod ground;
 pub mod openable;
 pub mod oriented;
 pub mod plants;
@@ -49,6 +50,12 @@ static BAMBOO: plants::Bamboo = plants::Bamboo;
 static BAMBOO_SAPLING: plants::BambooSapling = plants::BambooSapling;
 static KELP: plants::Kelp = plants::Kelp;
 static VINE: plants::Vine = plants::Vine;
+static GRASS: ground::Grass = ground::Grass;
+static MYCELIUM: ground::Mycelium = ground::Mycelium;
+static DIRT: ground::Dirt = ground::Dirt;
+static FARMLAND: ground::Farmland = ground::Farmland;
+static GRASS_PATH: ground::GrassPath = ground::GrassPath;
+static LEAVES: ground::Leaves = ground::Leaves;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -81,6 +88,14 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "bamboo_sapling" => return Some(&BAMBOO_SAPLING),
         "kelp" => return Some(&KELP),
         "vine" => return Some(&VINE),
+        "grass_block" => return Some(&GRASS),
+        "mycelium" => return Some(&MYCELIUM),
+        "dirt" | "coarse_dirt" | "dirt_with_roots" => return Some(&DIRT),
+        "farmland" => return Some(&FARMLAND),
+        "grass_path" => return Some(&GRASS_PATH),
+        _ if state::has(id, "persistent_bit") && state::has(id, "update_bit") => {
+            return Some(&LEAVES)
+        }
         s if s.ends_with("_sapling") && state::has(id, "age_bit") => return Some(&SAPLING),
         _ => {}
     }

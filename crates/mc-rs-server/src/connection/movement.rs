@@ -119,6 +119,20 @@ impl Connection {
             } else if let Some(peak) = self.fall_peak_y.take() {
                 // Y stable après chute → atterrissage.
                 let fall_distance = peak - pkt.position[1];
+                // PMMP `Living::onHitGround` puis `Block::onEntityLand` (terre labourée piétinée).
+                if let Ok(mut cache) = self.chunk_cache.lock() {
+                    let feet = pkt.position[1] - 1.621;
+                    let below = [
+                        pkt.position[0].floor() as i32,
+                        (feet - 0.0625).floor() as i32,
+                        pkt.position[2].floor() as i32,
+                    ];
+                    crate::block::families::ground::Farmland::on_entity_land(
+                        &mut crate::block::world::BlockWorld::new(&mut cache),
+                        below,
+                        fall_distance,
+                    );
+                }
                 if fall_distance > crate::entity_fall::FALL_THRESHOLD {
                     let damage = crate::entity_fall::compute_damage(fall_distance, 0);
                     if damage > 0.0 {
