@@ -12,11 +12,32 @@ use super::context::{CommandCx, MAX_COMMAND_DEPTH};
 use super::vanilla::{self, Env};
 use super::{ServerCommandRuntime, ServerCommandSystem};
 
-/// Types d'entités connus (énumération `EntityType` du catalogue), pour `type=` des sélecteurs.
+/// Types d'entités connus, pour `type=` des sélecteurs : ceux de l'énumération `EntityType` du
+/// catalogue (entités invocables), plus toute entité de la liste envoyée au client
+/// (AvailableActorIdentifiers). BDS accepte ainsi `type=player` et `type=item`, que `/summon`
+/// refuse.
 struct EntityTypes;
+
+/// Identifiants de `data/entity_identifiers.nbt` (NBT réseau, liste `idlist` de composés `id`).
+static ACTOR_IDENTIFIERS: std::sync::LazyLock<std::collections::HashSet<String>> =
+    std::sync::LazyLock::new(|| {
+        let mut bytes: &[u8] = include_bytes!("../../data/entity_identifiers.nbt");
+        let root = mc_rs_nbt::read_nbt_network(&mut bytes).expect("entity_identifiers.nbt valide");
+        root.compound
+            .get("idlist")
+            .and_then(|list| list.as_list())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|entry| entry.as_compound()?.get("id")?.as_string())
+            .map(str::to_owned)
+            .collect()
+    });
 
 impl ParseValidator for EntityTypes {
     fn is_entity_type(&self, name: &str) -> bool {
+        if ACTOR_IDENTIFIERS.contains(name) {
+            return true;
+        }
         let catalog = catalog::vanilla();
         catalog
             .enum_index("EntityType")

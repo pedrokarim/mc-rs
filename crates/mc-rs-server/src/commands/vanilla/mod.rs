@@ -262,8 +262,9 @@ pub fn fmt2(value: f64) -> String {
 /// `{"rawtext":[{"translate":key,"with":{"rawtext":[{"text":…}]}}]}` suivi d'un saut de ligne, comme
 /// les messages de BDS aux joueurs visés.
 pub fn rawtext_translate(key: &str, params: &[String]) -> String {
+    // Sans paramètre, BDS écrit `"with":{"rawtext":null}` (relevé sur `/daylock`).
     let with = if params.is_empty() {
-        serde_json::Value::Null
+        serde_json::json!({ "rawtext": null })
     } else {
         serde_json::json!({
             "rawtext": params.iter().map(|p| serde_json::json!({"text": p})).collect::<Vec<_>>()

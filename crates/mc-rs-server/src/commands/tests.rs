@@ -303,6 +303,21 @@ fn summon_answers_like_bds_and_names_the_entity() {
 // --- Monde ---
 
 #[test]
+fn selector_types_include_non_summonable_entities() {
+    // BDS accepte `type=player` et `type=item` (absents de l'énumération `EntityType`, réservée à
+    // `/summon`) et refuse un type inconnu.
+    for line in [
+        "kill @e[type=!player]",
+        "testfor @e[c=2,type=!player]",
+        "testfor @e[type=item]",
+        "testfor @e[type=minecraft:xp_orb]",
+    ] {
+        assert!(super::engine::parse_vanilla(line).is_ok(), "{line}");
+    }
+    assert!(super::engine::parse_vanilla("testfor @e[type=notamob]").is_err());
+}
+
+#[test]
 fn setblock_places_what_bds_places() {
     use crate::world::block_state_lookup::resolve;
     let (system, mut rt) = setup();
