@@ -3,7 +3,7 @@
 ## Projet
 
 Réécriture complète de PocketMine-MP (serveur Minecraft Bedrock PHP) en Rust.
-Protocol version 2193 (Minecraft Bedrock 1.26.51). Source unique : `CURRENT_PROTOCOL` /
+Protocol version 2225 (Minecraft Bedrock 1.26.60 à 1.26.66). Source unique : `CURRENT_PROTOCOL` /
 `MINECRAFT_VERSION` dans `crates/mc-rs-proto/src/lib.rs` (ne jamais recopier la valeur ailleurs).
 
 ## Référence
@@ -21,7 +21,7 @@ Mojang (`.reference/bedrock-protocol-docs`, tag de la release), gophertunnel (`g
 le dépôt local a des modifications personnelles, ne pas y faire de pull) et CloudburstProtocol
 (`bedrock-codec/.../codec/vNNNN/`). Données de jeu : dragonfly. Détails et procédure :
 [`dev-docs/31-PROTOCOL-2169.md`](dev-docs/31-PROTOCOL-2169.md), dernière montée :
-[`dev-docs/33-PROTOCOL-2193.md`](dev-docs/33-PROTOCOL-2193.md).
+[`dev-docs/37-PROTOCOL-2225.md`](dev-docs/37-PROTOCOL-2225.md). BDS de référence : 1.26.66.1 (`.reference/bds/`).
 
 **RÈGLE ABSOLUE** : Toujours vérifier le format des paquets dans les références avant d'implémenter (PMMP
 jusqu'à 1001, puis Mojang + gophertunnel + CloudburstProtocol). Ne jamais deviner un format binaire.
@@ -178,7 +178,7 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - UpdateAbilities : bit 19 (VERTICAL_FLY_SPEED) DOIT être dans abilities_set
 - BiomeDefinitionList protocol 924 : custom format (2x VarUInt32), PAS du NBT
 - Le serveur tourne à 100 TPS (10ms/tick), le game tick à 20 TPS (1 game tick = 5 server ticks)
-- Données 1.26.50 (palette, items, créatif, blocs data-driven) : dragonfly v0.11.5, dans
+- Données 1.26.60 (palette, items, créatif, blocs data-driven) : dragonfly v0.11.6, dans
   `crates/mc-rs-server/data/`. Les sous-chunks sont sauvegardés avec des runtime IDs bruts : tout changement
   de palette exige de relancer `generate_block_registry` puis `generate_data_migrations` avec **toutes** les
   palettes héritées (migration appliquée à l'ouverture du monde, marqueur LevelDB `mcrs:palette_fingerprint`)
