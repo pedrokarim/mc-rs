@@ -358,6 +358,13 @@ pub fn loot(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             cx.out.count(1);
         }
         "give" => {
+            if parsed
+                .target("players")
+                .is_some_and(super::excludes_players)
+            {
+                cx.out.error("commands.generic.targetNotPlayer", Vec::new());
+                return;
+            }
             let Some(found) = parsed.target("players").and_then(|t| targets(env, cx, t)) else {
                 return;
             };

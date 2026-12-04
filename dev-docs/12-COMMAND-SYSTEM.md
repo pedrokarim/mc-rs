@@ -101,6 +101,8 @@ nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est 
 
 Quelques comportements de BDS repris tels quels :
 
+- `/execute facing <x y z>` vise le centre du bloc pour des x et z entiers, comme `/tp` ;
+  `/controlscheme` n'accepte que `locked_player_relative_strafe` hors de la caméra libre ;
 - `/execute` suit la syntaxe actuelle : `as`, `at`, `in`, `positioned` (position ou `as`), `rotated`
   (valeurs ou `as`), `facing` (position ou `entity … eyes|feet`), `align`, `anchored`, puis
   `if|unless block|blocks|entity|score` et `run`. Une condition seule répond `trueCondition`,
@@ -110,8 +112,9 @@ Quelques comportements de BDS repris tels quels :
   de BDS (un coffre regarde le nord), et 48 anciens noms (`shulker_box`, `stone_block_slab`, `log`…)
   deviennent le bloc actuel relevé sur BDS. Le nom d'un état peut porter un espace de noms
   (`["minecraft:cardinal_direction"="east"]`) ;
-- `/setblock … destroy` et `/fill … destroy` lâchent les objets du bloc et envoient son effet de
-  casse ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
+- `/setblock … destroy` et `/fill … destroy` cassent le bloc en place, même identique au nouveau,
+  lâchent ses objets et envoient son effet de casse ; `/fill … destroy` compte chaque bloc posé
+  qui n'est pas de l'air et `/setblock … destroy` réussit toujours ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
   (`UpdateSubChunkBlocks`). `/clone` gère `filtered` et `force` et refuse le chevauchement sans
   `force` ;
 - `/damage` et `/kill` passent par `Connection::attack`, comme les autres dégâts du joueur :
@@ -145,12 +148,18 @@ Quelques comportements de BDS repris tels quels :
   ne sert qu'à `/summon`. `@initiator` ne vise personne hors d'un dialogue de PNJ ;
 - `/execute if score` et `/scoreboard players` lisent un nom qui n'est pas un joueur connecté comme
   un faux joueur ;
-- `/give` ne donne pas plus de 36 piles pleines (32767 diamants en donnent 2304) : la réponse
-  garde le nombre demandé, le message au joueur le nombre donné ;
-- un argument `message` vide est accepté par l'analyse : `/say`, `/me` et `/tell` répondent
-  `commands.generic.invalidMessage`, `/kick <cible>` sans raison expulse ;
-- `/time set <repère>` sans occurrence avance jusqu'au prochain passage du repère, l'heure actuelle
-  comprise (1001 puis `day` donne 25000) ; un nombre reste une heure absolue ;
+- `/give` ne donne pas plus de 36 piles pleines (32767 diamants en donnent 2304) et ce qui ne
+  rentre pas est perdu, sans objet au sol : la réponse garde le nombre demandé, le message au
+  joueur le nombre donné ;
+- un argument `message` vide est accepté par l'analyse : `/say`, `/me`, `/tell` et `/title`
+  répondent `commands.generic.invalidMessage`, `/kick <cible>` sans raison expulse ;
+- un argument réservé aux joueurs répond `commands.generic.targetNotPlayer` dès que le sélecteur
+  exclut les joueurs (`@e[type=wolf]`, même sans loup) ;
+- `has_property` refuse un nom de propriété inconnu et `{}` (erreur de syntaxe sur le morceau
+  fautif) ; les noms connus sont ceux des entités de bedrock-samples ;
+- `/time set <repère>` sans occurrence ou avec `next` avance jusqu'au prochain passage du repère,
+  `previous` revient au dernier, l'heure actuelle comprise dans les deux cas (1001 puis `day` donne
+  25000) ; `stay` reste dans le jour courant et un nombre est une heure absolue ;
 - les textes de discussion (`say`, `me`, `tell`, `tellraw`) portent le XUID du joueur qui a lancé
   la commande, même sous `/execute as` une autre entité, et aucun depuis la console ;
 - `/gamerule` répète le nom de la règle tel qu'il a été écrit (`keepInventory`) et affiche
@@ -223,4 +232,6 @@ crates/mc-rs-server/src/commands` les liste.
 - Commandes de niveau 4 (`/setmaxplayers`, `/save query`, `/permission list`) : BDS les refuse au
   joueur, leurs réponses de console n'ont pas été relevées ; `/changesetting allow-cheats` est
   accepté sans effet, `/permission set … visitor` vaut `member`.
+- `/help` liste aussi les 18 commandes propres à mc-rs (`ban`, `status`, `timings`, `version`…) :
+  43 pages contre 40 chez BDS.
 - `/reload all` ne change à chaud que le MOTD et le nombre de joueurs maximum.

@@ -158,7 +158,9 @@ fn step(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand, origins: 
                 let Some(coords) = parsed.coords("position") else {
                     return;
                 };
-                let point = coords.resolve(origin.anchor_position(), origin.rotation);
+                // Des x et z entiers visent le centre du bloc, comme `/tp` (relevé sur BDS :
+                // `facing 10 200 0` regarde comme `facing 10.5 200 0.5`).
+                let point = coords.resolve_centered(origin.anchor_position(), origin.rotation);
                 let mut derived = origin.clone();
                 derived.rotation = look_at(origin.anchor_position(), point);
                 forked.push(derived);

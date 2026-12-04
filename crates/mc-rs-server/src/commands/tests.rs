@@ -121,6 +121,12 @@ fn give_stops_at_thirty_six_full_stacks() {
     rt.run(&system, "give Steve diamond_sword 100");
     let out = rt.run(&system, "clear Steve");
     assert_eq!(first(&out).params, vec!["Steve", "36"]);
+    // Une case prise : 35 piles de perles, le reste est perdu (aucun AddItemActor chez BDS).
+    rt.run(&system, "give Steve apple 3");
+    rt.run(&system, "give Steve ender_pearl 1000");
+    let out = rt.run(&system, "clear Steve ender_pearl -1 0");
+    assert_eq!(first(&out).params, vec!["Steve", "560"]);
+    assert!(rt.dropped.is_empty(), "{:?}", rt.dropped);
 }
 
 #[test]
@@ -374,6 +380,59 @@ fn selector_types_include_non_summonable_entities() {
 }
 
 #[test]
+fn has_property_refuses_unknown_names_like_bds() {
+    // Relevés BDS (suite probe2) : le morceau fautif est le nom inconnu, ou `}` pour `{}`.
+    let (system, mut rt) = setup();
+    for (line, expected) in [
+        (
+            "testfor @a[has_property={property=foo}]",
+            ["{property=", "foo", "}]"],
+        ),
+        (
+            "testfor @a[has_property={property=!minecraft:foo}]",
+            ["property=!", "minecraft:foo", "}]"],
+        ),
+        (
+            "testfor @a[has_property={minecraft:foo=1}]",
+            ["property={", "minecraft:foo", "=1}]"],
+        ),
+        ("testfor @a[has_property={}]", ["property={", "}", "]"]),
+    ] {
+        let out = rt.run_by(&system, "Steve", line);
+        assert_eq!(first(&out).message, "commands.generic.syntax", "{line}");
+        assert_eq!(first(&out).params, expected, "{line}");
+    }
+    let out = rt.run_by(
+        &system,
+        "Steve",
+        "testfor @a[has_property={property=minecraft:climate_variant}]",
+    );
+    assert_eq!(first(&out).message, "commands.generic.noTargetMatch");
+}
+
+#[test]
+fn player_arguments_refuse_selectors_that_exclude_players() {
+    // Relevé sur BDS : `targetNotPlayer` même quand aucune entité ne correspond.
+    let (system, mut rt) = setup();
+    for line in [
+        "give @e[type=wolf] stone",
+        "playsound random.orb @e[type=wolf]",
+        "tell @e[type=wolf] hi",
+        "kick @e[type=wolf]",
+        "give @e[c=1,type=!player] stone",
+    ] {
+        let out = rt.run_by(&system, "Steve", line);
+        assert_eq!(
+            first(&out).message,
+            "commands.generic.targetNotPlayer",
+            "{line}"
+        );
+    }
+    let out = rt.run_by(&system, "Steve", "title @s title");
+    assert_eq!(first(&out).message, "commands.generic.invalidMessage");
+}
+
+#[test]
 fn setblock_places_what_bds_places() {
     use crate::world::block_state_lookup::resolve;
     let (system, mut rt) = setup();
@@ -464,6 +523,20 @@ fn fill_counts_blocks_and_limits_volume() {
     let out = rt.run(&system, "fill 0 0 0 100 10 100 stone");
     assert_eq!(first(&out).message, "commands.fill.tooManyBlocks");
     assert_eq!(first(&out).params[1], "32768");
+    // `destroy` (relevés BDS, suite probe2) : chaque bloc posé qui n'est pas de l'air compte,
+    // changé ou non ; `/setblock … destroy` réussit toujours.
+    for (line, count) in [
+        ("fill 3 64 3 4 65 4 stone destroy", "8"),
+        ("fill 3 64 3 4 65 4 stone destroy", "8"),
+        ("fill 3 64 3 4 65 4 air destroy", "0"),
+    ] {
+        let out = rt.run(&system, line);
+        assert_eq!(first(&out).params, vec![count], "{line}");
+    }
+    for line in ["setblock 3 64 3 air destroy", "setblock 3 64 3 air destroy"] {
+        let out = rt.run(&system, line);
+        assert_eq!(first(&out).message, "commands.setblock.success", "{line}");
+    }
 }
 
 #[test]
@@ -625,6 +698,19 @@ fn initiator_matches_nobody_outside_a_dialogue() {
     let (system, mut rt) = setup();
     let out = rt.run_by(&system, "Steve", "testfor @initiator");
     assert_eq!(first(&out).message, "commands.generic.noTargetMatch");
+}
+
+#[test]
+fn execute_facing_centres_integer_coordinates() {
+    // Relevé BDS (suite probe2) : `facing 10 200 0` vise le centre du bloc.
+    let (system, mut rt) = setup();
+    rt.run_by(&system, "Steve", "tp @s 0.5 64 0.5 0 0");
+    let out = rt.run_by(&system, "Steve", "execute facing 10 64 0 run tp @s ^ ^ ^1");
+    assert_eq!(
+        first(&out).params,
+        vec!["Steve", "1.50", "64.00", "0.50"],
+        "{out:?}"
+    );
 }
 
 #[test]

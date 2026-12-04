@@ -33,7 +33,30 @@ static ACTOR_IDENTIFIERS: std::sync::LazyLock<std::collections::HashSet<String>>
             .collect()
     });
 
+/// Propriétés des entités vanilla (`description.properties` des entités de bedrock-samples
+/// v1.26.60.5) : `has_property` refuse les autres noms, comme BDS.
+// shortcut: propriétés des entités des packs de comportement non lues, à ajouter quand mc-rs chargera les entités des packs.
+const VANILLA_ENTITY_PROPERTIES: &[&str] = &[
+    "minecraft:chest_interaction",
+    "minecraft:climate_variant",
+    "minecraft:has_flower",
+    "minecraft:has_increased_max_health",
+    "minecraft:has_rider_mounted",
+    "minecraft:is_armorable",
+    "minecraft:is_becoming_statue",
+    "minecraft:is_playing_idle_ground_sound",
+    "minecraft:is_waxed",
+    "minecraft:oxidation_level",
+    "minecraft:sound_variant",
+    "minecraft:sulfur_cube_archetype",
+    "minecraft:was_upgraded_to_1_21_100",
+];
+
 impl ParseValidator for EntityTypes {
+    fn is_entity_property(&self, name: &str) -> bool {
+        VANILLA_ENTITY_PROPERTIES.contains(&name)
+    }
+
     fn is_entity_type(&self, name: &str) -> bool {
         if ACTOR_IDENTIFIERS.contains(name) {
             return true;

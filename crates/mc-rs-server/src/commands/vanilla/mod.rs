@@ -192,13 +192,30 @@ pub fn targets_or_self(
     }
 }
 
-/// Joueurs visés : une entité qui n'est pas un joueur donne `commands.generic.targetNotPlayer`.
+/// Le sélecteur ne peut viser aucun joueur : `type=` d'une autre entité, ou `type=!player`.
+pub fn excludes_players(target: &TargetArg) -> bool {
+    let TargetArg::Selector(selector) = target else {
+        return false;
+    };
+    selector.types.iter().any(|t| {
+        let is_player = mc_rs_command::normalize_type(&t.value) == "minecraft:player";
+        is_player == t.negated
+    })
+}
+
+/// Joueurs visés : une entité qui n'est pas un joueur donne `commands.generic.targetNotPlayer`,
+/// et aussi, avant toute recherche, un sélecteur qui exclut les joueurs (`@e[type=wolf]` sans loup,
+/// relevé sur BDS).
 pub fn players(
     env: &Env<'_>,
     cx: &mut CommandCx,
     parsed: &ParsedCommand,
     name: &str,
 ) -> Option<Vec<SelectorEntity>> {
+    if parsed.target(name).is_some_and(excludes_players) {
+        cx.out.error("commands.generic.targetNotPlayer", Vec::new());
+        return None;
+    }
     let found = targets_or_self(env, cx, parsed, name)?;
     if found.iter().any(|e| !e.is_player) {
         cx.out.error("commands.generic.targetNotPlayer", Vec::new());

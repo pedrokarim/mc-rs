@@ -25,17 +25,17 @@ fn time_marker(name: &str) -> Option<i32> {
     })
 }
 
-/// Heure absolue d'un repère : même jour (`stay`), prochaine occurrence (`next`), précédente
-/// (`previous`) ; sans occurrence (`""`), première occurrence à partir de l'heure actuelle.
+/// Heure absolue d'un repère, relevée sur BDS (suite probe2) : `stay` le place dans le jour courant,
+/// `next` (et l'absence d'occurrence) au premier passage à partir de l'heure actuelle, `previous`
+/// au dernier passage jusqu'à l'heure actuelle ; l'heure actuelle compte dans les deux cas
+/// (1000 puis `day next` donne 1000, 1001 puis `day next` donne 25000).
 pub fn marker_time(now: i32, marker: i32, occurrence: &str) -> i32 {
     let day_start = now.div_euclid(DAY_TICKS) * DAY_TICKS;
     let same_day = day_start + marker;
     match occurrence {
-        "next" if same_day <= now => same_day + DAY_TICKS,
-        "previous" if same_day >= now => same_day - DAY_TICKS,
         "stay" => same_day,
-        // Sans occurrence, BDS avance jusqu'à la prochaine fois où l'horloge marque ce repère, l'heure
-        // actuelle comprise (relevé : 1000 puis `day` donne 1000, 1001 puis `day` donne 25000).
+        "previous" if same_day > now => same_day - DAY_TICKS,
+        "previous" => same_day,
         _ if same_day < now => same_day + DAY_TICKS,
         _ => same_day,
     }
@@ -501,13 +501,25 @@ mod tests {
 
     #[test]
     fn markers_follow_occurrence() {
-        // 48 500 : jour 2, 500 ticks après minuit… du matin.
-        assert_eq!(marker_time(48_500, 1_000, "stay"), 49_000);
-        assert_eq!(marker_time(48_500, 1_000, "next"), 49_000);
-        assert_eq!(marker_time(48_500, 1_000, "previous"), 25_000);
-        assert_eq!(marker_time(50_000, 1_000, "next"), 73_000);
-        assert_eq!(marker_time(50_000, 1_000, "stay"), 49_000);
-        assert_eq!(marker_time(1_000, 1_000, ""), 1_000);
-        assert_eq!(marker_time(1_001, 1_000, ""), 25_000);
+        // Relevés BDS (suite probe2).
+        for (now, occurrence, expected) in [
+            (1_000, "next", 1_000),
+            (1_000, "previous", 1_000),
+            (1_000, "stay", 1_000),
+            (1_001, "next", 25_000),
+            (1_001, "previous", 1_000),
+            (1_001, "stay", 1_000),
+            (30_000, "next", 49_000),
+            (30_000, "previous", 25_000),
+            (30_000, "stay", 25_000),
+            (1_000, "", 1_000),
+            (1_001, "", 25_000),
+        ] {
+            assert_eq!(
+                marker_time(now, 1_000, occurrence),
+                expected,
+                "{now} {occurrence}"
+            );
+        }
     }
 }

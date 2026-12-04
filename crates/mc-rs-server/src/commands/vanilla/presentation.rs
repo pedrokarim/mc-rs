@@ -450,13 +450,18 @@ pub fn controlscheme(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComma
             Some("player_relative") => 3,
             _ => 4,
         };
-        // BDS refuse un schéma sans caméra personnalisée active (relevé : `set camera_relative` en
-        // vue normale répond `failed`).
+        // Relevés BDS (suite probe2) : `locked_player_relative_strafe` est toujours accepté ; les
+        // autres schémas demandent la caméra libre (`camera_relative` refusé sans préréglage, en
+        // `first_person` et en `third_person`, accepté en `minecraft:free`).
+        // shortcut: follow_orbit, fixed_boom et control_scheme_camera restent acceptés comme avant, sans relevé (ni player_relative* sous caméra libre) ; à mesurer s'ils servent.
         let state = env.rt.command_state();
-        let custom = found
-            .iter()
-            .all(|p| state.active_cameras.contains_key(&name_of(p)));
-        custom.then_some(index)
+        let allowed = found.iter().all(|p| {
+            !matches!(
+                state.active_cameras.get(&name_of(p)).map(String::as_str),
+                None | Some("minecraft:first_person") | Some("minecraft:third_person")
+            )
+        });
+        (index == 0 || allowed).then_some(index)
     };
     let Some(scheme) = scheme else {
         cx.out

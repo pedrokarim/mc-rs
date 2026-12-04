@@ -820,14 +820,18 @@ impl ServerCommandRuntime for TestRuntime {
     }
 
     fn give_items(&mut self, addr: SocketAddr, item: ItemStack, total: u32) -> Result<(), String> {
+        let max_stack = crate::item_registry::item_name_by_id(item.id)
+            .map(crate::stack_sizes::max_stack_size)
+            .unwrap_or(64)
+            .max(1);
         let p = self.by_addr(addr).ok_or("unknown player")?;
         let mut left = total;
         for slot in p.inventory.iter_mut() {
             if left == 0 {
                 break;
             }
-            if slot.id == item.id && slot.meta == item.meta && slot.count < 64 {
-                let add = (64 - u32::from(slot.count)).min(left);
+            if slot.id == item.id && slot.meta == item.meta && slot.count < max_stack {
+                let add = u32::from(max_stack - slot.count).min(left);
                 slot.count += add as u16;
                 left -= add;
             }
@@ -837,19 +841,13 @@ impl ServerCommandRuntime for TestRuntime {
                 break;
             }
             if slot.id == 0 {
-                let add = left.min(64);
+                let add = left.min(u32::from(max_stack));
                 *slot = ItemStack {
                     count: add as u16,
                     ..item.clone()
                 };
                 left -= add;
             }
-        }
-        if left > 0 {
-            self.dropped.push(ItemStack {
-                count: left as u16,
-                ..item
-            });
         }
         Ok(())
     }

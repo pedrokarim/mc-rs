@@ -1834,21 +1834,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 left -= add;
             }
         }
-        let feet = super::context::feet_of_eyes(connection.position).map(|v| v as f32);
-        let dimension = connection.current_dimension;
         for packet in connection.prepared_inventory_sync_packets() {
             self.raknet
                 .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
         }
-        while left > 0 {
-            let add = left.min(max_stack);
-            let mut stack = item.clone();
-            stack.count = add as u16;
-            self.spawn_world_item_entity(
-                PendingItemEntitySpawn::stationary(stack, feet).with_dimension(dimension),
-            );
-            left -= add;
-        }
+        // Ce qui ne rentre pas est perdu : BDS n'envoie aucun AddItemActor après un /give qui
+        // dépasse la place libre (relevé, suite probe).
         Ok(())
     }
 
@@ -2104,7 +2095,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             };
             for &(pos, block) in changes {
                 let previous = cache.get_block(pos[0], pos[1], pos[2]);
-                if previous != block {
+                // En mode `destroy`, BDS casse le bloc puis pose le nouveau, même identique
+                // (pierre sur pierre : effet de casse et objet lâché).
+                let broken = destroy && previous != BLOCKS.air;
+                if previous != block || broken {
                     cache.set_block(pos[0], pos[1], pos[2], block);
                     changed.push((pos, previous, block));
                 }

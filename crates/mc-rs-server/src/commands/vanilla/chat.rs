@@ -228,10 +228,22 @@ fn send_title(
 }
 
 fn title_common(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand, raw: bool) {
+    let mode = parsed.first_enum().unwrap_or_default().to_ascii_lowercase();
+    // `/title @s title` sans texte : `commands.generic.invalidMessage` (relevé sur BDS).
+    if !raw
+        && matches!(mode.as_str(), "title" | "subtitle" | "actionbar")
+        && parsed
+            .text("titleText")
+            .unwrap_or_default()
+            .trim()
+            .is_empty()
+    {
+        cx.out.error("commands.generic.invalidMessage", Vec::new());
+        return;
+    }
     let Some(targets) = players(env, cx, parsed, "player") else {
         return;
     };
-    let mode = parsed.first_enum().unwrap_or_default().to_ascii_lowercase();
     let message = if raw {
         parsed
             .text("raw json titleText")

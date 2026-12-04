@@ -78,6 +78,8 @@ pub struct PropertyFilter {
     pub name: String,
     pub value: Option<String>,
     pub negated: bool,
+    /// Place du nom dans le texte du sélecteur (décalage, longueur), pour désigner un nom inconnu.
+    pub span: (usize, usize),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -598,28 +600,46 @@ pub fn parse_selector(token: &str) -> Result<Option<Selector>, SelectorParseErro
             }
             "has_property" => {
                 let inner = braces(value).ok_or(syntax.clone())?;
-                for (_, entry) in split_top_level(inner, 0)? {
+                // `{}` : BDS désigne l'accolade fermante.
+                if inner.trim().is_empty() {
+                    return Err(SelectorParseError::Syntax {
+                        offset: value_offset + value.len() - 1,
+                        len: 1,
+                    });
+                }
+                for (entry_offset, entry) in split_top_level(inner, value_offset + 1)? {
                     if entry.trim().is_empty() {
                         continue;
                     }
-                    let (name, v) = entry.split_once('=').ok_or(syntax.clone())?;
-                    let name = name.trim();
+                    let (raw_name, raw_v) = entry.split_once('=').ok_or(syntax.clone())?;
+                    let name = raw_name.trim();
+                    let name_offset = entry_offset + (raw_name.len() - raw_name.trim_start().len());
                     if name == "property" {
+                        let v = raw_v.trim();
                         let n = negatable(v);
+                        let neg = usize::from(n.negated);
+                        let v_offset = entry_offset
+                            + raw_name.len()
+                            + 1
+                            + (raw_v.len() - raw_v.trim_start().len())
+                            + neg;
                         selector.properties.push(PropertyFilter {
-                            name: n.value,
+                            name: unquote(&n.value),
                             value: None,
                             negated: n.negated,
+                            span: (v_offset, v.len() - neg),
                         });
                     } else {
-                        let (negated, name) = match name.strip_prefix('!') {
+                        let (negated, bare) = match name.strip_prefix('!') {
                             Some(rest) => (true, rest),
                             None => (false, name),
                         };
+                        let neg = usize::from(negated);
                         selector.properties.push(PropertyFilter {
-                            name: unquote(name),
-                            value: Some(unquote(v)),
+                            name: unquote(bare),
+                            value: Some(unquote(raw_v.trim())),
                             negated,
+                            span: (name_offset + neg, bare.len()),
                         });
                     }
                 }

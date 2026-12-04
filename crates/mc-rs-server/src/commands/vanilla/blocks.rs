@@ -100,7 +100,9 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     };
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
-    if !in_world(pos) || current == block || (mode == "keep" && current != BLOCKS.air) {
+    // `destroy` réussit toujours, même sur un bloc identique ou de l'air (relevé sur BDS).
+    let unchanged = current == block && mode != "destroy";
+    if !in_world(pos) || unchanged || (mode == "keep" && current != BLOCKS.air) {
         cx.out.error("commands.setblock.noChange", Vec::new());
         return;
     }
@@ -161,7 +163,12 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         }
         changes.push((pos, target));
     }
-    let changed = env.rt.set_blocks(&changes, true, mode == "destroy");
+    let mut changed = env.rt.set_blocks(&changes, true, mode == "destroy");
+    if mode == "destroy" {
+        // BDS compte chaque bloc posé qui n'est pas de l'air, changé ou non : pierre sur pierre
+        // compte, de l'air sur de la pierre ne compte pas (relevé, suite probe2).
+        changed = changes.iter().filter(|(_, b)| *b != BLOCKS.air).count() as u32;
+    }
     if changed == 0 {
         // BDS signale l'absence de changement par la clé de réussite, en erreur.
         cx.out.error("commands.fill.success", vec!["0".to_string()]);

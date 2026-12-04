@@ -245,7 +245,7 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     /// Ticks de jeu écoulés depuis le démarrage.
     fn game_tick(&self) -> u64;
     /// Donne `total` items (piles limitées à la taille maximale de l'item) ; ce qui ne rentre pas
-    /// tombe aux pieds du joueur, comme chez BDS.
+    /// est perdu, comme chez BDS.
     fn give_items(&mut self, addr: SocketAddr, item: ItemStack, total: u32) -> Result<(), String>;
     /// Retire des items de l'inventaire (cases, armure, main secondaire) : tous, ou ceux d'un
     /// identifiant (et d'une valeur de données) ; `max` borne le nombre retiré, 0 ne fait que

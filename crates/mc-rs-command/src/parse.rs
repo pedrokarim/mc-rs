@@ -230,6 +230,10 @@ pub trait ParseValidator {
     fn is_entity_type(&self, _name: &str) -> bool {
         true
     }
+    /// Propriété d'entité connue (`has_property`) ; BDS refuse un nom inconnu.
+    fn is_entity_property(&self, _name: &str) -> bool {
+        true
+    }
 }
 
 impl ParseValidator for () {}
@@ -430,6 +434,14 @@ impl<'a> Parser<'a> {
                             return Err(Fail::At {
                                 pos: pos + offset,
                                 len: Some(len),
+                            });
+                        }
+                    }
+                    for property in &selector.properties {
+                        if !self.validator.is_entity_property(&property.name) {
+                            return Err(Fail::At {
+                                pos: pos + property.span.0,
+                                len: Some(property.span.1),
                             });
                         }
                     }

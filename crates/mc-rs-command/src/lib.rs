@@ -33,8 +33,8 @@ pub use permission::{
 };
 pub use range::IntRange;
 pub use selector::{
-    parse_selector, HasItemFilter, Selector, SelectorEntity, SelectorError, SelectorKind,
-    SelectorOrigin, SelectorWorld,
+    normalize_type, parse_selector, HasItemFilter, Selector, SelectorEntity, SelectorError,
+    SelectorKind, SelectorOrigin, SelectorWorld,
 };
 
 /// Minimal information the command system needs from the current sender.
