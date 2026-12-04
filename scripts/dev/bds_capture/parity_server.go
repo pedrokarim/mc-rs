@@ -1,0 +1,309 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Serveurs du banc de parité : BDS et mc-rs, chacun lancé sur un monde neuf, piloté par sa console (entrée
+// standard) et arrêté à la fin de la suite.
+
+// worldConfig : réglages communs aux deux serveurs pour une suite.
+type worldConfig struct {
+	Seed       string `json:"seed"`
+	Generator  string `json:"generator"`
+	Gamemode   string `json:"gamemode"`
+	Difficulty string `json:"difficulty"`
+}
+
+func (w worldConfig) withDefaults() worldConfig {
+	if w.Seed == "" {
+		w.Seed = "4817747595384169343"
+	}
+	if w.Generator == "" {
+		w.Generator = "noise"
+	}
+	if w.Gamemode == "" {
+		w.Gamemode = "survival"
+	}
+	if w.Difficulty == "" {
+		w.Difficulty = "normal"
+	}
+	return w
+}
+
+// serverProc : processus d'un serveur et sa console.
+type serverProc struct {
+	name  string
+	cmd   *exec.Cmd
+	stdin io.WriteCloser
+	ready chan struct{}
+	done  chan struct{}
+
+	mu    sync.Mutex
+	lines []string
+	wake  chan struct{}
+}
+
+var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+// startProc lance exe dans dir et recopie sa sortie dans logPath ; ready se ferme à la première ligne qui
+// contient readyLine.
+func startProc(name, exe, dir, logPath, readyLine string, env []string) (*serverProc, error) {
+	cmd := exec.Command(exe)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	cmd.Stderr = cmd.Stdout
+	logFile, err := os.Create(logPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		logFile.Close()
+		return nil, err
+	}
+	p := &serverProc{name: name, cmd: cmd, stdin: stdin, ready: make(chan struct{}), done: make(chan struct{}),
+		wake: make(chan struct{}, 1)}
+	go func() {
+		defer logFile.Close()
+		once := sync.Once{}
+		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 1<<16), 1<<20)
+		for scanner.Scan() {
+			line := ansiRe.ReplaceAllString(scanner.Text(), "")
+			fmt.Fprintln(logFile, line)
+			if strings.Contains(line, readyLine) {
+				once.Do(func() { close(p.ready) })
+			}
+			p.mu.Lock()
+			p.lines = append(p.lines, line)
+			p.mu.Unlock()
+			select {
+			case p.wake <- struct{}{}:
+			default:
+			}
+		}
+	}()
+	go func() {
+		cmd.Wait()
+		close(p.done)
+	}()
+	return p, nil
+}
+
+func (p *serverProc) waitReady(timeout time.Duration) error {
+	select {
+	case <-p.ready:
+		return nil
+	case <-p.done:
+		return fmt.Errorf("%s s'est arrêté avant d'être prêt", p.name)
+	case <-time.After(timeout):
+		return fmt.Errorf("%s n'est pas prêt après %s", p.name, timeout)
+	}
+}
+
+// console envoie une commande et attend une ligne de sortie qui contient l'un des motifs (ou, sans motif,
+// une ligne quelconque), au plus timeout. Renvoie la ligne trouvée.
+func (p *serverProc) console(command string, timeout time.Duration, patterns ...string) string {
+	p.mu.Lock()
+	start := len(p.lines)
+	p.mu.Unlock()
+	fmt.Fprintln(p.stdin, command)
+	deadline := time.After(timeout)
+	for {
+		p.mu.Lock()
+		for _, line := range p.lines[start:] {
+			if len(patterns) == 0 {
+				p.mu.Unlock()
+				return line
+			}
+			for _, pat := range patterns {
+				if strings.Contains(line, pat) {
+					p.mu.Unlock()
+					return line
+				}
+			}
+		}
+		start = len(p.lines)
+		p.mu.Unlock()
+		select {
+		case <-p.wake:
+		case <-deadline:
+			return ""
+		case <-p.done:
+			return ""
+		}
+	}
+}
+
+// stop envoie la commande d'arrêt et tue le processus s'il tourne encore après grace (le monde de la suite
+// est jeté : rien à enregistrer).
+func (p *serverProc) stop(command string, grace time.Duration) {
+	fmt.Fprintln(p.stdin, command)
+	select {
+	case <-p.done:
+	case <-time.After(grace):
+		p.cmd.Process.Kill()
+		<-p.done
+	}
+}
+
+// bdsServer prépare la copie de BDS : server.properties réécrit d'après la suite, monde de la suite supprimé
+// pour repartir d'un monde neuf.
+type bdsServer struct {
+	exe                   string
+	port, portV6, udpPort int
+	levelName             string
+	viewDistance          int
+}
+
+func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
+	dir := filepath.Dir(b.exe)
+	props := filepath.Join(dir, "server.properties")
+	data, err := os.ReadFile(props)
+	if err != nil {
+		return nil, err
+	}
+	values := map[string]string{
+		"server-port":                          fmt.Sprint(b.port),
+		"server-portv6":                        fmt.Sprint(b.portV6),
+		"server-udp-ports":                     fmt.Sprint(b.udpPort),
+		"level-name":                           b.levelName,
+		"level-seed":                           w.Seed,
+		"gamemode":                             w.Gamemode,
+		"difficulty":                           w.Difficulty,
+		"allow-cheats":                         "true",
+		"online-mode":                          "false",
+		"allow-list":                           "false",
+		"default-player-permission-level":      "operator",
+		"view-distance":                        fmt.Sprint(b.viewDistance),
+		"tick-distance":                        "4",
+		"client-side-chunk-generation-enabled": "false",
+		"enable-lan-visibility":                "false",
+		"player-idle-timeout":                  "0",
+		"content-log-console-output-enabled":   "false",
+	}
+	if w.Generator == "flat" {
+		values["level-type"] = "FLAT"
+	} else {
+		values["level-type"] = "DEFAULT"
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
+		key, _, ok := strings.Cut(line, "=")
+		if v, known := values[strings.TrimSpace(key)]; ok && known && !strings.HasPrefix(line, "#") {
+			line = key + "=" + v
+			seen[strings.TrimSpace(key)] = true
+		}
+		out = append(out, line)
+	}
+	for k, v := range values {
+		if !seen[k] {
+			out = append(out, k+"="+v)
+		}
+	}
+	if err := os.WriteFile(props, []byte(strings.Join(out, "\n")), 0o644); err != nil {
+		return nil, err
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "worlds", b.levelName)); err != nil {
+		return nil, err
+	}
+	return startProc("BDS", b.exe, dir, logPath, "Server started.", nil)
+}
+
+// mcrsServer : dossier d'exécution propre au banc (`run/parity/` par défaut), réécrit à chaque suite.
+type mcrsServer struct {
+	exe          string
+	dir          string
+	port         int
+	viewDistance int
+	world        string
+}
+
+func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverProc, error) {
+	if err := os.MkdirAll(m.dir, 0o755); err != nil {
+		return nil, err
+	}
+	for _, sub := range []string{"empty_plugins", "empty_packs"} {
+		if err := os.MkdirAll(filepath.Join(m.dir, sub), 0o755); err != nil {
+			return nil, err
+		}
+	}
+	config := fmt.Sprintf(`# Écrit par bds-capture parity à chaque suite : ne pas modifier à la main.
+[server]
+motd = "mc-rs parity"
+sub_motd = "parity"
+port = %d
+max_players = 4
+online_mode = false
+view_distance = %d
+tick_rate = 10
+
+[world]
+name = %q
+generator = %q
+seed = %s
+
+[gameplay]
+gamemode = %q
+difficulty = %q
+pvp = true
+do_daylight_cycle = true
+do_weather_cycle = true
+spawn_protection = 0
+
+[logging]
+directory = "logs"
+rotation = "never"
+max_files = 0
+level = "info"
+stdout = true
+file = false
+ansi = false
+
+[webui]
+enabled = false
+
+[plugins]
+directory = "empty_plugins"
+
+[resource_pack]
+directory = "empty_packs"
+must_accept = false
+
+[menu_forge]
+enabled = false
+`, m.port, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
+	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
+		return nil, err
+	}
+	if ops == nil {
+		ops = []string{} // `null` n'est pas lu par mc-rs, qui reprendrait alors l'état par défaut
+	}
+	state, _ := json.MarshalIndent(map[string]any{"ops": ops}, "", "  ")
+	if err := os.WriteFile(filepath.Join(m.dir, "server-state.json"), state, 0o644); err != nil {
+		return nil, err
+	}
+	if err := os.RemoveAll(filepath.Join(m.dir, "worlds", m.world)); err != nil {
+		return nil, err
+	}
+	return startProc("mc-rs", m.exe, m.dir, logPath, "Server listening on", []string{"RUST_BACKTRACE=full", "RUST_LOG=info"})
+}

@@ -26,7 +26,13 @@ bds-capture blocks -addr 127.0.0.1:19141 -name blockbot -out blocks.jsonl -growt
 bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 -out blocks.jsonl
 bds-capture connections -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19256 -out bds-connections.jsonl
 bds-capture connections -addr 127.0.0.1:19249 -name blockbot -out mcrs-connections.jsonl
+bds-capture parity [-only <suite>[/<harnais>],…]
 ```
+
+- `parity` joue les harnais de `harnesses/` contre BDS et contre mc-rs et écrit le tableau de
+  [`dev-docs/38-PARITE-BDS.md`](../../../dev-docs/38-PARITE-BDS.md), qui décrit aussi le format des harnais. Code :
+  `parity.go` (déroulement), `parity_server.go` (lancement des deux serveurs), `parity_bot.go` (client),
+  `parity_world.go` (chunks reçus), `parity_compare.go` (normalisation et comparaison), `parity_report.go`.
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`
   (client → serveur), au format `[u64 ms][u32 id][u32 longueur][charge utile]` little-endian.

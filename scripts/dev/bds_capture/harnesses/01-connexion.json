@@ -1,0 +1,116 @@
+{
+  "suite": "connexion",
+  "description": "Séquence de connexion et paquets de départ, monde neuf en survie.",
+  "harnesses": [
+    {
+      "name": "paquets-de-connexion",
+      "domain": "réseau",
+      "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn (sans chunks ni entités).",
+      "compare": [
+        {
+          "window": "login",
+          "names": true,
+          "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "ResourcePacksInfo", "ResourcePackStack",
+            "JigsawStructureData", "VoxelShapes", "StartGame", "ItemRegistry", "SetSpawnPosition", "SetTime", "SyncWorldClocks",
+            "SetDifficulty", "SetCommandsEnabled", "UpdateAdventureSettings", "UpdateAbilities", "GameRulesChanged",
+            "BiomeDefinitionList", "AvailableActorIdentifiers", "PlayerFog", "CameraPresets", "CameraAimAssistPresets",
+            "CameraSpline", "CreativeContent", "TrimData", "PlayerHotBar", "CraftingData", "AvailableCommands",
+            "ChunkRadiusUpdated", "SetHealth", "UnlockedRecipes", "UpdateAttributes", "PlayerList", "InventoryContent",
+            "Respawn", "LevelEventGeneric", "SetPlayerGameType", "UpdatePlayerGameType", "SetLocalPlayerAsInitialised",
+            "CurrentStructureFeature", "MobEquipment", "MobArmourEquipment"]
+        }
+      ]
+    },
+    {
+      "name": "startgame",
+      "domain": "réseau",
+      "description": "Champs de StartGame, hors identifiants et graines propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.",
+      "compare": [
+        {
+          "window": "login",
+          "packets": ["StartGame"],
+          "ignore": ["Blocks", "Items", "Time", "WorldName", "TemplateContentIdentity", "LevelID", "ServerID",
+            "WorldID", "ScenarioID", "OwnerID", "MultiPlayerCorrelationID", "ServerBlockStateChecksum",
+            "WorldTemplateID", "PropertyData", "PlayerPropertyData", "GameVersion", "ServerJoinInformation",
+            "EnchantmentSeed", "PlayerPosition", "WorldSpawn", "UseBlockNetworkIDHashes"]
+        }
+      ]
+    },
+    {
+      "name": "item-registry",
+      "domain": "réseau",
+      "description": "Liste des items (ItemRegistry).",
+      "compare": [{"window": "login", "packets": ["ItemRegistry"]}]
+    },
+    {
+      "name": "creative-content",
+      "domain": "objets",
+      "description": "Inventaire créatif : groupes et entrées.",
+      "compare": [{"window": "login", "packets": ["CreativeContent"]}]
+    },
+    {
+      "name": "crafting-data",
+      "domain": "objets",
+      "description": "Recettes (CraftingData).",
+      "compare": [{"window": "login", "packets": ["CraftingData"]}]
+    },
+    {
+      "name": "biome-definitions",
+      "domain": "génération",
+      "description": "Définitions des biomes (BiomeDefinitionList).",
+      "compare": [{"window": "login", "packets": ["BiomeDefinitionList"]}]
+    },
+    {
+      "name": "commandes-disponibles",
+      "domain": "commandes",
+      "description": "Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.",
+      "compare": [{"window": "login", "packets": ["AvailableCommands"], "fields": ["Commands.*.Name"]}]
+    },
+    {
+      "name": "attributs-initiaux",
+      "domain": "réseau",
+      "description": "Attributs du joueur envoyés à la connexion.",
+      "compare": [{"window": "login", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"], "order": "last"}]
+    },
+    {
+      "name": "capacites",
+      "domain": "réseau",
+      "description": "Capacités du joueur (UpdateAbilities) et réglages d'aventure.",
+      "compare": [
+        {"window": "login", "packets": ["UpdateAbilities"], "order": "last"},
+        {"window": "login", "packets": ["UpdateAdventureSettings"], "order": "last"}
+      ]
+    },
+    {
+      "name": "liste-des-joueurs",
+      "domain": "réseau",
+      "description": "Entrée du joueur dans PlayerList (skin exclue).",
+      "compare": [{"window": "login", "packets": ["PlayerList"], "ignore": ["Entries.*.Skin"], "order": "first"}]
+    },
+    {
+      "name": "inventaire-initial",
+      "domain": "réseau",
+      "description": "Contenu des fenêtres envoyé à la connexion.",
+      "compare": [{"window": "login", "packets": ["InventoryContent"], "order": "any"}]
+    },
+    {
+      "name": "metadonnees-joueur",
+      "domain": "entités",
+      "description": "Métadonnées du joueur (dernier SetActorData le concernant).",
+      "compare": [{"window": "login", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"], "order": "last"}]
+    },
+    {
+      "name": "reglages-initiaux",
+      "domain": "réseau",
+      "description": "Difficulté, commandes, rayon de chunks, santé, statut de spawn.",
+      "compare": [
+        {"window": "login", "packets": ["SetDifficulty"]},
+        {"window": "login", "packets": ["SetCommandsEnabled"]},
+        {"window": "login", "packets": ["ChunkRadiusUpdated"]},
+        {"window": "login", "packets": ["SetHealth"]},
+        {"window": "login", "packets": ["PlayStatus"]},
+        {"window": "login", "packets": ["GameRulesChanged"]}
+      ]
+    }
+  ]
+}

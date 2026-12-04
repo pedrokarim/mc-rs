@@ -1,0 +1,88 @@
+{
+  "suite": "blocs",
+  "description": "Pose et cassage de blocs par le joueur en survie, sur une plateforme de pierre en y = 199.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/kill @e[type=item]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s dirt 4"},
+    {"hotbar": 0},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "pose-terre",
+      "domain": "blocs",
+      "description": "Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).",
+      "steps": [{"place": [2, 199, 0], "face": 1}],
+      "compare": [
+        {"packets": ["UpdateBlock"], "order": "any"},
+        {"blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "casse-terre-main-nue",
+      "domain": "blocs",
+      "description": "La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé.",
+      "settle": "3s",
+      "steps": [{"hotbar": 1}, {"break": [2, 200, 0], "face": 1, "ticks": 20}],
+      "compare": [
+        {"packets": ["UpdateBlock"], "order": "any"},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
+        {"blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "casse-pierre-pioche",
+      "domain": "blocs",
+      "description": "Pierre cassée avec une pioche en fer : drop de pierre taillée (cobblestone).",
+      "settle": "3s",
+      "steps": [
+        {"command": "/give @s iron_pickaxe"},
+        {"hotbar": 1},
+        {"break": [-2, 199, 0], "face": 1, "ticks": 15}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
+        {"blocks": {"from": [-2, 199, 0], "to": [-2, 199, 0]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "casse-pierre-main-nue",
+      "domain": "blocs",
+      "description": "Pierre cassée à la main (7,5 s) : aucun drop.",
+      "settle": "2s",
+      "steps": [
+        {"hotbar": 2},
+        {"break": [-3, 199, 0], "face": 1, "ticks": 160}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
+        {"blocks": {"from": [-3, 199, 0], "to": [-3, 199, 0]}}
+      ]
+    },
+    {
+      "name": "casse-creatif",
+      "domain": "blocs",
+      "description": "En créatif, un bloc cassé disparaît sans drop.",
+      "steps": [
+        {"command": "/gamemode creative"},
+        {"break": [3, 199, 3], "face": 1, "ticks": 0}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
+        {"blocks": {"from": [3, 199, 3], "to": [3, 199, 3]}}
+      ]
+    }
+  ]
+}

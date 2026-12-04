@@ -1,0 +1,450 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"math"
+	"net"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/go-gl/mathgl/mgl32"
+	"github.com/google/uuid"
+	"github.com/sandertv/gophertunnel/minecraft"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+	"golang.org/x/oauth2"
+)
+
+// Bot du banc de parité : un client gophertunnel qui se comporte comme le vrai client là où les serveurs
+// l'exigent (PlayerAuthInput à chaque tick, demande des sous-chunks en mode requête), enregistre tout ce
+// qu'il reçoit et tient un modèle du monde, de l'inventaire et des attributs.
+
+// dirRecord : paquet enregistré avec son émetteur (la direction n'est connue qu'après Dial).
+type dirRecord struct {
+	record
+	src string
+}
+
+type botSession struct {
+	target string // "bds" ou "mcrs"
+	conn   *minecraft.Conn
+	start  time.Time
+	hashes bool // runtime IDs de blocs en hash (BDS)
+
+	recMu   sync.Mutex
+	records []dirRecord
+	remote  string
+
+	world *worldModel
+
+	selfRuntime uint64
+	selfUnique  int64
+	name, xuid  string
+	identity    string
+
+	mu        sync.Mutex
+	pos       mgl32.Vec3 // position des yeux, comme dans MovePlayer et PlayerAuthInput
+	yaw       float32
+	pitch     float32
+	tick      uint64
+	actions   []protocol.PlayerBlockAction
+	inv       map[[2]uint32]protocol.ItemInstance
+	held      int
+	attrs     map[string]protocol.Attribute
+	health    int32
+	dead      bool
+	itemNames map[int32]string
+	recipes   map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
+
+	responses chan bool // réponse reçue : true pour CommandOutput, false pour Text
+	closed    chan struct{}
+}
+
+func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
+
+// dialBot se connecte, fait le spawn et lance la lecture et l'envoi des PlayerAuthInput.
+func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) (*botSession, error) {
+	b := &botSession{
+		target: target, hashes: hashes, start: time.Now(), world: newWorldModel(),
+		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
+		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
+	}
+	dialer := minecraft.Dialer{
+		TokenSource: src,
+		PacketFunc: func(h packet.Header, payload []byte, from, _ net.Addr) {
+			b.recMu.Lock()
+			b.records = append(b.records, dirRecord{
+				record: record{ms: b.ms(), id: h.PacketID, payload: append([]byte(nil), payload...)},
+				src:    from.String(),
+			})
+			b.recMu.Unlock()
+		},
+	}
+	var err error
+	// La connexion NetherNet expire parfois : trois essais (comme `drops`).
+	for attempt := 1; attempt <= 3; attempt++ {
+		if b.conn, err = dialer.DialTimeout(network, addr, time.Minute); err == nil {
+			break
+		}
+		log.Printf("[%s] connexion, essai %d : %v", target, attempt, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	b.recMu.Lock()
+	b.remote = b.conn.RemoteAddr().String()
+	b.recMu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if err := b.conn.DoSpawnContext(ctx); err != nil {
+		b.conn.Close()
+		return nil, fmt.Errorf("spawn : %w", err)
+	}
+	gd := b.conn.GameData()
+	b.selfRuntime, b.selfUnique = gd.EntityRuntimeID, gd.EntityUniqueID
+	b.pos = gd.PlayerPosition
+	b.yaw, b.pitch = gd.Yaw, gd.Pitch
+	id := b.conn.IdentityData()
+	b.name, b.xuid, b.identity = id.DisplayName, id.XUID, id.Identity
+	b.itemNames = map[int32]string{}
+	for _, e := range gd.Items {
+		b.itemNames[int32(e.RuntimeID)] = e.Name
+	}
+	go b.readLoop()
+	go b.tickLoop()
+	return b, nil
+}
+
+func (b *botSession) close() {
+	select {
+	case <-b.closed:
+	default:
+		close(b.closed)
+	}
+	b.conn.Close()
+}
+
+// split : paquets reçus (serveur → client) et envoyés.
+func (b *botSession) split() (s2c, c2s []record) {
+	b.recMu.Lock()
+	defer b.recMu.Unlock()
+	for _, r := range b.records {
+		if r.src == b.remote {
+			s2c = append(s2c, r.record)
+		} else {
+			c2s = append(c2s, r.record)
+		}
+	}
+	return
+}
+
+func (b *botSession) readLoop() {
+	for {
+		pk, err := b.conn.ReadPacket()
+		if err != nil {
+			select {
+			case <-b.closed:
+			default:
+				log.Printf("[%s] lecture : %v", b.target, err)
+			}
+			return
+		}
+		b.handle(pk)
+	}
+}
+
+func (b *botSession) handle(pk packet.Packet) {
+	switch p := pk.(type) {
+	case *packet.LevelChunk:
+		if p.Dimension != 0 {
+			return
+		}
+		count := int(p.SubChunkCount)
+		_, limited := p.SubChunkLimit.Value()
+		if err := b.world.levelChunk(p.Position[0], p.Position[1], count, p.RawPayload); err != nil {
+			log.Printf("[%s] LevelChunk %v : %v", b.target, p.Position, err)
+		}
+		if count == 0 || limited {
+			// Mode requête (BDS) : le vrai client demande ensuite chaque sous-chunk.
+			offsets := make([]protocol.SubChunkOffset, 0, 24)
+			for y := overworldMinSub; y < overworldMinSub+24; y++ {
+				offsets = append(offsets, protocol.SubChunkOffset{0, int8(y), 0})
+			}
+			b.conn.WritePacket(&packet.SubChunkRequest{
+				Dimension: 0,
+				Position:  protocol.SubChunkPos{p.Position[0], 0, p.Position[1]},
+				Offsets:   offsets,
+			})
+		}
+	case *packet.SubChunk:
+		for _, e := range p.SubChunkEntries {
+			payload, _ := e.RawPayload.Value()
+			x := p.Position[0] + int32(e.Offset[0])
+			y := p.Position[1] + int32(e.Offset[1])
+			z := p.Position[2] + int32(e.Offset[2])
+			if err := b.world.subChunkEntry(x, y, z, e.Result, payload); err != nil {
+				log.Printf("[%s] SubChunk (%d, %d, %d) : %v", b.target, x, y, z, err)
+			}
+		}
+	case *packet.UpdateBlock:
+		if p.Layer == 0 {
+			b.world.setBlock(p.Position[0], p.Position[1], p.Position[2], p.NewBlockRuntimeID)
+		}
+	case *packet.UpdateSubChunkBlocks:
+		for _, e := range p.Blocks {
+			b.world.setBlock(e.BlockPos[0], e.BlockPos[1], e.BlockPos[2], e.BlockRuntimeID)
+		}
+	case *packet.MovePlayer:
+		if p.EntityRuntimeID == b.selfRuntime {
+			b.mu.Lock()
+			b.pos, b.yaw, b.pitch = p.Position, p.Yaw, p.Pitch
+			b.mu.Unlock()
+		}
+	case *packet.Respawn:
+		if p.EntityRuntimeID == b.selfRuntime || p.EntityRuntimeID == 0 {
+			b.mu.Lock()
+			b.pos = p.Position
+			b.mu.Unlock()
+		}
+	case *packet.InventoryContent:
+		b.mu.Lock()
+		for i, it := range p.Content {
+			b.inv[[2]uint32{p.WindowID, uint32(i)}] = it
+		}
+		b.mu.Unlock()
+	case *packet.InventorySlot:
+		b.mu.Lock()
+		b.inv[[2]uint32{p.WindowID, p.Slot}] = p.NewItem
+		b.mu.Unlock()
+	case *packet.UpdateAttributes:
+		if p.EntityRuntimeID == b.selfRuntime {
+			b.mu.Lock()
+			for _, a := range p.Attributes {
+				b.attrs[a.Name] = a
+			}
+			if h, ok := b.attrs["minecraft:health"]; ok {
+				b.dead = h.Value <= 0
+			}
+			b.mu.Unlock()
+		}
+	case *packet.SetHealth:
+		b.mu.Lock()
+		b.health = p.Health
+		b.mu.Unlock()
+	case *packet.CraftingData:
+		b.mu.Lock()
+		for _, r := range p.ShapedRecipes {
+			b.recipes[r.RecipeID] = r.RecipeNetworkID
+		}
+		for _, r := range p.ShapelessRecipes {
+			b.recipes[r.RecipeID] = r.RecipeNetworkID
+		}
+		b.mu.Unlock()
+	case *packet.CommandOutput:
+		select {
+		case b.responses <- true:
+		default:
+		}
+	case *packet.Text:
+		select {
+		case b.responses <- false:
+		default:
+		}
+	}
+}
+
+// tickLoop envoie un PlayerAuthInput toutes les 50 ms, comme le vrai client.
+func (b *botSession) tickLoop() {
+	t := time.NewTicker(50 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-b.closed:
+			return
+		case <-t.C:
+		}
+		b.mu.Lock()
+		flags := protocol.NewInputFlags(packet.InputFlagCount)
+		pk := &packet.PlayerAuthInput{
+			Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, Position: b.pos,
+			InputMode: packet.InputModeMouse, PlayMode: packet.PlayModeNormal, InteractionModel: 1,
+			Tick: b.tick,
+		}
+		yaw, pitch := float64(b.yaw)*math.Pi/180, float64(b.pitch)*math.Pi/180
+		pk.CameraOrientation = mgl32.Vec3{
+			float32(-math.Sin(yaw) * math.Cos(pitch)), float32(-math.Sin(pitch)), float32(math.Cos(yaw) * math.Cos(pitch)),
+		}
+		if len(b.actions) > 0 {
+			flags.Set(packet.InputFlagPerformBlockActions)
+			pk.BlockActions = protocol.Option(b.actions)
+			b.actions = nil
+		}
+		pk.InputData = flags
+		b.tick++
+		b.mu.Unlock()
+		if err := b.conn.WritePacket(pk); err != nil {
+			return
+		}
+	}
+}
+
+// queueActions ajoute des actions de bloc au prochain PlayerAuthInput et attend qu'il soit parti.
+func (b *botSession) queueActions(actions ...protocol.PlayerBlockAction) {
+	b.mu.Lock()
+	b.actions = append(b.actions, actions...)
+	b.mu.Unlock()
+	for {
+		time.Sleep(10 * time.Millisecond)
+		b.mu.Lock()
+		empty := len(b.actions) == 0
+		b.mu.Unlock()
+		if empty {
+			return
+		}
+	}
+}
+
+// command envoie une commande comme le client (origine joueur) et attend sa réponse : un CommandOutput (BDS
+// en envoie toujours un à la commande d'un joueur), ou à défaut des Text, puis 300 ms sans autre réponse pour
+// que les messages qui suivent (destinataire d'un /give, d'un /tp) restent dans la fenêtre du harnais.
+// L'UUID de la requête est tiré du nom du harnais et du rang de la commande, identique sur les deux serveurs :
+// la réponse doit le renvoyer tel quel.
+func (b *botSession) command(line string, id uuid.UUID) string {
+	for len(b.responses) > 0 {
+		<-b.responses
+	}
+	b.conn.WritePacket(&packet.CommandRequest{
+		CommandLine:   line,
+		CommandOrigin: protocol.CommandOrigin{Origin: protocol.CommandOriginPlayer, UUID: id},
+		Version:       "latest",
+	})
+	deadline := time.After(3 * time.Second)
+	output, any := false, false
+	for !output {
+		select {
+		case isOutput := <-b.responses:
+			output, any = isOutput, true
+		case <-deadline:
+			if !any {
+				return fmt.Sprintf("/%s : aucune réponse en 3 s", line)
+			}
+			output = true
+		}
+	}
+	for {
+		select {
+		case <-b.responses:
+		case <-time.After(300 * time.Millisecond):
+			return ""
+		}
+	}
+}
+
+// breakBlock casse un bloc : StartBreak, CrackBreak à chaque tick pendant ticks, puis PredictDestroyBlock et
+// StopBreak (séquence du vrai client en cassage autoritatif serveur).
+func (b *botSession) breakBlock(pos protocol.BlockPos, face int32, ticks int) {
+	b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionStartBreak, BlockPos: pos, Face: face})
+	for range ticks {
+		b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionCrackBreak, BlockPos: pos, Face: face})
+	}
+	b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionPredictDestroyBlock, BlockPos: pos, Face: face})
+	b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionStopBreak, BlockPos: pos, Face: face})
+}
+
+// heldItem : item du slot de barre sélectionné (fenêtre 0).
+func (b *botSession) heldItem() protocol.ItemInstance {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.inv[[2]uint32{0, uint32(b.held)}]
+}
+
+// selectHotbar change le slot tenu (MobEquipment, comme le client).
+func (b *botSession) selectHotbar(slot int) {
+	b.mu.Lock()
+	b.held = slot
+	item := b.inv[[2]uint32{0, uint32(slot)}]
+	b.mu.Unlock()
+	b.conn.WritePacket(&packet.MobEquipment{
+		EntityRuntimeID: b.selfRuntime, NewItem: item, InventorySlot: byte(slot), HotBarSlot: byte(slot),
+		WindowID: protocol.WindowIDInventory,
+	})
+}
+
+// placeBlock clique sur la face d'un bloc avec l'item tenu (InventoryTransaction UseItem, ClickBlock).
+func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
+	held := b.heldItem()
+	b.mu.Lock()
+	playerPos := b.pos
+	b.mu.Unlock()
+	clicked, _ := b.world.block(pos[0], pos[1], pos[2])
+	b.conn.WritePacket(&packet.InventoryTransaction{
+		TransactionData: &protocol.UseItemTransactionData{
+			ActionType:       protocol.UseItemActionClickBlock,
+			TriggerType:      protocol.TriggerTypePlayerInput,
+			BlockPosition:    pos,
+			BlockFace:        face,
+			HotBarSlot:       int32(b.held),
+			HeldItem:         held,
+			Position:         playerPos,
+			ClickedPosition:  mgl32.Vec3{0.5, 1, 0.5},
+			BlockRuntimeID:   clicked,
+			ClientPrediction: protocol.ClientPredictionSuccess,
+		},
+	})
+}
+
+// requestRespawn : après la mort, le client envoie Respawn (état « prêt côté client ») puis attend.
+func (b *botSession) requestRespawn() {
+	b.conn.WritePacket(&packet.Respawn{State: packet.RespawnStateClientReadyToSpawn, EntityRuntimeID: b.selfRuntime})
+	b.conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: b.selfRuntime, ActionType: protocol.PlayerActionRespawn})
+}
+
+// waitChunks attend que les chunks dans le rayon donné autour du joueur aient tous leurs sous-chunks.
+func (b *botSession) waitChunks(radius int32, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		b.mu.Lock()
+		cx, cz := int32(math.Floor(float64(b.pos[0])))>>4, int32(math.Floor(float64(b.pos[2])))>>4
+		b.mu.Unlock()
+		ok := true
+		for x := cx - radius; x <= cx+radius && ok; x++ {
+			for z := cz - radius; z <= cz+radius && ok; z++ {
+				ok = b.world.hasColumn(x, z)
+			}
+		}
+		if ok {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return false
+}
+
+// itemText : « minecraft:nom xN » (+ méta, + état de bloc nommé).
+func (b *botSession) itemText(it protocol.ItemInstance, pal *blockPalette) string {
+	if it.Stack.NetworkID == 0 {
+		return "air"
+	}
+	name := b.itemNames[it.Stack.NetworkID]
+	if name == "" {
+		name = fmt.Sprintf("item %d", it.Stack.NetworkID)
+	}
+	var extra []string
+	if it.Stack.MetadataValue != 0 {
+		extra = append(extra, fmt.Sprintf("meta %d", it.Stack.MetadataValue))
+	}
+	if it.Stack.BlockRuntimeID != 0 && pal != nil {
+		extra = append(extra, "bloc "+pal.blockState(uint32(it.Stack.BlockRuntimeID), b.hashes))
+	}
+	if len(it.Stack.NBTData) > 0 {
+		extra = append(extra, fmt.Sprintf("nbt %v", it.Stack.NBTData))
+	}
+	s := fmt.Sprintf("%s x%d", name, it.Stack.Count)
+	if len(extra) > 0 {
+		s += " (" + strings.Join(extra, ", ") + ")"
+	}
+	return s
+}

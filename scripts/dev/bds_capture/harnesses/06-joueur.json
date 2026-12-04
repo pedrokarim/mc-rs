@@ -1,0 +1,73 @@
+{
+  "suite": "joueur",
+  "description": "Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une plateforme en y = 199.",
+  "world": {"difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/setworldspawn 0 200 0"},
+    {"command": "/spawnpoint @s 0 200 0"},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "attributs-au-repos",
+      "domain": "réseau",
+      "description": "Attributs du joueur après quelques secondes sans rien faire.",
+      "steps": [{"wait": "2s"}],
+      "compare": [{"attributes": ["*"]}]
+    },
+    {
+      "name": "faim-effet",
+      "domain": "joueur",
+      "description": "Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.",
+      "steps": [{"command": "/effect @s hunger 4 99"}, {"wait": "5s"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"attributes": ["minecraft:player.hunger", "minecraft:player.saturation", "minecraft:player.exhaustion"]}
+      ]
+    },
+    {
+      "name": "degats",
+      "domain": "joueur",
+      "description": "/damage de 5 points : santé et paquets de dégâts.",
+      "steps": [{"command": "/damage @s 5"}, {"wait": "1s"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}},
+        {"attributes": ["minecraft:health"]}
+      ]
+    },
+    {
+      "name": "mort",
+      "domain": "joueur",
+      "description": "/kill du joueur : message de mort, paquets de mort.",
+      "settle": "2s",
+      "steps": [{"command": "/kill @s"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}},
+        {"packets": ["Respawn"]},
+        {"attributes": ["minecraft:health"]}
+      ]
+    },
+    {
+      "name": "reapparition",
+      "domain": "joueur",
+      "description": "Le client demande à réapparaître : position, santé et attributs remis à neuf.",
+      "settle": "3s",
+      "steps": [{"respawn": true}],
+      "compare": [
+        {"packets": ["Respawn"]},
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"]},
+        {"attributes": ["*"]},
+        {"position": true}
+      ]
+    }
+  ]
+}

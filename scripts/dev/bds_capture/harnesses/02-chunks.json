@@ -1,0 +1,37 @@
+{
+  "suite": "chunks",
+  "description": "Contenu des chunks autour de (0, 0) : blocs, surface et biomes, graine 4817747595384169343, générateur « noise » de mc-rs.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/tp @s 8.5 320 8.5"},
+    {"wait_chunks": 2},
+    {"wait": "3s"}
+  ],
+  "harnesses": [
+    {
+      "name": "surface",
+      "domain": "génération",
+      "description": "Premier bloc non vide de chaque colonne des chunks -1 à 1 (48 × 48 colonnes, de y = 319 à -64).",
+      "compare": [{"surface": {"from": [-16, -64, -16], "to": [31, 319, 31]}}]
+    },
+    {
+      "name": "colonne-0-0",
+      "domain": "génération",
+      "description": "Tous les blocs du chunk (0, 0), de y = -64 à 319.",
+      "compare": [{"blocks": {"from": [0, -64, 0], "to": [15, 319, 15]}}]
+    },
+    {
+      "name": "biomes",
+      "domain": "génération",
+      "description": "Biomes des chunks -2 à 2, un point sur quatre, à y = 64.",
+      "compare": [{"biomes": {"from": [-32, 64, -32], "to": [47, 64, 47], "step": 4}}]
+    },
+    {
+      "name": "bedrock",
+      "domain": "génération",
+      "description": "Couche de bedrock du chunk (0, 0), de y = -64 à -60.",
+      "compare": [{"blocks": {"from": [0, -64, 0], "to": [15, -60, 15]}}]
+    }
+  ]
+}

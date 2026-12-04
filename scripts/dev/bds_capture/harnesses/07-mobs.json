@@ -1,0 +1,45 @@
+{
+  "suite": "mobs",
+  "description": "Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitude, loin du terrain.",
+  "world": {"gamemode": "creative"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/tp @s 0.5 202 -8.5"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 grass_block"},
+    {"command": "/fill -6 200 -6 6 201 6 oak_fence"},
+    {"command": "/fill -5 200 -5 5 201 5 air"},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/kill @e[type=item]"}
+  ],
+  "harnesses": [
+    {
+      "name": "apparition-cochon",
+      "domain": "entités",
+      "description": "Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).",
+      "steps": [
+        {"command": "/summon pig 0.5 200 0.5"},
+        {"command": "/summon pig -3.5 200 -3.5"},
+        {"command": "/summon pig 3.5 200 -3.5"},
+        {"command": "/summon pig -3.5 200 3.5"},
+        {"command": "/summon pig 3.5 200 3.5"}
+      ],
+      "compare": [
+        {"packets": ["AddActor"], "where": {"EntityType": "minecraft:pig"}, "fields": ["EntityType", "Position", "Attributes"], "tolerance": 0.01}
+      ]
+    },
+    {
+      "name": "cochons-errants",
+      "domain": "entités",
+      "description": "Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.",
+      "known": "Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).",
+      "steps": [{"wait": "20s"}],
+      "compare": [
+        {"packets": ["MoveActorDelta", "MoveActorAbsolute", "SetActorMotion"], "actor_type": "minecraft:pig", "rate": true, "tolerance": 0.5}
+      ]
+    }
+  ]
+}

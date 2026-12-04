@@ -1,0 +1,528 @@
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"golang.org/x/oauth2"
+)
+
+// bds-capture parity : banc de tests différentiels entre BDS et mc-rs. Chaque suite (fichier de
+// `harnesses/`) est jouée par le même bot contre un BDS et un mc-rs lancés sur un monde neuf avec les mêmes
+// réglages, puis chaque harnais compare ce que les deux serveurs ont envoyé. Voir dev-docs/38-PARITE-BDS.md.
+
+type parityConfig struct {
+	root      string
+	bds       bdsServer
+	mcrs      mcrsServer
+	outDir    string
+	token     oauth2.TokenSource
+	palette   *blockPalette
+	bdsHashes bool
+}
+
+// targetRun : ce qu'un serveur a envoyé pendant la suite, et les observations vivantes de chaque harnais.
+type targetRun struct {
+	target   string
+	err      string
+	loginEnd uint64
+	windows  map[string][2]uint64
+	live     map[string][]any
+	packets  []decodedPacket
+	norm     *normalizer
+	steps    map[string][]string // incidents d'étapes par harnais
+}
+
+type harnessResult struct {
+	Suite, Name, Domain, Description, Known string
+	Pass                                    bool
+	Diffs                                   []string
+	Error                                   string
+}
+
+func parity(args []string) {
+	fs := flag.NewFlagSet("parity", flag.ExitOnError)
+	root := fs.String("root", findRepoRoot(), "racine du dépôt mc-rs")
+	harnessDir := fs.String("harnesses", "", "dossier des suites (défaut : scripts/dev/bds_capture/harnesses)")
+	only := fs.String("only", "", "suites ou harnais à jouer, séparés par des virgules (suite ou suite/harnais)")
+	bdsExe := fs.String("bds", "", "bedrock_server.exe d'une copie de BDS à soi (défaut : run/bds/)")
+	mcrsExe := fs.String("mcrs", "", "binaire de mc-rs (défaut : target/release/mc-rs-server.exe)")
+	mcrsDir := fs.String("mcrs-dir", "", "dossier d'exécution de mc-rs pour le banc (défaut : run/parity)")
+	mcrsPort := fs.Int("mcrs-port", 19145, "port de mc-rs")
+	bdsPort := fs.Int("bds-port", 19150, "port de signalisation de BDS (server-port)")
+	bdsPort6 := fs.Int("bds-port6", 19151, "server-portv6 de BDS")
+	bdsUDP := fs.Int("bds-udp", 19152, "port UDP WebRTC de BDS (server-udp-ports)")
+	report := fs.String("report", "", "rapport Markdown (défaut : dev-docs/38-PARITE-BDS.md si toutes les suites sont jouées)")
+	tokenPath := fs.String("token", defaultTokenPath(), "jeton Microsoft enregistré (hors du dépôt)")
+	fs.Parse(args)
+
+	r := *root
+	pick := func(v, def string) string {
+		if v != "" {
+			return v
+		}
+		return filepath.Join(r, def)
+	}
+	cfg := parityConfig{
+		root: r,
+		bds: bdsServer{exe: pick(*bdsExe, "run/bds/bedrock_server.exe"), port: *bdsPort, portV6: *bdsPort6,
+			udpPort: *bdsUDP, levelName: "parity", viewDistance: 6},
+		mcrs: mcrsServer{exe: pick(*mcrsExe, "target/release/mc-rs-server.exe"), dir: pick(*mcrsDir, "run/parity"),
+			port: *mcrsPort, viewDistance: 6, world: "parity"},
+		bdsHashes: true,
+	}
+	cfg.outDir = filepath.Join(cfg.mcrs.dir, "results")
+	var onlyList []string
+	if *only != "" {
+		onlyList = strings.Split(*only, ",")
+	}
+	suites, err := loadSuites(pick(*harnessDir, "scripts/dev/bds_capture/harnesses"), onlyList)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(suites) == 0 {
+		log.Fatal("aucune suite à jouer")
+	}
+	if cfg.palette, err = loadPalette(r); err != nil {
+		log.Fatalf("palette : %v", err)
+	}
+	if cfg.token, err = tokenSource(*tokenPath); err != nil {
+		log.Fatalf("authentification : %v", err)
+	}
+	for _, exe := range []string{cfg.bds.exe, cfg.mcrs.exe} {
+		if _, err := os.Stat(exe); err != nil {
+			log.Fatalf("%v", err)
+		}
+	}
+
+	var results []harnessResult
+	for _, s := range suites {
+		log.Printf("== suite %s (%d harnais)", s.Suite, len(s.Harnesses))
+		results = append(results, runSuite(cfg, s)...)
+	}
+	passed := 0
+	for _, res := range results {
+		if res.Pass {
+			passed++
+		}
+		status := "réussi"
+		if !res.Pass {
+			status = "ÉCHEC"
+		}
+		log.Printf("%-7s %s/%s", status, res.Suite, res.Name)
+		for i, d := range res.Diffs {
+			if i == 5 {
+				log.Printf("        … %d écart(s) de plus", len(res.Diffs)-5)
+				break
+			}
+			log.Printf("        %s", d)
+		}
+	}
+	log.Printf("%d harnais, %d réussis, %d échoués", len(results), passed, len(results)-passed)
+
+	reportPath := *report
+	if reportPath == "" && len(onlyList) == 0 {
+		reportPath = filepath.Join(r, "dev-docs", "38-PARITE-BDS.md")
+	}
+	if reportPath == "" {
+		reportPath = filepath.Join(cfg.outDir, "rapport.md")
+	}
+	if err := os.WriteFile(reportPath, []byte(markdownReport(reportPath, suites, results)), 0o644); err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("rapport : %s", reportPath)
+}
+
+// findRepoRoot remonte depuis le dossier courant jusqu'au Cargo.toml du dépôt (dossier crates/ à côté).
+func findRepoRoot() string {
+	dir, _ := os.Getwd()
+	for d := dir; ; {
+		if _, err := os.Stat(filepath.Join(d, "crates", "mc-rs-server")); err == nil {
+			return d
+		}
+		parent := filepath.Dir(d)
+		if parent == d {
+			return dir
+		}
+		d = parent
+	}
+}
+
+func runSuite(cfg parityConfig, s *suite) []harnessResult {
+	fail := func(msg string) []harnessResult {
+		var out []harnessResult
+		for _, h := range s.Harnesses {
+			out = append(out, harnessResult{Suite: s.Suite, Name: h.Name, Domain: h.Domain, Description: h.Description,
+				Known: h.Known, Error: msg, Diffs: []string{msg}})
+		}
+		return out
+	}
+	out := filepath.Join(cfg.outDir, s.Suite)
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return fail(err.Error())
+	}
+
+	var bds, mcrs *serverProc
+	var bdsErr, mcrsErr error
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if bds, bdsErr = cfg.bds.start(s.World, filepath.Join(out, "bds.log")); bdsErr == nil {
+			bdsErr = bds.waitReady(3 * time.Minute)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if mcrs, mcrsErr = cfg.mcrs.start(s.World, filepath.Join(out, "mcrs.log"), nil); mcrsErr == nil {
+			mcrsErr = mcrs.waitReady(3 * time.Minute)
+		}
+	}()
+	wg.Wait()
+	defer func() {
+		if bds != nil {
+			bds.stop("stop", 30*time.Second)
+		}
+		if mcrs != nil {
+			mcrs.stop("stop", 3*time.Second)
+		}
+	}()
+	if bdsErr != nil {
+		return fail("BDS : " + bdsErr.Error())
+	}
+	if mcrsErr != nil {
+		return fail("mc-rs : " + mcrsErr.Error())
+	}
+
+	ref := playTarget(cfg, s, "bds", bds, "nethernet", fmt.Sprintf("http://127.0.0.1:%d", cfg.bds.port), cfg.bdsHashes, out, "")
+	mine := playTarget(cfg, s, "mcrs", mcrs, "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port), false, out, ref.opName())
+
+	var results []harnessResult
+	for _, h := range s.Harnesses {
+		res := harnessResult{Suite: s.Suite, Name: h.Name, Domain: h.Domain, Description: h.Description, Known: h.Known}
+		switch {
+		case ref.err != "":
+			res.Error = "BDS : " + ref.err
+		case mine.err != "":
+			res.Error = "mc-rs : " + mine.err
+		}
+		if res.Error != "" {
+			res.Diffs = []string{res.Error}
+			results = append(results, res)
+			continue
+		}
+		for _, inc := range ref.steps[h.Name] {
+			res.Diffs = append(res.Diffs, "BDS : "+inc)
+		}
+		for _, inc := range mine.steps[h.Name] {
+			res.Diffs = append(res.Diffs, "mc-rs : "+inc)
+		}
+		for i, c := range h.Compare {
+			res.Diffs = append(res.Diffs, compareOne(c, h, i, ref, mine)...)
+		}
+		res.Pass = len(res.Diffs) == 0
+		results = append(results, res)
+	}
+	return results
+}
+
+// opName : nom du joueur vu par BDS, à rendre opérateur sur mc-rs (même compte Xbox).
+func (t *targetRun) opName() string {
+	if t.norm == nil {
+		return ""
+	}
+	return t.norm.name
+}
+
+func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []string {
+	label := c.label()
+	prefix := func(lines []string) []string {
+		out := make([]string, len(lines))
+		for i, l := range lines {
+			out[i] = label + " : " + l
+		}
+		return out
+	}
+	if c.live() {
+		key := fmt.Sprintf("%s#%d", h.Name, index)
+		var diffs []string
+		diffTrees(toAny(ref.live[key]), toAny(mine.live[key]), "", &diffs, c.tolerance())
+		return prefix(diffs)
+	}
+	window := func(t *targetRun) (uint64, uint64) {
+		if c.Window == "login" {
+			return 0, t.loginEnd
+		}
+		w := t.windows[h.Name]
+		return w[0], w[1]
+	}
+	rf, rt := window(ref)
+	mf, mt := window(mine)
+	if c.Rate {
+		tol := 0.25
+		if c.Tolerance != nil {
+			tol = *c.Tolerance
+		}
+		return prefix(diffRates(rateObservation(c, ref.packets, rf, rt, ref.norm), rateObservation(c, mine.packets, mf, mt, mine.norm), tol))
+	}
+	a := packetObservation(c, ref.packets, rf, rt, ref.norm)
+	b := packetObservation(c, mine.packets, mf, mt, mine.norm)
+	if c.Names {
+		return prefix(diffSequence(a, b))
+	}
+	var diffs []string
+	diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())
+	return prefix(diffs)
+}
+
+func toAny(items []any) any {
+	if items == nil {
+		return []any{}
+	}
+	return items
+}
+
+// playTarget joue la suite contre un serveur.
+func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, network, addr string, hashes bool, out, opName string) *targetRun {
+	run := &targetRun{target: target, windows: map[string][2]uint64{}, live: map[string][]any{}, steps: map[string][]string{}}
+	if opName != "" {
+		server.console(fmt.Sprintf("op %q", opName), 3*time.Second)
+	}
+	b, err := dialBot(target, network, addr, cfg.token, hashes)
+	if err != nil {
+		run.err = err.Error()
+		return run
+	}
+	run.norm = newNormalizer(b, cfg.palette)
+	log.Printf("[%s] en jeu", target)
+	time.Sleep(3 * time.Second)
+	run.loginEnd = b.ms()
+
+	for i, st := range s.Setup {
+		if inc := playStep(b, server, st, uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/setup/%d", s.Suite, i)))); inc != "" {
+			log.Printf("[%s] mise en place : %s", target, inc)
+		}
+	}
+	time.Sleep(time.Second)
+	for _, h := range s.Harnesses {
+		start := b.ms()
+		for i, st := range h.Steps {
+			id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/%s/%d", s.Suite, h.Name, i)))
+			if inc := playStep(b, server, st, id); inc != "" {
+				run.steps[h.Name] = append(run.steps[h.Name], inc)
+			}
+		}
+		time.Sleep(h.settle())
+		run.windows[h.Name] = [2]uint64{start, b.ms()}
+		for i, c := range h.Compare {
+			if c.live() {
+				run.live[fmt.Sprintf("%s#%d", h.Name, i)] = liveObservation(b, c, cfg.palette)
+			}
+		}
+		log.Printf("[%s] %s joué", target, h.Name)
+	}
+	b.close()
+	time.Sleep(500 * time.Millisecond)
+	s2c, c2s := b.split()
+	writeRecords(filepath.Join(out, target+"_s2c.bin"), s2c)
+	writeRecords(filepath.Join(out, target+"_c2s.bin"), c2s)
+	run.packets = decodeRecords(s2c)
+	windows, _ := json.MarshalIndent(map[string]any{"login_end": run.loginEnd, "windows": run.windows}, "", "  ")
+	os.WriteFile(filepath.Join(out, target+"_windows.json"), windows, 0o644)
+	// Paquets de chaque fenêtre, normalisés, pour écrire ou déboguer un harnais (hors chunks, volumineux).
+	dumpWindow(filepath.Join(out, target+"_login.jsonl"), run.packets, 0, run.loginEnd, run.norm)
+	for _, h := range s.Harnesses {
+		w := run.windows[h.Name]
+		dumpWindow(filepath.Join(out, target+"_"+h.Name+".jsonl"), run.packets, w[0], w[1], run.norm)
+	}
+	return run
+}
+
+func dumpWindow(path string, pks []decodedPacket, from, to uint64, n *normalizer) {
+	f, err := os.Create(path)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	enc := json.NewEncoder(f)
+	for _, p := range pks {
+		if p.ms < from || p.ms > to {
+			continue
+		}
+		line := map[string]any{"ms": p.ms, "name": p.name}
+		switch p.name {
+		case "LevelChunk", "SubChunk", "CraftingData", "CreativeContent", "ItemRegistry", "BiomeDefinitionList",
+			"AvailableCommands", "VoxelShapes", "JigsawStructureData", "AvailableActorIdentifiers", "TrimData":
+		default:
+			if p.raw != nil {
+				line["packet"] = n.tree("", typedTree(reflect.ValueOf(p.raw)))
+			}
+		}
+		enc.Encode(line)
+	}
+}
+
+// playStep joue une étape ; renvoie un incident à signaler (vide si tout va bien).
+func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
+	switch {
+	case st.Console != "":
+		if server.console(st.Console, 3*time.Second) == "" {
+			return fmt.Sprintf("console %q : aucune sortie en 3 s", st.Console)
+		}
+	case st.Command != "":
+		return b.command(strings.TrimPrefix(st.Command, "/"), id)
+	case st.Wait != "":
+		d, err := time.ParseDuration(st.Wait)
+		if err != nil {
+			return "attente invalide : " + st.Wait
+		}
+		time.Sleep(d)
+	case st.WaitChunks != nil:
+		if !b.waitChunks(*st.WaitChunks, time.Minute) {
+			return fmt.Sprintf("chunks du rayon %d non reçus en 60 s", *st.WaitChunks)
+		}
+	case st.Break != nil:
+		p := *st.Break
+		b.breakBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face, st.Ticks)
+	case st.Place != nil:
+		p := *st.Place
+		b.placeBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face)
+	case st.Hotbar != nil:
+		b.selectHotbar(*st.Hotbar)
+	case st.Respawn:
+		b.requestRespawn()
+	default:
+		return "étape vide"
+	}
+	return ""
+}
+
+// liveObservation lit l'état du bot en fin de harnais.
+func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
+	var out []any
+	each := func(r *region, f func(x, y, z int32)) {
+		step := r.Step
+		if step <= 0 {
+			step = 1
+		}
+		lo := [3]int32{min(r.From[0], r.To[0]), min(r.From[1], r.To[1]), min(r.From[2], r.To[2])}
+		hi := [3]int32{max(r.From[0], r.To[0]), max(r.From[1], r.To[1]), max(r.From[2], r.To[2])}
+		for x := lo[0]; x <= hi[0]; x += step {
+			for z := lo[2]; z <= hi[2]; z += step {
+				for y := lo[1]; y <= hi[1]; y += step {
+					f(x, y, z)
+				}
+			}
+		}
+	}
+	switch {
+	case c.Blocks != nil:
+		each(c.Blocks, func(x, y, z int32) {
+			state := "inconnu (sous-chunk non reçu)"
+			if id, ok := b.world.block(x, y, z); ok {
+				state = pal.blockState(id, b.hashes)
+			}
+			out = append(out, fmt.Sprintf("%d %d %d %s", x, y, z, state))
+		})
+	case c.Biomes != nil:
+		each(c.Biomes, func(x, y, z int32) {
+			biome := "inconnu"
+			if id, ok := b.world.biome(x, y, z); ok {
+				biome = fmt.Sprint(id)
+			}
+			out = append(out, fmt.Sprintf("%d %d %d %s", x, y, z, biome))
+		})
+	case c.Surface != nil:
+		r := *c.Surface
+		step := max(r.Step, 1)
+		top, bottom := max(r.From[1], r.To[1]), min(r.From[1], r.To[1])
+		for x := min(r.From[0], r.To[0]); x <= max(r.From[0], r.To[0]); x += step {
+			for z := min(r.From[2], r.To[2]); z <= max(r.From[2], r.To[2]); z += step {
+				line := fmt.Sprintf("%d %d : rien entre %d et %d", x, z, bottom, top)
+				for y := top; y >= bottom; y-- {
+					id, ok := b.world.block(x, y, z)
+					if !ok {
+						line = fmt.Sprintf("%d %d : sous-chunk de y = %d non reçu", x, z, y)
+						break
+					}
+					if state := pal.blockState(id, b.hashes); state != "minecraft:air" {
+						line = fmt.Sprintf("%d %d : y = %d %s", x, z, y, state)
+						break
+					}
+				}
+				out = append(out, line)
+			}
+		}
+	case c.Inventory:
+		b.mu.Lock()
+		keys := make([][2]uint32, 0, len(b.inv))
+		for k := range b.inv {
+			keys = append(keys, k)
+		}
+		inv := b.inv
+		b.mu.Unlock()
+		sort.Slice(keys, func(i, j int) bool {
+			if keys[i][0] != keys[j][0] {
+				return keys[i][0] < keys[j][0]
+			}
+			return keys[i][1] < keys[j][1]
+		})
+		for _, k := range keys {
+			if k[0] != 0 && k[0] != 119 && k[0] != 120 {
+				continue
+			}
+			if it := inv[k]; it.Stack.NetworkID != 0 {
+				out = append(out, fmt.Sprintf("fenêtre %d, slot %d : %s", k[0], k[1], b.itemText(it, pal)))
+			}
+		}
+	case len(c.Attributes) > 0:
+		b.mu.Lock()
+		names := make([]string, 0, len(b.attrs))
+		for n := range b.attrs {
+			if c.Attributes[0] == "*" || contains(c.Attributes, n) {
+				names = append(names, n)
+			}
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			a := b.attrs[n]
+			out = append(out, map[string]any{"Name": n, "Value": float64(a.Value), "Min": float64(a.Min),
+				"Max": float64(a.Max), "Default": float64(a.Default)})
+		}
+		for _, n := range c.Attributes {
+			if n != "*" && !contains(names, n) {
+				out = append(out, map[string]any{"Name": n, "absent": true})
+			}
+		}
+		b.mu.Unlock()
+	case c.Position:
+		b.mu.Lock()
+		p := b.pos
+		b.mu.Unlock()
+		out = append(out, map[string]any{"x": round(p[0]), "y": round(p[1]), "z": round(p[2])})
+	}
+	return out
+}
+
+func round(v float32) float64 { return math.Round(float64(v)*1000) / 1000 }
+
+func contains(list []string, s string) bool {
+	for _, e := range list {
+		if e == s {
+			return true
+		}
+	}
+	return false
+}
