@@ -288,7 +288,8 @@ depuis la sémantique vanilla (réf. deepslate pour le bruit/les surfaces).
 | Relief 3D (density functions) | ✅ | y-64→320, montagnes/océans |
 | Grottes (cheese/spaghetti/noodle) | ✅ | incluses dans `final_density` — ~70 % des colonnes en traversent une ; fines partiellement lissées par l'interpolation 4×8 (~-23 %) |
 | **Aquifères** (eau/lave dans les grottes) | ✅ | port de vanilla `NoiseBasedAquifer` (barrières de pierre entre niveaux, aquifères perchés, deep dark sec) ; 99,6 % d'accord eau/air avec BDS (voir « Parité avec BDS ») |
-| Carvers (grottes et canyons creusés après le bruit) | ❌ | absents : chez BDS, 3 % des blocs sous y = 80 sont de l'air ou de l'eau creusés par eux |
+| Carvers : grottes en tunnels | ✅ | `carver.rs`, port de `CaveFeature` de BDS ; 98,2 % des cases d'accord avec BDS (voir « Parité avec BDS (grottes en tunnels) ») |
+| Carvers : canyons | ❌ | codés en dur dans le générateur de BDS (pas de JSON), pas encore portés |
 | Écoulement des fluides | ❌ | aucune simulation : l'eau posée par la génération ou par un joueur ne coule pas |
 | Waterlogging (eau en seconde couche) | ✅ | plantes aquatiques générées dans l'eau, blocs posés dans une source, bloc cassé qui rend son eau ; liste des blocs de BDS (`block_liquid.rs`) |
 | Disques (sable, argile, gravier au fond de l'eau ; herbe sur boue ; glace sur neige) | ✅ | `disks.rs`, lus dans les données vanilla ; aléa propre à mc-rs |
@@ -482,8 +483,8 @@ bruit, noise_settings overworld (avec `surface_rule`), param list de biomes
 - Portage **100 % data-driven** du système `placed_feature`/`configured_feature`
   (l'objectif final : lire les `features` du biome au lieu de les coder en dur).
 
-**Phase D — aquifères** : faite (2026-10-26), voir « Parité avec BDS ». Restent les
-carvers et l'écoulement des fluides.
+**Phase D — aquifères** : faite (2026-10-26), voir « Parité avec BDS ». Grottes en
+tunnels faites (2026-12-04) ; restent les canyons et l'écoulement des fluides.
 
 **Divers**
 - Structures (villages, donjons, etc.).
@@ -603,6 +604,62 @@ base, comparés à mc-rs (test ignoré `dump_chunk_blocks`) de y = 50 à 79.
   mc-rs jusqu'ici.
 - Restent : écoulement, carvers (l'eau des grottes creusées par eux manque toujours),
   `spring_water`, `underwater_magma`, seau sur un bloc gorgé d'eau (à observer sur BDS).
+
+### Parité avec BDS (grottes en tunnels)
+
+Mesure du 2026-12-04, seed `4817747595384169343`, BDS 1.26.52.3 (Linux pour le désassemblage,
+Windows pour les mondes). Les définitions JSON des carvers sont identiques en 1.26.66.1.
+
+**Ce que fait Bedrock.** Deux features de la passe `pregeneration_pass`,
+`underground_cave_carver_feature` (chance de départ 1/33, hauteur 236) et
+`underground_extra_cave_carver_feature` (1/66, hauteur 103), de la classe `CaveFeature`. Le reste
+des paramètres est en dur dans le constructeur (`0x4a8aed0`)  borne 40 du nombre de départs, salle
+une fois sur 4, 1 à 4 tunnels après une salle, tangage 0,92 une fois sur 6 sinon 0,7, segment
+creusé trois fois sur 4, amortissements 0,9 et 0,75. L'algorithme suit le `CaveWorldCarver` de
+Java  les tirages viennent d'un Mersenne Twister 
+
+- graine du monde tronquée à 32 bits (`Level::getSeed`), `A` et `B` = `nextInt() | 1` 
+- graine d'un chunk source  `(sz * B + sx * A) ^ graine`, sources à moins de 8 chunks 
+- les deux features rejouent la même suite (même graine), seule la chance de départ change 
+- hauteurs en indices de volume (0 = y −64)  Bedrock teste la case `y` d'un ellipsoïde mais
+  écrit le bloc à `y + 1` 
+- les segments de chaque source sont mis en cache sans arrêt anticipé, puis chaque chunk cible
+  creuse ceux qui passent le test de portée 
+- chaque case creusée interroge l'aquifère (air au-dessus de son niveau, eau ou lave en dessous,
+  rien dans une barrière)  l'herbe creusée se reporte sur la terre du dessous.
+
+**Méthode.** Un pack de comportement dans une copie de BDS remplace le remplissage des deux
+features par de l'éponge et du verre, et fixe la chance de départ à 1 (un départ par chunk source)
+pour avoir beaucoup de tunnels. `bds_load_area.py` génère la zone, `world_block_classes.py`
+(variante qui garde éponge et verre) lit la base. Le test ignoré `carver::tests::dump_carved_cells`
+donne les cases creusées par mc-rs avec les mêmes paramètres.
+
+| Mesure (73 chunks, y −64 à 79, hors cases de sulfur caves et air) | Résultat |
+|---|---|
+| Cases creusées par BDS et par mc-rs | 401 710 |
+| Creusées par mc-rs seul | 11 901 |
+| Creusées par BDS seul | 27 585 |
+| Accord sur toutes les cases | 98,17  (rappel 93,6 , précision 97,1 ) |
+
+Monde vanilla (54 chunks autour du spawn, `world_block_classes.py compare`) 
+
+| Carte | Classes identiques | Eau/air d'accord dans les vides communs |
+|---|---|---|
+| mc-rs sans carver | 95,37  | 99,59  |
+| mc-rs avec les grottes en tunnels | 98,16  | 99,65  |
+
+Les cases d'air de BDS restées pleines chez mc-rs passent de 68 096 à 8 428  la lave des grottes
+profondes apparaît (2 588 cases communes). Restent les canyons, les cases que BDS laisse pleines
+(liste exacte des blocs creusables de `0x4a8ab80`, non identifiée  mc-rs creuse tout sauf air,
+fluides et bedrock), le soutien que Bedrock pose sous trois blocs tombants, et le biome
+`sulfur_caves` (pack vanilla 1.26.30), absent des données Java, qui recouvre une partie des
+grottes de soufre et de cinabre.
+
+**Coût.** Test ignoré `noise_chunk::tests::time_chunk_generation` (64 chunks, release)  6 ms par
+chunk pour les grottes en tunnels sur une grille entièrement en pierre (borne haute), pour 160 à
+180 ms par chunk complet  l'écart entre génération avec et sans carver reste sous le bruit de la
+machine. Les quatre premiers tirages de chaque source sont calculés sans construire tout le
+générateur (`BedrockRandom::first_outputs`)  sans cela, le carver coûtait 15 ms.
 
 ### Validation
 

@@ -407,6 +407,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &surfaces,
     );
 
+    // 3b) Grottes en tunnels (carvers de la passe `pregeneration_pass` de Bedrock), après la
+    // surface : l'herbe creusée se reporte sur la terre du dessous.
+    super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
+
     // 4) Minerais : insérés dans la roche (stone/deepslate) souterraine.
     let mut ore_rng = super::super::random::Random::new(
         0x006f_7265_i64 ^ ((chunk_x as i64) << 16) ^ chunk_z as i64 ^ seed as i64,
@@ -705,6 +709,35 @@ mod tests {
             result.insert(key.to_string(), cells.into());
         }
         std::fs::write(out, serde_json::Value::Object(result).to_string()).unwrap();
+    }
+
+    /// Temps de génération d'un chunk et coût des grottes en tunnels, lancé à la demande :
+    /// `cargo test --release -p mc-rs-server --bin mc-rs-server time_chunk_generation -- --ignored
+    /// --nocapture`. Le carver est mesuré à part sur une grille entièrement en pierre (chaque case
+    /// creusée interroge l'aquifère) : borne haute de sa part dans la génération.
+    #[test]
+    #[ignore]
+    fn time_chunk_generation() {
+        let seed = 4_817_747_595_384_169_343u64;
+        let chunks: Vec<(i32, i32)> = (-4..4).flat_map(|x| (-4..4).map(move |z| (x, z))).collect();
+        let _ = generate_chunk_grid(100, 100, seed);
+        let start = std::time::Instant::now();
+        for &(cx, cz) in &chunks {
+            std::hint::black_box(generate_chunk_grid(cx, cz, seed));
+        }
+        let total = start.elapsed().as_secs_f64() * 1000.0 / chunks.len() as f64;
+        let router = with_router(seed, |r| r.clone());
+        let start = std::time::Instant::now();
+        for &(cx, cz) in &chunks {
+            let mut grid = vec![BLOCKS.stone; GRID_LEN];
+            let mut aquifer = super::super::aquifer::Aquifer::new(&router, seed);
+            super::super::carver::carve_caves(&mut grid, &mut aquifer, seed, cx, cz);
+            std::hint::black_box(grid);
+        }
+        let carve = start.elapsed().as_secs_f64() * 1000.0 / chunks.len() as f64;
+        println!(
+            "chunk complet : {total:.2} ms ; grottes en tunnels (grille de pierre) : {carve:.2} ms"
+        );
     }
 
     #[test]

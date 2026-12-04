@@ -9,6 +9,7 @@
 pub mod aquifer;
 pub mod bedrock_random;
 pub mod blended_noise;
+pub mod carver;
 pub mod climate;
 pub mod data;
 pub mod decoration;
