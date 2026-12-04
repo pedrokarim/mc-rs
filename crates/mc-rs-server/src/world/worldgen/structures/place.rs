@@ -47,7 +47,7 @@ pub(crate) fn world_pos(
 /// écrites ; chaque coffre reçoit une block entity vide (le butin vient des blocs de données ou de la
 /// table du gabarit).
 ///
-/// Comme BDS, chaque coffre ou tonneau du gabarit tire sa graine de butin (`LootTableSeed`, `nextInt()`)
+/// Comme BDS, chaque coffre du gabarit tire sa graine de butin (`LootTableSeed`, `nextInt()`)
 /// dans `rng`, le générateur de la structure, même s'il tombe hors du chunk : les tirages qui suivent la pose
 /// en dépendent (relevé sur six épaves de BDS 1.26.66).
 pub(crate) fn place_template(
@@ -64,7 +64,14 @@ pub(crate) fn place_template(
             continue;
         }
         let kind = container_kind(id);
-        let loot_seed = kind.map(|_| rng.next_int_unbounded() as u32);
+        // Seuls les coffres (type de block entity `Chest` de BDS, piégés compris) tirent une graine.
+        let loot_seed = match kind {
+            Some(BlockEntityKind::Chest | BlockEntityKind::TrappedChest) => {
+                Some(rng.next_int_unbounded() as u32)
+            }
+            Some(_) => Some(0),
+            None => None,
+        };
         let (x, y, z) = world_pos(origin, placement.rotation, b.pos);
         if !canvas.near(x, z) {
             continue;

@@ -2,6 +2,7 @@
 
 pub(crate) mod canvas;
 pub(crate) mod generate;
+mod igloo;
 pub(crate) mod place;
 pub mod placement;
 mod shapes;

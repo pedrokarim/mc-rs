@@ -80,6 +80,12 @@ impl BedrockRandom {
         (self.next_u32() >> 1) as i32
     }
 
+    /// Double dans `[0, 1)` : un tirage 32 bits multiplié par 2^-32 (`Random::nextDouble` de BDS 1.26.52.3,
+    /// Linux, 0x8a5aa70).
+    pub fn next_double(&mut self) -> f64 {
+        self.next_u32() as f64 * (1.0 / 4_294_967_296.0)
+    }
+
     /// Flottant dans `[0, 1)`.
     pub fn next_float(&mut self) -> f32 {
         (self.next_u32() as f64 * (1.0 / 4_294_967_296.0)) as f32

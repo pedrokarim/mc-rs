@@ -3,7 +3,7 @@
 
 use super::canvas::Canvas;
 use super::placement::GridStructure;
-use super::{biome_ok, shipwreck};
+use super::{biome_ok, igloo, shipwreck};
 use crate::block_entities::BlockEntity;
 use crate::world::worldgen::bedrock_random::ChunkSeeds;
 use crate::world::worldgen::noise_chunk::BiomeProbe;
@@ -31,6 +31,28 @@ fn starts_near(
     out
 }
 
+/// Bâtiment du temple d'un chunk candidat, d'après le biome au centre du chunk (`RandomScatteredLargeFeature`
+/// de BDS 1.26.52.3, 0x4e86de0 : identifiants de biome Bedrock 2 désert, 12, 30 et 184 enneigés, 6 marais,
+/// 21 et 22 jungle).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TempleKind {
+    DesertPyramid,
+    Igloo,
+    SwampHut,
+    JunglePyramid,
+}
+
+pub(crate) fn temple_kind(probe: &BiomeProbe, cx: i32, cz: i32) -> Option<TempleKind> {
+    let (x, z) = (cx * 16 + 8, cz * 16 + 8);
+    match probe.name(x, probe.surface_y(x, z), z) {
+        "desert" => Some(TempleKind::DesertPyramid),
+        "snowy_plains" | "snowy_taiga" | "snowy_slopes" => Some(TempleKind::Igloo),
+        "swamp" => Some(TempleKind::SwampHut),
+        "jungle" | "bamboo_jungle" => Some(TempleKind::JunglePyramid),
+        _ => None,
+    }
+}
+
 /// Pose dans `grid` (grille pleine hauteur du chunk `(cx, cz)`) les structures qui le touchent ; rend
 /// leurs block entities.
 pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) -> Vec<BlockEntity> {
@@ -47,6 +69,36 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     ) {
         shipwreck::build(&mut canvas, &probe, &seeds, sx, sz);
     }
+    for (sx, sz) in starts_near(&probe, seed, GridStructure::Temple, cx, cz, igloo::REACH) {
+        if temple_kind(&probe, sx, sz) == Some(TempleKind::Igloo) {
+            igloo::build(&mut canvas, &seeds, sx, sz);
+        }
+    }
     canvas.finish_shapes();
     canvas.block_entities
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Temples d'une graine autour de l'origine, avec leur bâtiment, lancé à la demande pour choisir des
+    /// zones à relever sur BDS : `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> cargo test --release -p
+    /// mc-rs-server --bin mc-rs-server list_temples -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn list_temples() {
+        let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
+        let radius: i32 = std::env::var("MCRS_RADIUS").unwrap().parse().unwrap();
+        let probe = BiomeProbe::new(seed);
+        let spread = GridStructure::Temple.spread();
+        for rx in spread.region_of(-radius)..=spread.region_of(radius) {
+            for rz in spread.region_of(-radius)..=spread.region_of(radius) {
+                let (sx, sz) = spread.candidate(seed, rx, rz);
+                if biome_ok(&probe, GridStructure::Temple, sx, sz) {
+                    println!("{sx},{sz} {:?}", temple_kind(&probe, sx, sz));
+                }
+            }
+        }
+    }
 }
