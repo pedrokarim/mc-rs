@@ -1,286 +1,344 @@
-//! Spawn rules vanilla chargées depuis `data/spawn_rules.json`
-//! (consolidées depuis `.reference/bedrock-samples/behavior_pack/spawn_rules/`,
-//! Mojang officiel 1.26.10.4).
+//! Règles d'apparition vanilla, lues dans `data/spawn_rules.json` (regroupé depuis
+//! `bedrock-samples/behavior_pack/spawn_rules/` par `scripts/dev/build_spawn_rules.py`).
 //!
-//! 56 mobs avec leurs conditions de spawn (biome, lumière, surface,
-//! difficulté, etc.). Câblé dans le spawner naturel (`mob_spawner`) :
-//! `spawn_weight` (pondération), `brightness_range` (lumière) et
-//! `biome_allows` (filtrage par tags de biome au point de spawn).
+//! Chaque entité a une population (`population_control`) et une liste de conditions. Chaque condition
+//! est un jeu de filtres indépendant, avec son poids, sa taille de groupe et sa limite de densité : le
+//! zombie de surface et celui des grottes peuvent avoir des poids différents. Le spawner naturel
+//! (`mob_spawner`) teste chaque condition au point d'apparition et tire au sort parmi celles qui passent.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use serde::Deserialize;
+use serde_json::Value;
 
 const SPAWN_RULES_JSON: &str = include_str!("../data/spawn_rules.json");
 
-#[derive(Deserialize, Debug, Clone)]
-pub struct SpawnRule {
-    pub population_control: String,
-    pub conditions: Vec<serde_json::Value>,
+/// Population d'une entité (`population_control`), qui fixe son plafond.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Population {
+    Animal,
+    WaterAnimal,
+    Monster,
+    Ambient,
+    Pillager,
+    Cat,
 }
 
-static SPAWN_RULES: LazyLock<HashMap<String, SpawnRule>> =
-    LazyLock::new(|| serde_json::from_str(SPAWN_RULES_JSON).expect("valid spawn_rules.json"));
-
-pub fn for_entity(entity_id: &str) -> Option<&'static SpawnRule> {
-    SPAWN_RULES.get(entity_id)
-}
-
-pub fn count() -> usize {
-    SPAWN_RULES.len()
-}
-
-pub fn spawn_weight(entity_id: &str) -> Option<u32> {
-    let rule = SPAWN_RULES.get(entity_id)?;
-    for cond in &rule.conditions {
-        if let Some(weight) = cond.get("minecraft:weight").and_then(|w| w.get("default")) {
-            return weight.as_u64().map(|v| v as u32);
-        }
+impl Population {
+    fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "animal" => Self::Animal,
+            "water_animal" => Self::WaterAnimal,
+            "monster" => Self::Monster,
+            "ambient" => Self::Ambient,
+            "pillager" => Self::Pillager,
+            "cat" => Self::Cat,
+            _ => return None,
+        })
     }
-    None
 }
 
-pub fn brightness_range(entity_id: &str) -> Option<(u8, u8)> {
-    let rule = SPAWN_RULES.get(entity_id)?;
-    for cond in &rule.conditions {
-        if let Some(bf) = cond.get("minecraft:brightness_filter") {
-            let min = bf.get("min").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
-            let max = bf.get("max").and_then(|v| v.as_u64()).unwrap_or(15) as u8;
-            return Some((min, max));
-        }
+/// `minecraft:brightness_filter`.
+#[derive(Debug, Clone, Copy)]
+pub struct Brightness {
+    pub min: u8,
+    pub max: u8,
+    /// La pluie et l'orage baissent-ils la lumière lue ? (La baisse due à l'heure s'applique toujours :
+    /// sur BDS, de nuit, les animaux n'apparaissent que près des lumières d'un village.)
+    pub adjust_for_weather: bool,
+}
+
+/// Une condition d'apparition.
+#[derive(Debug, Clone)]
+pub struct Condition {
+    pub surface: bool,
+    pub underground: bool,
+    pub underwater: bool,
+    pub lava: bool,
+    pub brightness: Option<Brightness>,
+    /// Difficultés admises (0 paisible à 3 difficile), bornes comprises.
+    pub difficulty: Option<(i32, i32)>,
+    pub weight: u32,
+    pub herd: (u32, u32),
+    /// Blocs sur lesquels l'entité peut apparaître (`spawns_on_block_filter`) ; tous si absent.
+    pub on_blocks: Option<Vec<String>>,
+    /// Blocs sur lesquels elle ne peut pas (`spawns_on_block_prevented_filter`).
+    pub not_on_blocks: Vec<String>,
+    pub density_surface: Option<u32>,
+    pub density_underground: Option<u32>,
+    pub height: Option<(i32, i32)>,
+    /// Distance au joueur (`distance_filter`), à la place de la plage par défaut.
+    pub distance: Option<(f32, f32)>,
+    pub biome_filter: Option<Value>,
+    /// `permute_type` : (poids, autre entité) ; `None` garde l'entité de la règle.
+    pub permute: Vec<(u32, Option<String>)>,
+    /// Condition déclenchée par un événement (patrouille de pillards : `mob_event_filter`,
+    /// `delay_filter`, `world_age_filter`, `player_in_village_filter`), hors du cycle normal.
+    pub event_driven: bool,
+}
+
+/// Règle d'une entité.
+#[derive(Debug)]
+pub struct Rule {
+    pub population: Population,
+    pub conditions: Vec<Condition>,
+}
+
+#[derive(Deserialize)]
+struct RawRule {
+    population_control: String,
+    conditions: Vec<serde_json::Map<String, Value>>,
+}
+
+fn difficulty_id(name: &str) -> i32 {
+    match name {
+        "peaceful" => 0,
+        "easy" => 1,
+        "normal" => 2,
+        _ => 3,
     }
-    None
 }
 
-pub fn is_surface_spawner(entity_id: &str) -> bool {
-    let Some(rule) = SPAWN_RULES.get(entity_id) else {
-        return false;
-    };
-    rule.conditions
-        .iter()
-        .any(|c| c.get("minecraft:spawns_on_surface").is_some())
+fn block_list(v: &Value) -> Vec<String> {
+    match v {
+        Value::String(s) => vec![s.clone()],
+        Value::Array(a) => a
+            .iter()
+            .filter_map(|b| b.as_str().map(str::to_owned))
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
-pub fn is_underground_spawner(entity_id: &str) -> bool {
-    let Some(rule) = SPAWN_RULES.get(entity_id) else {
-        return false;
-    };
-    rule.conditions
-        .iter()
-        .any(|c| c.get("minecraft:spawns_underground").is_some())
+fn int(v: &Value, key: &str) -> Option<i64> {
+    v.get(key).and_then(Value::as_i64)
 }
 
-pub fn is_water_spawner(entity_id: &str) -> bool {
-    let Some(rule) = SPAWN_RULES.get(entity_id) else {
-        return false;
-    };
-    rule.conditions
-        .iter()
-        .any(|c| c.get("minecraft:spawns_underwater").is_some())
-}
-
-/// Le bloc `block_name` (ex `"minecraft:grass_block"`) est-il autorisé comme
-/// support de spawn pour ce mob ? Lit `minecraft:spawns_on_block_filter`
-/// (chaîne ou tableau de chaînes). **Aucun filtre → tout bloc solide autorisé.**
-/// Vanilla : vache → grass_block, chauve-souris → pierres, axolotl → clay.
-pub fn spawns_on_block(entity_id: &str, block_name: &str) -> bool {
-    let Some(rule) = SPAWN_RULES.get(entity_id) else {
-        return true;
-    };
-    let mut had_filter = false;
-    for set in &rule.conditions {
-        let Some(f) = set.get("minecraft:spawns_on_block_filter") else {
-            continue;
+fn parse_condition(c: &serde_json::Map<String, Value>) -> Condition {
+    let get = |k: &str| c.get(&format!("minecraft:{k}"));
+    let brightness = get("brightness_filter").map(|b| Brightness {
+        min: int(b, "min").unwrap_or(0) as u8,
+        max: int(b, "max").unwrap_or(15) as u8,
+        adjust_for_weather: b
+            .get("adjust_for_weather")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    });
+    let difficulty = get("difficulty_filter").map(|d| {
+        let name = |k: &str, default: &str| {
+            difficulty_id(d.get(k).and_then(Value::as_str).unwrap_or(default))
         };
-        had_filter = true;
-        let matches = match f {
-            serde_json::Value::String(s) => s == block_name,
-            serde_json::Value::Array(arr) => arr.iter().any(|v| v.as_str() == Some(block_name)),
-            _ => false,
-        };
-        if matches {
-            return true;
-        }
+        (name("min", "peaceful"), name("max", "hard"))
+    });
+    let herd = get("herd")
+        .map(|h| {
+            let min = int(h, "min_size").unwrap_or(1).max(1) as u32;
+            let max = int(h, "max_size").unwrap_or(min as i64).max(min as i64) as u32;
+            (min, max)
+        })
+        .unwrap_or((1, 1));
+    let density = get("density_limit");
+    Condition {
+        surface: get("spawns_on_surface").is_some(),
+        underground: get("spawns_underground").is_some(),
+        underwater: get("spawns_underwater").is_some(),
+        lava: get("spawns_lava").is_some(),
+        brightness,
+        difficulty,
+        weight: get("weight")
+            .and_then(|w| int(w, "default"))
+            .unwrap_or(0)
+            .max(0) as u32,
+        herd,
+        on_blocks: get("spawns_on_block_filter").map(block_list),
+        not_on_blocks: get("spawns_on_block_prevented_filter")
+            .map(block_list)
+            .unwrap_or_default(),
+        density_surface: density.and_then(|d| int(d, "surface")).map(|v| v as u32),
+        density_underground: density
+            .and_then(|d| int(d, "underground"))
+            .map(|v| v as u32),
+        height: get("height_filter").map(|h| {
+            (
+                int(h, "min").unwrap_or(i32::MIN as i64) as i32,
+                int(h, "max").unwrap_or(i32::MAX as i64) as i32,
+            )
+        }),
+        distance: get("distance_filter").map(|d| {
+            (
+                int(d, "min").unwrap_or(0) as f32,
+                int(d, "max").unwrap_or(i32::MAX as i64) as f32,
+            )
+        }),
+        biome_filter: get("biome_filter").cloned(),
+        permute: get("permute_type")
+            .and_then(Value::as_array)
+            .map(|p| {
+                p.iter()
+                    .map(|e| {
+                        (
+                            int(e, "weight").unwrap_or(0).max(0) as u32,
+                            e.get("entity_type")
+                                .and_then(Value::as_str)
+                                .map(str::to_owned),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        event_driven: [
+            "mob_event_filter",
+            "delay_filter",
+            "world_age_filter",
+            "player_in_village_filter",
+        ]
+        .iter()
+        .any(|k| get(k).is_some()),
     }
-    !had_filter
 }
 
-/// Taille de groupe (`minecraft:herd` min_size/max_size) à faire apparaître d'un
-/// coup. Défaut `(1, 1)` si non spécifié. Vanilla : vaches 2-3, zombies 2-4,
-/// chauve-souris 8, etc.
-pub fn herd_size(entity_id: &str) -> (u32, u32) {
-    if let Some(rule) = SPAWN_RULES.get(entity_id) {
-        for set in &rule.conditions {
-            if let Some(h) = set.get("minecraft:herd") {
-                let min = h.get("min_size").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
-                let max = h
-                    .get("max_size")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or(min as u64) as u32;
-                return (min.max(1), max.max(min).max(1));
-            }
-        }
-    }
-    (1, 1)
+static SPAWN_RULES: LazyLock<Vec<(String, Rule)>> = LazyLock::new(|| {
+    let raw: HashMap<String, RawRule> =
+        serde_json::from_str(SPAWN_RULES_JSON).expect("spawn_rules.json valide");
+    let mut rules: Vec<(String, Rule)> = raw
+        .into_iter()
+        .filter_map(|(id, r)| {
+            Some((
+                id,
+                Rule {
+                    population: Population::parse(&r.population_control)?,
+                    conditions: r.conditions.iter().map(parse_condition).collect(),
+                },
+            ))
+        })
+        .collect();
+    // Ordre stable : le tirage au sort ne dépend pas de l'ordre d'une table de hachage.
+    rules.sort_by(|a, b| a.0.cmp(&b.0));
+    rules
+});
+
+/// Toutes les règles, par identifiant d'entité.
+pub fn all() -> impl Iterator<Item = (&'static str, &'static Rule)> {
+    SPAWN_RULES.iter().map(|(id, r)| (id.as_str(), r))
 }
 
-/// Évalue un nœud de `minecraft:biome_filter` contre l'ensemble des tags du
-/// biome au point de spawn. Formats Bedrock supportés :
+/// Règle de l'entité `entity_id` (`minecraft:cow`).
+pub fn for_entity(entity_id: &str) -> Option<&'static Rule> {
+    SPAWN_RULES
+        .binary_search_by(|(id, _)| id.as_str().cmp(entity_id))
+        .ok()
+        .map(|i| &SPAWN_RULES[i].1)
+}
+
+/// Évalue un nœud de `minecraft:biome_filter` contre les tags du biome. Formats :
 ///   - test simple : `{"test":"has_biome_tag","operator":"==","value":"desert"}`
-///   - wrappers : `{"all_of":[...]}`, `{"any_of":[...]}`, `{"none_of":[...]}`
-///   - tableau de tests (AND implicite) ou tableau de tableaux (OR-of-AND,
-///     ex. stray : `[[==frozen,!=ocean],[==frozen,==ocean]]`).
-fn eval_biome_node(node: &serde_json::Value, tags: &[String]) -> bool {
+///   - `{"all_of":[...]}`, `{"any_of":[...]}`, `{"none_of":[...]}`
+///   - tableau de tests (ET), ou tableau de tableaux (OU de ET, ex. stray).
+fn eval_biome_node(node: &Value, tags: &[String]) -> bool {
     if let Some(arr) = node.as_array() {
-        // Tableau imbriqué → OR sur les éléments ; sinon AND.
         if arr.iter().any(|e| e.is_array()) {
             return arr.iter().any(|e| eval_biome_node(e, tags));
         }
         return arr.iter().all(|e| eval_biome_node(e, tags));
     }
-    if let Some(inner) = node.get("all_of").and_then(|v| v.as_array()) {
+    if let Some(inner) = node.get("all_of").and_then(Value::as_array) {
         return inner.iter().all(|e| eval_biome_node(e, tags));
     }
-    if let Some(inner) = node.get("any_of").and_then(|v| v.as_array()) {
+    if let Some(inner) = node.get("any_of").and_then(Value::as_array) {
         return inner.iter().any(|e| eval_biome_node(e, tags));
     }
-    if let Some(inner) = node.get("none_of").and_then(|v| v.as_array()) {
+    if let Some(inner) = node.get("none_of").and_then(Value::as_array) {
         return !inner.iter().any(|e| eval_biome_node(e, tags));
     }
-    // Test feuille `has_biome_tag`.
-    let value = node.get("value").and_then(|v| v.as_str()).unwrap_or("");
-    let op = node
-        .get("operator")
-        .and_then(|v| v.as_str())
-        .unwrap_or("==");
+    if node.get("test").and_then(Value::as_str) != Some("has_biome_tag") {
+        // shortcut: seul `has_biome_tag` est évalué ; `is_snow_covered` (une branche du lapin) échoue,
+        // à évaluer quand l'état de neige d'un point sera lisible depuis le cache.
+        return false;
+    }
+    let value = node.get("value").and_then(Value::as_str).unwrap_or("");
     let has = tags.iter().any(|t| t == value);
-    match op {
-        "!=" => !has,
-        _ => has, // "==" (et par défaut)
+    match node.get("operator").and_then(Value::as_str).unwrap_or("==") {
+        "!=" | "not" => !has,
+        _ => has,
     }
 }
 
-/// Le mob peut-il spawner dans un biome portant `tags` ?
-///
-/// `conditions` est une liste de *sets* (OR entre sets, AND dans un set). Un
-/// mob est autorisé si AU MOINS un set dont le `biome_filter` matche les tags
-/// (ou si aucun set n'a de `biome_filter` → pas de restriction de biome, ex.
-/// blaze/wither_skeleton, déjà exclus de l'overworld par `MobKind::habitat`).
-/// Mob inconnu (pas de règle) → autorisé (le poids le filtre déjà en amont).
-pub fn biome_allows(entity_id: &str, tags: &[String]) -> bool {
-    let Some(rule) = SPAWN_RULES.get(entity_id) else {
-        return true;
-    };
-    let mut had_filter = false;
-    for set in &rule.conditions {
-        if let Some(bf) = set.get("minecraft:biome_filter") {
-            had_filter = true;
-            if eval_biome_node(bf, tags) {
-                return true;
-            }
-        }
+impl Condition {
+    /// Le biome (ses tags) passe-t-il le `biome_filter` de la condition ?
+    pub fn biome_allows(&self, tags: &[String]) -> bool {
+        self.biome_filter
+            .as_ref()
+            .is_none_or(|f| eval_biome_node(f, tags))
     }
-    !had_filter
+
+    /// Le bloc sous les pieds (`minecraft:grass_block`) est-il admis ?
+    pub fn block_allows(&self, block_name: &str) -> bool {
+        if self.not_on_blocks.iter().any(|b| b == block_name) {
+            return false;
+        }
+        self.on_blocks
+            .as_ref()
+            .is_none_or(|list| list.iter().any(|b| b == block_name))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn loaded_enough_spawn_rules() {
-        assert!(count() > 50);
-    }
-
-    #[test]
-    fn zombie_is_surface_monster() {
-        let rule = for_entity("minecraft:zombie").expect("zombie has rule");
-        assert_eq!(rule.population_control, "monster");
-        assert!(is_surface_spawner("minecraft:zombie"));
-    }
-
-    #[test]
-    fn zombie_brightness_is_dark() {
-        let (min, max) = brightness_range("minecraft:zombie").expect("zombie brightness");
-        assert_eq!(min, 0);
-        assert!(max <= 7);
-    }
-
-    #[test]
-    fn cow_has_weight() {
-        assert!(spawn_weight("minecraft:cow").is_some());
-    }
-
     fn tags(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| s.to_string()).collect()
     }
 
     #[test]
-    fn husk_requires_desert_tag() {
-        // husk : biome_filter == "desert".
-        assert!(biome_allows(
-            "minecraft:husk",
-            &tags(&["desert", "monster"])
-        ));
-        assert!(!biome_allows(
-            "minecraft:husk",
-            &tags(&["animal", "monster"])
-        ));
+    fn reads_every_rule_of_the_release() {
+        assert!(all().count() >= 60, "{} règles", all().count());
+        let zombie = for_entity("minecraft:zombie").expect("zombie");
+        assert_eq!(zombie.population, Population::Monster);
+        // Deux conditions depuis 1.26.60 : grottes de soufre (poids 55) et partout ailleurs.
+        assert_eq!(zombie.conditions.len(), 2);
+        let c = &zombie.conditions[1];
+        assert!(c.surface && c.underground && !c.underwater);
+        assert_eq!(c.weight, 100);
+        assert_eq!(c.herd, (2, 4));
+        assert_eq!(c.difficulty, Some((1, 3)));
+        let b = c.brightness.expect("lumière");
+        assert_eq!((b.min, b.max, b.adjust_for_weather), (0, 7, true));
+        assert_eq!(c.permute.len(), 2);
     }
 
     #[test]
-    fn zombie_requires_monster_tag() {
-        // zombie : biome_filter == "monster".
-        assert!(biome_allows(
-            "minecraft:zombie",
-            &tags(&["animal", "monster"])
-        ));
-        assert!(!biome_allows("minecraft:zombie", &tags(&["frozen", "ice"])));
+    fn cows_want_light_and_grass() {
+        let cow = &for_entity("minecraft:cow").expect("vache").conditions[0];
+        let b = cow.brightness.expect("lumière");
+        assert_eq!((b.min, b.max, b.adjust_for_weather), (7, 15, false));
+        assert!(cow.block_allows("minecraft:grass_block"));
+        assert!(!cow.block_allows("minecraft:stone"));
     }
 
     #[test]
-    fn stray_or_of_ands_resolves_to_frozen() {
-        // stray : [[==frozen,!=ocean],[==frozen,==ocean]] ⇒ frozen.
-        assert!(biome_allows("minecraft:stray", &tags(&["frozen"])));
-        assert!(biome_allows("minecraft:stray", &tags(&["frozen", "ocean"])));
-        assert!(!biome_allows(
-            "minecraft:stray",
-            &tags(&["animal", "monster"])
-        ));
+    fn density_limits_are_split_by_place() {
+        let creeper = &for_entity("minecraft:creeper").expect("creeper").conditions[0];
+        assert_eq!(creeper.density_surface, Some(5));
+        assert_eq!(creeper.density_underground, None);
     }
 
     #[test]
-    fn unknown_mob_is_unrestricted() {
-        assert!(biome_allows("minecraft:not_a_mob", &tags(&["whatever"])));
+    fn biome_filters() {
+        let husk = &for_entity("minecraft:husk").expect("husk").conditions[0];
+        assert!(husk.biome_allows(&tags(&["desert", "monster"])));
+        assert!(!husk.biome_allows(&tags(&["animal", "monster"])));
+        let stray = &for_entity("minecraft:stray").expect("stray").conditions;
+        assert!(stray[0].biome_allows(&tags(&["frozen"])));
+        assert!(!stray[0].biome_allows(&tags(&["frozen", "ocean"])));
+        assert!(stray[1].biome_allows(&tags(&["frozen", "ocean"])));
+        assert!(!stray[1].biome_allows(&tags(&["animal", "monster"])));
     }
 
     #[test]
-    fn cow_spawns_on_grass_only() {
-        assert!(spawns_on_block("minecraft:cow", "minecraft:grass_block"));
-        assert!(!spawns_on_block("minecraft:cow", "minecraft:stone"));
-    }
-
-    #[test]
-    fn unknown_mob_spawns_on_any_block() {
-        assert!(spawns_on_block("minecraft:not_a_mob", "minecraft:whatever"));
-    }
-
-    #[test]
-    fn herd_sizes_are_sane() {
-        let (min, max) = herd_size("minecraft:cow");
-        assert!(min >= 1 && max >= min, "cow herd {min}..{max}");
-        // Mob sans regle → (1, 1).
-        assert_eq!(herd_size("minecraft:not_a_mob"), (1, 1));
-    }
-
-    #[test]
-    fn cow_needs_animal_tag_not_desert() {
-        // cow : biome_filter == "animal" → pas de vache au désert.
-        assert!(biome_allows("minecraft:cow", &tags(&["animal", "monster"])));
-        assert!(!biome_allows(
-            "minecraft:cow",
-            &tags(&["desert", "monster"])
-        ));
+    fn patrols_are_event_driven() {
+        let patrol = for_entity("minecraft:pillager_patrol").expect("patrouille");
+        assert!(patrol.conditions.iter().all(|c| c.event_driven));
     }
 }

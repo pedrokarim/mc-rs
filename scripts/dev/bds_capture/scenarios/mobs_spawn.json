@@ -1,0 +1,18 @@
+[
+  {"wait": 3},
+  {"cmd": "spreadplayers 0 0 0 1 @a"},
+  {"wait": 2},
+  {"cmd": "gamemode creative @a"},
+  {"cmd": "gamerule dodaylightcycle false"},
+  {"cmd": "gamerule doweathercycle false"},
+  {"cmd": "weather clear"},
+  {"cmd": "time set 18000"},
+  {"cmd": "kill @e[type=!player]"},
+  {"mark": "night"},
+  {"wait": 600},
+  {"cmd": "kill @e[type=!player]"},
+  {"cmd": "time set 6000"},
+  {"mark": "day"},
+  {"wait": 600},
+  {"mark": "end"}
+]

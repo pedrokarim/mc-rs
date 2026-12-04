@@ -27,6 +27,10 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
   [`../dev-docs/36-CASSAGE-DE-BLOCS.md`](../dev-docs/36-CASSAGE-DE-BLOCS.md)).
 - `import_item_upgrade_schema.py [dossier]` : consolide les schémas de `BedrockItemUpgradeSchema` dans
   `crates/mc-rs-server/data/item_id_upgrade_schema.json` (migration des anciens identifiants d’items).
+- `dev/build_mob_definitions.py` : ce que l’IA des mobs lit dans `.reference/bedrock-samples/behavior_pack/entities`
+  (vitesse, comportements, résistance au recul, taille…) → `crates/mc-rs-server/data/mob_definitions.json`.
+- `dev/build_spawn_rules.py` : règles d’apparition naturelle de `.reference/bedrock-samples/behavior_pack/spawn_rules`,
+  toutes les conditions de chaque mob → `crates/mc-rs-server/data/spawn_rules.json`.
 
 ## Outils de développement (`dev/`)
 
@@ -84,6 +88,10 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
 - `dev/bds_command_names.py suites <dossier>` puis `extract <résultats>` : suites du banc de parité qui font
   afficher à BDS le nom des items, des blocs, des effets et des enchantements, puis écriture de
   `crates/mc-rs-server/data/command_names.json` ; voir [`../dev-docs/12-COMMAND-SYSTEM.md`](../dev-docs/12-COMMAND-SYSTEM.md).
+- `dev/mob_capture_report.py moves|spawn <préfixe>…` : bilan des scénarios de mobs de
+  `dev/bds_capture/scenarios/` joués sur BDS et sur mc-rs (`mobs_movement.json`, `mobs_step.json` : vitesse,
+  recul, chute, saut, paquets par seconde ; `mobs_spawn.json` : groupes apparus par espèce, surface et grotte,
+  nuit et jour). Chiffres et méthode : [`../dev-docs/18-MOB-AI.md`](../dev-docs/18-MOB-AI.md).
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

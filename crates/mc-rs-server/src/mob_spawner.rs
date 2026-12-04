@@ -1,286 +1,436 @@
-//! Spawner naturel de mobs — port simplifié de PMMP
-//! `World::tickRandomBlocks` + `EntityFactory::spawn`.
+//! Apparition naturelle des mobs, selon le cycle de Bedrock.
 //!
-//! Cycle par game tick (20 TPS) :
-//!   - Pour chaque joueur connecté
-//!   - Pick un mob_kind candidat parmi tout le roster (`MobKind::ALL`) pondéré
-//!     par `spawn_rules_vanilla::spawn_weight` (les espèces sans règle vanilla
-//!     sont automatiquement ignorées)
-//!   - Pick une position dans un rayon SPAWN_RADIUS_MIN..MAX autour du joueur
-//!   - Vérifie : sol solide, headroom, bloc-support (`spawns_on_block`), biome
-//!     (`biome_allows`), habitat/dimension, lumière (`brightness_filter`)
-//!   - Vérifie le mob cap par catégorie
-//!   - Apparition en groupe (`herd`), ~5 % d'animaux en bébé
+//! Règles de Bedrock (page « Mob spawning » du wiki Minecraft, section Bedrock Edition), recoupées par
+//! la mesure sur BDS 1.26.66.1 (même graine, joueur immobile, distance de simulation 4, 10 min de nuit et
+//! 10 min de jour ; chiffres dans `dev-docs/18-MOB-AI.md`) :
 //!
-//! Lumière : `minecraft:brightness_filter` des règles vanilla, comparé à la lumière
-//! du point d'apparition (`ChunkCache::full_light_at`, moteur `world/light.rs`,
-//! ciel réduit selon l'heure). La baisse due à la météo (`adjust_for_weather`)
-//! n'est pas appliquée : mc-rs ne l'a pas encore, PMMP non plus.
+//! - chaque chunk simulé (à moins de 4 chunks d'un joueur) tente une apparition avec une chance de
+//!   11 sur 2 000 par tick de jeu ;
+//! - la tentative tire une colonne au hasard dans le chunk et la descend : le premier bloc au dessus plein
+//!   surmonté d'un bloc traversable est un point de surface, chaque suivant plus bas un point de grotte ;
+//! - un point à moins de 24 ou à plus de 44 blocs de tout joueur est écarté ;
+//! - la catégorie dépend du point : liquide → mob aquatique ; lumière d'au moins 7, ciel visible et
+//!   herbe → animal ; sinon monstre (les chauves-souris, population « ambient », en font partie) ;
+//! - l'espèce est tirée au sort, selon le poids, parmi les conditions de `spawn_rules` qui passent ;
+//! - plafonds par population sur les 9 × 9 chunks autour du chunk tenté, séparés entre surface et
+//!   grotte (monstres 8 et 16, animaux 4 et 0, aquatiques 36 et 0, ambiants 0 et 2), plafond global
+//!   de 200 ; la limite de densité d'une espèce passe avec une chance (limite − nombre) / limite ;
+//! - tout le groupe (`herd`) apparaît au même point (BDS : jusqu'à quatre zombies aux mêmes
+//!   coordonnées).
 //!
-//! ⚠️ NON implémenté (voir `dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`) :
-//!   - spawn souterrain/grotte, aquatique, par structure ; `density_limit` ;
-//!     `difficulty_filter` ; `height_filter`.
+//! Lumière : la lumière du ciel est baissée par l'heure (sur BDS, de nuit, les animaux n'apparaissent
+//! que près des lumières d'un village). Les monstres de l'Overworld veulent en plus une lumière de bloc
+//! nulle et un ciel sous 7.
 
 use rand::Rng;
 
-use crate::mob_entities::{Habitat, MobEntityManager, MobKind};
+use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::player_registry::PlayerRegistry;
+use crate::projectile::ray::collision_boxes;
+use crate::spawn_rules_vanilla::{self as rules, Condition, Population};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 
-const SPAWN_RADIUS_MIN: i32 = 24;
-const SPAWN_RADIUS_MAX: i32 = 48;
-const SPAWN_TRIES_PER_TICK: u32 = 3;
+/// Chance d'une tentative par chunk simulé et par tick de jeu.
+const ATTEMPT_CHANCE: (u32, u32) = (11, 2000);
+/// Distance au joueur le plus proche (distance de simulation 4).
+const MIN_PLAYER_DISTANCE: f32 = 24.0;
+const MAX_PLAYER_DISTANCE: f32 = 44.0;
+/// Demi-côté, en chunks, de la zone de 9 × 9 chunks où les plafonds sont comptés.
+const CAP_REGION_RADIUS: i32 = 4;
+/// Plafond global (mobs qui ont une règle d'apparition).
+const GLOBAL_CAP: usize = 200;
+/// Hauteur des yeux d'un joueur (la position du registre est celle des yeux).
+const PLAYER_EYE_HEIGHT: f32 = 1.62;
 
-/// Cap maximum de mobs hostiles + passifs simultanés sur le serveur entier.
-/// PMMP `MobCap` valeurs vanilla (par player) : 70 hostile, 10 passive.
-/// Ici on globalise pour simplifier — proportionnel au nombre de joueurs.
-const HOSTILE_CAP_PER_PLAYER: usize = 12;
-const PASSIVE_CAP_PER_PLAYER: usize = 6;
-
-fn entity_id_for(kind: MobKind) -> &'static str {
-    kind.actor_type()
+/// Lieu d'apparition d'un mob : il compte dans le plafond de surface ou dans celui des grottes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpawnPlace {
+    Surface,
+    Cave,
 }
 
-fn category_of(kind: MobKind) -> &'static str {
-    match kind.category() {
-        crate::mob_entities::MobCategory::Hostile => "monster",
-        crate::mob_entities::MobCategory::Object => "object",
-        // Passifs + neutres comptent dans le cap « animal » pour le spawn.
-        _ => "animal",
+/// Plafond d'une population dans la zone de 9 × 9 chunks, par dimension et par lieu (wiki, tableau
+/// « Population caps » de Bedrock).
+fn population_cap(population: Population, dimension: i32, place: SpawnPlace) -> usize {
+    let surface = place == SpawnPlace::Surface;
+    match (dimension, population) {
+        (0, Population::Ambient) => [0, 2][usize::from(!surface)],
+        (0, Population::Animal) => [4, 0][usize::from(!surface)],
+        (0, Population::Monster) => [8, 16][usize::from(!surface)],
+        (0, Population::Pillager) => 8,
+        (0, Population::WaterAnimal) => [36, 0][usize::from(!surface)],
+        (1, Population::Animal) => [0, 4][usize::from(!surface)],
+        (1, Population::Monster) => [0, 16][usize::from(!surface)],
+        (2, Population::Ambient) => [0, 2][usize::from(!surface)],
+        (2, Population::Animal) => [4, 0][usize::from(!surface)],
+        (2, Population::Monster) => [10, 8][usize::from(!surface)],
+        (2, Population::Pillager) => 8,
+        (2, Population::WaterAnimal) => [36, 0][usize::from(!surface)],
+        _ => 0,
     }
 }
 
-/// Toutes les espèces candidates au spawn naturel = roster complet. Celles sans
-/// règle de spawn vanilla (`spawn_weight` = None) sont automatiquement ignorées.
-fn all_mobs() -> &'static [MobKind] {
-    MobKind::ALL
+/// Catégorie d'un point d'apparition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Category {
+    Water,
+    Animal,
+    Monster,
 }
 
-/// Cherche un sol valide en (x, z) : 1er bloc solide (support) depuis le haut
-/// avec ≥ 2 blocs d'air au-dessus. Renvoie le Y des pieds (sol + 1), ou `None`.
-fn find_spawn_ground(cache: &mut ChunkCache, x: i32, z: i32) -> Option<i32> {
-    for y in (-64..=320).rev() {
-        let id = cache.get_block(x, y, z);
-        if id == BLOCKS.air || id == BLOCKS.water {
-            continue;
-        }
-        let name = BLOCKS.name_for(id).unwrap_or("");
-        if !crate::block_attachment::is_solid_support(name) {
-            continue;
-        }
-        let above1 = cache.get_block(x, y + 1, z);
-        let above2 = cache.get_block(x, y + 2, z);
-        if above1 == BLOCKS.air && above2 == BLOCKS.air {
-            return Some(y + 1);
-        }
-    }
-    None
-}
-
-/// Dimension numérique (0/1/2) d'un habitat de mob.
-fn habitat_dimension(h: Habitat) -> i32 {
-    match h {
-        Habitat::Overworld => 0,
-        Habitat::Nether => 1,
-        Habitat::End => 2,
-    }
-}
-
-/// Espèces (+ poids vanilla) éligibles au spawn naturel dans `dim`. Filtre par
-/// habitat (un blaze ne spawne qu'au Nether, un enderman/zombie en overworld…) et
-/// exclut les aquatiques du spawn terrestre.
-fn candidate_mobs_for_dimension(dim: i32) -> Vec<(MobKind, u32)> {
-    all_mobs()
-        .iter()
-        .filter_map(|&k| {
-            if habitat_dimension(k.habitat()) != dim {
-                return None;
+impl Category {
+    fn admits(self, population: Population, condition: &Condition) -> bool {
+        match self {
+            Self::Water => condition.underwater,
+            Self::Animal => !condition.underwater && population == Population::Animal,
+            Self::Monster => {
+                !condition.underwater
+                    && matches!(population, Population::Monster | Population::Ambient)
             }
-            if k.is_aquatic() {
-                return None;
-            }
-            crate::spawn_rules_vanilla::spawn_weight(entity_id_for(k)).map(|w| (k, w.max(1)))
-        })
-        .collect()
+        }
+    }
 }
 
-/// Tick global — appelé chaque game tick (20 TPS) depuis main.rs.
-/// Spawn 0..N mobs selon les règles vanilla + caps.
+/// Espèces sans apparition naturelle dans mc-rs.
+fn excluded(kind: MobKind) -> bool {
+    // shortcut: la chauve-souris mise à part, deux règles de Bedrock sont codées en dur hors de
+    // `spawn_rules` : le phantom vient de l'insomnie du joueur, le slime des « slime chunks » sous
+    // y = 40 (formule non publiée) et des marais ; tous deux sont exclus, à reprendre avec l'insomnie
+    // et la formule des slime chunks relevée sur BDS.
+    matches!(kind, MobKind::Phantom | MobKind::Slime)
+}
+
+/// Le bloc a-t-il un dessus plein (une boîte de collision qui couvre toute sa face du haut) ?
+fn has_full_top(runtime_id: u32) -> bool {
+    collision_boxes(runtime_id).iter().any(|b| {
+        b.max[1] >= 1.0 && b.min[0] <= 0.0 && b.min[2] <= 0.0 && b.max[0] >= 1.0 && b.max[2] >= 1.0
+    })
+}
+
+/// Un mob déjà présent, pour les plafonds.
+struct Counted {
+    kind: MobKind,
+    population: Population,
+    place: SpawnPlace,
+    chunk: (i32, i32),
+}
+
+/// État d'un tick du spawner pour une dimension.
+struct Pass<'a> {
+    cache: &'a mut ChunkCache,
+    mobs: &'a mut MobEntityManager,
+    players: Vec<[f32; 3]>,
+    counted: Vec<Counted>,
+    difficulty: i32,
+    sky_reduction: u8,
+    dimension: i32,
+}
+
+/// Tick du spawner naturel d'une dimension, une fois par tick de jeu.
 pub fn tick<R: Rng>(
     rng: &mut R,
     registry: &PlayerRegistry,
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
+    difficulty: i32,
 ) {
-    // On ne spawn QUE autour des joueurs de la dimension de ce cache, et on
-    // compte les caps par dimension (chaque dimension a son propre budget de mobs).
-    let dim = cache.dimension();
-    let player_positions: Vec<[f32; 3]> = registry
+    let dimension = cache.dimension();
+    let players: Vec<[f32; 3]> = registry
         .players
         .values()
-        .filter(|p| p.dimension == dim)
-        .map(|p| p.position)
+        .filter(|p| p.dimension == dimension)
+        .map(|p| {
+            [
+                p.position[0],
+                p.position[1] - PLAYER_EYE_HEIGHT,
+                p.position[2],
+            ]
+        })
         .collect();
-    if player_positions.is_empty() {
+    if players.is_empty() {
+        return;
+    }
+    let counted: Vec<Counted> = mobs
+        .all()
+        .filter(|m| m.base.dimension == dimension)
+        .filter_map(|m| {
+            let rule = rules::for_entity(m.kind.actor_type())?;
+            Some(Counted {
+                kind: m.kind,
+                population: rule.population,
+                // Un mob qui n'est pas né du spawner (invoqué, élevé) compte en surface.
+                place: m.natural.unwrap_or(SpawnPlace::Surface),
+                chunk: (
+                    (m.base.position[0].floor() as i32) >> 4,
+                    (m.base.position[2].floor() as i32) >> 4,
+                ),
+            })
+        })
+        .collect();
+    if counted.len() >= GLOBAL_CAP {
         return;
     }
 
-    // Caps (par dimension).
-    let player_count = player_positions.len();
-    let hostile_cap = HOSTILE_CAP_PER_PLAYER * player_count;
-    let passive_cap = PASSIVE_CAP_PER_PLAYER * player_count;
-    let mut hostile_count = 0;
-    let mut passive_count = 0;
-    for m in mobs.all() {
-        if m.base.dimension != dim {
+    // Chunks simulés : disque de `tick_radius` chunks autour de chaque joueur.
+    let radius = cache.block_updates.rules.tick_radius;
+    let mut chunks: Vec<(i32, i32)> = Vec::new();
+    for p in &players {
+        let (pcx, pcz) = ((p[0].floor() as i32) >> 4, (p[2].floor() as i32) >> 4);
+        for dx in -radius..=radius {
+            for dz in -radius..=radius {
+                let c = (pcx + dx, pcz + dz);
+                if dx * dx + dz * dz <= radius * radius && !chunks.contains(&c) {
+                    chunks.push(c);
+                }
+            }
+        }
+    }
+    let sky_reduction = cache.block_updates.rules.sky_light_reduction;
+    let mut pass = Pass {
+        cache,
+        mobs,
+        players,
+        counted,
+        difficulty,
+        sky_reduction,
+        dimension,
+    };
+    for (cx, cz) in chunks {
+        if !rng.gen_ratio(ATTEMPT_CHANCE.0, ATTEMPT_CHANCE.1) {
             continue;
         }
-        match category_of(m.kind) {
-            "monster" => hostile_count += 1,
-            "animal" => passive_count += 1,
-            _ => {}
+        if !pass.cache.is_loaded(cx * 16, cz * 16) {
+            continue;
+        }
+        pass.attempt_column(rng, cx, cz);
+    }
+}
+
+impl Pass<'_> {
+    /// Descend une colonne tirée au hasard dans le chunk : un point de surface puis les points de grotte.
+    fn attempt_column<R: Rng>(&mut self, rng: &mut R, cx: i32, cz: i32) {
+        let x = cx * 16 + rng.gen_range(0..16);
+        let z = cz * 16 + rng.gen_range(0..16);
+        let top = self.cache.highest_loaded_y(x, z);
+        let min_y =
+            crate::dimensions::DimensionId::from_id(self.dimension).map_or(-64, |d| d.min_y());
+        let mut place = SpawnPlace::Surface;
+        let mut above = self.cache.get_block(x, top + 1, z);
+        for y in (min_y..=top).rev() {
+            let block = self.cache.get_block(x, y, z);
+            if has_full_top(block) && collision_boxes(above).is_empty() {
+                self.attempt_at(rng, [x, y + 1, z], block, above, place);
+                place = SpawnPlace::Cave;
+            }
+            above = block;
         }
     }
 
-    for _ in 0..SPAWN_TRIES_PER_TICK {
-        // Pick joueur aléatoire.
-        let pi = rng.gen_range(0..player_positions.len());
-        let center = player_positions[pi];
-
-        // Pick mob aléatoire pondéré par `spawn_weight` vanilla, restreint aux
-        // espèces de la dimension actuellement tickée (overworld/nether/end).
-        let weights = candidate_mobs_for_dimension(cache.dimension());
-        if weights.is_empty() {
+    /// Tentative au point `pos` (pieds du mob), posé sur `ground`, dans le bloc `at`.
+    fn attempt_at<R: Rng>(
+        &mut self,
+        rng: &mut R,
+        pos: [i32; 3],
+        ground: u32,
+        at: u32,
+        place: SpawnPlace,
+    ) {
+        let feet = [pos[0] as f32 + 0.5, pos[1] as f32, pos[2] as f32 + 0.5];
+        let distance = self
+            .players
+            .iter()
+            .map(|p| (0..3).map(|i| (p[i] - feet[i]).powi(2)).sum::<f32>().sqrt())
+            .fold(f32::MAX, f32::min);
+        // Le filtre de distance d'une espèce (morue : 12 à 32) peut admettre plus près que la plage par
+        // défaut : on écarte ici seulement ce qu'aucune règle n'accepte.
+        if distance > MAX_PLAYER_DISTANCE {
             return;
         }
-        let total: u32 = weights.iter().map(|(_, w)| *w).sum();
-        let mut roll = rng.gen_range(0..total);
-        let mut picked = weights[0].0;
-        for (k, w) in &weights {
-            if roll < *w {
-                picked = *k;
-                break;
+        let [x, y, z] = pos;
+        let liquid = crate::block_attachment::is_water(BLOCKS.name_for(at).unwrap_or(""));
+        // shortcut: la baisse de lumière due à la pluie (`adjust_for_weather`) n'est pas appliquée, à
+        // ajouter quand la météo de mc-rs baissera la lumière du ciel.
+        let light = self.cache.full_light_at(x, y, z, self.sky_reduction);
+        let sky_visible = self.cache.potential_sky_light_at(x, y, z) == 15;
+        let category = if liquid {
+            Category::Water
+        } else if light >= 7 && sky_visible && ground == BLOCKS.grass_block {
+            Category::Animal
+        } else {
+            Category::Monster
+        };
+        let ground_name = BLOCKS.name_for(ground).unwrap_or("");
+        let biome_tags: &[String] =
+            crate::biomes_vanilla::for_biome(self.cache.biome_identifier_at(x, y, z))
+                .map(|d| d.tags.as_slice())
+                .unwrap_or(&[]);
+        let block_light = self.cache.block_light_at(x, y, z);
+        let sky_light = self
+            .cache
+            .potential_sky_light_at(x, y, z)
+            .saturating_sub(self.sky_reduction);
+
+        // Conditions qui passent à ce point, avec leur poids.
+        let mut candidates: Vec<(MobKind, Population, &'static Condition)> = Vec::new();
+        for (id, rule) in rules::all() {
+            let Some(kind) = MobKind::parse(id) else {
+                continue;
+            };
+            if excluded(kind) {
+                continue;
             }
-            roll -= *w;
+            for c in &rule.conditions {
+                if c.event_driven || c.weight == 0 || !category.admits(rule.population, c) {
+                    continue;
+                }
+                let place_ok = match place {
+                    SpawnPlace::Surface => c.surface || c.underwater,
+                    SpawnPlace::Cave => c.underground || c.underwater,
+                };
+                let (dmin, dmax) = c
+                    .distance
+                    .unwrap_or((MIN_PLAYER_DISTANCE, MAX_PLAYER_DISTANCE));
+                if !place_ok
+                    || c.lava
+                    || distance < dmin
+                    || distance > dmax
+                    || c.difficulty
+                        .is_some_and(|(lo, hi)| self.difficulty < lo || self.difficulty > hi)
+                    || c.height.is_some_and(|(lo, hi)| y < lo || y > hi)
+                    || !c.block_allows(ground_name)
+                {
+                    continue;
+                }
+                if c.brightness.is_some_and(|b| light < b.min || light > b.max) {
+                    continue;
+                }
+                // Monstres de l'Overworld : aucune lumière de bloc et un ciel (baissé par l'heure)
+                // sous 7.
+                if rule.population == Population::Monster
+                    && self.dimension == 0
+                    && (block_light > 0 || sky_light >= 7)
+                {
+                    continue;
+                }
+                if !c.biome_allows(biome_tags) {
+                    continue;
+                }
+                candidates.push((kind, rule.population, c));
+            }
         }
-
-        // Cap check par catégorie.
-        let cat = category_of(picked);
-        match cat {
-            "monster" if hostile_count >= hostile_cap => continue,
-            "animal" if passive_count >= passive_cap => continue,
-            _ => {}
+        let total: u32 = candidates.iter().map(|(_, _, c)| c.weight).sum();
+        if total == 0 {
+            return;
         }
-
-        // Pick position aléatoire dans anneau autour du joueur.
-        let angle = rng.gen_range(0.0_f32..std::f32::consts::TAU);
-        let radius = rng.gen_range(SPAWN_RADIUS_MIN..SPAWN_RADIUS_MAX) as f32;
-        let dx = (angle.cos() * radius) as i32;
-        let dz = (angle.sin() * radius) as i32;
-        let sx = center[0] as i32 + dx;
-        let sz = center[2] as i32 + dz;
-
-        // Pas d'apparition dans un chunk pas encore chargé (PMMP `World::isChunkLoaded`) : le lire le ferait
-        // générer dans la boucle principale, alors que les workers s'en chargent.
-        if !cache.is_loaded(sx, sz) {
-            continue;
-        }
-
-        // Trouve un sol valide (top non-air entre Y=320 et Y=-64).
-        let Some(sy) = find_spawn_ground(cache, sx, sz) else {
-            continue;
+        let mut roll = rng.gen_range(0..total);
+        let Some(&(kind, population, condition)) = candidates.iter().find(|(_, _, c)| {
+            if roll < c.weight {
+                true
+            } else {
+                roll -= c.weight;
+                false
+            }
+        }) else {
+            return;
         };
 
-        // Bloc-support : certains mobs exigent un bloc précis (vache → grass_block,
-        // chauve-souris → pierres, axolotl → clay). Sans filtre → tout solide OK.
-        let ground_name = BLOCKS
-            .name_for(cache.get_block(sx, sy - 1, sz))
-            .unwrap_or("");
-        if !crate::spawn_rules_vanilla::spawns_on_block(entity_id_for(picked), ground_name) {
-            continue;
+        // Plafonds : population sur 9 × 9 chunks, séparée entre surface et grotte, puis densité de
+        // l'espèce.
+        let chunk = (x >> 4, z >> 4);
+        let in_region = |m: &&Counted| {
+            (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
+                && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
+                && m.place == place
+        };
+        let cap = population_cap(population, self.dimension, place);
+        let present = self
+            .counted
+            .iter()
+            .filter(in_region)
+            .filter(|m| m.population == population)
+            .count();
+        if present >= cap || self.counted.len() >= GLOBAL_CAP {
+            return;
         }
-
-        // Lumière au point d'apparition (`minecraft:brightness_filter`) : monstres dans
-        // le noir (0 à 7, la nuit ou sous terre), animaux à la lumière (7 à 15).
-        if let Some((min, max)) =
-            crate::spawn_rules_vanilla::brightness_range(entity_id_for(picked))
-        {
-            let light =
-                cache.full_light_at(sx, sy, sz, cache.block_updates.rules.sky_light_reduction);
-            if light < min || light > max {
-                continue;
+        let density = match place {
+            SpawnPlace::Surface => condition.density_surface,
+            SpawnPlace::Cave => condition.density_underground,
+        };
+        if let Some(limit) = density {
+            let same = self
+                .counted
+                .iter()
+                .filter(in_region)
+                .filter(|m| m.kind == kind)
+                .count() as u32;
+            if same >= limit || rng.gen_range(0..limit) < same {
+                return;
             }
         }
 
-        // Filtrage par biome : le mob doit être autorisé par le `biome_filter`
-        // vanilla du biome RÉELLEMENT généré au point de spawn (ex. husk →
-        // "desert", stray → "frozen", parrot → "jungle", cow → "animal"). On
-        // lit le biome via le générateur ACTIF (`biome_identifier_at`) pour
-        // qu'il corresponde à ce que le joueur voit — comme Bedrock, qui teste
-        // le biome du bloc de spawn.
-        let biome_id = cache.biome_identifier_at(sx, sy, sz);
-        let biome_tags: &[String] = crate::biomes_vanilla::for_biome(biome_id)
-            .map(|d| d.tags.as_slice())
-            .unwrap_or(&[]);
-        if !crate::spawn_rules_vanilla::biome_allows(entity_id_for(picked), biome_tags) {
-            continue;
-        }
-
-        // Apparition en GROUPE (`minecraft:herd`, ex. vaches 2-3, zombies 2-4) :
-        // min..max individus en grappe autour du point validé. Le 1er au point
-        // ancre, les suivants avec un léger décalage (chacun cherche son sol).
-        let (hmin, hmax) = crate::spawn_rules_vanilla::herd_size(entity_id_for(picked));
-        let herd = rng.gen_range(hmin..=hmax.max(hmin));
-        for member in 0..herd {
-            // Respecte le cap au fil du groupe.
-            match cat {
-                "monster" if hostile_count >= hostile_cap => break,
-                "animal" if passive_count >= passive_cap => break,
-                _ => {}
+        // Le groupe, au même point. Chaque membre doit tenir à cet endroit.
+        let size = rng.gen_range(condition.herd.0..=condition.herd.1);
+        for _ in 0..size {
+            if self.counted.len() >= GLOBAL_CAP {
+                break;
             }
-            let (mx, mz) = if member == 0 {
-                (sx, sz)
+            let member = permuted(rng, kind, &condition.permute);
+            let (width, height) = member.size();
+            if !crate::mob_physics::fits(
+                self.cache,
+                feet.map(f64::from),
+                f64::from(width),
+                f64::from(height),
+            ) {
+                break;
+            }
+            // shortcut: 5 % de bébés pour tous les animaux, poids de `minecraft:entity_spawned` de la
+            // vache, du cochon et du mouton ; à lire dans la définition de chaque espèce.
+            let entity = if population == Population::Animal && rng.gen_range(0..100) < 5 {
+                self.mobs.spawn_baby(member, feet)
             } else {
-                (sx + rng.gen_range(-2..=2), sz + rng.gen_range(-2..=2))
+                self.mobs.spawn(member, feet)
             };
-            if !cache.is_loaded(mx, mz) {
-                continue;
-            }
-            let Some(my) = find_spawn_ground(cache, mx, mz) else {
-                continue;
-            };
-            let spawn_pos = [mx as f32 + 0.5, my as f32, mz as f32 + 0.5];
-            let entity = if picked.is_slime() {
-                let size = [1u8, 2, 4][rng.gen_range(0..3)];
-                mobs.spawn_slime(picked, spawn_pos, size)
-            } else if cat == "animal" && rng.gen_range(0..100) < 5 {
-                mobs.spawn_baby(picked, spawn_pos)
-            } else {
-                mobs.spawn(picked, spawn_pos)
-            };
-            // L'entité appartient à la dimension actuellement tickée.
-            mobs.set_dimension(entity.base.entity_runtime_id, cache.dimension());
-            match cat {
-                "monster" => hostile_count += 1,
-                "animal" => passive_count += 1,
-                _ => {}
-            }
+            let rid = entity.base.entity_runtime_id;
+            self.mobs.set_dimension(rid, self.dimension);
+            self.mobs.mark_natural(rid, place);
+            self.counted.push(Counted {
+                kind: member,
+                population,
+                place,
+                chunk,
+            });
         }
-
         tracing::debug!(
-            "[spawner] Spawned {:?} at ({},{},{}) (cat={}, hostile={}/{}, passive={}/{})",
-            picked,
-            sx,
-            sy,
-            sz,
-            cat,
-            hostile_count,
-            hostile_cap,
-            passive_count,
-            passive_cap
+            "[spawner] {:?} ×{} en ({x},{y},{z}) ({:?}, {:?})",
+            kind,
+            size,
+            place,
+            category
         );
     }
+}
+
+/// `permute_type` : l'entité de la règle, ou une autre selon les poids (zombie → 5 % de zombies
+/// villageois).
+fn permuted<R: Rng>(rng: &mut R, kind: MobKind, permute: &[(u32, Option<String>)]) -> MobKind {
+    let total: u32 = permute.iter().map(|(w, _)| *w).sum();
+    if total == 0 {
+        return kind;
+    }
+    let mut roll = rng.gen_range(0..total);
+    for (weight, other) in permute {
+        if roll < *weight {
+            return other
+                .as_deref()
+                .map(|id| id.split('<').next().unwrap_or(id))
+                .and_then(MobKind::parse)
+                .unwrap_or(kind);
+        }
+        roll -= weight;
+    }
+    kind
 }
 
 /// Délai moyen (game ticks) entre deux salves d'un spawner actif. Vanilla : aléatoire
@@ -364,54 +514,97 @@ mod tests {
     use super::*;
 
     #[test]
-    fn weights_can_be_collected_for_supported_mobs() {
-        let weights = candidate_mobs_for_dimension(0);
-        assert!(
-            !weights.is_empty(),
-            "should have weight for at least one overworld mob"
+    fn spawn_rules_without_a_mob_kind() {
+        // Règles dont l'entité n'existe pas dans mc-rs : ces espèces n'apparaissent jamais. La
+        // patrouille de pillards est un groupe d'événement ; les autres sont à ajouter à `MobKind`.
+        let unknown: Vec<&str> = rules::all()
+            .map(|(id, _)| id)
+            .filter(|id| MobKind::parse(id).is_none())
+            .collect();
+        assert_eq!(
+            unknown,
+            [
+                "minecraft:axolotl",
+                "minecraft:camel_husk",
+                "minecraft:frog",
+                "minecraft:nautilus",
+                "minecraft:parched",
+                "minecraft:pillager_patrol",
+                "minecraft:sulfur_cube",
+                "minecraft:zombie_horse",
+            ]
         );
     }
 
     #[test]
-    fn overworld_candidates_are_all_overworld() {
-        for (k, _) in candidate_mobs_for_dimension(0) {
-            assert_eq!(
-                k.habitat(),
-                Habitat::Overworld,
-                "{k:?} ne devrait pas spawner naturellement en overworld"
-            );
-        }
+    fn caps_follow_the_bedrock_table() {
+        use Population::*;
+        use SpawnPlace::*;
+        assert_eq!(population_cap(Monster, 0, Surface), 8);
+        assert_eq!(population_cap(Monster, 0, Cave), 16);
+        assert_eq!(population_cap(Animal, 0, Surface), 4);
+        assert_eq!(population_cap(Animal, 0, Cave), 0);
+        assert_eq!(population_cap(Ambient, 0, Cave), 2);
+        assert_eq!(population_cap(WaterAnimal, 0, Surface), 36);
+        assert_eq!(population_cap(Monster, 1, Cave), 16);
     }
 
     #[test]
-    fn nether_candidates_are_all_nether() {
-        let nether = candidate_mobs_for_dimension(1);
-        for (k, _) in &nether {
-            assert_eq!(habitat_dimension(k.habitat()), 1, "{k:?} pas Nether");
-        }
-        // Les mobs Nether connus avec une règle de spawn doivent être candidats.
-        let kinds: Vec<MobKind> = nether.iter().map(|(k, _)| *k).collect();
-        assert_eq!(MobKind::Blaze.habitat(), Habitat::Nether);
-        assert!(
-            kinds.contains(&MobKind::Blaze) || kinds.contains(&MobKind::Ghast),
-            "au moins un mob Nether emblématique devrait être candidat"
-        );
+    fn zombie_permutes_into_zombie_villager() {
+        let permute = &rules::for_entity("minecraft:zombie")
+            .expect("zombie")
+            .conditions[1]
+            .permute;
+        let mut rng = rand::thread_rng();
+        let villagers = (0..4000)
+            .filter(|_| permuted(&mut rng, MobKind::Zombie, permute) != MobKind::Zombie)
+            .count();
+        // 5 % attendus.
+        assert!((120..=280).contains(&villagers), "{villagers}");
     }
 
+    /// Un monde plat de nuit, un joueur au centre : seuls des monstres apparaissent (l'herbe est trop
+    /// sombre pour un animal), entre 24 et 44 blocs, en surface.
     #[test]
-    fn no_overworld_mob_leaks_into_nether_or_end() {
-        for dim in [1, 2] {
-            for (k, _) in candidate_mobs_for_dimension(dim) {
-                assert_ne!(
-                    k.habitat(),
-                    Habitat::Overworld,
-                    "{k:?} (overworld) ne doit pas spawner en dim {dim}"
-                );
+    fn monsters_spawn_at_night_between_24_and_44_blocks() {
+        let dir = std::env::temp_dir().join(format!("mc-rs-spawner-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cache = ChunkCache::new(&dir, 7, "flat");
+        for cx in -5..=5 {
+            for cz in -5..=5 {
+                cache.get_block(cx * 16, 0, cz * 16);
             }
         }
-        // Et symétriquement, aucun mob Nether/End en overworld.
-        for (k, _) in candidate_mobs_for_dimension(0) {
-            assert_eq!(k.habitat(), Habitat::Overworld);
+        cache.block_updates.rules.sky_light_reduction = 11;
+        let surface = (-64..320)
+            .rev()
+            .find(|&y| cache.get_block(0, y, 0) != BLOCKS.air)
+            .expect("sol")
+            + 1;
+        let mut registry = PlayerRegistry::new();
+        registry.add(
+            "127.0.0.1:1".parse().expect("adresse"),
+            "test".into(),
+            [0; 16],
+            String::new(),
+            [0.5, surface as f32 + PLAYER_EYE_HEIGHT, 0.5],
+        );
+        let mut mobs = MobEntityManager::new();
+        let mut rng = rand::thread_rng();
+        for _ in 0..2000 {
+            tick(&mut rng, &registry, &mut cache, &mut mobs, 2);
         }
+        let spawned: Vec<_> = mobs.all().collect();
+        assert!(!spawned.is_empty(), "aucun mob");
+        for m in &spawned {
+            let d =
+                ((m.base.position[0] - 0.5).powi(2) + (m.base.position[2] - 0.5).powi(2)).sqrt();
+            assert!((20.0..=45.0).contains(&d), "{:?} à {d}", m.kind);
+            assert!(m.kind.is_hostile(), "{:?}", m.kind);
+            assert_eq!(m.natural, Some(SpawnPlace::Surface));
+        }
+        // Plafond de surface des monstres : 8 dans la zone de 9 × 9 chunks autour de chaque tentative.
+        assert!(spawned.len() <= 8 * 4, "{}", spawned.len());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

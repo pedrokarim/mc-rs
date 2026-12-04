@@ -323,6 +323,12 @@ pub fn travel(
     outcome
 }
 
+/// Un mob de cette taille tient-il en `feet` sans toucher une boîte de collision ?
+pub fn fits(cache: &mut ChunkCache, feet: [f64; 3], width: f64, height: f64) -> bool {
+    let bb = Aabb::of_entity(feet, width, height);
+    block_boxes(cache, &bb).iter().all(|b| !b.intersects(&bb))
+}
+
 /// Recul d'un coup (`Living::knockBack` de PMMP) : la moitié de la vitesse gardée, plus `force` à
 /// l'opposé de l'attaquant et `force` vers le haut (plafonné à 0,4), réduit par la résistance au
 /// recul. BDS, coup de poing sur une vache et un zombie : 0,4 et 0,4.

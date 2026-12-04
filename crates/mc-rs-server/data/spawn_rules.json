@@ -1,1 +1,3892 @@
-{"minecraft:axolotl":{"population_control":"water_animal","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_underwater":{},"minecraft:disallow_spawns_in_bubble":{},"minecraft:weight":{"default":10},"minecraft:density_limit":{"underground":5},"minecraft:spawns_on_block_filter":"minecraft:clay","minecraft:herd":{"min_size":4,"max_size":6,"event":"minecraft:entity_born","event_skip_count":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"lush_caves"}}]},"minecraft:bat":{"population_control":"ambient","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_filter":["minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:tuff","minecraft:deepslate"],"minecraft:brightness_filter":{"min":0,"max":4,"adjust_for_weather":true},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":8,"max_size":8},"minecraft:density_limit":{"surface":5},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"caves"},{"test":"has_biome_tag","operator":"==","value":"animal"}]}}]},"minecraft:bee":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"plains"},{"test":"has_biome_tag","operator":"==","value":"sunflower_plains"},{"test":"has_biome_tag","operator":"==","value":"flower_forest"}]}]},"minecraft:blaze":{"population_control":"monster","conditions":[]},"minecraft:bogged":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":40},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"swamp"},{"test":"has_biome_tag","operator":"==","value":"mangrove_swamp"}]}}]},"minecraft:camel":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:sand","minecraft:red_sand","minecraft:sandstone"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":{"test":"has_biome_tag","value":"desert"}}]},"minecraft:camel_husk":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:sand","minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":25},"minecraft:herd":{"min_size":1,"max_size":1,"event":"minecraft:spawn_with_rider"},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"desert"}}]},"minecraft:cat":{"population_control":"cat","conditions":[]},"minecraft:chicken":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"animal"}}]},"minecraft:cod":{"population_control":"water_animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":75},"minecraft:density_limit":{"surface":20},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":{"min_size":4,"max_size":7},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"test":"has_biome_tag","operator":"!=","value":"warm"}]}]},"minecraft:cow":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"animal"}}]},"minecraft:creeper":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:density_limit":{"surface":5},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}}]},"minecraft:dolphin":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:weight":{"default":7},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":{"min_size":3,"max_size":5},"minecraft:density_limit":{"surface":5,"underground":0},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"test":"has_biome_tag","operator":"!=","value":"frozen"},{"test":"has_biome_tag","operator":"!=","value":"cold"}]}]},"minecraft:donkey":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":1,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"plains"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"savanna"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"meadow"}}]},"minecraft:drowned":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":5},"minecraft:density_limit":{"surface":5},"minecraft:herd":{"min_size":2,"max_size":4,"initial_event":"minecraft:as_rider","initial_event_count":1},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"ocean"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:density_limit":{"surface":5},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"ocean"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":5},"minecraft:density_limit":{"surface":2},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"river"}},{"minecraft:spawns_underground":{},"minecraft:spawns_underwater":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":95},"minecraft:density_limit":{"underground":5},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"dripstone_caves"}}]},"minecraft:enderman":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}},{"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":6},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","operator":"==","value":"nether"},{"test":"has_biome_tag","operator":"==","value":"spawn_endermen"}]}},{"minecraft:spawns_underground":{},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"warped_forest"}},{"minecraft:spawns_on_surface":{},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":4,"max_size":4},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"the_end"}]}]},"minecraft:fox":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":2,"max_size":4,"event":"minecraft:entity_born","event_skip_count":2},"minecraft:biome_filter":{"test":"has_biome_tag","value":"taiga"}},{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":4},"minecraft:herd":{"min_size":2,"max_size":4,"event":"minecraft:entity_born","event_skip_count":2},"minecraft:biome_filter":{"test":"has_biome_tag","value":"grove"}}]},"minecraft:frog":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":2,"max_size":5},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"swamp"},{"test":"has_biome_tag","operator":"==","value":"mangrove_swamp"}]}}]},"minecraft:ghast":{"population_control":"monster","conditions":[{"minecraft:spawns_underground":{},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":40},"minecraft:density_limit":{"surface":0,"underground":2},"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","operator":"==","value":"nether"},{"test":"has_biome_tag","operator":"==","value":"spawn_ghast"}]}}]},"minecraft:glow_squid":{"population_control":"animal","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_underwater":{},"minecraft:weight":{"default":10},"minecraft:height_filter":{"min":-64,"max":30},"minecraft:herd":{"min_size":2,"max_size":4}}]},"minecraft:goat":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:stone","minecraft:granite","minecraft:polished_granite","minecraft:diorite","minecraft:polished_diorite","minecraft:andesite","minecraft:polished_andesite","minecraft:snow","minecraft:powder_snow","minecraft:snow_layer","minecraft:packed_ice","minecraft:gravel"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":5},"minecraft:herd":{"min_size":1,"max_size":3},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"snowy_slopes"},{"test":"has_biome_tag","operator":"==","value":"jagged_peaks"},{"test":"has_biome_tag","operator":"==","value":"frozen_peaks"}]}}]},"minecraft:guardian":{"population_control":"monster","conditions":[{"minecraft:spawns_underwater":{}}]},"minecraft:hoglin":{"population_control":"animal","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":20},"minecraft:herd":{"min_size":4,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"crimson_forest"}}]},"minecraft:horse":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":4},"minecraft:herd":[{"min_size":2,"max_size":6,"event":"minecraft:make_white"},{"min_size":2,"max_size":6,"event":"minecraft:make_creamy"},{"min_size":2,"max_size":6,"event":"minecraft:make_chestnut"},{"min_size":2,"max_size":6,"event":"minecraft:make_brown"},{"min_size":2,"max_size":6,"event":"minecraft:make_black"},{"min_size":2,"max_size":6,"event":"minecraft:make_gray"},{"min_size":2,"max_size":6,"event":"minecraft:make_darkbrown"}],"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"plains"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":[{"min_size":2,"max_size":6,"event":"minecraft:make_white"},{"min_size":2,"max_size":6,"event":"minecraft:make_creamy"},{"min_size":2,"max_size":6,"event":"minecraft:make_chestnut"},{"min_size":2,"max_size":6,"event":"minecraft:make_brown"},{"min_size":2,"max_size":6,"event":"minecraft:make_black"},{"min_size":2,"max_size":6,"event":"minecraft:make_gray"},{"min_size":2,"max_size":6,"event":"minecraft:make_darkbrown"}],"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"savanna"}}]},"minecraft:husk":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":240},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"desert"}}]},"minecraft:llama":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":5},"minecraft:herd":{"min_size":4,"max_size":6},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"extreme_hills"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":4,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"savanna"}}]},"minecraft:magma_cube":{"population_control":"monster","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_magma_cubes"}},{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:herd":{"min_size":2,"max_size":5},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_many_magma_cubes"}}]},"minecraft:mooshroom":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":9,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":4,"max_size":8},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"mooshroom_island"}}]},"minecraft:nautilus":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":25},"minecraft:density_limit":{"surface":5},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:height_filter":{"min":38,"max":58},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"none_of":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"all_of":[{"test":"has_biome_tag","operator":"==","value":"cold"},{"test":"has_biome_tag","operator":"!=","value":"deep"}]}]}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":10},"minecraft:density_limit":{"surface":5},"minecraft:herd":{"min_size":1,"max_size":1},"minecraft:height_filter":{"min":38,"max":58},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"any_of":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"all_of":[{"test":"has_biome_tag","operator":"==","value":"cold"},{"test":"has_biome_tag","operator":"!=","value":"deep"}]}]}]}]},"minecraft:ocelot":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":30},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"jungle"}}]},"minecraft:panda":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"jungle"},{"test":"has_biome_tag","operator":"!=","value":"bamboo"}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":40},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"bamboo"}}]},"minecraft:parched":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":40},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"any_of":[{"all_of":[{"test":"has_biome_tag","value":"monster"},{"test":"has_biome_tag","value":"desert"}]}]}}]},"minecraft:parrot":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":40},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"jungle"}}]},"minecraft:phantom":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:density_limit":{"surface":5},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}}]},"minecraft:pig":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":10},"minecraft:herd":{"min_size":1,"max_size":3},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"animal"},{"test":"has_biome_tag","operator":"==","value":"cherry_grove"}]}}]},"minecraft:piglin":{"population_control":"monster","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":5},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_piglin"}},{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":15},"minecraft:herd":{"min_size":4,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_few_piglins"}}]},"minecraft:pillager":{"population_control":"pillager","conditions":[]},"minecraft:pillager_patrol":{"population_control":"pillager","conditions":[{"minecraft:mob_event_filter":{"event":"minecraft:pillager_patrols_event"},"minecraft:world_age_filter":{"min":6000},"minecraft:delay_filter":{"min":600,"max":660,"identifier":"minecraft:pillager_patrol_easy","spawn_chance":20},"minecraft:spawns_on_surface":{},"minecraft:distance_filter":{"min":24,"max":48},"minecraft:difficulty_filter":{"max":"easy"},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":false},"minecraft:herd":{"min_size":2,"max_size":5,"initial_event":"minecraft:promote_to_patrol_captain","initial_event_count":1,"event":"minecraft:spawn_as_patrol_follower","event_skip_count":1},"minecraft:permute_type":[{"weight":100,"entity_type":"minecraft:pillager<minecraft:spawn_as_patrol_follower>"}],"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","operator":"!=","value":"mooshroom_island"},{"test":"has_biome_tag","operator":"!=","value":"nether"},{"test":"has_biome_tag","operator":"!=","value":"the_end"}]},"minecraft:player_in_village_filter":{"distance":48,"village_border_tolerance":32}},{"minecraft:mob_event_filter":{"event":"minecraft:pillager_patrols_event"},"minecraft:world_age_filter":{"min":6000},"minecraft:delay_filter":{"min":600,"max":660,"identifier":"minecraft:pillager_patrol_normal","spawn_chance":20},"minecraft:spawns_on_surface":{},"minecraft:distance_filter":{"min":24,"max":48},"minecraft:difficulty_filter":{"min":"normal","max":"normal"},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":false},"minecraft:herd":{"min_size":2,"max_size":5,"initial_event":"minecraft:promote_to_patrol_captain","initial_event_count":1,"event":"minecraft:spawn_as_patrol_follower","event_skip_count":1},"minecraft:permute_type":[{"weight":100,"entity_type":"minecraft:pillager<minecraft:spawn_as_patrol_follower>"}],"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","operator":"!=","value":"mooshroom_island"},{"test":"has_biome_tag","operator":"!=","value":"nether"},{"test":"has_biome_tag","operator":"!=","value":"the_end"}]},"minecraft:player_in_village_filter":{"distance":48,"village_border_tolerance":32}},{"minecraft:mob_event_filter":{"event":"minecraft:pillager_patrols_event"},"minecraft:world_age_filter":{"min":6000},"minecraft:delay_filter":{"min":600,"max":660,"identifier":"minecraft:pillager_patrol_hard","spawn_chance":20},"minecraft:spawns_on_surface":{},"minecraft:distance_filter":{"min":24,"max":48},"minecraft:difficulty_filter":{"min":"hard"},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":false},"minecraft:herd":{"min_size":2,"max_size":5,"initial_event":"minecraft:promote_to_patrol_captain","initial_event_count":1,"event":"minecraft:spawn_as_patrol_follower","event_skip_count":1},"minecraft:permute_type":[{"weight":100,"entity_type":"minecraft:pillager<minecraft:spawn_as_patrol_follower>"}],"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","operator":"!=","value":"mooshroom_island"},{"test":"has_biome_tag","operator":"!=","value":"nether"},{"test":"has_biome_tag","operator":"!=","value":"the_end"}]},"minecraft:player_in_village_filter":{"distance":48,"village_border_tolerance":32}}]},"minecraft:polar_bear":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":1,"max_size":2,"event":"minecraft:entity_born","event_skip_count":1},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"test":"has_biome_tag","operator":"!=","value":"ocean"}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:ice","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":5},"minecraft:herd":{"min_size":1,"max_size":2,"event":"minecraft:entity_born","event_skip_count":1},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"test":"has_biome_tag","operator":"==","value":"ocean"}]}]},"minecraft:pufferfish":{"population_control":"water_animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":25},"minecraft:density_limit":{"surface":3},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":{"min_size":3,"max_size":5},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"test":"has_biome_tag","operator":"==","value":"warm"}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":13},"minecraft:density_limit":{"surface":3},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":{"min_size":3,"max_size":5},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"test":"has_biome_tag","operator":"==","value":"lukewarm"}]}]},"minecraft:rabbit":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:grass_block","minecraft:snow","minecraft:sand","minecraft:snow_layer"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":4},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"any_of":[{"all_of":[{"test":"has_biome_tag","value":"taiga"},{"test":"has_biome_tag","operator":"not","value":"mega"}]},{"test":"is_snow_covered"}]}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:sand","minecraft:red_sand","minecraft:sandstone"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":12},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","value":"desert"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:grass_block","minecraft:snow","minecraft:sand","minecraft:snow_layer"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":4},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","value":"flower_forest"},{"test":"has_biome_tag","value":"snowy_slopes"}]}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:grass_block","minecraft:snow","minecraft:sand","minecraft:snow_layer"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","value":"grove"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":["minecraft:grass_block","minecraft:snow","minecraft:sand","minecraft:snow_layer"],"minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":2},"minecraft:herd":{"min_size":2,"max_size":6},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","value":"meadow"},{"test":"has_biome_tag","value":"cherry_grove"}]}}]},"minecraft:salmon":{"population_control":"water_animal","conditions":[{"minecraft:density_limit":{"surface":10},"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":26},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":{"min_size":3,"max_size":5},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"test":"has_biome_tag","operator":"!=","value":"warm"}]},{"minecraft:density_limit":{"surface":4},"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":16},"minecraft:height_filter":{"min":50,"max":64},"minecraft:herd":{"min_size":3,"max_size":5},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"river"}]}]},"minecraft:sheep":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":12},"minecraft:herd":{"min_size":2,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"animal"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass_block","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:weight":{"default":2},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"meadow"},{"test":"has_biome_tag","operator":"==","value":"cherry_grove"}]}}]},"minecraft:skeleton":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":80},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"any_of":[{"all_of":[{"test":"has_biome_tag","operator":"==","value":"monster"},{"test":"has_biome_tag","operator":"!=","value":"desert"},{"test":"has_biome_tag","operator":"!=","value":"frozen"},{"test":"has_biome_tag","operator":"!=","value":"mangrove_swamp"}]},{"test":"has_biome_tag","operator":"==","value":"soulsand_valley"}]}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":40},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":{"all_of":[{"test":"has_biome_tag","value":"monster"},{"test":"has_biome_tag","value":"desert"}]}}]},"minecraft:slime":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"monster"},{"test":"has_biome_tag","operator":"==","value":"swamp"},{"test":"has_biome_tag","operator":"==","value":"mangrove_swamp"},{"test":"has_biome_tag","operator":"==","value":"frozen"}]}}]},"minecraft:spider":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}}]},"minecraft:squid":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:weight":{"default":8},"minecraft:density_limit":{"surface":4},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"ocean"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:weight":{"default":8},"minecraft:density_limit":{"surface":2},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"river"}]}}]},"minecraft:stray":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:spawn_event":{"event":"change_to_skeleton"},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":120},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"test":"has_biome_tag","operator":"!=","value":"ocean"}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:spawn_event":{"event":"change_to_skeleton"},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:height_filter":{"min":60,"max":66},"minecraft:weight":{"default":120},"minecraft:herd":{"min_size":1,"max_size":2},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"frozen"},{"test":"has_biome_tag","operator":"==","value":"ocean"}]}]},"minecraft:strider":{"population_control":"animal","conditions":[{"minecraft:spawns_lava":{},"minecraft:spawns_underground":{},"minecraft:difficulty_filter":{"min":"peaceful","max":"hard"},"minecraft:weight":{"default":20},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:density_limit":{"surface":3},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"nether"}}]},"minecraft:tropicalfish":{"population_control":"water_animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":75},"minecraft:density_limit":{"surface":20},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":[{"min_size":3,"max_size":5,"event":"minecraft:become_anenonme"},{"min_size":3,"max_size":5,"event":"minecraft:become_black_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_blue_dory"},{"min_size":3,"max_size":5,"event":"minecraft:become_butterfly_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_clownfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cc_betta"},{"min_size":3,"max_size":5,"event":"minecraft:become_dog_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_e_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_goat_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_moorish_idol"},{"min_size":3,"max_size":5,"event":"minecraft:become_ornate_butterfly"},{"min_size":3,"max_size":5,"event":"minecraft:become_parrot_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_queen_angel_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_lipped_benny"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_threadfin"},{"min_size":3,"max_size":5,"event":"minecraft:become_tomato_clown"},{"min_size":3,"max_size":5,"event":"minecraft:become_triggerfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tail_parrot"}],"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"any_of":[{"test":"has_biome_tag","operator":"==","value":"warm"},{"test":"has_biome_tag","operator":"==","value":"lukewarm"}]}]},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":25},"minecraft:density_limit":{"surface":20},"minecraft:height_filter":{"min":50,"max":64},"minecraft:herd":{"min_size":1,"max_size":3},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"ocean"},{"any_of":[{"test":"has_biome_tag","operator":"==","value":"warm"},{"test":"has_biome_tag","operator":"==","value":"lukewarm"}]}]},{"minecraft:spawns_underground":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":75},"minecraft:density_limit":{"underground":20},"minecraft:herd":[{"min_size":3,"max_size":5,"event":"minecraft:become_anenonme"},{"min_size":3,"max_size":5,"event":"minecraft:become_black_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_blue_dory"},{"min_size":3,"max_size":5,"event":"minecraft:become_butterfly_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_clownfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cc_betta"},{"min_size":3,"max_size":5,"event":"minecraft:become_dog_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_e_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_goat_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_moorish_idol"},{"min_size":3,"max_size":5,"event":"minecraft:become_ornate_butterfly"},{"min_size":3,"max_size":5,"event":"minecraft:become_parrot_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_queen_angel_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_lipped_benny"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_threadfin"},{"min_size":3,"max_size":5,"event":"minecraft:become_tomato_clown"},{"min_size":3,"max_size":5,"event":"minecraft:become_triggerfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tail_parrot"}],"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"lush_caves"}},{"minecraft:spawns_underground":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":25},"minecraft:density_limit":{"underground":20},"minecraft:herd":{"min_size":1,"max_size":3},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"lush_caves"}},{"minecraft:spawns_on_surface":{},"minecraft:spawns_underwater":{},"minecraft:distance_filter":{"min":12,"max":32},"minecraft:weight":{"default":25},"minecraft:density_limit":{"surface":20},"minecraft:height_filter":{"min":0,"max":64},"minecraft:herd":[{"min_size":3,"max_size":5,"event":"minecraft:become_anenonme"},{"min_size":3,"max_size":5,"event":"minecraft:become_black_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_blue_dory"},{"min_size":3,"max_size":5,"event":"minecraft:become_butterfly_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_clownfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_cc_betta"},{"min_size":3,"max_size":5,"event":"minecraft:become_dog_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_e_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_goat_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_moorish_idol"},{"min_size":3,"max_size":5,"event":"minecraft:become_ornate_butterfly"},{"min_size":3,"max_size":5,"event":"minecraft:become_parrot_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_queen_angel_fish"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_cichlid"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_lipped_benny"},{"min_size":3,"max_size":5,"event":"minecraft:become_red_snapper"},{"min_size":3,"max_size":5,"event":"minecraft:become_threadfin"},{"min_size":3,"max_size":5,"event":"minecraft:become_tomato_clown"},{"min_size":3,"max_size":5,"event":"minecraft:become_triggerfish"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tang"},{"min_size":3,"max_size":5,"event":"minecraft:become_yellow_tail_parrot"}],"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"mangrove_swamp"}]}]},"minecraft:turtle":{"population_control":"animal","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:sand","minecraft:brightness_filter":{"min":7,"max":15,"adjust_for_weather":false},"minecraft:height_filter":{"min":60,"max":67},"minecraft:weight":{"default":8},"minecraft:herd":{"min_size":2,"max_size":6},"minecraft:biome_filter":[{"test":"has_biome_tag","operator":"==","value":"beach"},{"test":"has_biome_tag","operator":"==","value":"warm"}]}]},"minecraft:witch":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":5},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}}]},"minecraft:wither_skeleton":{"population_control":"monster","conditions":[]},"minecraft:zombie":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_underground":{},"minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:permute_type":[{"weight":95},{"weight":5,"entity_type":"minecraft:zombie_villager_v2"}],"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"monster"}}]},"minecraft:zombie_horse":{"population_control":"monster","conditions":[{"minecraft:spawns_on_surface":{},"minecraft:spawns_on_block_filter":"minecraft:grass","minecraft:brightness_filter":{"min":0,"max":7,"adjust_for_weather":true},"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":5},"minecraft:herd":{"min_size":1,"max_size":1,"event":"minecraft:spawn_adult_with_rider"},"minecraft:biome_filter":{"any_of":[{"test":"has_biome_tag","operator":"==","value":"savanna"},{"test":"has_biome_tag","operator":"==","value":"plains"},{"test":"has_biome_tag","operator":"==","value":"ice_plains"}]}}]},"minecraft:zombie_pigman":{"population_control":"monster","conditions":[{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":100},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_zombified_piglin"},"minecraft:brightness_filter":{"min":0,"max":11,"adjust_for_weather":true}},{"minecraft:spawns_underground":{},"minecraft:spawns_on_block_prevented_filter":["minecraft:nether_wart_block","minecraft:shroomlight"],"minecraft:difficulty_filter":{"min":"easy","max":"hard"},"minecraft:weight":{"default":1},"minecraft:herd":{"min_size":2,"max_size":4},"minecraft:biome_filter":{"test":"has_biome_tag","operator":"==","value":"spawn_few_zombified_piglins"},"minecraft:brightness_filter":{"min":0,"max":11,"adjust_for_weather":true}}]}}
+{
+ "minecraft:armadillo": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "savanna"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:red_sand"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     },
+     {
+      "name": "minecraft:brown_terracotta"
+     },
+     {
+      "name": "minecraft:hardened_clay"
+     },
+     {
+      "name": "minecraft:orange_terracotta"
+     },
+     {
+      "name": "minecraft:light_gray_terracotta"
+     },
+     {
+      "name": "minecraft:red_terracotta"
+     },
+     {
+      "name": "minecraft:white_terracotta"
+     },
+     {
+      "name": "minecraft:yellow_terracotta"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "mesa"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "plateau"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:red_sand"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     },
+     {
+      "name": "minecraft:brown_terracotta"
+     },
+     {
+      "name": "minecraft:hardened_clay"
+     },
+     {
+      "name": "minecraft:orange_terracotta"
+     },
+     {
+      "name": "minecraft:light_gray_terracotta"
+     },
+     {
+      "name": "minecraft:red_terracotta"
+     },
+     {
+      "name": "minecraft:white_terracotta"
+     },
+     {
+      "name": "minecraft:yellow_terracotta"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 6,
+     "rarity": 3
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "mesa"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "plateau"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:red_sand"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     },
+     {
+      "name": "minecraft:brown_terracotta"
+     },
+     {
+      "name": "minecraft:hardened_clay"
+     },
+     {
+      "name": "minecraft:orange_terracotta"
+     },
+     {
+      "name": "minecraft:light_gray_terracotta"
+     },
+     {
+      "name": "minecraft:red_terracotta"
+     },
+     {
+      "name": "minecraft:white_terracotta"
+     },
+     {
+      "name": "minecraft:yellow_terracotta"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 6,
+     "rarity": 2
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:axolotl": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "lush_caves"
+    },
+    "minecraft:density_limit": {
+     "underground": 5
+    },
+    "minecraft:disallow_spawns_in_bubble": {},
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 2,
+     "max_size": 6,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:clay",
+    "minecraft:spawns_underground": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "water_animal"
+ },
+ "minecraft:bat": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "test": "has_biome_tag",
+      "value": "overworld"
+     },
+     {
+      "operator": "not",
+      "test": "has_biome_tag",
+      "value": "deep_dark"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 4,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:herd": {
+     "max_size": 8,
+     "min_size": 8
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:stone",
+     "minecraft:granite",
+     "minecraft:diorite",
+     "minecraft:andesite",
+     "minecraft:tuff",
+     "minecraft:deepslate"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "ambient"
+ },
+ "minecraft:bee": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "plains"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "sunflower_plains"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "flower_forest"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:blaze": {
+  "conditions": [],
+  "population_control": "monster"
+ },
+ "minecraft:bogged": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "swamp"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "mangrove_swamp"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 40
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:camel": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "desert"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:sand",
+     "minecraft:red_sand",
+     "minecraft:sandstone"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:camel_husk": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "desert"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "event": "minecraft:spawn_with_rider",
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:sand",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:cat": {
+  "conditions": [],
+  "population_control": "cat"
+ },
+ "minecraft:cave_spider": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 20
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:chicken": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "animal"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:cod": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "warm"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": {
+     "max_size": 7,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 75
+    }
+   }
+  ],
+  "population_control": "water_animal"
+ },
+ "minecraft:cow": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "animal"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:creeper": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 50
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:dolphin": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "frozen"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "cold"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 5,
+     "underground": 0
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 3
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 7
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:donkey": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "plains"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "savanna"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "meadow"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:drowned": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "ocean"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "initial_event": "minecraft:as_rider",
+     "initial_event_count": 1,
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "ocean"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "river"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 2
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "dripstone_caves"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "underground": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 95
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:enderman": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "monster"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "nether"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "spawn_endermen"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 6
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "warped_forest"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "the_end"
+     }
+    ],
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:fox": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "taiga"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 2,
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "grove"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 2,
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "dappled_forest"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 2,
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:frog": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "swamp"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "mangrove_swamp"
+      }
+     ]
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:ghast": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "nether"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "spawn_ghast"
+      }
+     ]
+    },
+    "minecraft:density_limit": {
+     "surface": 0,
+     "underground": 2
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 40
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:glow_squid": {
+  "conditions": [
+   {
+    "minecraft:height_filter": {
+     "max": 30,
+     "min": -64
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:goat": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "snowy_slopes"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "jagged_peaks"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "frozen_peaks"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:stone",
+     "minecraft:granite",
+     "minecraft:polished_granite",
+     "minecraft:diorite",
+     "minecraft:polished_diorite",
+     "minecraft:andesite",
+     "minecraft:polished_andesite",
+     "minecraft:snow",
+     "minecraft:powder_snow",
+     "minecraft:snow_layer",
+     "minecraft:packed_ice",
+     "minecraft:gravel"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:guardian": {
+  "conditions": [
+   {
+    "minecraft:spawns_underwater": {}
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:hoglin": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "crimson_forest"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 20
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:horse": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "plains"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": [
+     {
+      "event": "minecraft:make_white",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_creamy",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_chestnut",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_brown",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_black",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_gray",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_darkbrown",
+      "max_size": 6,
+      "min_size": 2
+     }
+    ],
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "savanna"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": [
+     {
+      "event": "minecraft:make_white",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_creamy",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_chestnut",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_brown",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_black",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_gray",
+      "max_size": 6,
+      "min_size": 2
+     },
+     {
+      "event": "minecraft:make_darkbrown",
+      "max_size": 6,
+      "min_size": 2
+     }
+    ],
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:husk": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "desert"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 240
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:llama": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "extreme_hills"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 6,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "savanna"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:magma_cube": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_magma_cubes"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_many_magma_cubes"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:mooshroom": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "mooshroom_island"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 9
+    },
+    "minecraft:herd": {
+     "max_size": 8,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:nautilus": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "none_of": [
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "frozen"
+       },
+       {
+        "all_of": [
+         {
+          "operator": "==",
+          "test": "has_biome_tag",
+          "value": "cold"
+         },
+         {
+          "operator": "!=",
+          "test": "has_biome_tag",
+          "value": "deep"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:height_filter": {
+     "max": 58,
+     "min": 38
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "any_of": [
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "frozen"
+       },
+       {
+        "all_of": [
+         {
+          "operator": "==",
+          "test": "has_biome_tag",
+          "value": "cold"
+         },
+         {
+          "operator": "!=",
+          "test": "has_biome_tag",
+          "value": "deep"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:height_filter": {
+     "max": 58,
+     "min": 38
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:ocelot": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "jungle"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 30
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:panda": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "jungle"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "bamboo"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "bamboo"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 40
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:parched": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "all_of": [
+        {
+         "test": "has_biome_tag",
+         "value": "monster"
+        },
+        {
+         "test": "has_biome_tag",
+         "value": "desert"
+        }
+       ]
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 40
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:parrot": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "jungle"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 40
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:phantom": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "monster"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:density_limit": {
+     "surface": 5
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:pig": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "animal"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "cherry_grove"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 10
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:piglin": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_piglin"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_few_piglins"
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 15
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:pillager": {
+  "conditions": [],
+  "population_control": "pillager"
+ },
+ "minecraft:pillager_patrol": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "mooshroom_island"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "nether"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "the_end"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:delay_filter": {
+     "identifier": "minecraft:pillager_patrol_easy",
+     "max": 660,
+     "min": 600,
+     "spawn_chance": 20
+    },
+    "minecraft:difficulty_filter": {
+     "max": "easy"
+    },
+    "minecraft:distance_filter": {
+     "max": 48,
+     "min": 24
+    },
+    "minecraft:herd": {
+     "event": "minecraft:spawn_as_patrol_follower",
+     "event_skip_count": 1,
+     "initial_event": "minecraft:promote_to_patrol_captain",
+     "initial_event_count": 1,
+     "max_size": 5,
+     "min_size": 2
+    },
+    "minecraft:mob_event_filter": {
+     "event": "minecraft:pillager_patrols_event"
+    },
+    "minecraft:permute_type": [
+     {
+      "entity_type": "minecraft:pillager<minecraft:spawn_as_patrol_follower>",
+      "weight": 100
+     }
+    ],
+    "minecraft:player_in_village_filter": {
+     "distance": 48,
+     "village_border_tolerance": 32
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:world_age_filter": {
+     "min": 6000
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "mooshroom_island"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "nether"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "the_end"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:delay_filter": {
+     "identifier": "minecraft:pillager_patrol_normal",
+     "max": 660,
+     "min": 600,
+     "spawn_chance": 20
+    },
+    "minecraft:difficulty_filter": {
+     "max": "normal",
+     "min": "normal"
+    },
+    "minecraft:distance_filter": {
+     "max": 48,
+     "min": 24
+    },
+    "minecraft:herd": {
+     "event": "minecraft:spawn_as_patrol_follower",
+     "event_skip_count": 1,
+     "initial_event": "minecraft:promote_to_patrol_captain",
+     "initial_event_count": 1,
+     "max_size": 5,
+     "min_size": 2
+    },
+    "minecraft:mob_event_filter": {
+     "event": "minecraft:pillager_patrols_event"
+    },
+    "minecraft:permute_type": [
+     {
+      "entity_type": "minecraft:pillager<minecraft:spawn_as_patrol_follower>",
+      "weight": 100
+     }
+    ],
+    "minecraft:player_in_village_filter": {
+     "distance": 48,
+     "village_border_tolerance": 32
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:world_age_filter": {
+     "min": 6000
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "mooshroom_island"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "nether"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "the_end"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:delay_filter": {
+     "identifier": "minecraft:pillager_patrol_hard",
+     "max": 660,
+     "min": 600,
+     "spawn_chance": 20
+    },
+    "minecraft:difficulty_filter": {
+     "min": "hard"
+    },
+    "minecraft:distance_filter": {
+     "max": 48,
+     "min": 24
+    },
+    "minecraft:herd": {
+     "event": "minecraft:spawn_as_patrol_follower",
+     "event_skip_count": 1,
+     "initial_event": "minecraft:promote_to_patrol_captain",
+     "initial_event_count": 1,
+     "max_size": 5,
+     "min_size": 2
+    },
+    "minecraft:mob_event_filter": {
+     "event": "minecraft:pillager_patrols_event"
+    },
+    "minecraft:permute_type": [
+     {
+      "entity_type": "minecraft:pillager<minecraft:spawn_as_patrol_follower>",
+      "weight": 100
+     }
+    ],
+    "minecraft:player_in_village_filter": {
+     "distance": 48,
+     "village_border_tolerance": 32
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:world_age_filter": {
+     "min": 6000
+    }
+   }
+  ],
+  "population_control": "pillager"
+ },
+ "minecraft:polar_bear": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "frozen"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 1,
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "frozen"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "event": "minecraft:entity_born",
+     "event_skip_count": 1,
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:ice",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:pufferfish": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "warm"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 3
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 3
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "lukewarm"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 3
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 3
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 13
+    }
+   }
+  ],
+  "population_control": "water_animal"
+ },
+ "minecraft:rabbit": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "all_of": [
+        {
+         "test": "has_biome_tag",
+         "value": "taiga"
+        },
+        {
+         "operator": "not",
+         "test": "has_biome_tag",
+         "value": "mega"
+        }
+       ]
+      },
+      {
+       "test": "is_snow_covered"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "desert"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass",
+     "minecraft:snow",
+     "minecraft:sand",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "flower_forest"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "snowy_slopes"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass",
+     "minecraft:snow",
+     "minecraft:sand",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "grove"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass",
+     "minecraft:snow",
+     "minecraft:sand",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "meadow"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "cherry_grove"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 6,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass",
+     "minecraft:snow",
+     "minecraft:sand",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 2
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "dappled_forest"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 4
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:salmon": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "warm"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 10
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 3
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 26
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "river"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 4
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 50
+    },
+    "minecraft:herd": {
+     "max_size": 5,
+     "min_size": 3
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 16
+    }
+   }
+  ],
+  "population_control": "water_animal"
+ },
+ "minecraft:sheep": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "animal"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 12
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "meadow"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "cherry_grove"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 2
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:skeleton": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 50
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "all_of": [
+        {
+         "test": "has_biome_tag",
+         "value": "monster"
+        },
+        {
+         "operator": "!=",
+         "test": "has_biome_tag",
+         "value": "frozen"
+        },
+        {
+         "operator": "!=",
+         "test": "has_biome_tag",
+         "value": "mangrove_swamp"
+        },
+        {
+         "operator": "!=",
+         "test": "has_biome_tag",
+         "value": "sulfur_caves"
+        }
+       ]
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "soulsand_valley"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 80
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:slime": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "swamp"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "mangrove_swamp"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "frozen"
+      }
+     ]
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:spider": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:squid": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "ocean"
+    },
+    "minecraft:density_limit": {
+     "surface": 4
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "river"
+      }
+     ]
+    },
+    "minecraft:density_limit": {
+     "surface": 2
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:stray": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "frozen"
+     },
+     {
+      "operator": "!=",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawn_event": {
+     "event": "change_to_skeleton"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 120
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "frozen"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:height_filter": {
+     "max": 66,
+     "min": 60
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 1
+    },
+    "minecraft:spawn_event": {
+     "event": "change_to_skeleton"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 120
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:strider": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "nether"
+    },
+    "minecraft:density_limit": {
+     "surface": 3
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_lava": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 20
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:sulfur_cube": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "test": "has_biome_tag",
+      "value": "sulfur_caves"
+     }
+    ],
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "peaceful"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 150
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:tropicalfish": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "any_of": [
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "warm"
+       },
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "lukewarm"
+       }
+      ]
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": [
+     {
+      "event": "minecraft:become_anenonme",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_black_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_blue_dory",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_butterfly_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_clownfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cc_betta",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_dog_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_e_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_goat_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_moorish_idol",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_ornate_butterfly",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_parrot_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_queen_angel_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_lipped_benny",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_threadfin",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_tomato_clown",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_triggerfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tail_parrot",
+      "max_size": 5,
+      "min_size": 3
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 75
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "ocean"
+     },
+     {
+      "any_of": [
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "warm"
+       },
+       {
+        "operator": "==",
+        "test": "has_biome_tag",
+        "value": "lukewarm"
+       }
+      ]
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 50
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "lush_caves"
+    },
+    "minecraft:density_limit": {
+     "underground": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:herd": [
+     {
+      "event": "minecraft:become_anenonme",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_black_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_blue_dory",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_butterfly_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_clownfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cc_betta",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_dog_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_e_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_goat_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_moorish_idol",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_ornate_butterfly",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_parrot_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_queen_angel_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_lipped_benny",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_threadfin",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_tomato_clown",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_triggerfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tail_parrot",
+      "max_size": 5,
+      "min_size": 3
+     }
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 75
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "lush_caves"
+    },
+    "minecraft:density_limit": {
+     "underground": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:herd": {
+     "max_size": 3,
+     "min_size": 1
+    },
+    "minecraft:spawns_underground": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   },
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "mangrove_swamp"
+     }
+    ],
+    "minecraft:density_limit": {
+     "surface": 20
+    },
+    "minecraft:distance_filter": {
+     "max": 32,
+     "min": 12
+    },
+    "minecraft:height_filter": {
+     "max": 64,
+     "min": 0
+    },
+    "minecraft:herd": [
+     {
+      "event": "minecraft:become_anenonme",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_black_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_blue_dory",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_butterfly_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_clownfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_cc_betta",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_dog_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_e_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_goat_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_moorish_idol",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_ornate_butterfly",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_parrot_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_queen_angel_fish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_cichlid",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_lipped_benny",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_red_snapper",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_threadfin",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_tomato_clown",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_triggerfish",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tang",
+      "max_size": 5,
+      "min_size": 3
+     },
+     {
+      "event": "minecraft:become_yellow_tail_parrot",
+      "max_size": 5,
+      "min_size": 3
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underwater": {},
+    "minecraft:weight": {
+     "default": 25
+    }
+   }
+  ],
+  "population_control": "water_animal"
+ },
+ "minecraft:turtle": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": [
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "beach"
+     },
+     {
+      "operator": "==",
+      "test": "has_biome_tag",
+      "value": "warm"
+     }
+    ],
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:height_filter": {
+     "max": 67,
+     "min": 60
+    },
+    "minecraft:herd": {
+     "max_size": 6,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:sand",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:witch": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:wither_skeleton": {
+  "conditions": [],
+  "population_control": "monster"
+ },
+ "minecraft:wolf": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "taiga"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "cold"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "mega"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "mutated"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "taiga"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "cold"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass_block",
+     "minecraft:snow",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "mega"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "taiga"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "forest"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "mutated"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:podzol"
+     },
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "mega"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "taiga"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "forest"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "mutated"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:podzol"
+     },
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "edge"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "jungle"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "test": "has_biome_tag",
+     "value": "grove"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": [
+     "minecraft:grass_block",
+     "minecraft:snow",
+     "minecraft:snow_layer"
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "savanna"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "plateau"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 8,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 8
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "mesa"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "plateau"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "stone"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 8,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": [
+     {
+      "name": "minecraft:grass_block"
+     },
+     {
+      "name": "minecraft:coarse_dirt"
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 2,
+     "rarity": 2
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "forest"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "birch"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "taiga"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "roofed"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "mutated"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "mountain"
+      },
+      {
+       "operator": "not",
+       "test": "has_biome_tag",
+       "value": "dappled_forest"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": false,
+     "max": 15,
+     "min": 7
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 4
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass_block",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   }
+  ],
+  "population_control": "animal"
+ },
+ "minecraft:zombie": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 2,
+     "min_size": 2
+    },
+    "minecraft:permute_type": [
+     {
+      "weight": 91
+     },
+     {
+      "entity_type": "minecraft:zombie_villager_v2",
+      "weight": 9
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 55
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "all_of": [
+      {
+       "test": "has_biome_tag",
+       "value": "monster"
+      },
+      {
+       "operator": "!=",
+       "test": "has_biome_tag",
+       "value": "sulfur_caves"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:permute_type": [
+     {
+      "weight": 95
+     },
+     {
+      "entity_type": "minecraft:zombie_villager_v2",
+      "weight": 5
+     }
+    ],
+    "minecraft:spawns_on_surface": {},
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:zombie_horse": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "any_of": [
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "savanna"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "plains"
+      },
+      {
+       "operator": "==",
+       "test": "has_biome_tag",
+       "value": "ice_plains"
+      }
+     ]
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 7,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "event": "minecraft:spawn_adult_with_rider",
+     "max_size": 1,
+     "min_size": 1
+    },
+    "minecraft:spawns_on_block_filter": "minecraft:grass",
+    "minecraft:spawns_on_surface": {},
+    "minecraft:weight": {
+     "default": 5
+    }
+   }
+  ],
+  "population_control": "monster"
+ },
+ "minecraft:zombie_pigman": {
+  "conditions": [
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_zombified_piglin"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 11,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 100
+    }
+   },
+   {
+    "minecraft:biome_filter": {
+     "operator": "==",
+     "test": "has_biome_tag",
+     "value": "spawn_few_zombified_piglins"
+    },
+    "minecraft:brightness_filter": {
+     "adjust_for_weather": true,
+     "max": 11,
+     "min": 0
+    },
+    "minecraft:difficulty_filter": {
+     "max": "hard",
+     "min": "easy"
+    },
+    "minecraft:herd": {
+     "max_size": 4,
+     "min_size": 2
+    },
+    "minecraft:spawns_on_block_prevented_filter": [
+     "minecraft:nether_wart_block",
+     "minecraft:shroomlight"
+    ],
+    "minecraft:spawns_underground": {},
+    "minecraft:weight": {
+     "default": 1
+    }
+   }
+  ],
+  "population_control": "monster"
+ }
+}

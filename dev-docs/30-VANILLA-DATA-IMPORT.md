@@ -57,11 +57,13 @@ Intégration complète des **données canoniques Mojang** (`bedrock-samples` v1.
 - **API** : `recipes_bds::register_all(&mut CraftingManager) -> LoadSummary`.
 
 ### `spawn_rules_vanilla` (bedrock-samples)
-- **Source** : `behavior_pack/spawn_rules/*.json` (56/58 fichiers ; 2 avec commentaires JSON5 skipped)
+- **Source** : `behavior_pack/spawn_rules/*.json` (60 fichiers de v1.26.60.5, commentaires retirés),
+  regroupés par `scripts/dev/build_spawn_rules.py`
 - **Data** : `data/spawn_rules.json`
-- **Conditions accessibles** : weight, brightness_range, surface/underground/water spawner, population_control (ambient/animal/cat/monster/pillager/water_animal).
-- **API** : `spawn_weight(id)`, `brightness_range(id)`, `is_surface_spawner(id)`, etc.
-- **État** : **data-only**. Le système de spawn naturel runtime n'est pas encore wiré (voir Roadmap).
+- **Contenu** : population et liste de conditions de chaque entité, chaque condition gardée entière
+  (surface, grotte, eau, lumière, difficulté, poids, groupe, densité, hauteur, distance, biome, permutation).
+- **API** : `all()`, `for_entity(id)`, `Condition::biome_allows`, `Condition::block_allows`.
+- **Usage** : spawner naturel (`mob_spawner.rs`), voir `dev-docs/18-MOB-AI.md`.
 
 ### `biomes_vanilla` (bedrock-samples)
 - **Source** : `behavior_pack/biomes/*.biome.json` (87 biomes)
@@ -94,7 +96,14 @@ Intégration complète des **données canoniques Mojang** (`bedrock-samples` v1.
 - **Data** : `data/entities.json`
 - **Extrait par mob** : runtime_identifier, is_spawnable, is_summonable, is_experimental, family[], health, attack, scale.
 - **API** : `for_identifier(id)`, `is_spawnable(id)`, `has_family(id, "undead")`, `health(id)`.
-- **Usage** : lookup rapide des propriétés mob sans parser les JSON à chaque fois ; point de départ pour re-architecturer `mob_ai.rs`.
+- **Usage** : `/summon` et sélecteurs (`families`, `is_summonable`, `health_range`).
+
+### `mob_definitions` (bedrock-samples)
+- **Source** : `behavior_pack/entities/*.json`, extraits par `scripts/dev/build_mob_definitions.py`
+- **Data** : `data/mob_definitions.json`
+- **Extrait par mob** : vitesse (`minecraft:movement`), type de déplacement, navigation, saut, boîte, PV,
+  attaque, portée de suivi, résistance au recul, comportements (`speed_multiplier`…), bébé.
+- **Usage** : vitesses de l'IA (`ai/species.rs`), attributs de l'AddActor (`entity::mob_attributes`), regard au repos, disparition (`minecraft:despawn`) et recul (`mob_entities::apply_knockback`).
 
 ### `items_vanilla` (bedrock-samples)
 - **Source** : `behavior_pack/items/*.json` (77 items data-driven : surtout nourriture + bundles)
@@ -128,10 +137,11 @@ Intégration complète des **données canoniques Mojang** (`bedrock-samples` v1.
 | `recipes_bds` | ✅ 4 768 recettes de BDS 1.26.52.3, toutes chargées, CraftingData identique à BDS (voir ci-dessus) ; remplace `recipes_vanilla` (bedrock-samples) le 2026-10-25 |
 | `loot_table::roll_entity_loot` | ✅ Wired dans `mob_entities::apply_attack` (drops mobs vanilla) |
 | `loot_table::roll_chest_loot` | ✅ API exposée pour générateur de structures (data prête) |
-| `spawn_rules_vanilla` | ✅ `mob_spawner.rs` consulte `spawn_weight` + `brightness_range` chaque game tick |
+| `spawn_rules_vanilla` | ✅ `mob_spawner.rs` évalue chaque condition au point d'apparition |
 | `biomes_vanilla` | ✅ `world::biome::biome_identifier()` mappe 73 IDs Bedrock → minecraft:* |
 | `vanilla_registries::is_effect/is_enchantment` | ✅ Validation `/effect`, `/enchant` via `from_name_or_id` |
-| `entities_vanilla` | ✅ Health/family/spawnable accessible (entities_vanilla::for_identifier) |
+| `entities_vanilla` | ✅ Familles, invocabilité et PV pour `/summon` et les sélecteurs |
+| `mob_definitions` | ✅ Vitesses, attributs de l'AddActor, regard au repos, disparition et résistance au recul des mobs |
 | `items_vanilla::nutrition/saturation` | ✅ Wired dans `Connection::handle_consume_item` (eat handler) |
 | `trading_vanilla` | 🚧 Data prête, UI villager à brancher |
 

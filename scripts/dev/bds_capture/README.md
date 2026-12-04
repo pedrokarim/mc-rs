@@ -112,6 +112,7 @@ bds-capture parity [-only <suite>[/<harnais>],…]
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. Scénarios de redstone dans
   `scenarios/` (`redstone_1.json` : fil, diodes, torche, pistons, horloge d'observateurs ; `redstone_2.json` :
   conducteurs, rangées de 12 et 13 blocs poussés, entonnoirs ; `redstone_clocks.json` : 25 horloges pour mesurer
-  les TPS), comparés par `../compare_redstone_scenario.py`. BDS ignore les clics d'un client qui n'a
+  les TPS), comparés par `../compare_redstone_scenario.py`. Scénarios de mobs (`mobs_movement.json`,
+  `mobs_step.json`, `mobs_spawn.json`) lus par `../mob_capture_report.py`. BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.

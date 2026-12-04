@@ -1413,9 +1413,10 @@ pub struct MobEntity {
     pub kind: MobKind,
     /// Ticks de jeu depuis le dernier coup reçu (un mob blessé depuis moins de 30 s ne disparaît pas).
     ticks_since_hurt: u32,
-    /// Apparu par le spawner naturel : seul ce mob peut disparaître loin des joueurs (Bedrock rend
-    /// persistant tout mob invoqué, né d'un élevage, généré avec le terrain…).
-    pub natural: bool,
+    /// Lieu d'apparition, pour un mob du spawner naturel : il compte dans le plafond de surface ou de
+    /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
+    /// né d'un élevage, généré avec le terrain…).
+    pub natural: Option<crate::mob_spawner::SpawnPlace>,
     /// État de la marche (`mob_physics`).
     motion: crate::mob_physics::MotionState,
     /// Dernier état envoyé aux joueurs (`mob_network`).
@@ -1461,7 +1462,7 @@ impl MobEntity {
             base,
             kind,
             ticks_since_hurt: u32::MAX,
-            natural: false,
+            natural: None,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
             fire_tick: 0,
@@ -1560,8 +1561,7 @@ const DESPAWN_HURT_GRACE_TICKS: u32 = 30 * 20;
 /// Hauteur de chute (blocs) sans dégât ; au-delà : 1 dégât par bloc supplémentaire.
 const FALL_DAMAGE_THRESHOLD: f32 = 3.0;
 /// Reproduction : durée du mode amour (~30 s), cooldown après reproduction
-/// (~5 min), croissance bébé → adulte (~20 min). Valeurs en game-ticks (20 TPS)
-/// × facteur → ticks serveur. Distance d'appariement.
+/// (~5 min), croissance bébé → adulte (~20 min), en ticks de jeu. Distance d'appariement.
 pub(crate) const LOVE_TICKS: u32 = 600;
 const BREED_COOLDOWN: u32 = 6000;
 pub(crate) const BABY_GROW_TICKS: u32 = 24000;
@@ -1587,8 +1587,8 @@ fn mate_for(
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, p)| [p[0] as f64, p[1] as f64, p[2] as f64])
 }
-/// Durée de colère (`hurt_by_target`) après avoir été frappé : ~20 s
-/// (400 game-ticks → ticks serveur). Le mob traque son agresseur pendant ce temps.
+/// Durée de colère (`hurt_by_target`) après avoir été frappé : 20 s (400 ticks de jeu). Le mob
+/// traque son agresseur pendant ce temps.
 const AGGRO_TICKS: u32 = 400;
 
 pub struct MobEntityManager {
@@ -1671,6 +1671,13 @@ impl MobEntityManager {
     pub fn set_dimension(&mut self, entity_runtime_id: u64, dimension: i32) {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.base.dimension = dimension;
+        }
+    }
+
+    /// Marque un mob comme né du spawner naturel (plafonds, disparition loin des joueurs).
+    pub fn mark_natural(&mut self, entity_runtime_id: u64, place: crate::mob_spawner::SpawnPlace) {
+        if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
+            e.natural = Some(place);
         }
     }
 
@@ -1912,7 +1919,7 @@ impl MobEntityManager {
 
             // --- Disparition loin des joueurs (mobs du spawner naturel seulement) ---
             entity.ticks_since_hurt = entity.ticks_since_hurt.saturating_add(1);
-            if entity.natural
+            if entity.natural.is_some()
                 && entity.kind.can_despawn()
                 && !entity.state.persistent()
                 && !players.is_empty()
@@ -2134,7 +2141,7 @@ impl MobEntityManager {
                 }
                 if burning {
                     entity.fire_tick += 1;
-                    // 1 HP/s : 20 game-ticks → ticks serveur.
+                    // 1 PV par seconde (20 ticks de jeu).
                     if entity.fire_tick >= 20 {
                         entity.fire_tick = 0;
                         damage_requests.push((entity_id, 1.0)); // 1 HP/s appliqué par main.rs
@@ -2152,7 +2159,7 @@ impl MobEntityManager {
                 let fz = entity.base.position[2].floor() as i32;
                 if chunk_cache.get_block(fx, fy, fz) == BLOCKS.grass_block {
                     entity.eat_grass_timer += 1;
-                    // ~5 s de broutage : 100 game-ticks → ticks serveur.
+                    // ~5 s de broutage (100 ticks de jeu).
                     if entity.eat_grass_timer >= 100 {
                         entity.eat_grass_timer = 0;
                         chunk_cache.set_block(fx, fy, fz, BLOCKS.dirt);
@@ -2555,7 +2562,7 @@ mod tests {
         );
 
         // En broutant l'herbe, il finit par la manger et regagne sa laine.
-        // Le timer de broutage vaut 100 game-ticks × 5 = 500 ticks serveur.
+        // Le broutage dure 100 ticks de jeu.
         let mut ate = false;
         for _ in 0..600 {
             let r = mobs.tick(&mut cache, &[], false);

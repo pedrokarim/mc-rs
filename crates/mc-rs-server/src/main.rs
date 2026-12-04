@@ -193,8 +193,6 @@ pub mod deep_dark;
 #[allow(dead_code)]
 pub mod deepslate;
 #[allow(dead_code)]
-pub mod despawn_rules;
-#[allow(dead_code)]
 pub mod difficulty;
 #[allow(dead_code)]
 pub mod dimensions;
@@ -383,25 +381,16 @@ mod menu_forge;
 pub mod mineshaft;
 #[allow(dead_code)]
 pub mod mob_ai;
-#[allow(dead_code)]
-pub mod mob_behaviors;
-#[allow(dead_code)]
-pub mod mob_cap;
 pub mod mob_definitions;
 mod mob_entities;
-#[allow(dead_code)]
-pub mod mob_equipment;
 #[allow(dead_code)]
 pub mod mob_hp;
 pub mod mob_network;
 pub mod mob_physics;
 #[allow(dead_code)]
 pub mod mob_spawner;
-pub mod mob_variants;
 #[allow(dead_code)]
 pub mod mob_xp;
-#[allow(dead_code)]
-pub mod mob_xp_drop_on_player_kill;
 #[allow(dead_code)]
 pub mod mooshroom;
 #[allow(dead_code)]
@@ -584,8 +573,6 @@ pub mod slime;
 #[allow(dead_code)]
 pub mod slime_block;
 #[allow(dead_code)]
-pub mod slime_spawning;
-#[allow(dead_code)]
 pub mod smoke_pillar;
 #[allow(dead_code)]
 pub mod sniffer;
@@ -603,8 +590,6 @@ pub mod spawn_chunks;
 pub mod spawn_egg_list;
 #[allow(dead_code)]
 pub mod spawn_eggs;
-#[allow(dead_code)]
-pub mod spawn_rules;
 pub mod spawn_rules_vanilla;
 #[allow(dead_code)]
 pub mod spawner;
@@ -1579,6 +1564,7 @@ async fn main() {
                                 &registry,
                                 &mut cache,
                                 &mut mob_entities,
+                                server_state.effective_difficulty(config.gameplay.difficulty_id()),
                             );
                             // Spawners (block entities) : forteresse → blazes.
                             crate::mob_spawner::tick_spawners(
@@ -1894,7 +1880,9 @@ async fn main() {
                 // réseau potentiellement bloquant est une cause de gel.
                 // Snapshot des joueurs en jeu pour l'IA des mobs (sensors).
                 // Dégâts mêlée/flèche des mobs mis à l'échelle selon la difficulté.
-                let dmg_mult = difficulty_damage_multiplier(config.gameplay.difficulty_id());
+                let dmg_mult = difficulty_damage_multiplier(
+                    server_state.effective_difficulty(config.gameplay.difficulty_id()),
+                );
                 // Jour (sun-burning des zombies/skeletons) : hors plage de nuit Bedrock.
                 let is_day = {
                     let t = world_state.time.rem_euclid(24000);
