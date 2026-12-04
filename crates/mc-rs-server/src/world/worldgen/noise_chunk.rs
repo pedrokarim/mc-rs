@@ -423,6 +423,8 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &BIOMES.names,
         &surfaces,
     );
+    // 3a) Bedrock du fond, propre à Bedrock (2 à 5 blocs par colonne).
+    super::surface::place_bedrock_floor(&mut grid, chunk_x, chunk_z);
 
     // 3b) Canyons, puis grottes en tunnels (carvers de la passe `pregeneration_pass` de Bedrock), après
     // la surface : l'herbe creusée se reporte sur la terre du dessous.

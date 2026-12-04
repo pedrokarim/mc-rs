@@ -13,7 +13,8 @@
 //! Simplifications assumées (TODO, documentées) :
 //! - `vertical_gradient` : cutoff déterministe au `true_at_and_below` (sans la
 //!   bande probabiliste vanilla, qui demanderait un RNG positionnel `at`). Donne
-//!   bedrock à y=-64 et deepslate à y≤0, comme la version générique précédente.
+//!   bedrock à y=-64 et deepslate à y≤0. La couche de bedrock du fond suit Bedrock
+//!   et non la règle `bedrock_floor` de Java : [`place_bedrock_floor`].
 //! - terme aléatoire ±0.25 de `surfaceDepth` omis (même raison).
 //! - `min_surface_level` approximé par le bloc solide le plus haut de la colonne
 //!   (proxy de `preliminary_surface_level`) + `surfaceDepth − 8`.
@@ -557,5 +558,62 @@ mod tests {
             BLOCKS.sand,
             "sommet désert = sable"
         );
+    }
+}
+
+/// Couche de bedrock du fond du monde, comme BDS 1.26.52.3 (`OverworldGenerator`, 0x517ab30, juste avant
+/// la passe de surface) : Mersenne Twister graine `cx * 341872712 + cz * 132899541` (32 bits, sans la
+/// graine du monde), puis pour chaque colonne, `x` puis `z`, `nextInt(4) + 2` blocs de bedrock depuis le
+/// bas du monde. Le bas fait donc toujours deux blocs, et la couche jusqu'à cinq. Les blocs en place
+/// (pierre, eau, lave, air d'un aquifère) sont remplacés.
+pub(super) fn place_bedrock_floor(grid: &mut [u32], chunk_x: i32, chunk_z: i32) {
+    let seed = chunk_x
+        .wrapping_mul(341_872_712)
+        .wrapping_add(chunk_z.wrapping_mul(132_899_541)) as u32;
+    let mut rng = super::bedrock_random::BedrockRandom::new(seed);
+    for lx in 0..16 {
+        for lz in 0..16 {
+            let layers = rng.next_int(4) + 2;
+            for wy in MIN_Y..MIN_Y + layers {
+                grid[grid_index(lx, wy, lz)] = BLOCKS.bedrock;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod bedrock_floor_tests {
+    use super::*;
+
+    /// Hauteur de la couche (0 = y = -64) des 20 premières colonnes (x = 0, z = 0 à 15, puis x = 1) de
+    /// trois chunks d'un monde BDS 1.26.52.3. Sur 891 chunks relevés, toutes les colonnes concordent.
+    #[test]
+    fn floor_matches_bds() {
+        let cases: [((i32, i32), [i32; 20]); 3] = [
+            (
+                (-2, 0),
+                [3, 4, 1, 2, 3, 2, 1, 1, 1, 1, 3, 2, 3, 4, 1, 3, 4, 2, 2, 1],
+            ),
+            (
+                (-3, 0),
+                [3, 3, 3, 4, 3, 4, 4, 1, 3, 1, 4, 2, 3, 1, 4, 2, 2, 3, 3, 4],
+            ),
+            (
+                (-21, -16),
+                [1, 1, 1, 4, 2, 2, 3, 2, 4, 3, 1, 1, 2, 1, 2, 1, 1, 4, 1, 4],
+            ),
+        ];
+        for ((cx, cz), tops) in cases {
+            let mut grid = vec![BLOCKS.stone; 16 * 16 * (MAX_Y - MIN_Y) as usize];
+            place_bedrock_floor(&mut grid, cx, cz);
+            for (i, &top) in tops.iter().enumerate() {
+                let (lx, lz) = (i / 16, i % 16);
+                let got = (MIN_Y..MIN_Y + 6)
+                    .rev()
+                    .find(|&y| grid[grid_index(lx, y, lz)] == BLOCKS.bedrock)
+                    .unwrap();
+                assert_eq!(got - MIN_Y, top, "chunk {cx},{cz} colonne {lx},{lz}");
+            }
+        }
     }
 }
