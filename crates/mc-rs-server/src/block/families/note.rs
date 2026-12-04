@@ -3,7 +3,7 @@
 //! 24, puis 0) et la joue si l'air est libre au-dessus, avec l'instrument du bloc du dessous. La hauteur est gardée
 //! dans le block entity `Music` (tag `note`), comme PMMP `tile\Note`.
 //!
-//! **Redstone** : le futur moteur jouera la note sur un front montant (Allay `onNeighborUpdate`), avec `play`.
+//! Redstone : la note est jouée sur un front montant de puissance (Allay `onNeighborUpdate`).
 
 use crate::block::behavior::{Behavior, InteractContext};
 use crate::block::facing::Facing;
@@ -64,6 +64,12 @@ impl Behavior for Note {
     fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         w.remove_block_entity(pos);
         w.remove(pos);
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if crate::block::redstone::consumers::power_front(w, pos, &[pos]) == Some(true) {
+            play(w, pos);
+        }
     }
 }
 

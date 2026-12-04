@@ -8,11 +8,16 @@
 //! Porte comparée à BDS 1.26.66.1 (scénario `bds-capture blocks`) : mêmes états à la pose (direction, charnière,
 //! moitiés) ; l'ouverture n'est écrite que dans la moitié basse et le son porte l'état de cette moitié avant le
 //! clic.
+//!
+//! Redstone : les trois s'ouvrent sur un front montant de puissance et se ferment sur un front descendant
+//! (`redstone::consumers::power_front`), fer compris ; un front ne change rien si l'état est déjà le bon, et une
+//! porte ouverte à la main reste ouverte tant que la puissance ne change pas.
 
 use super::{adjacent_support, player_facing};
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction};
 use crate::block::facing::{self, Facing};
 use crate::block::physics;
+use crate::block::redstone::consumers::power_front;
 use crate::block::state;
 use crate::block::world::BlockWorld;
 
@@ -90,6 +95,32 @@ impl Door {
     }
 }
 
+impl Door {
+    /// Ouvre ou ferme la porte dont une moitié est en `pos`. Comme BDS 1.26.66.1 (relevé du bot) : l'ouverture est
+    /// écrite dans la moitié basse seule, la haute garde `open_bit` 0 (PMMP l'écrit dans les deux, mais ne lit que
+    /// la basse). Le son porte l'état de la moitié basse avant le changement.
+    fn set_open(w: &mut BlockWorld, pos: [i32; 3], id: u32, open: bool) -> bool {
+        let Some((door, other)) = Self::merged(w, pos, id) else {
+            return false;
+        };
+        let (lower_pos, lower_id) = match other {
+            Some(other) if door.top => other,
+            _ => (pos, id),
+        };
+        let Some(mut lower) = DoorState::read(lower_id) else {
+            return false;
+        };
+        lower.open = open;
+        let Some(new_lower) = lower.write(lower_id) else {
+            return false;
+        };
+        w.set(lower_pos, new_lower);
+        let sound = if open { "door.open" } else { "door.close" };
+        w.block_sound(sound, pos, lower_id);
+        true
+    }
+}
+
 impl Behavior for Door {
     fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
         if ctx.face != Facing::Up {
@@ -133,31 +164,10 @@ impl Behavior for Door {
         if is_iron(id) {
             return false;
         }
-        let Some((door, other)) = Self::merged(w, pos, id) else {
+        let Some((door, _)) = Self::merged(w, pos, id) else {
             return false;
         };
-        // Comme BDS 1.26.66.1 (relevé du bot) : l'ouverture est écrite dans la moitié basse seule, la haute garde
-        // `open_bit` 0 (PMMP l'écrit dans les deux, mais ne lit que la basse). Le son porte l'état de la moitié
-        // basse avant le clic.
-        let (lower_pos, lower_id) = match other {
-            Some(other) if door.top => other,
-            _ => (pos, id),
-        };
-        let Some(mut lower) = DoorState::read(lower_id) else {
-            return false;
-        };
-        lower.open = !door.open;
-        let Some(new_lower) = lower.write(lower_id) else {
-            return false;
-        };
-        w.set(lower_pos, new_lower);
-        let sound = if lower.open {
-            "door.open"
-        } else {
-            "door.close"
-        };
-        w.block_sound(sound, pos, lower_id);
-        true
+        Self::set_open(w, pos, id, !door.open)
     }
 
     /// PMMP `getAffectedBlocks` : casser une moitié retire l'autre (sans ses drops).
@@ -175,11 +185,26 @@ impl Behavior for Door {
         w.remove(pos);
     }
 
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         let below = w.get(Facing::Down.side(pos));
         let below_is_door = DoorState::read(below).is_some();
         if !Self::can_be_supported_at(w, pos) && !below_is_door {
             w.break_naturally(pos);
+            return;
+        }
+        // Une porte est alimentée par l'une ou l'autre de ses moitiés ; le front est retenu sur la moitié basse.
+        let Some((door, _)) = Self::merged(w, pos, id) else {
+            return;
+        };
+        let lower = if door.top {
+            Facing::Down.side(pos)
+        } else {
+            pos
+        };
+        if let Some(open) = power_front(w, lower, &[lower, Facing::Up.side(lower)]) {
+            if open != door.open {
+                Self::set_open(w, pos, id, open);
+            }
         }
     }
 }
@@ -187,6 +212,22 @@ impl Behavior for Door {
 // --------------------------------------------------------------------------------------------- Trappes
 
 pub struct Trapdoor;
+
+impl Trapdoor {
+    fn set_open(w: &mut BlockWorld, pos: [i32; 3], id: u32, open: bool) -> bool {
+        let Some(new_id) = state::with_bool(id, "open_bit", open) else {
+            return false;
+        };
+        w.set(pos, new_id);
+        let sound = if open {
+            "trapdoor.open"
+        } else {
+            "trapdoor.close"
+        };
+        w.block_sound(sound, pos, new_id);
+        true
+    }
+}
 
 impl Behavior for Trapdoor {
     fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
@@ -211,18 +252,20 @@ impl Behavior for Trapdoor {
         if is_iron(id) {
             return false;
         }
-        let open = !state::get_bool(id, "open_bit").unwrap_or(false);
-        let Some(new_id) = state::with_bool(id, "open_bit", open) else {
-            return false;
-        };
-        w.set(pos, new_id);
-        let sound = if open {
-            "trapdoor.open"
-        } else {
-            "trapdoor.close"
-        };
-        w.block_sound(sound, pos, new_id);
-        true
+        Self::set_open(
+            w,
+            pos,
+            id,
+            !state::get_bool(id, "open_bit").unwrap_or(false),
+        )
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if let Some(open) = power_front(w, pos, &[pos]) {
+            if state::get_bool(id, "open_bit") != Some(open) {
+                Self::set_open(w, pos, id, open);
+            }
+        }
     }
 }
 
@@ -261,9 +304,25 @@ impl Behavior for FenceGate {
             return;
         };
         let in_wall = Self::in_wall(w, pos, facing);
+        let mut id = id;
         if state::get_bool(id, "in_wall_bit") != Some(in_wall) {
             if let Some(new_id) = state::with_bool(id, "in_wall_bit", in_wall) {
                 w.set(pos, new_id);
+                id = new_id;
+            }
+        }
+        // Vanilla `FenceGateBlock::neighborChanged` : ouvert ou fermé sur un front, sans changer de sens.
+        if let Some(open) = power_front(w, pos, &[pos]) {
+            if state::get_bool(id, "open_bit") != Some(open) {
+                if let Some(new_id) = state::with_bool(id, "open_bit", open) {
+                    w.set(pos, new_id);
+                    let sound = if open {
+                        "fence_gate.open"
+                    } else {
+                        "fence_gate.close"
+                    };
+                    w.block_sound(sound, pos, new_id);
+                }
             }
         }
     }

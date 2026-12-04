@@ -195,6 +195,9 @@ pub fn notify_around(w: &mut BlockWorld, pos: [i32; 3]) {
 pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
     observer::on_observed_change(w, pos);
     let new = w.get(pos);
+    if !state::same_type(old, new) {
+        w.redstone().powered.remove(&pos);
+    }
     if is_wire(old) && !is_wire(new) {
         wire::on_removed(w, pos);
     }

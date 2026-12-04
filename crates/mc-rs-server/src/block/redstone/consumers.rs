@@ -1,9 +1,8 @@
-//! Récepteurs : lampe de redstone, et réaction à la puissance des portes, trappes, portillons, bloc de notes et
-//! TNT (appelée depuis leur comportement, `families::openable`, `families::note`, `families::fire`).
+//! Récepteurs : lampe de redstone, et front de puissance des récepteurs sans propriété « alimenté » (portes,
+//! trappes et portillons de `families::openable`, bloc de notes de `families::note`).
 
 use super::{is_powered, power_edge};
 use crate::block::behavior::Behavior;
-use crate::block::facing::Facing;
 use crate::block::state;
 use crate::block::world::BlockWorld;
 
@@ -45,54 +44,12 @@ impl Behavior for Lamp {
 
 // -------------------------------------------------------------------------------------------- Portes…
 
-/// Porte (deux moitiés), trappe ou portillon en `pos` : sur un front de puissance (l'une ou l'autre moitié pour
-/// une porte), l'état `open_bit` suit la puissance. Rend le nouvel état d'ouverture s'il change.
-pub fn openable_power(
-    w: &mut BlockWorld,
-    pos: [i32; 3],
-    other_half: Option<[i32; 3]>,
-) -> Option<bool> {
-    let powered = is_powered(w, pos) || other_half.is_some_and(|other| is_powered(w, other));
-    let edge = power_edge(w, pos, powered);
-    if let Some(other) = other_half {
-        // Les deux moitiés partagent le même front.
-        if powered {
-            w.redstone().powered.insert(other);
-        } else {
-            w.redstone().powered.remove(&other);
-        }
-    }
-    edge
-}
-
-// -------------------------------------------------------------------------------------- Bloc de notes
-
-/// Bloc de notes : joue sa note sur un front montant (Allay `BlockNoteblockBaseComponentImpl`).
-pub fn note_power(w: &mut BlockWorld, pos: [i32; 3]) {
-    let powered = is_powered(w, pos);
-    if power_edge(w, pos, powered) == Some(true) {
-        crate::block::families::note::play(w, pos);
-    }
-}
-
-// ------------------------------------------------------------------------------------------------- TNT
-
-/// TNT alimentée : allumée (vanilla `TntBlock::neighborChanged`, mèche de 80 ticks).
-pub fn tnt_power(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
-    if is_powered(w, pos) {
-        crate::block::families::fire::Tnt::ignite(w, pos, 80);
-        return true;
-    }
-    false
-}
-
-/// Une porte est-elle haute (pour trouver l'autre moitié) ?
-pub fn door_other_half(pos: [i32; 3], top: bool) -> [i32; 3] {
-    if top {
-        Facing::Down.side(pos)
-    } else {
-        Facing::Up.side(pos)
-    }
+/// Récepteur sans propriété « alimenté » (porte, trappe, portillon, bloc de notes) : front de puissance reçue par
+/// l'une des positions `parts` (les deux moitiés d'une porte), retenu sous la clé `key`. `Some(true)` front
+/// montant, `Some(false)` descendant, `None` sans changement.
+pub fn power_front(w: &mut BlockWorld, key: [i32; 3], parts: &[[i32; 3]]) -> Option<bool> {
+    let powered = parts.iter().any(|&p| is_powered(w, p));
+    power_edge(w, key, powered)
 }
 
 #[cfg(test)]
@@ -114,5 +71,45 @@ mod tests {
         assert!(lamp_lit(block(&cache, [0, y, 0])));
         run(&mut cache, 1);
         assert!(!lamp_lit(block(&cache, [0, y, 0])));
+    }
+
+    #[test]
+    fn powered_trapdoor_opens_and_a_hand_opened_one_stays_open() {
+        let mut cache = flat_cache("trapdoor_power");
+        let y = ground(&mut cache);
+        let trapdoor = BLOCKS.get("minecraft:spruce_trapdoor");
+        cache.set_block(0, y, 0, trapdoor);
+        run(&mut cache, 1);
+        let open = |cache: &crate::world::chunk_cache::ChunkCache| {
+            state::get_bool(block(cache, [0, y, 0]), "open_bit").unwrap()
+        };
+        cache.set_block(1, y, 0, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 1);
+        assert!(open(&cache));
+        cache.set_block(1, y, 0, BLOCKS.air);
+        run(&mut cache, 1);
+        assert!(!open(&cache));
+        // Ouverte à la main, puis un voisin change sans puissance : elle reste ouverte.
+        let opened = state::with_bool(block(&cache, [0, y, 0]), "open_bit", true).unwrap();
+        cache.set_block(0, y, 0, opened);
+        cache.set_block(0, y, 1, BLOCKS.stone);
+        run(&mut cache, 1);
+        assert!(open(&cache));
+    }
+
+    #[test]
+    fn powered_tnt_is_ignited() {
+        let mut cache = flat_cache("tnt_power");
+        let y = ground(&mut cache);
+        cache.set_block(0, y, 0, BLOCKS.get("minecraft:tnt"));
+        cache.set_block(1, y, 0, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 1);
+        assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
+        assert!(cache
+            .block_updates
+            .effects
+            .entities
+            .iter()
+            .any(|e| matches!(e, crate::block::world::EntityRequest::PrimedTnt { .. })));
     }
 }

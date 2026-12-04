@@ -268,6 +268,18 @@ impl Behavior for Tnt {
             w.remove(pos);
         }
     }
+
+    /// Vanilla `TntBlock::onPlace` : posée contre une source active, elle s'allume.
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        self.on_nearby_block_change(w, pos, id);
+    }
+
+    /// Vanilla `TntBlock::neighborChanged` : alimentée, elle s'allume (mèche de 80 ticks).
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if crate::block::redstone::is_powered(w, pos) {
+            Self::ignite(w, pos, 80);
+        }
+    }
 }
 
 #[cfg(test)]
