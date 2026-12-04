@@ -10,6 +10,7 @@
         {
           "window": "login",
           "names": true,
+          "limit": {"SyncWorldClocks": 2, "CurrentStructureFeature": 1},
           "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "ResourcePacksInfo", "ResourcePackStack",
             "JigsawStructureData", "VoxelShapes", "StartGame", "ItemRegistry", "SetSpawnPosition", "SetTime", "SyncWorldClocks",
             "SetDifficulty", "SetCommandsEnabled", "UpdateAdventureSettings", "UpdateAbilities", "GameRulesChanged",
@@ -54,8 +55,8 @@
       "name": "crafting-data",
       "domain": "objets",
       "known": "Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge.",
-      "description": "Recettes (CraftingData).",
-      "compare": [{"window": "login", "packets": ["CraftingData"]}]
+      "description": "Recettes (CraftingData), sans leurs UUID que BDS tire au hasard à chaque lancement.",
+      "compare": [{"window": "login", "packets": ["CraftingData"], "ignore": ["*.*.UUID"]}]
     },
     {
       "name": "biome-definitions",

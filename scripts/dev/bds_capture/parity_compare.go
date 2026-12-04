@@ -81,6 +81,12 @@ func (n *normalizer) value(key string, v any) any {
 		if x, ok := v.(int64); ok && x != 0 {
 			return "$stack"
 		}
+	case key == "PlayFabID":
+		// Identifiant du compte chez BDS, claim du client chez mc-rs : propre à chaque session, et donnée
+		// du compte qui n'a rien à faire dans un rapport versionné.
+		if x, ok := v.(string); ok && x != "" {
+			return "$playfab"
+		}
 	}
 	if s, ok := v.(string); ok {
 		return n.text(s)
@@ -267,6 +273,7 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 		keep = append(keep, pathParts(f))
 	}
 	var items []any
+	seen := map[string]int{}
 	for _, p := range pks {
 		if p.ms < from || p.ms > to || !wanted[p.name] || p.raw == nil {
 			continue
@@ -286,8 +293,14 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 				break
 			}
 		}
-		if !match {
+		if !match || (c.Within != nil && !c.Within.contains(t)) {
 			continue
+		}
+		if max, ok := c.Limit[p.name]; ok {
+			if seen[p.name] >= max {
+				continue
+			}
+			seen[p.name]++
 		}
 		if c.Names {
 			items = append(items, p.name)
@@ -548,4 +561,27 @@ func diffSequence(a, b []any) []string {
 		}
 	}
 	return out
+}
+
+// contains : le champ Position du paquet (bloc, ou position en flottants) est dans la région.
+func (r *region) contains(t any) bool {
+	v, ok := lookup(t, pathParts("Position"))
+	if !ok {
+		return false
+	}
+	list, ok := v.([]any)
+	if !ok || len(list) != 3 {
+		return false
+	}
+	for i, c := range list {
+		f, ok := number(c)
+		if !ok {
+			return false
+		}
+		b := int32(math.Floor(f))
+		if b < r.From[i] || b > r.To[i] {
+			return false
+		}
+	}
+	return true
 }

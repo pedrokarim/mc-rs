@@ -24,7 +24,7 @@
       "description": "Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).",
       "steps": [{"place": [2, 199, 0], "face": 1}],
       "compare": [
-        {"packets": ["UpdateBlock"], "order": "any"},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [0, 197, -2], "to": [4, 202, 2]}},
         {"blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
         {"inventory": true}
       ]
@@ -37,7 +37,7 @@
       "settle": "3s",
       "steps": [{"hotbar": 1}, {"break": [2, 200, 0], "face": 1, "ticks": 20}],
       "compare": [
-        {"packets": ["UpdateBlock"], "order": "any"},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [0, 197, -2], "to": [4, 202, 2]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
         {"blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
         {"inventory": true}
