@@ -103,11 +103,11 @@ fn lerp(r: &mut BedrockRandom, (a, b): (f32, f32)) -> f32 {
 
 /// `sinf`/`cosf` de la glibc, arrondis correctement : le calcul en double puis l'arrondi en
 /// simple donne la même valeur sur toutes les plateformes.
-fn sin(v: f32) -> f32 {
+pub(super) fn sin(v: f32) -> f32 {
     (v as f64).sin() as f32
 }
 
-fn cos(v: f32) -> f32 {
+pub(super) fn cos(v: f32) -> f32 {
     (v as f64).cos() as f32
 }
 
@@ -300,7 +300,7 @@ fn source_segments(
 }
 
 /// Bloc que le carver a le droit de creuser.
-fn carvable(block: u32) -> bool {
+pub(super) fn carvable(block: u32) -> bool {
     // shortcut: tout sauf air, fluides et bedrock ; la liste exacte de Bedrock (fonction
     // `0x4a8ab80`, comparaisons à des types de blocs sans symbole) reste à identifier, à reprendre
     // quand un bloc non creusable par BDS apparaît dans la comparaison des grottes.

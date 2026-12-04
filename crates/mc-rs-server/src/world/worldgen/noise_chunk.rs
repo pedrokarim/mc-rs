@@ -424,8 +424,9 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &surfaces,
     );
 
-    // 3b) Grottes en tunnels (carvers de la passe `pregeneration_pass` de Bedrock), après la
-    // surface : l'herbe creusée se reporte sur la terre du dessous.
+    // 3b) Canyons, puis grottes en tunnels (carvers de la passe `pregeneration_pass` de Bedrock), après
+    // la surface : l'herbe creusée se reporte sur la terre du dessous.
+    super::canyon::carve_canyons(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
     super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
 
     // 4) Minerais : insérés dans la roche (stone/deepslate) souterraine.
