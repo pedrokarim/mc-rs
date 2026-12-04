@@ -86,6 +86,10 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     for (sx, sz) in starts_near(&probe, seed, GridStructure::BuriedTreasure, cx, cz, 0) {
         super::buried_treasure::build(&mut canvas, &seeds, sx, sz);
     }
+    let reach = super::ruined_portal::REACH;
+    for (sx, sz) in starts_near(&probe, seed, GridStructure::RuinedPortal, cx, cz, reach) {
+        super::ruined_portal::build(&mut canvas, &probe, &seeds, sx, sz);
+    }
     let ruins = starts_near(
         &probe,
         seed,
