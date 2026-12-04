@@ -144,6 +144,12 @@ pub struct PlayerState {
     pub launched: Vec<crate::projectile::Projectile>,
     /// Fusées d'artifice lancées pendant ce tick, prises par le gestionnaire de projectiles.
     pub fireworks: Vec<crate::projectile::firework::Firework>,
+    /// Hameçon lancé par le joueur (identifiant d'entité), tant qu'il existe (Allay `fishingHook`).
+    pub fishing_hook: Option<i64>,
+    /// Hameçon lancé pendant ce tick, pris par le gestionnaire de projectiles.
+    pub cast_hook: Option<crate::projectile::fishing::FishingHook>,
+    /// Canne utilisée avec un hameçon lancé : le gestionnaire le ramène au tick suivant.
+    pub reel_request: bool,
     /// Mouvement imposé au joueur pendant ce tick de jeu (recul), pour cumuler le recul de Frappe.
     pub tick_motion: Option<(u64, [f32; 3])>,
     pub out: Outbox,
@@ -179,6 +185,9 @@ impl Default for PlayerState {
             in_powder_snow: false,
             launched: Vec::new(),
             fireworks: Vec::new(),
+            fishing_hook: None,
+            cast_hook: None,
+            reel_request: false,
             tick_motion: None,
             despawned_for_viewers: false,
             metadata_dirty: false,

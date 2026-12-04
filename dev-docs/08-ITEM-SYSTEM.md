@@ -19,6 +19,7 @@ L'inventaire et les piles (`ItemStack`, emplacements, transactions) sont décrit
 | `projectile/ray.rs` | Lancer de rayon (`VoxelRayTrace`, `AxisAlignedBB::calculateIntercept`) sur les boîtes de collision de BDS. |
 | `projectile/cloud.rs` | Nuage d'une potion persistante (`AreaEffectCloud`). |
 | `projectile/firework.rs` | Fusée d'artifice : vol, fusée accrochée en vol plané, explosion (dragonfly, Allay). |
+| `projectile/fishing.rs` | Hameçon de la canne à pêche : vol, flottaison, touche, prise (Allay). |
 | `data/block_collision.json` | Boîtes de collision de chaque état de la palette, écrites par `scripts/dev/build_block_collision.py` d'après le dump de BDS d'Allay. |
 | `player/damage.rs`, `connection/health.rs` | Dégâts reçus, armure, totem, mort (voir plus bas). |
 
@@ -49,6 +50,7 @@ dans ce cas le deuxième clic termine un repas (`consume_held_item`) ou charge u
 | `Crossbow` | arbalète | tire si chargée | oui, si vide et qu'il y a de quoi la charger |
 | `GoatHorn`, `Spyglass` | corne de chèvre, longue-vue | son de la corne | oui |
 | `Firework` | fusée d'artifice | en vol plané : fusée accrochée au joueur | non |
+| `FishingRod` | canne à pêche | lance l'hameçon, ou le ramène | non |
 
 Un objet en temps de recharge (`ClientStartItemCooldown`, catégories de Mojang : `chorusfruit`,
 `goat_horn`, `ender_pearl`) ne fait rien. Le résultat revient dans l'inventaire par
@@ -174,6 +176,21 @@ les métadonnées (clé 16 : compound `Fireworks` en NBT ; clé 18 : le porte
 `(2 × étoiles + 5) × √((5 − d) / 5)` dégâts d'explosion aux êtres vivants à `d` blocs, jusqu'à 5, si aucun
 bloc ne les sépare ; le message de mort est `death.attack.fireworks`.
 
+## Pêche (Allay)
+
+PMMP et dragonfly n'ont pas la pêche. `projectile/fishing.rs` suit Allay. La canne lance l'hameçon à 0,8
+bloc par tick dans le regard, depuis 0,3 bloc sous les yeux, et s'use d'un point ; utilisée de nouveau,
+elle le ramène. L'hameçon tombe comme un projectile, remonte vers la surface de l'eau et y flotte. Il
+attend 100 à 600 ticks (100 de moins par niveau d'Appât, doublés à l'abri, × 0,8 sous la pluie), puis un
+poisson approche en laissant un sillage (particule `WATER_WAKE`) et mord : `ActorEvent` 11, 13 et 14,
+cinq bulles, l'hameçon plonge. Le joueur a 10 ticks pour ferrer ; sinon l'attente reprend, trois fois
+plus longue. Ferrer pendant la touche lance la prise vers le joueur et dépose 1 à 6 points d'expérience.
+La prise suit la table d'Allay : 5 % de trésors (+ 2,1 par niveau de Chance de la mer, − 2,1 par
+niveau d'Appât, seulement en eau libre, sinon un déchet), 10 % de déchets (− 1,95 par niveau de l'un ou
+de l'autre), des poissons pour le reste. L'hameçon accroche la première entité qu'il touche, la suit, et
+la tire vers le joueur au moulinet ; la canne perd alors 3 points. Il disparaît à plus de 32 blocs du
+joueur, à sa mort, dans une autre dimension et au bout d'une minute.
+
 ## Dégâts, armure, mort
 
 `player/damage.rs` porte `EntityDamageEvent` et ses modificateurs (armure, enchantements d'armure,
@@ -207,16 +224,18 @@ dormeur au moins).
 - un projectile paré par un bouclier disparaît, il devrait rebondir ;
 - un choc contre un mur en vol plané ne blesse pas ;
 - la fusée libre traverse les blocs, et la clé 18 du porteur (un octet chez CloudburstProtocol et
-  Allay, un long chez dragonfly) n'a pas été vérifiée sur un vrai client.
+  Allay, un long chez dragonfly) n'a pas été vérifiée sur un vrai client ;
+- les trésors pêchés n'ont pas d'enchantement et le livre enchanté est un livre ordinaire, en attendant
+  l'algorithme de la table d'enchantement.
 
-Pas encore portée : la canne à pêche. Le lit n'explose pas hors de l'Overworld et l'indicateur des
-dormeurs (dragonfly, Allay) n'est pas envoyé.
+Le lit n'explose pas hors de l'Overworld et l'indicateur des dormeurs (dragonfly, Allay) n'est pas
+envoyé.
 
 ## Vérifier
 
 - `cargo test -p mc-rs-server -- projectile:: items item_use sleep bed_` : physique, dégâts de flèche,
-  couleur mélangée des potions, nuage, retour du trident, fusée (durée, montée, explosion), classement
-  des objets, lit et sommeil.
+  couleur mélangée des potions, nuage, retour du trident, fusée (durée, montée, explosion), pêche
+  (attente, prise, entité accrochée), classement des objets, lit et sommeil.
 - `scripts/dev/bds_capture` (commande `scenario`, étapes `look`, `use_air`, `release`, `consume`, `use_block`,
   `player_action`) : le
   même scénario contre mc-rs et BDS, à décoder avec `decode`.

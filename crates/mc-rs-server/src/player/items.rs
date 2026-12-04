@@ -235,6 +235,8 @@ pub enum ItemUse {
     Trident,
     /// Arbalète : se charge en restant appuyé, tire au clic suivant (dragonfly `Crossbow`).
     Crossbow,
+    /// Canne à pêche : lance l'hameçon, ou le ramène s'il est déjà lancé (Allay).
+    FishingRod,
     /// Fusée d'artifice : dans le vide, seulement en vol plané (dragonfly `Firework::Use`).
     Firework,
     /// Objet sans usage dans le vide (`Item::onClickAir` renvoie `NONE`).
@@ -257,6 +259,7 @@ pub fn item_use(name: &str) -> ItemUse {
         "minecraft:trident" => ItemUse::Trident,
         "minecraft:crossbow" => ItemUse::Crossbow,
         "minecraft:firework_rocket" => ItemUse::Firework,
+        "minecraft:fishing_rod" => ItemUse::FishingRod,
         _ => throwable(name).map_or(ItemUse::None, ItemUse::Throw),
     }
 }

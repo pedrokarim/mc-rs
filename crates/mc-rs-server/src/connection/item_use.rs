@@ -278,7 +278,11 @@ impl Connection {
                 .is_none_or(|max| crate::durability::damage_of(&old) + TRIDENT_THROW_WEAR < max),
             // Arbalète vide avec de quoi la charger (`CanCharge`) ; chargée, elle vient de tirer.
             ItemUse::Crossbow => !Self::crossbow_loaded(&old) && self.crossbow_ammo().is_some(),
-            ItemUse::Wear(_) | ItemUse::Throw(_) | ItemUse::Firework | ItemUse::None => false,
+            ItemUse::Wear(_)
+            | ItemUse::Throw(_)
+            | ItemUse::Firework
+            | ItemUse::FishingRod
+            | ItemUse::None => false,
         };
         self.set_using_item(releasable);
         true
@@ -353,6 +357,37 @@ impl Connection {
                 self.player.fireworks.push(firework);
                 self.broadcast_sound_all(LevelSoundEvent::non_actor(LevelSoundEvent::LAUNCH, feet));
                 *item = popped(item);
+                UseResult::Success
+            }
+            ItemUse::FishingRod => {
+                // Allay `ItemFishingRodBaseComponentImpl::rightClickItemInAir`.
+                if self.player.fishing_hook.is_some() {
+                    self.player.reel_request = true;
+                } else {
+                    let hook = projectile::fishing::FishingHook::new(
+                        item,
+                        to_f64(self.position),
+                        projectile::direction(self.yaw, self.pitch),
+                        self.current_dimension,
+                        self.entity_runtime_id,
+                    );
+                    self.player.fishing_hook = Some(hook.unique_id());
+                    self.player.cast_hook = Some(hook);
+                    if self.has_finite_resources() {
+                        crate::durability::apply_damage_with_unbreaking(
+                            item,
+                            projectile::fishing::DURABILITY_COST_CAST,
+                            &mut rand::thread_rng(),
+                        );
+                    }
+                    self.broadcast_sound_all(LevelSoundEvent::player_sound(
+                        LevelSoundEvent::THROW,
+                        self.feet_position(),
+                    ));
+                }
+                let swing =
+                    combat::animate(combat::animate_action::SWING_ARM, self.entity_runtime_id);
+                self.player.out.to_viewers.push((packet_id::ANIMATE, swing));
                 UseResult::Success
             }
             ItemUse::Consume(_)
@@ -524,6 +559,7 @@ impl Connection {
             | ItemUse::Throw(_)
             | ItemUse::Crossbow
             | ItemUse::Firework
+            | ItemUse::FishingRod
             | ItemUse::None => UseResult::None,
         }
     }

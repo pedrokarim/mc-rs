@@ -330,12 +330,6 @@ pub mod fireball;
 #[allow(dead_code)]
 pub mod fish;
 #[allow(dead_code)]
-pub mod fishing;
-#[allow(dead_code)]
-pub mod fishing_loot_table;
-#[allow(dead_code)]
-pub mod fishing_rod;
-#[allow(dead_code)]
 pub mod fletching;
 #[allow(dead_code)]
 pub mod flower_pot;
@@ -2506,7 +2500,7 @@ async fn main() {
                     passive_entities: &mut passive_entities,
                     mob_entities: &mut mob_entities,
                 };
-                projectiles.tick(&worlds, &mut world);
+                projectiles.tick(&worlds, &mut world, world_state.is_raining);
                 world.flush();
             }
 

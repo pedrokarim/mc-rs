@@ -6,6 +6,7 @@
 
 pub mod cloud;
 pub mod firework;
+pub mod fishing;
 pub mod ray;
 
 use mc_rs_proto::packets::packet_id;
@@ -29,6 +30,7 @@ use crate::world::worlds::Worlds;
 
 use cloud::EffectCloud;
 use firework::Firework;
+use fishing::FishingHook;
 use ray::{Aabb, RayHit, Vec3};
 
 /// Un tick de jeu (20 par seconde) tous les 5 ticks serveur.
@@ -971,12 +973,13 @@ fn side_of(block: [i32; 3], face: u8) -> [i32; 3] {
     }
 }
 
-/// Les projectiles, nuages d'effet et fusées d'artifice du serveur.
+/// Les projectiles, nuages d'effet, fusées d'artifice et hameçons du serveur.
 #[derive(Default)]
 pub struct ProjectileManager {
     projectiles: Vec<Projectile>,
     clouds: Vec<EffectCloud>,
     fireworks: Vec<Firework>,
+    hooks: Vec<FishingHook>,
     accumulator: u32,
 }
 
@@ -987,12 +990,15 @@ impl ProjectileManager {
 
     /// Un tick serveur : prend les projectiles lancés par les joueurs (`spawnToAll`), et tous
     /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
-    pub fn tick(&mut self, worlds: &Worlds, world: &mut World) {
+    /// Un tick du serveur. `raining` : la pluie de l'Overworld (attente des poissons).
+    pub fn tick(&mut self, worlds: &Worlds, world: &mut World, raining: bool) {
         let mut launched = Vec::new();
         let mut fireworks = Vec::new();
+        let mut hooks = Vec::new();
         for conn in world.connections.values_mut() {
             launched.append(&mut conn.player.launched);
             fireworks.append(&mut conn.player.fireworks);
+            hooks.extend(conn.player.cast_hook.take());
         }
         if !launched.is_empty() {
             for projectile in &mut launched {
@@ -1004,15 +1010,24 @@ impl ProjectileManager {
             firework.sync(world);
         }
         self.fireworks.append(&mut fireworks);
+        for hook in &mut hooks {
+            hook.sync(world);
+        }
+        self.hooks.append(&mut hooks);
 
         self.accumulator += 1;
         if self.accumulator < SERVER_TICKS_PER_GAME_TICK {
             return;
         }
         self.accumulator = 0;
-        if self.projectiles.is_empty() && self.clouds.is_empty() && self.fireworks.is_empty() {
+        if self.projectiles.is_empty()
+            && self.clouds.is_empty()
+            && self.fireworks.is_empty()
+            && self.hooks.is_empty()
+        {
             return;
         }
+        self.reel_hooks(world);
 
         let mut dimensions: Vec<i32> = self
             .projectiles
@@ -1020,6 +1035,7 @@ impl ProjectileManager {
             .map(|p| p.dimension)
             .chain(self.clouds.iter().map(|c| c.dimension))
             .chain(self.fireworks.iter().map(|f| f.dimension))
+            .chain(self.hooks.iter().map(|h| h.dimension))
             .collect();
         dimensions.sort_unstable();
         dimensions.dedup();
@@ -1055,6 +1071,8 @@ impl ProjectileManager {
 
         let mut events = Vec::new();
         let mut blasts = Vec::new();
+        let mut hook_hits = Vec::new();
+        let mut rng = rand::thread_rng();
         for dimension in dimensions {
             let targets = targets_in(world, dimension);
             let cache_arc = worlds.arc(dimension);
@@ -1091,6 +1109,19 @@ impl ProjectileManager {
                     blasts.push((index, blast));
                 }
             }
+            for hook in self
+                .hooks
+                .iter_mut()
+                .filter(|h| h.dimension == dimension && !h.despawn)
+            {
+                let owner = feet_of
+                    .iter()
+                    .find(|(id, _, _)| *id == hook.owner)
+                    .map(|&(_, dimension, feet)| fishing::Owner { feet, dimension });
+                if let Some(target) = hook.update(&mut cache, owner, &targets, raining, &mut rng) {
+                    hook_hits.push((hook.owner, target));
+                }
+            }
             drop(cache);
             for cloud in self
                 .clouds
@@ -1116,6 +1147,10 @@ impl ProjectileManager {
         for (index, blast) in blasts {
             explode_firework(world, &self.fireworks[index], blast);
         }
+        // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
+        for (owner, target) in hook_hits {
+            apply_damage(world, Some(owner), target, 0, [0.0; 3], false, false, 0.0);
+        }
 
         for projectile in &mut self.projectiles {
             sync(world, projectile);
@@ -1126,9 +1161,85 @@ impl ProjectileManager {
         for firework in &mut self.fireworks {
             firework.sync(world);
         }
+        for hook in &mut self.hooks {
+            hook.sync(world);
+            if hook.despawn {
+                if let Some(owner) = player_mut(world, hook.owner) {
+                    if owner.player.fishing_hook == Some(hook.unique_id()) {
+                        owner.player.fishing_hook = None;
+                    }
+                }
+            }
+        }
         self.projectiles.retain(|p| !p.despawn);
         self.clouds.retain(|c| !c.despawn);
         self.fireworks.retain(|f| !f.despawn);
+        self.hooks.retain(|h| !h.despawn);
+    }
+
+    /// Moulinets demandés depuis le dernier tick (Allay `ItemFishingRodBaseComponentImpl::reelIn`) : prise et
+    /// expérience, entité tirée vers le joueur, usure de la canne si une entité était accrochée.
+    fn reel_hooks(&mut self, world: &mut World) {
+        let requests: Vec<(u64, Vec3)> = world
+            .connections
+            .values_mut()
+            .filter_map(|c| {
+                std::mem::take(&mut c.player.reel_request)
+                    .then(|| (c.entity_runtime_id, to_f64(c.feet_position())))
+            })
+            .collect();
+        let mut rng = rand::thread_rng();
+        for (owner, feet) in requests {
+            let Some(hook) = self
+                .hooks
+                .iter_mut()
+                .find(|h| h.owner == owner && !h.despawn)
+            else {
+                continue;
+            };
+            let reel = hook.reel(feet, &mut rng);
+            let dimension = hook.dimension;
+            if let Some((item, position, velocity)) = reel.catch {
+                if !item.is_air() {
+                    let spawn = crate::item_entities::PendingItemEntitySpawn {
+                        item,
+                        position,
+                        velocity,
+                        dimension,
+                    };
+                    crate::spawn_and_broadcast_item_entity(
+                        "fishing",
+                        world.connections,
+                        world.raknet,
+                        world.item_entities,
+                        spawn,
+                    );
+                }
+            }
+            if let Some((position, amount)) = reel.experience {
+                crate::spawn_and_broadcast_xp_orb(
+                    world.connections,
+                    world.raknet,
+                    world.passive_entities,
+                    position,
+                    amount,
+                );
+            }
+            if let Some((target, is_player, motion)) = reel.pull {
+                if is_player {
+                    if let Some(conn) = player_mut(world, target) {
+                        conn.add_motion(motion);
+                    }
+                } else if let Some(mob) = world.mob_entities.get_mut(target) {
+                    mob.base.velocity = motion;
+                }
+            }
+            if reel.caught_entity {
+                if let Some(conn) = player_mut(world, owner) {
+                    conn.damage_held_item(fishing::DURABILITY_COST_ENTITY);
+                }
+            }
+        }
     }
 
     /// `Player::checkNearEntities` puis `onCollideWithPlayer` des flèches et tridents plantés.
