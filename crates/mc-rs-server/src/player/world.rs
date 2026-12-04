@@ -110,6 +110,20 @@ impl World<'_> {
                     PendingItemEntitySpawn::with_scatter(stack, position).with_dimension(dimension),
                 );
             }
+            WorldRequest::ThrowItem {
+                stack,
+                position,
+                direction,
+            } => {
+                crate::spawn_and_broadcast_item_entity(
+                    "player-drop",
+                    self.connections,
+                    self.raknet,
+                    self.item_entities,
+                    PendingItemEntitySpawn::with_throw(stack, position, direction)
+                        .with_dimension(dimension),
+                );
+            }
             WorldRequest::DropXp { position, amount } => {
                 crate::spawn_and_broadcast_xp_orb(
                     self.connections,
@@ -394,7 +408,7 @@ impl World<'_> {
 }
 
 /// `Location::getDirectionVector` à partir du lacet et du tangage (degrés).
-fn direction_vector(yaw: f32, pitch: f32) -> [f32; 3] {
+pub(crate) fn direction_vector(yaw: f32, pitch: f32) -> [f32; 3] {
     let (yaw, pitch) = (yaw.to_radians(), pitch.to_radians());
     let y = -pitch.sin();
     let xz = pitch.cos();

@@ -150,15 +150,15 @@ impl Connection {
     }
 
     /// Paquet pour le joueur et pour ceux qui le voient.
-    fn broadcast(&mut self, id: u32, payload: Vec<u8>) {
+    pub(super) fn broadcast(&mut self, id: u32, payload: Vec<u8>) {
         self.player.out.to_all(id, payload);
     }
 
-    fn broadcast_sound_all(&mut self, sound: LevelSoundEvent) {
+    pub(super) fn broadcast_sound_all(&mut self, sound: LevelSoundEvent) {
         self.broadcast(packet_id::LEVEL_SOUND_EVENT, sound.encode());
     }
 
-    fn broadcast_actor_event(&mut self, event: u32, data: i32) {
+    pub(super) fn broadcast_actor_event(&mut self, event: u32, data: i32) {
         let payload = combat_packets::encode_actor_event(self.entity_runtime_id, event, data);
         self.broadcast(packet_id::ACTOR_EVENT, payload);
     }
@@ -464,7 +464,7 @@ impl Connection {
             self.broadcast_actor_event(actor_event::CONSUME_TOTEM, 0);
             let sound = LevelEvent {
                 event_id: LevelEvent::SOUND_TOTEM,
-                position: self.position,
+                position: self.feet_position(),
                 event_data: 0,
             }
             .encode();
@@ -523,7 +523,7 @@ impl Connection {
         if broken {
             self.broadcast_sound_all(LevelSoundEvent::non_actor(
                 LevelSoundEvent::BREAK,
-                self.position,
+                self.feet_position(),
             ));
             item = ItemStack::AIR;
         }
@@ -551,7 +551,7 @@ impl Connection {
         if broken {
             self.broadcast_sound_all(LevelSoundEvent::non_actor(
                 LevelSoundEvent::BREAK,
-                self.position,
+                self.feet_position(),
             ));
             item = ItemStack::AIR;
         }

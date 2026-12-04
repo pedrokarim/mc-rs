@@ -1374,6 +1374,7 @@ impl LevelSoundEvent {
     pub const ATTACK_STRONG: &'static str = "attack.strong";
     pub const ATTACK_NODAMAGE: &'static str = "attack.nodamage";
     pub const BURP: &'static str = "burp";
+    pub const BOTTLE_EMPTY: &'static str = "bottle.empty";
     pub const EAT: &'static str = "eat";
     pub const DRINK: &'static str = "drink";
     pub const DRINK_MILK: &'static str = "drink.milk";

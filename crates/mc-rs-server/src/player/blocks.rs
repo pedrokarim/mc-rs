@@ -62,6 +62,19 @@ pub fn is(runtime_id: u32, name: &str) -> bool {
     state_name(runtime_id) == Some(name)
 }
 
+/// PMMP `instanceof Liquid` : eau ou lave, immobile ou qui coule.
+pub fn is_liquid(runtime_id: u32) -> bool {
+    matches!(
+        state_name(runtime_id),
+        Some(
+            "minecraft:water"
+                | "minecraft:flowing_water"
+                | "minecraft:lava"
+                | "minecraft:flowing_lava"
+        )
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

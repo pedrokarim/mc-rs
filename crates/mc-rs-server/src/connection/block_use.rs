@@ -137,7 +137,7 @@ impl Connection {
         };
         // `Item::pop` : survie et aventure.
         if self.gamemode != 1 {
-            self.consume_held_item(1);
+            self.remove_held_items(1);
         }
         for &(pos, id) in &placed.blocks {
             if let Some(kind) = crate::furnace::FurnaceKind::from_block_id(id) {
@@ -223,7 +223,7 @@ impl Connection {
             ItemChange::None => {}
             ItemChange::Consume(n) => {
                 if !creative {
-                    self.consume_held_item(n as u16);
+                    self.remove_held_items(n as u16);
                 }
             }
             ItemChange::Damage(amount) => {
@@ -255,7 +255,7 @@ impl Connection {
     }
 
     /// Retire `n` items de la pile tenue.
-    fn consume_held_item(&mut self, n: u16) {
+    fn remove_held_items(&mut self, n: u16) {
         let slot = self.inventory.held_slot as usize;
         let current = &self.inventory.slots[slot].item;
         if current.is_air() {
@@ -269,16 +269,6 @@ impl Connection {
             item
         };
         self.set_held_item(new_item);
-    }
-
-    fn set_held_item(&mut self, item: ItemStack) {
-        let slot = self.inventory.held_slot as usize;
-        self.inventory_manager.set_slot(
-            &mut self.inventory,
-            crate::inventory_manager::InvKey::Main,
-            slot,
-            item,
-        );
     }
 
     /// Donne un item au joueur, ou le fait tomber à ses pieds si l'inventaire est plein.

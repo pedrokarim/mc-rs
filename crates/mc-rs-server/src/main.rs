@@ -215,8 +215,6 @@ pub mod container_behaviors;
 #[allow(dead_code)]
 pub mod container_types;
 #[allow(dead_code)]
-pub mod cooldowns;
-#[allow(dead_code)]
 pub mod copper_oxidation;
 #[allow(dead_code)]
 pub mod coral;
@@ -361,8 +359,6 @@ pub mod fishing_rod;
 pub mod fletching;
 #[allow(dead_code)]
 pub mod flower_pot;
-#[allow(dead_code)]
-pub mod food;
 #[allow(dead_code)]
 pub mod form_api;
 #[allow(dead_code)]
@@ -765,8 +761,6 @@ pub mod spider;
 pub mod splash_damage;
 #[allow(dead_code)]
 pub mod spore_blossom;
-#[allow(dead_code)]
-pub mod spyglass;
 #[allow(dead_code)]
 pub mod squid;
 #[allow(dead_code)]

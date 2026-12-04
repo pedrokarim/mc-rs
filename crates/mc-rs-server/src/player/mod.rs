@@ -8,6 +8,7 @@
 
 pub mod blocks;
 pub mod damage;
+pub mod items;
 pub mod world;
 
 use std::collections::HashMap;
@@ -34,6 +35,12 @@ pub enum WorldRequest {
     DropItem {
         stack: ItemStack,
         position: [f32; 3],
+    },
+    /// `Player::dropItem` : objet lancé vers le regard.
+    ThrowItem {
+        stack: ItemStack,
+        position: [f32; 3],
+        direction: [f32; 3],
     },
     /// `World::dropExperience`.
     DropXp { position: [f32; 3], amount: u32 },
@@ -96,6 +103,8 @@ pub struct PlayerState {
     pub game_tick: u64,
     /// Début de l'usage de l'objet tenu (`Player::$startAction`), `None` si aucun.
     pub using_item_since: Option<u64>,
+    /// Emplacement et objet tenus au début de l'usage : l'usage s'arrête s'ils changent.
+    pub using_item_stack: Option<(u8, ItemStack)>,
     /// Fin des temps de recharge par catégorie (`Player::$usedItemsCooldown`).
     pub item_cooldowns: HashMap<String, u64>,
     /// Vol (abilities) : pas de dégâts de chute, pas de coup critique.
@@ -139,6 +148,7 @@ impl Default for PlayerState {
             freeze_ticks: 0,
             game_tick: 0,
             using_item_since: None,
+            using_item_stack: None,
             item_cooldowns: HashMap::new(),
             flying: false,
             gliding: false,

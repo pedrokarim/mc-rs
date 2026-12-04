@@ -197,7 +197,12 @@ impl Connection {
                 "[{}] item_interaction: action_type={} face={} hotbar_slot={}",
                 self.addr, interaction.action_type, interaction.face, interaction.hotbar_slot
             );
-            if interaction.action_type == 0 {
+            if interaction.action_type == super::item_use::ACTION_CLICK_AIR {
+                self.handle_click_air(interaction.hotbar_slot, &mut responses);
+            } else if interaction.action_type == super::item_use::ACTION_CLICK_BLOCK {
+                // `Player::interactBlock` arrête l'usage de l'objet tenu.
+                self.select_hotbar_slot(interaction.hotbar_slot);
+                self.set_using_item(false);
                 // ACTION_CLICK_BLOCK : PMMP `World::useItemOn`.
                 self.use_item_on(interaction, &mut responses);
             }
