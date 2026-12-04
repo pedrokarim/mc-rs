@@ -1,7 +1,8 @@
 """Construit `crates/mc-rs-server/data/block_physics.json` : propriétés physiques de BDS, par état de la palette.
 
-Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), dont les états suivent
-l'ordre de la palette de mc-rs (vérifié par le hash réseau de chaque état, `bds_palette.py`).
+Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), rattaché à chaque état de
+la palette de mc-rs par son hash réseau (`bds_palette.dump_entries`). Un bloc absent du dump (bloc plus récent)
+n'a ni appui, ni collision, ni inflammabilité, ni lumière.
 
 - `support` : appui offert par chaque face, déduit des boîtes de collision (`collisionShape`), comme PMMP
   `Block::getSupportType` (`SupportType`) le code bloc par bloc. Pour chaque face, les boîtes qui touchent le
@@ -21,19 +22,15 @@ Usage :
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bds_palette import ALLAY_STATES, load_palette  # noqa: E402
+from bds_palette import dump_entries, load_palette  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "crates" / "mc-rs-server" / "data" / "block_physics.json"
 EPS = 1e-4
-# Depuis un worktree git, `.reference/` n'est que dans le dépôt principal : `MCRS_REFERENCE=<chemin>` le désigne.
-if os.environ.get("MCRS_REFERENCE"):
-    ALLAY_STATES = Path(os.environ["MCRS_REFERENCE"]) / "Allay" / "data" / "resources" / "block_states.json"
 
 
 def ranges(ids: list[int]) -> list[list[int]]:
@@ -79,12 +76,14 @@ def face_code(boxes: list[list[float]], axis: int, positive: bool) -> int:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     palette = load_palette()
-    allay = json.loads(ALLAY_STATES.read_text(encoding="utf-8"))
-    if len(allay) != len(palette):
-        sys.exit(f"palette : {len(palette)} états, dump d'Allay : {len(allay)}")
-    for i, (p, a) in enumerate(zip(palette, allay)):
-        if p["name"] != a["name"] or p["hash"] != a["blockStateHash"]:
-            sys.exit(f"état {i} différent : {p['command']} ≠ {a['name']} (hash {a['blockStateHash']})")
+    entries = dump_entries(palette)
+    missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
+    if missing:
+        # shortcut: blocs absents du dump d'Allay laissés sans propriétés physiques, à refaire quand Allay publiera
+        # un dump de BDS de la version de la palette
+        print(f"absents du dump d'Allay, sans propriétés : {missing}")
+    empty = {"collisionShape": [], "burnOdds": 0, "flameOdds": 0, "lightDampening": 0, "lightEmission": 0}
+    allay = [a or empty for a in entries]
 
     support: dict[str, list[int]] = {}
     fire: dict[str, list[int]] = {}
