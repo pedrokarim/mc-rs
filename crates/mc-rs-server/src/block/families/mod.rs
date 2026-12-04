@@ -2,6 +2,7 @@
 
 pub mod attached;
 pub mod cake;
+pub mod connections;
 pub mod crops;
 pub mod fire;
 pub mod gravity;
@@ -75,6 +76,10 @@ static CAKE_WITH_CANDLE: cake::CakeWithCandle = cake::CakeWithCandle;
 static NOTE: note::Note = note::Note;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
+static FENCE: connections::Fence = connections::Fence;
+static THIN: connections::Thin = connections::Thin;
+static WALL: connections::Wall = connections::Wall;
+static CHORUS_PLANT: connections::ChorusPlant = connections::ChorusPlant;
 
 /// Comportement d'un état (`short` : nom sans `minecraft:`).
 pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
@@ -95,6 +100,18 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     }
     if state::has(id, "button_pressed_bit") {
         return Some(&BUTTON);
+    }
+    if connections::is_fence(id) {
+        return Some(&FENCE);
+    }
+    if connections::is_thin(id) {
+        return Some(&THIN);
+    }
+    if connections::is_wall(id) {
+        return Some(&WALL);
+    }
+    if short == "chorus_plant" {
+        return Some(&CHORUS_PLANT);
     }
     match short {
         "wheat" | "carrots" | "potatoes" | "beetroot" => return Some(&CROP),

@@ -1,9 +1,10 @@
 //! Feu (PMMP `Fire`, `SoulFire`), allumage au briquet (`FlintSteel::onInteractBlock`) et TNT (`TNT`).
 //!
 //! La règle `doFireTick` à faux arrête la propagation et l'extinction naturelle du feu, comme dans le jeu ; PMMP
-//! n'a pas de règles de jeu. Les propriétés `minecraft:connection_*` du feu (protocole 2225) restent à leur valeur
-//! par défaut : ni PMMP ni les notes de Mojang ne disent comment les calculer.
+//! n'a pas de règles de jeu. Les propriétés `minecraft:connection_*` du feu (protocole 2225 : côtés où il brûle
+//! le bloc voisin) sont relevées sur BDS 1.26.66.1 (`with_connections`).
 
+use super::connections::connection_key;
 use crate::block::behavior::{Behavior, InteractContext, ItemChange};
 use crate::block::facing::Facing;
 use crate::block::physics;
@@ -19,6 +20,27 @@ fn age(id: u32) -> i32 {
 
 fn fire_with_age(id: u32, age: i32) -> u32 {
     state::with_int(id, "age", age.min(MAX_AGE)).unwrap_or(id)
+}
+
+/// Faces du feu qui portent une connexion (le bas n'en a pas).
+const CONNECTED_FACES: [Facing; 5] = [
+    Facing::North,
+    Facing::East,
+    Facing::South,
+    Facing::West,
+    Facing::Up,
+];
+
+/// Connexion vers chaque voisin inflammable (côtés et dessus), quel que soit le bloc du dessous : relevé sur BDS
+/// 1.26.66.1, où un feu posé sur de la pierre ou sur des planches s'accroche aussi aux planches voisines
+/// (dragonfly ne connecte pas un feu qui repose sur un bloc).
+pub fn with_connections(w: &BlockWorld, pos: [i32; 3], id: u32) -> u32 {
+    let mut new = id;
+    for face in CONNECTED_FACES {
+        let burns = physics::is_flammable(w.get(face.side(pos)));
+        new = state::with_bool(new, connection_key(face), burns).unwrap_or(new);
+    }
+    new
 }
 
 /// PMMP `SoulFire::canBeSupportedBy`.
@@ -41,7 +63,7 @@ pub fn light(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
     if w.get(pos) != BLOCKS.air {
         return false;
     }
-    let fire = BLOCKS.get("minecraft:fire");
+    let fire = with_connections(w, pos, BLOCKS.get("minecraft:fire"));
     w.set(pos, fire);
     w.sound("ignite", center(pos));
     true
@@ -139,13 +161,18 @@ impl Behavior for Fire {
         true
     }
 
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         let down = w.get(Facing::Down.side(pos));
         if supports_soul_fire(down) {
             w.set(pos, BLOCKS.get("minecraft:soul_fire"));
         } else if !Self::can_be_supported_by(down) && !Self::has_adjacent_flammable_blocks(w, pos) {
             w.set(pos, BLOCKS.air);
         } else {
+            // Les connexions ne changent que l'apparence : voisins non prévenus (dragonfly).
+            let connected = with_connections(w, pos, id);
+            if connected != id {
+                w.set_without_update(pos, connected);
+            }
             let delay = w.rand_range(30, 40) as u64;
             w.schedule(pos, delay);
         }
@@ -311,6 +338,51 @@ mod tests {
             .filter(|&&p| block(&cache, p) != planks)
             .count();
         assert!(burnt > 0);
+    }
+
+    /// Connexions relevées sur BDS 1.26.66.1 : vers chaque voisin inflammable, même quand le feu repose sur un bloc.
+    #[test]
+    fn fire_connections_like_bds() {
+        let mut cache = flat_cache("fire-connections");
+        let y = ground(&mut cache);
+        cache.block_updates.rules.do_fire_tick = false;
+        let planks = BLOCKS.get("minecraft:oak_planks");
+        let connected =
+            |cache: &crate::world::chunk_cache::ChunkCache, pos: [i32; 3], face: Facing| {
+                state::get_bool(block(cache, pos), connection_key(face)).unwrap()
+            };
+
+        // Au sol (herbe) : aucune connexion.
+        light(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        assert!(Facing::HORIZONTAL
+            .iter()
+            .all(|&f| !connected(&cache, [0, y, 0], f)));
+
+        // En l'air, planches à l'est, au sud et au-dessus.
+        cache.set_block(4, y + 1, 0, planks);
+        cache.set_block(3, y + 2, 0, planks);
+        cache.set_block(3, y + 1, 1, planks);
+        light(&mut BlockWorld::new(&mut cache), [3, y + 1, 0]);
+        for (face, expected) in [
+            (Facing::East, true),
+            (Facing::South, true),
+            (Facing::Up, true),
+            (Facing::North, false),
+            (Facing::West, false),
+        ] {
+            assert_eq!(connected(&cache, [3, y + 1, 0], face), expected, "{face:?}");
+        }
+
+        // Posé sur des planches, planche à l'est : relié à l'est.
+        cache.set_block(6, y, 0, planks);
+        cache.set_block(7, y + 1, 0, planks);
+        light(&mut BlockWorld::new(&mut cache), [6, y + 1, 0]);
+        assert!(connected(&cache, [6, y + 1, 0], Facing::East));
+
+        // Planche posée après coup à côté d'un feu : la connexion suit.
+        cache.set_block(-1, y, 0, planks);
+        run(&mut cache, 1);
+        assert!(connected(&cache, [0, y, 0], Facing::West));
     }
 
     #[test]

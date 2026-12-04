@@ -1,8 +1,8 @@
 //! Blocs orientés à la pose : PMMP `PillarRotationTrait` (axe de la face cliquée), `FacesOppositePlacingPlayerTrait`
 //! (face tournée vers le joueur), `Anvil`, `Stair`, `Slab` (dont la dalle double).
 //!
-//! Non calculé : la forme d'angle des escaliers (`minecraft:corner`, état de voisinage apparu en 1.26.50,
-//! inconnu de PMMP) reste `none`.
+//! La forme d'angle des escaliers (`minecraft:corner`, état de voisinage apparu en 1.26.50, inconnu de PMMP) suit
+//! dragonfly `Stairs::calculateCorner`, recalculée à la pose et à chaque mise à jour d'un voisin.
 
 use super::player_facing;
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
@@ -11,6 +11,7 @@ use crate::block::state;
 use crate::block::world::BlockWorld;
 
 const CARDINAL: &str = "minecraft:cardinal_direction";
+const CORNER: &str = "minecraft:corner";
 
 /// Écrit une direction horizontale dans la propriété que porte le bloc, avec la correspondance de PMMP :
 /// `minecraft:cardinal_direction` (`horizontalFacingCardinal`), `facing_direction` des terres cuites vernissées
@@ -115,11 +116,83 @@ impl Behavior for Anvil {
     }
 }
 
-/// PMMP `Stair::place` (encodage `encodeStairs` : `weirdo_direction` « 5 moins », `upside_down_bit`).
+/// PMMP `Stair::place` (encodage `encodeStairs` : `weirdo_direction` « 5 moins », `upside_down_bit`), puis l'angle
+/// formé avec les escaliers voisins (`minecraft:corner`).
 pub struct Stairs;
 
+impl Stairs {
+    /// Côté haut de l'escalier (direction du joueur qui l'a posé).
+    fn facing(id: u32) -> Option<Facing> {
+        facing::from_five_minus_value(state::get_int(id, "weirdo_direction")?)
+    }
+
+    fn upside_down(id: u32) -> bool {
+        state::get_bool(id, "upside_down_bit").unwrap_or(false)
+    }
+
+    fn is_stairs(id: u32) -> bool {
+        state::has(id, "weirdo_direction") && state::has(id, CORNER)
+    }
+
+    /// Escalier voisin du côté `face`, tourné et retourné comme `id` et du même type : l'angle n'est pas formé de
+    /// ce côté (dragonfly `Stairs::continued`).
+    fn continued(w: &BlockWorld, pos: [i32; 3], id: u32, face: Facing) -> bool {
+        let side = w.get(face.side(pos));
+        Self::is_stairs(side)
+            && Self::facing(side) == Self::facing(id)
+            && Self::upside_down(side) == Self::upside_down(id)
+            && state::same_type(side, id)
+    }
+
+    /// dragonfly `Stairs::calculateCorner` : escalier tourné de côté devant (angle extérieur) ou derrière (angle
+    /// intérieur), à la même hauteur.
+    fn corner(w: &BlockWorld, pos: [i32; 3], id: u32) -> &'static str {
+        let Some(facing) = Self::facing(id) else {
+            return "none";
+        };
+        let (left, right) = (facing.rotate_y(false), facing.rotate_y(true));
+        let neighbour = |face: Facing| {
+            let other = w.get(face.side(pos));
+            if Self::is_stairs(other) && Self::upside_down(other) == Self::upside_down(id) {
+                Self::facing(other)
+            } else {
+                None
+            }
+        };
+        if let Some(front) = neighbour(facing) {
+            if front == left && !Self::continued(w, pos, id, right) {
+                return "outer_left";
+            }
+            if front == right && !Self::continued(w, pos, id, left) {
+                return "outer_right";
+            }
+        }
+        if let Some(back) = neighbour(facing.opposite()) {
+            if back == left && !Self::continued(w, pos, id, left) {
+                return "inner_left";
+            }
+            if back == right && !Self::continued(w, pos, id, right) {
+                return "inner_right";
+            }
+        }
+        "none"
+    }
+
+    fn with_corner(w: &BlockWorld, pos: [i32; 3], id: u32) -> u32 {
+        state::with_str(id, CORNER, Self::corner(w, pos, id)).unwrap_or(id)
+    }
+}
+
 impl Behavior for Stairs {
-    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+    /// dragonfly `Stairs::NeighbourUpdateTick` : l'angle suit les escaliers voisins.
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        let new = Self::with_corner(w, pos, id);
+        if new != id {
+            w.set(pos, new);
+        }
+    }
+
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
         let mut id = ctx.block;
         if let Some(facing) = player_facing(ctx) {
             id = state::with_int(
@@ -132,7 +205,7 @@ impl Behavior for Stairs {
         let upside_down =
             (ctx.click[1] > 0.5 && ctx.face != Facing::Up) || ctx.face == Facing::Down;
         id = state::with_bool(id, "upside_down_bit", upside_down).unwrap_or(id);
-        tx.add(ctx.replace_pos, id);
+        tx.add(ctx.replace_pos, Self::with_corner(w, ctx.replace_pos, id));
         true
     }
 }
@@ -219,6 +292,84 @@ mod tests {
         let double = double_slab_of(oak).unwrap();
         assert_eq!(state::name(double), "minecraft:oak_double_slab");
         assert!(double_slab_of(state::default_state("stone").unwrap()).is_none());
+    }
+
+    use crate::block::testing::{block, flat_cache, ground, run, use_item};
+    use crate::world::block_registry::BLOCKS;
+    use crate::world::chunk_cache::ChunkCache;
+
+    /// Escalier écrit comme par /setblock (`weirdo_direction`, renversé ou non), voisins prévenus au tick suivant.
+    fn put_stairs(
+        cache: &mut ChunkCache,
+        name: &str,
+        pos: [i32; 3],
+        weirdo: i32,
+        upside_down: bool,
+    ) {
+        let id = state::with_int(BLOCKS.get(name), "weirdo_direction", weirdo).unwrap();
+        let id = state::with_bool(id, "upside_down_bit", upside_down).unwrap();
+        cache.set_block(pos[0], pos[1], pos[2], id);
+        run(cache, 1);
+    }
+
+    fn corner(cache: &ChunkCache, pos: [i32; 3]) -> &'static str {
+        match state::get_str(block(cache, pos), CORNER).unwrap() {
+            "outer_left" => "outer_left",
+            "outer_right" => "outer_right",
+            "inner_left" => "inner_left",
+            "inner_right" => "inner_right",
+            _ => "none",
+        }
+    }
+
+    /// Angles relevés sur BDS 1.26.66.1 (`bds-capture connections`) : escalier tourné vers l'est (0), voisin
+    /// tourné vers le nord (3) ou le sud (2), devant (est) ou derrière (ouest).
+    #[test]
+    fn stairs_corners_like_bds() {
+        let mut cache = flat_cache("stairs");
+        let y = ground(&mut cache);
+        let oak = "minecraft:oak_stairs";
+        let cases = [
+            (1, 3, "outer_left"),
+            (-1, 3, "inner_left"),
+            (1, 2, "outer_right"),
+            (-1, 2, "inner_right"),
+        ];
+        for (i, (dx, weirdo, expected)) in cases.into_iter().enumerate() {
+            let z = i as i32 * 3;
+            put_stairs(&mut cache, oak, [0, y, z], 0, false);
+            put_stairs(&mut cache, oak, [dx, y, z], weirdo, false);
+            assert_eq!(corner(&cache, [0, y, z]), expected);
+            assert_eq!(corner(&cache, [dx, y, z]), "none");
+        }
+
+        // Escalier de pierre devant : l'angle se forme ; escalier renversé devant : non.
+        put_stairs(&mut cache, oak, [0, y, 12], 0, false);
+        put_stairs(&mut cache, "minecraft:stone_stairs", [1, y, 12], 3, false);
+        assert_eq!(corner(&cache, [0, y, 12]), "outer_left");
+        put_stairs(&mut cache, oak, [0, y, 15], 0, false);
+        put_stairs(&mut cache, oak, [1, y, 15], 3, true);
+        assert_eq!(corner(&cache, [0, y, 15]), "none");
+
+        // Escalier tourné comme lui à sa droite : l'angle extérieur gauche ne se forme pas.
+        put_stairs(&mut cache, oak, [0, y, 18], 0, false);
+        put_stairs(&mut cache, oak, [0, y, 19], 0, false);
+        put_stairs(&mut cache, oak, [1, y, 18], 3, false);
+        assert_eq!(corner(&cache, [0, y, 18]), "none");
+
+        // Pose au clic, joueur tourné vers l'est, devant un escalier tourné vers le nord.
+        put_stairs(&mut cache, oak, [1, y, 21], 3, false);
+        use_item(
+            &mut cache,
+            oak,
+            [0, y - 1, 21],
+            Facing::Up,
+            [0.5, 1.0, 0.5],
+            -90.0,
+        );
+        let placed = block(&cache, [0, y, 21]);
+        assert_eq!(state::get_int(placed, "weirdo_direction"), Some(0));
+        assert_eq!(corner(&cache, [0, y, 21]), "outer_left");
     }
 
     #[test]

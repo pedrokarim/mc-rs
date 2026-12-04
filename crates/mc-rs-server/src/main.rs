@@ -102,8 +102,6 @@ pub mod block_entities_map;
 pub mod block_light_update;
 pub mod block_liquid;
 #[allow(dead_code)]
-pub mod block_wall;
-#[allow(dead_code)]
 pub mod bogged;
 #[allow(dead_code)]
 pub mod book;
@@ -353,8 +351,6 @@ pub mod game_rules;
 pub mod gamemode;
 #[allow(dead_code)]
 pub mod ghast;
-#[allow(dead_code)]
-pub mod glass_pane;
 #[allow(dead_code)]
 pub mod glow_berry;
 #[allow(dead_code)]
