@@ -1025,25 +1025,6 @@ impl Text {
         w.into_bytes()
     }
 
-    /// Message traduit par le client (type 2 TRANSLATION, catégorie 2 MESSAGE_WITH_PARAMS) : clé, puis
-    /// paramètres (au plus 4 d'après gophertunnel `text.go`). BDS l'envoie avec `needsTranslation` vrai, par
-    /// exemple pour les messages de mort (`death.attack.generic`, `["Steve"]`).
-    pub fn translation(key: &str, params: &[String]) -> Vec<u8> {
-        let mut w = ProtoWriter::with_capacity(key.len() + 32);
-        w.write_bool(true); // needsTranslation
-        w.write_u8(2); // category = MESSAGE_WITH_PARAMS
-        w.write_u8(2); // type = TRANSLATION
-        w.write_string(key);
-        w.write_var_u32(params.len() as u32);
-        for param in params {
-            w.write_string(param);
-        }
-        w.write_string(""); // xboxUserId
-        w.write_string(""); // platformChatId
-        w.write_bool(false); // filteredMessage = None
-        w.into_bytes()
-    }
-
     /// Encode a JSON_WHISPER message (type 10) carrying a Bedrock rawtext JSON
     /// string — utilisé par /tellraw. Le client parse le JSON et rend le rawtext
     /// array (text/translate/with/score/selector).
