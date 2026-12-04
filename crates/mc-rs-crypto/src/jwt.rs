@@ -138,24 +138,6 @@ pub fn extract_login_identity(auth_info_json: &str) -> Result<LoginIdentity, Jwt
         // Parse the first (and usually only) JWT in the chain
         let jwt_str = chain[0].as_str().ok_or(JwtError::InvalidFormat)?;
 
-        // Jeton auto-signé (gophertunnel hors ligne, `login.EncodeOffline`) : chaîne vide, identité dans `Token`
-        // (`xname`, `xid`, `cpk`), comme l'authentification complète mais sans signature de confiance.
-        if jwt_str.is_empty() {
-            let token = auth_info
-                .get("Token")
-                .and_then(|v| v.as_str())
-                .filter(|t| !t.is_empty())
-                .ok_or(JwtError::InvalidFormat)?;
-            let decoded = decode_jwt(token)?;
-            return Ok(LoginIdentity {
-                public_key_b64: decoded.claims["cpk"].as_str().unwrap_or("").to_string(),
-                display_name: decoded.claims["xname"].as_str().unwrap_or("").to_string(),
-                xuid: decoded.claims["xid"].as_str().unwrap_or("").to_string(),
-                uuid_str: String::new(),
-                authenticated: false,
-            });
-        }
-
         let decoded = decode_jwt(jwt_str)?;
 
         // Public key from header x5u
