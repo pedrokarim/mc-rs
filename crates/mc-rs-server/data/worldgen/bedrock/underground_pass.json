@@ -1,0 +1,2439 @@
+{
+ "rules": [
+  {
+   "id": "minecraft:overworld_underground_gold_ore_feature",
+   "iterations": 4,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -64,
+    32
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 9,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:gold_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_gold_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diamond_ore_feature_square",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    -4
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 4,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diamond_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_diamond_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_iron_ore_small_feature",
+   "iterations": 10,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    72
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 4,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:iron_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_iron_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_andesite_lower_feature",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    0,
+    60
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:andesite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_gravel_ore_feature",
+   "iterations": 14,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    320
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 33,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:gravel",
+     "may_replace": [
+      "minecraft:stone",
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diamond_ore_feature",
+   "iterations": 7,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -144,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 4,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diamond_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_diamond_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_copper_ore_feature",
+   "iterations": 16,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -16,
+    112
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 10,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:copper_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_copper_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diamond_ore_buried_feature",
+   "iterations": 4,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -144,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 8,
+   "discard_chance_on_air_exposure": 1.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diamond_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_diamond_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:mountains_underground_coal_ore_feature",
+   "iterations": 20,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    128,
+    256
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 17,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:coal_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_coal_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:cherry_grove",
+    "minecraft:frozen_peaks",
+    "minecraft:grove",
+    "minecraft:jagged_peaks",
+    "minecraft:meadow",
+    "minecraft:snowy_slopes",
+    "minecraft:stony_peaks"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_andesite_upper_feature",
+   "iterations": 1,
+   "scatter_chance": [
+    1,
+    6
+   ],
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    64,
+    128
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:andesite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_iron_ore_upper_feature",
+   "iterations": 90,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    80,
+    384
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 10,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:iron_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_iron_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diorite_upper_feature",
+   "iterations": 1,
+   "scatter_chance": [
+    1,
+    6
+   ],
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    64,
+    128
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diorite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_iron_ore_middle_feature",
+   "iterations": 10,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -24,
+    56
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 10,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:iron_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_iron_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_coal_ore_upper_feature",
+   "iterations": 30,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    136,
+    320
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 17,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:coal_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_coal_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_coal_ore_lower_feature",
+   "iterations": 20,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    0,
+    192
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 17,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:coal_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_coal_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_granite_upper_feature",
+   "iterations": 1,
+   "scatter_chance": [
+    1,
+    6
+   ],
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    64,
+    128
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:granite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diorite_lower_feature",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    0,
+    60
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diorite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_granite_lower_feature",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    0,
+    60
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:granite",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_emerald_ore_feature",
+   "iterations": 100,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -16,
+    480
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 3,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:emerald_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_emerald_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:cherry_grove",
+    "minecraft:frozen_peaks",
+    "minecraft:grove",
+    "minecraft:jagged_peaks",
+    "minecraft:meadow",
+    "minecraft:snowy_slopes",
+    "minecraft:stony_peaks",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_lapis_ore_feature",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -32,
+    32
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 7,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:lapis_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_lapis_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_redstone_ore_feature",
+   "iterations": 4,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    15
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 8,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:redstone_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_redstone_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:lush_caves_underground_clay_ore_feature",
+   "iterations": 46,
+   "scatter_chance": null,
+   "coordinate_eval_order": "xyz",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    256
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 33,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:clay",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:lush_caves"
+   ]
+  },
+  {
+   "id": "minecraft:dripstone_caves_underground_copper_ore_feature",
+   "iterations": 16,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -16,
+    112
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 20,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:copper_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_copper_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:dripstone_caves"
+   ]
+  },
+  {
+   "id": "minecraft:mesa_underground_gold_ore_feature",
+   "iterations": 50,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    32,
+    256
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 9,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:gold_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_gold_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_lapis_ore_buried_feature",
+   "iterations": 4,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    64
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 7,
+   "discard_chance_on_air_exposure": 1.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:lapis_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_lapis_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_diamond_ore_large_feature",
+   "iterations": 1,
+   "scatter_chance": [
+    1,
+    9
+   ],
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -144,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 12,
+   "discard_chance_on_air_exposure": 0.7,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:diamond_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_diamond_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_redstone_ore_lower_feature",
+   "iterations": 8,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "triangle",
+    -96,
+    -32
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 8,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:redstone_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_redstone_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_gold_ore_lower_feature",
+   "iterations": 1,
+   "scatter_chance": [
+    1,
+    2
+   ],
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    -48
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 9,
+   "discard_chance_on_air_exposure": 0.5,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:gold_ore",
+     "may_replace": [
+      "minecraft:stone"
+     ]
+    },
+    {
+     "places_block": "minecraft:deepslate_gold_ore",
+     "may_replace": [
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_underground_tuff_feature",
+   "iterations": 2,
+   "scatter_chance": null,
+   "coordinate_eval_order": "zyx",
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "y": [
+    "uniform",
+    -64,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "count": 64,
+   "discard_chance_on_air_exposure": 0.0,
+   "replace_rules": [
+    {
+     "places_block": "minecraft:tuff",
+     "may_replace": [
+      "minecraft:stone",
+      "minecraft:deepslate"
+     ]
+    }
+   ],
+   "biomes": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_dark",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:dripstone_caves",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:lush_caves",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:pale_garden",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:the_void",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+   ]
+  }
+ ]
+}

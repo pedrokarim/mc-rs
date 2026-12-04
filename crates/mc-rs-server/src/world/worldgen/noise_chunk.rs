@@ -251,6 +251,28 @@ fn palette_index(palette: &mut Vec<u32>, id: u32) -> u32 {
     }
 }
 
+/// Biomes 3D d'un chunk : climat échantillonné au centre de chaque cellule 4×4 de chaque sous-chunk.
+fn chunk_biomes(
+    climate: &super::climate::ClimateSampler,
+    base_x: i32,
+    base_z: i32,
+) -> super::ore_features::ChunkBiomes {
+    let mut biomes = [[[0u16; 4]; 4]; SUB_CHUNK_COUNT];
+    for (sub_idx, sec) in biomes.iter_mut().enumerate() {
+        let cy = MIN_Y + sub_idx as i32 * 16 + 8;
+        for (cx, col) in sec.iter_mut().enumerate() {
+            for (cz, b) in col.iter_mut().enumerate() {
+                let wx = base_x + cx as i32 * 4 + 2;
+                let wz = base_z + cz as i32 * 4 + 2;
+                *b = BIOMES
+                    .params
+                    .find(&climate.sample(wx >> 2, cy >> 2, wz >> 2));
+            }
+        }
+    }
+    biomes
+}
+
 /// Échantillonne la densité aux coins des cellules du chunk.
 /// Indexé `[cell_x][cell_y][cell_z]` (coins, pas blocs).
 fn sample_corners(base_x: i32, base_z: i32, router: &NoiseRouter) -> Box<[[[f64; NX]; NY]; NX]> {
@@ -396,21 +418,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 2b) Biomes 3D : échantillonnés au centre de chaque sub-chunk (cellule
     // 4×4×4). En profondeur, `depth` est élevé → biomes de grottes (lush_caves,
     // dripstone_caves, deep_dark). `biome3d[sub_idx][cx][cz]` = index Java.
-    let mut biome3d: Vec<[[u16; 4]; 4]> = Vec::with_capacity(SUB_CHUNK_COUNT);
-    for sub_idx in 0..SUB_CHUNK_COUNT {
-        let cy = MIN_Y + sub_idx as i32 * 16 + 8;
-        let mut sec = [[0u16; 4]; 4];
-        #[allow(clippy::needless_range_loop)]
-        for cx in 0..4usize {
-            for cz in 0..4usize {
-                let wx = base_x + cx as i32 * 4 + 2;
-                let wz = base_z + cz as i32 * 4 + 2;
-                let target = climate.sample(wx >> 2, cy >> 2, wz >> 2);
-                sec[cx][cz] = BIOMES.params.find(&target);
-            }
-        }
-        biome3d.push(sec);
-    }
+    let own_biomes = super::ore_features::cached_biomes(seed, chunk_x, chunk_z, || {
+        chunk_biomes(&climate, base_x, base_z)
+    });
+    let biome3d: Vec<[[u16; 4]; 4]> = own_biomes.to_vec();
 
     // 3) Surface rules vanilla (par biome) : grass/dirt/sable/grès/gravier/
     // terracotta + bedrock/deepslate.
@@ -431,19 +442,18 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     super::canyon::carve_canyons(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
     super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
 
-    // 4) Minerais : insérés dans la roche (stone/deepslate) souterraine.
-    let mut ore_rng = super::super::random::Random::new(
-        0x006f_7265_i64 ^ ((chunk_x as i64) << 16) ^ chunk_z as i64 ^ seed as i64,
-    );
-    let ores = super::super::ore::generate_ores(chunk_x, chunk_z, &mut ore_rng);
-    for (&(lx, wy, lz), &ore) in &ores {
-        if (MIN_Y..MAX_Y).contains(&wy) {
-            let i = grid_index(lx as usize, wy, lz as usize);
-            if grid[i] == BLOCKS.stone || grid[i] == BLOCKS.deepslate {
-                grid[i] = ore;
-            }
+    // 4) Passe souterraine de Bedrock : minerais, granite, diorite, andésite, tuf, gravier et argile,
+    // venus de ce chunk et des voisins dont les filons débordent ici (`ore_features`).
+    static UNDERGROUND: LazyLock<super::ore_features::UndergroundPass> =
+        LazyLock::new(|| super::ore_features::UndergroundPass::load(&BIOMES.names));
+    UNDERGROUND.place(&mut grid, seed, chunk_x, chunk_z, &|ox, oz| {
+        if (ox, oz) == (chunk_x, chunk_z) {
+            return own_biomes.clone();
         }
-    }
+        super::ore_features::cached_biomes(seed, ox, oz, || {
+            chunk_biomes(&climate, ox * 16, oz * 16)
+        })
+    });
 
     // 4b) Arbres — population CROSS-CHUNK. On parcourt le voisinage 3×3 et, pour
     // CHAQUE chunk d'origine (le courant + ses 8 voisins), on rejoue son placement

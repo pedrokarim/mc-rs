@@ -19,6 +19,7 @@ pub mod dim_noise;
 pub mod disks;
 pub mod features;
 pub mod noise_chunk;
+pub mod ore_features;
 pub mod perlin;
 pub mod rng;
 pub mod spline;

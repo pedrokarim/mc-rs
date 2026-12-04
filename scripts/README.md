@@ -58,6 +58,9 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
 - `dev/world_block_classes.py extract <db> <sortie.json>` / `compare <a.json> <b.json>` : classes de blocs
   (solide, eau, lave, air) des chunks d'un monde Bedrock enregistré (BDS), au format du test ignoré
   `dump_chunk_classes` de mc-rs, et comparaison ; parité de l'eau dans `dev-docs/14-WORLD-GENERATION.md`.
+- `dev/build_underground_pass.py <BDS>/behavior_packs` : écrit les règles de la passe souterraine de BDS
+  (minerais, roches, gravier, argile) dans `crates/mc-rs-server/data/worldgen/bedrock/underground_pass.json`, lu
+  par `worldgen/ore_features.rs` ; à relancer à chaque nouvelle version de BDS.
 - `dev/bds_load_area.py <dossier BDS> <x1> <z1> <x2> <z2>` : fait générer et enregistrer une zone à BDS
   (`tickingarea`), pour la comparer à mc-rs.
 - `dev/build_block_liquid.py` : écrit `crates/mc-rs-server/data/block_liquid.json` (blocs qui peuvent contenir de
