@@ -24,6 +24,8 @@ bds-capture scenario -exe <chemin>/bedrock_server.exe -network nethernet -addr h
 bds-capture scenario -network raknet -addr 127.0.0.1:19143 -offline -script <scénario.json> -out <préfixe>
 bds-capture blocks -addr 127.0.0.1:19141 -name blockbot -out blocks.jsonl -growth 15s
 bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 -out blocks.jsonl
+bds-capture connections -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19256 -out bds-connections.jsonl
+bds-capture connections -addr 127.0.0.1:19249 -name blockbot -out mcrs-connections.jsonl
 ```
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`
@@ -76,6 +78,14 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
   monde à supprimer entre deux passes), passe les commandes par la console (`@a`) et aplanit le terrain autour du
   joueur. Sur le monde plat, BDS 1.26.66.1 refuse la pose de la porte (cause non trouvée)  elle passe sur un monde
   normal.
+- `connections` joue, avec la même session que `blocks`, le scénario des états de voisinage : clôtures (bois,
+  briques du Nether, à côté d'un mur, portillons, faces pleines), murs (bras bas et hauts, poteau, torche, mur
+  superposé), vitres et barreaux, angles d'escaliers, connexions du feu, plante de chorus. Les blocs testés sont
+  posés au clic, sur un sol d'abord remplacé par de la pierre : BDS refuse un clic dont `BlockRuntimeID` ne
+  correspond pas au bloc cliqué, et le bot ne connaît que les états reçus par `UpdateBlock`. Le décor et les
+  changements de voisins passent par `/setblock`. Le joueur est en survie et téléporté près des blocs à poser.
+  Lecture et comparaison :
+  `scripts/dev/check_connections.py`.
 - La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
   exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. Le jeton est enregistré dans
   `%APPDATA%\mc-rs\bds-capture-token.json`, hors du dépôt.

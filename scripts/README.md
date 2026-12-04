@@ -64,6 +64,10 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   l'eau, réaction à l'eau qui coule), d'après le dump de BDS d'Allay.
 - `dev/build_block_collision.py` : écrit `crates/mc-rs-server/data/block_collision.json` (boîtes de collision
   de chaque état, pour le lancer de rayon des projectiles), d'après le dump de BDS d'Allay.
+- `dev/check_connections.py <relevé.jsonl> [<autre relevé.jsonl>]` : états finaux du scénario
+  `bds-capture connections` (clôtures, murs, vitres, escaliers, feu, chorus), position par position relative à
+  l'origine du scénario ; avec deux relevés (BDS et mc-rs), liste les écarts. `--raw <relevé> <étape>` : tous les
+  blocs reçus pendant une étape, dans l'ordre.
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

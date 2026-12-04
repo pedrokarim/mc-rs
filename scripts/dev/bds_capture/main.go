@@ -8,7 +8,9 @@
 //	                                 montures) et enregistre les paquets ;
 //	bds-capture blocks [options]   : joue un scénario de pose et d'interaction de blocs (porte, bouton, blé,
 //	                                 sable, bloc de notes, gâteau, TNT) et enregistre les blocs changés, les
-//	                                 sons et les entités reçus.
+//	                                 sons et les entités reçus ;
+//	bds-capture connections [options] : joue un scénario de connexions entre blocs voisins (clôtures, murs,
+//	                                 vitres, escaliers, feu, chorus) et enregistre les blocs reçus.
 //
 // Les enregistrements suivent le format de MCRS_DUMP_PACKETS=full de mc-rs (little-endian
 // [u64 ms][u32 id][u32 longueur][charge utile]), ce qui permet de comparer BDS et mc-rs avec les mêmes outils.
@@ -22,7 +24,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks [options]  (-h pour l'aide de chaque commande)")
+		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections [options]  (-h pour l'aide de chaque commande)")
 		os.Exit(2)
 	}
 	switch os.Args[1] {
@@ -36,6 +38,8 @@ func main() {
 		scenario(os.Args[2:])
 	case "blocks":
 		blocks(os.Args[2:])
+	case "connections":
+		connections(os.Args[2:])
 	default:
 		fmt.Fprintf(os.Stderr, "commande inconnue : %s\n", os.Args[1])
 		os.Exit(2)
