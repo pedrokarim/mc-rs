@@ -19,6 +19,7 @@ pub mod nether_decorate;
 pub mod nether_fortress;
 pub mod nether_generator;
 pub mod nether_portal_build;
+pub mod nether_surface;
 pub mod nether_terrain;
 pub mod noise;
 pub mod ore;

@@ -5,11 +5,13 @@
 //! 32 bits faibles de la graine crée dans l'ordre les bruits suivants (octaves) : 16, 16, 8 et 4 octaves
 //! de Perlin, 4 octaves de simplex, 10 et 16 octaves de Perlin, 3 octaves de simplex. Le relief n'utilise
 //! que les trois premiers : deux bruits « bas » et leur sélecteur, échantillonnés sur une grille de
-//! 5 × 17 × 5 points (4 blocs en x et z, 8 en y), puis interpolés.
+//! 5 × 17 × 5 points (4 blocs en x et z, 8 en y), puis interpolés. Les deux bruits simplex servent aux
+//! surfaces des biomes ([`super::nether_surface`]) ; les bruits de 4, 10 et 16 octaves de Perlin ne
+//! servent à rien dans le Nether de BDS mais leurs tirages décalent le générateur.
 
 use super::block_registry::BLOCKS;
 use super::dimension_grid::DimGrid;
-use super::legacy_noise::LegacyPerlinNoise;
+use super::legacy_noise::{LegacyPerlinNoise, LegacySimplexOctaves};
 use super::worldgen::bedrock_random::BedrockRandom;
 use super::worldgen::ore_features::mce_cos;
 
@@ -28,6 +30,10 @@ pub struct NetherTerrain {
     main: LegacyPerlinNoise,
     /// Décalage vertical de la densité par point de la grille (`cos` et resserrement en haut et en bas).
     y_offsets: [f32; GRID_Y],
+    /// Bruit de profondeur des surfaces (4 octaves).
+    surface_depth: LegacySimplexOctaves,
+    /// Bruit des variantes de matériaux (`surface_material_adjustments`, 3 octaves).
+    pub material_noise: LegacySimplexOctaves,
 }
 
 impl NetherTerrain {
@@ -36,6 +42,11 @@ impl NetherTerrain {
         let min_limit = LegacyPerlinNoise::new(&mut random, 16);
         let max_limit = LegacyPerlinNoise::new(&mut random, 16);
         let main = LegacyPerlinNoise::new(&mut random, 8);
+        LegacyPerlinNoise::new(&mut random, 4);
+        let surface_depth = LegacySimplexOctaves::new(&mut random, 4);
+        LegacyPerlinNoise::new(&mut random, 10);
+        LegacyPerlinNoise::new(&mut random, 16);
+        let material_noise = LegacySimplexOctaves::new(&mut random, 3);
         let mut y_offsets = [0.0f32; GRID_Y];
         for (k, offset) in y_offsets.iter_mut().enumerate() {
             let angle = k as f32 * std::f32::consts::PI;
@@ -56,7 +67,30 @@ impl NetherTerrain {
             max_limit,
             main,
             y_offsets,
+            surface_depth,
+            material_noise,
         }
+    }
+
+    /// Profondeur de surface des 256 colonnes du chunk, index `z * 16 + x` (`loadChunk`, 0x1481ec000) :
+    /// `Σ simplex2(X · a / 16 + xo, Z · a / 16 + yo) · 0,55 / a`, l'amplitude `a` partant de 1 et divisée
+    /// par 2 à chaque octave.
+    pub fn surface_depths(&self, chunk_x: i32, chunk_z: i32) -> [f32; 256] {
+        let mut out = [0.0f32; 256];
+        let (base_x, base_z) = ((chunk_x << 4) as f32, (chunk_z << 4) as f32);
+        let mut amplitude = 1.0f32;
+        for octave in self.surface_depth.octaves() {
+            let (xo, yo) = octave.offsets();
+            for z in 0..16 {
+                for x in 0..16 {
+                    let sx = (x as f32 + base_x) * amplitude * 0.0625 + xo;
+                    let sz = (z as f32 + base_z) * amplitude * 0.0625 + yo;
+                    out[z * 16 + x] += octave.sample_2d(sx, sz) * (0.55 / amplitude);
+                }
+            }
+            amplitude *= 0.5;
+        }
+        out
     }
 
     /// Densité aux 5 × 5 × 17 points de la grille du chunk (ordre x, z, y).

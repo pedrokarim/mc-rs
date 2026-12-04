@@ -1,10 +1,12 @@
 //! Générateur du Nether : relief, bedrock et biomes de BDS ([`super::nether_terrain`],
-//! [`super::nether_biomes`]), puis décoration et forteresse.
+//! [`super::nether_biomes`]), surfaces des biomes ([`super::nether_surface`]), puis décoration et
+//! forteresse.
 
 use std::sync::{Arc, Mutex};
 
 use super::dimension_grid::DimGrid;
 use super::nether_biomes::NetherBiomeSource;
+use super::nether_surface::NetherSurfaces;
 use super::nether_terrain::NetherTerrain;
 
 /// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities)`.
@@ -20,6 +22,14 @@ pub fn generate_nether_chunk(
     noises.terrain.fill(&mut grid, chunk_x, chunk_z);
     let mut random = super::nether_terrain::chunk_random(chunk_x, chunk_z);
     super::nether_terrain::place_bedrock(&mut grid, chunk_x, chunk_z, &mut random);
+    noises.surfaces.build(
+        &mut grid,
+        chunk_x,
+        chunk_z,
+        &biomes,
+        &noises.terrain,
+        &mut random,
+    );
     let mut block_entities = Vec::new();
     super::nether_decorate::decorate(&mut grid, base_x, base_z, &biomes, seed);
     // Structures : forteresse du Nether (carve par-dessus la décoration), qui
@@ -33,10 +43,11 @@ pub fn generate_nether_chunk(
     )
 }
 
-/// Bruits du relief et des biomes d'une graine.
+/// Bruits du relief, des biomes et des surfaces d'une graine.
 struct NetherNoises {
     terrain: NetherTerrain,
     biomes: NetherBiomeSource,
+    surfaces: NetherSurfaces,
 }
 
 /// Bruits de la graine du monde, créés une fois.
@@ -49,6 +60,7 @@ fn noises(seed: u64) -> Arc<NetherNoises> {
             let n = Arc::new(NetherNoises {
                 terrain: NetherTerrain::new(seed),
                 biomes: NetherBiomeSource::new(seed),
+                surfaces: NetherSurfaces::new(seed),
             });
             *guard = Some((seed, n.clone()));
             n

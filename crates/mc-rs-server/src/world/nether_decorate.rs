@@ -97,9 +97,6 @@ static NB: LazyLock<NetherBlocks> = LazyLock::new(|| NetherBlocks {
 /// `biomes` : biome Bedrock de chaque colonne (`x * 16 + z`).
 pub fn decorate(grid: &mut DimGrid, base_x: i32, base_z: i32, biomes: &[u32; 256], seed: u64) {
     let nb = &*NB;
-    // 1. Sol + couverture par biome, par colonne (Nukkit getGroundId/getSurfaceId).
-    apply_ground_and_surface(grid, nb, base_x, base_z, biomes);
-
     // Biome du centre du chunk (Nukkit décore selon le biome en (7,7)).
     let biome = biomes[8 * 16 + 8];
 
@@ -162,42 +159,6 @@ fn floors(grid: &DimGrid, wx: i32, wz: i32, is_ground: impl Fn(u32) -> bool) -> 
     (2..127)
         .filter(|&y| grid.get_world(wx, y, wz) == air && is_ground(grid.get_world(wx, y - 1, wz)))
         .collect()
-}
-
-/// Sol et couverture par biome (réf Nukkit `CoveredBiome` ground/surface).
-/// soul_sand_valley → colonne entière soul_sand ; basalt_deltas → basalt ;
-/// crimson/warped → nylium sur chaque face de sol ; wastes → netherrack inchangé.
-fn apply_ground_and_surface(
-    grid: &mut DimGrid,
-    nb: &NetherBlocks,
-    base_x: i32,
-    base_z: i32,
-    biomes: &[u32; 256],
-) {
-    let air = BLOCKS.air;
-    for lx in 0..16i32 {
-        for lz in 0..16i32 {
-            let wx = base_x + lx;
-            let wz = base_z + lz;
-            let biome = biomes[(lx * 16 + lz) as usize];
-            if biome == WASTES {
-                continue;
-            }
-            for y in 1..127 {
-                if grid.get_world(wx, y, wz) != nb.netherrack {
-                    continue;
-                }
-                let above_air = grid.get_world(wx, y + 1, wz) == air;
-                match biome {
-                    SOUL_SAND_VALLEY => grid.set(wx, y, wz, nb.soul_sand),
-                    BASALT => grid.set(wx, y, wz, nb.basalt),
-                    CRIMSON if above_air => grid.set(wx, y, wz, nb.crimson_nylium),
-                    WARPED if above_air => grid.set(wx, y, wz, nb.warped_nylium),
-                    _ => {}
-                }
-            }
-        }
-    }
 }
 
 /// Minerais globaux du Nether — veines **Bedrock** (réf Nukkit `Nether.java` +

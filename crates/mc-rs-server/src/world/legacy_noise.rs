@@ -8,7 +8,9 @@
 //! - remplissage d'une grille par une octave (0x145e23fc0) : la boucle de Java 1.12
 //!   (`NoiseGeneratorImproved.populateNoiseArray`), y compris son cache des gradients le long de y,
 //!   reproduit par deux options du bruit ;
-//! - octaves : la fréquence est multipliée par 0,5 et l'amplitude par 2 à chaque octave.
+//! - octaves : la fréquence est multipliée par 0,5 et l'amplitude par 2 à chaque octave ;
+//! - bruit simplex (constructeur 0x145e2a730, 2D 0x145e27a70, 3D 0x145e27d50) : le `SimplexNoise` de Java
+//!   en flottants, avec ses 12 gradients et ses constantes `F2`, `G2` arrondies en `float`.
 
 use super::worldgen::bedrock_random::BedrockRandom;
 
@@ -165,6 +167,203 @@ impl LegacyImprovedNoise {
     }
 }
 
+/// Constantes du simplex 2D (`0,5 (√3 - 1)` et `(3 - √3) / 6`, 0x145e2d940).
+const SIMPLEX_F2: f32 = 0.366_025_4;
+const SIMPLEX_G2: f32 = 0.211_324_87;
+
+/// `floor` du simplex de Java : `(int) v - 1` dès que `v <= 0`, même pour un entier.
+#[inline]
+fn fast_floor(v: f32) -> i32 {
+    v as i32 - i32::from(v <= 0.0)
+}
+
+/// Une octave de bruit simplex (0x80c octets dans BDS).
+pub struct LegacySimplexNoise {
+    xo: f32,
+    yo: f32,
+    perm: [i32; 512],
+}
+
+impl LegacySimplexNoise {
+    /// Trois tirages `nextFloat() · 256` puis la permutation, comme [`LegacyImprovedNoise::new`]. Le
+    /// Nether passe l'option 0 : le décalage en x est le troisième tirage, celui en y le deuxième.
+    pub fn new(random: &mut BedrockRandom) -> Self {
+        // Le premier tirage est le décalage en z, qu'aucun des deux bruits n'utilise.
+        random.next_float();
+        let second = random.next_float();
+        let third = random.next_float();
+        let mut perm = [0i32; 512];
+        for (i, p) in perm.iter_mut().take(256).enumerate() {
+            *p = i as i32;
+        }
+        for i in 0..256usize {
+            let j = random.next_int(256 - i as i32) as usize + i;
+            perm.swap(i, j);
+            perm[i + 256] = perm[i];
+        }
+        Self {
+            xo: third * 256.0,
+            yo: second * 256.0,
+            perm,
+        }
+    }
+
+    #[inline]
+    fn p(&self, i: i32) -> i32 {
+        self.perm[i as usize]
+    }
+
+    /// Décalages ajoutés par l'appelant aux coordonnées du bruit 2D.
+    pub fn offsets(&self) -> (f32, f32) {
+        (self.xo, self.yo)
+    }
+
+    /// Simplex 2D, sans décalage.
+    pub fn sample_2d(&self, x: f32, y: f32) -> f32 {
+        let s = (x + y) * SIMPLEX_F2;
+        let i = fast_floor(x + s);
+        let j = fast_floor(s + y);
+        let t = (i + j) as f32 * SIMPLEX_G2;
+        let y0 = y - (j as f32 - t);
+        let x0 = x - (i as f32 - t);
+        let (i1, j1) = if x0 <= y0 { (0, 1) } else { (1, 0) };
+        let x1 = (x0 - i1 as f32) + SIMPLEX_G2;
+        let y1 = (y0 - j1 as f32) + SIMPLEX_G2;
+        let x2 = -1.0 + x0 + SIMPLEX_G2 + SIMPLEX_G2;
+        let y2 = y0 + -1.0 + SIMPLEX_G2 + SIMPLEX_G2;
+        let (ii, jj) = (i & 0xff, j & 0xff);
+        let corner = |hash: i32, x: f32, y: f32| {
+            let t = (0.5 - x * x) - y * y;
+            if t < 0.0 {
+                return 0.0;
+            }
+            let g = SIMPLEX_GRADIENT[(hash % 12) as usize];
+            (y * g[1] + x * g[0]) * t * t * t * t
+        };
+        let n0 = corner(self.p(self.p(jj) + ii), x0, y0);
+        let n1 = corner(self.p(self.p(jj + j1) + ii + i1), x1, y1);
+        let n2 = corner(self.p(ii + self.p(jj + 1) + 1), x2, y2);
+        (n0 + n1 + n2) * 70.0
+    }
+
+    /// Simplex 3D, sans décalage.
+    pub fn sample_3d(&self, x: f32, y: f32, z: f32) -> f32 {
+        const F3: f32 = 1.0 / 3.0;
+        const G3: f32 = 1.0 / 6.0;
+        let s = (x + y + z) * F3;
+        let i = fast_floor(x + s);
+        let j = fast_floor(y + s);
+        let k = fast_floor(s + z);
+        let t = (i + j + k) as f32 * G3;
+        let z0 = z - (k as f32 - t);
+        let y0 = y - (j as f32 - t);
+        let x0 = x - (i as f32 - t);
+        let (first, second) = if y0 <= x0 {
+            if z0 <= y0 {
+                ([1, 0, 0], [1, 1, 0])
+            } else if x0 < z0 {
+                ([0, 0, 1], [1, 0, 1])
+            } else {
+                ([1, 0, 0], [1, 0, 1])
+            }
+        } else if y0 < z0 {
+            ([0, 0, 1], [0, 1, 1])
+        } else if x0 < z0 {
+            ([0, 1, 0], [0, 1, 1])
+        } else {
+            ([0, 1, 0], [1, 1, 0])
+        };
+        let (ii, jj, kk) = (i & 0xff, j & 0xff, k & 0xff);
+        let hash = |o: [i32; 3]| self.p(o[0] + ii + self.p(o[1] + jj + self.p(o[2] + kk)));
+        let corner = |hash: i32, x: f32, y: f32, z: f32| {
+            let t = ((0.6 - x * x) - y * y) - z * z;
+            if t < 0.0 {
+                return 0.0;
+            }
+            let g = SIMPLEX_GRADIENT[(hash % 12) as usize];
+            (g[2] * z + g[1] * y + g[0] * x) * t * t * t * t
+        };
+        let n0 = corner(hash([0, 0, 0]), x0, y0, z0);
+        let n1 = corner(
+            hash(first),
+            (x0 - first[0] as f32) + G3,
+            (y0 - first[1] as f32) + G3,
+            (z0 - first[2] as f32) + G3,
+        );
+        let n2 = corner(
+            hash(second),
+            (x0 - second[0] as f32) + F3,
+            (y0 - second[1] as f32) + F3,
+            (z0 - second[2] as f32) + F3,
+        );
+        let n3 = corner(
+            hash([1, 1, 1]),
+            x0 + -1.0 + 0.5,
+            y0 + -1.0 + 0.5,
+            z0 + -1.0 + 0.5,
+        );
+        (n0 + n1 + n2 + n3) * 32.0
+    }
+}
+
+/// Les 12 gradients du simplex de Java (table 0x14a89b110).
+#[rustfmt::skip]
+const SIMPLEX_GRADIENT: [[f32; 3]; 12] = [
+    [1.0, 1.0, 0.0], [-1.0, 1.0, 0.0], [1.0, -1.0, 0.0], [-1.0, -1.0, 0.0],
+    [1.0, 0.0, 1.0], [-1.0, 0.0, 1.0], [1.0, 0.0, -1.0], [-1.0, 0.0, -1.0],
+    [0.0, 1.0, 1.0], [0.0, -1.0, 1.0], [0.0, 1.0, -1.0], [0.0, -1.0, -1.0],
+];
+
+/// Octaves de bruit simplex.
+pub struct LegacySimplexOctaves {
+    octaves: Vec<LegacySimplexNoise>,
+    /// `1 / Σ 1/amplitude`.
+    norm: f32,
+}
+
+impl LegacySimplexOctaves {
+    pub fn new(random: &mut BedrockRandom, count: usize) -> Self {
+        let octaves = (0..count)
+            .map(|_| LegacySimplexNoise::new(random))
+            .collect();
+        Self {
+            octaves,
+            norm: octave_norm(count),
+        }
+    }
+
+    pub fn octaves(&self) -> &[LegacySimplexNoise] {
+        &self.octaves
+    }
+
+    /// `Σ simplex3(p · f · a) / a` (amplitude `a` de 1 divisée par 2 à chaque octave), fois la
+    /// normalisation (0x143907ca0).
+    pub fn sample_3d_normalized(&self, x: f32, y: f32, z: f32, frequency: f32) -> f32 {
+        let mut total = 0.0f32;
+        let mut amplitude = 1.0f32;
+        for octave in &self.octaves {
+            total += octave.sample_3d(
+                x * frequency * amplitude,
+                y * frequency * amplitude,
+                z * frequency * amplitude,
+            ) / amplitude;
+            amplitude *= 0.5;
+        }
+        total * self.norm
+    }
+}
+
+/// `1 / Σ 1/amplitude` pour `count` octaves.
+fn octave_norm(count: usize) -> f32 {
+    let mut sum = 0.0f32;
+    let mut amplitude = 1.0f32;
+    for _ in 0..count {
+        sum += 1.0 / amplitude;
+        amplitude *= 0.5;
+    }
+    1.0 / sum
+}
+
 /// Octaves de bruit de Perlin (`PerlinNoise` ancien de Bedrock).
 pub struct LegacyPerlinNoise {
     octaves: Vec<LegacyImprovedNoise>,
@@ -177,15 +376,9 @@ impl LegacyPerlinNoise {
         let octaves = (0..count)
             .map(|_| LegacyImprovedNoise::new(random))
             .collect();
-        let mut sum = 0.0f32;
-        let mut amplitude = 1.0f32;
-        for _ in 0..count {
-            sum += 1.0 / amplitude;
-            amplitude *= 0.5;
-        }
         Self {
             octaves,
-            norm: 1.0 / sum,
+            norm: octave_norm(count),
         }
     }
 
