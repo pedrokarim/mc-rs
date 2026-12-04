@@ -197,9 +197,10 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 - `/tp` : `MovePlayer` en mode téléportation avec la position des yeux à 1,62 au-dessus des pieds, `OnGround`
   faux, cause 3 (commande) et type d'acteur source 1. mc-rs envoyait la position des pieds.
   Sans le verrou de PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route
-  avec l'ancienne position faisaient lire à mc-rs une chute de 120 blocs, mortelle ; le portage de la mort
-  du joueur (`connection/health.rs`, `teleport_pending`) le reprend. La hauteur des yeux passe de 1,621
-  (PMMP) à 1,62 (BDS).
+  avec l'ancienne position faisaient lire à mc-rs une chute de 120 blocs, mortelle. Le verrou
+  (`Connection::stale_teleport_input`) écarte ces paquets avant que la position soit remplacée : placé
+  après, il laissait l'anti-vol prendre le mouvement suivant, à la destination, pour un saut de 130 blocs
+  et renvoyer le joueur en arrière. La hauteur des yeux passe de 1,621 (PMMP) à 1,62 (BDS).
 - Point de réapparition : `/spawnpoint @s 0 200 0` donne chez BDS un `Respawn` en (0,5 ; 201,62 ; 0,5),
   centre du bloc et hauteur des yeux ; mc-rs gardait (0 ; 200 ; 0). Les deux `Respawn` portent
   l'identifiant 0 chez BDS.
@@ -247,7 +248,7 @@ de `scenario()`, à sortir en fonction avant de l'appeler depuis `parity_bot.go`
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**54 harnais, 25 réussis, 29 échoués.**
+**54 harnais, 26 réussis, 28 échoués.**
 
 ### Suite `connexion`
 
@@ -304,7 +305,7 @@ Commandes courantes lancées par le joueur (opérateur) : réponse au joueur et 
 | `summon` | commandes | réussi |  |
 | `kill` | commandes | réussi |  |
 | `effect` | commandes | réussi |  |
-| `effect-clear` | commandes | **échoué** | Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.effect.success.removed.all", mc-rs = "Unknown effect: clear" (7 écarts) |
+| `effect-clear` | commandes | **échoué** | Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot. MobEffect : [0].Amplifier : BDS = 1, mc-rs = 0 (3 écarts) |
 | `gamerule` | commandes | réussi |  |
 | `gamerule-query` | commandes | réussi |  |
 | `difficulty` | commandes | réussi |  |
@@ -331,9 +332,9 @@ Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une pl
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `attributs-au-repos` | réseau | réussi |  |
-| `faim-effet` | joueur | **échoué** | attributs : [1].Value : BDS = 20, mc-rs = 0 (2 écarts) |
+| `faim-effet` | joueur | **échoué** | Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect). attributs : [1].Value : BDS = 20, mc-rs = 0 (2 écarts) |
 | `degats` | joueur | **échoué** | Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (6 écarts) |
-| `mort` | joueur | **échoué** | CommandOutput, Text : [0].CommandOutput : absent chez BDS, mc-rs = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMes… (4 écarts) |
+| `mort` | joueur | réussi |  |
 | `reapparition` | joueur | **échoué** | Choix assumé : mc-rs suit PMMP (Player::respawn téléporte le joueur, d'où un MovePlayer) ; BDS n'envoie pas de MovePlayer à la réapparition. MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 
 ### Suite `mobs`
@@ -343,7 +344,7 @@ Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitu
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs (20 écarts) |
-| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.41/s par entité (988 paquets, 5 entités), mc-rs 2.55/s (268 paquets, 5 entités) |
+| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.07/s par entité (957 paquets, 5 entités), mc-rs 1.94/s (204 paquets, 5 entités) |
 
 ### Détail des écarts
 
@@ -524,7 +525,7 @@ AvailableCommands : [0].Commands : 82 élément(s) chez BDS, 0 chez mc-rs
 AvailableCommands : [0].Commands[0] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.aimassist.description","Flags":0,"Name":"aimassist","Overloads":[{},{}],"PermissionLevel":1}
 AvailableCommands : [0].Commands[1] : seulement chez BDS : {"AliasesOffset":253,"ChainedSubcommandOffsets":[],"Description":"commands.allowlist.description","Flags":0,"Name":"allowlist","Overloads":[{}],"PermissionLevel":4}
 AvailableCommands : [0].Commands[2] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.camera.description","Flags":0,"Name":"camera","Overloads":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}… (285 car.)
-AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11099 car.)
+AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11113 car.)
 ```
 
 #### `connexion/attributs-initiaux`
@@ -769,16 +770,12 @@ UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissio
 
 #### `commandes/effect-clear`
 
-Écart connu : Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait.
+Écart connu : Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot.
 
 ```text
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.effect.success.removed.all", mc-rs = "Unknown effect: clear"
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 élément(s) chez BDS, 0 chez mc-rs
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = true, mc-rs = false
-CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 1, mc-rs = 0
-MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-MobEffect : [0] : seulement chez BDS : {"Ambient":false,"Amplifier":1,"Duration":600,"EffectType":1,"EntityRuntimeID":"$self","Operation":3,"Particles":true}
+MobEffect : [0].Amplifier : BDS = 1, mc-rs = 0
+MobEffect : [0].Duration : BDS = 600, mc-rs = 0
+MobEffect : [0].Particles : BDS = true, mc-rs = false
 ```
 
 #### `blocs/pose-terre`
@@ -850,6 +847,8 @@ blocs [3 199 3] → [3 199 3] : [0] : BDS = "3 199 3 minecraft:stone", mc-rs = "
 
 Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.
 
+Écart connu : Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect).
+
 ```text
 attributs : [1].Value : BDS = 20, mc-rs = 0
 attributs : [2].Value : BDS = 5, mc-rs = 0
@@ -868,17 +867,6 @@ CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulem
 CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = false, mc-rs = true
 CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 0, mc-rs = 1
 attributs : [0].Value : BDS = 20, mc-rs = 15
-```
-
-#### `joueur/mort`
-
-/kill du joueur : message de mort, paquets de mort.
-
-```text
-CommandOutput, Text : [0].CommandOutput : absent chez BDS, mc-rs = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMessages":[{"Message":"commands.kill.successful","… (273 car.)
-CommandOutput, Text : [0].Text : absent chez mc-rs, BDS = {"FilteredMessage":{"set":false,"val":""},"Message":"death.attack.generic","NeedsTranslation":true,"Parameters":["$player"],"PlatformChatID":"","SourceName":"","TextType":2,"XUID":""}
-CommandOutput, Text : [1].CommandOutput : absent chez mc-rs, BDS = {"CommandOrigin":{"Origin":0,"PlayerUniqueID":0,"RequestID":"","UUID":"f591baed-eac6-5cc3-8db3-8fc22023e1b7"},"DataSet":{"set":false,"val":""},"OutputMessages":[{"Message":"commands.kill.successful","… (273 car.)
-CommandOutput, Text : [1].Text : absent chez BDS, mc-rs = {"FilteredMessage":{"set":false,"val":""},"Message":"death.attack.generic","NeedsTranslation":true,"Parameters":["$player"],"PlatformChatID":"","SourceName":"","TextType":2,"XUID":""}
 ```
 
 #### `joueur/reapparition`
@@ -928,7 +916,7 @@ Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.
 Écart connu : Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).
 
 ```text
-fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.41/s par entité (988 paquets, 5 entités), mc-rs 2.55/s (268 paquets, 5 entités)
+fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.07/s par entité (957 paquets, 5 entités), mc-rs 1.94/s (204 paquets, 5 entités)
 ```
 
 <!-- parity:fin -->

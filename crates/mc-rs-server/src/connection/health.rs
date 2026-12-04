@@ -1375,20 +1375,30 @@ impl Connection {
         self.player.teleport_pending = Some(eye_position);
     }
 
+    /// PlayerAuthInput encore envoyé avant que le client ait reçu la téléportation
+    /// (`InGamePacketHandler::handlePlayerAuthInput`, `$forceMoveSync`) : à plus d'un bloc de la
+    /// destination, il est ignoré ; le premier proche lève le verrou. Le test se fait avant que la
+    /// position du joueur soit remplacée, sinon le mouvement suivant, à la destination, passe pour un
+    /// saut de 130 blocs et l'anti-vol renvoie le joueur en arrière.
+    // shortcut: un paquet resté à la même position est ignoré en entier, alors que PMMP traite encore ses
+    // actions ($hasMoved faux) ; à reprendre si une action envoyée juste avant une téléportation se perd.
+    pub(super) fn stale_teleport_input(&mut self, eye_position: [f32; 3]) -> bool {
+        let Some(expected) = self.player.teleport_pending else {
+            return false;
+        };
+        let d: f32 = (0..3)
+            .map(|i| (eye_position[i] - expected[i]).powi(2))
+            .sum();
+        if d > 1.0 {
+            return true;
+        }
+        self.player.teleport_pending = None;
+        false
+    }
+
     /// Mouvement reçu du client (`Entity::move` pour un joueur) : blocs traversés puis
     /// `updateFallState`. `dy` : déplacement vertical ; `self.on_ground` vient du client.
     pub(super) fn on_player_moved(&mut self, dy: f32) {
-        if let Some(expected) = self.player.teleport_pending {
-            let d: f32 = (0..3)
-                .map(|i| (self.position[i] - expected[i]).powi(2))
-                .sum();
-            if d > 1.0 {
-                return;
-            }
-            // Premier mouvement proche de la destination : la téléportation est reçue.
-            self.player.teleport_pending = None;
-            return;
-        }
         if !self.is_alive() {
             return;
         }

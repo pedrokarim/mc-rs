@@ -42,6 +42,9 @@ impl Connection {
         {
             return Vec::new(); // ignore invalid position
         }
+        if self.stale_teleport_input(pkt.position) {
+            return Vec::new();
+        }
 
         // Anti-fly: if player is moving UP by more than 1.5 blocks per tick,
         // clamp their Y to prevent fly hacking
