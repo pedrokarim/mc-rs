@@ -41,6 +41,9 @@ pub mod keys {
     /// Les deux mots de drapeaux (bits 0 à 63, puis 64 et plus).
     pub const FLAG_KEYS: &[u32] = &[FLAGS, FLAGS_TWO];
     pub const INTERACT_TEXT: u32 = 100;
+    /// Octet ajouté par le protocole 2225 (CloudburstProtocol `UNKNOWN_141`) ; BDS 1.26.66.1 le
+    /// met à 1 avec un texte de bouton et à 0 quand le texte est vidé.
+    pub const INTERACT_TEXT_SHOWN: u32 = 141;
     pub const TRADE_TIER: u32 = 101;
     pub const MAX_TRADE_TIER: u32 = 102;
     pub const TRADE_EXPERIENCE: u32 = 103;

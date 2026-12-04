@@ -425,7 +425,8 @@ pub fn try_tame_by_riding(mob: &mut MobEntity, rider: i64) -> bool {
 }
 
 pub fn tick(ctx: &mut Ctx, server_tick: u64) {
-    // Naissances : cœurs, et 1 à 7 points d'expérience pour le joueur qui a nourri.
+    // Naissances : son « born » du petit (BDS 1.26.66.1, `BabyMob` vrai), drapeaux des parents,
+    // et 1 à 7 points d'expérience pour le joueur qui a nourri.
     let births = std::mem::take(&mut ctx.mobs.births);
     for (baby, a, b) in births {
         let cause = [a, b]
@@ -443,7 +444,7 @@ pub fn tick(ctx: &mut Ctx, server_tick: u64) {
             let xp = rand::thread_rng().gen_range(1..=7);
             ctx.drop_xp(pos, xp);
         }
-        let _ = baby;
+        ctx.mob_sound(baby, "born");
     }
 
     if server_tick.is_multiple_of(HEARTS_INTERVAL) {

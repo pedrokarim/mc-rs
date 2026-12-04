@@ -1,9 +1,11 @@
 //! Montures : monter, descendre, suivre la position prédite par le client, wagonnet sur rails.
 //!
-//! Séquence de montée relevée sur BDS 1.26.52.3 : métadonnées de siège du joueur (clés 56 à 60)
-//! et drapeau RIDING, Animate (bras), son « mount » émis par la monture, SetActorLink type 1
-//! (conducteur) ou 2 (passager) avec `rider_initiated`, texte de bouton vidé. Descente :
-//! SetActorLink type 0.
+//! Séquence de montée relevée sur BDS 1.26.52.3 et 1.26.66.1 : métadonnées de siège du joueur
+//! (clés 56 à 60, sans toucher à ses drapeaux : BDS n'envoie jamais RIDING, le client le déduit du
+//! lien), Animate (bras), son « mount » émis par la monture, SetActorLink type 1 (conducteur) ou
+//! 2 (passager) avec `rider_initiated`, texte de bouton vidé. Descente : SetActorLink type 0,
+//! puis les clés 56 à 60 remises à zéro. La monture ne reçoit de métadonnées que si ses drapeaux
+//! changent (cheval qui perd NO_AI, par exemple).
 //!
 //! Sièges : bedrock-samples `behavior_pack/entities/*.json` (`minecraft:rideable`) ; pour un
 //! joueur, BDS ajoute 1.22001 en hauteur (bateau 1.02001, cochon 1.85001, cheval 2.3200102).
@@ -73,10 +75,6 @@ fn seat_metadata(
     riders: usize,
     riding: bool,
 ) -> Vec<(u32, u32, MetadataValue)> {
-    let mut flags = entity_flags::PLAYER_BASE;
-    if riding {
-        flags |= entity_flags::RIDING;
-    }
     let (offset, lock, lock_degrees, has_rotation, rotation_degrees) = if !riding {
         ([0.0; 3], 0, 0.0, 0, 0.0)
     } else if is_boat(kind) {
@@ -85,7 +83,6 @@ fn seat_metadata(
         (player_seat(kind, seat, riders), 0, 181.0, 0, 0.0)
     };
     vec![
-        (keys::FLAGS, types::LONG, MetadataValue::Long(flags)),
         (keys::SEAT_OFFSET, types::VEC3, MetadataValue::Vec3(offset)),
         (
             keys::SEAT_LOCK_ROTATION,
@@ -156,6 +153,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         vehicle_angular_velocity: 0.0,
     };
     mob.base.links.push(link.clone());
+    let flags_before = flags_of(&mob.base);
     let mut tamed_now = false;
     if seat == 0 {
         let wild_horse = matches!(
@@ -172,6 +170,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
             mob.base.velocity = [0.0; 3];
         }
     }
+    let flags_changed = flags_of(&mob.base) != flags_before;
     let riders = mob.state.riders.clone();
     let dimension = mob.base.dimension;
     if let Some(conn) = ctx.connections.get_mut(&addr) {
@@ -189,7 +188,9 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     ctx.send_dimension(dimension, packet_id::ANIMATE, &swing);
     ctx.mob_sound(target, "mount");
     send_link(ctx, dimension, link);
-    ctx.sync_mob(target, keys::FLAG_KEYS);
+    if flags_changed {
+        ctx.sync_mob(target, keys::FLAG_KEYS);
+    }
     if tamed_now {
         ctx.actor_event(target, super::animals::event::TAMING_SUCCEEDED, 0);
     }
@@ -209,6 +210,7 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
         return;
     };
     let kind = mob.kind;
+    let flags_before = flags_of(&mob.base);
     let was_driver = mob.state.riders.first() == Some(&unique);
     mob.state.riders.retain(|r| *r != unique);
     mob.base.links.retain(|l| l.rider_unique_id != unique);
@@ -227,6 +229,7 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
         rider_initiated: true,
         vehicle_angular_velocity: 0.0,
     };
+    let flags_changed = flags_of(&mob.base) != flags_before;
     let remaining = mob.state.riders.clone();
     let dimension = mob.base.dimension;
     send_link(ctx, dimension, link);
@@ -236,7 +239,18 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
             ctx.player_metadata(other, seat_metadata(kind, 0, 1, true));
         }
     }
-    ctx.sync_mob(vehicle, keys::FLAG_KEYS);
+    if flags_changed {
+        ctx.sync_mob(vehicle, keys::FLAG_KEYS);
+    }
+}
+
+/// Drapeaux d'une entité (clés 0 et 92), pour n'envoyer que ce qui a changé.
+fn flags_of(base: &crate::entity::EntityBase) -> Vec<MetadataValue> {
+    base.metadata
+        .iter()
+        .filter(|(key, _, _)| keys::FLAG_KEYS.contains(key))
+        .map(|(_, _, value)| value.clone())
+        .collect()
 }
 
 /// Monture courante d'un joueur, pour `movement.rs` : identifiant d'exécution, 0 si à pied.

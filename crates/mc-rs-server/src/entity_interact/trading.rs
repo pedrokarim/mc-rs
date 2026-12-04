@@ -291,13 +291,14 @@ fn offers_for_tier(table: &str, tier: u8, rng: &mut impl Rng) -> Vec<Offer> {
     out
 }
 
-/// Débloque les offres jusqu'au niveau courant.
+/// Tire les offres de tous les niveaux dès que le métier est connu : BDS 1.26.66.1 les envoie
+/// toutes dans l'UpdateTrade, celles des niveaux suivants restent verrouillées à l'écran.
 pub fn ensure_offers(data: &mut VillagerData) {
     let Some(table) = table_name(data.profession, data.wandering) else {
         return;
     };
     let mut rng = rand::thread_rng();
-    let target = if data.wandering { 1 } else { data.tier + 1 };
+    let target = TABLES.get(table).map_or(0, |t| t.tiers.len()) as u8;
     while data.generated_tiers < target {
         let tier = data.generated_tiers;
         let new = offers_for_tier(table, tier, &mut rng);
@@ -346,7 +347,6 @@ pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
     let recipes = data
         .offers
         .iter()
-        .filter(|o| o.tier <= data.tier || data.wandering)
         .map(|o| {
             let mut r = NbtCompound::new();
             r.insert("buyA".into(), NbtTag::Compound(item_nbt(&o.want_a, true)));
@@ -397,7 +397,8 @@ pub struct WindowOffer {
     pub want_a: ItemStack,
     pub want_b: Option<ItemStack>,
     pub gives: ItemStack,
-    pub exhausted: bool,
+    /// Offre épuisée, ou d'un niveau que le villageois n'a pas encore atteint.
+    pub unavailable: bool,
 }
 
 /// Événement de l'écran de commerce, remonté par l'inventaire.
@@ -449,7 +450,7 @@ impl TradeState {
                 .iter()
                 .any(|i| i.id == want.id && i.count >= want.count * times)
         };
-        if offer.exhausted || !has(&offer.want_a) || !offer.want_b.as_ref().is_none_or(has) {
+        if offer.unavailable || !has(&offer.want_a) || !offer.want_b.as_ref().is_none_or(has) {
             return Some(Err(()));
         }
         let mut out = offer.gives.clone();
@@ -465,13 +466,12 @@ impl TradeState {
 fn window_offers(data: &VillagerData) -> Vec<WindowOffer> {
     data.offers
         .iter()
-        .filter(|o| o.tier <= data.tier || data.wandering)
         .map(|o| WindowOffer {
             net_id: o.net_id,
             want_a: o.want_a.clone(),
             want_b: o.want_b.clone(),
             gives: o.gives.clone(),
-            exhausted: o.uses >= o.max_uses,
+            unavailable: o.uses >= o.max_uses || (!data.wandering && o.tier > data.tier),
         })
         .collect()
 }
@@ -588,9 +588,6 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         {
             data.tier += 1;
             levelled = true;
-        }
-        if levelled {
-            ensure_offers(data);
         }
     }
     let (experience, tier) = (data.experience, data.tier);
@@ -847,7 +844,10 @@ mod tests {
         assert_eq!(first.gives.count, 1);
         assert_eq!(first.trader_exp, 2);
         assert_eq!(first.max_uses, 16);
-        assert!(data.offers.iter().all(|o| o.tier == 0));
+        // BDS 1.26.66.1 : 9 offres sur 5 niveaux, envoyées d'un coup.
+        assert_eq!(data.offers.len(), 9);
+        assert_eq!(data.offers.iter().filter(|o| o.tier == 0).count(), 2);
+        assert_eq!(data.offers.last().map(|o| o.tier), Some(4));
     }
 
     #[test]
@@ -900,6 +900,13 @@ mod tests {
             state.craft([&paid, &air], 1, 1).is_none(),
             "pas une offre de cet écran"
         );
+        // Offre du niveau 2 : verrouillée tant que le villageois est novice.
+        let locked = data.offers.iter().find(|o| o.tier == 1).unwrap().clone();
+        let stone = locked.want_a.clone();
+        assert!(matches!(
+            state.craft([&stone, &air], locked.net_id as u32, 1),
+            Some(Err(()))
+        ));
         assert_eq!(state.take_events().len(), 1);
     }
 

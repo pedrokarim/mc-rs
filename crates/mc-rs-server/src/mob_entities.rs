@@ -1607,9 +1607,11 @@ const AGGRO_TICKS: u32 = 400 * SERVER_TICKS_PER_GAME_TICK;
 
 pub struct MobEntityManager {
     entities: HashMap<u64, MobEntity>,
-    /// Naissances du dernier tick : (bébé, parent A, parent B), lues par
-    /// `entity_interact` pour les effets (cœurs, XP du joueur qui a nourri).
+    /// Naissances annoncées : (bébé, parent A, parent B), lues par `entity_interact` pour les
+    /// effets (son « born », XP du joueur qui a nourri). Une naissance y passe au tick suivant
+    /// celui où elle a lieu, après l'AddActor du petit, comme BDS (AddActor puis son).
     pub births: Vec<(u64, u64, u64)>,
+    pending_births: Vec<(u64, u64, u64)>,
     /// Règle `doMobLoot` : butin des mobs tués.
     pub mob_loot: bool,
     /// Règle `mobGriefing` : le mouton mange l'herbe, le creeper casse les blocs.
@@ -1630,6 +1632,7 @@ impl MobEntityManager {
         Self {
             entities: HashMap::new(),
             births: Vec::new(),
+            pending_births: Vec::new(),
             mob_loot: true,
             mob_griefing: true,
             ai: HashMap::new(),
@@ -1882,6 +1885,7 @@ impl MobEntityManager {
         players: &[PlayerSnapshot],
         is_day: bool,
     ) -> TickResult {
+        self.births.append(&mut self.pending_births);
         let mut movement_updates = Vec::new();
         let mut attack_requests = Vec::new();
         let mut to_despawn = Vec::new();
@@ -2285,7 +2289,8 @@ impl MobEntityManager {
                     self.entities.get(&id_a),
                     self.entities.get(&id_b),
                 );
-                self.births.push((baby.base.entity_runtime_id, id_a, id_b));
+                self.pending_births
+                    .push((baby.base.entity_runtime_id, id_a, id_b));
                 self.insert_with_ai(baby);
                 return; // une seule reproduction par tick
             }

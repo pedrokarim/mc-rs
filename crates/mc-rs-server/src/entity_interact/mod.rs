@@ -305,7 +305,8 @@ impl Ctx<'_> {
         self.send_dimension(dim, packet_id::SET_ACTOR_DATA, &bytes);
     }
 
-    /// Texte du bouton d'interaction (clé 100), envoyé au joueur seul s'il change.
+    /// Texte du bouton d'interaction (clé 100) et son octet 141, envoyés au joueur seul quand le
+    /// texte change.
     pub fn set_interact_text(&mut self, addr: SocketAddr, text: &str) {
         let Some(conn) = self.connections.get_mut(&addr) else {
             return;
@@ -316,11 +317,18 @@ impl Ctx<'_> {
         conn.entity_link.interact_text = text.to_string();
         let bytes = SetActorData {
             runtime_entity_id: conn.entity_runtime_id,
-            metadata: vec![(
-                state::keys::INTERACT_TEXT,
-                state::types::STRING,
-                MetadataValue::String(text.to_string()),
-            )],
+            metadata: vec![
+                (
+                    state::keys::INTERACT_TEXT,
+                    state::types::STRING,
+                    MetadataValue::String(text.to_string()),
+                ),
+                (
+                    state::keys::INTERACT_TEXT_SHOWN,
+                    state::types::BYTE,
+                    MetadataValue::Byte(u8::from(!text.is_empty())),
+                ),
+            ],
             tick: 0,
         }
         .encode();
