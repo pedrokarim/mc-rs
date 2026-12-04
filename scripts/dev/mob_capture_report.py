@@ -11,7 +11,7 @@ usage :
 paquets reçus pour ce mob, la vitesse horizontale sur des fenêtres d'une seconde (médiane et maximum), et la
 trajectoire tick par tick autour du premier déplacement (recul, chute, marche).
 
-`spawn` regroupe les AddActor arrivés au même point à moins de 200 ms d'écart (un groupe = un tirage du
+`spawn` regroupe les AddActor arrivés à moins d'un bloc et de 200 ms d'écart (un groupe = un tirage du
 spawner, BDS fait apparaître tout un troupeau au même point), à moins de 47 blocs du joueur, et les compte par
 étape (nuit, jour), par minute, par espèce et par place : surface si le point est à moins de 8 blocs sous le
 joueur, grotte au-delà (le scénario place le joueur à la surface).
@@ -35,6 +35,9 @@ PHASE_MOB = {
 }
 TRAJECTORY_PHASES = {"kb_cow", "kb_zombie", "cow_fall", "zombie_step", "slab", "carpet"}
 HERD_WINDOW_MS = 200
+# mc-rs envoie l'AddActor d'un mob après son premier pas de physique : les membres d'un groupe arrivent à
+# quelques dixièmes de bloc les uns des autres.
+HERD_RADIUS = 1.0
 SPAWN_RADIUS = 47
 CAVE_DEPTH = 8
 
@@ -125,7 +128,15 @@ def moves(prefix):
 
 def spawn(prefix):
     marks, packets = load(prefix)
-    player = next((d["packet"]["Position"] for d in packets if d["name"] == "MovePlayer"), None)
+    # Position du joueur au début de la première étape : dernier MovePlayer reçu avant elle (spreadplayers
+    # le pose en altitude, puis à terre).
+    start = marks[0][0] if marks else float("inf")
+    player = None
+    for d in packets:
+        if d["ms"] >= start:
+            break
+        if d["name"] == "MovePlayer":
+            player = d["packet"]["Position"]
     if player is None:
         print(f"=== {prefix} : aucun MovePlayer, position du joueur inconnue")
         return
@@ -137,16 +148,24 @@ def spawn(prefix):
         q = p["Position"]
         if math.dist(q, player) > SPAWN_RADIUS:
             continue
-        key = (round(q[0], 1), round(q[1], 1), round(q[2], 1))
-        if herds and herds[-1]["key"] == key and d["ms"] - herds[-1]["ms"] < HERD_WINDOW_MS:
-            herds[-1]["n"] += 1
+        kind = p["EntityType"].split(":")[1]
+        same = next(
+            (
+                h
+                for h in reversed(herds)
+                if d["ms"] - h["ms"] < HERD_WINDOW_MS and math.dist(h["pos"], q) <= HERD_RADIUS
+            ),
+            None,
+        )
+        if same is not None:
+            same["n"] += 1
             continue
         herds.append(
             {
-                "key": key,
+                "pos": q,
                 "ms": d["ms"],
                 "n": 1,
-                "kind": p["EntityType"].split(":")[1],
+                "kind": kind,
                 "dy": q[1] - player[1],
                 "phase": phase_at(marks, d["ms"]),
             }

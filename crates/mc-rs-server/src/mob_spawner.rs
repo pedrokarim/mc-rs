@@ -335,45 +335,49 @@ impl Pass<'_> {
             return;
         };
 
-        // Plafonds : population sur 9 × 9 chunks, séparée entre surface et grotte, puis densité de
-        // l'espèce.
-        let chunk = (x >> 4, z >> 4);
-        let in_region = |m: &&Counted| {
-            (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
-                && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
-                && m.place == place
-        };
-        let cap = population_cap(population, self.dimension, place);
-        let present = self
-            .counted
-            .iter()
-            .filter(in_region)
-            .filter(|m| m.population == population)
-            .count();
-        if present >= cap || self.counted.len() >= GLOBAL_CAP {
+        // Plafond global au niveau du groupe ; plafond de la population (9 × 9 chunks, surface et grotte
+        // séparées) et densité de l'espèce à chaque membre (minecraft.wiki, « Mob spawning », Bedrock :
+        // « For each mob to spawn, check that spawning it would not exceed the population control cap or
+        // mob density cap »). Relevé sur BDS : un groupe de huit chauves-souris n'en fait apparaître que
+        // deux ou trois.
+        if self.counted.len() >= GLOBAL_CAP {
             return;
         }
+        let chunk = (x >> 4, z >> 4);
+        let cap = population_cap(population, self.dimension, place);
         let density = match place {
             SpawnPlace::Surface => condition.density_surface,
             SpawnPlace::Cave => condition.density_underground,
         };
-        if let Some(limit) = density {
-            let same = self
-                .counted
-                .iter()
-                .filter(in_region)
-                .filter(|m| m.kind == kind)
-                .count() as u32;
-            if same >= limit || rng.gen_range(0..limit) < same {
-                return;
-            }
-        }
 
         // Le groupe, au même point. Chaque membre doit tenir à cet endroit.
         let size = rng.gen_range(condition.herd.0..=condition.herd.1);
+        let mut spawned = 0;
         for _ in 0..size {
-            if self.counted.len() >= GLOBAL_CAP {
+            let in_region = |m: &&Counted| {
+                (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
+                    && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
+                    && m.place == place
+            };
+            let present = self
+                .counted
+                .iter()
+                .filter(in_region)
+                .filter(|m| m.population == population)
+                .count();
+            if present >= cap {
                 break;
+            }
+            if let Some(limit) = density {
+                let same = self
+                    .counted
+                    .iter()
+                    .filter(in_region)
+                    .filter(|m| m.kind == kind)
+                    .count() as u32;
+                if same >= limit || rng.gen_range(0..limit) < same {
+                    break;
+                }
             }
             let member = permuted(rng, kind, &condition.permute);
             let (width, height) = member.size();
@@ -401,11 +405,12 @@ impl Pass<'_> {
                 place,
                 chunk,
             });
+            spawned += 1;
         }
         tracing::debug!(
             "[spawner] {:?} ×{} en ({x},{y},{z}) ({:?}, {:?})",
             kind,
-            size,
+            spawned,
             place,
             category
         );
@@ -561,6 +566,58 @@ mod tests {
             .count();
         // 5 % attendus.
         assert!((120..=280).contains(&villagers), "{villagers}");
+    }
+
+    /// Le plafond se vérifie à chaque membre du groupe : avec sept monstres déjà dans la zone, un seul de
+    /// plus apparaît, quelle que soit la taille du groupe tiré.
+    #[test]
+    fn population_cap_is_checked_for_each_herd_member() {
+        let dir = std::env::temp_dir().join(format!("mc-rs-spawner-cap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cache = ChunkCache::new(&dir, 7, "flat");
+        for cx in -1..=3 {
+            for cz in -1..=1 {
+                cache.get_block(cx * 16, 0, cz * 16);
+            }
+        }
+        cache.block_updates.rules.sky_light_reduction = 11;
+        let surface = (-64..320)
+            .rev()
+            .find(|&y| cache.get_block(30, y, 2) != BLOCKS.air)
+            .expect("sol")
+            + 1;
+        let ground = cache.get_block(30, surface - 1, 2);
+        let mut mobs = MobEntityManager::new();
+        let counted = (0..7)
+            .map(|_| Counted {
+                kind: MobKind::Zombie,
+                population: Population::Monster,
+                place: SpawnPlace::Surface,
+                chunk: (2, 0),
+            })
+            .collect();
+        let mut pass = Pass {
+            cache: &mut cache,
+            mobs: &mut mobs,
+            players: vec![[0.5, surface as f32, 0.5]],
+            counted,
+            difficulty: 2,
+            sky_reduction: 11,
+            dimension: 0,
+        };
+        let mut rng = rand::thread_rng();
+        for _ in 0..200 {
+            pass.attempt_at(
+                &mut rng,
+                [30, surface, 2],
+                ground,
+                BLOCKS.air,
+                SpawnPlace::Surface,
+            );
+        }
+        assert_eq!(pass.counted.len(), 8);
+        assert_eq!(mobs.all().count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Un monde plat de nuit, un joueur au centre : seuls des monstres apparaissent (l'herbe est trop
