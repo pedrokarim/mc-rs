@@ -333,6 +333,11 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             let controllers: Vec<Box<dyn Controller>> = vec![Box::new(FlyController::new())];
             BehaviorGroup::new(vec![], vec![combat], sensors, controllers, false)
         }
+        AiProfile::Inert => {
+            // Objet (bateau, wagonnet, porte-armure) : ni comportement, ni
+            // contrôleur ; seule la physique de `MobEntityManager::tick` s'applique.
+            BehaviorGroup::new(vec![], vec![], sensors, vec![], false)
+        }
         AiProfile::GuardianLaser => {
             // Aquatique : se tient à distance, charge un rayon, frappe. Nage 3D.
             let combat = combat_behavior(Box::new(GuardianLaserExecutor::new(

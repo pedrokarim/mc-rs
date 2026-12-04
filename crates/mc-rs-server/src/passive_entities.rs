@@ -247,6 +247,7 @@ impl ExperienceOrbEntity {
                 (54, 3, MetadataValue::Float(0.25)),               // hauteur hitbox
                 (15, 2, MetadataValue::Int(self.xp_value as i32)), // EXPERIENCE_VALUE
             ],
+            links: Vec::new(),
         }
         .encode()
     }

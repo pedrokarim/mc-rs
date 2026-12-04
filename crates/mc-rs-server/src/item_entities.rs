@@ -222,6 +222,7 @@ fn metadata_debug_summary(metadata: &[(u32, u32, MetadataValue)]) -> String {
             MetadataValue::Float(v) => format!("{key}:{ty}=float({v:.3})"),
             MetadataValue::String(v) => format!("{key}:{ty}=string({v:?})"),
             MetadataValue::Long(v) => format!("{key}:{ty}=long({v})"),
+            MetadataValue::Vec3(v) => format!("{key}:{ty}=vec3({v:?})"),
         })
         .collect::<Vec<_>>()
         .join(", ")

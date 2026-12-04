@@ -316,11 +316,20 @@ impl Connection {
                 if (0..=8).contains(&hotbar_slot) {
                     self.inventory.held_slot = hotbar_slot as u8;
                 }
-                self.pending_entity_attacks
-                    .push(super::PendingEntityAttack {
-                        target_runtime_id: actor_runtime_id,
-                        action_type,
-                    });
+                // Clic droit (action 0) : `entity_interact` ; clic gauche (1) : combat.
+                if action_type == 0 {
+                    self.entity_link.requests.push(
+                        crate::entity_interact::PlayerRequest::UseEntity {
+                            target: actor_runtime_id,
+                        },
+                    );
+                } else {
+                    self.pending_entity_attacks
+                        .push(super::PendingEntityAttack {
+                            target_runtime_id: actor_runtime_id,
+                            action_type,
+                        });
+                }
                 debug!(
                     "[{}] Queued entity interaction: target_runtime_id={} action_type={}",
                     self.addr, actor_runtime_id, action_type
@@ -357,9 +366,21 @@ impl Connection {
         let Ok(action) = reader.read_u8() else {
             return Vec::new();
         };
-        let _actor_runtime_id = reader.read_var_u64().unwrap_or(0);
+        let actor_runtime_id = reader.read_var_u64().unwrap_or(0);
+        // Survol d'une entité et sortie de monture : `entity_interact`.
+        if action == mc_rs_proto::packets::entity::interact_action::MOUSE_OVER_ENTITY
+            || action == mc_rs_proto::packets::entity::interact_action::LEAVE_VEHICLE
+        {
+            self.entity_link
+                .requests
+                .push(crate::entity_interact::PlayerRequest::Interact {
+                    action,
+                    target: actor_runtime_id,
+                });
+            return Vec::new();
+        }
 
-        info!("[{}] InteractPacket action={}", self.addr, action);
+        debug!("[{}] InteractPacket action={}", self.addr, action);
 
         if action == 6 {
             // PMMP 5.42.1 (protocol 944) `InventoryManager::onClientOpenMainInventory`
@@ -417,6 +438,12 @@ impl Connection {
         let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
         self.inventory_manager
             .on_client_remove_window(raw_window_id, &mut out);
+        // Écran de commerce : entrées rendues, fin de session traitée par `entity_interact`.
+        if self.inventory_manager.trade.window_id == Some(raw_window_id)
+            || raw_window_id as i8 == -1
+        {
+            self.inventory_manager.close_trade(&mut self.inventory);
+        }
         self.player_inventory_open = false;
 
         out.into_iter()

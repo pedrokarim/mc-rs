@@ -43,6 +43,7 @@ fn entity_id_for(kind: MobKind) -> &'static str {
 fn category_of(kind: MobKind) -> &'static str {
     match kind.category() {
         crate::mob_entities::MobCategory::Hostile => "monster",
+        crate::mob_entities::MobCategory::Object => "object",
         // Passifs + neutres comptent dans le cap « animal » pour le spawn.
         _ => "animal",
     }

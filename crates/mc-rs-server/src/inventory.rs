@@ -162,6 +162,8 @@ pub struct PlayerInventory {
     /// 27 slots du chest courant (si ouvert). Sync vers ChestManager
     /// global dans main.rs via les listener events.
     pub block_container: Vec<ItemStackWrapper>,
+    /// Deux emplacements d'entrée de l'écran de commerce (UI 4 et 5).
+    pub trade_input: [ItemStackWrapper; 2],
     pub held_slot: u8, // 0-8 hotbar index
     next_stack_id: i32,
 }
@@ -192,6 +194,7 @@ impl PlayerInventory {
             enchant_input: ItemStackWrapper::air(),
             enchant_material: ItemStackWrapper::air(),
             block_container: vec![ItemStackWrapper::air(); 27],
+            trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: 0,
             next_stack_id: 1,
         }
@@ -232,6 +235,7 @@ impl PlayerInventory {
             enchant_input: ItemStackWrapper::air(),
             enchant_material: ItemStackWrapper::air(),
             block_container: vec![ItemStackWrapper::air(); 27],
+            trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: held_slot.min(8),
             next_stack_id: max_stack_id.max(0) + 1,
         }
@@ -265,6 +269,7 @@ impl PlayerInventory {
             InvKey::EnchantInput => (core_slot == 0).then_some(&mut self.enchant_input),
             InvKey::EnchantMaterial => (core_slot == 0).then_some(&mut self.enchant_material),
             InvKey::BlockContainer => self.block_container.get_mut(core_slot),
+            InvKey::TradeInput => self.trade_input.get_mut(core_slot),
         }
     }
 
@@ -287,6 +292,7 @@ impl PlayerInventory {
             InvKey::EnchantInput => (core_slot == 0).then_some(&self.enchant_input),
             InvKey::EnchantMaterial => (core_slot == 0).then_some(&self.enchant_material),
             InvKey::BlockContainer => self.block_container.get(core_slot),
+            InvKey::TradeInput => self.trade_input.get(core_slot),
         }
     }
 
@@ -303,6 +309,7 @@ impl PlayerInventory {
             InvKey::AnvilInput | InvKey::AnvilMaterial => 1,
             InvKey::EnchantInput | InvKey::EnchantMaterial => 1,
             InvKey::BlockContainer => 27,
+            InvKey::TradeInput => 2,
         }
     }
 

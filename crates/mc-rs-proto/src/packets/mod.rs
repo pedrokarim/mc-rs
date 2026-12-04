@@ -1,5 +1,6 @@
 pub mod chunks;
 pub mod dimension;
+pub mod entity;
 pub mod forms;
 pub mod login;
 pub mod player;
@@ -102,4 +103,8 @@ pub mod packet_id {
     pub const JIGSAW_STRUCTURE_DATA: u32 = 0x139;
     /// Formes de blocs (gophertunnel `IDVoxelShapes` = 337).
     pub const VOXEL_SHAPES: u32 = 0x151;
+    /// Écran de commerce d'un villageois (gophertunnel `IDUpdateTrade`).
+    pub const UPDATE_TRADE: u32 = 0x50;
+    /// Tableau (gophertunnel `IDAddPainting`).
+    pub const ADD_PAINTING: u32 = 0x16;
 }

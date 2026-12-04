@@ -1,0 +1,454 @@
+//! Interactions des joueurs avec les entités : clic droit sur un mob (nourrir, apprivoiser,
+//! tondre, traire, laisse, étiquette, selle…), montures (bateau, wagonnet, cochon, cheval,
+//! chameau), commerce avec les villageois, golems construits, porte-armure.
+//!
+//! Les paquets arrivent dans `connection/` (Interact, transaction sur entité, PlayerAuthInput,
+//! pose d'objet sur un bloc) et sont mis en attente dans [`PlayerLink`] ; `main.rs` appelle
+//! ensuite [`process_player`] avec le [`Ctx`], qui a accès aux autres joueurs et aux mobs.
+//! [`tick`] fait vivre ce qui dure (cœurs, laisses, montures, réapprovisionnement).
+//!
+//! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3).
+
+pub mod animals;
+pub mod golems;
+pub mod objects;
+pub mod plan;
+pub mod riding;
+pub mod state;
+pub mod trading;
+
+use std::collections::HashMap;
+use std::net::SocketAddr;
+
+use mc_rs_proto::packets::entity::interact_action;
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{ItemStack, MetadataValue, SetActorData};
+use mc_rs_raknet::{RakNetServer, Reliability};
+
+use crate::connection::Connection;
+use crate::inventory_manager::InvKey;
+use crate::item_entities::ItemEntityManager;
+use crate::mob_entities::MobEntityManager;
+use crate::passive_entities::PassiveEntityManager;
+use crate::server_state::ServerState;
+
+/// Demande d'un joueur, posée par `connection/` et traitée par [`process_player`].
+#[derive(Clone, Debug)]
+pub enum PlayerRequest {
+    /// Clic droit sur une entité (transaction UseItemOnEntity, action 0).
+    UseEntity { target: u64 },
+    /// Clic gauche sur une entité : seuls les objets (bateau, wagonnet, porte-armure) sont
+    /// traités ici, les mobs passent par le combat.
+    Interact { action: u8, target: u64 },
+    /// Objet posé sur un bloc : bateau, wagonnet, porte-armure.
+    PlaceObject {
+        item: &'static str,
+        position: [f32; 3],
+        yaw: f32,
+        slot: usize,
+    },
+    /// Golem construit (blocs déjà retirés par la pose).
+    SpawnGolem {
+        kind: crate::mob_entities::MobKind,
+        position: [f32; 3],
+    },
+}
+
+/// Entrées du joueur sur sa monture, relevées dans PlayerAuthInput.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RiderInput {
+    pub position: [f32; 3],
+    pub yaw: f32,
+    /// Rotation de la monture prédite par le client (bateau), en degrés.
+    pub vehicle_rotation: Option<[f32; 2]>,
+    /// Monture dont le client prédit la position (identifiant unique).
+    pub predicted_vehicle: Option<i64>,
+    pub move_forward: f32,
+}
+
+/// Ce que l'interaction avec les entités garde pour un joueur (champ de `Connection`).
+#[derive(Default)]
+pub struct PlayerLink {
+    /// Monture (identifiant d'exécution du mob).
+    pub vehicle: Option<u64>,
+    pub requests: Vec<PlayerRequest>,
+    /// Texte du bouton affiché (clé 100), pour ne renvoyer que les changements.
+    pub interact_text: String,
+    /// Dernière entrée de conduite reçue, consommée par le tick.
+    pub rider_input: Option<RiderInput>,
+    /// Le joueur s'est accroupi alors qu'il était monté : il descend.
+    pub dismount_requested: bool,
+    /// Villageois avec qui le joueur commerce (identifiant d'exécution).
+    pub trading_with: Option<u64>,
+}
+
+/// Accès aux joueurs et aux entités pendant le traitement.
+pub struct Ctx<'a> {
+    pub connections: &'a mut HashMap<SocketAddr, Connection>,
+    pub raknet: &'a mut RakNetServer,
+    pub mobs: &'a mut MobEntityManager,
+    pub items: &'a mut ItemEntityManager,
+    pub passive: &'a mut PassiveEntityManager,
+    pub server_state: &'a ServerState,
+}
+
+impl Ctx<'_> {
+    /// Envoie un paquet à un joueur.
+    pub fn send(&mut self, addr: SocketAddr, id: u32, payload: &[u8]) {
+        if let Some(conn) = self.connections.get_mut(&addr) {
+            if conn.is_in_game() {
+                let pkt = conn.encode_compressed_packet(id, payload);
+                let prep = conn.prepare_for_send(pkt);
+                self.raknet
+                    .send_to_session(&addr, prep, Reliability::ReliableOrdered, true);
+            }
+        }
+    }
+
+    /// Envoie un paquet aux joueurs qui voient l'entité `unique_id` (mob ou objet).
+    pub fn send_viewers(&mut self, unique_id: i64, id: u32, payload: &[u8]) {
+        let addrs: Vec<SocketAddr> = self
+            .connections
+            .iter()
+            .filter(|(_, c)| c.is_in_game() && c.visible_entities.contains(&unique_id))
+            .map(|(a, _)| *a)
+            .collect();
+        for addr in addrs {
+            self.send(addr, id, payload);
+        }
+    }
+
+    /// Envoie un paquet à tous les joueurs de la dimension `dimension`.
+    pub fn send_dimension(&mut self, dimension: i32, id: u32, payload: &[u8]) {
+        let addrs: Vec<SocketAddr> = self
+            .connections
+            .iter()
+            .filter(|(_, c)| c.is_in_game() && c.current_dimension == dimension)
+            .map(|(a, _)| *a)
+            .collect();
+        for addr in addrs {
+            self.send(addr, id, payload);
+        }
+    }
+
+    /// Métadonnées complètes d'un mob, à ceux qui le voient.
+    pub fn sync_mob(&mut self, runtime_id: u64) {
+        let Some(mob) = self.mobs.get(runtime_id) else {
+            return;
+        };
+        let unique = mob.base.entity_unique_id;
+        let bytes = mob.base.actor_data_packet();
+        self.send_viewers(unique, packet_id::SET_ACTOR_DATA, &bytes);
+    }
+
+    /// ActorEvent d'un mob (cœurs, fumée d'apprivoisement…).
+    pub fn actor_event(&mut self, runtime_id: u64, event: u32, data: i32) {
+        let Some(unique) = self.mobs.get(runtime_id).map(|m| m.base.entity_unique_id) else {
+            return;
+        };
+        let bytes = crate::combat_packets::encode_actor_event(runtime_id, event, data);
+        self.send_viewers(unique, packet_id::ACTOR_EVENT, &bytes);
+    }
+
+    /// Son émis par un mob (`LevelSoundEvent` avec le type d'entité, comme BDS).
+    pub fn mob_sound(&mut self, runtime_id: u64, sound: &'static str) {
+        let Some(mob) = self.mobs.get(runtime_id) else {
+            return;
+        };
+        let (pos, unique, ty, baby, dim) = (
+            mob.base.network_position(),
+            mob.base.entity_unique_id,
+            mob.kind.actor_type(),
+            mob.baby,
+            mob.base.dimension,
+        );
+        let bytes =
+            mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(sound, pos, ty, unique, baby)
+                .encode();
+        self.send_dimension(dim, packet_id::LEVEL_SOUND_EVENT, &bytes);
+    }
+
+    /// Objet lâché dans le monde.
+    pub fn drop_item(&mut self, position: [f32; 3], item: ItemStack) {
+        crate::spawn_and_broadcast_item_entity(
+            "entity-interact",
+            self.connections,
+            self.raknet,
+            self.items,
+            crate::item_entities::PendingItemEntitySpawn::with_scatter(item, position),
+        );
+    }
+
+    /// Orbes d'expérience.
+    pub fn drop_xp(&mut self, position: [f32; 3], amount: u32) {
+        for size in crate::passive_entities::split_into_orb_sizes(amount) {
+            crate::spawn_and_broadcast_xp_orb(
+                self.connections,
+                self.raknet,
+                self.passive,
+                position,
+                size,
+            );
+        }
+    }
+
+    /// Adresse du joueur d'identifiant unique `unique_id`.
+    pub fn player_addr(&self, unique_id: i64) -> Option<SocketAddr> {
+        self.connections
+            .iter()
+            .find(|(_, c)| c.is_in_game() && c.entity_runtime_id as i64 == unique_id)
+            .map(|(a, _)| *a)
+    }
+
+    /// Objet tenu en main.
+    pub fn held(&self, addr: SocketAddr) -> ItemStack {
+        self.connections
+            .get(&addr)
+            .map(|c| c.inventory.held_item().item.clone())
+            .unwrap_or(ItemStack::AIR)
+    }
+
+    pub fn survival(&self, addr: SocketAddr) -> bool {
+        self.connections
+            .get(&addr)
+            .is_some_and(|c| c.gamemode == 0 || c.gamemode == 2)
+    }
+
+    /// Retire `count` objets de la main (sauf en créatif).
+    pub fn consume_held(&mut self, addr: SocketAddr, count: u16) {
+        if !self.survival(addr) {
+            return;
+        }
+        let Some(conn) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        let slot = conn.inventory.held_slot as usize;
+        let current = conn.inventory.slots[slot].item.clone();
+        let next = if current.count <= count {
+            ItemStack::AIR
+        } else {
+            ItemStack {
+                count: current.count - count,
+                ..current
+            }
+        };
+        conn.inventory_manager
+            .set_slot(&mut conn.inventory, InvKey::Main, slot, next);
+    }
+
+    /// Remplace un objet tenu par un autre (seau → seau de lait) : la main garde le reste
+    /// de la pile et le nouvel objet va dans l'inventaire.
+    pub fn exchange_held(&mut self, addr: SocketAddr, result: ItemStack) {
+        let creative = !self.survival(addr);
+        let Some(conn) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        let slot = conn.inventory.held_slot as usize;
+        let current = conn.inventory.slots[slot].item.clone();
+        if creative {
+            if !conn
+                .inventory_manager
+                .add_item_to_main(&mut conn.inventory, result.clone())
+            {
+                let pos = conn.position;
+                self.drop_item(pos, result);
+            }
+            return;
+        }
+        if current.count <= 1 {
+            conn.inventory_manager
+                .set_slot(&mut conn.inventory, InvKey::Main, slot, result);
+            return;
+        }
+        let rest = ItemStack {
+            count: current.count - 1,
+            ..current
+        };
+        conn.inventory_manager
+            .set_slot(&mut conn.inventory, InvKey::Main, slot, rest);
+        if !conn
+            .inventory_manager
+            .add_item_to_main(&mut conn.inventory, result.clone())
+        {
+            let pos = conn.position;
+            self.drop_item(pos, result);
+        }
+    }
+
+    /// Envoie au joueur et aux autres joueurs de sa dimension des métadonnées du joueur.
+    pub fn player_metadata(&mut self, addr: SocketAddr, metadata: Vec<(u32, u32, MetadataValue)>) {
+        let Some(conn) = self.connections.get(&addr) else {
+            return;
+        };
+        let (rid, dim) = (conn.entity_runtime_id, conn.current_dimension);
+        let bytes = SetActorData {
+            runtime_entity_id: rid,
+            metadata,
+            tick: 0,
+        }
+        .encode();
+        self.send_dimension(dim, packet_id::SET_ACTOR_DATA, &bytes);
+    }
+
+    /// Texte du bouton d'interaction (clé 100), envoyé au joueur seul s'il change.
+    pub fn set_interact_text(&mut self, addr: SocketAddr, text: &str) {
+        let Some(conn) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        if conn.entity_link.interact_text == text {
+            return;
+        }
+        conn.entity_link.interact_text = text.to_string();
+        let bytes = SetActorData {
+            runtime_entity_id: conn.entity_runtime_id,
+            metadata: vec![(
+                state::keys::INTERACT_TEXT,
+                state::types::STRING,
+                MetadataValue::String(text.to_string()),
+            )],
+            tick: 0,
+        }
+        .encode();
+        self.send(addr, packet_id::SET_ACTOR_DATA, &bytes);
+    }
+
+    pub fn rule(&self, name: &str) -> bool {
+        self.server_state.game_rules.bool(name)
+    }
+}
+
+/// Traite les demandes d'un joueur posées pendant la lecture de ses paquets.
+pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
+    let (requests, trade_events) = match ctx.connections.get_mut(&addr) {
+        Some(conn) => (
+            std::mem::take(&mut conn.entity_link.requests),
+            conn.inventory_manager.trade.take_events(),
+        ),
+        None => return,
+    };
+    for request in requests {
+        match request {
+            PlayerRequest::UseEntity { target } => use_entity(ctx, addr, target),
+            PlayerRequest::Interact { action, target } => match action {
+                interact_action::MOUSE_OVER_ENTITY => hover(ctx, addr, target),
+                interact_action::LEAVE_VEHICLE => riding::dismount(ctx, addr),
+                _ => {}
+            },
+            PlayerRequest::PlaceObject {
+                item,
+                position,
+                yaw,
+                slot,
+            } => objects::place(ctx, addr, item, position, yaw, slot),
+            PlayerRequest::SpawnGolem { kind, position } => {
+                golems::spawn(ctx, addr, kind, position)
+            }
+        }
+    }
+    let dismount = ctx
+        .connections
+        .get_mut(&addr)
+        .map(|c| std::mem::take(&mut c.entity_link.dismount_requested))
+        .unwrap_or(false);
+    if dismount {
+        riding::dismount(ctx, addr);
+    }
+    trading::on_events(ctx, addr, trade_events);
+}
+
+/// Survol d'une entité : texte du bouton selon ce que ferait un clic.
+fn hover(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
+    let text = action_for(ctx, addr, target)
+        .map(|a| a.text())
+        .unwrap_or("");
+    ctx.set_interact_text(addr, text);
+}
+
+fn action_for(ctx: &Ctx, addr: SocketAddr, target: u64) -> Option<plan::Action> {
+    let conn = ctx.connections.get(&addr)?;
+    let mob = ctx.mobs.get(target)?;
+    let held = conn.inventory.held_item().item.clone();
+    plan::plan(
+        mob,
+        &plan::Clicker {
+            unique_id: conn.entity_runtime_id as i64,
+            held: &held,
+            riding: conn.entity_link.vehicle.is_some(),
+        },
+    )
+}
+
+/// Clic droit sur une entité.
+fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
+    let Some(action) = action_for(ctx, addr, target) else {
+        return;
+    };
+    use plan::Action;
+    match action {
+        Action::Ride(_) => riding::mount(ctx, addr, target),
+        Action::Feed => animals::on_feed(ctx, addr, target),
+        Action::Tame => animals::on_tame(ctx, addr, target),
+        Action::Sit | Action::Stand => animals::on_sit(ctx, target, action == Action::Sit),
+        Action::Shear => animals::on_shear(ctx, addr, target),
+        Action::Milk | Action::Stew => animals::on_milk(ctx, addr, target, action == Action::Stew),
+        Action::Dye(color) => animals::on_dye(ctx, addr, target, color),
+        Action::Name => animals::on_name(ctx, addr, target),
+        Action::Leash => animals::on_leash(ctx, addr, target),
+        Action::Unleash => animals::unleash(ctx, target, true),
+        Action::Saddle => animals::on_saddle(ctx, addr, target),
+        Action::AttachChest => animals::on_chest(ctx, addr, target),
+        Action::Trade => trading::open(ctx, addr, target),
+        Action::Repair => golems::repair(ctx, addr, target),
+    }
+    // Le bouton suit l'état après l'action (BDS renvoie le texte suivant ou "").
+    let text = action_for(ctx, addr, target)
+        .map(|a| a.text())
+        .unwrap_or("");
+    ctx.set_interact_text(addr, text);
+}
+
+/// Clic gauche sur une entité. Renvoie `true` si l'entité est un objet traité ici
+/// (bateau, wagonnet, porte-armure) : le combat ne s'en occupe pas.
+pub fn on_attack(ctx: &mut Ctx, addr: SocketAddr, target: u64) -> bool {
+    let Some(kind) = ctx.mobs.get(target).map(|m| m.kind) else {
+        return false;
+    };
+    if kind.category() != crate::mob_entities::MobCategory::Object {
+        return false;
+    }
+    objects::hit(ctx, addr, target);
+    true
+}
+
+/// Tick des interactions (cœurs, laisses, montures, villageois), à chaque tick serveur.
+pub fn tick(ctx: &mut Ctx) {
+    static SERVER_TICK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let server_tick = SERVER_TICK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    animals::tick(ctx, server_tick);
+    riding::tick(ctx);
+    objects::tick(ctx);
+    trading::tick(ctx, server_tick);
+}
+
+/// Un joueur quitte le serveur, meurt ou change de dimension : il descend de sa monture,
+/// lâche sa laisse et ferme son commerce.
+pub fn on_player_leave(ctx: &mut Ctx, addr: SocketAddr) {
+    riding::dismount(ctx, addr);
+    let Some(unique) = ctx
+        .connections
+        .get(&addr)
+        .map(|c| c.entity_runtime_id as i64)
+    else {
+        return;
+    };
+    let leashed: Vec<u64> = ctx
+        .mobs
+        .all()
+        .filter(|m| m.state.leash_holder == Some(unique))
+        .map(|m| m.base.entity_runtime_id)
+        .collect();
+    for id in leashed {
+        animals::unleash(ctx, id, true);
+    }
+    trading::close_for(ctx, addr);
+}

@@ -195,6 +195,8 @@ pub struct Connection {
     /// XP rendue par les blocs cassés (position, points), répartie en orbes par `main.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
     pub pending_entity_attacks: Vec<PendingEntityAttack>,
+    /// Montures, survol et clics sur les entités, commerce (`entity_interact`).
+    pub entity_link: crate::entity_interact::PlayerLink,
     pub pending_furnace_events: Vec<PendingFurnaceEvent>,
     /// Right-click sur chest queue ici, processé par main.rs (qui a accès
     /// au ChestManager partagé).
@@ -351,6 +353,7 @@ impl Connection {
             pending_item_spawns: Vec::new(),
             pending_xp_drops: Vec::new(),
             pending_entity_attacks: Vec::new(),
+            entity_link: Default::default(),
             pending_furnace_events: Vec::new(),
             pending_chest_open: None,
             pending_block_ui_open: None,
@@ -601,6 +604,11 @@ impl Connection {
 
     pub fn take_pending_furnace_events(&mut self) -> Vec<PendingFurnaceEvent> {
         std::mem::take(&mut self.pending_furnace_events)
+    }
+
+    /// Monde de la dimension du joueur (villageois et wagonnets qui lisent les blocs).
+    pub fn chunk_cache_handle(&self) -> Arc<Mutex<ChunkCache>> {
+        self.chunk_cache.clone()
     }
 
     pub fn take_pending_entity_attacks(&mut self) -> Vec<PendingEntityAttack> {

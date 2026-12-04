@@ -119,8 +119,6 @@ pub mod block_states;
 #[allow(dead_code)]
 pub mod block_wall;
 #[allow(dead_code)]
-pub mod boat;
-#[allow(dead_code)]
 pub mod bogged;
 #[allow(dead_code)]
 pub mod book;
@@ -132,8 +130,6 @@ pub mod boss_bar;
 pub mod bounding_box;
 #[allow(dead_code)]
 pub mod bow;
-#[allow(dead_code)]
-pub mod breeding_items;
 #[allow(dead_code)]
 pub mod breeze;
 #[allow(dead_code)]
@@ -148,8 +144,6 @@ pub mod bucket;
 pub mod bundle;
 #[allow(dead_code)]
 pub mod buried_treasure;
-#[allow(dead_code)]
-pub mod camel;
 #[allow(dead_code)]
 pub mod campfire;
 #[allow(dead_code)]
@@ -363,6 +357,7 @@ pub mod entity_fall;
 pub mod entity_identifiers;
 #[allow(dead_code)]
 pub mod entity_ids;
+mod entity_interact;
 #[allow(dead_code)]
 pub mod entity_persistence;
 #[allow(dead_code)]
@@ -434,8 +429,6 @@ pub mod glow_squid;
 #[allow(dead_code)]
 pub mod goat;
 #[allow(dead_code)]
-pub mod golem_crafting;
-#[allow(dead_code)]
 pub mod grindstone;
 #[allow(dead_code)]
 pub mod guardian;
@@ -452,10 +445,6 @@ pub mod honey_block;
 #[allow(dead_code)]
 pub mod hopper;
 #[allow(dead_code)]
-pub mod horse;
-#[allow(dead_code)]
-pub mod horse_attributes;
-#[allow(dead_code)]
 pub mod hunger;
 #[allow(dead_code)]
 pub mod husk;
@@ -471,8 +460,6 @@ pub mod inventory_2x2;
 pub mod inventory_drag;
 #[allow(dead_code)]
 pub mod inventory_manager;
-#[allow(dead_code)]
-pub mod iron_golem;
 #[allow(dead_code)]
 pub mod item_attributes;
 #[allow(dead_code)]
@@ -509,8 +496,6 @@ pub mod kick_disconnect;
 pub mod ladder;
 #[allow(dead_code)]
 pub mod language;
-#[allow(dead_code)]
-pub mod leads;
 #[allow(dead_code)]
 pub mod leaves_decay;
 #[allow(dead_code)]
@@ -560,8 +545,6 @@ pub mod maps;
 #[allow(dead_code)]
 mod menu_forge;
 #[allow(dead_code)]
-pub mod minecart;
-#[allow(dead_code)]
 pub mod mineshaft;
 #[allow(dead_code)]
 pub mod mob_ai;
@@ -596,8 +579,6 @@ pub mod movement_control;
 pub mod mushroom_biome;
 #[allow(dead_code)]
 pub mod music_disc;
-#[allow(dead_code)]
-pub mod name_tag;
 #[allow(dead_code)]
 pub mod nbt_tags_ext;
 #[allow(dead_code)]
@@ -824,8 +805,6 @@ pub mod smoker;
 #[allow(dead_code)]
 pub mod sniffer;
 #[allow(dead_code)]
-pub mod snow_golem;
-#[allow(dead_code)]
 pub mod snow_layer;
 #[allow(dead_code)]
 pub mod snowball;
@@ -875,8 +854,6 @@ pub mod stonecutter;
 #[allow(dead_code)]
 pub mod stray_loot;
 #[allow(dead_code)]
-pub mod strider;
-#[allow(dead_code)]
 pub mod stronghold;
 #[allow(dead_code)]
 pub mod structure_block;
@@ -923,13 +900,6 @@ pub mod torchflower;
 #[allow(dead_code)]
 pub mod totem;
 #[allow(dead_code)]
-pub mod trade_offer_packet;
-#[allow(dead_code)]
-pub mod trading;
-#[allow(dead_code)]
-pub mod trading_generator;
-pub mod trading_vanilla;
-#[allow(dead_code)]
 pub mod transfer;
 #[allow(dead_code)]
 pub mod trap_chest_loot;
@@ -963,17 +933,11 @@ pub mod vault;
 #[allow(dead_code)]
 pub mod vector_math;
 #[allow(dead_code)]
-pub mod vehicles;
-#[allow(dead_code)]
 pub mod velocity_broadcast;
 #[allow(dead_code)]
 pub mod vex;
 #[allow(dead_code)]
 pub mod village_structures;
-#[allow(dead_code)]
-pub mod village_trades_detailed;
-#[allow(dead_code)]
-pub mod villager;
 #[allow(dead_code)]
 pub mod villager_gossip;
 #[allow(dead_code)]
@@ -982,8 +946,6 @@ pub mod villages;
 pub mod vine;
 #[allow(dead_code)]
 pub mod visuals;
-#[allow(dead_code)]
-pub mod wandering_trader;
 #[allow(dead_code)]
 pub mod warden;
 #[allow(dead_code)]
@@ -1043,8 +1005,6 @@ pub mod xp_sharing;
 pub mod zoglin;
 #[allow(dead_code)]
 pub mod zombie;
-#[allow(dead_code)]
-pub mod zombie_villager;
 #[allow(dead_code)]
 pub mod zombified_piglin;
 
@@ -1956,8 +1916,9 @@ async fn main() {
                     // Tick par dimension active : chaque monde spawne ses propres mobs
                     // (overworld toujours + toute dimension où se trouve un joueur).
                     let mut rng = rand::thread_rng();
+                    let mob_spawning = server_state.game_rules.bool("doMobSpawning");
                     for dim in active_dimensions(&connections) {
-                        if let Ok(mut cache) = worlds.get(dim).lock() {
+                        if let (true, Ok(mut cache)) = (mob_spawning, worlds.get(dim).lock()) {
                             crate::mob_spawner::tick(
                                 &mut rng,
                                 &registry,
@@ -2249,6 +2210,19 @@ async fn main() {
                         }
                     }
                 }
+
+                // Règles de jeu lues par les mobs : butin et dégâts au terrain.
+                mob_entities.mob_loot = server_state.game_rules.bool("doMobLoot");
+                mob_entities.mob_griefing = server_state.game_rules.bool("mobGriefing");
+                // Interactions avec les entités : cœurs, laisses, montures, villageois.
+                crate::entity_interact::tick(&mut crate::entity_interact::Ctx {
+                    connections: &mut connections,
+                    raknet: &mut raknet,
+                    mobs: &mut mob_entities,
+                    items: &mut item_entities,
+                    passive: &mut passive_entities,
+                    server_state: &server_state,
+                });
 
                 crate::watchdog::checkpoint(9); // mob_tick
                 // Fix deadlock : on NE tient PAS le guard `chunk_cache` pendant
@@ -3094,7 +3068,9 @@ fn apply_mob_explosion(
     broadcast_packet_all(connections, raknet, packet_id::LEVEL_SOUND_EVENT, &boom);
 
     // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
-    let destroyed: Vec<[i32; 3]> = if let Ok(mut cache) = chunk_cache.lock() {
+    // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
+    let griefing = mob_entities.mob_griefing;
+    let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
         let result = explosion.compute_result(|x, y, z| {
             let id = cache.get_block(x, y, z);
             if id == air {
@@ -3180,6 +3156,7 @@ fn spawn_end_crystal(
         body_yaw: 0.0,
         attributes: Vec::new(),
         metadata: Vec::new(),
+        links: Vec::new(),
     }
     .encode();
     for (addr, conn) in connections.iter_mut() {
@@ -3906,79 +3883,21 @@ fn process_peer_events(
                     for attack in pending_entity_attacks {
                         const ACTION_ATTACK: u32 = 1;
                         if attack.action_type != ACTION_ATTACK {
-                            // Interaction clic-droit : tentative de nourrissage (reproduction).
-                            let held = connections.get(&addr).map(|c| {
-                                let slot = c.inventory.held_slot as usize;
-                                (c.inventory.slots[slot].item.id, slot, c.gamemode)
-                            });
-                            if let Some((held_id, slot, gm)) = held {
-                                if mob_entities.feed_mob(attack.target_runtime_id, held_id) {
-                                    // Consomme 1 nourriture en survie.
-                                    if gm == 0 {
-                                        if let Some(conn) = connections.get_mut(&addr) {
-                                            let cur = &conn.inventory.slots[slot].item;
-                                            let next = cur.count.saturating_sub(1);
-                                            let new_item = if next == 0 {
-                                                mc_rs_proto::packets::player::ItemStack::AIR
-                                            } else {
-                                                let mut n = cur.clone();
-                                                n.count = next;
-                                                n
-                                            };
-                                            conn.inventory_manager.set_slot(
-                                                &mut conn.inventory,
-                                                crate::inventory_manager::InvKey::Main,
-                                                slot,
-                                                new_item,
-                                            );
-                                        }
-                                    }
-                                } else if crate::item_registry::network_id("minecraft:shears")
-                                    == Some(held_id)
-                                {
-                                    // Tonte d'un mouton : laine + flag SHEARED.
-                                    let sheep_pos = mob_entities
-                                        .all()
-                                        .find(|e| {
-                                            e.base.entity_runtime_id == attack.target_runtime_id
-                                        })
-                                        .map(|e| e.base.position);
-                                    if let (Some(pos), Some((drops, meta_bytes))) = (
-                                        sheep_pos,
-                                        mob_entities.shear_sheep(attack.target_runtime_id),
-                                    ) {
-                                        // SetActorData (flag SHEARED) aux viewers.
-                                        let unique = attack.target_runtime_id as i64;
-                                        for (a, c) in connections.iter_mut() {
-                                            if c.is_in_game()
-                                                && c.visible_entities.contains(&unique)
-                                            {
-                                                let pkt = c.encode_compressed_packet(
-                                                    packet_id::SET_ACTOR_DATA,
-                                                    &meta_bytes,
-                                                );
-                                                let prep = c.prepare_for_send(pkt);
-                                                raknet.send_to_session(
-                                                    a,
-                                                    prep,
-                                                    Reliability::ReliableOrdered,
-                                                    true,
-                                                );
-                                            }
-                                        }
-                                        // Drop de la laine.
-                                        for drop in drops {
-                                            spawn_and_broadcast_item_entity(
-                                                "sheep-shear",
-                                                connections,
-                                                raknet,
-                                                item_entities,
-                                                PendingItemEntitySpawn::with_scatter(drop, pos),
-                                            );
-                                        }
-                                    }
-                                }
-                            }
+                            continue;
+                        }
+                        // Bateau, wagonnet, porte-armure : abîmés ou cassés par `entity_interact`.
+                        if crate::entity_interact::on_attack(
+                            &mut crate::entity_interact::Ctx {
+                                connections,
+                                raknet,
+                                mobs: mob_entities,
+                                items: item_entities,
+                                passive: passive_entities,
+                                server_state,
+                            },
+                            addr,
+                            attack.target_runtime_id,
+                        ) {
                             continue;
                         }
 
@@ -4201,8 +4120,33 @@ fn process_peer_events(
                         // Knockback du mob (no-op s'il est mort).
                         mob_entities.apply_knockback(attack.target_runtime_id, attacker_pos, 0.4);
                     }
+
+                    // Clics droits, survol, montures, poses d'objets, commerce.
+                    crate::entity_interact::process_player(
+                        &mut crate::entity_interact::Ctx {
+                            connections,
+                            raknet,
+                            mobs: mob_entities,
+                            items: item_entities,
+                            passive: passive_entities,
+                            server_state,
+                        },
+                        addr,
+                    );
                 }
                 SessionEvent::Disconnected => {
+                    // Descend de sa monture, lâche ses laisses, ferme son commerce.
+                    crate::entity_interact::on_player_leave(
+                        &mut crate::entity_interact::Ctx {
+                            connections,
+                            raknet,
+                            mobs: mob_entities,
+                            items: item_entities,
+                            passive: passive_entities,
+                            server_state,
+                        },
+                        addr,
+                    );
                     // Save player data before removing
                     if let Some(conn) = connections.get(&addr) {
                         if let Some(ref xuid) = conn.xuid {

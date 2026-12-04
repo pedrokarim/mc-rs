@@ -26,6 +26,11 @@ pub struct EntityBase {
     /// le bon cache) et la diffusion (visible seulement par les joueurs de la même
     /// dimension). Voir le refactor « entités par dimension ».
     pub dimension: i32,
+    /// Montures et passagers, envoyés dans AddActor à qui découvre l'entité.
+    pub links: Vec<mc_rs_proto::packets::entity::EntityLink>,
+    /// Hauteur ajoutée aux pieds dans la position réseau : BDS place un bateau à
+    /// pieds + 0,375 et un wagonnet à pieds + 0,35 (AddActor, MoveActorAbsolute).
+    pub network_y_offset: f32,
 }
 
 impl EntityBase {
@@ -54,7 +59,18 @@ impl EntityBase {
             attributes,
             metadata,
             dimension: 0,
+            links: Vec::new(),
+            network_y_offset: 0.0,
         }
+    }
+
+    /// Position envoyée au client (pieds + décalage réseau du type d'entité).
+    pub fn network_position(&self) -> [f32; 3] {
+        [
+            self.position[0],
+            self.position[1] + self.network_y_offset,
+            self.position[2],
+        ]
     }
 
     pub fn add_actor_packet(&self) -> Vec<u8> {
@@ -62,7 +78,7 @@ impl EntityBase {
             entity_unique_id: self.entity_unique_id,
             entity_runtime_id: self.entity_runtime_id,
             actor_type: self.actor_type.clone(),
-            position: self.position,
+            position: self.network_position(),
             velocity: self.velocity,
             pitch: self.pitch,
             yaw: self.yaw,
@@ -70,6 +86,7 @@ impl EntityBase {
             body_yaw: self.body_yaw,
             attributes: self.attributes.clone(),
             metadata: self.metadata.clone(),
+            links: self.links.clone(),
         }
         .encode()
     }
@@ -130,7 +147,7 @@ impl EntityBase {
         }
         MoveActorAbsolute {
             runtime_entity_id: self.entity_runtime_id,
-            position: self.position,
+            position: self.network_position(),
             pitch: self.pitch,
             yaw: self.yaw,
             head_yaw: self.head_yaw,

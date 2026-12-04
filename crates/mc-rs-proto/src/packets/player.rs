@@ -223,6 +223,12 @@ pub struct PlayerAuthInput {
     pub block_actions: Vec<BlockAction>,
     pub item_interaction: Option<ItemInteractionData>,
     pub item_stack_request: Option<ItemStackRequest>,
+    /// Rotation du véhicule prédit par le client (degrés), présente quand il
+    /// conduit (gophertunnel `VehicleRotation`).
+    pub vehicle_rotation: Option<[f32; 2]>,
+    /// Identifiant unique du véhicule que le client simule lui-même
+    /// (gophertunnel `ClientPredictedVehicle`).
+    pub client_predicted_vehicle: Option<i64>,
     /// Erreur rencontrée dans les blocs optionnels qui suivent le mouvement :
     /// le mouvement reste exploitable, le reste du paquet est abandonné.
     pub trailing_error: Option<String>,
@@ -793,6 +799,8 @@ struct PlayerAuthInputTail {
     item_interaction: Option<ItemInteractionData>,
     item_stack_request: Option<ItemStackRequest>,
     block_actions: Vec<BlockAction>,
+    vehicle_rotation: Option<[f32; 2]>,
+    client_predicted_vehicle: Option<i64>,
 }
 
 /// Ordre 2193 (gophertunnel `packet/player_auth_input.go` `Marshal`,
@@ -807,12 +815,14 @@ fn decode_player_auth_input_tail(
     let item_interaction = read_optional(reader, decode_item_interaction)?;
     let item_stack_request = read_optional(reader, decode_item_stack_request)?;
     let block_actions = read_optional(reader, decode_block_actions)?.unwrap_or_default();
-    let _vehicle_rotation = read_optional(reader, |r| Ok((r.read_f32_le()?, r.read_f32_le()?)))?;
-    let _client_predicted_vehicle = read_optional(reader, |r| r.read_var_i64())?;
+    let vehicle_rotation = read_optional(reader, |r| Ok([r.read_f32_le()?, r.read_f32_le()?]))?;
+    let client_predicted_vehicle = read_optional(reader, |r| r.read_var_i64())?;
     Ok(PlayerAuthInputTail {
         item_interaction,
         item_stack_request,
         block_actions,
+        vehicle_rotation,
+        client_predicted_vehicle,
     })
 }
 
@@ -844,6 +854,8 @@ impl PlayerAuthInput {
                     item_interaction: None,
                     item_stack_request: None,
                     block_actions: Vec::new(),
+                    vehicle_rotation: None,
+                    client_predicted_vehicle: None,
                 },
                 Some(e.to_string()),
             ),
@@ -860,6 +872,8 @@ impl PlayerAuthInput {
             block_actions: tail.block_actions,
             item_interaction: tail.item_interaction,
             item_stack_request: tail.item_stack_request,
+            vehicle_rotation: tail.vehicle_rotation,
+            client_predicted_vehicle: tail.client_predicted_vehicle,
             trailing_error,
         })
     }
@@ -1428,6 +1442,9 @@ pub struct AddActor {
     pub body_yaw: f32,
     pub attributes: Vec<AddActorAttribute>,
     pub metadata: Vec<(u32, u32, MetadataValue)>,
+    /// Montures et passagers de l'entité, pour qu'un joueur qui la découvre la
+    /// voie déjà attelée (BDS les envoie dans AddActor, pas en SetActorLink).
+    pub links: Vec<super::entity::EntityLink>,
 }
 
 impl AddActor {
@@ -1456,10 +1473,13 @@ impl AddActor {
         write_actor_metadata(&mut w, &self.metadata);
         w.write_var_u32(0); // synced int properties
         w.write_var_u32(0); // synced float properties
-        w.write_var_u32(0); // actor links
-                            // Protocole 2225 : « Passenger Block Data » optionnel, absent. Schéma
-                            // `AddActorPacketPayload.json` (ordinal 12), gophertunnel
-                            // `PassengerOfBlock`, CloudburstProtocol `AddEntitySerializer_v2225`.
+        w.write_var_u32(self.links.len() as u32);
+        for link in &self.links {
+            link.write(&mut w);
+        }
+        // Protocole 2225 : « Passenger Block Data » optionnel, absent. Schéma
+        // `AddActorPacketPayload.json` (ordinal 12), gophertunnel
+        // `PassengerOfBlock`, CloudburstProtocol `AddEntitySerializer_v2225`.
         w.write_bool(false);
         w.into_bytes()
     }
@@ -1878,7 +1898,7 @@ pub struct SetActorData {
     pub tick: u64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum MetadataValue {
     Byte(u8),
     Short(i16),
@@ -1886,6 +1906,9 @@ pub enum MetadataValue {
     Float(f32),
     String(String),
     Long(i64),
+    /// Vecteur (type 8, trois f32 LE) : décalage de siège (gophertunnel
+    /// `EntityDataTypeVec3`, BDS 1.26.52.3 `SeatOffset`).
+    Vec3([f32; 3]),
 }
 
 fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValue)]) {
@@ -1906,6 +1929,11 @@ fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValu
             MetadataValue::Float(v) => w.write_f32_le(*v),
             MetadataValue::String(v) => w.write_string(v),
             MetadataValue::Long(v) => w.write_var_i64(*v),
+            MetadataValue::Vec3(v) => {
+                w.write_f32_le(v[0]);
+                w.write_f32_le(v[1]);
+                w.write_f32_le(v[2]);
+            }
         }
     }
 }
@@ -1925,7 +1953,19 @@ pub mod entity_flags {
     pub const SPRINTING: i64 = 1 << 3;
     pub const USING_ITEM: i64 = 1 << 4;
     pub const INVISIBLE: i64 = 1 << 5; // PMMP INVISIBLE = 5
+                                       // Animaux et montures : indices gophertunnel `EntityDataFlag*`, relevés sur
+                                       // BDS 1.26.52.3 (laisse 30, apprivoisé 28, assis 24, sellé 8).
+    pub const TEMPTED: i64 = 1 << 6;
+    pub const IN_LOVE: i64 = 1 << 7;
+    pub const SADDLED: i64 = 1 << 8;
     pub const BABY: i64 = 1 << 11; // PMMP EntityMetadataFlags::BABY = 11
+    pub const SITTING: i64 = 1 << 24;
+    pub const ANGRY: i64 = 1 << 25;
+    pub const INTERESTED: i64 = 1 << 26;
+    pub const TAMED: i64 = 1 << 28;
+    pub const LEASHED: i64 = 1 << 30;
+    pub const CHESTED: i64 = 1 << 36;
+    pub const STANDING: i64 = 1 << 39;
     pub const SHEARED: i64 = 1 << 31; // PMMP EntityMetadataFlags::SHEARED = 31
     pub const CAN_SHOW_NAMETAG: i64 = 1 << 14; // PMMP = 14 (was wrongly at bit 5!)
     pub const NO_AI: i64 = 1 << 16; // aka IMMOBILE — disables client physics
@@ -2018,7 +2058,7 @@ impl SetActorData {
 // ── ItemStack / ItemStackWrapper ──
 
 /// An item stack with network encoding.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ItemStack {
     pub id: i32, // network item ID (0 = air/empty)
     pub count: u16,

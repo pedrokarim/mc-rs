@@ -24,6 +24,8 @@ enum StateValue {
 
 struct Palette {
     states: Vec<BTreeMap<String, StateValue>>,
+    /// Version des états de bloc (champ `version` de la palette).
+    version: i32,
     by_name: HashMap<String, Vec<u32>>,
 }
 
@@ -33,6 +35,7 @@ static PALETTE: LazyLock<Palette> = LazyLock::new(|| {
     let mut palette = Palette {
         states: Vec::new(),
         by_name: HashMap::new(),
+        version: 0,
     };
     while !buf.is_empty() {
         let root =
@@ -42,6 +45,9 @@ static PALETTE: LazyLock<Palette> = LazyLock::new(|| {
             Some(NbtTag::String(name)) => name.clone(),
             _ => panic!("état {runtime_id} sans nom"),
         };
+        if let Some(NbtTag::Int(version)) = root.compound.get("version") {
+            palette.version = *version;
+        }
         let mut states = BTreeMap::new();
         if let Some(NbtTag::Compound(raw)) = root.compound.get("states") {
             for (key, value) in raw {
@@ -126,6 +132,36 @@ pub fn join_block_states(args: &[String], index: usize) -> Option<(String, usize
         }
         _ => Some((name.clone(), 1)),
     }
+}
+
+/// Valeur entière d'un état d'un bloc de la palette (`rail_direction`…), `None` si le bloc n'a pas cet état.
+pub fn state_int(runtime_id: u32, key: &str) -> Option<i32> {
+    match PALETTE.states.get(runtime_id as usize)?.get(key)? {
+        StateValue::Int(v) => Some(*v),
+        StateValue::Byte(v) => Some(i32::from(*v)),
+        StateValue::String(_) => None,
+    }
+}
+
+/// États d'un bloc de la palette en NBT (champ `states` des descriptions de bloc d'un objet).
+pub fn states_nbt(runtime_id: u32) -> mc_rs_nbt::NbtCompound {
+    let mut out = mc_rs_nbt::NbtCompound::new();
+    if let Some(states) = PALETTE.states.get(runtime_id as usize) {
+        for (key, value) in states {
+            let tag = match value {
+                StateValue::Byte(v) => NbtTag::Byte(*v),
+                StateValue::Int(v) => NbtTag::Int(*v),
+                StateValue::String(v) => NbtTag::String(v.clone()),
+            };
+            out.insert(key.clone(), tag);
+        }
+    }
+    out
+}
+
+/// Version des états de bloc de la palette (champ `version` des descriptions de bloc).
+pub fn block_version() -> i32 {
+    PALETTE.version
 }
 
 #[cfg(test)]

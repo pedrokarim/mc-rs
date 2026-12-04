@@ -61,6 +61,8 @@ pub mod ui_slot {
     // ENCHANTING : input=14, material=15
     pub const ENCHANTING_INPUT: u32 = 14;
     pub const ENCHANTING_MATERIAL: u32 = 15;
+    // TRADE2_INGREDIENT = [4 => 0, 5 => 1] (PMMP UIInventorySlotOffset)
+    pub const TRADE2_INGREDIENT_START: u32 = 4;
 }
 
 // `vendor/.../ContainerUIIds.php` — IDs envoyés par le client dans
@@ -74,6 +76,8 @@ pub mod ui_id {
     pub const CURSOR: u8 = 59;
     pub const CRAFTING_INPUT: u8 = 13;
     pub const CREATED_OUTPUT: u8 = 60;
+    pub const TRADE2_INGREDIENT1: u8 = 47;
+    pub const TRADE2_INGREDIENT2: u8 = 48;
 }
 
 // ── Types internes ───────────────────────────────────────────────────────────
@@ -101,6 +105,8 @@ pub enum InvKey {
     /// Block container généric (chest courant ouvert par le joueur).
     /// La position du bloc est tracké séparément dans `Connection`.
     BlockContainer,
+    /// Entrées de l'écran de commerce (UI 4 et 5, conteneurs 47 et 48).
+    TradeInput,
 }
 
 /// Équivalent de `ItemStackInfo` PMMP — lie un slot à un stackId unique et au
@@ -145,6 +151,8 @@ pub struct InventoryManager {
     /// le container CREATED_OUTPUT (60) slot 50 le déplace dans un vrai slot.
     /// PMMP `ItemStackRequestExecutor::nextCreatedItem`.
     pub pending_creative_item: Option<ItemStack>,
+    /// Écran de commerce ouvert (`entity_interact::trading`).
+    pub trade: crate::entity_interact::trading::TradeState,
     /// Slots du chest courant modifiés depuis le dernier flush. main.rs les
     /// applique au ChestManager partagé.
     pub pending_block_container_writes: Vec<(usize, ItemStack)>,
@@ -165,6 +173,7 @@ impl InventoryManager {
             client_selected_hotbar_slot: -1,
             full_sync_requested: false,
             pending_creative_item: None,
+            trade: Default::default(),
             pending_block_container_writes: Vec::new(),
         };
         // PMMP `__construct` :
@@ -199,6 +208,12 @@ impl InventoryManager {
         mgr.add_complex(
             vec![(ui_slot::ENCHANTING_MATERIAL, 0)],
             InvKey::EnchantMaterial,
+        );
+        mgr.add_complex(
+            (0..2)
+                .map(|i| (ui_slot::TRADE2_INGREDIENT_START + i, i as usize))
+                .collect(),
+            InvKey::TradeInput,
         );
         mgr
     }
@@ -253,6 +268,15 @@ impl InventoryManager {
         let next = (self.last_inventory_network_id as u16 + 1) % container_ids::LAST as u16;
         self.last_inventory_network_id = (next as u8).max(container_ids::FIRST);
         self.last_inventory_network_id
+    }
+
+    /// Ouvre une fenêtre de commerce (UpdateTrade, type 15) et renvoie son identifiant.
+    pub fn open_trade_window(&mut self) -> u8 {
+        let window_id = self.get_new_window_id();
+        self.associate_id_with_key(window_id, InvKey::TradeInput);
+        self.current_window_type = 15;
+        self.trade.window_id = Some(window_id);
+        window_id
     }
 
     fn full_container_name(&self) -> FullContainerName {
@@ -788,6 +812,44 @@ impl InventoryManager {
         }
     }
 
+    /// Fermeture de l'écran de commerce : les objets posés en entrée reviennent dans
+    /// l'inventaire, ce qui n'y tient pas est remonté pour être lâché au sol.
+    pub fn close_trade(&mut self, inv: &mut PlayerInventory) {
+        if self.trade.window_id.is_none() {
+            return;
+        }
+        let mut leftovers = Vec::new();
+        for slot in 0..2 {
+            let item = inv.trade_input[slot].item.clone();
+            if item.is_air() {
+                continue;
+            }
+            self.set_slot(inv, InvKey::TradeInput, slot, ItemStack::AIR);
+            let room: u16 = inv
+                .slots
+                .iter()
+                .map(|s| {
+                    if s.item.is_air() {
+                        64
+                    } else if s.item.id == item.id
+                        && s.item.meta == item.meta
+                        && s.item.block_runtime_id == item.block_runtime_id
+                    {
+                        64u16.saturating_sub(s.item.count)
+                    } else {
+                        0
+                    }
+                })
+                .sum();
+            if room >= item.count {
+                self.add_item_to_main(inv, item);
+            } else {
+                leftovers.push(item);
+            }
+        }
+        self.trade.close(leftovers);
+    }
+
     /// Helper haut-niveau type PMMP `Inventory::addItem`. Tente de stacker sur
     /// un slot existant compatible, sinon premier slot vide. Retourne true si
     /// l'item a été ajouté entièrement. Met à jour le tracking.
@@ -881,7 +943,10 @@ fn translate_container_ui(
         }
         // PMMP HACK : le client envoie un mauvais slotId pour offhand → on force 0.
         ui_id::OFFHAND => (container_ids::OFFHAND, 0),
-        ui_id::CURSOR | ui_id::CRAFTING_INPUT => (container_ids::UI, slot_id as u32),
+        ui_id::CURSOR
+        | ui_id::CRAFTING_INPUT
+        | ui_id::TRADE2_INGREDIENT1
+        | ui_id::TRADE2_INGREDIENT2 => (container_ids::UI, slot_id as u32),
         _ => return None,
     })
 }
@@ -1201,6 +1266,15 @@ impl InventoryManager {
                 }
                 StackRequestAction::CraftRecipe { recipe_id, times }
                 | StackRequestAction::CraftRecipeAuto { recipe_id, times } => {
+                    // Échange avec un villageois : l'offre est vérifiée contre les entrées.
+                    let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
+                    if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
+                        match result {
+                            Ok(item) => self.pending_creative_item = Some(item),
+                            Err(()) => had_error = true,
+                        }
+                        continue;
+                    }
                     // Recette désignée par son identifiant réseau (PMMP
                     // `ItemStackRequestExecutor`), vérifiée contre la grille
                     // 3x3 (Craft3x3) ou 2x2 (Craft2x2 si crafting depuis

@@ -30,6 +30,9 @@ pub enum MobCategory {
     Hostile, // traque + attaque le joueur
     Passive, // erre + fuit si blessé (+ tempt/reproduction si nourriture)
     Neutral, // erre, n'attaque pas spontanément (v1)
+    /// Objet sans vie propre (bateau, wagonnet, porte-armure) : pas d'IA, ni
+    /// spawn naturel, ni despawn.
+    Object,
 }
 
 /// Dimension d'habitat naturel d'un mob (cf `MobKind::habitat`).
@@ -54,6 +57,7 @@ pub enum AiProfile {
     Creaking,      // immobile quand un joueur le regarde, sinon fonce
     Dragon,        // ender dragon : cercle ↔ strafe + souffle (phases)
     GuardianLaser, // guardian : se tient à distance, charge un rayon, frappe
+    Inert,         // objet : aucun comportement (bateau, wagonnet, porte-armure)
 }
 
 /// Descripteur statique par espèce. Ajouter un mob = ajouter une variante +
@@ -164,6 +168,13 @@ pub enum MobKind {
     // Volants
     Allay,
     Bee,
+    // Nether
+    Strider,
+    // Objets (montures et décor)
+    Boat,
+    ChestBoat,
+    Minecart,
+    ArmorStand,
 }
 
 impl MobKind {
@@ -242,6 +253,11 @@ impl MobKind {
         Self::Sniffer,
         Self::Allay,
         Self::Bee,
+        Self::Strider,
+        Self::Boat,
+        Self::ChestBoat,
+        Self::Minecart,
+        Self::ArmorStand,
     ];
 
     fn desc(self) -> MobDesc {
@@ -1020,6 +1036,63 @@ impl MobKind {
                 0.25,
                 SEEDS
             ),
+            // Valeurs : bedrock-samples `behavior_pack/entities/strider.json`,
+            // `boat.json`, `chest_boat.json`, `minecart.json`, `armor_stand.json`.
+            Self::Strider => d!(
+                "minecraft:strider",
+                "Strider",
+                0.9,
+                1.7,
+                Passive,
+                Passive,
+                0.0,
+                0.16,
+                &["minecraft:warped_fungus"]
+            ),
+            Self::Boat => d!(
+                "minecraft:boat",
+                "Boat",
+                1.4,
+                0.455,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::ChestBoat => d!(
+                "minecraft:chest_boat",
+                "Boat with Chest",
+                1.4,
+                0.455,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::Minecart => d!(
+                "minecraft:minecart",
+                "Minecart",
+                0.98,
+                0.7,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::ArmorStand => d!(
+                "minecraft:armor_stand",
+                "Armor Stand",
+                0.5,
+                1.975,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
             Self::Camel => d!(
                 "minecraft:camel",
                 "Camel",
@@ -1172,7 +1245,7 @@ impl MobKind {
     /// animaux de ferme (Passive terrestre), les neutres (loup/golem/…) et les
     /// boss. (Nommés/apprivoisés persisteront aussi une fois ces états gérés.)
     pub fn can_despawn(self) -> bool {
-        if self.is_boss() {
+        if self.is_boss() || self.category() == MobCategory::Object {
             return false;
         }
         self.is_hostile() || self.is_aquatic() || matches!(self, Self::Bat)
@@ -1284,7 +1357,11 @@ impl MobKind {
         if matches!(self, Self::Mule | Self::Armadillo | Self::Parrot) {
             return false;
         }
-        self.desc().category == MobCategory::Passive && !self.desc().breeding_food.is_empty()
+        // Le loup et le lama sont neutres et se reproduisent (le loup une fois apprivoisé).
+        matches!(
+            self.desc().category,
+            MobCategory::Passive | MobCategory::Neutral
+        ) && !self.desc().breeding_food.is_empty()
     }
 
     /// Cet item (network id) met-il ce mob en mode amour ?
@@ -1347,27 +1424,30 @@ pub struct MobEntity {
     /// Distance de chute accumulée (dégâts de chute à l'atterrissage).
     fall_distance: f32,
     /// Ticks restants en « mode amour » (reproduction) ; 0 = pas en amour.
-    in_love: u32,
+    pub(crate) in_love: u32,
     /// Ticks restants avant de pouvoir se reproduire à nouveau.
-    breed_cooldown: u32,
+    pub(crate) breed_cooldown: u32,
     /// Le mob est un bébé.
-    baby: bool,
+    pub(crate) baby: bool,
     /// Ticks écoulés depuis la naissance (croissance bébé → adulte).
-    baby_age: u32,
+    pub(crate) baby_age: u32,
     /// Mouton tondu (sans laine) — repousse en mangeant de l'herbe.
-    sheared: bool,
+    pub(crate) sheared: bool,
     /// Ticks cumulés passés sur un bloc d'herbe (mouton tondu qui mange).
     eat_grass_timer: u32,
     /// Taille du slime/magma cube (1/2/4) ; 0 si ce n'est pas un slime.
     slime_size: u8,
     /// Téléportation demandée au prochain tick (enderman blessé).
     teleport_pending: bool,
+    /// État des interactions avec les joueurs (apprivoisement, selle, passagers,
+    /// commerce…), géré par `entity_interact`.
+    pub state: crate::entity_interact::state::MobState,
 }
 
 impl MobEntity {
     pub fn spawn(kind: MobKind, position: [f32; 3]) -> Self {
         let (width, height) = kind.size();
-        let base = EntityBase::new(
+        let mut base = EntityBase::new(
             kind.actor_type(),
             kind.selector_type(),
             kind.display_name(),
@@ -1375,6 +1455,7 @@ impl MobEntity {
             health_attributes(kind.max_health()),
             living_metadata(width, height, None),
         );
+        let state = crate::entity_interact::state::MobState::for_kind(kind, &mut base);
         let mut mob = Self {
             base,
             kind,
@@ -1389,6 +1470,7 @@ impl MobEntity {
             eat_grass_timer: 0,
             slime_size: 0,
             teleport_pending: false,
+            state,
         };
         if kind.is_slime() {
             mob.apply_slime_size(2); // taille moyenne par défaut (/summon)
@@ -1488,9 +1570,9 @@ const FALL_DAMAGE_THRESHOLD: f32 = 3.0;
 /// Reproduction : durée du mode amour (~30 s), cooldown après reproduction
 /// (~5 min), croissance bébé → adulte (~20 min). Valeurs en game-ticks (20 TPS)
 /// × facteur → ticks serveur. Distance d'appariement.
-const LOVE_TICKS: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
+pub(crate) const LOVE_TICKS: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
 const BREED_COOLDOWN: u32 = 6000 * SERVER_TICKS_PER_GAME_TICK;
-const BABY_GROW_TICKS: u32 = 24000 * SERVER_TICKS_PER_GAME_TICK;
+pub(crate) const BABY_GROW_TICKS: u32 = 24000 * SERVER_TICKS_PER_GAME_TICK;
 const BREED_RANGE_SQ: f64 = 9.0;
 /// Durée de colère (`hurt_by_target`) après avoir été frappé : ~20 s
 /// (400 game-ticks → ticks serveur). Le mob traque son agresseur pendant ce temps.
@@ -1498,6 +1580,13 @@ const AGGRO_TICKS: u32 = 400 * SERVER_TICKS_PER_GAME_TICK;
 
 pub struct MobEntityManager {
     entities: HashMap<u64, MobEntity>,
+    /// Naissances du dernier tick : (bébé, parent A, parent B), lues par
+    /// `entity_interact` pour les effets (cœurs, XP du joueur qui a nourri).
+    pub births: Vec<(u64, u64, u64)>,
+    /// Règle `doMobLoot` : butin des mobs tués.
+    pub mob_loot: bool,
+    /// Règle `mobGriefing` : le mouton mange l'herbe, le creeper casse les blocs.
+    pub mob_griefing: bool,
     /// Composant IA par mob (runtime id) — stocké en parallèle pour garder
     /// `MobEntity` `Clone` (les behaviors sont des trait objects non-clonables).
     ai: HashMap<u64, AiComponent>,
@@ -1513,6 +1602,9 @@ impl MobEntityManager {
     pub fn new() -> Self {
         Self {
             entities: HashMap::new(),
+            births: Vec::new(),
+            mob_loot: true,
+            mob_griefing: true,
             ai: HashMap::new(),
         }
     }
@@ -1566,43 +1658,61 @@ impl MobEntityManager {
         }
     }
 
-    /// Nourrit un mob : s'il est reproductible, adulte, hors cooldown et que
-    /// l'item correspond à sa nourriture → le met en mode amour. Renvoie `true`
-    /// si la nourriture a été acceptée (à consommer côté joueur).
-    pub fn feed_mob(&mut self, runtime_id: u64, item_id: i32) -> bool {
-        if let Some(e) = self.entities.get_mut(&runtime_id) {
-            if e.kind.is_breedable()
-                && !e.baby
-                && e.breed_cooldown == 0
-                && e.kind.is_breeding_food(item_id)
-            {
-                e.in_love = LOVE_TICKS;
-                return true;
-            }
-        }
-        false
-    }
-
-    /// Tond un mouton non tondu : pose le flag SHEARED et renvoie `(laine,
-    /// SetActorData)` à diffuser/dropper. `None` si pas un mouton tondable.
-    pub fn shear_sheep(&mut self, runtime_id: u64) -> Option<(Vec<ItemStack>, Vec<u8>)> {
-        use mc_rs_proto::packets::player::entity_flags;
-        let e = self.entities.get_mut(&runtime_id)?;
-        if e.kind != MobKind::Sheep || e.sheared || e.baby {
-            return None;
-        }
-        e.sheared = true;
-        e.base.set_entity_flag(entity_flags::SHEARED, true);
-        let wool = ItemStack::new(
-            item_registry::required_item_id("minecraft:white_wool"),
-            1,
-            0,
-        );
-        Some((vec![wool], e.base.actor_data_packet()))
-    }
-
     pub fn all(&self) -> impl Iterator<Item = &MobEntity> {
         self.entities.values()
+    }
+
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut MobEntity> {
+        self.entities.values_mut()
+    }
+
+    pub fn get(&self, runtime_id: u64) -> Option<&MobEntity> {
+        self.entities.get(&runtime_id)
+    }
+
+    pub fn get_mut(&mut self, runtime_id: u64) -> Option<&mut MobEntity> {
+        self.entities.get_mut(&runtime_id)
+    }
+
+    /// Mob par identifiant unique (liens de monture, laisse).
+    pub fn find_by_unique(&self, unique_id: i64) -> Option<&MobEntity> {
+        self.entities
+            .values()
+            .find(|e| e.base.entity_unique_id == unique_id)
+    }
+
+    /// Insère un mob déjà préparé (bateau posé, villageois converti…) avec son IA.
+    pub fn insert(&mut self, entity: MobEntity) {
+        self.insert_with_ai(entity);
+    }
+
+    /// Soigne un mob (golem de fer réparé) ; renvoie l'UpdateAttributes à diffuser.
+    pub fn heal(&mut self, runtime_id: u64, amount: f32) -> Option<Vec<u8>> {
+        let e = self.entities.get_mut(&runtime_id)?;
+        let max = e.kind.max_health();
+        let attr = e
+            .base
+            .attributes
+            .iter_mut()
+            .find(|a| a.name == "minecraft:health")?;
+        if attr.current >= max {
+            return None;
+        }
+        attr.current = (attr.current + amount).min(max);
+        Some(
+            UpdateAttributes {
+                runtime_entity_id: runtime_id,
+                attributes: vec![PlayerAttribute {
+                    name: "minecraft:health".to_string(),
+                    min: 0.0,
+                    max,
+                    current: attr.current,
+                    default: max,
+                }],
+                tick: 0,
+            }
+            .encode(),
+        )
     }
 
     /// Applique un knockback à un mob (poussé à l'opposé de `attacker_pos`).
@@ -1677,7 +1787,9 @@ impl MobEntityManager {
             // Loot tables vanilla via bedrock-samples (data-driven). Si la
             // table existe → utilisée ; sinon fallback sur default_loot()
             // hardcodé pour rester rétro-compatible.
-            let drops = if crate::loot_table::has_loot_table(actor_type) {
+            let drops = if !self.mob_loot {
+                Vec::new()
+            } else if crate::loot_table::has_loot_table(actor_type) {
                 let ctx = crate::loot_table::LootContext {
                     killed_by_player: true,
                     looting_level: 0,
@@ -1767,7 +1879,7 @@ impl MobEntityManager {
             // (Si aucun joueur connecté, on ne despawn pas : pas de référentiel.)
             // `can_despawn` = hostiles + aquatiques + bat ; les animaux de ferme,
             // les neutres et les boss persistent (cf règles de persistance vanilla).
-            if entity.kind.can_despawn() && !players.is_empty() {
+            if entity.kind.can_despawn() && !entity.state.persistent() && !players.is_empty() {
                 let nearest_sq = players
                     .iter()
                     .map(|p| {
@@ -1794,6 +1906,16 @@ impl MobEntityManager {
             // --- Timers de reproduction + croissance des bébés ---
             if entity.in_love > 0 {
                 entity.in_love -= 1;
+                if entity.in_love == 0
+                    && entity
+                        .base
+                        .set_entity_flag(mc_rs_proto::packets::player::entity_flags::IN_LOVE, false)
+                {
+                    metadata_updates.push((
+                        entity.base.entity_unique_id,
+                        entity.base.actor_data_packet(),
+                    ));
+                }
             }
             if entity.breed_cooldown > 0 {
                 entity.breed_cooldown -= 1;
@@ -1848,7 +1970,14 @@ impl MobEntityManager {
             // Tournée AVANT la physique pour que le WalkController fixe la
             // vélocité que la physique intègre ensuite. `self.ai` et
             // `self.entities` sont des champs disjoints → emprunts mut OK.
-            if let Some(ai) = self.ai.get_mut(&entity_id) {
+            // Monture dirigée par un joueur : sa position vient du joueur
+            // (`entity_interact::riding`), ni IA ni physique ici.
+            if entity.state.player_controlled {
+                continue;
+            }
+            // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA.
+            let ai_enabled = !entity.state.frozen();
+            if let (true, Some(ai)) = (ai_enabled, self.ai.get_mut(&entity_id)) {
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
@@ -2004,7 +2133,8 @@ impl MobEntityManager {
             }
 
             // --- Mouton tondu qui mange l'herbe → repousse sa laine (C3) ---
-            if entity.kind == MobKind::Sheep && entity.sheared && !entity.baby {
+            if entity.kind == MobKind::Sheep && entity.sheared && !entity.baby && self.mob_griefing
+            {
                 let fx = entity.base.position[0].floor() as i32;
                 let fy = entity.base.position[1].floor() as i32 - 1; // bloc sous les pieds
                 let fz = entity.base.position[2].floor() as i32;
@@ -2097,6 +2227,10 @@ impl MobEntityManager {
                     if let Some(e) = self.entities.get_mut(&id) {
                         e.in_love = 0;
                         e.breed_cooldown = BREED_COOLDOWN;
+                        e.base.set_entity_flag(
+                            mc_rs_proto::packets::player::entity_flags::IN_LOVE,
+                            false,
+                        );
                     }
                 }
                 let mid = [
@@ -2104,7 +2238,13 @@ impl MobEntityManager {
                     (pos_a[1] + pos_b[1]) * 0.5,
                     (pos_a[2] + pos_b[2]) * 0.5,
                 ];
-                let baby = MobEntity::spawn_baby(kind_a, mid);
+                let mut baby = MobEntity::spawn_baby(kind_a, mid);
+                crate::entity_interact::animals::inherit_from_parents(
+                    &mut baby,
+                    self.entities.get(&id_a),
+                    self.entities.get(&id_b),
+                );
+                self.births.push((baby.base.entity_runtime_id, id_a, id_b));
                 self.insert_with_ai(baby);
                 return; // une seule reproduction par tick
             }
@@ -2355,11 +2495,19 @@ mod tests {
         let wheat = crate::item_registry::network_id("minecraft:wheat").expect("blé existe");
 
         assert!(
-            mobs.feed_mob(a.base.entity_runtime_id, wheat),
+            crate::entity_interact::animals::feed(
+                mobs.get_mut(a.base.entity_runtime_id).unwrap(),
+                wheat
+            )
+            .is_some(),
             "vache A nourrie"
         );
         assert!(
-            mobs.feed_mob(b.base.entity_runtime_id, wheat),
+            crate::entity_interact::animals::feed(
+                mobs.get_mut(b.base.entity_runtime_id).unwrap(),
+                wheat
+            )
+            .is_some(),
             "vache B nourrie"
         );
 
@@ -2371,7 +2519,11 @@ mod tests {
         // Nourrir un mob non reproductible (zombie) échoue.
         let z = mobs.spawn(MobKind::Zombie, [50.0, 64.0, 50.0]);
         assert!(
-            !mobs.feed_mob(z.base.entity_runtime_id, wheat),
+            !crate::entity_interact::animals::feed(
+                mobs.get_mut(z.base.entity_runtime_id).unwrap(),
+                wheat
+            )
+            .is_some(),
             "zombie non reproductible"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -2387,8 +2539,14 @@ mod tests {
         let id = s.base.entity_runtime_id;
 
         // Tonte : 1re fois OK, 2e fois refusée (déjà tondu).
-        assert!(mobs.shear_sheep(id).is_some(), "tonte réussie");
-        assert!(mobs.shear_sheep(id).is_none(), "déjà tondu");
+        assert!(
+            crate::entity_interact::animals::shear(mobs.get_mut(id).unwrap()).is_some(),
+            "tonte réussie"
+        );
+        assert!(
+            crate::entity_interact::animals::shear(mobs.get_mut(id).unwrap()).is_none(),
+            "déjà tondu"
+        );
 
         // En broutant l'herbe, il finit par la manger et regagne sa laine.
         // Le timer de broutage vaut 100 game-ticks × 5 = 500 ticks serveur.
@@ -2576,6 +2734,9 @@ mod tests {
                     matches!(k.ai_profile(), AiProfile::Neutral | AiProfile::Flying),
                     "neutre {k:?}"
                 ),
+                MobCategory::Object => {
+                    assert!(matches!(k.ai_profile(), AiProfile::Inert), "objet {k:?}")
+                }
             }
         }
         assert!(MobKind::ALL.len() >= 40, "roster conséquent");

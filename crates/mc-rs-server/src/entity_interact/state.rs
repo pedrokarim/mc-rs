@@ -1,0 +1,375 @@
+//! État d'un mob lié aux joueurs (propriétaire, selle, passagers, laisse, commerce)
+//! et métadonnées initiales par espèce.
+//!
+//! Clés de métadonnées : index de gophertunnel `protocol/entity_metadata.go`, types de
+//! CloudburstProtocol `EntityDataTypes`. Valeurs initiales relevées sur BDS 1.26.52.3
+//! (AddActor du bateau, du wagonnet, du villageois et du cheval).
+
+use mc_rs_proto::packets::player::{entity_flags, AddActorAttribute, MetadataValue};
+use rand::Rng;
+
+use crate::entity::EntityBase;
+use crate::mob_entities::MobKind;
+
+/// Clés de métadonnées d'entité utilisées par les interactions.
+pub mod keys {
+    pub const FLAGS: u32 = 0;
+    pub const STRUCTURAL_INTEGRITY: u32 = 1;
+    pub const VARIANT: u32 = 2;
+    pub const COLOR: u32 = 3;
+    pub const NAME: u32 = 4;
+    pub const OWNER: u32 = 5;
+    pub const HURT_TICKS: u32 = 11;
+    pub const HURT_DIRECTION: u32 = 12;
+    pub const ROW_TIME_LEFT: u32 = 13;
+    pub const ROW_TIME_RIGHT: u32 = 14;
+    pub const DISPLAY_BLOCK: u32 = 16;
+    pub const DISPLAY_OFFSET: u32 = 17;
+    pub const CUSTOM_DISPLAY: u32 = 18;
+    pub const LEASH_HOLDER: u32 = 37;
+    pub const MARK_VARIANT: u32 = 43;
+    pub const CONTAINER_TYPE: u32 = 44;
+    pub const CONTAINER_SIZE: u32 = 45;
+    pub const SEAT_OFFSET: u32 = 56;
+    pub const SEAT_LOCK_ROTATION: u32 = 57;
+    pub const SEAT_LOCK_ROTATION_DEGREES: u32 = 58;
+    pub const SEAT_HAS_ROTATION: u32 = 59;
+    pub const SEAT_ROTATION_OFFSET_DEGREES: u32 = 60;
+    pub const TRADE_TARGET: u32 = 68;
+    pub const ALWAYS_SHOW_NAME: u32 = 81;
+    pub const FLAGS_TWO: u32 = 92;
+    pub const INTERACT_TEXT: u32 = 100;
+    pub const TRADE_TIER: u32 = 101;
+    pub const MAX_TRADE_TIER: u32 = 102;
+    pub const TRADE_EXPERIENCE: u32 = 103;
+    pub const IS_BUOYANT: u32 = 119;
+    pub const BUOYANCY_DATA: u32 = 121;
+}
+
+/// Types de valeurs de métadonnées (gophertunnel `EntityDataType*`).
+pub mod types {
+    pub const BYTE: u32 = 0;
+    pub const INT: u32 = 2;
+    pub const FLOAT: u32 = 3;
+    pub const STRING: u32 = 4;
+    pub const LONG: u32 = 7;
+    pub const VEC3: u32 = 8;
+}
+
+/// Drapeau STACKABLE (37) : bateaux et wagonnets (BDS).
+pub const FLAG_STACKABLE: i64 = 1 << 37;
+/// Drapeau COLLIDABLE (121), dans la clé 92 : bit 121 − 64.
+pub const FLAG_TWO_COLLIDABLE: i64 = 1 << (121 - 64);
+
+/// Intégrité d'un bateau ou d'un wagonnet neuf (clé 1 chez BDS).
+pub const VEHICLE_INTEGRITY: i32 = 40;
+
+/// Flottaison du bateau, texte exact envoyé par BDS (clé 121).
+const BOAT_BUOYANCY: &str = "{\"apply_gravity\":true,\"base_buoyancy\":1.0,\"big_wave_probability\":0.02999999932944775,\"big_wave_speed\":10.0,\"can_auto_step_from_liquid\":false,\"drag_down_on_buoyancy_removed\":0.0,\"liquid_blocks\":[\"minecraft:water\",\"minecraft:flowing_water\"],\"movement_type\":\"waves\"}\n";
+
+/// Écart entre les pieds et la position réseau : bateau 0.375 (BDS, −59.625 sur un sol à −60),
+/// wagonnet 0.35.
+pub const BOAT_NETWORK_Y: f32 = 0.375;
+pub const MINECART_NETWORK_Y: f32 = 0.35;
+
+/// Métier d'un villageois, valeur de la variante (clé 2) de `minecraft:villager_v2`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Profession {
+    Unskilled = 0,
+    Farmer = 1,
+    Fisherman = 2,
+    Shepherd = 3,
+    Fletcher = 4,
+    Librarian = 5,
+    Cartographer = 6,
+    Cleric = 7,
+    Armorer = 8,
+    Weaponsmith = 9,
+    Toolsmith = 10,
+    Butcher = 11,
+    Leatherworker = 12,
+    Mason = 13,
+    Nitwit = 14,
+}
+
+/// Données de commerce d'un villageois ou d'un marchand ambulant.
+#[derive(Clone, Debug)]
+pub struct VillagerData {
+    pub profession: Profession,
+    pub wandering: bool,
+    /// Niveau (0 novice … 4 maître), clé 101.
+    pub tier: u8,
+    /// Expérience de commerce cumulée, clé 103.
+    pub experience: i32,
+    /// Offres débloquées, dans l'ordre de l'écran.
+    pub offers: Vec<super::trading::Offer>,
+    /// Niveaux dont les offres ont déjà été tirées.
+    pub generated_tiers: u8,
+    /// Poste de travail réservé.
+    pub workstation: Option<[i32; 3]>,
+    /// Joueur qui commerce en ce moment (identifiant unique).
+    pub trading_with: Option<i64>,
+    /// Ticks serveur avant le prochain réapprovisionnement possible.
+    pub restock_cooldown: u32,
+}
+
+impl VillagerData {
+    pub fn new(profession: Profession, wandering: bool) -> Self {
+        Self {
+            profession,
+            wandering,
+            tier: 0,
+            experience: 0,
+            offers: Vec::new(),
+            generated_tiers: 0,
+            workstation: None,
+            trading_with: None,
+            restock_cooldown: 0,
+        }
+    }
+}
+
+/// État d'interaction d'un mob, porté par `MobEntity::state`.
+#[derive(Clone, Debug, Default)]
+pub struct MobState {
+    /// Propriétaire (identifiant unique du joueur) d'un animal apprivoisé.
+    pub owner: Option<i64>,
+    pub sitting: bool,
+    pub saddled: bool,
+    pub chested: bool,
+    /// Joueur qui tient la laisse.
+    pub leash_holder: Option<i64>,
+    pub custom_name: Option<String>,
+    /// Couleur de laine (mouton) ou de collier (loup, chat), indice de couleur Bedrock.
+    pub color: u8,
+    /// Passagers (identifiants uniques), dans l'ordre des sièges ; le premier dirige.
+    pub riders: Vec<i64>,
+    /// Le premier passager est un joueur qui dirige la monture : position venue du client
+    /// (bateau, cheval, cochon) ou de la logique des rails (wagonnet).
+    pub player_controlled: bool,
+    /// Cheval sauvage : chance d'apprivoisement accumulée (0..100).
+    pub temper: u32,
+    /// Ticks restants avant que le cheval sauvage ne désarçonne son cavalier.
+    pub buck_timer: u32,
+    /// Joueur qui a mis l'animal en mode amour (XP à la naissance).
+    pub love_cause: Option<i64>,
+    /// Bateau, wagonnet : intégrité (clé 1) et ticks de secousse (clé 11).
+    pub integrity: i32,
+    pub hurt_ticks: i32,
+    pub hurt_direction: i32,
+    pub villager: Option<VillagerData>,
+}
+
+impl MobState {
+    /// Prépare l'état et les métadonnées d'un mob qui vient d'être créé.
+    pub fn for_kind(kind: MobKind, base: &mut EntityBase) -> Self {
+        let mut state = Self::default();
+        let mut rng = rand::thread_rng();
+        match kind {
+            MobKind::Boat | MobKind::ChestBoat => {
+                state.integrity = VEHICLE_INTEGRITY;
+                base.attributes.clear();
+                base.network_y_offset = BOAT_NETWORK_Y;
+                base.metadata = vehicle_metadata(kind);
+                base.metadata
+                    .push((keys::ROW_TIME_LEFT, types::FLOAT, MetadataValue::Float(0.0)));
+                base.metadata.push((
+                    keys::ROW_TIME_RIGHT,
+                    types::FLOAT,
+                    MetadataValue::Float(0.0),
+                ));
+                base.metadata.push((
+                    keys::FLAGS_TWO,
+                    types::LONG,
+                    MetadataValue::Long(FLAG_TWO_COLLIDABLE),
+                ));
+                base.metadata
+                    .push((keys::IS_BUOYANT, types::BYTE, MetadataValue::Byte(1)));
+                base.metadata.push((
+                    keys::BUOYANCY_DATA,
+                    types::STRING,
+                    MetadataValue::String(BOAT_BUOYANCY.to_string()),
+                ));
+            }
+            MobKind::Minecart => {
+                state.integrity = VEHICLE_INTEGRITY;
+                base.attributes.clear();
+                base.network_y_offset = MINECART_NETWORK_Y;
+                base.metadata = vehicle_metadata(kind);
+                let air = crate::world::block_registry::BLOCKS.air as i32;
+                base.metadata
+                    .push((keys::DISPLAY_BLOCK, types::INT, MetadataValue::Int(air)));
+                base.metadata
+                    .push((keys::DISPLAY_OFFSET, types::INT, MetadataValue::Int(6)));
+                base.metadata
+                    .push((keys::CUSTOM_DISPLAY, types::BYTE, MetadataValue::Byte(0)));
+            }
+            MobKind::ArmorStand => {
+                // Ni IA ni respiration côté client : seulement collision et gravité (BDS).
+                set_flags(
+                    base,
+                    entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY,
+                );
+                base.metadata
+                    .push((keys::HURT_TICKS, types::INT, MetadataValue::Int(0)));
+                base.metadata
+                    .push((keys::HURT_DIRECTION, types::INT, MetadataValue::Int(1)));
+            }
+            MobKind::Sheep => {
+                base.metadata
+                    .push((keys::COLOR, types::BYTE, MetadataValue::Byte(0)));
+            }
+            MobKind::Wolf | MobKind::Cat | MobKind::Parrot => {
+                base.metadata
+                    .push((keys::COLOR, types::BYTE, MetadataValue::Byte(0)));
+                if kind != MobKind::Wolf {
+                    let variant = rng.gen_range(0..if kind == MobKind::Cat { 11 } else { 5 });
+                    base.metadata
+                        .push((keys::VARIANT, types::INT, MetadataValue::Int(variant)));
+                }
+            }
+            MobKind::Villager | MobKind::WanderingTrader => {
+                let wandering = kind == MobKind::WanderingTrader;
+                let data = VillagerData::new(Profession::Unskilled, wandering);
+                base.metadata
+                    .push((keys::VARIANT, types::INT, MetadataValue::Int(0)));
+                base.metadata
+                    .push((keys::TRADE_TARGET, types::LONG, MetadataValue::Long(0)));
+                base.metadata
+                    .push((keys::TRADE_TIER, types::INT, MetadataValue::Int(0)));
+                base.metadata
+                    .push((keys::MAX_TRADE_TIER, types::INT, MetadataValue::Int(4)));
+                base.metadata
+                    .push((keys::TRADE_EXPERIENCE, types::INT, MetadataValue::Int(0)));
+                state.villager = Some(data);
+            }
+            _ => {}
+        }
+        // Montures : le client simule leur déplacement avec ces attributs (AddActor du
+        // cheval chez BDS : `minecraft:movement`, `minecraft:horse.jump_strength`).
+        match kind {
+            MobKind::Horse | MobKind::Donkey | MobKind::Mule => {
+                let movement = 0.1125 + rng.gen::<f32>() * 0.225;
+                let jump = 0.4 + rng.gen::<f32>() * 0.6;
+                base.attributes
+                    .push(attribute("minecraft:movement", movement));
+                base.attributes
+                    .push(attribute("minecraft:horse.jump_strength", jump));
+                if kind == MobKind::Horse {
+                    base.metadata.push((
+                        keys::VARIANT,
+                        types::INT,
+                        MetadataValue::Int(rng.gen_range(0..7)),
+                    ));
+                    base.metadata.push((
+                        keys::MARK_VARIANT,
+                        types::INT,
+                        MetadataValue::Int(rng.gen_range(0..5)),
+                    ));
+                }
+            }
+            MobKind::Llama => {
+                base.attributes.push(attribute("minecraft:movement", 0.2));
+                base.metadata.push((
+                    keys::VARIANT,
+                    types::INT,
+                    MetadataValue::Int(rng.gen_range(0..4)),
+                ));
+            }
+            MobKind::Camel => base.attributes.push(attribute("minecraft:movement", 0.09)),
+            MobKind::Pig => base.attributes.push(attribute("minecraft:movement", 0.25)),
+            MobKind::Strider => base.attributes.push(attribute("minecraft:movement", 0.16)),
+            _ => {}
+        }
+        state
+    }
+
+    /// IA suspendue : assis, ou villageois en plein commerce.
+    pub fn frozen(&self) -> bool {
+        self.sitting
+            || self
+                .villager
+                .as_ref()
+                .is_some_and(|v| v.trading_with.is_some())
+    }
+
+    /// Mob qui ne doit pas disparaître : nommé, apprivoisé, en laisse ou monté.
+    pub fn persistent(&self) -> bool {
+        self.owner.is_some()
+            || self.custom_name.is_some()
+            || self.leash_holder.is_some()
+            || !self.riders.is_empty()
+    }
+}
+
+fn attribute(name: &str, value: f32) -> AddActorAttribute {
+    AddActorAttribute {
+        name: name.to_string(),
+        min: 0.0,
+        current: value,
+        max: f32::MAX,
+    }
+}
+
+/// Métadonnées communes au bateau et au wagonnet (AddActor de BDS).
+fn vehicle_metadata(kind: MobKind) -> Vec<(u32, u32, MetadataValue)> {
+    let (width, height) = kind.size();
+    let flags = FLAG_STACKABLE | entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY;
+    vec![
+        (keys::FLAGS, types::LONG, MetadataValue::Long(flags)),
+        (
+            keys::STRUCTURAL_INTEGRITY,
+            types::INT,
+            MetadataValue::Int(VEHICLE_INTEGRITY),
+        ),
+        (keys::VARIANT, types::INT, MetadataValue::Int(0)),
+        (
+            keys::NAME,
+            types::STRING,
+            MetadataValue::String(String::new()),
+        ),
+        (keys::OWNER, types::LONG, MetadataValue::Long(-1)),
+        (keys::HURT_TICKS, types::INT, MetadataValue::Int(0)),
+        (keys::HURT_DIRECTION, types::INT, MetadataValue::Int(1)),
+        (keys::LEASH_HOLDER, types::LONG, MetadataValue::Long(-1)),
+        (38, types::FLOAT, MetadataValue::Float(1.0)),
+        (53, types::FLOAT, MetadataValue::Float(width)),
+        (54, types::FLOAT, MetadataValue::Float(height)),
+        (
+            keys::ALWAYS_SHOW_NAME,
+            types::BYTE,
+            MetadataValue::Byte(255),
+        ),
+    ]
+}
+
+/// Remplace le champ de drapeaux (clé 0).
+pub fn set_flags(base: &mut EntityBase, flags: i64) {
+    set_meta(base, keys::FLAGS, types::LONG, MetadataValue::Long(flags));
+}
+
+/// Pose ou remplace une métadonnée ; renvoie `true` si la valeur a changé.
+pub fn set_meta(base: &mut EntityBase, key: u32, ty: u32, value: MetadataValue) -> bool {
+    if let Some(entry) = base.metadata.iter_mut().find(|(k, _, _)| *k == key) {
+        if entry.2 == value {
+            return false;
+        }
+        entry.1 = ty;
+        entry.2 = value;
+        return true;
+    }
+    base.metadata.push((key, ty, value));
+    true
+}
+
+/// Lit une métadonnée entière (Int ou Byte).
+pub fn meta_int(base: &EntityBase, key: u32) -> Option<i32> {
+    base.metadata
+        .iter()
+        .find(|(k, _, _)| *k == key)
+        .and_then(|(_, _, v)| match v {
+            MetadataValue::Int(i) => Some(*i),
+            MetadataValue::Byte(b) => Some(i32::from(*b)),
+            _ => None,
+        })
+}

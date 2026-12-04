@@ -88,6 +88,20 @@ impl Connection {
             return vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &reset.encode())];
         }
 
+        // Monture : position et entrées transmises à `entity_interact::riding`.
+        let riding = crate::entity_interact::riding::on_auth_input(
+            &mut self.entity_link,
+            pkt.position,
+            pkt.yaw,
+            pkt.move_vec_z,
+            pkt.vehicle_rotation,
+            pkt.client_predicted_vehicle,
+            (pkt.input_flags >> 27) & 1 == 1,
+        );
+        if riding != 0 {
+            self.fall_peak_y = None;
+        }
+
         // Fall damage detection : on suit le pic Y pendant la chute ; à
         // l'atterrissage (Y stable après descente) on applique les dégâts.
         //
@@ -95,7 +109,7 @@ impl Connection {
         // touche directement `attributes.HEALTH` donc sera propagée au client
         // via UpdateAttributes dans le prochain `tick_game_state`.
         let dy = pkt.position[1] - self.position[1];
-        if self.gamemode == 0 {
+        if self.gamemode == 0 && riding == 0 {
             if dy > 0.01 {
                 // Monte (saut/eau) → reset fall tracking.
                 self.fall_peak_y = None;
@@ -165,7 +179,7 @@ impl Connection {
             head_yaw: self.head_yaw,
             mode: 0, // normal
             on_ground: true,
-            riding_runtime_id: 0,
+            riding_runtime_id: riding,
             tick: self.tick,
         };
         self.broadcasts
@@ -285,6 +299,9 @@ impl Connection {
             }
             if self.is_sneaking {
                 flags |= entity_flags::SNEAKING;
+            }
+            if self.entity_link.vehicle.is_some() {
+                flags |= entity_flags::RIDING;
             }
             let _player_name = self.display_name.clone().unwrap_or_default();
             let actor_data = SetActorData {
@@ -619,6 +636,19 @@ impl Connection {
             return;
         }
 
+        // Bateau, wagonnet, porte-armure : entités posées par `entity_interact`.
+        if let Some(request) = crate::entity_interact::objects::place_request(
+            &self.chunk_cache,
+            interaction.block_position,
+            interaction.face,
+            self.inventory.held_item().item.id,
+            held_slot_idx,
+            self.yaw,
+        ) {
+            self.entity_link.requests.push(request);
+            return;
+        }
+
         // Check if held item is a placeable block
         let held = &self.inventory.slots[held_slot_idx];
         let block_runtime_id = match crate::inventory::item_to_block(held.item.id) {
@@ -771,6 +801,18 @@ impl Connection {
             "[{}] Block placed at ({}, {}, {}) block_id={}",
             self.addr, tx, ty, tz, block_runtime_id
         );
+
+        // Citrouille sur un corps de neige ou de fer : golem (`entity_interact::golems`).
+        let golem = self.chunk_cache.lock().ok().and_then(|mut cache| {
+            crate::entity_interact::golems::on_block_placed(&mut cache, [tx, ty, tz])
+        });
+        if let Some((packets, request)) = golem {
+            for (id, payload) in packets {
+                responses.push(self.encode_compressed_packet(id, &payload));
+                self.broadcasts.push((id, payload));
+            }
+            self.entity_link.requests.push(request);
+        }
 
         // Si c'est un furnace → queue un event register pour que main.rs
         // l'ajoute au FurnaceManager (tick global 20 TPS).
