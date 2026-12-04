@@ -124,56 +124,89 @@ const MONUMENT_SURROUNDING: &[&str] = &[
     "frozen_river",
 ];
 
-/// Le candidat `(cx, cz)` de la grille accepte-t-il la structure ? Biome lu au centre du chunk
-/// (`cx * 16 + 8`, `cz * 16 + 8`) : à la surface préliminaire du terrain pour les structures de surface, à
-/// y = -27 pour la cité antique (hauteur de départ de son puzzle). Le monument exige en plus des océans ou des
-/// rivières dans un rayon de 29 blocs, comme vanilla. Mesure contre BDS : dev-docs/14.
+/// `BiomeSource::containsOnly` (vtable + 0x38) : toutes les cases de 4 blocs du carré de rayon `r` autour de
+/// `(x, z)`, à la hauteur `y`, ont un biome qui vérifie `ok`.
+fn all_within(
+    probe: &BiomeProbe,
+    x: i32,
+    y: i32,
+    z: i32,
+    r: i32,
+    ok: impl Fn(&str) -> bool,
+) -> bool {
+    let qy = y >> 2;
+    ((x - r) >> 2..=(x + r) >> 2)
+        .all(|qx| ((z - r) >> 2..=(z + r) >> 2).all(|qz| ok(probe.name(qx << 2, qy << 2, qz << 2))))
+}
+
+/// Rayon du test de biome de `isFeatureChunk` chez BDS 1.26.52.3 (village 0x4fbb850, monument 0x4e5e7b0,
+/// manoir 0x4fbc500, trésor 0x4e3f4a0 ; 0 pour les ruines 0x4e7d710, l'épave 0x4e9d1f0, l'avant-poste
+/// 0x4e83110 et le temple 0x4e86b40).
+fn biome_radius(kind: GridStructure) -> i32 {
+    match kind {
+        GridStructure::Village => 2,
+        GridStructure::BuriedTreasure => 3,
+        GridStructure::Monument => 16,
+        // shortcut: BDS teste 32 blocs (0x4fbc500), mais les 10 manoirs relevés sur BDS ont du marais à moins de
+        // 32 blocs dans la carte de mc-rs (frontières de biomes encore imprécises) ; centre seul en attendant.
+        GridStructure::Mansion => 0,
+        _ => 0,
+    }
+}
+
+/// Le candidat `(cx, cz)` de la grille accepte-t-il la structure ? Comme les `isFeatureChunk` de BDS : biome
+/// lu autour du centre du chunk (`cx * 16 + 8`, `cz * 16 + 8`), dans le rayon de [`biome_radius`], à la
+/// hauteur que le fournisseur de hauteurs de BDS donne pour le coin nord-ouest du chunk (surface
+/// préliminaire) ; à y = -27 et au coin du chunk pour la cité antique. Le monument exige en plus des océans
+/// ou des rivières dans un rayon de 29 blocs, l'épave un biome uniforme dans un rayon de 20 blocs (10 sur
+/// une plage). Mesure contre BDS : dev-docs/14.
 pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32) -> bool {
     if kind == GridStructure::RuinedPortal {
         return true;
     }
     let (x, z) = (cx * 16 + 8, cz * 16 + 8);
+    let corner = probe.surface_y(cx * 16, cz * 16);
     let y = match kind {
-        GridStructure::AncientCity => -27,
         // shortcut: hauteur de départ fixée au milieu de `uniform(-40, -20)` de Java, à reprendre avec la
         // génération des chambres (le tirage de la hauteur précède le test de biome).
         GridStructure::TrialChambers => -30,
         // `start_height` absolu -15 projeté sur la surface (`heightmap_projection: world_surface`).
         GridStructure::TrailRuins => probe.surface_y(x, z) - 15,
-        _ => probe.surface_y(x, z),
+        // shortcut: hauteur du terrain au centre, faute de savoir ce que lit le fournisseur de hauteurs de
+        // BDS ; la surface préliminaire du coin tombe dans les grottes sous les plateaux (manoir du chunk
+        // 352, 114 : y = 8 en lush_caves, terrain à y = 107). À reprendre avec la génération des manoirs.
+        GridStructure::Mansion => probe.terrain_y(x, z),
+        _ => corner,
     };
-    if kind == GridStructure::TrialChambers {
-        return probe.name(x, y, z) != "deep_dark";
+    match kind {
+        GridStructure::TrialChambers => return probe.name(x, y, z) != "deep_dark",
+        // 0x4e3e390 : coin du chunk, y = -27 (hauteur de départ du puzzle), rayon 0.
+        GridStructure::AncientCity => {
+            return allowed_biomes(kind).contains(&probe.name(cx * 16, -27, cz * 16))
+        }
+        _ => {}
     }
-    if !allowed_biomes(kind).contains(&probe.name(x, y, z)) {
+    let allowed = allowed_biomes(kind);
+    if !all_within(probe, x, y, z, biome_radius(kind), |b| allowed.contains(&b)) {
         return false;
     }
-    if kind == GridStructure::Monument {
-        // `BiomeSource.getBiomesWithin(x, y, z, 29)` : toutes les cases de 4 blocs du carré.
-        let (q0x, q0z, qy) = ((x - 29) >> 2, (z - 29) >> 2, y >> 2);
-        let (q1x, q1z) = ((x + 29) >> 2, (z + 29) >> 2);
-        for qx in q0x..=q1x {
-            for qz in q0z..=q1z {
-                if !MONUMENT_SURROUNDING.contains(&probe.name(qx << 2, qy << 2, qz << 2)) {
-                    return false;
-                }
-            }
+    match kind {
+        GridStructure::Monument => {
+            all_within(probe, x, y, z, 29, |b| MONUMENT_SURROUNDING.contains(&b))
         }
-    }
-    if kind == GridStructure::BuriedTreasure {
-        // `0x4e3f4a0` : test du `BiomeSource` dans un rayon de 3 blocs, comme celui du monument.
-        let (q0x, q0z, qy) = ((x - 3) >> 2, (z - 3) >> 2, y >> 2);
-        let (q1x, q1z) = ((x + 3) >> 2, (z + 3) >> 2);
-        let allowed = allowed_biomes(kind);
-        for qx in q0x..=q1x {
-            for qz in q0z..=q1z {
-                if !allowed.contains(&probe.name(qx << 2, qy << 2, qz << 2)) {
-                    return false;
-                }
-            }
+        GridStructure::Shipwreck => {
+            // Biome du centre, puis le même partout dans un rayon de 20 blocs (10 pour les identifiants
+            // Bedrock 15, 16 et 26 : rivage des champignons, plage, plage enneigée).
+            let centre = probe.name(x, y, z);
+            let r = if matches!(centre, "beach" | "snowy_beach") {
+                10
+            } else {
+                20
+            };
+            all_within(probe, x, y, z, r, |b| b == centre)
         }
+        _ => true,
     }
-    true
 }
 
 /// Chunk de la structure `kind` dans la région `(rx, rz)`, s'il y en a une.
@@ -191,42 +224,28 @@ pub fn structure_in_region(
 /// Anneaux de régions parcourus au plus par `/locate structure`.
 const LOCATE_MAX_RING: i32 = 100;
 
-/// `/locate structure` : position (`x`, `z`, au centre du chunk comme BDS) de la structure `kind` la plus
-/// proche de `(x, z)`, en parcourant les régions par anneaux autour de celle de l'origine. Le parcours
-/// s'arrête dès qu'aucun candidat d'un anneau plus lointain ne peut battre le meilleur trouvé.
-///
-/// Chaque position rendue est celle d'une structure que BDS génère (mêmes candidats, même test de
-/// biome) ; quand plusieurs structures sont proches, BDS n'en rend pas toujours la plus proche et son
-/// ordre de recherche n'est pas encore identifié (dev-docs/14).
+/// `/locate structure` : position (`x`, `z`, au centre du chunk comme BDS) de la structure `kind`. Les
+/// régions sont parcourues par anneaux autour de celle de l'origine ; dans le premier anneau qui a un candidat
+/// accepté, BDS rend le premier dans l'ordre `rx` puis `rz` croissants, et non le plus proche (mesure du
+/// 2026-12-04 contre `/locate` de BDS 1.26.52.3, 82 réponses par type : dev-docs/14).
 pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i32)> {
     let probe = BiomeProbe::new(seed);
     let spread = kind.spread();
     let (orx, orz) = (spread.region_of(x >> 4), spread.region_of(z >> 4));
-    let mut best: Option<((i32, i32), i64)> = None;
     for ring in 0..=LOCATE_MAX_RING {
-        if let Some((_, d2)) = best {
-            // Un candidat de l'anneau `ring` est au moins à `(ring - 1) * spacing` chunks de l'origine.
-            let min = ((ring - 1).max(0) * spread.spacing * 16) as i64;
-            if min * min > d2 {
-                break;
-            }
-        }
         for rx in orx - ring..=orx + ring {
             for rz in orz - ring..=orz + ring {
                 if (rx - orx).abs() != ring && (rz - orz).abs() != ring {
                     continue;
                 }
                 let (cx, cz) = spread.candidate(seed, rx, rz);
-                let (dx, dz) = ((cx * 16 + 8 - x) as i64, (cz * 16 + 8 - z) as i64);
-                let d2 = dx * dx + dz * dz;
-                if best.is_some_and(|(_, b)| b <= d2) || !biome_ok(&probe, kind, cx, cz) {
-                    continue;
+                if biome_ok(&probe, kind, cx, cz) {
+                    return Some((cx * 16 + 8, cz * 16 + 8));
                 }
-                best = Some(((cx, cz), d2));
             }
         }
     }
-    best.map(|((cx, cz), _)| (cx * 16 + 8, cz * 16 + 8))
+    None
 }
 
 #[cfg(test)]
@@ -325,35 +344,67 @@ mod tests {
                 }
             }
         }
-        for (k, (n, refused, closer)) in stats {
+        for (k, (n, refused, closer)) in &stats {
             println!("{k}: {n} réponses, {refused} refusées par mc-rs, {closer} candidats plus proches acceptés");
+        }
+        // Réponse de `locate` identique à celle de BDS (chunk rendu, puzzles ramenés à leur candidat).
+        let mut same = std::collections::BTreeMap::<&str, (u32, u32)>::new();
+        for e in &data {
+            let Some(kind) = GridStructure::from_locate_name(e["kind"].as_str().unwrap()) else {
+                continue;
+            };
+            if matches!(
+                kind,
+                GridStructure::TrailRuins | GridStructure::TrialChambers
+            ) {
+                continue;
+            }
+            let Some(found) = e["found"].as_array() else {
+                continue;
+            };
+            let f = (
+                found[0].as_i64().unwrap() as i32 >> 4,
+                found[1].as_i64().unwrap() as i32 >> 4,
+            );
+            let (ox, oz) = (
+                e["origin"][0].as_i64().unwrap() as i32,
+                e["origin"][1].as_i64().unwrap() as i32,
+            );
+            let got = locate(seed, kind, ox, oz).map(|(x, z)| (x >> 4, z >> 4));
+            let st = same.entry(kind.locate_name()).or_default();
+            st.1 += 1;
+            if got == Some(f) {
+                st.0 += 1;
+            }
+        }
+        for (k, (ok, n)) in same {
+            println!("{k}: locate identique à BDS {ok}/{n}");
         }
     }
 
-    /// `locate` rend un candidat accepté, et aucun candidat accepté n'est plus proche.
+    /// `locate` rend un candidat accepté, et aucun candidat accepté ne le précède dans l'ordre de parcours.
     #[test]
-    fn locate_returns_nearest_accepted_candidate() {
+    fn locate_returns_first_accepted_candidate() {
         let seed = 4_817_747_595_384_169_343u64;
         let probe = BiomeProbe::new(seed);
-        let (x, z) = (0, 0);
-        let (fx, fz) = locate(seed, GridStructure::Village, x, z).expect("village");
+        let (fx, fz) = locate(seed, GridStructure::Village, 0, 0).expect("village");
         let (fcx, fcz) = (fx >> 4, fz >> 4);
         assert_eq!((fx & 15, fz & 15), (8, 8));
         assert!(biome_ok(&probe, GridStructure::Village, fcx, fcz));
         let spread = GridStructure::Village.spread();
-        let d2 = |cx: i32, cz: i32| {
-            let (dx, dz) = ((cx * 16 + 8 - x) as i64, (cz * 16 + 8 - z) as i64);
-            dx * dx + dz * dz
-        };
-        for rx in -4..=4 {
-            for rz in -4..=4 {
-                let (cx, cz) = spread.candidate(seed, rx, rz);
-                if d2(cx, cz) < d2(fcx, fcz) {
+        let (fr, frz) = (spread.region_of(fcx), spread.region_of(fcz));
+        let ring = fr.abs().max(frz.abs());
+        for rx in -ring..=ring {
+            for rz in -ring..=ring {
+                let r = rx.abs().max(rz.abs());
+                if r < ring || (r == ring && (rx, rz) < (fr, frz)) {
+                    let (cx, cz) = spread.candidate(seed, rx, rz);
                     assert!(!biome_ok(&probe, GridStructure::Village, cx, cz));
                 }
             }
         }
     }
+
     /// Candidats de la grille jugés par BDS (`/locate` lancé au centre de chaque candidat) :
     /// `MCRS_CANDIDATES_BDS=<candidates_bds.json>` (`[{kind, cx, cz, valid}]`).
     #[test]

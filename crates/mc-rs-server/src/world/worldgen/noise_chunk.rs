@@ -198,6 +198,7 @@ pub fn locate_biome(
 /// Biome du générateur en un point, sans générer de chunk : pour le placement des structures et
 /// `/locate`. Le climat est lu par cellule de 4 × 4 × 4 blocs, comme pour la carte des biomes.
 pub(crate) struct BiomeProbe {
+    seed: u64,
     climate: super::climate::ClimateSampler,
     preliminary_surface: std::sync::Arc<super::density::Df>,
 }
@@ -206,9 +207,16 @@ impl BiomeProbe {
     pub(crate) fn new(seed: u64) -> Self {
         let router = with_router(seed, |r| r.clone());
         Self {
+            seed,
             climate: super::climate::ClimateSampler::from_router(&router),
             preliminary_surface: router.preliminary_surface_level.clone(),
         }
+    }
+
+    /// Plus haut bloc de densité positive de la colonne `(x, z)`, calculé sur le terrain du chunk (plus
+    /// coûteux que [`Self::surface_y`], qui n'est qu'une estimation et peut tomber dans une grotte).
+    pub(crate) fn terrain_y(&self, x: i32, z: i32) -> i32 {
+        surfaces_of(self.seed, x >> 4, z >> 4)[(x & 15) as usize][(z & 15) as usize]
     }
 
     /// Surface préliminaire du terrain en `(x, z)` (fonction `preliminary_surface_level` du router,
