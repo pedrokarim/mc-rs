@@ -182,6 +182,15 @@ pub struct Projectile {
     /// Trident : l'objet lancé, rendu au ramassage.
     pub item: ItemStack,
     pub spawned_in_creative: bool,
+    /// Trident : niveau de Loyauté, retour en cours, emplacement où le rendre (Allay
+    /// `EntityThrownTridentPhysicsComponentImpl`, PMMP n'a pas la Loyauté).
+    pub loyalty: u8,
+    returning: bool,
+    pub favored_slot: Option<u8>,
+    /// Lanceur vivant et hors spectateur ce tick : sa dimension et ses yeux.
+    owner_eye: Option<(i32, Vec3)>,
+    /// Flèche d'arbalète (Allay `ItemCrossbowBaseComponentImpl`).
+    pub crossbow: bool,
     can_collide: bool,
     no_client_predictions: bool,
     despawn: bool,
@@ -275,6 +284,18 @@ enum Event {
         position: [f32; 3],
         count: u32,
     },
+    /// Trident fidèle revenu à son lanceur.
+    GiveTrident {
+        owner: u64,
+        item: ItemStack,
+        favored_slot: Option<u8>,
+    },
+    /// Objet lâché au sol (`World::dropItem`).
+    DropItem {
+        dimension: i32,
+        position: [f32; 3],
+        item: ItemStack,
+    },
     /// Blocs changés (feu éteint par une potion d'eau).
     Blocks {
         dimension: i32,
@@ -319,6 +340,11 @@ impl Projectile {
             linger: false,
             item: ItemStack::AIR,
             spawned_in_creative: false,
+            loyalty: 0,
+            returning: false,
+            favored_slot: None,
+            owner_eye: None,
+            crossbow: false,
             can_collide: true,
             no_client_predictions: false,
             despawn: false,
@@ -489,6 +515,9 @@ impl Projectile {
     /// potions ne frappent pas (-1).
     fn result_damage(&self, rng: &mut impl Rng) -> i32 {
         match self.kind {
+            // Allay : une flèche d'arbalète tirée par un joueur est toujours critique, et ses
+            // bornes de critique (`max(10, min(9, …))`) donnent 10.
+            ProjectileKind::Arrow if self.crossbow && self.critical => 10,
             ProjectileKind::Arrow => {
                 let base = (length_squared(self.motion).sqrt() * self.damage.ceil()).ceil() as i32;
                 if self.critical {
@@ -504,7 +533,9 @@ impl Projectile {
 
     /// Un tick de jeu : `Entity::onUpdate`.
     fn update(&mut self, cache: &mut ChunkCache, targets: &[Target], events: &mut Vec<Event>) {
-        if self.has_movement_update() {
+        if self.returning {
+            self.update_returning(events);
+        } else if self.has_movement_update() {
             // `Entity::tryChangeMovement`, traînée appliquée avant la gravité.
             let friction = 1.0 - self.kind.drag();
             let my = self.motion[1] * friction - self.kind.gravity();
@@ -520,6 +551,63 @@ impl Projectile {
         }
         self.update_movement();
         self.base_tick(cache);
+    }
+
+    /// Retour d'un trident fidèle (Allay `updateReturningMotion`, `applyMotionNoClip`) : vers les
+    /// yeux du lanceur à 5 % de la distance par niveau, à travers blocs et entités ; rendu à
+    /// moins de 1,5 bloc, lâché au sol si le lanceur n'est plus là.
+    fn update_returning(&mut self, events: &mut Vec<Event>) {
+        let (Some(owner), Some((dimension, eye))) = (self.owner, self.owner_eye) else {
+            events.push(Event::DropItem {
+                dimension: self.dimension,
+                position: to_f32(self.position),
+                item: self.item.clone(),
+            });
+            self.despawn = true;
+            return;
+        };
+        if dimension != self.dimension {
+            self.motion = [0.0; 3];
+            return;
+        }
+        let d = [
+            eye[0] - self.position[0],
+            eye[1] - self.position[1],
+            eye[2] - self.position[2],
+        ];
+        if length_squared(d).sqrt() < 1.5 {
+            // Lancé en créatif : le joueur a gardé son trident (PMMP `Trident::onCollideWithPlayer`).
+            if !self.spawned_in_creative {
+                events.push(Event::GiveTrident {
+                    owner,
+                    item: self.item.clone(),
+                    favored_slot: self.favored_slot,
+                });
+            }
+            self.motion = [0.0; 3];
+            self.despawn = true;
+            return;
+        }
+        let force = 0.05 * f64::from(self.loyalty);
+        self.motion = [d[0] * force, d[1] * force, d[2] * force];
+        self.position = [
+            self.position[0] + self.motion[0],
+            self.position[1] + self.motion[1],
+            self.position[2] + self.motion[2],
+        ];
+        let f = (self.motion[0] * self.motion[0] + self.motion[2] * self.motion[2]).sqrt();
+        self.yaw = self.motion[0].atan2(self.motion[2]).to_degrees();
+        self.pitch = self.motion[1].atan2(f).to_degrees();
+    }
+
+    /// Allay `startReturning` : après un coup ou un bloc, si le lanceur peut le reprendre.
+    fn try_start_returning(&mut self, events: &mut Vec<Event>) {
+        if self.loyalty == 0 || self.owner_eye.is_none() {
+            return;
+        }
+        self.returning = true;
+        self.can_collide = false;
+        self.sound(events, LevelSoundEvent::ITEM_TRIDENT_RETURN);
     }
 
     /// `Projectile::move` : premier bloc traversé, puis l'entité la plus proche avant lui.
@@ -775,6 +863,7 @@ impl Projectile {
                 self.motion[1] * -0.1,
                 self.motion[2] * -0.01,
             ];
+            self.try_start_returning(events);
         } else {
             self.despawn = true;
         }
@@ -797,6 +886,7 @@ impl Projectile {
             ProjectileKind::Trident => {
                 self.can_collide = true;
                 self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT_GROUND);
+                self.try_start_returning(events);
             }
             kind if kind.is_throwable() => self.despawn = true,
             _ => {}
@@ -921,6 +1011,22 @@ impl ProjectileManager {
             .collect();
         dimensions.sort_unstable();
         dimensions.dedup();
+
+        // Joueurs qui peuvent reprendre leur trident (vivants, hors spectateurs).
+        let owners: Vec<(u64, i32, Vec3)> = world
+            .connections
+            .values()
+            .filter(|c| c.is_in_game() && c.is_alive() && c.gamemode != 3)
+            .map(|c| (c.entity_runtime_id, c.current_dimension, to_f64(c.position)))
+            .collect();
+        for projectile in &mut self.projectiles {
+            projectile.owner_eye = projectile.owner.and_then(|o| {
+                owners
+                    .iter()
+                    .find(|(id, _, _)| *id == o)
+                    .map(|&(_, dim, eye)| (dim, eye))
+            });
+        }
 
         let mut events = Vec::new();
         for dimension in dimensions {
@@ -1293,6 +1399,25 @@ fn apply(world: &mut World, event: Event) {
             }
         }
         Event::Cloud(_) => {}
+        Event::GiveTrident {
+            owner,
+            item,
+            favored_slot,
+        } => {
+            let Some(conn) = player_mut(world, owner) else {
+                return;
+            };
+            if let Some(rest) = conn.return_trident(item, favored_slot) {
+                let dimension = conn.current_dimension;
+                let feet = conn.feet_position();
+                drop_item(world, dimension, feet, rest);
+            }
+        }
+        Event::DropItem {
+            dimension,
+            position,
+            item,
+        } => drop_item(world, dimension, position, item),
         Event::Chicks {
             dimension,
             position,
@@ -1321,6 +1446,31 @@ fn apply(world: &mut World, event: Event) {
             }
         }
     }
+}
+
+/// `World::dropItem` : mouvement aléatoire de PMMP (`lcg_value() * 0,2 - 0,1`, 0,2 vers le haut).
+fn drop_item(world: &mut World, dimension: i32, position: [f32; 3], item: ItemStack) {
+    if item.is_air() {
+        return;
+    }
+    let mut rng = rand::thread_rng();
+    let spawn = crate::item_entities::PendingItemEntitySpawn {
+        item,
+        position,
+        velocity: [
+            rng.gen::<f32>() * 0.2 - 0.1,
+            0.2,
+            rng.gen::<f32>() * 0.2 - 0.1,
+        ],
+        dimension,
+    };
+    crate::spawn_and_broadcast_item_entity(
+        "projectile",
+        world.connections,
+        world.raknet,
+        world.item_entities,
+        spawn,
+    );
 }
 
 /// `Projectile::onHitEntity` : `EntityDamageByChildEntityEvent`, le feu du projectile, puis le
@@ -1460,6 +1610,29 @@ impl Connection {
         true
     }
 
+    /// Allay `giveTridentToPlayer` : l'emplacement d'où il est parti s'il est vide (rien s'il
+    /// tient déjà un trident), sinon l'inventaire. Renvoie ce qui n'a pas trouvé de place.
+    fn return_trident(&mut self, item: ItemStack, favored_slot: Option<u8>) -> Option<ItemStack> {
+        if let Some(slot) = favored_slot.map(usize::from) {
+            if let Some(current) = self.inventory.slots.get(slot).map(|s| s.item.clone()) {
+                if current.is_air() {
+                    self.inventory_manager
+                        .set_slot(&mut self.inventory, InvKey::Main, slot, item);
+                    return None;
+                }
+                if crate::player::items::item_name(&current) == Some("minecraft:trident") {
+                    return None;
+                }
+            }
+        }
+        if self.can_add_item(&item) {
+            self.add_item(item);
+            None
+        } else {
+            Some(item)
+        }
+    }
+
     /// Mouvement ajouté au joueur (`Entity::setMotion($this->getMotion()->add(...))`), le recul
     /// du même tick compris.
     pub(crate) fn add_motion(&mut self, delta: [f32; 3]) {
@@ -1550,6 +1723,60 @@ mod tests {
             c,
             0xFF00_0000 | expect(124, 78) << 16 | expect(175, 147) << 8 | expect(198, 49)
         );
+    }
+
+    #[test]
+    fn loyal_trident_comes_back_then_is_handed_over() {
+        let mut t = Projectile::new(
+            ProjectileKind::Trident,
+            [0.0, 64.0, 10.0],
+            [0.0; 3],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        t.loyalty = 3;
+        t.returning = true;
+        t.owner_eye = Some((0, [0.0, 65.62, 0.0]));
+        let mut events = Vec::new();
+        t.update_returning(&mut events);
+        // 15 % de la distance par tick au niveau III.
+        assert!((t.motion[2] + 1.5).abs() < 1e-9);
+        for _ in 0..40 {
+            if t.despawn {
+                break;
+            }
+            t.update_returning(&mut events);
+        }
+        assert!(t.despawn);
+        assert!(matches!(
+            events.last(),
+            Some(Event::GiveTrident { owner: 1, .. })
+        ));
+        // Lanceur parti : le trident tombe au sol.
+        let mut lost = t.clone();
+        lost.despawn = false;
+        lost.owner_eye = None;
+        let mut events = Vec::new();
+        lost.update_returning(&mut events);
+        assert!(lost.despawn && matches!(events[0], Event::DropItem { .. }));
+    }
+
+    #[test]
+    fn crossbow_arrow_deals_allay_critical_damage() {
+        let mut a = Projectile::new(
+            ProjectileKind::Arrow,
+            [0.0; 3],
+            [0.0, 0.0, 5.25],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        a.crossbow = true;
+        a.critical = true;
+        assert_eq!(a.result_damage(&mut rand::thread_rng()), 10);
     }
 
     #[test]
