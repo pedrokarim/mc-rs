@@ -357,16 +357,24 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         ((dx * dx + dz * dz).sqrt() as i32).to_string()
     };
     if let Some(name) = parsed.text("structure") {
-        use crate::world::worldgen::structures::{locate, placement::GridStructure};
-        let found = GridStructure::from_locate_name(name)
-            .and_then(|kind| locate(env.rt.world_seed(), kind, ox, oz).map(|p| (kind, p)));
-        // shortcut: seules les huit structures placées sur la grille de BDS sont trouvées, à étendre avec la génération des autres.
+        use crate::world::worldgen::structures::{
+            locate, mineshaft, placement::GridStructure, stronghold,
+        };
+        let seed = env.rt.world_seed();
+        // Mines et forteresses ont leur propre placement ; les autres suivent la grille de BDS.
+        let found = match name {
+            "mineshaft" => mineshaft::locate(seed, ox, oz).map(|p| ("mineshaft", p)),
+            "stronghold" => stronghold::locate(seed, ox, oz).map(|p| ("stronghold", p)),
+            _ => GridStructure::from_locate_name(name)
+                .and_then(|kind| locate(seed, kind, ox, oz).map(|p| (kind.locate_name(), p))),
+        };
+        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses) sont trouvées, à étendre avec la génération des autres.
         match found {
-            Some((kind, (x, z))) => {
+            Some((structure, (x, z))) => {
                 cx.out.success(
                     "commands.locate.structure.success",
                     vec![
-                        format!("minecraft:{}", kind.locate_name()),
+                        format!("minecraft:{structure}"),
                         x.to_string(),
                         z.to_string(),
                         distance(x, z),

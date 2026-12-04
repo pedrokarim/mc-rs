@@ -130,6 +130,51 @@ fn give_stops_at_thirty_six_full_stacks() {
 }
 
 #[test]
+fn give_data_follows_bds() {
+    // Relevés BDS (suite probe3) : usure dans la NBT `Damage` (meta 0, sans borne), variante d'un
+    // objet aplati, meta gardée pour une potion.
+    let (system, mut rt) = setup();
+    let item = |name: &str| crate::item_registry::network_id(name).unwrap();
+    for (line, expected) in [
+        (
+            "give Steve wooden_sword 1 100",
+            ("Wooden Sword", item("minecraft:wooden_sword"), 0, Some(100)),
+        ),
+        (
+            "give Steve white_wool 1 3",
+            (
+                "Light Blue Wool",
+                item("minecraft:light_blue_wool"),
+                0,
+                None,
+            ),
+        ),
+        (
+            "give Steve dye 1 4",
+            ("Lapis Lazuli", item("minecraft:lapis_lazuli"), 0, None),
+        ),
+        (
+            "give Steve potion 1 5",
+            ("Water Bottle", item("minecraft:potion"), 5, None),
+        ),
+    ] {
+        rt.run(&system, "clear Steve");
+        let out = rt.run(&system, line);
+        assert_eq!(first(&out).params[0], expected.0, "{line}");
+        let stack = rt
+            .player("Steve")
+            .inventory
+            .iter()
+            .find(|s| s.id != 0)
+            .cloned()
+            .unwrap();
+        assert_eq!((stack.id, stack.meta), (expected.1, expected.2), "{line}");
+        let damage = crate::item_extra_data::nbt_int(&stack, "Damage");
+        assert_eq!(damage, expected.3, "{line}");
+    }
+}
+
+#[test]
 fn empty_messages_follow_bds() {
     let (system, mut rt) = setup();
     for line in ["say", "me", "tell @s", "say   "] {

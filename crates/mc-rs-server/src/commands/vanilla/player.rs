@@ -325,17 +325,36 @@ pub fn item_identifier(value: &str) -> String {
     }
 }
 
-/// Pile d'un item par identifiant (bloc associé compris).
+/// Pile d'un item par identifiant (bloc associé compris) et valeur de données, comme BDS (relevé,
+/// suite probe3) : pour un objet durable, la valeur est l'usure (NBT `Damage`, sans borne :
+/// `wooden_sword 1 100` garde 100) ; pour un objet aplati, elle choisit la variante de l'ancien
+/// identifiant (`white_wool 1 3` donne de la laine bleu clair, `dye 1 4` du lapis-lazuli) ; sinon
+/// elle reste la meta (`potion 1 5`).
+// shortcut: seuls l'ancien identifiant et sa variante de meta 0 sont repris (white_wool, pas orange_wool), à relever sur BDS si une autre variante sert avec une donnée.
 pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> {
-    let id = crate::item_registry::network_id(identifier)?;
-    let block = crate::world::block_registry::BLOCKS.get(identifier);
+    let data = data.max(0);
+    let durable = crate::durability::max_durability_by_name(identifier).is_some();
+    let (identifier, meta) = match crate::item_upgrade::legacy_variant_family(identifier) {
+        Some(legacy) if data > 0 && !durable => {
+            match crate::item_upgrade::upgrade_since(&legacy, data, 0) {
+                (variant, meta) if variant != legacy => (variant, meta),
+                _ => (identifier.to_string(), data),
+            }
+        }
+        _ => (identifier.to_string(), if durable { 0 } else { data }),
+    };
+    let id = crate::item_registry::network_id(&identifier)?;
+    let block = crate::world::block_registry::BLOCKS.get(&identifier);
     let block_runtime_id = if block != crate::world::block_registry::BLOCKS.air {
         block as i32
     } else {
         0
     };
     let mut stack = ItemStack::new(id, count, block_runtime_id);
-    stack.meta = data.max(0) as u32;
+    stack.meta = meta.max(0) as u32;
+    if durable && data > 0 {
+        crate::durability::set_damage(&mut stack, data as u32);
+    }
     Some(stack)
 }
 
@@ -392,7 +411,11 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     if let Some(json) = parsed.text("components") {
         apply_components(&mut stack, json);
     }
-    let item_name = names::item_name(&identifier);
+    // Nom de l'objet donné, variante comprise (`white_wool 1 3` : « Light Blue Wool »).
+    // shortcut: le nom d'une potion ne suit pas sa meta (BDS : « Potion of Night Vision » pour 5), à reprendre avec la table des types de potions.
+    let item_name = crate::item_registry::item_name_by_id(stack.id)
+        .map(names::item_name)
+        .unwrap_or_else(|| names::item_name(&identifier));
     // BDS ne donne pas plus que 36 piles pleines : 32767 diamants en donnent 2304, 100 épées 36.
     // La réponse garde le nombre demandé, le message au joueur le nombre donné.
     let max_stack = crate::item_registry::item_name_by_id(stack.id)

@@ -151,6 +151,11 @@ Quelques comportements de BDS repris tels quels :
   ne sert qu'à `/summon`. `@initiator` ne vise personne hors d'un dialogue de PNJ ;
 - `/execute if score` et `/scoreboard players` lisent un nom qui n'est pas un joueur connecté comme
   un faux joueur ;
+- la valeur de données de `/give` et `/replaceitem` est l'usure d'un objet durable (NBT `Damage`,
+  meta 0, sans borne), la variante d'un objet aplati (`white_wool 1 3` donne de la laine bleu
+  clair, `dye 1 4` du lapis-lazuli, d'après les schémas de BedrockItemUpgradeSchema), la meta
+  sinon (`potion 1 5`) ;
+- `/locate structure` trouve aussi les mines et les forteresses (`mineshaft`, `stronghold`) ;
 - `/give` ne donne pas plus de 36 piles pleines (32767 diamants en donnent 2304) et ce qui ne
   rentre pas est perdu, sans objet au sol : la réponse garde le nombre demandé, le message au
   joueur le nombre donné ;

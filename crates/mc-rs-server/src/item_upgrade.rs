@@ -73,6 +73,23 @@ pub fn upgrade_since(id: &str, meta: i32, first_schema: u32) -> (String, i32) {
     (id, meta)
 }
 
+/// Ancien identifiant dont la variante de meta 0 est devenue `id` (`minecraft:white_wool` pour
+/// `minecraft:wool`, `minecraft:ink_sac` pour `minecraft:dye`), ou `id` lui-même s'il est un ancien
+/// identifiant remappé par meta. Sert aux valeurs de données de `/give`.
+pub fn legacy_variant_family(id: &str) -> Option<String> {
+    let key = id.to_ascii_lowercase();
+    SCHEMAS.iter().find_map(|schema| {
+        if schema.remapped_metas.contains_key(&key) {
+            return Some(key.clone());
+        }
+        schema
+            .remapped_metas
+            .iter()
+            .find(|(_, metas)| metas.get(&0).is_some_and(|new_id| *new_id == key))
+            .map(|(legacy, _)| legacy.clone())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,6 +123,19 @@ mod tests {
             upgrade_since("minecraft:coal", 1, 281),
             ("minecraft:coal".to_string(), 1)
         );
+    }
+
+    #[test]
+    fn finds_the_legacy_family_of_a_flattened_item() {
+        assert_eq!(
+            legacy_variant_family("minecraft:white_wool").as_deref(),
+            Some("minecraft:wool")
+        );
+        assert_eq!(
+            legacy_variant_family("minecraft:dye").as_deref(),
+            Some("minecraft:dye")
+        );
+        assert_eq!(legacy_variant_family("minecraft:potion"), None);
     }
 
     #[test]
