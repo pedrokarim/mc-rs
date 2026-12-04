@@ -1089,9 +1089,23 @@ impl InventoryManager {
                                 dst.0,
                                 dst.1,
                             );
-                            // Pose l'item (count demandé, clampé à 64).
+                            // Pose l'item (count demandé) ; sur une pile du même objet, il
+                            // s'y ajoute (deuxième échange ou fabrication au même endroit).
+                            let current = inv
+                                .slot_ref(dst.0, dst.1)
+                                .map(|w| w.item.clone())
+                                .unwrap_or(ItemStack::AIR);
+                            let same = !current.is_air()
+                                && current.id == creative_item.id
+                                && current.meta == creative_item.meta
+                                && current.block_runtime_id == creative_item.block_runtime_id;
+                            if !current.is_air() && !same {
+                                had_error = true;
+                                continue;
+                            }
                             let mut item = creative_item.clone();
-                            item.count = (*count as u16).min(64);
+                            let base = if same { current.count } else { 0 };
+                            item.count = (base + *count as u16).min(64);
                             self.set_slot(inv, dst.0, dst.1, item);
                             tracing::debug!(
                                 "Creative pick: placed item_id={} count={} in slot {:?}/{}",

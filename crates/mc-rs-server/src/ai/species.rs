@@ -4,7 +4,7 @@
 use super::behavior::{AlwaysEvaluator, Behavior, ClosureEvaluator, FnEvaluator};
 use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
-    BowAttackExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
+    BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
     FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
     GuardianLaserExecutor, MeleeAttackExecutor, PanicFleeExecutor, TemptExecutor,
 };
@@ -18,7 +18,8 @@ use crate::mob_entities::MobKind;
 /// panic > breed > tempt > follow_parent > random_stroll.
 const PRIO_COMBAT: i32 = 4;
 const PRIO_PANIC: i32 = 4;
-const PRIO_TEMPT: i32 = 3;
+const PRIO_BREED: i32 = 3;
+const PRIO_TEMPT: i32 = 2;
 const PRIO_ROAM: i32 = 1;
 /// Portée à laquelle un mob passif remarque la nourriture tenue (blocs).
 const TEMPT_RANGE: f64 = 10.0;
@@ -252,6 +253,14 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 PRIO_PANIC,
                 1,
             )];
+            // shortcut: seul le profil passif cherche son partenaire ; le loup et le lama (profil
+            // neutre) doivent être côte à côte, à ajouter au profil neutre avec l'apprivoisement.
+            normal.push(Behavior::new(
+                Box::new(FnEvaluator(BreedExecutor::has_mate)),
+                Box::new(BreedExecutor::new(speed)),
+                PRIO_BREED,
+                1,
+            ));
             let food_ids: Vec<i32> = kind
                 .tempting_items()
                 .iter()

@@ -189,7 +189,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     ctx.send_dimension(dimension, packet_id::ANIMATE, &swing);
     ctx.mob_sound(target, "mount");
     send_link(ctx, dimension, link);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, keys::FLAG_KEYS);
     if tamed_now {
         ctx.actor_event(target, super::animals::event::TAMING_SUCCEEDED, 0);
     }
@@ -236,7 +236,7 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
             ctx.player_metadata(other, seat_metadata(kind, 0, 1, true));
         }
     }
-    ctx.sync_mob(vehicle);
+    ctx.sync_mob(vehicle, keys::FLAG_KEYS);
 }
 
 /// Monture courante d'un joueur, pour `movement.rs` : identifiant d'exécution, 0 si à pied.
@@ -340,6 +340,10 @@ pub fn tick(ctx: &mut Ctx) {
         if !moved {
             continue;
         }
+        tracing::debug!(
+            "monture {vehicle} : joueur {:?} -> pieds {feet:?}",
+            input.position
+        );
         mob.base.position = feet;
         mob.base.yaw = yaw;
         mob.base.head_yaw = yaw;

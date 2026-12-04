@@ -1154,6 +1154,12 @@ impl MobKind {
     pub fn parse(name: &str) -> Option<Self> {
         let n = name.trim().to_ascii_lowercase();
         let n = n.strip_prefix("minecraft:").unwrap_or(&n);
+        // Noms de commande de BDS pour les entités renommées en `_v2` (`/summon villager`).
+        let n = match n {
+            "villager" => "villager_v2",
+            "zombie_villager" => "zombie_villager_v2",
+            other => other,
+        };
         Self::ALL.iter().copied().find(|k| k.selector_type() == n)
     }
 
@@ -1574,6 +1580,27 @@ pub(crate) const LOVE_TICKS: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
 const BREED_COOLDOWN: u32 = 6000 * SERVER_TICKS_PER_GAME_TICK;
 pub(crate) const BABY_GROW_TICKS: u32 = 24000 * SERVER_TICKS_PER_GAME_TICK;
 const BREED_RANGE_SQ: f64 = 9.0;
+/// Rayon où un animal en amour cherche son partenaire (Java `BreedGoal`, 8 blocs).
+const MATE_SEARCH_RANGE_SQ: f32 = 64.0;
+
+/// Partenaire en amour de même espèce le plus proche, dans [`MATE_SEARCH_RANGE_SQ`].
+fn mate_for(
+    lovers: &[(u64, MobKind, [f32; 3])],
+    id: u64,
+    kind: MobKind,
+    pos: [f32; 3],
+) -> Option<[f64; 3]> {
+    lovers
+        .iter()
+        .filter(|(other, k, _)| *other != id && *k == kind)
+        .map(|(_, _, p)| {
+            let d = (p[0] - pos[0]).powi(2) + (p[2] - pos[2]).powi(2);
+            (d, p)
+        })
+        .filter(|(d, _)| *d <= MATE_SEARCH_RANGE_SQ)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, p)| [p[0] as f64, p[1] as f64, p[2] as f64])
+}
 /// Durée de colère (`hurt_by_target`) après avoir été frappé : ~20 s
 /// (400 game-ticks → ticks serveur). Le mob traque son agresseur pendant ce temps.
 const AGGRO_TICKS: u32 = 400 * SERVER_TICKS_PER_GAME_TICK;
@@ -1862,11 +1889,25 @@ impl MobEntityManager {
         let mut damage_requests = Vec::new();
         let mut block_changes = Vec::new();
         let ids = self.entities.keys().copied().collect::<Vec<_>>();
+        // Adultes en amour, pour que chacun rejoigne son partenaire (`behavior.breed`).
+        let lovers: Vec<(u64, MobKind, [f32; 3])> = self
+            .entities
+            .values()
+            .filter(|e| e.in_love > 0 && !e.baby && e.breed_cooldown == 0)
+            .map(|e| (e.base.entity_runtime_id, e.kind, e.base.position))
+            .collect();
 
         for entity_id in ids {
             let Some(entity) = self.entities.get_mut(&entity_id) else {
                 continue;
             };
+            if let Some(ai) = self.ai.get_mut(&entity_id) {
+                ai.memory.mate_target = if entity.in_love > 0 {
+                    mate_for(&lovers, entity_id, entity.kind, entity.base.position)
+                } else {
+                    None
+                };
+            }
 
             // Ne ticke que les mobs de la dimension de ce cache (refactor entités
             // par dimension) : un mob du Nether ne doit pas être tické/déplacé
@@ -2484,6 +2525,39 @@ mod tests {
         assert!(MobKind::Cow.is_breedable());
         assert!(MobKind::Pig.is_breedable());
         assert!(MobKind::Chicken.is_breedable());
+    }
+
+    #[test]
+    fn cows_in_love_walk_to_each_other() {
+        let (mut cache, dir) = temp_cache("mob-mate");
+        let mut mobs = MobEntityManager::new();
+        // Surface du monde plat : herbe en y = -61, on marche en y = -60.
+        let a = mobs
+            .spawn(MobKind::Cow, [0.5, -60.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let b = mobs
+            .spawn(MobKind::Cow, [6.5, -60.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let wheat = crate::item_registry::network_id("minecraft:wheat").unwrap();
+        for id in [a, b] {
+            crate::entity_interact::animals::feed(mobs.get_mut(id).unwrap(), wheat).unwrap();
+        }
+        let before = mobs.all().count();
+        let mut born = false;
+        for _ in 0..2000 {
+            let _ = mobs.tick(&mut cache, &[], false);
+            if mobs.all().count() > before {
+                born = true;
+                break;
+            }
+        }
+        assert!(
+            born,
+            "les deux vaches à 6 blocs doivent se rejoindre et faire un petit"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

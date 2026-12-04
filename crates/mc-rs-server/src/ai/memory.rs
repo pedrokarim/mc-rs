@@ -24,6 +24,9 @@ pub struct Memory {
     pub move_target: Option<[f64; 3]>,
     /// Cible de regard (yaw/pitch) — alimente le `LookController`.
     pub look_target: Option<[f64; 3]>,
+    /// Partenaire en amour le plus proche (`minecraft:behavior.breed`), posé par le
+    /// manager avant le tick d'IA.
+    pub mate_target: Option<[f64; 3]>,
     /// Vitesse de déplacement courante (blocs/tick), posée par l'executor actif
     /// dans `on_start`. Équivalent `MemoryTypes.MOVEMENT_SPEED`.
     pub movement_speed: f32,

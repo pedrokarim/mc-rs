@@ -165,7 +165,7 @@ pub fn on_feed(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     match effect {
         FeedEffect::Love => {
             ctx.actor_event(target, event::FEED, eat_data(held.id));
-            ctx.sync_mob(target);
+            ctx.sync_mob(target, keys::FLAG_KEYS);
             ctx.actor_event(target, event::LOVE_HEARTS, 0);
         }
         FeedEffect::Grow => ctx.actor_event(target, event::BABY_EAT, eat_data(held.id)),
@@ -238,7 +238,17 @@ pub fn on_tame(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
             mob.base.set_entity_flag(entity_flags::SITTING, true);
             mob.base.velocity = [0.0; 3];
         }
-        ctx.sync_mob(target);
+        ctx.sync_mob(
+            target,
+            &[
+                keys::FLAGS,
+                keys::COLOR,
+                keys::OWNER,
+                keys::CONTAINER_TYPE,
+                keys::CONTAINER_SIZE,
+                keys::FLAGS_TWO,
+            ],
+        );
         ctx.actor_event(target, event::TAMING_SUCCEEDED, 0);
     } else {
         ctx.actor_event(target, event::TAMING_FAILED, 0);
@@ -252,7 +262,7 @@ pub fn on_sit(ctx: &mut Ctx, target: u64, sit: bool) {
     mob.state.sitting = sit;
     mob.base.set_entity_flag(entity_flags::SITTING, sit);
     mob.base.velocity = [0.0; 3];
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, keys::FLAG_KEYS);
 }
 
 pub fn on_shear(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
@@ -279,7 +289,7 @@ pub fn on_shear(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
             ctx.mobs.insert(cow);
         }
     } else {
-        ctx.sync_mob(target);
+        ctx.sync_mob(target, keys::FLAG_KEYS);
     }
     for item in drops {
         ctx.drop_item(position, item);
@@ -310,7 +320,7 @@ pub fn on_dye(ctx: &mut Ctx, addr: SocketAddr, target: u64, color: u8) {
         MetadataValue::Byte(color),
     );
     ctx.consume_held(addr, 1);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, &[keys::COLOR]);
 }
 
 pub fn on_name(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
@@ -332,7 +342,7 @@ pub fn on_name(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     mob.base
         .set_entity_flag(entity_flags::CAN_SHOW_NAMETAG, true);
     ctx.consume_held(addr, 1);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, &[keys::FLAGS, keys::NAME, keys::FLAGS_TWO]);
 }
 
 pub fn on_leash(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
@@ -349,7 +359,7 @@ pub fn on_leash(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         MetadataValue::Long(unique),
     );
     ctx.consume_held(addr, 1);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, &[keys::FLAGS, keys::LEASH_HOLDER, keys::FLAGS_TWO]);
     ctx.mob_sound(target, "lead.leash");
 }
 
@@ -369,7 +379,7 @@ pub fn unleash(ctx: &mut Ctx, target: u64, drop: bool) {
         MetadataValue::Long(-1),
     );
     let position = mob.base.position;
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, &[keys::FLAGS, keys::LEASH_HOLDER, keys::FLAGS_TWO]);
     ctx.actor_event(target, event::LEASH_DESTROYED, 0);
     ctx.mob_sound(target, "lead.unleash");
     if drop && ctx.rule("doEntityDrops") {
@@ -386,7 +396,7 @@ pub fn on_saddle(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     mob.state.saddled = true;
     mob.base.set_entity_flag(entity_flags::SADDLED, true);
     ctx.consume_held(addr, 1);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, keys::FLAG_KEYS);
     ctx.mob_sound(target, "saddle");
 }
 
@@ -397,7 +407,7 @@ pub fn on_chest(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     mob.state.chested = true;
     mob.base.set_entity_flag(entity_flags::CHESTED, true);
     ctx.consume_held(addr, 1);
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, keys::FLAG_KEYS);
     // shortcut: le coffre ne s'ouvre pas (inventaire de monture absent), à faire avec la fenêtre du cheval.
 }
 
@@ -427,7 +437,7 @@ pub fn tick(ctx: &mut Ctx, server_tick: u64) {
             if let Some(m) = ctx.mobs.get_mut(parent) {
                 m.state.love_cause = None;
             }
-            ctx.sync_mob(parent);
+            ctx.sync_mob(parent, keys::FLAG_KEYS);
         }
         if let (Some(_), Some(pos)) = (cause, position) {
             let xp = rand::thread_rng().gen_range(1..=7);

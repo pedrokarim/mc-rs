@@ -1,9 +1,9 @@
 //! Objets posés : bateaux, bateaux à coffre, wagonnets, porte-armures. Pose depuis l'objet
 //! tenu, coups qui les abîment et les cassent, objet rendu à la casse.
 //!
-//! BDS 1.26.52.3 : un coup fait baisser l'intégrité (clé 1, 40 au départ), secoue l'objet
-//! (clé 11, 9 puis 0 tick après tick ; clé 12, sens ±1) ; trois coups cassent un bateau en
-//! survie, un seul en créatif. L'intégrité remonte de 1 par tick de jeu.
+//! BDS 1.26.52.3 : un coup fait baisser l'intégrité (clé 1, 40 au départ) de 10, secoue l'objet
+//! (clé 11, 9 puis 0 tick après tick ; clé 12, sens ±1). L'intégrité remonte de 1 par tick de
+//! jeu ; il faut donc des coups rapprochés pour casser en survie, un seul suffit en créatif.
 
 use std::net::SocketAddr;
 
@@ -18,8 +18,9 @@ const BOAT_WOODS: [&str; 10] = [
     "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "bamboo", "cherry",
     "pale_oak",
 ];
-/// Perte d'intégrité par coup : trois coups cassent un bateau neuf (BDS).
-const HIT_DAMAGE: i32 = 15;
+/// Perte d'intégrité par coup de poing (BDS : 40 → 30). Casse sous zéro, comme Java
+/// (`Boat.hurt` : dégâts cumulés au-delà de 40).
+const HIT_DAMAGE: i32 = 10;
 /// Durée de la secousse après un coup (ticks de jeu).
 const HURT_TICKS: i32 = 10;
 
@@ -156,7 +157,8 @@ pub fn place(
     }
 }
 
-/// Clic gauche sur un objet : secousse, perte d'intégrité, casse.
+/// Clic gauche sur un objet : secousse, perte d'intégrité, casse. Les métadonnées partent au
+/// tick suivant, après la première remontée (BDS : 40 → 31, secousse 9).
 pub fn hit(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let creative = !ctx.survival(addr);
     let Some(mob) = ctx.mobs.get_mut(target) else {
@@ -164,40 +166,11 @@ pub fn hit(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     };
     mob.state.integrity -= HIT_DAMAGE;
     mob.state.hurt_ticks = HURT_TICKS;
-    // Le sens de la secousse alterne d'un coup à l'autre.
+    // Le sens de la secousse alterne d'un coup à l'autre (BDS : −1 au premier).
     mob.state.hurt_direction = if mob.state.hurt_direction == 1 { -1 } else { 1 };
-    // Le porte-armure casse en deux coups (6 PV, 3 par coup de poing).
-    let broken = creative
-        || mob.state.integrity <= 0
-        || (mob.kind == MobKind::ArmorStand && mob.state.integrity < -HIT_DAMAGE);
-    let (integrity, hurt, dir) = (
-        mob.state.integrity,
-        mob.state.hurt_ticks,
-        mob.state.hurt_direction,
-    );
-    if !broken {
-        set_meta(
-            &mut mob.base,
-            keys::STRUCTURAL_INTEGRITY,
-            types::INT,
-            MetadataValue::Int(integrity.max(0)),
-        );
-        set_meta(
-            &mut mob.base,
-            keys::HURT_TICKS,
-            types::INT,
-            MetadataValue::Int(hurt),
-        );
-        set_meta(
-            &mut mob.base,
-            keys::HURT_DIRECTION,
-            types::INT,
-            MetadataValue::Int(dir),
-        );
-        ctx.sync_mob(target);
-        return;
+    if creative || mob.state.integrity < 0 {
+        destroy(ctx, target, !creative);
     }
-    destroy(ctx, target, !creative);
 }
 
 /// Retire l'objet : passagers descendus, entité retirée, objet lâché si `drop`.
@@ -228,7 +201,8 @@ pub fn destroy(ctx: &mut Ctx, target: u64, drop: bool) {
     }
 }
 
-/// Secousse qui s'arrête et intégrité qui remonte, un pas par tick de jeu.
+/// Secousse qui s'arrête et intégrité qui remonte, un pas par tick de jeu ; seules les clés
+/// modifiées partent, comme BDS.
 pub fn tick(ctx: &mut Ctx) {
     static COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if !COUNTER
@@ -237,7 +211,7 @@ pub fn tick(ctx: &mut Ctx) {
     {
         return;
     }
-    let mut changed = Vec::new();
+    let mut changed: Vec<(u64, Vec<u32>)> = Vec::new();
     for mob in ctx.mobs.all_mut() {
         if mob.kind.category() != crate::mob_entities::MobCategory::Object {
             continue;
@@ -246,29 +220,44 @@ pub fn tick(ctx: &mut Ctx) {
         if s.hurt_ticks == 0 && s.integrity >= VEHICLE_INTEGRITY {
             continue;
         }
+        let just_hit = s.hurt_ticks == HURT_TICKS;
         s.hurt_ticks = (s.hurt_ticks - 1).max(0);
         s.integrity = (s.integrity + 1).min(VEHICLE_INTEGRITY);
-        let (integrity, hurt) = (s.integrity, s.hurt_ticks);
-        let mut dirty = set_meta(
+        let (integrity, hurt, dir) = (s.integrity, s.hurt_ticks, s.hurt_direction);
+        let mut keys_out = Vec::new();
+        if set_meta(
             &mut mob.base,
             keys::HURT_TICKS,
             types::INT,
             MetadataValue::Int(hurt),
-        );
-        if mob.kind != MobKind::ArmorStand {
-            dirty |= set_meta(
+        ) {
+            keys_out.push(keys::HURT_TICKS);
+        }
+        if mob.kind != MobKind::ArmorStand
+            && set_meta(
                 &mut mob.base,
                 keys::STRUCTURAL_INTEGRITY,
                 types::INT,
                 MetadataValue::Int(integrity),
-            );
+            )
+        {
+            keys_out.insert(0, keys::STRUCTURAL_INTEGRITY);
         }
-        if dirty {
-            changed.push(mob.base.entity_runtime_id);
+        if just_hit {
+            set_meta(
+                &mut mob.base,
+                keys::HURT_DIRECTION,
+                types::INT,
+                MetadataValue::Int(dir),
+            );
+            keys_out.push(keys::HURT_DIRECTION);
+        }
+        if !keys_out.is_empty() {
+            changed.push((mob.base.entity_runtime_id, keys_out));
         }
     }
-    for id in changed {
-        ctx.sync_mob(id);
+    for (id, keys_out) in changed {
+        ctx.sync_mob(id, &keys_out);
     }
 }
 

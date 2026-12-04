@@ -537,7 +537,7 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     conn.entity_link.trading_with = Some(target);
     send_update_trade(ctx, addr, target, window_id);
     ctx.mob_sound(target, "haggle");
-    ctx.sync_mob(target);
+    ctx.sync_mob(target, &[keys::TRADE_TARGET]);
 }
 
 /// Traite les échanges faits et la fermeture de l'écran.
@@ -606,7 +606,12 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         types::INT,
         MetadataValue::Int(i32::from(tier)),
     );
-    ctx.sync_mob(villager);
+    // BDS : seule l'expérience (clé 103) change après un échange.
+    if levelled {
+        ctx.sync_mob(villager, &[keys::TRADE_TIER, keys::TRADE_EXPERIENCE]);
+    } else {
+        ctx.sync_mob(villager, &[keys::TRADE_EXPERIENCE]);
+    }
     ctx.mob_sound(villager, "haggle.yes");
     if reward {
         // Java et Bedrock : 3 à 6 points par échange, 5 de plus quand le villageois monte de niveau.
@@ -616,13 +621,26 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         }
         ctx.drop_xp(position, xp);
     }
-    // L'écran reçoit les usages et les nouvelles offres.
+    // BDS ne renvoie pas l'écran après un échange (le client compte les usages) ; il faut
+    // le renvoyer quand un niveau débloque des offres. L'inventaire suit dans les deux cas.
     let window = ctx
         .connections
         .get(&addr)
         .and_then(|c| c.inventory_manager.trade.window_id);
-    if let Some(window_id) = window {
-        send_update_trade(ctx, addr, villager, window_id);
+    match window {
+        Some(window_id) if levelled => send_update_trade(ctx, addr, villager, window_id),
+        Some(_) => {
+            let offers = ctx
+                .mobs
+                .get(villager)
+                .and_then(|m| m.state.villager.as_ref())
+                .map(window_offers)
+                .unwrap_or_default();
+            if let Some(conn) = ctx.connections.get_mut(&addr) {
+                conn.inventory_manager.trade.offers = offers;
+            }
+        }
+        None => {}
     }
 }
 
@@ -644,7 +662,7 @@ fn end_session(ctx: &mut Ctx, addr: SocketAddr) {
             types::LONG,
             MetadataValue::Long(0),
         );
-        ctx.sync_mob(villager);
+        ctx.sync_mob(villager, &[keys::TRADE_TARGET]);
     }
 }
 
@@ -773,7 +791,7 @@ pub fn tick(ctx: &mut Ctx, server_tick: u64) {
             types::INT,
             MetadataValue::Int(variant),
         );
-        ctx.sync_mob(id);
+        ctx.sync_mob(id, &[keys::VARIANT]);
     }
 }
 

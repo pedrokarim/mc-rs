@@ -46,13 +46,31 @@ IDs autoritatifs (BedrockProtocol) : LevelEvent `PARTICLE_EXPLODE=2025` ; LevelS
 - ✅ C1 — Tempt : le mob passif suit le joueur (≤10 blocs) tenant sa nourriture (blé/carotte/graines).
   `PlayerSnapshot.held_item` + `TemptExecutor` + `ClosureEvaluator`. Priorité Flee(4) > Tempt(3) > Roam(1).
 - ✅ C2 — Reproduction : clic-droit avec la nourriture (interaction entité action 0) → mode amour
-  (`feed_mob`, consomme l'item en survie) ; 2 adultes en amour proches (≤3) → bébé (`try_breed`),
+  (`entity_interact::animals::feed`, consomme l'item en survie) ; 2 adultes en amour proches (≤3) → bébé (`try_breed`),
   cooldown 5 min. Priorité Flee > Tempt > Roam (la reproduction se résout dans le tick manager).
 - ✅ C3 — Tonte + mouton mange l'herbe : clic-droit avec des **shears** → laine + flag `SHEARED` ;
   un mouton tondu broutant un `grass_block` finit par le manger (→ `dirt`, broadcast UpdateBlock) et
-  **regagne sa laine**. `shear_sheep` + `eat_grass_timer` + `TickResult.block_changes`.
+  **regagne sa laine**. `entity_interact::animals::shear` + `eat_grass_timer` + `TickResult.block_changes`.
 - ✅ C4 — Bébés mobs : flag `BABY` (bit 11) + échelle 0.5 à la naissance ; croissance → adulte
   après ~20 min (clear flag + échelle 1.0 + SetActorData). Source : reproduction (C2).
+
+### Interactions branchées sur l'IA (chantier entités, 2026-12)
+Le détail est dans [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md). Ce qui touche l'IA :
+- `MobState::frozen()` : un mob assis (loup, chat, perroquet) ou un villageois en plein commerce
+  garde ses capteurs mais n'agit plus (`ai_enabled` faux dans le tick du manager).
+- `MobState::player_controlled` : une monture menée par un joueur (bateau, cheval sellé et
+  apprivoisé, cochon, arpenteur, chameau) sort du tick d'IA et de physique ; sa position vient
+  du joueur (`entity_interact::riding`).
+- Profil `AiProfile::Inert` et catégorie `MobCategory::Object` pour les bateaux, wagonnets et
+  porte-armures : aucun comportement, jamais de disparition naturelle.
+- Le loup et le lama (catégorie neutre) se reproduisent ; le loup seulement apprivoisé.
+- `BreedExecutor` (`minecraft:behavior.breed`) : un animal passif en amour marche vers le
+  partenaire de son espèce le plus proche à moins de 8 blocs (`Memory::mate_target`, posé par le
+  manager). Priorité 3, entre la fuite (4) et la nourriture tenue (2). Le loup et le lama (profil
+  neutre) ne cherchent pas encore leur partenaire.
+- Règles de jeu lues par le manager : `doMobLoot` (butin à la mort), `mobGriefing` (le mouton
+  ne mange plus l'herbe, l'explosion du creeper ne casse aucun bloc). `doMobSpawning` coupe
+  l'apparition naturelle et les cages.
 
 ## Hors-scope de cette passe (chantiers séparés)
 - 💤 Extension du roster de mobs (spider, enderman, slime, …) — ~60 types : réseau, modèles,

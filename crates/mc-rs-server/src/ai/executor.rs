@@ -623,6 +623,52 @@ impl Executor for TemptExecutor {
 }
 
 // ---------------------------------------------------------------------------
+// Reproduction : rejoindre le partenaire en amour (`minecraft:behavior.breed`)
+// ---------------------------------------------------------------------------
+
+/// Le mob en amour marche vers le partenaire posé dans `Memory::mate_target` ; la
+/// naissance est décidée par le manager quand les deux sont assez proches.
+pub struct BreedExecutor {
+    speed: f32,
+}
+
+impl BreedExecutor {
+    pub fn new(speed: f32) -> Self {
+        Self { speed }
+    }
+
+    pub fn has_mate(
+        memory: &Memory,
+        _base: &EntityBase,
+        _players: &[super::PlayerSnapshot],
+    ) -> bool {
+        memory.mate_target.is_some()
+    }
+}
+
+impl Executor for BreedExecutor {
+    fn on_start(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.movement_speed = self.speed;
+    }
+
+    fn execute(&mut self, ctx: &mut ExecCtx) -> bool {
+        let Some(target) = ctx.memory.mate_target else {
+            return false;
+        };
+        ctx.memory.move_target = Some(target);
+        ctx.memory.look_target = Some([target[0], target[1] + 1.0, target[2]]);
+        ctx.memory.route_update_required = true;
+        true
+    }
+
+    fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.move_target = None;
+        memory.look_target = None;
+        memory.clear_move_direction();
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Errance volante 3D (mobs volants : chauve-souris, perroquet, allay, abeille)
 // ---------------------------------------------------------------------------
 

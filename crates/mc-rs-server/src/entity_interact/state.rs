@@ -38,6 +38,8 @@ pub mod keys {
     pub const TRADE_TARGET: u32 = 68;
     pub const ALWAYS_SHOW_NAME: u32 = 81;
     pub const FLAGS_TWO: u32 = 92;
+    /// Les deux mots de drapeaux (bits 0 à 63, puis 64 et plus).
+    pub const FLAG_KEYS: &[u32] = &[FLAGS, FLAGS_TWO];
     pub const INTERACT_TEXT: u32 = 100;
     pub const TRADE_TIER: u32 = 101;
     pub const MAX_TRADE_TIER: u32 = 102;
@@ -168,6 +170,7 @@ impl MobState {
         match kind {
             MobKind::Boat | MobKind::ChestBoat => {
                 state.integrity = VEHICLE_INTEGRITY;
+                state.hurt_direction = 1;
                 base.attributes.clear();
                 base.network_y_offset = BOAT_NETWORK_Y;
                 base.metadata = vehicle_metadata(kind);
@@ -193,6 +196,7 @@ impl MobState {
             }
             MobKind::Minecart => {
                 state.integrity = VEHICLE_INTEGRITY;
+                state.hurt_direction = 1;
                 base.attributes.clear();
                 base.network_y_offset = MINECART_NETWORK_Y;
                 base.metadata = vehicle_metadata(kind);

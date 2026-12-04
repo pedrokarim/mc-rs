@@ -131,13 +131,28 @@ impl Ctx<'_> {
         }
     }
 
-    /// Métadonnées complètes d'un mob, à ceux qui le voient.
-    pub fn sync_mob(&mut self, runtime_id: u64) {
+    /// Métadonnées `keys` d'un mob, à ceux qui le voient (BDS n'envoie que les clés modifiées).
+    pub fn sync_mob(&mut self, runtime_id: u64, keys: &[u32]) {
         let Some(mob) = self.mobs.get(runtime_id) else {
             return;
         };
         let unique = mob.base.entity_unique_id;
-        let bytes = mob.base.actor_data_packet();
+        let metadata: Vec<_> = mob
+            .base
+            .metadata
+            .iter()
+            .filter(|(k, _, _)| keys.contains(k))
+            .cloned()
+            .collect();
+        if metadata.is_empty() {
+            return;
+        }
+        let bytes = SetActorData {
+            runtime_entity_id: runtime_id,
+            metadata,
+            tick: 0,
+        }
+        .encode();
         self.send_viewers(unique, packet_id::SET_ACTOR_DATA, &bytes);
     }
 
