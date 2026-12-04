@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/sandertv/gophertunnel/minecraft"
+	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -30,6 +31,11 @@ import (
 //	{"move": [dx, dy, dz]}                    déplace la position envoyée dans PlayerAuthInput
 //	{"input": {"move": [x, z], "flags": [45], "seconds": 1}}   entrées de mouvement pendant une durée
 //	{"vehicle": "minecraft:boat"}             le véhicule prédit (ClientPredictedVehicle), "" pour aucun
+//	{"stack_request": [{"type": "place", "count": 10, "src": [28, 0], "dst": [47, 4]}]}
+//	                                          ItemStackRequest dans le PlayerAuthInput suivant ; actions place,
+//	                                          take, consume (src), craft_recipe (recipe, ou trade = indice de l'offre
+//	                                          reçue par UpdateTrade), craft_results ; identifiants de pile repris de
+//	                                          l'inventaire et des réponses du serveur
 type scenarioStep struct {
 	Cmd      string          `json:"cmd,omitempty"`
 	Wait     float64         `json:"wait,omitempty"`
@@ -41,6 +47,20 @@ type scenarioStep struct {
 	Move     []float32       `json:"move,omitempty"`
 	Input    *scenarioInput  `json:"input,omitempty"`
 	Vehicle  *string         `json:"vehicle,omitempty"`
+	Stack    []stackAction   `json:"stack_request,omitempty"`
+}
+
+type stackAction struct {
+	Type   string `json:"type"`
+	Count  byte   `json:"count"`
+	Src    []byte `json:"src"`
+	Dst    []byte `json:"dst"`
+	Recipe uint32 `json:"recipe"`
+	Trade  *int   `json:"trade"`
+	Times  byte   `json:"times"`
+	Stack  *int32 `json:"stack"`
+	// Result : objet attendu pour craft_results (BDS exige au moins un élément).
+	Result string `json:"result"`
 }
 
 type scenarioAction struct {
@@ -70,12 +90,29 @@ type scenarioState struct {
 	// Téléportation (MovePlayer) à acquitter par InputFlagHandledTeleport au PlayerAuthInput suivant :
 	// tant qu'elle ne l'est pas, BDS ignore les actions du joueur.
 	teleportAck bool
+	// stacks : identifiant de pile connu par (conteneur, emplacement), d'après l'inventaire et les réponses.
+	stacks map[[2]byte]int32
+	// offers : identifiants réseau des offres du dernier UpdateTrade, dans l'ordre.
+	offers    []int32
+	request   *protocol.ItemStackRequest
+	requestID int32
 }
 
 type trackedEntity struct {
 	uniqueID int64
 	kind     string
 	position mgl32.Vec3
+}
+
+// noteInventoryStack retient l'identifiant de pile d'un emplacement de l'inventaire, sous les deux noms
+// que le client emploie dans ses demandes : barre (28) ou inventaire (29), et inventaire combiné (12).
+func (s *scenarioState) noteInventoryStack(slot uint32, id int32) {
+	if slot < 9 {
+		s.stacks[[2]byte{protocol.ContainerHotBar, byte(slot)}] = id
+	} else {
+		s.stacks[[2]byte{protocol.ContainerInventory, byte(slot)}] = id
+	}
+	s.stacks[[2]byte{protocol.ContainerCombinedHotBarAndInventory, byte(slot)}] = id
 }
 
 func (s *scenarioState) nearest(kind string) (uint64, trackedEntity, bool) {
@@ -180,6 +217,7 @@ func scenario(args []string) {
 		inventory: map[uint32]protocol.ItemInstance{},
 		position:  gd.PlayerPosition,
 		yaw:       gd.Yaw,
+		stacks:    map[[2]byte]int32{},
 	}
 	done := make(chan struct{})
 	go func() {
@@ -213,12 +251,38 @@ func scenario(args []string) {
 				if p.WindowID == protocol.WindowIDInventory {
 					for i, it := range p.Content {
 						st.inventory[uint32(i)] = it
+						st.noteInventoryStack(uint32(i), it.StackNetworkID)
 					}
 				}
 			case *packet.InventorySlot:
 				if p.WindowID == protocol.WindowIDInventory {
 					st.inventory[p.Slot] = p.NewItem
+					st.noteInventoryStack(p.Slot, p.NewItem.StackNetworkID)
 				}
+			case *packet.ItemStackResponse:
+				for _, r := range p.Responses {
+					log.Printf("réponse de pile %d : statut %d", r.RequestID, r.Status)
+					for _, c := range r.ContainerInfo {
+						for _, sl := range c.SlotInfo {
+							log.Printf("   conteneur %d emplacement %d : %d objet(s), pile %d", c.Container.ContainerID, sl.Slot, sl.Count, sl.StackNetworkID)
+							st.stacks[[2]byte{c.Container.ContainerID, sl.Slot}] = sl.StackNetworkID
+						}
+					}
+				}
+			case *packet.UpdateTrade:
+				var offers map[string]any
+				if err := nbt.UnmarshalEncoding(p.SerialisedOffers, &offers, nbt.NetworkLittleEndian); err != nil {
+					log.Printf("offres illisibles : %v", err)
+				}
+				st.offers = st.offers[:0]
+				recipes, _ := offers["Recipes"].([]any)
+				for _, r := range recipes {
+					if m, ok := r.(map[string]any); ok {
+						id, _ := m["netId"].(int32)
+						st.offers = append(st.offers, id)
+					}
+				}
+				log.Printf("commerce : fenêtre %d, offres %v", p.WindowID, st.offers)
 			case *packet.Text:
 				log.Printf("texte : %s %v", p.Message, p.Parameters)
 			}
@@ -250,6 +314,11 @@ func scenario(args []string) {
 				InputMode: packet.InputModeMouse, PlayMode: packet.PlayModeNormal,
 				InteractionModel: packet.InteractionModelCrosshair, Tick: st.tick,
 				RawMoveVector: st.moveVec, AnalogueMoveVector: st.moveVec,
+			}
+			if st.request != nil {
+				pk.ItemStackRequest = protocol.Option(*st.request)
+				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...), packet.InputFlagPerformItemStackRequest))
+				st.request = nil
 			}
 			if st.vehicle != 0 {
 				pk.VehicleRotation = protocol.Option(mgl32.Vec2{0, st.yaw})
@@ -344,6 +413,60 @@ func scenario(args []string) {
 			st.moveVec = mgl32.Vec2{}
 			st.flags = nil
 			st.mu.Unlock()
+		case step.Stack != nil:
+			st.mu.Lock()
+			// Le client numérote ses demandes -1, -3, -5… : BDS refuse un identifiant pair.
+			if st.requestID == 0 {
+				st.requestID = 1
+			}
+			st.requestID -= 2
+			req := protocol.ItemStackRequest{RequestID: st.requestID}
+			slot := func(sl []byte) protocol.StackRequestSlotInfo {
+				return protocol.StackRequestSlotInfo{Container: protocol.FullContainerName{ContainerID: sl[0]}, Slot: sl[1], StackNetworkID: st.stacks[[2]byte{sl[0], sl[1]}]}
+			}
+			for _, a := range step.Stack {
+				switch a.Type {
+				case "place", "take":
+					src := slot(a.Src)
+					if a.Stack != nil {
+						src.StackNetworkID = *a.Stack
+						// -1 : l'objet créé par cette même demande, désigné par l'identifiant de la demande.
+						if *a.Stack == -1 {
+							src.StackNetworkID = st.requestID
+						}
+					}
+					if a.Type == "place" {
+						act := &protocol.PlaceStackRequestAction{}
+						act.Count, act.Source, act.Destination = a.Count, src, slot(a.Dst)
+						req.Actions = append(req.Actions, act)
+					} else {
+						act := &protocol.TakeStackRequestAction{}
+						act.Count, act.Source, act.Destination = a.Count, src, slot(a.Dst)
+						req.Actions = append(req.Actions, act)
+					}
+				case "consume":
+					act := &protocol.ConsumeStackRequestAction{}
+					act.Count, act.Source = a.Count, slot(a.Src)
+					req.Actions = append(req.Actions, act)
+				case "craft_recipe":
+					id := a.Recipe
+					if a.Trade != nil && *a.Trade < len(st.offers) {
+						id = uint32(st.offers[*a.Trade])
+					}
+					req.Actions = append(req.Actions, &protocol.CraftRecipeStackRequestAction{RecipeNetworkID: id, NumberOfCrafts: a.Times})
+				case "craft_results":
+					act := &protocol.CraftResultsDeprecatedStackRequestAction{TimesCrafted: a.Times}
+					if a.Result != "" {
+						act.ResultItems = []protocol.StackRequestItem{{Identifier: a.Result, Count: uint16(a.Count)}}
+					}
+					req.Actions = append(req.Actions, act)
+				default:
+					log.Printf("action de pile inconnue : %s", a.Type)
+				}
+			}
+			st.request = &req
+			st.mu.Unlock()
+			log.Printf("demande de pile %d : %d action(s)", req.RequestID, len(req.Actions))
 		case step.Vehicle != nil:
 			st.mu.Lock()
 			st.vehicle = 0
