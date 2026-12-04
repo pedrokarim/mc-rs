@@ -89,7 +89,8 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
   (entrées de PlayerAuthInput), `{"vehicle": "minecraft:boat"}` (véhicule prédit par le client, `""` pour l'effacer),
   `{"look": [tangage, lacet]}` (regard, en degrés), `{"use_air": true}` (clic dans le vide avec l'objet tenu, joint au
   PlayerAuthInput suivant comme le fait le client), `{"release": true}` et `{"consume": true}` (ReleaseItem : arc,
-  trident, fin d'un repas).
+  trident, fin d'un repas), `{"use_block": [dx, dy, dz, face]}` (clic droit sur le bloc décalé de celui des pieds
+  du bot, joint au PlayerAuthInput suivant), `{"player_action": 6}` (paquet PlayerAction, ici « quitter le lit »).
   `-name` donne le nom du joueur hors ligne (deux bots à la fois, par exemple un attaquant et sa cible) ; les autres
   joueurs se visent avec `"minecraft:player"` dans `use_on` et `attack`.
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. BDS ignore les clics d'un client qui n'a

@@ -58,6 +58,8 @@ type scenarioStep struct {
 	UseAir   bool            `json:"use_air,omitempty"`
 	Release  bool            `json:"release,omitempty"`
 	Consume  bool            `json:"consume,omitempty"`
+	UseBlock []int32         `json:"use_block,omitempty"`
+	Action   *int32          `json:"player_action,omitempty"`
 }
 
 type stackAction struct {
@@ -108,6 +110,8 @@ type scenarioState struct {
 	requestID int32
 	// useAir : clic dans le vide à joindre au PlayerAuthInput suivant.
 	useAir *protocol.UseItemTransactionData
+	// useBlock : clic sur un bloc à joindre au PlayerAuthInput suivant.
+	useBlock *protocol.UseItemTransactionData
 }
 
 type trackedEntity struct {
@@ -347,6 +351,11 @@ func scenario(args []string) {
 				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...),
 					packet.InputFlagPerformItemInteraction, packet.InputFlagStartUsingItem))
 				st.useAir = nil
+			} else if st.useBlock != nil {
+				pk.ItemInteractionData = protocol.Option(*st.useBlock)
+				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...),
+					packet.InputFlagPerformItemInteraction))
+				st.useBlock = nil
 			}
 			if st.vehicle != 0 {
 				pk.VehicleRotation = protocol.Option(mgl32.Vec2{0, st.yaw})
@@ -507,6 +516,24 @@ func scenario(args []string) {
 				BlockFace: -1, ClientPrediction: protocol.ClientPredictionSuccess,
 			}
 			st.mu.Unlock()
+		case len(step.UseBlock) == 4:
+			// Bloc décalé de (dx, dy, dz) depuis celui des pieds du bot, cliqué sur la face donnée.
+			st.mu.Lock()
+			feet := st.position.Sub(mgl32.Vec3{0, 1.62, 0})
+			pos := protocol.BlockPos{
+				int32(math.Floor(float64(feet[0]))) + step.UseBlock[0],
+				int32(math.Floor(float64(feet[1]))) + step.UseBlock[1],
+				int32(math.Floor(float64(feet[2]))) + step.UseBlock[2],
+			}
+			st.useBlock = &protocol.UseItemTransactionData{
+				ActionType: protocol.UseItemActionClickBlock, TriggerType: protocol.TriggerTypePlayerInput,
+				BlockPosition: pos, BlockFace: step.UseBlock[3], HotBarSlot: int32(st.held),
+				HeldItem: st.inventory[uint32(st.held)], Position: st.position, ClickedPosition: mgl32.Vec3{0.5, 0.5, 0.5},
+				ClientPrediction: protocol.ClientPredictionSuccess,
+			}
+			st.mu.Unlock()
+		case step.Action != nil:
+			_ = conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: conn.GameData().EntityRuntimeID, ActionType: *step.Action})
 		case step.Release || step.Consume:
 			action := int32(protocol.ReleaseItemActionRelease)
 			if step.Consume {
