@@ -191,7 +191,7 @@ pub fn eats(kind: MobKind, name: &str) -> bool {
 }
 
 /// Mob qui se monte sans être apprivoisé ni sellé.
-fn ride_text(mob: &MobEntity) -> Option<&'static str> {
+pub fn ride_text(mob: &MobEntity) -> Option<&'static str> {
     let s = &mob.state;
     match mob.kind {
         MobKind::Boat | MobKind::ChestBoat => Some("action.interact.ride.boat"),

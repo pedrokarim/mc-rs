@@ -92,6 +92,44 @@ impl ItemExtraData {
         }
         out
     }
+
+    /// Enchantements (identifiant, niveau) de la liste `ench`.
+    pub fn enchantments(&self) -> Vec<(i16, i16)> {
+        let Some(NbtTag::List(list)) = self.nbt.as_ref().and_then(|nbt| nbt.get("ench")) else {
+            return Vec::new();
+        };
+        list.iter()
+            .filter_map(|entry| match entry {
+                NbtTag::Compound(c) => match (c.get("id"), c.get("lvl")) {
+                    (Some(NbtTag::Short(id)), Some(NbtTag::Short(lvl))) => Some((*id, *lvl)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Pose (ou remplace) un enchantement dans la liste `ench`.
+    pub fn set_enchantment(&mut self, id: i16, level: i16) {
+        let mut list: Vec<(i16, i16)> = self
+            .enchantments()
+            .into_iter()
+            .filter(|(e, _)| *e != id)
+            .collect();
+        list.push((id, level));
+        let tags = list
+            .into_iter()
+            .map(|(id, lvl)| {
+                let mut entry = NbtCompound::new();
+                entry.insert("id".to_string(), NbtTag::Short(id));
+                entry.insert("lvl".to_string(), NbtTag::Short(lvl));
+                NbtTag::Compound(entry)
+            })
+            .collect();
+        self.nbt
+            .get_or_insert_with(NbtCompound::new)
+            .insert("ench".to_string(), NbtTag::List(tags));
+    }
 }
 
 /// Vrai si `item_id` est le bouclier, dont les données portent l'horodatage de blocage.

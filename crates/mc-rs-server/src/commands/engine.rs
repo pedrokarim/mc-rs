@@ -9,10 +9,8 @@ use mc_rs_command::{parse_command, ParseValidator, ParsedCommand};
 
 use super::catalog;
 use super::context::{CommandCx, MAX_COMMAND_DEPTH};
-use super::{vanilla, ServerCommandRuntime, ServerCommandSystem};
-
-/// Gestionnaire d'une commande vanilla.
-pub type VanillaHandler = fn(&mut dyn ServerCommandRuntime, &mut CommandCx, &ParsedCommand);
+use super::vanilla::{self, Env};
+use super::{ServerCommandRuntime, ServerCommandSystem};
 
 /// Types d'entités connus (énumération `EntityType` du catalogue), pour `type=` des sélecteurs.
 struct EntityTypes;
@@ -53,6 +51,15 @@ pub fn run_line(
         .unwrap_or_default()
         .to_ascii_lowercase();
 
+    if vanilla::is_help(&label) && system.map.command_owner(&label).is_none() {
+        let mut env = Env {
+            system,
+            rt: runtime,
+        };
+        vanilla::help(&mut env, cx, line);
+        return;
+    }
+
     let catalog = catalog::vanilla();
     let vanilla_command = catalog.command(&label);
     let plugin_override = system.map.command_owner(&label).is_some();
@@ -76,9 +83,18 @@ pub fn run_line(
         return;
     };
 
-    if command.permission_level > 0 && !cx.origin.is_op {
-        cx.out
-            .error("commands.generic.unknown", vec![label.to_string()]);
+    if command.permission_level > cx.origin.permission_level {
+        // Commande absente du catalogue envoyé au joueur : inconnue ; présente mais d'un niveau
+        // supérieur : permission refusée (BDS, opérateur face à `/setmaxplayers`).
+        if cx.origin.permission_level == 0 {
+            cx.out
+                .error("commands.generic.unknown", vec![label.to_string()]);
+        } else {
+            cx.out.error(
+                "commands.generic.error.permissions",
+                vec![command.name.clone()],
+            );
+        }
         return;
     }
 
@@ -92,7 +108,13 @@ pub fn run_line(
     };
 
     match handler {
-        Some(handler) => handler(runtime, cx, &parsed),
+        Some(handler) => {
+            let mut env = Env {
+                system,
+                rt: runtime,
+            };
+            handler(&mut env, cx, &parsed);
+        }
         None => cx.out.error("commands.generic.notimplemented", Vec::new()),
     }
 }

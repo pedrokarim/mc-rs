@@ -308,6 +308,10 @@ impl ItemEntityManager {
         Some((removed, rest))
     }
 
+    pub fn get_mut(&mut self, entity_runtime_id: u64) -> Option<&mut ItemEntity> {
+        self.entities.get_mut(&entity_runtime_id)
+    }
+
     pub fn all(&self) -> impl Iterator<Item = &ItemEntity> {
         self.entities.values()
     }

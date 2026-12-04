@@ -212,6 +212,52 @@ impl ExecutionContext<'_> {
         }
     }
 
+    /// Envoie un paquet aux joueurs qui voient l'entité.
+    fn send_to_viewers(&mut self, unique_id: i64, packet_id: u32, payload: &[u8]) {
+        let targets: Vec<SocketAddr> = self
+            .connections
+            .iter()
+            .filter(|(_, c)| c.is_in_game() && c.visible_entities.contains(&unique_id))
+            .map(|(addr, _)| *addr)
+            .collect();
+        for addr in targets {
+            self.send_compressed(addr, packet_id, payload);
+        }
+    }
+
+    /// Dégâts à un mob : santé, mort, butin (chemin des attaques du joueur, `main.rs`).
+    fn apply_mob_damage(&mut self, runtime_id: u64, damage: f32, attacker: Option<u64>) {
+        let Some(unique) = self
+            .mob_entities
+            .get(runtime_id)
+            .map(|m| m.base.entity_unique_id)
+        else {
+            return;
+        };
+        let Some(result) = self.mob_entities.apply_attack(runtime_id, damage, attacker) else {
+            return;
+        };
+        if let Some(update) = result.update_attributes_packet {
+            self.send_to_viewers(unique, packet_id::UPDATE_ATTRIBUTES, &update);
+        }
+        if result.remove_packet.is_none() && damage > 0.0 {
+            let hurt = crate::combat_packets::hurt_animation(runtime_id);
+            self.send_to_viewers(unique, packet_id::ACTOR_EVENT, &hurt);
+        }
+        if let Some(remove) = result.remove_packet {
+            self.send_to_viewers(unique, packet_id::REMOVE_ACTOR, &remove);
+            for connection in self.connections.values_mut() {
+                connection.visible_entities.remove(&unique);
+            }
+            self.server_state.scoreboard.forget_entity(unique);
+        }
+        if let Some(position) = result.death_position {
+            for drop in result.drops {
+                self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(drop, position));
+            }
+        }
+    }
+
     fn spawn_world_item_entity(&mut self, spawn: PendingItemEntitySpawn) {
         let entity = self.item_entities.spawn(spawn);
         let add_bytes = entity.add_actor_packet();
@@ -488,19 +534,25 @@ impl SoftEnumSource for ExecutionContext<'_> {
 }
 
 impl ExecutionContext<'_> {
+    /// Auteur d'un coup (`/damage … entity <source>`) : un joueur ou un mob, `None` sinon.
+    fn attacker_of(&self, entity_id: u64) -> Option<crate::player::damage::Attacker> {
+        if let Some(addr) = self.player_addr_by_entity(entity_id) {
+            return self.connections.get(&addr).map(|c| c.as_attacker());
+        }
+        let mob = self.mob_entities.get(entity_id)?;
+        Some(crate::player::damage::Attacker {
+            runtime_id: entity_id,
+            position: mob.base.position,
+            kind: crate::player::damage::AttackerKind::Mob {
+                actor_type: mob.kind.actor_type().to_string(),
+            },
+        })
+    }
+
     fn save_player_state(&self, addr: SocketAddr) {
         if let Some(connection) = self.connections.get(&addr) {
             if let Some(ref xuid) = connection.xuid {
-                let save = player_data::PlayerSaveData::from_runtime(
-                    connection.position,
-                    [connection.yaw, connection.pitch],
-                    connection.gamemode,
-                    20.0,
-                    20.0,
-                    connection.spawn_position,
-                    connection.current_dimension,
-                    &connection.inventory,
-                );
+                let save = connection.save_data();
                 let _ = player_data::save_player(
                     &crate::config::world_dir(&self.server_state.world_name),
                     xuid,
@@ -564,15 +616,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             self.rcon_output.push(format!("<{source}> {message}"));
         }
         let packet = Text::chat(source, message, "");
-        self.broadcast_compressed(packet_id::TEXT, &packet);
-    }
-
-    fn broadcast_action(&mut self, source: &str, message: &str) {
-        if matches!(self.source, CommandSource::Rcon) {
-            self.rcon_output.push(format!("* {source} {message}"));
-        }
-        let formatted = format!("* {} {}", source, message);
-        let packet = Text::system(&formatted);
         self.broadcast_compressed(packet_id::TEXT, &packet);
     }
 
@@ -646,34 +689,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         crate::menu_forge::shared().menu_ids()
     }
 
-    fn show_sender_biome(&mut self) {
-        let Some(position) = self.source_addr().and_then(|addr| {
-            self.connections
-                .get(&addr)
-                .map(|connection| connection.position)
-        }) else {
-            self.send_feedback("Console must target a player to inspect a biome.");
-            return;
-        };
-        let world_x = position[0].floor() as i32;
-        let world_z = position[2].floor() as i32;
-        let debug =
-            terrain_generator::get_biome_debug_info(world_x, world_z, self.server_state.world_seed);
-        let biome_def = biome::get_biome(debug.biome_id);
-        self.send_feedback(&format!(
-            "Biome: {} (id={}) | temp={:.3} rain={:.3} | surface_y={} | terrain={:.0}..{:.0} | chunk=({}, {})",
-            biome::biome_name(debug.biome_id),
-            debug.biome_id,
-            debug.temperature,
-            debug.rainfall,
-            debug.surface_y,
-            biome_def.min_elevation,
-            biome_def.max_elevation,
-            world_x.div_euclid(16),
-            world_z.div_euclid(16),
-        ));
-    }
-
     fn exec_origin(&self) -> super::ExecOrigin {
         let spawn = self.world_spawn();
         let spawn = [spawn[0] as f64, spawn[1] as f64, spawn[2] as f64];
@@ -699,6 +714,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                     anchor_eyes: false,
                     initiator: Some(connection.entity_runtime_id),
                     is_op: connection.is_op,
+                    permission_level: u8::from(connection.is_op),
                 }
             }
             CommandSource::Console => super::ExecOrigin::console(super::OriginKind::Console, spawn),
@@ -811,22 +827,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .map(|player| player.addr)
     }
 
-    fn teleport_player(&mut self, addr: SocketAddr, position: [f32; 3]) {
-        if let Some(connection) = self.connections.get_mut(&addr) {
-            let packets = connection.teleport_to(position);
-            self.registry.update_position(
-                &addr,
-                position,
-                connection.pitch,
-                connection.yaw,
-                connection.head_yaw,
-            );
-            for packet in packets {
-                self.send_prepared(addr, packet);
-            }
-        }
-    }
-
     fn set_player_gamemode(&mut self, addr: SocketAddr, mode: i32) {
         if let Some(connection) = self.connections.get_mut(&addr) {
             let packets = connection.apply_gamemode_packets(mode);
@@ -863,12 +863,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .map(|connection| connection.current_dimension)
     }
 
-    fn player_position(&self, addr: SocketAddr) -> Option<[f32; 3]> {
-        self.connections
-            .get(&addr)
-            .map(|connection| connection.position)
-    }
-
     fn player_name(&self, addr: SocketAddr) -> Option<String> {
         self.connections
             .get(&addr)
@@ -879,16 +873,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.connections
             .get(&addr)
             .map(|connection| connection.gamemode)
-    }
-
-    fn clear_inventory(&mut self, addr: SocketAddr) {
-        if let Some(connection) = self.connections.get_mut(&addr) {
-            connection.inventory.clear();
-            for packet in connection.prepared_inventory_sync_packets() {
-                self.raknet
-                    .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
-            }
-        }
     }
 
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {
@@ -904,56 +888,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             Ok(())
         } else {
             Err("Player is offline.".to_string())
-        }
-    }
-
-    fn spawn_mob(&mut self, mob_name: &str, position: [f32; 3]) -> Result<u64, String> {
-        let kind =
-            MobKind::parse(mob_name).ok_or_else(|| format!("Unknown mob type: {mob_name}"))?;
-        // Le mob apparaît dans la dimension du sender (console = overworld).
-        let dim = self
-            .sender_addr()
-            .and_then(|a| self.connections.get(&a))
-            .map(|c| c.current_dimension)
-            .unwrap_or(0);
-        let entity = self.mob_entities.spawn(kind, position);
-        let runtime_id = entity.base.entity_runtime_id;
-        self.mob_entities.set_dimension(runtime_id, dim);
-        let add_bytes = entity.add_actor_packet();
-        let entity_uid = entity.base.entity_unique_id;
-        let entity_pos = entity.base.position;
-        let targets: Vec<std::net::SocketAddr> = self
-            .connections
-            .iter_mut()
-            .filter_map(|(addr, conn)| {
-                if !conn.is_in_game() {
-                    return None;
-                }
-                // Même dimension uniquement (pas de fuite inter-dimension).
-                if conn.current_dimension != dim {
-                    return None;
-                }
-                if !crate::entity_culling::is_within_view_for(conn, entity_pos) {
-                    return None;
-                }
-                conn.visible_entities.insert(entity_uid);
-                Some(*addr)
-            })
-            .collect();
-        for addr in targets {
-            self.send_compressed(addr, packet_id::ADD_ACTOR, &add_bytes);
-        }
-        Ok(runtime_id)
-    }
-
-    fn kill_player(&mut self, addr: SocketAddr) {
-        if let Some(connection) = self.connections.get_mut(&addr) {
-            connection.position = connection.spawn_position;
-            let packets = connection.teleport_to(connection.spawn_position);
-            for packet in packets {
-                self.send_prepared(addr, packet);
-            }
-            self.send_message(addr, "You died!");
         }
     }
 
@@ -1034,11 +968,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         Ok(level)
     }
 
-    fn spawn_particle(&mut self, position: [f32; 3], particle_name: &str) {
-        let bytes = crate::visuals::SpawnParticleEffect::at(position, particle_name);
-        self.broadcast_compressed(packet_id::SPAWN_PARTICLE_EFFECT, &bytes);
-    }
-
     fn boss_show(&mut self, title: &str, health_percent: f32) {
         // Server boss = id -1 (PMMP convention pour boss "fictif" non lié à entity).
         let bytes = crate::visuals::boss_show(
@@ -1060,85 +989,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     fn boss_set_health(&mut self, health_percent: f32) {
         let bytes = crate::visuals::boss_update_health(-1, health_percent.clamp(0.0, 1.0));
         self.broadcast_compressed(packet_id::BOSS_EVENT, &bytes);
-    }
-    fn scoreboard_set(&mut self, objective: &str, player: &str, score: i32) {
-        let board = &mut self.server_state.scoreboard;
-        if !board.has_objective(objective) {
-            let _ = board.add_objective(objective, "dummy", None);
-        }
-        let participant = crate::scoreboard::Participant::Player {
-            name: player.to_string(),
-        };
-        let _ = board.set_score(objective, &participant, score);
-    }
-
-    fn apply_held_enchant(
-        &mut self,
-        addr: SocketAddr,
-        enchant_id: u8,
-        level: u8,
-    ) -> Result<(), String> {
-        let Some(connection) = self.connections.get_mut(&addr) else {
-            return Err("Player not connected".into());
-        };
-        let slot = connection.inventory.held_slot as usize;
-        let held = &mut connection.inventory.slots[slot];
-        if held.item.is_air() {
-            return Err("Held item is empty".into());
-        }
-        held.item.extra_data =
-            crate::enchantments::build_extra_data_with_enchant(enchant_id, level);
-        let cur = held.item.clone();
-        connection.inventory_manager.set_slot(
-            &mut connection.inventory,
-            crate::inventory_manager::InvKey::Main,
-            slot,
-            cur,
-        );
-        let sync_pkts: Vec<Vec<u8>> = connection
-            .tick_inventory_flush()
-            .into_iter()
-            .map(|p| connection.prepare_for_send(p))
-            .collect();
-        for packet in sync_pkts {
-            self.send_prepared(addr, packet);
-        }
-        Ok(())
-    }
-
-    fn apply_player_effect(
-        &mut self,
-        addr: SocketAddr,
-        effect_id: i32,
-        duration_ticks: i32,
-        amplifier: u8,
-    ) -> Result<(), String> {
-        let Some(connection) = self.connections.get_mut(&addr) else {
-            return Err("Player not connected".into());
-        };
-        // Send Bedrock MobEffectPacket (event=ADD).
-        let event_id = if duration_ticks <= 0 {
-            mc_rs_proto::packets::world::MobEffect::EVENT_REMOVE
-        } else {
-            mc_rs_proto::packets::world::MobEffect::EVENT_ADD
-        };
-        let pkt = mc_rs_proto::packets::world::MobEffect {
-            actor_runtime_id: connection.entity_runtime_id,
-            event_id,
-            effect_id,
-            amplifier: amplifier as i32,
-            particles: true,
-            duration_ticks,
-            tick: 0,
-            ambient: false,
-        };
-        let bytes = connection.encode_compressed_packet(packet_id::MOB_EFFECT, &pkt.encode());
-        let prepared = connection.prepare_for_send(bytes);
-        self.send_prepared(addr, prepared);
-        tracing::info!(
-            "/effect applied: addr={addr} effect_id={effect_id} duration={duration_ticks} amplifier={amplifier}"
-        );
-        Ok(())
     }
 
     fn set_difficulty(&mut self, difficulty: i32) {
@@ -1219,11 +1069,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 pos[1].floor() as i32,
                 pos[2].floor() as i32,
             ];
+            // Comme BDS : position du joueur, dimension courante, position de monde « absente »
+            // (`i32::MIN` sur les trois axes).
             let packet = SetSpawnPosition {
                 spawn_type: 0,
                 position: block_pos,
-                dimension: 0,
-                spawn_position: block_pos,
+                dimension: connection.current_dimension,
+                spawn_position: [i32::MIN; 3],
             }
             .encode();
             self.send_compressed(addr, packet_id::SET_SPAWN_POSITION, &packet);
@@ -1231,12 +1083,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         } else {
             Err("Player is offline.".to_string())
         }
-    }
-
-    fn player_spawn(&self, addr: SocketAddr) -> Option<[f32; 3]> {
-        self.connections
-            .get(&addr)
-            .map(|connection| connection.spawn_position)
     }
 
     fn set_world_spawn(&mut self, pos: [f32; 3]) {
@@ -1250,7 +1096,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             spawn_type: 1,
             position: block_pos,
             dimension: 0,
-            spawn_position: block_pos,
+            spawn_position: [i32::MIN; 3],
         }
         .encode();
         self.broadcast_compressed(packet_id::SET_SPAWN_POSITION, &packet);
@@ -1288,10 +1134,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     fn set_whitelist_enabled(&mut self, enabled: bool) {
         self.server_state.persistent.whitelist_enabled = enabled;
         let _ = self.server_state.save();
-    }
-
-    fn whitelist_enabled(&self) -> bool {
-        self.server_state.persistent.whitelist_enabled
     }
 
     fn whitelist_entries(&self) -> Vec<String> {
@@ -1446,48 +1288,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
     }
 
-    /// Nom de bloc, avec ou sans états (`wheat[growth=7]`, cf. `block_state_lookup`).
-    fn resolve_block_name(&self, name: &str) -> Option<u32> {
-        crate::world::block_state_lookup::resolve(name)
-    }
-
-    fn set_world_block(&mut self, x: i32, y: i32, z: i32, block_id: u32) -> bool {
-        // Mutation chunk_cache sous lock séparé pour ne pas tenir le guard
-        // pendant les envois réseau (cf comment dans main.rs ligne ~1980).
-        let changed = if let Ok(mut cache) = self.chunk_cache.lock() {
-            let prev = cache.get_block(x, y, z);
-            if prev == block_id {
-                false
-            } else {
-                cache.set_block(x, y, z, block_id);
-                true
-            }
-        } else {
-            return false;
-        };
-        if !changed {
-            return false;
-        }
-        // Broadcast UpdateBlock à tous les joueurs in_game. flags = NETWORK |
-        // NEIGHBORS = 3 (déclenche aussi physics check côté client).
-        let update = mc_rs_proto::packets::world::UpdateBlock {
-            position: [x, y, z],
-            runtime_id: block_id,
-            flags: 3,
-            layer: 0,
-        }
-        .encode();
-        let addrs: Vec<SocketAddr> = self
-            .connections
-            .iter()
-            .filter_map(|(addr, conn)| conn.is_in_game().then_some(*addr))
-            .collect();
-        for addr in addrs {
-            self.send_compressed(addr, packet_id::UPDATE_BLOCK, &update);
-        }
-        true
-    }
-
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32 {
         if let Ok(mut cache) = self.chunk_cache.lock() {
             cache.get_block(x, y, z)
@@ -1506,97 +1306,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn gamerule_get(&self, name: &str) -> Option<crate::game_rules::GameRuleValue> {
         self.server_state.game_rules.get(name).cloned()
-    }
-
-    fn tellraw_send(&mut self, addr: SocketAddr, encoded_text_payload: &[u8]) {
-        self.send_compressed(addr, packet_id::TEXT, encoded_text_payload);
-    }
-
-    fn play_sound(
-        &mut self,
-        targets: &[SocketAddr],
-        sound: &str,
-        position: [f32; 3],
-        volume: f32,
-        pitch: f32,
-    ) {
-        let payload = mc_rs_proto::packets::world::PlaySound {
-            sound_name: sound.to_string(),
-            position,
-            volume,
-            pitch,
-        }
-        .encode();
-        let recipients: Vec<SocketAddr> = if targets.is_empty() {
-            self.connections
-                .iter()
-                .filter_map(|(addr, conn)| conn.is_in_game().then_some(*addr))
-                .collect()
-        } else {
-            targets.to_vec()
-        };
-        for addr in recipients {
-            self.send_compressed(addr, packet_id::PLAY_SOUND, &payload);
-        }
-    }
-
-    fn player_tag_add(&mut self, addr: SocketAddr, tag: &str) -> bool {
-        let Some(conn) = self.connections.get_mut(&addr) else {
-            return false;
-        };
-        conn.tags.insert(tag.to_string())
-    }
-
-    fn player_tag_remove(&mut self, addr: SocketAddr, tag: &str) -> bool {
-        let Some(conn) = self.connections.get_mut(&addr) else {
-            return false;
-        };
-        conn.tags.remove(tag)
-    }
-
-    fn player_tag_list(&self, addr: SocketAddr) -> Vec<String> {
-        let Some(conn) = self.connections.get(&addr) else {
-            return Vec::new();
-        };
-        let mut tags: Vec<String> = conn.tags.iter().cloned().collect();
-        tags.sort();
-        tags
-    }
-
-    fn spawn_item_world(&mut self, position: [f32; 3], item: ItemStack) {
-        self.spawn_world_item_entity(crate::item_entities::PendingItemEntitySpawn::stationary(
-            item, position,
-        ));
-    }
-
-    fn roll_chest_loot_drops(&self, table_name: &str) -> Vec<(String, u32)> {
-        let normalized = if table_name.contains(':') {
-            table_name.to_string()
-        } else {
-            format!("minecraft:{table_name}")
-        };
-        crate::loot_table::roll_chest_loot(&normalized)
-    }
-
-    fn actor_event_broadcast(&mut self, runtime_entity_id: u64, event_id: u32, data: i32) {
-        let payload = crate::combat_packets::encode_actor_event(runtime_entity_id, event_id, data);
-        let addrs: Vec<SocketAddr> = self
-            .connections
-            .iter()
-            .filter_map(|(addr, conn)| conn.is_in_game().then_some(*addr))
-            .collect();
-        for addr in addrs {
-            self.send_compressed(addr, packet_id::ACTOR_EVENT, &payload);
-        }
-    }
-
-    fn first_entity_runtime_id(&self, token: &str) -> Option<u64> {
-        // Pour @s sur sender player, on retourne directement le sender.
-        // Pour les autres tokens, on prend le premier match dans selector_entities.
-        super::helpers::resolve_token(self, token)
-            .ok()?
-            .first()
-            .map(|e| e.id)
     }
 
     fn set_player_ability(
@@ -1681,32 +1390,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         Ok(())
     }
 
-    fn damage_player(&mut self, addr: SocketAddr, amount: f32) -> Result<bool, String> {
-        let Some(conn) = self.connections.get_mut(&addr) else {
-            return Err("Player not connected.".into());
-        };
-        // attack_entity gère i-frames + event dispatch. cause::Custom car
-        // /damage est une source admin générique.
-        let mut ev_guard = conn
-            .events
-            .lock()
-            .map_err(|_| "Event manager poisoned.".to_string())?;
-        let outcome = crate::combat::attack_entity(
-            &mut ev_guard,
-            conn.entity_runtime_id,
-            conn.position,
-            &mut conn.attributes,
-            &mut conn.combat,
-            crate::event::entity::DamageCause::Custom,
-            amount,
-            None,
-            None,
-            0.0,
-        );
-        drop(ev_guard);
-        Ok(outcome.died)
-    }
-
     fn replace_player_slot(
         &mut self,
         addr: SocketAddr,
@@ -1731,36 +1414,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .inventory_manager
             .set_slot(&mut connection.inventory, inv_key, slot_index, item);
         // Flush sync wire au joueur — même pattern que /enchant l.1325.
-        let sync_pkts: Vec<Vec<u8>> = connection
-            .tick_inventory_flush()
-            .into_iter()
-            .map(|p| connection.prepare_for_send(p))
-            .collect();
+        // `send_prepared` chiffre lui-même : chiffrer ici aussi fausse la somme de contrôle et le
+        // client ferme la connexion.
+        let sync_pkts = connection.tick_inventory_flush();
         for packet in sync_pkts {
             self.send_prepared(addr, packet);
         }
         Ok(())
-    }
-
-    fn stop_sound(&mut self, targets: &[SocketAddr], sound: Option<&str>) {
-        let stop_all = sound.is_none();
-        let payload = mc_rs_proto::packets::world::StopSound {
-            sound_name: sound.unwrap_or("").to_string(),
-            stop_all,
-            stop_legacy_music: false,
-        }
-        .encode();
-        let recipients: Vec<SocketAddr> = if targets.is_empty() {
-            self.connections
-                .iter()
-                .filter_map(|(addr, conn)| conn.is_in_game().then_some(*addr))
-                .collect()
-        } else {
-            targets.to_vec()
-        };
-        for addr in recipients {
-            self.send_compressed(addr, packet_id::STOP_SOUND, &payload);
-        }
     }
 
     fn gamerule_set(
@@ -1793,6 +1453,20 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             return Err(format!("Value type doesn't match rule '{name}'"));
         }
         self.server_state.game_rules.set(&key, value.clone());
+        // Chaque joueur garde sa copie des règles (lue par `connection/health.rs`).
+        for connection in self.connections.values_mut() {
+            connection.game_rules.set(&key, value.clone());
+        }
+        // Règles appliquées par la boucle du monde.
+        match (key.as_str(), &value) {
+            ("dodaylightcycle", crate::game_rules::GameRuleValue::Bool(on)) => {
+                self.world_state.do_daylight_cycle = *on;
+            }
+            ("doweathercycle", crate::game_rules::GameRuleValue::Bool(on)) => {
+                self.world_state.do_weather_cycle = *on;
+            }
+            _ => {}
+        }
 
         // Broadcast GameRulesChanged contenant uniquement le rule mis à jour
         // (PMMP fait pareil — Network.php envoie un diff, pas le set complet),
@@ -1851,6 +1525,637 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .unwrap_or_default()
     }
 
+    fn send_packet(&mut self, addr: SocketAddr, packet_id: u32, payload: &[u8]) {
+        self.send_compressed(addr, packet_id, payload);
+    }
+
+    fn broadcast_packet(&mut self, packet_id: u32, payload: &[u8]) {
+        self.broadcast_compressed(packet_id, payload);
+    }
+
+    fn scoreboard(&mut self) -> &mut crate::scoreboard::Scoreboard {
+        &mut self.server_state.scoreboard
+    }
+
+    fn scoreboard_view(&self) -> &crate::scoreboard::Scoreboard {
+        &self.server_state.scoreboard
+    }
+
+    fn command_state(&mut self) -> &mut super::CommandState {
+        &mut self.server_state.command_state
+    }
+
+    fn player_xuid(&self, addr: SocketAddr) -> String {
+        self.connections
+            .get(&addr)
+            .and_then(|c| c.xuid.clone())
+            .unwrap_or_default()
+    }
+
+    fn teleport_entity(
+        &mut self,
+        entity_id: u64,
+        feet: [f64; 3],
+        rotation: Option<[f32; 2]>,
+        dimension: Option<i32>,
+    ) -> bool {
+        if let Some(addr) = self.player_addr_by_entity(entity_id) {
+            let Some(connection) = self.connections.get_mut(&addr) else {
+                return false;
+            };
+            if let Some([yaw, pitch]) = rotation {
+                connection.yaw = yaw;
+                connection.head_yaw = yaw;
+                connection.pitch = pitch;
+            }
+            let eyes = [
+                feet[0] as f32,
+                (feet[1] + super::context::PLAYER_EYE_HEIGHT) as f32,
+                feet[2] as f32,
+            ];
+            let packets = match dimension {
+                Some(dim) if dim != connection.current_dimension => {
+                    connection.change_dimension(dim, eyes, true)
+                }
+                _ => connection.teleport_to(eyes),
+            };
+            self.registry.update_position(
+                &addr,
+                eyes,
+                connection.pitch,
+                connection.yaw,
+                connection.head_yaw,
+            );
+            for packet in packets {
+                self.send_prepared(addr, packet);
+            }
+            return true;
+        }
+        let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
+        if let Some(mob) = self.mob_entities.get_mut(entity_id) {
+            mob.base.position = position;
+            if let Some([yaw, pitch]) = rotation {
+                mob.base.yaw = yaw;
+                mob.base.head_yaw = yaw;
+                mob.base.body_yaw = yaw;
+                mob.base.pitch = pitch;
+            }
+            if let Some(dim) = dimension {
+                mob.base.dimension = dim;
+            }
+            let packet = mob.base.move_absolute_packet(false, true);
+            let uid = mob.base.entity_unique_id;
+            self.send_to_viewers(uid, packet_id::MOVE_ACTOR_ABSOLUTE, &packet);
+            return true;
+        }
+        if let Some(item) = self.item_entities.get_mut(entity_id) {
+            item.position = position;
+            if let Some(dim) = dimension {
+                item.dimension = dim;
+            }
+            let packet = item.move_absolute_packet(false);
+            let uid = item.entity_unique_id;
+            self.send_to_viewers(uid, packet_id::MOVE_ACTOR_ABSOLUTE, &packet);
+            return true;
+        }
+        false
+    }
+
+    fn entity_tag(&mut self, entity_id: u64, tag: &str, add: bool) -> bool {
+        if let Some(addr) = self.player_addr_by_entity(entity_id) {
+            let Some(connection) = self.connections.get_mut(&addr) else {
+                return false;
+            };
+            return if add {
+                connection.tags.insert(tag.to_string())
+            } else {
+                connection.tags.remove(tag)
+            };
+        }
+        if let Some(mob) = self.mob_entities.get_mut(entity_id) {
+            let tags = &mut mob.base.tags;
+            let present = tags.iter().any(|t| t == tag);
+            return match (add, present) {
+                (true, false) => {
+                    tags.push(tag.to_string());
+                    true
+                }
+                (false, true) => {
+                    tags.retain(|t| t != tag);
+                    true
+                }
+                _ => false,
+            };
+        }
+        // shortcut: les items au sol n'ont pas de liste de tags, à ajouter si un monde en a besoin.
+        false
+    }
+
+    fn kill_entity(&mut self, entity_id: u64) -> bool {
+        if let Some(addr) = self.player_addr_by_entity(entity_id) {
+            let Some(connection) = self.connections.get_mut(&addr) else {
+                return false;
+            };
+            if !connection.is_alive() {
+                return false;
+            }
+            // PMMP `KillCommand` : dégâts `SUICIDE` de 1000, qui passent outre le mode de jeu.
+            let mut source = crate::player::damage::DamageSource::new(
+                crate::event::entity::DamageCause::Suicide,
+                1000.0,
+            );
+            connection.attack(&mut source);
+            return !source.cancelled;
+        }
+        if self.mob_entities.get(entity_id).is_some() {
+            let max = self
+                .mob_entities
+                .get(entity_id)
+                .map(|m| m.kind.max_health())
+                .unwrap_or(20.0);
+            self.apply_mob_damage(entity_id, max.max(1.0) * 1000.0, None);
+            return true;
+        }
+        self.remove_entity(entity_id).is_ok()
+    }
+
+    fn damage_entity(
+        &mut self,
+        entity_id: u64,
+        amount: f32,
+        cause: &str,
+        damager: Option<u64>,
+    ) -> bool {
+        if let Some(addr) = self.player_addr_by_entity(entity_id) {
+            let attacker = damager.and_then(|id| self.attacker_of(id));
+            let cause = super::vanilla::damage_cause(cause);
+            let mut source = match attacker {
+                Some(attacker) => {
+                    crate::player::damage::DamageSource::by_entity(attacker, cause, amount, 0, 0)
+                }
+                None => crate::player::damage::DamageSource::new(cause, amount),
+            };
+            // `Connection::attack` (PMMP `Player::attack`) : créatif et spectateur, temps
+            // d'invulnérabilité, armure, effets, événement des extensions.
+            let Some(conn) = self.connections.get_mut(&addr) else {
+                return false;
+            };
+            conn.attack(&mut source);
+            return !source.cancelled;
+        }
+        if self.mob_entities.get(entity_id).is_some() {
+            self.apply_mob_damage(entity_id, amount, damager);
+            return true;
+        }
+        false
+    }
+
+    fn summon_entity(
+        &mut self,
+        entity_type: &str,
+        feet: [f64; 3],
+        rotation: [f32; 2],
+        dimension: i32,
+        name: Option<&str>,
+    ) -> Result<u64, String> {
+        let kind = MobKind::parse(entity_type)
+            .ok_or_else(|| format!("Unknown mob type: {entity_type}"))?;
+        let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
+        let mut entity = self.mob_entities.spawn(kind, position);
+        let runtime_id = entity.base.entity_runtime_id;
+        entity.base.yaw = rotation[0];
+        entity.base.head_yaw = rotation[0];
+        entity.base.body_yaw = rotation[0];
+        entity.base.pitch = rotation[1];
+        entity.base.dimension = dimension;
+        if let Some(name) = name.filter(|n| !n.is_empty()) {
+            super::vanilla::set_name_tag(&mut entity.base.metadata, name);
+        }
+        if let Some(stored) = self.mob_entities.get_mut(runtime_id) {
+            stored.base = entity.base.clone();
+        }
+        let add_bytes = entity.add_actor_packet();
+        let entity_uid = entity.base.entity_unique_id;
+        let targets: Vec<SocketAddr> = self
+            .connections
+            .iter_mut()
+            .filter_map(|(addr, conn)| {
+                if !conn.is_in_game() || conn.current_dimension != dimension {
+                    return None;
+                }
+                if !crate::entity_culling::is_within_view_for(conn, position) {
+                    return None;
+                }
+                conn.visible_entities.insert(entity_uid);
+                Some(*addr)
+            })
+            .collect();
+        for addr in targets {
+            self.send_compressed(addr, packet_id::ADD_ACTOR, &add_bytes);
+        }
+        Ok(runtime_id)
+    }
+
+    fn give_items(&mut self, addr: SocketAddr, item: ItemStack, total: u32) -> Result<(), String> {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return Err("Player is offline.".to_string());
+        };
+        let max_stack = crate::item_registry::item_name_by_id(item.id)
+            .map(crate::stack_sizes::max_stack_size)
+            .unwrap_or(64)
+            .max(1) as u32;
+        let mut left = total;
+        // Compléter les piles existantes, puis les cases vides (barre d'abord).
+        for i in 0..36 {
+            if left == 0 {
+                break;
+            }
+            let slot = &mut connection.inventory.slots[i].item;
+            if !slot.is_air()
+                && slot.id == item.id
+                && slot.meta == item.meta
+                && slot.extra_data == item.extra_data
+                && (slot.count as u32) < max_stack
+            {
+                let add = left.min(max_stack - slot.count as u32);
+                slot.count += add as u16;
+                left -= add;
+            }
+        }
+        for i in 0..36 {
+            if left == 0 {
+                break;
+            }
+            if connection.inventory.slots[i].item.is_air() {
+                let add = left.min(max_stack);
+                let mut stack = item.clone();
+                stack.count = add as u16;
+                let stack_id = connection.inventory.next_stack_id();
+                connection.inventory.slots[i] =
+                    mc_rs_proto::packets::player::ItemStackWrapper::new(stack, stack_id);
+                left -= add;
+            }
+        }
+        let feet = [
+            connection.position[0],
+            connection.position[1] - super::context::PLAYER_EYE_HEIGHT as f32,
+            connection.position[2],
+        ];
+        let dimension = connection.current_dimension;
+        for packet in connection.prepared_inventory_sync_packets() {
+            self.raknet
+                .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
+        }
+        while left > 0 {
+            let add = left.min(max_stack);
+            let mut stack = item.clone();
+            stack.count = add as u16;
+            self.spawn_world_item_entity(
+                PendingItemEntitySpawn::stationary(stack, feet).with_dimension(dimension),
+            );
+            left -= add;
+        }
+        Ok(())
+    }
+
+    fn clear_items(
+        &mut self,
+        addr: SocketAddr,
+        item: Option<(i32, Option<i32>)>,
+        max: Option<i32>,
+    ) -> u32 {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return 0;
+        };
+        let matches = |stack: &ItemStack| {
+            !stack.is_air()
+                && item.is_none_or(|(id, data)| {
+                    stack.id == id && data.is_none_or(|d| d < 0 || stack.meta as i32 == d)
+                })
+        };
+        let inventory = &mut connection.inventory;
+        let mut slots: Vec<&mut mc_rs_proto::packets::player::ItemStackWrapper> =
+            inventory.slots.iter_mut().collect();
+        slots.extend(inventory.armor.iter_mut());
+        slots.push(&mut inventory.offhand);
+        let count_only = max == Some(0);
+        let mut budget = match max {
+            Some(m) if m > 0 => m as u32,
+            _ => u32::MAX,
+        };
+        let mut removed = 0u32;
+        for slot in slots {
+            if budget == 0 {
+                break;
+            }
+            if !matches(&slot.item) {
+                continue;
+            }
+            let have = slot.item.count as u32;
+            if count_only {
+                removed += have;
+                continue;
+            }
+            let take = have.min(budget);
+            removed += take;
+            budget -= take;
+            if take == have {
+                slot.item = ItemStack::AIR;
+            } else {
+                slot.item.count -= take as u16;
+            }
+        }
+        if removed > 0 && !count_only {
+            for packet in connection.prepared_inventory_sync_packets() {
+                self.raknet
+                    .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
+            }
+        }
+        removed
+    }
+
+    fn held_item(&self, addr: SocketAddr) -> Option<ItemStack> {
+        let connection = self.connections.get(&addr)?;
+        connection
+            .inventory
+            .slots
+            .get(connection.inventory.held_slot as usize)
+            .map(|s| s.item.clone())
+    }
+
+    fn player_held_slot(&self, addr: SocketAddr) -> usize {
+        self.connections
+            .get(&addr)
+            .map(|c| c.inventory.held_slot as usize)
+            .unwrap_or(0)
+    }
+
+    fn set_held_item(&mut self, addr: SocketAddr, item: ItemStack) {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        let slot = connection.inventory.held_slot as usize;
+        connection.inventory_manager.set_slot(
+            &mut connection.inventory,
+            crate::inventory_manager::InvKey::Main,
+            slot,
+            item,
+        );
+        // `send_prepared` chiffre lui-même.
+        let packets = connection.tick_inventory_flush();
+        for packet in packets {
+            self.send_prepared(addr, packet);
+        }
+    }
+
+    fn player_slot_item(
+        &self,
+        addr: SocketAddr,
+        inv_key: crate::inventory_manager::InvKey,
+        slot: usize,
+    ) -> Option<ItemStack> {
+        use crate::inventory_manager::InvKey;
+        let inventory = &self.connections.get(&addr)?.inventory;
+        let wrapper = match inv_key {
+            InvKey::Main => inventory.slots.get(slot)?,
+            InvKey::Armor => inventory.armor.get(slot)?,
+            InvKey::Offhand => &inventory.offhand,
+            _ => return None,
+        };
+        Some(wrapper.item.clone())
+    }
+
+    fn player_effects(&self, addr: SocketAddr) -> Vec<crate::effects::EffectInstance> {
+        self.connections
+            .get(&addr)
+            .map(|c| c.player.effects.all().to_vec())
+            .unwrap_or_default()
+    }
+
+    fn add_player_effect(
+        &mut self,
+        addr: SocketAddr,
+        effect: crate::effects::EffectInstance,
+    ) -> bool {
+        self.connections
+            .get_mut(&addr)
+            .is_some_and(|c| c.add_effect(effect))
+    }
+
+    fn remove_player_effect(&mut self, addr: SocketAddr, kind: crate::effects::EffectKind) -> bool {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return false;
+        };
+        let active = connection.player.effects.has(kind);
+        connection.remove_effect(kind);
+        active
+    }
+
+    fn add_player_levels(&mut self, addr: SocketAddr, levels: i32) -> Result<i32, String> {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return Err("Player not connected".into());
+        };
+        let attribute = connection
+            .attributes
+            .must_get_mut(crate::attribute::ids::EXPERIENCE_LEVEL);
+        let level = (attribute.current_value as i32 + levels).clamp(0, 24791);
+        attribute.set_value(level as f32, true);
+        Ok(level)
+    }
+
+    fn start_riding(&mut self, rider: u64, ride: u64) -> bool {
+        // shortcut: seuls les joueurs montent (pas de mob sur un mob), à faire avec les liens d'entités des mobs.
+        let Some(addr) = self.player_addr_by_entity(rider) else {
+            return false;
+        };
+        if self
+            .connections
+            .get(&addr)
+            .is_none_or(|c| c.entity_link.vehicle.is_some())
+        {
+            return false;
+        }
+        let Some(mob) = self.mob_entities.get(ride) else {
+            return false;
+        };
+        let has_seat = mob.state.riders.len() < crate::entity_interact::plan::seat_count(mob.kind);
+        if crate::entity_interact::plan::ride_text(mob).is_none() || !has_seat {
+            return false;
+        }
+        // La monte n'utilise pas les entités passives : un gestionnaire vide suffit.
+        let mut passive = crate::passive_entities::PassiveEntityManager::new();
+        crate::entity_interact::riding::mount(
+            &mut crate::entity_interact::Ctx {
+                connections: self.connections,
+                raknet: self.raknet,
+                mobs: self.mob_entities,
+                items: self.item_entities,
+                passive: &mut passive,
+                server_state: self.server_state,
+            },
+            addr,
+            ride,
+        );
+        self.connections
+            .get(&addr)
+            .is_some_and(|c| c.entity_link.vehicle == Some(ride))
+    }
+
+    fn stop_riding(&mut self, rider: u64) -> bool {
+        let Some(addr) = self.player_addr_by_entity(rider) else {
+            return false;
+        };
+        if self
+            .connections
+            .get(&addr)
+            .is_none_or(|c| c.entity_link.vehicle.is_none())
+        {
+            return false;
+        }
+        let mut passive = crate::passive_entities::PassiveEntityManager::new();
+        crate::entity_interact::riding::dismount(
+            &mut crate::entity_interact::Ctx {
+                connections: self.connections,
+                raknet: self.raknet,
+                mobs: self.mob_entities,
+                items: self.item_entities,
+                passive: &mut passive,
+                server_state: self.server_state,
+            },
+            addr,
+        );
+        true
+    }
+
+    fn evict_riders(&mut self, ride: u64) -> bool {
+        let riders: Vec<SocketAddr> = self
+            .connections
+            .iter()
+            .filter(|(_, c)| c.entity_link.vehicle == Some(ride))
+            .map(|(addr, _)| *addr)
+            .collect();
+        for addr in &riders {
+            let mut passive = crate::passive_entities::PassiveEntityManager::new();
+            crate::entity_interact::riding::dismount(
+                &mut crate::entity_interact::Ctx {
+                    connections: self.connections,
+                    raknet: self.raknet,
+                    mobs: self.mob_entities,
+                    items: self.item_entities,
+                    passive: &mut passive,
+                    server_state: self.server_state,
+                },
+                *addr,
+            );
+        }
+        !riders.is_empty()
+    }
+
+    fn drop_items(&mut self, position: [f64; 3], dimension: i32, items: Vec<ItemStack>) {
+        let position = [position[0] as f32, position[1] as f32, position[2] as f32];
+        for item in items {
+            self.spawn_world_item_entity(
+                PendingItemEntitySpawn::stationary(item, position).with_dimension(dimension),
+            );
+        }
+    }
+
+    fn set_blocks(&mut self, changes: &[([i32; 3], u32)], batch: bool, destroy: bool) -> u32 {
+        use crate::world::block_registry::BLOCKS;
+        // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
+        let mut changed: Vec<([i32; 3], u32, u32)> = Vec::new();
+        {
+            let Ok(mut cache) = self.chunk_cache.lock() else {
+                return 0;
+            };
+            for &(pos, block) in changes {
+                let previous = cache.get_block(pos[0], pos[1], pos[2]);
+                if previous != block {
+                    cache.set_block(pos[0], pos[1], pos[2], block);
+                    changed.push((pos, previous, block));
+                }
+            }
+        }
+        if changed.is_empty() {
+            return 0;
+        }
+        if destroy {
+            let drops = self.server_state.game_rules.bool("doTileDrops");
+            let mut rng = rand::thread_rng();
+            for &(pos, previous, _) in &changed {
+                if previous == BLOCKS.air {
+                    continue;
+                }
+                let center = [
+                    pos[0] as f32 + 0.5,
+                    pos[1] as f32 + 0.5,
+                    pos[2] as f32 + 0.5,
+                ];
+                // LevelEvent ParticlesDestroyBlock (2001), donnée = bloc cassé.
+                let particles =
+                    crate::world::tick::encode_level_event(2001, center, previous as i32);
+                self.broadcast_compressed(packet_id::LEVEL_EVENT, &particles);
+                if drops {
+                    let tool = crate::block_break::HeldTool::hand();
+                    for stack in crate::block_break::drop_stacks(previous, &tool, &mut rng) {
+                        self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(
+                            stack, center,
+                        ));
+                    }
+                }
+            }
+        }
+        // Drapeaux : NEIGHBORS | NETWORK (3) pour un bloc seul ou une casse, NETWORK (2) pour un lot.
+        let flags = if batch && !destroy { 2 } else { 3 };
+        let mut payloads = Vec::new();
+        if batch {
+            let mut by_sub_chunk: std::collections::BTreeMap<[i32; 3], Vec<_>> =
+                std::collections::BTreeMap::new();
+            for &(pos, _, block) in &changed {
+                let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
+                by_sub_chunk.entry(origin).or_default().push(
+                    mc_rs_proto::packets::world::SubChunkBlockChange {
+                        position: pos,
+                        runtime_id: block,
+                        flags,
+                        synced_entity_unique_id: 0,
+                        synced_type: 0,
+                    },
+                );
+            }
+            for (origin, standard) in by_sub_chunk {
+                let packet = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
+                    sub_chunk_origin: origin,
+                    standard,
+                    extra: Vec::new(),
+                };
+                payloads.push((packet_id::UPDATE_SUB_CHUNK_BLOCKS, packet.encode()));
+            }
+        } else {
+            for &(pos, _, block) in &changed {
+                let packet = mc_rs_proto::packets::world::UpdateBlock {
+                    position: pos,
+                    runtime_id: block,
+                    flags,
+                    layer: 0,
+                };
+                payloads.push((packet_id::UPDATE_BLOCK, packet.encode()));
+            }
+        }
+        for (id, payload) in payloads {
+            self.broadcast_compressed(id, &payload);
+        }
+        changed.len() as u32
+    }
+
+    fn world_state(&mut self) -> &mut crate::world::tick::WorldState {
+        self.world_state
+    }
+
+    fn game_tick(&self) -> u64 {
+        self.server_state.command_state.game_tick
+    }
+
     fn visible_command_names(&self) -> Vec<String> {
         let mut commands = self
             .command_system
@@ -1867,5 +2172,31 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .collect::<Vec<_>>();
         commands.sort();
         commands
+    }
+
+    fn reload_config(&mut self) -> Result<(), String> {
+        let path = "server.toml";
+        if !std::path::Path::new(path).exists() {
+            return Err(format!("{path} absent"));
+        }
+        let (config, notes) = crate::config::ServerConfig::load(path);
+        notes.flush();
+        // shortcut: seuls le MOTD et le nombre de joueurs maximum changent à chaud ; port, monde, distance de vue et générateur demandent un redémarrage, à reprendre si l'un d'eux doit changer à chaud.
+        self.server_state.server_motd = config.server.motd.clone();
+        self.set_max_players(config.server.max_players);
+        tracing::info!(
+            "server.toml relu : motd « {} », {} joueurs maximum",
+            config.server.motd,
+            config.server.max_players
+        );
+        Ok(())
+    }
+
+    fn set_max_players(&mut self, max: u32) {
+        self.server_state.max_players = max;
+        let mut motd = self.raknet.motd().clone();
+        motd.name = self.server_state.server_motd.clone();
+        motd.max_players = max;
+        self.raknet.set_motd(motd);
     }
 }

@@ -399,6 +399,21 @@ pub fn chest_count() -> usize {
     CHEST_LOOT.len()
 }
 
+/// Une table de ce nom existe, dans une catégorie ou une autre.
+pub fn table_exists(table_name: &str) -> bool {
+    [
+        &*ENTITY_LOOT,
+        &*CHEST_LOOT,
+        &*EQUIPMENT_LOOT,
+        &*GAMEPLAY_LOOT,
+        &*DISPENSERS_LOOT,
+        &*POTS_LOOT,
+        &*SPAWNERS_LOOT,
+    ]
+    .iter()
+    .any(|dict| dict.contains_key(table_name))
+}
+
 /// Roll générique — cherche la table dans toutes les catégories.
 pub fn roll_any(table_name: &str) -> LootDrops {
     for dict in [

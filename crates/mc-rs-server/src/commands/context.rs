@@ -88,6 +88,9 @@ pub struct ExecOrigin {
     pub initiator: Option<u64>,
     /// L'origine peut tout faire (console, RCON) ; sinon permission de l'exécutant.
     pub is_op: bool,
+    /// Niveau de permission des commandes (catalogue de BDS) : 0 membre, 1 opérateur (BDS donne
+    /// aux opérateurs le niveau « game directors »), 4 console et RCON.
+    pub permission_level: u8,
 }
 
 impl ExecOrigin {
@@ -104,6 +107,7 @@ impl ExecOrigin {
             anchor_eyes: false,
             initiator: None,
             is_op: true,
+            permission_level: 4,
         }
     }
 

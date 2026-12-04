@@ -132,6 +132,79 @@ pub fn resolve(spec: &str) -> Option<u32> {
     })
 }
 
+/// Erreur d'un bloc écrit avec ses états dans une commande (clés de BDS `commands.blockstate.*`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BlockStateError {
+    UnknownBlock,
+    /// État que le bloc n'a pas (`commands.blockstate.stateError`).
+    State(String),
+    /// Valeur hors des valeurs de l'état (`commands.blockstate.valueError`).
+    Value(String),
+}
+
+fn full_name(name: &str) -> String {
+    if name.contains(':') {
+        name.to_ascii_lowercase()
+    } else {
+        format!("minecraft:{}", name.to_ascii_lowercase())
+    }
+}
+
+/// Runtime ID d'un bloc et de ses états écrits (`clé`, `valeur` en texte) ; les états non écrits
+/// prennent la valeur de l'état par défaut.
+pub fn resolve_states(name: &str, written: &[(String, String)]) -> Result<u32, BlockStateError> {
+    let name = full_name(name);
+    let candidates = PALETTE
+        .by_name
+        .get(&name)
+        .ok_or(BlockStateError::UnknownBlock)?;
+    let default = BLOCKS.get(&name);
+    let defaults = &PALETTE.states[default as usize];
+    for (key, value) in written {
+        if !defaults.contains_key(key) {
+            return Err(BlockStateError::State(key.clone()));
+        }
+        let possible = candidates.iter().any(|&id| {
+            PALETTE.states[id as usize]
+                .get(key)
+                .is_some_and(|v| matches(value, v))
+        });
+        if !possible {
+            return Err(BlockStateError::Value(key.clone()));
+        }
+    }
+    candidates
+        .iter()
+        .copied()
+        .find(|&id| {
+            PALETTE.states[id as usize].iter().all(|(key, value)| {
+                match written.iter().find(|(k, _)| k == key) {
+                    Some((_, text)) => matches(text, value),
+                    None => defaults.get(key) == Some(value),
+                }
+            })
+        })
+        .ok_or_else(|| {
+            BlockStateError::Value(written.first().map(|(k, _)| k.clone()).unwrap_or_default())
+        })
+}
+
+/// Le bloc `runtime_id` est `name`, avec au moins les états écrits (les autres sont libres).
+pub fn matches_block(runtime_id: u32, name: &str, written: &[(String, String)]) -> bool {
+    let name = full_name(name);
+    if !PALETTE
+        .by_name
+        .get(&name)
+        .is_some_and(|ids| ids.contains(&runtime_id))
+    {
+        return false;
+    }
+    let states = &PALETTE.states[runtime_id as usize];
+    written
+        .iter()
+        .all(|(key, text)| states.get(key).is_some_and(|v| matches(text, v)))
+}
+
 /// Recolle au nom de bloc d'indice `index` un argument suivant qui commence par `[` (états écrits après
 /// une espace, découpés à part par le parseur). Renvoie le bloc et le nombre d'arguments consommés.
 pub fn join_block_states(args: &[String], index: usize) -> Option<(String, usize)> {
@@ -209,6 +282,29 @@ pub fn block_version() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn written_states_report_bds_errors() {
+        let ripe = resolve_states("wheat", &[("growth".into(), "7".into())]).unwrap();
+        assert!(matches_block(
+            ripe,
+            "minecraft:wheat",
+            &[("growth".into(), "7".into())]
+        ));
+        assert!(matches_block(ripe, "wheat", &[]));
+        assert_eq!(
+            resolve_states("wheat", &[("growth".into(), "99".into())]),
+            Err(BlockStateError::Value("growth".into()))
+        );
+        assert_eq!(
+            resolve_states("wheat", &[("nope".into(), "1".into())]),
+            Err(BlockStateError::State("nope".into()))
+        );
+        assert_eq!(
+            resolve_states("notablock", &[]),
+            Err(BlockStateError::UnknownBlock)
+        );
+    }
 
     #[test]
     fn plain_names_resolve_to_the_default_state() {

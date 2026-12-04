@@ -39,6 +39,15 @@ pub enum EffectKind {
     BadOmen = 28,
     HeroOfTheVillage = 29,
     Darkness = 30,
+    // Identifiants 31 à 37 : Nukkit `Effect` ; 38 : relevé sur BDS 1.26.66 (`/effect … freezing`).
+    TrialOmen = 31,
+    WindCharged = 32,
+    Weaving = 33,
+    Oozing = 34,
+    Infested = 35,
+    RaidOmen = 36,
+    BreathOfTheNautilus = 37,
+    Freezing = 38,
 }
 
 impl EffectKind {
@@ -80,8 +89,17 @@ impl EffectKind {
             "conduit_power" => Some(Self::ConduitPower),
             "slow_falling" => Some(Self::SlowFalling),
             "bad_omen" => Some(Self::BadOmen),
-            "hero_of_the_village" => Some(Self::HeroOfTheVillage),
+            // `village_hero` : nom de l'énumération Effect de BDS.
+            "hero_of_the_village" | "village_hero" => Some(Self::HeroOfTheVillage),
             "darkness" => Some(Self::Darkness),
+            "trial_omen" => Some(Self::TrialOmen),
+            "wind_charged" => Some(Self::WindCharged),
+            "weaving" => Some(Self::Weaving),
+            "oozing" => Some(Self::Oozing),
+            "infested" => Some(Self::Infested),
+            "raid_omen" => Some(Self::RaidOmen),
+            "breath_of_the_nautilus" => Some(Self::BreathOfTheNautilus),
+            "freezing" => Some(Self::Freezing),
             _ => None,
         }
     }
@@ -118,6 +136,14 @@ impl EffectKind {
             28 => Some(Self::BadOmen),
             29 => Some(Self::HeroOfTheVillage),
             30 => Some(Self::Darkness),
+            31 => Some(Self::TrialOmen),
+            32 => Some(Self::WindCharged),
+            33 => Some(Self::Weaving),
+            34 => Some(Self::Oozing),
+            35 => Some(Self::Infested),
+            36 => Some(Self::RaidOmen),
+            37 => Some(Self::BreathOfTheNautilus),
+            38 => Some(Self::Freezing),
             _ => None,
         }
     }
@@ -198,6 +224,14 @@ impl EffectKind {
             "bad_omen",
             "hero_of_the_village",
             "darkness",
+            "trial_omen",
+            "wind_charged",
+            "weaving",
+            "oozing",
+            "infested",
+            "raid_omen",
+            "breath_of_the_nautilus",
+            "freezing",
         ]
     }
 
@@ -241,6 +275,16 @@ impl EffectKind {
             Self::BadOmen => (116, 129, 61),
             Self::HeroOfTheVillage => (68, 255, 68),
             Self::Darkness => (41, 39, 35),
+            // shortcut: couleurs absentes de PMMP et de Nukkit (qui met 0), à reprendre quand une
+            // potion de mc-rs portera l'un de ces effets.
+            Self::TrialOmen
+            | Self::WindCharged
+            | Self::Weaving
+            | Self::Oozing
+            | Self::Infested
+            | Self::RaidOmen
+            | Self::BreathOfTheNautilus
+            | Self::Freezing => (0, 0, 0),
         }
     }
 }
@@ -281,6 +325,11 @@ impl EffectKind {
                 | Self::Wither
                 | Self::FatalPoison
                 | Self::Darkness
+                // Nukkit `Effect` : effets néfastes parmi les récents.
+                | Self::WindCharged
+                | Self::Weaving
+                | Self::Oozing
+                | Self::Infested
         )
     }
 }

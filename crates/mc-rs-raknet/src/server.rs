@@ -286,6 +286,11 @@ impl RakNetServer {
         self.motd = motd;
     }
 
+    /// MOTD courant (réponse aux pings).
+    pub fn motd(&self) -> &Motd {
+        &self.motd
+    }
+
     /// Get active session count.
     pub fn session_count(&self) -> usize {
         self.sessions.len()

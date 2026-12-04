@@ -62,6 +62,9 @@ pub struct PlayerSaveData {
     pub dimension: i32,
     #[serde(default)]
     pub inventory: SavedPlayerInventory,
+    /// Tags de `/tag`, triés.
+    #[serde(default)]
+    pub tags: Vec<String>,
     /// Voir [`CURRENT_PLAYER_DATA_VERSION`]. Absent des sauvegardes antérieures.
     #[serde(default)]
     pub data_version: u32,
@@ -78,6 +81,7 @@ impl Default for PlayerSaveData {
             spawn_position: None,
             dimension: 0,
             inventory: SavedPlayerInventory::default(),
+            tags: Vec::new(),
             data_version: CURRENT_PLAYER_DATA_VERSION,
         }
     }
@@ -259,8 +263,16 @@ impl PlayerSaveData {
             ]),
             dimension,
             inventory: SavedPlayerInventory::from_runtime(inventory),
+            tags: Vec::new(),
             data_version: CURRENT_PLAYER_DATA_VERSION,
         }
+    }
+
+    /// Ajoute les tags de `/tag` (triés, pour un fichier stable).
+    pub fn with_tags<'a>(mut self, tags: impl IntoIterator<Item = &'a String>) -> Self {
+        self.tags = tags.into_iter().cloned().collect();
+        self.tags.sort();
+        self
     }
 
     /// Convertit les IDs d'une sauvegarde antérieure vers les tables courantes.

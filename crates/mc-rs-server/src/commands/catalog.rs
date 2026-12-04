@@ -190,6 +190,17 @@ pub fn to_packet(catalog: &CommandCatalog) -> AvailableCommandsPacket {
     }
 }
 
+/// Valeurs d'une énumération dynamique du catalogue de BDS (`UnlockableRecipeValues`…).
+pub fn soft_enum_values(name: &str) -> Vec<String> {
+    let catalog = vanilla();
+    catalog
+        .soft_enums
+        .iter()
+        .find(|e| e.name == name)
+        .map(|e| e.values.clone())
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -16,6 +16,8 @@ use serde::{Deserialize, Serialize};
 pub const BEHAVIOR_PACKS_DIR: &str = "behavior_packs";
 /// Zones chargées, dans le dossier du monde.
 pub const TICKING_AREAS_FILE: &str = "ticking_areas.json";
+/// État de `/mobevent`, dans le dossier du monde.
+pub const MOB_EVENTS_FILE: &str = "mob_events.json";
 
 /// Une fonction : ses lignes de commande (commentaires et lignes vides retirés).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,6 +120,29 @@ pub fn input_lock_bit(permission: &str) -> Option<u32> {
     })
 }
 
+/// État des événements de mobs (`/mobevent`) : interrupteur général et événements désactivés.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MobEvents {
+    pub enabled: bool,
+    /// Événement → actif ; un événement absent est actif.
+    pub events: BTreeMap<String, bool>,
+}
+
+impl Default for MobEvents {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            events: BTreeMap::new(),
+        }
+    }
+}
+
+impl MobEvents {
+    pub fn is_enabled(&self, event: &str) -> bool {
+        self.events.get(event).copied().unwrap_or(true)
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct CommandState {
     pub functions: BTreeMap<String, McFunction>,
@@ -131,6 +156,13 @@ pub struct CommandState {
     pub input_locks: HashMap<String, InputLocks>,
     /// Ticks de jeu écoulés depuis le démarrage (horloge de `/schedule`).
     pub game_tick: u64,
+    pub mob_events: MobEvents,
+    /// Structures enregistrées en mémoire (`/structure save … memory`), perdues à l'arrêt.
+    pub memory_structures: HashMap<String, super::mcstructure::McStructure>,
+    /// Pile de brouillards de `/fog` par joueur : (identifiant du brouillard, identifiant donné).
+    pub fog_stacks: HashMap<String, Vec<(String, String)>>,
+    /// Préréglage de caméra posé par `/camera … set`, par joueur (retiré par `clear`).
+    pub active_cameras: HashMap<String, String>,
     world_dir: PathBuf,
 }
 
@@ -145,6 +177,12 @@ impl CommandState {
             match serde_json::from_str(&text) {
                 Ok(areas) => state.ticking_areas = areas,
                 Err(error) => tracing::warn!("{TICKING_AREAS_FILE} illisible : {error}"),
+            }
+        }
+        if let Ok(text) = std::fs::read_to_string(world_dir.join(MOB_EVENTS_FILE)) {
+            match serde_json::from_str(&text) {
+                Ok(events) => state.mob_events = events,
+                Err(error) => tracing::warn!("{MOB_EVENTS_FILE} illisible : {error}"),
             }
         }
         state
@@ -243,13 +281,54 @@ impl CommandState {
     }
 
     pub fn save_ticking_areas(&self) {
-        if let Err(error) = std::fs::create_dir_all(&self.world_dir).and_then(|_| {
-            let text =
-                serde_json::to_string_pretty(&self.ticking_areas).map_err(std::io::Error::other)?;
-            std::fs::write(self.world_dir.join(TICKING_AREAS_FILE), text)
-        }) {
-            tracing::warn!("{TICKING_AREAS_FILE} non écrit : {error}");
+        self.write_world_file(TICKING_AREAS_FILE, &self.ticking_areas);
+    }
+
+    pub fn save_mob_events(&self) {
+        self.write_world_file(MOB_EVENTS_FILE, &self.mob_events);
+    }
+
+    /// Écrit un fichier d'état dans le dossier du monde. Un état sans monde (`Default`, tests)
+    /// n'écrit rien.
+    fn write_world_file(&self, file: &str, value: &impl serde::Serialize) {
+        if self.world_dir.as_os_str().is_empty() {
+            return;
         }
+        if let Err(error) = std::fs::create_dir_all(&self.world_dir).and_then(|_| {
+            let text = serde_json::to_string_pretty(value).map_err(std::io::Error::other)?;
+            std::fs::write(self.world_dir.join(file), text)
+        }) {
+            tracing::warn!("{file} non écrit : {error}");
+        }
+    }
+
+    /// Fichier d'une structure enregistrée sur disque (`espace:nom` → `structures/espace/nom.mcstructure`
+    /// dans le dossier du monde).
+    pub fn structure_file(&self, id: &str) -> PathBuf {
+        let (namespace, name) = id.split_once(':').unwrap_or(("mystructure", id));
+        self.world_dir
+            .join("structures")
+            .join(namespace)
+            .join(format!("{name}.mcstructure"))
+    }
+
+    /// Structure d'un nom complet : mémoire, puis monde, puis packs de comportement.
+    pub fn find_structure(&self, id: &str) -> Option<super::mcstructure::McStructure> {
+        if let Some(structure) = self.memory_structures.get(id) {
+            return Some(structure.clone());
+        }
+        let short = id.strip_prefix("mystructure:").unwrap_or(id);
+        [
+            Some(self.structure_file(id)),
+            self.pack_structures.get(id).cloned(),
+            self.pack_structures.get(short).cloned(),
+        ]
+        .into_iter()
+        .flatten()
+        .find_map(|path| {
+            let bytes = std::fs::read(path).ok()?;
+            super::mcstructure::McStructure::decode(&bytes)
+        })
     }
 
     pub fn input_locks(&self, player: &str) -> InputLocks {

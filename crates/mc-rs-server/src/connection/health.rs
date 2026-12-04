@@ -889,6 +889,7 @@ impl Connection {
             self.current_dimension,
             &self.inventory,
         )
+        .with_tags(&self.tags)
     }
 
     /// Santé et faim relues d'une sauvegarde.

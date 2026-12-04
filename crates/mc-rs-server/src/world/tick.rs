@@ -2,12 +2,16 @@ use mc_rs_proto::io::ProtoWriter;
 
 /// World state that ticks every server tick.
 pub struct WorldState {
-    /// World time in ticks (0-24000 cycle, 0=sunrise, 6000=noon, 12000=sunset, 18000=midnight)
+    /// Heure du monde en ticks, sans retour à zéro (comme BDS : `/time query time` et `SetTime`
+    /// donnent la valeur absolue). L'heure du jour est `time % 24000` (0 lever, 6000 midi,
+    /// 12000 coucher, 18000 minuit).
     pub time: i32,
     /// Ticks serveur depuis le dernier état d'horloge diffusé (SyncWorldClocks).
     time_broadcast_counter: u32,
     /// Whether the day/night cycle advances
     pub do_daylight_cycle: bool,
+    /// Horloge suspendue par `/time pause` (indépendant de la règle `doDayLightCycle`).
+    pub time_paused: bool,
 
     // Weather
     pub is_raining: bool,
@@ -36,6 +40,7 @@ impl WorldState {
             time: 0,
             time_broadcast_counter: 0,
             do_daylight_cycle,
+            time_paused: false,
             is_raining: false,
             is_thundering: false,
             rain_level: 0.0,
@@ -51,6 +56,11 @@ impl WorldState {
     /// Tick the world. Returns packets to broadcast to all players.
     /// Call this every server tick (10ms = 100 TPS).
     /// World time advances every 5 server ticks to match Minecraft's 20 TPS game tick rate.
+    /// Vrai au tick serveur qui porte un tick de jeu (un sur cinq), après `tick`.
+    pub fn is_game_tick(&self) -> bool {
+        self.time_broadcast_counter.is_multiple_of(5)
+    }
+
     pub fn tick(&mut self) -> Vec<WorldPacket> {
         let mut packets = Vec::new();
 
@@ -58,11 +68,11 @@ impl WorldState {
         // Server runs at 100 TPS, Minecraft game logic at 20 TPS
         // 24000 game ticks / 20 TPS = 1200 seconds = 20 minutes (correct MC cycle)
         self.time_broadcast_counter += 1;
-        if self.do_daylight_cycle && self.time_broadcast_counter.is_multiple_of(5) {
-            self.time += 1;
-            if self.time >= 24000 {
-                self.time = 0;
-            }
+        if self.do_daylight_cycle
+            && !self.time_paused
+            && self.time_broadcast_counter.is_multiple_of(5)
+        {
+            self.time = self.time.wrapping_add(1);
         }
 
         crate::world_clock::publish_time(self.time);
@@ -102,8 +112,13 @@ impl WorldState {
 
     /// Set time directly (from /time set command). L'appelant diffuse l'état de l'horloge.
     pub fn set_time(&mut self, time: i32) {
-        self.time = time % 24000;
+        self.time = time;
         crate::world_clock::publish_time(self.time);
+    }
+
+    /// Heure du jour (0 à 23999).
+    pub fn day_time(&self) -> i32 {
+        self.time.rem_euclid(24000)
     }
 
     /// Set weather directly (from /weather command). Renvoie les LevelEvent (événement, donnée) à diffuser,

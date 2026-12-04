@@ -3,7 +3,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use tracing::{info, warn};
 
-const SERVER_STATE_FILE: &str = "server-state.json";
+pub const STATE_FILE: &str = "server-state.json";
+const SERVER_STATE_FILE: &str = STATE_FILE;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PersistentServerState {

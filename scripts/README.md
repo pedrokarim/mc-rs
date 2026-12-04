@@ -18,6 +18,9 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
 - `extract_biomes.py` : régénère `crates/mc-rs-server/data/biomes.json` (climat, règles multinoise,
   surface) depuis `.reference/bedrock-samples/behavior_pack/biomes` (version du checkout courant) et les
   IDs de `biome_id_map.json` de BedrockData (PMMP, arrêté à 1.26.30).
+- `extract_command_data.py [bedrock-samples]` : événements de chaque entité vanilla
+  (`data/entity_events.json`, pour `/event` et `/summon`) et identifiants des brouillards
+  (`data/fog_ids.json`, pour `/fog`), lus dans `.reference/bedrock-samples`.
 - `pmmp/export_block_break_data.php` : exécute PMMP (avec son PHP, `.reference/PocketMine-MP/bin/php/php.exe`)
   pour exporter dureté, outil, drops et XP de chaque état de la palette, croisés avec le dump de BDS d'Allay →
   `crates/mc-rs-server/data/block_break.json`. À relancer à chaque changement de palette (voir

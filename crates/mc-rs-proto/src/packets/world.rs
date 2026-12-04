@@ -583,6 +583,53 @@ impl UpdateBlock {
     }
 }
 
+// ── UpdateSubChunkBlocks (S→C, 172) ──
+
+/// Un bloc changé dans un sous-chunk (Mojang `UpdateSubChunkNetworkBlockInfo`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubChunkBlockChange {
+    pub position: [i32; 3],
+    pub runtime_id: u32,
+    pub flags: u32,
+    /// Entité de la transition bloc ↔ entité (bloc qui tombe), 0 sinon.
+    pub synced_entity_unique_id: u64,
+    pub synced_type: u32,
+}
+
+/// Blocs changés d'un même sous-chunk, en un paquet (Mojang `UpdateSubChunkBlocksPacket`, gophertunnel
+/// `update_sub_chunk_blocks.go`) : origine du sous-chunk en coordonnées de bloc, puis les changements de
+/// la couche principale et ceux de la seconde couche (eau des blocs immergés). BDS l'envoie pour
+/// `/fill` et `/clone`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UpdateSubChunkBlocks {
+    pub sub_chunk_origin: [i32; 3],
+    pub standard: Vec<SubChunkBlockChange>,
+    pub extra: Vec<SubChunkBlockChange>,
+}
+
+impl UpdateSubChunkBlocks {
+    pub fn encode(&self) -> Vec<u8> {
+        use crate::io::ProtoWriter;
+        let mut w = ProtoWriter::with_capacity(16 + self.standard.len() * 12);
+        for v in self.sub_chunk_origin {
+            w.write_var_i32(v);
+        }
+        for list in [&self.standard, &self.extra] {
+            w.write_var_u32(list.len() as u32);
+            for change in list {
+                for v in change.position {
+                    w.write_var_i32(v);
+                }
+                w.write_var_u32(change.runtime_id);
+                w.write_var_u32(change.flags);
+                w.write_var_u64(change.synced_entity_unique_id);
+                w.write_var_u32(change.synced_type);
+            }
+        }
+        w.into_bytes()
+    }
+}
+
 // ── AvailableCommands (S→C, 0x4C) ──
 
 // typeInfo flag constants

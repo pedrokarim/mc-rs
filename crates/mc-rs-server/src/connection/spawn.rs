@@ -206,6 +206,14 @@ impl Connection {
             ENTITY_IDENTIFIERS_NBT,
         ));
 
+        // Préréglages de caméra vanilla, comme BDS : `/camera … set <préréglage>` les désigne par indice.
+        responses.push(self.encode_compressed_packet(
+            packet_id::CAMERA_PRESETS,
+            &mc_rs_proto::packets::presentation::encode_camera_presets(
+                &mc_rs_proto::packets::presentation::vanilla_camera_presets(),
+            ),
+        ));
+
         // BiomeDefinitionList : volontairement NON envoyé. Une liste vide remplace
         // les définitions intégrées du client, qui ne reconnaît alors plus les
         // biomes des chunks (déconnexion « Block » en 1.26.45). gophertunnel a

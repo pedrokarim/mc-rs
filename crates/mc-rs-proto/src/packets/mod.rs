@@ -7,6 +7,7 @@ pub mod entity;
 pub mod forms;
 pub mod login;
 pub mod player;
+pub mod presentation;
 pub mod station;
 pub mod world;
 
@@ -152,4 +153,11 @@ pub mod packet_id {
     pub const TOAST_REQUEST: u32 = 186;
     pub const SHOW_STORE_OFFER: u32 = 91;
     pub const CAMERA_AIM_ASSIST: u32 = 316;
+    pub const UPDATE_PLAYER_GAME_TYPE: u32 = 151;
+    pub const LEVEL_EVENT_GENERIC: u32 = 124;
+    /// Mojang `UpdateSubChunkBlocksPacket` (`[cereal:packet]` 172).
+    pub const UPDATE_SUB_CHUNK_BLOCKS: u32 = 172;
+    pub const SET_DEFAULT_GAME_TYPE: u32 = 105;
+    /// Mojang `CameraPresetsPacket` (`[cereal:packet]` 198).
+    pub const CAMERA_PRESETS: u32 = 198;
 }

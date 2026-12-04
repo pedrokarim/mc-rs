@@ -150,13 +150,7 @@ pub mod climb;
 #[allow(dead_code)]
 pub mod combat_packets;
 #[allow(dead_code)]
-pub mod command_blocks;
-#[allow(dead_code)]
 mod command_output;
-#[allow(dead_code)]
-pub mod command_registry_full;
-#[allow(dead_code)]
-pub mod command_selectors;
 #[allow(dead_code)]
 mod commands;
 #[allow(dead_code)]
@@ -173,8 +167,6 @@ mod config;
 pub mod config_loader;
 #[allow(dead_code)]
 mod connection;
-#[allow(dead_code)]
-pub mod console_commands;
 #[allow(dead_code)]
 pub mod copper_oxidation;
 #[allow(dead_code)]
@@ -195,11 +187,7 @@ pub mod creeper;
 #[allow(dead_code)]
 pub mod crossbow;
 #[allow(dead_code)]
-pub mod custom_commands;
-#[allow(dead_code)]
 pub mod custom_nameplate;
-#[allow(dead_code)]
-pub mod datapack;
 #[allow(dead_code)]
 pub mod decorated_pot;
 #[allow(dead_code)]
@@ -553,8 +541,6 @@ pub mod scheduler_api;
 #[allow(dead_code)]
 pub mod scoreboard;
 #[allow(dead_code)]
-pub mod scoreboard_crit;
-#[allow(dead_code)]
 pub mod sculk;
 #[allow(dead_code)]
 pub mod sculk_sensor;
@@ -576,8 +562,6 @@ pub mod shield;
 pub mod shield_decoration;
 #[allow(dead_code)]
 pub mod shulker;
-#[allow(dead_code)]
-pub mod sidebar;
 #[allow(dead_code)]
 pub mod sign_editor;
 pub mod sign_storage;
@@ -642,8 +626,6 @@ pub mod statistics;
 #[allow(dead_code)]
 pub mod stray_loot;
 #[allow(dead_code)]
-pub mod structure_block;
-#[allow(dead_code)]
 pub mod suspicious_sand;
 #[allow(dead_code)]
 pub mod swift_sneak;
@@ -651,10 +633,6 @@ pub mod swift_sneak;
 pub mod tab_list;
 #[allow(dead_code)]
 pub mod tadpole;
-#[allow(dead_code)]
-pub mod tag_system;
-#[allow(dead_code)]
-pub mod team;
 #[allow(dead_code)]
 pub mod text_colors;
 pub mod tick_clock;
@@ -1447,6 +1425,26 @@ async fn main() {
                 );
 
                 drop(phase);
+
+                // Commandes : fonctions de `tick.json` et programmations de `/schedule`, une fois par tick de jeu.
+                if game_tick {
+                    let _phase = crate::timings::phase("commands");
+                    commands::run_game_tick(
+                        &command_system,
+                        &mut connections,
+                        &mut peers,
+                        &mut raknet,
+                        &mut registry,
+                        &mut item_entities,
+                        &mut mob_entities,
+                        &mut world_state,
+                        &mut server_state,
+                        &plugin_manager,
+                        &chunk_cache,
+                        &mut should_stop,
+                    );
+                }
+
                 crate::watchdog::checkpoint(7); // game_tick
                 // Game tick (20 TPS = 1 game tick / 5 server ticks), le même pour tous les joueurs et pour le monde.
                 // Santé, effets, faim, dégâts de l'environnement (`connection/health.rs`).
