@@ -253,7 +253,7 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | pillards, golem, coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 | wagonnets à coffre, variante de mesa non mesurée |
-| Donjon, puits du désert | aléa propre à mc-rs (`decoration.rs`) | placement de BDS, butin des coffres, block entity du générateur |
+| Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
 | Village, monument, manoir, cité antique, fort, ruines de sentier, chambres d'épreuves | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks

@@ -561,7 +561,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 5) Décoration riche par biome (lianes, herbe/fleurs, aquatique :
     // kelp/seagrass/coraux). Pilotée par les noms de biome Java, opère
     // directement sur la grille. (Les arbres sont posés en 4b ci-dessus.)
-    super::decoration::decorate(
+    let mut block_entities = super::decoration::decorate(
         &mut grid,
         seed,
         chunk_x,
@@ -573,8 +573,19 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     );
 
     // 6) Structures (épaves…), après la décoration.
-    let block_entities =
+    let structures =
         super::structures::generate::place_structures(&mut grid, seed, chunk_x, chunk_z);
+    // Un coffre ou un générateur de donjon recouvert par une structure perd sa block entity.
+    let (chest, spawner) = (
+        BLOCKS.get("minecraft:chest"),
+        BLOCKS.get("minecraft:mob_spawner"),
+    );
+    block_entities.retain(|b| {
+        let [x, y, z] = b.position;
+        let block = grid[grid_index((x - base_x) as usize, y, (z - base_z) as usize)];
+        (block == chest || block == spawner) && !structures.iter().any(|s| s.position == b.position)
+    });
+    block_entities.extend(structures);
 
     let waterlogged: Box<[bool]> = grid
         .iter()
