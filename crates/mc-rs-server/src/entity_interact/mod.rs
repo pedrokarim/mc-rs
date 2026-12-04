@@ -454,7 +454,7 @@ pub fn tick(ctx: &mut Ctx) {
 }
 
 /// Un joueur quitte le serveur, meurt ou change de dimension : il descend de sa monture,
-/// lâche sa laisse et ferme son commerce.
+/// lâche sa laisse, ferme son commerce et les mobs cessent de le viser.
 pub fn on_player_leave(ctx: &mut Ctx, addr: SocketAddr) {
     riding::dismount(ctx, addr);
     let Some(unique) = ctx
@@ -464,6 +464,7 @@ pub fn on_player_leave(ctx: &mut Ctx, addr: SocketAddr) {
     else {
         return;
     };
+    ctx.mobs.forget_player(unique as u64);
     let leashed: Vec<u64> = ctx
         .mobs
         .all()

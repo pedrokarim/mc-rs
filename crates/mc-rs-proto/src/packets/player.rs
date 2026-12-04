@@ -1989,9 +1989,10 @@ pub mod entity_flags {
 
     /// Drapeaux d'un joueur en jeu. `CAN_CLIMB` est indispensable : sans lui,
     /// le client ne grimpe pas aux échelles ni aux lianes (PMMP
-    /// `Entity::syncNetworkData`, BDS 1.26.52.3).
-    pub const PLAYER_BASE: i64 =
-        CAN_SHOW_NAMETAG | BREATHING | HAS_GRAVITY | HAS_COLLISION | CAN_CLIMB;
+    /// `Entity::syncNetworkData`, BDS 1.26.52.3). Pas de `CAN_SHOW_NAMETAG` :
+    /// PMMP le pose, BDS 1.26.66.1 ne l'envoie ni au joueur lui-même ni aux
+    /// autres (bits 19, 35, 48 et 49 seulement, après l'apparition).
+    pub const PLAYER_BASE: i64 = BREATHING | HAS_GRAVITY | HAS_COLLISION | CAN_CLIMB;
 }
 
 /// Métadonnées complètes d'un joueur : clés envoyées à la fois par PMMP

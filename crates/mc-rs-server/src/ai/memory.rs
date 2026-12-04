@@ -68,6 +68,18 @@ impl Memory {
         self.aggro_ticks = ticks;
     }
 
+    /// Oublie un joueur qui n'est plus là (départ, mort, changement de dimension). Sans cela, la colère
+    /// visait encore l'absent jusqu'à son expiration et masquait le joueur le plus proche.
+    pub fn forget_player(&mut self, player: u64) {
+        if self.aggro_target == Some(player) {
+            self.aggro_target = None;
+            self.aggro_ticks = 0;
+        }
+        if self.nearest_player == Some(player) {
+            self.nearest_player = None;
+        }
+    }
+
     /// Décrémente la colère ; efface la cible de riposte à expiration.
     pub fn tick_aggro(&mut self) {
         if self.aggro_ticks > 0 {
@@ -115,5 +127,16 @@ mod tests {
         m.tick_aggro(); // 3e tick → expire
         assert_eq!(m.aggro_target, None);
         assert_eq!(m.target(), Some(1));
+    }
+
+    #[test]
+    fn forgetting_a_departed_attacker_falls_back_to_nearest_player() {
+        let mut m = Memory::new(0.25);
+        m.nearest_player = Some(1);
+        m.set_aggro(2, 100);
+        m.forget_player(2);
+        assert_eq!(m.target(), Some(1));
+        m.forget_player(1);
+        assert_eq!(m.target(), None);
     }
 }

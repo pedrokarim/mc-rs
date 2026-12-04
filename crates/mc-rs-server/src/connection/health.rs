@@ -1495,7 +1495,6 @@ impl Connection {
         set(&mut flags, flag::SPRINTING, self.is_sprinting);
         set(&mut flags, flag::ACTION, player.is_using_item());
         set(&mut flags, flag::INVISIBLE, invisible);
-        set(&mut flags, flag::CAN_SHOW_NAMETAG, !invisible);
         set(&mut flags, flag::BREATHING, player.breathing);
         set(&mut flags, flag::GLIDING, player.gliding);
         set(&mut flags, flag::SWIMMING, self.is_swimming);
@@ -1591,7 +1590,6 @@ mod flag {
     pub const SPRINTING: u32 = 3;
     pub const ACTION: u32 = 4;
     pub const INVISIBLE: u32 = 5;
-    pub const CAN_SHOW_NAMETAG: u32 = 14;
     pub const GLIDING: u32 = 32;
     pub const BREATHING: u32 = 35;
     pub const AFFECTED_BY_GRAVITY: u32 = 49;

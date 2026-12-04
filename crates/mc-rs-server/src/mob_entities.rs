@@ -1688,6 +1688,13 @@ impl MobEntityManager {
         }
     }
 
+    /// Retire un joueur parti, mort ou passé dans une autre dimension de la mémoire de tous les mobs.
+    pub fn forget_player(&mut self, player: u64) {
+        for ai in self.ai.values_mut() {
+            ai.memory.forget_player(player);
+        }
+    }
+
     pub fn all(&self) -> impl Iterator<Item = &MobEntity> {
         self.entities.values()
     }
