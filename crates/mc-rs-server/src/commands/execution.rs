@@ -707,7 +707,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                     rotation: [connection.yaw, connection.pitch],
                     dimension: connection.current_dimension,
                     anchor_eyes: false,
-                    initiator: Some(connection.entity_runtime_id),
+                    // `@initiator` ne vise personne hors d'un dialogue de PNJ (relevé sur BDS).
+                    initiator: None,
                     is_op: connection.is_op,
                     permission_level: u8::from(connection.is_op),
                 }
@@ -752,7 +753,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             entity.dimension = item.dimension;
             entity.size = [0.25, 0.25];
             entity.families = vec!["item".to_string()];
-            entity.display = Some("Item".to_string());
+            // BDS nomme un item au sol par le nom de son objet (« Raw Porkchop »).
+            entity.display = Some(
+                crate::item_registry::item_name_by_id(item.item.id)
+                    .map(super::names::item_name)
+                    .unwrap_or_else(|| "Item".to_string()),
+            );
             entities.push(entity);
         }
         for mob in self.mob_entities.all() {

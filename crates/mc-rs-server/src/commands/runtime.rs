@@ -46,7 +46,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
                 rotation: [0.0, 0.0],
                 dimension: 0,
                 anchor_eyes: false,
-                initiator: self.sender_entity_id(),
+                // `@initiator` ne vise personne hors d'un dialogue de PNJ (relevé sur BDS).
+                initiator: None,
                 is_op: self.sender_is_op(),
                 permission_level: u8::from(self.sender_is_op()),
             },

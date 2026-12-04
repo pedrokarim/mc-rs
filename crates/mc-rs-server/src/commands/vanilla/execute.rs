@@ -291,13 +291,19 @@ fn test(env: &mut Env<'_>, parsed: &ParsedCommand, kind: &str, origin: &ExecOrig
                         ArgValue::SoftEnum(o) | ArgValue::String(o) | ArgValue::Enum(o) => o,
                         _ => return None,
                     };
-                    let found = quiet_targets(env, origin, target);
-                    if found.len() != 1 {
-                        return None;
-                    }
-                    env.rt
-                        .scoreboard_view()
-                        .score(objective, &participant_of(&found[0]))
+                    // Un nom qui n'est pas un joueur connecté désigne un faux joueur, comme dans
+                    // `/scoreboard players` (relevé sur BDS : `if score @s s > two s`).
+                    let participant = match target {
+                        TargetArg::Name(name) => super::scoreboard::participant_by_name(env, name),
+                        _ => {
+                            let found = quiet_targets(env, origin, target);
+                            if found.len() != 1 {
+                                return None;
+                            }
+                            participant_of(&found[0])
+                        }
+                    };
+                    env.rt.scoreboard_view().score(objective, &participant)
                 };
             let Some(left) = score_of(
                 env,

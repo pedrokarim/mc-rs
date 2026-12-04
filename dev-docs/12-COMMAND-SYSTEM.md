@@ -140,6 +140,22 @@ Quelques comportements de BDS repris tels quels :
 - `/function` lit les `.mcfunction` des packs de comportement (dossier du serveur puis du monde, le
   monde l'emporte) et `tick.json` ; `/reload` les relit, `/reload all` relit aussi `server.toml`
   (MOTD et nombre de joueurs maximum) ;
+- `type=` d'un sélecteur accepte toute entité de la liste envoyée au client
+  (`AvailableActorIdentifiers`), dont `player` et `item` ; l'énumération `EntityType` du catalogue
+  ne sert qu'à `/summon`. `@initiator` ne vise personne hors d'un dialogue de PNJ ;
+- `/execute if score` et `/scoreboard players` lisent un nom qui n'est pas un joueur connecté comme
+  un faux joueur ;
+- `/give` ne donne pas plus de 36 piles pleines (32767 diamants en donnent 2304) : la réponse
+  garde le nombre demandé, le message au joueur le nombre donné ;
+- un argument `message` vide est accepté par l'analyse : `/say`, `/me` et `/tell` répondent
+  `commands.generic.invalidMessage`, `/kick <cible>` sans raison expulse ;
+- `/time set <repère>` sans occurrence avance jusqu'au prochain passage du repère, l'heure actuelle
+  comprise (1001 puis `day` donne 25000) ; un nombre reste une heure absolue ;
+- les textes de discussion (`say`, `me`, `tell`, `tellraw`) portent le XUID du joueur qui a lancé
+  la commande, même sous `/execute as` une autre entité, et aucun depuis la console ;
+- `/gamerule` répète le nom de la règle tel qu'il a été écrit (`keepInventory`) et affiche
+  `playerWaypoints` par son nom (`everyone`, `off`) ; un item au sol porte dans les réponses le nom
+  de son objet (« Raw Porkchop ») ;
 - `/tag` est persistant : les tags des joueurs sont sauvegardés avec leurs données
   (`players/<xuid>.json` du monde).
 

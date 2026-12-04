@@ -199,7 +199,8 @@ impl TestRuntime {
             rotation: p.rotation,
             dimension: p.dimension,
             anchor_eyes: false,
-            initiator: Some(p.entity_id),
+            // `@initiator` ne vise personne hors d'un dialogue de PNJ (relevé sur BDS).
+            initiator: None,
             is_op: true,
             permission_level: 1,
         }
@@ -706,8 +707,12 @@ impl ServerCommandRuntime for TestRuntime {
         &mut self.command_state
     }
 
-    fn player_xuid(&self, _addr: SocketAddr) -> String {
-        String::new()
+    fn player_xuid(&self, addr: SocketAddr) -> String {
+        self.players
+            .iter()
+            .find(|p| p.addr == addr)
+            .map(|p| format!("xuid-{}", p.name))
+            .unwrap_or_default()
     }
 
     fn teleport_entity(

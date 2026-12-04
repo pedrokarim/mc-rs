@@ -106,6 +106,62 @@ fn clear_counts_then_removes() {
 }
 
 #[test]
+fn give_stops_at_thirty_six_full_stacks() {
+    // Relevés BDS (suite probe) : 32767 diamants en donnent 2304, 100 épées en donnent 36 ; la
+    // réponse garde le nombre demandé, le message au joueur le nombre donné.
+    let (system, mut rt) = setup();
+    let out = rt.run(&system, "give Steve diamond 32767");
+    assert_eq!(first(&out).params, vec!["Diamond", "32767", "Steve"]);
+    let out = rt.run(&system, "clear Steve diamond -1 0");
+    assert_eq!(first(&out).params, vec!["Steve", "2304"], "{out:?}");
+    let text = rt.sent(packet_id::TEXT);
+    let last = String::from_utf8_lossy(text[text.len() - 1]).to_string();
+    assert!(last.contains(r#"{"text":"2304"}"#), "{last}");
+    rt.run(&system, "clear Steve");
+    rt.run(&system, "give Steve diamond_sword 100");
+    let out = rt.run(&system, "clear Steve");
+    assert_eq!(first(&out).params, vec!["Steve", "36"]);
+}
+
+#[test]
+fn empty_messages_follow_bds() {
+    let (system, mut rt) = setup();
+    for line in ["say", "me", "tell @s", "say   "] {
+        let out = rt.run_by(&system, "Steve", line);
+        assert_eq!(
+            first(&out).message,
+            "commands.generic.invalidMessage",
+            "{line}"
+        );
+    }
+    // `/kick` sans raison est accepté : la cible est vérifiée.
+    rt.run(&system, "summon cow 0 64 0");
+    let out = rt.run_by(&system, "Steve", "kick @e[type=cow]");
+    assert_eq!(first(&out).message, "commands.generic.targetNotPlayer");
+}
+
+#[test]
+fn chat_texts_carry_the_xuid_of_the_player_who_ran_the_command() {
+    // Relevé sur BDS (suite probe) : XUID du joueur à l'origine, même quand une vache parle,
+    // tellraw compris ; vide depuis la console.
+    let (system, mut rt) = setup();
+    rt.run(&system, "summon cow 0 64 0");
+    for line in [
+        "execute as @e[type=cow] run me moos",
+        r#"execute as @e[type=cow] run tellraw @a {"rawtext":[{"text":"x"}]}"#,
+    ] {
+        rt.run_by(&system, "Steve", line);
+        let text = rt.sent(packet_id::TEXT);
+        let last = String::from_utf8_lossy(text[text.len() - 1]).to_string();
+        assert!(last.contains("xuid-Steve"), "{line}: {last}");
+    }
+    rt.run(&system, "say hi");
+    let text = rt.sent(packet_id::TEXT);
+    let last = String::from_utf8_lossy(text[text.len() - 1]).to_string();
+    assert!(!last.contains("xuid-"), "{last}");
+}
+
+#[test]
 fn enchant_follows_bds_levels_and_conflicts() {
     let (system, mut rt) = setup();
     rt.run(
@@ -445,6 +501,20 @@ fn time_and_daylock_follow_bds() {
     let out = rt.run(&system, "time set 1000");
     assert_eq!(out.success_count, 1, "{out:?}");
     assert_eq!(rt.world_state.day_time(), 1000);
+    // Relevés BDS (suite probe) : sans occurrence, prochain repère à partir de l'heure actuelle.
+    for (start, marker, expected) in [
+        ("1000", "day", "1000"),
+        ("1001", "day", "25000"),
+        ("25001", "day", "49000"),
+        ("30000", "night", "37000"),
+        ("30000", "sunset", "36000"),
+        ("100000", "day", "121000"),
+    ] {
+        rt.run(&system, &format!("time set {start}"));
+        let out = rt.run(&system, &format!("time set {marker}"));
+        assert_eq!(first(&out).params[1], expected, "{start} {marker}");
+    }
+    rt.run(&system, "time set 1000");
     // BDS : aucune ligne de réponse, une notification au joueur et la règle doDayLightCycle.
     let out = rt.run_by(&system, "Steve", "daylock true");
     assert!(out.lines.is_empty(), "{out:?}");
@@ -463,6 +533,14 @@ fn gamerule_set_and_query() {
     assert_eq!(first(&out).message, "commands.gamerule.success", "{out:?}");
     let out = rt.run(&system, "gamerule keepinventory");
     assert_eq!(first(&out).message, "keepinventory = true");
+    // Relevés BDS (suite ca) : le nom revient tel qu'il est écrit, `playerWaypoints` par son nom.
+    let out = rt.run(&system, "gamerule keepInventory false");
+    assert_eq!(first(&out).params, vec!["keepInventory", "false"]);
+    let out = rt.run(&system, "gamerule");
+    assert!(
+        first(&out).message.contains("playerWaypoints = everyone"),
+        "{out:?}"
+    );
 }
 
 #[test]
@@ -523,6 +601,30 @@ fn execute_as_at_runs_per_entity() {
     assert_eq!(out.success_count, 2, "{out:?}");
     assert_eq!(rt.world_block_at(0, 63, 5), block("minecraft:stone"));
     assert_eq!(rt.world_block_at(0, 63, 9), block("minecraft:stone"));
+}
+
+#[test]
+fn execute_if_score_compares_with_a_fake_player() {
+    // Relevé sur BDS (suite cd) : `two` n'est pas connecté, c'est un faux joueur.
+    let (system, mut rt) = setup();
+    rt.run(&system, "scoreboard objectives add s dummy");
+    rt.run_by(&system, "Steve", "scoreboard players set @s s 5");
+    rt.run(&system, "scoreboard players set two s 2");
+    let out = rt.run_by(&system, "Steve", "execute if score @s s > two s");
+    assert_eq!(
+        first(&out).message,
+        "commands.execute.trueCondition",
+        "{out:?}"
+    );
+    let out = rt.run_by(&system, "Steve", "execute if score two s = @s s");
+    assert_eq!(first(&out).message, "commands.execute.falseCondition");
+}
+
+#[test]
+fn initiator_matches_nobody_outside_a_dialogue() {
+    let (system, mut rt) = setup();
+    let out = rt.run_by(&system, "Steve", "testfor @initiator");
+    assert_eq!(first(&out).message, "commands.generic.noTargetMatch");
 }
 
 #[test]

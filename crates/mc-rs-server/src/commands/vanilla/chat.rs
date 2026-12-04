@@ -34,15 +34,30 @@ pub fn expand_selectors(env: &Env<'_>, cx: &CommandCx, message: &str) -> String 
 }
 
 fn sender_xuid(env: &Env<'_>, cx: &CommandCx) -> String {
-    cx.origin
-        .executor_addr
-        .map(|addr| env.rt.player_xuid(addr))
-        .unwrap_or_default()
+    // Relevé sur BDS : le XUID est celui du joueur qui a lancé la commande, même quand une vache
+    // parle (`/execute as @e[type=cow] run me`), et vide depuis la console.
+    match cx.origin.kind {
+        crate::commands::context::OriginKind::Player(addr) => env.rt.player_xuid(addr),
+        _ => String::new(),
+    }
+}
+
+/// Message vide : `commands.generic.invalidMessage`, comme BDS (`/say`, `/me`, `/tell @s`).
+fn message_or_fail(cx: &mut CommandCx, parsed: &ParsedCommand) -> Option<String> {
+    let message = parsed.text("message").unwrap_or_default();
+    if message.trim().is_empty() {
+        cx.out.error("commands.generic.invalidMessage", Vec::new());
+        return None;
+    }
+    Some(message.to_string())
 }
 
 /// `/say <message>` : annonce `[nom] message` à tous.
 pub fn say(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let message = expand_selectors(env, cx, parsed.text("message").unwrap_or_default());
+    let Some(message) = message_or_fail(cx, parsed) else {
+        return;
+    };
+    let message = expand_selectors(env, cx, &message);
     let text = format!("[{}] {}", cx.origin.name, message);
     let payload = encode_text(
         text_type::ANNOUNCEMENT,
@@ -57,7 +72,10 @@ pub fn say(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 
 /// `/me <message>` : `* nom message` à tous.
 pub fn me(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let message = expand_selectors(env, cx, parsed.text("message").unwrap_or_default());
+    let Some(message) = message_or_fail(cx, parsed) else {
+        return;
+    };
+    let message = expand_selectors(env, cx, &message);
     let text = format!("* {} {}", cx.origin.name, message);
     let payload = encode_text(text_type::CHAT, "", &text, &sender_xuid(env, cx));
     env.rt.broadcast_packet(packet_id::TEXT, &payload);
@@ -67,10 +85,13 @@ pub fn me(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 
 /// `/tell <cible> <message>` (`/w`, `/msg`) : chuchotement, et rappel à l'expéditeur.
 pub fn tell(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
+    let Some(message) = message_or_fail(cx, parsed) else {
+        return;
+    };
     let Some(targets) = players(env, cx, parsed, "target") else {
         return;
     };
-    let message = expand_selectors(env, cx, parsed.text("message").unwrap_or_default());
+    let message = expand_selectors(env, cx, &message);
     let xuid = sender_xuid(env, cx);
     let payload = encode_text(text_type::WHISPER, &cx.origin.name, &message, &xuid);
     for target in &targets {
@@ -179,7 +200,7 @@ pub fn tellraw(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         let mut target_cx = CommandCx::new(super::origin_of(env, &cx.origin, target));
         target_cx.origin.position = cx.origin.position;
         let text = rawtext_payload(env, &target_cx, &json);
-        let payload = encode_text(text_type::OBJECT_WHISPER, "", &text, "");
+        let payload = encode_text(text_type::OBJECT_WHISPER, "", &text, &sender_xuid(env, cx));
         env.rt.send_packet(addr, packet_id::TEXT, &payload);
     }
     cx.out.count(targets.len() as u32);

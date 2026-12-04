@@ -67,6 +67,9 @@ pub enum ArgValue {
 pub struct ParsedArg {
     pub name: String,
     pub value: ArgValue,
+    /// Texte de l'argument tel qu'il a été écrit (BDS répète `keepInventory` tel quel dans
+    /// `commands.gamerule.success`, quand l'énumération donne `keepinventory`).
+    pub written: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +92,14 @@ impl ParsedCommand {
             .filter(|a| a.name == name)
             .nth(nth)
             .map(|a| &a.value)
+    }
+
+    /// Texte écrit pour l'argument de ce nom.
+    pub fn written(&self, name: &str) -> Option<&str> {
+        self.args
+            .iter()
+            .find(|a| a.name == name)
+            .map(|a| a.written.as_str())
     }
 
     pub fn has(&self, name: &str) -> bool {
@@ -731,6 +742,17 @@ impl<'a> Parser<'a> {
                 if param.optional {
                     break;
                 }
+                // Un message vide est lu comme tel : BDS répond `commands.generic.invalidMessage` à
+                // `/say` seul et accepte `/kick <cible>` sans raison.
+                if ArgKind::from_type_info(param.type_info) == ArgKind::Message {
+                    args.push(ParsedArg {
+                        name: param.name.clone(),
+                        value: ArgValue::Message(String::new()),
+                        written: String::new(),
+                    });
+                    pos = p;
+                    continue;
+                }
                 return Err(at(p));
             }
             // Un séparateur est obligatoire entre deux arguments.
@@ -742,6 +764,7 @@ impl<'a> Parser<'a> {
             args.push(ParsedArg {
                 name: param.name.clone(),
                 value,
+                written: self.text[p..end].trim_end().to_string(),
             });
             pos = end;
         }

@@ -393,13 +393,20 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         apply_components(&mut stack, json);
     }
     let item_name = names::item_name(&identifier);
+    // BDS ne donne pas plus que 36 piles pleines : 32767 diamants en donnent 2304, 100 épées 36.
+    // La réponse garde le nombre demandé, le message au joueur le nombre donné.
+    let max_stack = crate::item_registry::item_name_by_id(stack.id)
+        .map(crate::stack_sizes::max_stack_size)
+        .unwrap_or(64)
+        .max(1) as i32;
+    let given = amount.min(36 * max_stack);
     for target in &targets {
         let Some(addr) = addr_of(env, target) else {
             continue;
         };
         if env
             .rt
-            .give_items(addr, stack.clone(), amount as u32)
+            .give_items(addr, stack.clone(), given as u32)
             .is_err()
         {
             continue;
@@ -408,7 +415,7 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             env,
             addr,
             "commands.give.successRecipient",
-            &[item_name.clone(), amount.to_string()],
+            &[item_name.clone(), given.to_string()],
         );
         cx.out.success(
             "commands.give.success",

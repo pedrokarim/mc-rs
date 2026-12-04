@@ -25,14 +25,18 @@ fn time_marker(name: &str) -> Option<i32> {
     })
 }
 
-/// Heure absolue d'un repère : même jour (`stay`), prochaine occurrence (`next`) ou précédente
-/// (`previous`).
+/// Heure absolue d'un repère : même jour (`stay`), prochaine occurrence (`next`), précédente
+/// (`previous`) ; sans occurrence (`""`), première occurrence à partir de l'heure actuelle.
 pub fn marker_time(now: i32, marker: i32, occurrence: &str) -> i32 {
     let day_start = now.div_euclid(DAY_TICKS) * DAY_TICKS;
     let same_day = day_start + marker;
     match occurrence {
         "next" if same_day <= now => same_day + DAY_TICKS,
         "previous" if same_day >= now => same_day - DAY_TICKS,
+        "stay" => same_day,
+        // Sans occurrence, BDS avance jusqu'à la prochaine fois où l'horloge marque ce repère, l'heure
+        // actuelle comprise (relevé : 1000 puis `day` donne 1000, 1001 puis `day` donne 25000).
+        _ if same_day < now => same_day + DAY_TICKS,
         _ => same_day,
     }
 }
@@ -80,7 +84,7 @@ pub fn time(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                         .error("commands.time.clock.timemarker.failed", vec![name, clock]);
                     return;
                 };
-                let occurrence = parsed.enum_value("timeMarkerOccurrence").unwrap_or("stay");
+                let occurrence = parsed.enum_value("timeMarkerOccurrence").unwrap_or("");
                 let new = marker_time(now, marker, occurrence);
                 if new < 0 {
                     cx.out.error(
@@ -283,8 +287,13 @@ pub fn difficulty(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand)
     cx.out.count(1);
 }
 
-fn rule_text(value: &GameRuleValue) -> String {
+fn rule_text(rule: &str, value: &GameRuleValue) -> String {
     match value {
+        // `playerWaypoints` est rangée en entier (StartGame de BDS) et s'affiche par son nom.
+        GameRuleValue::Int(1) if rule.eq_ignore_ascii_case("playerwaypoints") => {
+            "everyone".to_string()
+        }
+        GameRuleValue::Int(0) if rule.eq_ignore_ascii_case("playerwaypoints") => "off".to_string(),
         GameRuleValue::Bool(b) => b.to_string(),
         GameRuleValue::Int(i) => i.to_string(),
         GameRuleValue::Float(f) => f.to_string(),
@@ -298,20 +307,24 @@ pub fn gamerule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             .rt
             .gamerule_list()
             .iter()
-            .map(|(name, value)| format!("{name} = {}", rule_text(value)))
+            .map(|(name, value)| format!("{name} = {}", rule_text(name, value)))
             .collect::<Vec<_>>()
             .join(", ");
         cx.out.success(listed, Vec::new());
         cx.out.count(1);
         return;
     };
+    // Le nom de la règle revient tel qu'il a été écrit (`keepInventory`), comme chez BDS.
+    let written = parsed.written("rule").unwrap_or(&rule).to_string();
     let current = env.rt.gamerule_get(&rule);
     let value = match parsed.get("value") {
         None => {
             match current {
                 Some(value) => {
-                    cx.out
-                        .success(format!("{rule} = {}", rule_text(&value)), Vec::new());
+                    cx.out.success(
+                        format!("{written} = {}", rule_text(&rule, &value)),
+                        Vec::new(),
+                    );
                     cx.out.count(1);
                 }
                 None => cx.out.error("commands.gamerule.norule", vec![rule]),
@@ -333,12 +346,12 @@ pub fn gamerule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     };
     let shown = match parsed.text("value") {
         Some(text) => text.to_string(),
-        None => rule_text(&value),
+        None => rule_text(&rule, &value),
     };
     match env.rt.gamerule_set(&rule, value) {
         Ok(()) => {
             cx.out
-                .success("commands.gamerule.success", vec![rule, shown]);
+                .success("commands.gamerule.success", vec![written, shown]);
             cx.out.count(1);
         }
         Err(_) => cx.out.error("commands.gamerule.type.invalid", vec![rule]),
@@ -494,5 +507,7 @@ mod tests {
         assert_eq!(marker_time(48_500, 1_000, "previous"), 25_000);
         assert_eq!(marker_time(50_000, 1_000, "next"), 73_000);
         assert_eq!(marker_time(50_000, 1_000, "stay"), 49_000);
+        assert_eq!(marker_time(1_000, 1_000, ""), 1_000);
+        assert_eq!(marker_time(1_001, 1_000, ""), 25_000);
     }
 }
