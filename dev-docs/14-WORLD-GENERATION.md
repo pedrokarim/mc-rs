@@ -655,11 +655,13 @@ fluides et bedrock), le soutien que Bedrock pose sous trois blocs tombants, et l
 `sulfur_caves` (pack vanilla 1.26.30), absent des données Java, qui recouvre une partie des
 grottes de soufre et de cinabre.
 
-**Coût.** Test ignoré `noise_chunk::tests::time_chunk_generation` (64 chunks, release)  6 ms par
-chunk pour les grottes en tunnels sur une grille entièrement en pierre (borne haute), pour 160 à
-180 ms par chunk complet  l'écart entre génération avec et sans carver reste sous le bruit de la
-machine. Les quatre premiers tirages de chaque source sont calculés sans construire tout le
-générateur (`BedrockRandom::first_outputs`)  sans cela, le carver coûtait 15 ms.
+**Coût.** Test ignoré `noise_chunk::tests::time_chunk_generation` (64 chunks, release) : les
+grottes en tunnels, mesurées seules sur une grille entièrement en pierre (borne haute), prennent 4,5 à
+5,5 % du temps d'un chunk complet à chaque mesure (de 6 ms sur 160 ms machine calme, à 53 ms
+sur 1 163 ms quand d'autres compilations tournent). L'écart entre génération avec et sans carver
+reste sous le bruit de la machine. Les quatre premiers tirages de chaque source sont calculés sans
+construire tout le générateur (`BedrockRandom::first_outputs`) ; sans cela, la part du carver était
+plus du double.
 
 ### Validation
 
