@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
 	"math"
 	"net"
 	"os"
@@ -150,6 +151,7 @@ func scenario(args []string) {
 	out := fs.String("out", "scenario", "préfixe des fichiers produits")
 	tokenPath := fs.String("token", defaultTokenPath(), "jeton Microsoft enregistré (hors du dépôt)")
 	offline := fs.Bool("offline", false, "connexion sans compte Microsoft (mc-rs)")
+	name := fs.String("name", "mcrs_bot", "nom du joueur hors ligne : deux bots ont besoin de deux noms")
 	fs.Parse(args)
 
 	raw, err := os.ReadFile(*scriptPath)
@@ -181,6 +183,8 @@ func scenario(args []string) {
 	var mu sync.Mutex
 	var seen []observed
 	dialer := minecraft.Dialer{
+		// Erreurs de décodage côté client : sans ce journal, la connexion se ferme sans raison visible.
+		ErrorLog: slog.Default(),
 		PacketFunc: func(h packet.Header, payload []byte, from, _ net.Addr) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -198,7 +202,7 @@ func scenario(args []string) {
 		}
 		dialer.TokenSource = src
 	} else {
-		dialer.IdentityData.DisplayName = "mcrs_bot"
+		dialer.IdentityData.DisplayName = *name
 	}
 	var conn *minecraft.Conn
 	for attempt := 1; attempt <= 3; attempt++ {
@@ -235,6 +239,7 @@ func scenario(args []string) {
 		for {
 			pk, err := conn.ReadPacket()
 			if err != nil {
+				log.Printf("connexion fermée : %v", err)
 				close(done)
 				return
 			}
@@ -242,6 +247,9 @@ func scenario(args []string) {
 			switch p := pk.(type) {
 			case *packet.AddActor:
 				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.EntityUniqueID, kind: p.EntityType, position: p.Position}
+			case *packet.AddPlayer:
+				// Un autre joueur, visé par "minecraft:player" dans use_on et attack.
+				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.AbilityData.EntityUniqueID, kind: "minecraft:player", position: p.Position}
 			case *packet.RemoveActor:
 				for rid, e := range st.entities {
 					if e.uniqueID == p.EntityUniqueID {
@@ -257,6 +265,9 @@ func scenario(args []string) {
 				if p.EntityRuntimeID == gd.EntityRuntimeID {
 					st.position = p.Position
 					st.teleportAck = true
+				} else if e, ok := st.entities[p.EntityRuntimeID]; ok {
+					e.position = p.Position
+					st.entities[p.EntityRuntimeID] = e
 				}
 			case *packet.InventoryContent:
 				if p.WindowID == protocol.WindowIDInventory {

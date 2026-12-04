@@ -1577,11 +1577,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             slot,
             cur,
         );
-        let sync_pkts: Vec<Vec<u8>> = connection
-            .tick_inventory_flush()
-            .into_iter()
-            .map(|p| connection.prepare_for_send(p))
-            .collect();
+        // `send_prepared` chiffre lui-même : chiffrer ici aussi fausse la somme de contrôle et le
+        // client ferme la connexion.
+        let sync_pkts = connection.tick_inventory_flush();
         for packet in sync_pkts {
             self.send_prepared(addr, packet);
         }
@@ -2172,11 +2170,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .inventory_manager
             .set_slot(&mut connection.inventory, inv_key, slot_index, item);
         // Flush sync wire au joueur — même pattern que /enchant l.1325.
-        let sync_pkts: Vec<Vec<u8>> = connection
-            .tick_inventory_flush()
-            .into_iter()
-            .map(|p| connection.prepare_for_send(p))
-            .collect();
+        // `send_prepared` chiffre lui-même : chiffrer ici aussi fausse la somme de contrôle et le
+        // client ferme la connexion.
+        let sync_pkts = connection.tick_inventory_flush();
         for packet in sync_pkts {
             self.send_prepared(addr, packet);
         }

@@ -3579,7 +3579,9 @@ fn process_peer_events(
                             result
                         };
                         for (other_addr, other_conn) in connections.iter_mut() {
-                            if *other_addr == addr {
+                            // Une connexion encore en login n'a pas négocié la compression : un
+                            // lot de jeu lui ferait échouer la connexion.
+                            if *other_addr == addr || !other_conn.is_in_game() {
                                 continue;
                             }
                             if let Some(spos) = source_pos {
