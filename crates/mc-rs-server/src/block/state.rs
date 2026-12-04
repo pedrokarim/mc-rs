@@ -49,6 +49,8 @@ struct Palette {
     type_of: Vec<u16>,
     /// Runtime ID → indices de valeurs (ordre des clés du type).
     values_of: Vec<Box<[u16]>>,
+    /// Version des états de la palette (champ `version`), écrite avec un état dans un block entity.
+    version: i32,
 }
 
 fn leak(s: &str) -> &'static str {
@@ -60,10 +62,14 @@ static PALETTE: LazyLock<Palette> = LazyLock::new(|| {
     let mut buf = &bytes[..];
     let mut raw: Vec<(String, Vec<(String, StateValue)>)> = Vec::new();
     let mut strings: HashMap<String, &'static str> = HashMap::new();
+    let mut version = 0;
     while !buf.is_empty() {
         let root =
             mc_rs_nbt::read_nbt_network(&mut buf).expect("canonical_block_states.nbt valide");
         let runtime_id = raw.len();
+        if let Some(NbtTag::Int(v)) = root.compound.get("version") {
+            version = version.max(*v);
+        }
         let name = match root.compound.get("name") {
             Some(NbtTag::String(name)) => name.clone(),
             _ => panic!("état {runtime_id} sans nom"),
@@ -147,6 +153,7 @@ static PALETTE: LazyLock<Palette> = LazyLock::new(|| {
         by_name,
         type_of,
         values_of,
+        version,
     }
 });
 
@@ -302,6 +309,48 @@ pub fn properties(id: u32) -> Vec<(&'static str, StateValue)> {
             )
         })
         .collect()
+}
+
+/// Compound d'un état tel que le jeu l'écrit dans un block entity (`movingBlock` d'un bloc poussé par un
+/// piston) : `name`, `states`, `version`.
+pub fn to_nbt(id: u32) -> mc_rs_nbt::NbtCompound {
+    let mut states = mc_rs_nbt::NbtCompound::new();
+    for (key, value) in properties(id) {
+        let tag = match value {
+            StateValue::Byte(v) => NbtTag::Byte(v),
+            StateValue::Int(v) => NbtTag::Int(v),
+            StateValue::Str(v) => NbtTag::String(v.to_string()),
+        };
+        states.insert(key.to_string(), tag);
+    }
+    let mut c = mc_rs_nbt::NbtCompound::new();
+    c.insert("name".into(), NbtTag::String(name(id).to_string()));
+    c.insert("states".into(), NbtTag::Compound(states));
+    c.insert("version".into(), NbtTag::Int(PALETTE.version));
+    c
+}
+
+/// Inverse de `to_nbt` : l'état d'un compound `name` + `states`, `None` s'il n'est pas dans la palette.
+pub fn from_nbt(c: &mc_rs_nbt::NbtCompound) -> Option<u32> {
+    let Some(NbtTag::String(block_name)) = c.get("name") else {
+        return None;
+    };
+    let mut id = default_state(block_name)?;
+    if let Some(NbtTag::Compound(states)) = c.get("states") {
+        for (key, tag) in states {
+            let value = match tag {
+                NbtTag::Byte(v) => StateValue::Byte(*v),
+                NbtTag::Int(v) => StateValue::Int(*v),
+                NbtTag::String(v) => {
+                    id = with_str(id, key, v)?;
+                    continue;
+                }
+                _ => return None,
+            };
+            id = with(id, key, value)?;
+        }
+    }
+    Some(id)
 }
 
 /// Valeurs connues d'une propriété d'un bloc.

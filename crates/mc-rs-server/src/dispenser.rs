@@ -1,6 +1,6 @@
 //! Dispenser / Dropper — port PMMP.
 
-use crate::piston::Facing;
+use crate::block::facing::Facing;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispenserKind {

@@ -41,6 +41,8 @@ pub enum BlockEntityKind {
     DaylightSensor,
     NoteBlock,
     PistonArm,
+    /// Bloc poussé par un piston, le temps du mouvement (`moving_block`).
+    MovingBlock,
     Cauldron,
     Bell,
     /// Comparateur : signal de sortie (`OutputSignal`).
@@ -81,6 +83,7 @@ impl BlockEntityKind {
             Self::DaylightSensor => "DaylightDetector",
             Self::NoteBlock => "Music",
             Self::PistonArm => "PistonArm",
+            Self::MovingBlock => "MovingBlock",
             Self::Cauldron => "Cauldron",
             Self::Bell => "Bell",
             Self::Comparator => "Comparator",
@@ -128,6 +131,10 @@ pub struct BlockEntity {
     pub output_signal: u8,
     /// Entonnoir : ticks avant le prochain transfert (tag `TransferCooldown`).
     pub transfer_cooldown: u8,
+    /// Piston : bras et mouvement en cours (block entity `PistonArm`).
+    pub piston: Option<Box<crate::block::redstone::piston::Arm>>,
+    /// Bloc en mouvement : bloc d'origine, block entity emporté, piston (block entity `MovingBlock`).
+    pub moving: Option<Box<crate::block::redstone::piston::Moving>>,
 }
 
 impl BlockEntity {
@@ -146,6 +153,8 @@ impl BlockEntity {
             note: 0,
             output_signal: 0,
             transfer_cooldown: 0,
+            piston: None,
+            moving: None,
         }
     }
 
@@ -170,11 +179,20 @@ impl BlockEntity {
             note: 0,
             output_signal: 0,
             transfer_cooldown: 0,
+            piston: None,
+            moving: None,
         }
     }
 
+    /// NBT réseau de ce block entity, tel que l'envoie `BlockActorData`.
+    pub fn network_nbt(&self) -> Vec<u8> {
+        let mut buf = Vec::new();
+        mc_rs_nbt::write_nbt_network(&mut buf, &NbtRoot::new("", self.to_compound()));
+        buf
+    }
+
     /// Compound NBT vanilla de ce block entity (champs communs + spécifiques).
-    fn to_compound(&self) -> NbtCompound {
+    pub fn to_compound(&self) -> NbtCompound {
         let mut c = NbtCompound::new();
         c.insert("id".into(), NbtTag::String(self.kind.identifier().into()));
         c.insert("x".into(), NbtTag::Int(self.position[0]));
@@ -212,6 +230,14 @@ impl BlockEntity {
                     NbtTag::Int(self.output_signal as i32),
                 );
             }
+            BlockEntityKind::PistonArm => {
+                crate::block::redstone::piston::write_arm(self.piston.as_deref(), &mut c);
+            }
+            BlockEntityKind::MovingBlock => {
+                if let Some(moving) = &self.moving {
+                    crate::block::redstone::piston::write_moving(moving, &mut c);
+                }
+            }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
                 let items: Vec<NbtTag> = self
@@ -235,7 +261,7 @@ impl BlockEntity {
     }
 
     /// Reconstruit un block entity depuis un compound NBT (chargement disque).
-    fn from_compound(c: &NbtCompound) -> Option<Self> {
+    pub fn from_compound(c: &NbtCompound) -> Option<Self> {
         let id = match c.get("id") {
             Some(NbtTag::String(s)) => s.as_str(),
             _ => return None,
@@ -263,6 +289,15 @@ impl BlockEntity {
         }
         if let Some(NbtTag::String(entity)) = c.get("EntityIdentifier") {
             be.spawn_entity = Some(entity.clone());
+        }
+        match kind {
+            BlockEntityKind::PistonArm => {
+                be.piston = Some(Box::new(crate::block::redstone::piston::read_arm(c)))
+            }
+            BlockEntityKind::MovingBlock => {
+                be.moving = crate::block::redstone::piston::read_moving(c).map(Box::new)
+            }
+            _ => {}
         }
         // Inventaire (coffres…) : reconstruit les items depuis la liste `Items`.
         if let Some(NbtTag::List(items)) = c.get("Items") {
@@ -334,6 +369,8 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Dropper" => BlockEntityKind::Dropper,
         "Comparator" => BlockEntityKind::Comparator,
         "DaylightDetector" => BlockEntityKind::DaylightSensor,
+        "PistonArm" => BlockEntityKind::PistonArm,
+        "MovingBlock" => BlockEntityKind::MovingBlock,
         _ => return None,
     })
 }

@@ -553,8 +553,6 @@ pub mod pillager;
 #[allow(dead_code)]
 pub mod ping_system;
 #[allow(dead_code)]
-pub mod piston;
-#[allow(dead_code)]
 pub mod pitcher_plant;
 #[allow(dead_code)]
 pub mod player;

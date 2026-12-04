@@ -1,6 +1,6 @@
 //! Hopper — port PMMP `src/block/Hopper.php`.
 
-use crate::piston::Facing;
+use crate::block::facing::Facing;
 
 #[derive(Debug, Clone)]
 pub struct Hopper {

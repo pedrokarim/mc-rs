@@ -354,6 +354,12 @@ impl<'a> BlockWorld<'a> {
         self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
+    /// Son « monde » sans bloc ni entité (`extra_data` -1, type vide), comme BDS l'envoie pour un piston.
+    pub fn world_sound(&mut self, sound: &'static str, position: [f32; 3]) {
+        let payload = LevelSoundEvent::world_sound(sound, position).encode();
+        self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
     /// Son sans entité avec une donnée (`extra_data`), comme PMMP `LevelSoundEventPacket::nonActorSound`.
     pub fn sound_with_data(&mut self, sound: &'static str, position: [f32; 3], data: i32) {
         let payload = LevelSoundEvent::block_sound(sound, position, data).encode();
@@ -379,6 +385,20 @@ impl<'a> BlockWorld<'a> {
 
     pub fn remove_block_entity(&mut self, pos: [i32; 3]) {
         self.cache.remove_block_entity(pos);
+    }
+
+    /// Envoie aux joueurs le block entity d'une position (`BlockActorData` : position en trois VarInt32 puis NBT
+    /// réseau, gophertunnel `packet.BlockActorData`).
+    pub fn send_block_entity(&mut self, pos: [i32; 3]) {
+        let Some(nbt) = self.block_entity(pos).map(|be| be.network_nbt()) else {
+            return;
+        };
+        let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
+        writer.write_var_i32(pos[0]);
+        writer.write_var_i32(pos[1]);
+        writer.write_var_i32(pos[2]);
+        writer.write_raw(&nbt);
+        self.packet(packet_id::BLOCK_ACTOR_DATA, writer.into_bytes());
     }
 
     /// PMMP `World::dropItem`.

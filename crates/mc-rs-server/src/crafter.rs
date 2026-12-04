@@ -1,6 +1,6 @@
 //! Crafter — 1.21 automation block.
 
-use crate::piston::Facing;
+use crate::block::facing::Facing;
 
 #[derive(Debug, Clone)]
 pub struct Crafter {

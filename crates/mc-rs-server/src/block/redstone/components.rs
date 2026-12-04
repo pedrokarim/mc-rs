@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use super::{consumers, diode, observer, rail, sources, torch, tripwire, wire};
+use super::{consumers, diode, observer, piston, rail, sources, torch, tripwire, wire};
 use crate::block::behavior::Behavior;
 use crate::block::state;
 
@@ -19,6 +19,8 @@ static LAMP: consumers::Lamp = consumers::Lamp;
 static RAIL: rail::Rail = rail::Rail;
 static TRIPWIRE: tripwire::Tripwire = tripwire::Tripwire;
 static TRIPWIRE_HOOK: tripwire::TripwireHook = tripwire::TripwireHook;
+static PISTON: piston::Piston = piston::Piston;
+static PISTON_ARM: piston::ArmCollision = piston::ArmCollision;
 
 /// Comportement de redstone d'un état, s'il en a un (`short` : nom sans `minecraft:`).
 pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
@@ -35,6 +37,8 @@ pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
         "rail" | "golden_rail" | "activator_rail" | "detector_rail" => &RAIL,
         "trip_wire" => &TRIPWIRE,
         "tripwire_hook" => &TRIPWIRE_HOOK,
+        "piston" | "sticky_piston" => &PISTON,
+        "piston_arm_collision" | "sticky_piston_arm_collision" => &PISTON_ARM,
         s if s.ends_with("pressure_plate") => &PRESSURE_PLATE,
         _ => return None,
     })

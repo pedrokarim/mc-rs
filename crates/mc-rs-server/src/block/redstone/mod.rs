@@ -15,6 +15,7 @@ pub mod components;
 pub mod consumers;
 pub mod diode;
 pub mod observer;
+pub mod piston;
 pub mod rail;
 pub mod sources;
 pub mod torch;
@@ -63,29 +64,30 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
 static CONDUCTORS: LazyLock<Vec<bool>> = LazyLock::new(|| {
     (0..state::state_count())
         .map(|id| {
-            physics::is_material_solid(id)
+            let short = state::short_name(id);
+            (physics::is_material_solid(id)
                 && physics::is_full_cube(id)
-                && !NON_CONDUCTORS.contains(&state::short_name(id))
+                && !NON_CONDUCTORS.contains(&short)
+                && !short.ends_with("copper_bulb"))
+                || short.ends_with("shulker_box")
+                || short == "mangrove_roots"
         })
         .collect()
 });
 
-/// Blocs pleins et solides pour BDS qui ne conduisent pas la redstone. Relevé sur BDS 1.26.66.1 (répéteur
-/// alimenté contre le bloc, lampe derrière).
+/// Blocs pleins et solides pour BDS qui ne conduisent pas la redstone (avec les ampoules de cuivre). Les boîtes
+/// de Shulker et les racines de palétuvier conduisent sans être solides. Relevé sur BDS 1.26.66.1 pour les
+/// 703 blocs à collision pleine : bloc de redstone, répéteur tourné vers le bloc testé, lampe derrière lui.
 const NON_CONDUCTORS: &[&str] = &[
     "redstone_block",
     "observer",
     "glowstone",
     "sea_lantern",
-    "barrier",
     "beacon",
-    "slime",
-    "honey_block",
     "piston",
     "sticky_piston",
-    "tnt",
-    "underwater_tnt",
-    "target",
+    "jukebox",
+    "structure_block",
 ];
 
 /// Conducteur de redstone : un bloc plein et solide transmet la puissance forte qu'il reçoit à ses voisins
