@@ -7,6 +7,9 @@ use crate::item_entities::PendingItemEntitySpawn;
 
 use super::Connection;
 
+/// `HandSlot::Mainhand` (schéma Mojang `HandSlot.json`).
+const HAND_SLOT_MAIN: u8 = 0;
+
 /// Compute the unit forward vector from the player's yaw+pitch (Bedrock angles,
 /// in degrees). Matches PMMP `Entity::getDirectionVector`.
 ///   yaw = 0   → facing +Z (south)
@@ -269,6 +272,19 @@ impl Connection {
                     }
                     _ => {}
                 }
+            }
+            InventoryTransactionData::ReleaseItem { hand, .. }
+            | InventoryTransactionData::UseItemOnEntity { hand, .. }
+                if hand != HAND_SLOT_MAIN =>
+            {
+                // Main secondaire (2225) : aucune action serveur, l'inventaire
+                // du client est resynchronisé (dragonfly
+                // `handler_inventory_transaction.go`, 1.26.60).
+                debug!(
+                    "[{}] transaction main secondaire (hand={}) ignorée, resync",
+                    self.addr, hand
+                );
+                self.inventory_manager.request_sync_all();
             }
             InventoryTransactionData::ReleaseItem {
                 action_type,

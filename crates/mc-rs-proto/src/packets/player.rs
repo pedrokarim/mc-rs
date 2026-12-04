@@ -178,8 +178,12 @@ mod stack_request_action_id {
     pub const CRAFT_RECIPE_OPTIONAL: u8 = 15;
     pub const CRAFT_GRINDSTONE: u8 = 16;
     pub const CRAFT_LOOM: u8 = 17;
-    pub const CRAFT_NON_IMPLEMENTED: u8 = 18;
-    pub const CRAFT_RESULTS_DEPRECATED: u8 = 19;
+    /// `CraftReservedAction`, ajouté en 2225 avant les deux actions
+    /// dépréciées (schéma `ItemStackRequestActionType.json`, gophertunnel
+    /// `StackRequestActionCraftReserved`).
+    pub const CRAFT_RESERVED: u8 = 18;
+    pub const CRAFT_NON_IMPLEMENTED: u8 = 19;
+    pub const CRAFT_RESULTS_DEPRECATED: u8 = 20;
 }
 
 /// Index de variante Cereal → identifiant legacy : la liste des variantes
@@ -188,7 +192,7 @@ mod stack_request_action_id {
 fn stack_request_action_from_variant(variant: u32) -> Result<u8, ProtoReadError> {
     match variant {
         0..=6 => Ok(variant as u8),
-        7..=17 => Ok(variant as u8 + 2),
+        7..=18 => Ok(variant as u8 + 2),
         _ => Err(ProtoReadError::InvalidValue {
             what: "stack request action variant",
             value: i64::from(variant),
@@ -258,6 +262,8 @@ pub enum InventoryTransactionData {
         actor_runtime_id: u64,
         action_type: u32,
         hotbar_slot: i32,
+        /// `HandSlot` (2225) : 0 main principale, 1 main secondaire.
+        hand: u8,
         item_in_hand: ItemStackWrapper,
         player_position: [f32; 3],
         click_position: [f32; 3],
@@ -268,6 +274,8 @@ pub enum InventoryTransactionData {
         hotbar_slot: i32,
         item_in_hand: ItemStackWrapper,
         head_position: [f32; 3],
+        /// `HandSlot` (2225) : 0 main principale, 1 main secondaire.
+        hand: u8,
     },
     Unknown {
         transaction_type: u32,
@@ -446,6 +454,11 @@ fn decode_use_item_on_entity_transaction_data(
     let actor_runtime_id = reader.read_var_u64()?;
     let action_type = reader.read_var_i32()? as u32;
     let hotbar_slot = reader.read_var_i32()?;
+    // Protocole 2225 : main utilisée (`HandSlot`, u8) entre le slot et l'item.
+    // Schéma `ItemUseOnActorInventoryTransaction.json`, gophertunnel
+    // `UseItemOnEntityTransactionData`, CloudburstProtocol
+    // `InventoryTransactionSerializer_v2225::readItemUseOnEntity`.
+    let hand = reader.read_u8()?;
     let item_in_hand = decode_network_item_stack_descriptor(reader)?;
     let player_position = read_vec3(reader)?;
     let click_position = read_vec3(reader)?;
@@ -454,6 +467,7 @@ fn decode_use_item_on_entity_transaction_data(
         actor_runtime_id,
         action_type,
         hotbar_slot,
+        hand,
         item_in_hand,
         player_position,
         click_position,
@@ -468,12 +482,18 @@ fn decode_release_item_transaction_data(
     let hotbar_slot = reader.read_var_i32()?;
     let item_in_hand = decode_network_item_stack_descriptor(reader)?;
     let head_position = read_vec3(reader)?;
+    // Protocole 2225 : main (`HandSlot`, u8) en fin de transaction. Schéma
+    // `ItemReleaseInventoryTransaction.json`, gophertunnel
+    // `ReleaseItemTransactionData`, CloudburstProtocol
+    // `InventoryTransactionSerializer_v2225::readItemRelease`.
+    let hand = reader.read_u8()?;
     Ok(InventoryTransactionData::ReleaseItem {
         actions,
         action_type,
         hotbar_slot,
         item_in_hand,
         head_position,
+        hand,
     })
 }
 
@@ -699,6 +719,15 @@ fn decode_stack_request_action(
         id::CRAFT_LOOM => {
             let _pattern = reader.read_string()?;
             let _repetitions = reader.read_u8()?;
+            StackRequestAction::Unknown(action_id)
+        }
+        // Action réservée (2225) : identifiant (chaîne) puis nombre de
+        // fabrications (u8). Schéma `ItemStackRequestReservedAction.json`,
+        // gophertunnel `CraftReservedStackRequestAction`. Sans comportement
+        // connu, comme chez dragonfly : la requête sera refusée.
+        id::CRAFT_RESERVED => {
+            let _reserved_id = reader.read_string()?;
+            let _num_crafts = reader.read_u8()?;
             StackRequestAction::Unknown(action_id)
         }
         id::CRAFT_NON_IMPLEMENTED => StackRequestAction::Unknown(action_id),
@@ -1075,6 +1104,8 @@ impl SetTitle {
 #[derive(Debug, Clone)]
 pub struct SerializedSkin {
     pub skin_id: String,
+    /// Identifiant PlayFab du joueur. Hors du skin sur le réseau depuis 2225 :
+    /// écrit par l'entrée de PlayerList, pas par `write_serialized_skin`.
     pub play_fab_id: String,
     pub skin_resource_patch: String,
     pub skin_width: u32,
@@ -1175,6 +1206,11 @@ impl PlayerList {
                 w.write_var_i64(entry.entity_id);
                 w.write_string(&entry.username);
                 w.write_string(&entry.xuid);
+                // Protocole 2225 : l'identifiant PlayFab passe du skin à
+                // l'entrée, après le XUID (schéma `PlayerListAddEntry.json`,
+                // ordinal 5 ; gophertunnel `PlayerListEntry.PlayFabID` ;
+                // CloudburstProtocol `PlayerListSerializer_v2225`).
+                w.write_string(&entry.skin.play_fab_id);
                 w.write_string(&entry.platform_chat_id);
                 w.write_i32_le(entry.build_platform);
                 write_serialized_skin(&mut w, &entry.skin);
@@ -1215,7 +1251,8 @@ fn skin_color_argb(color: &str) -> i32 {
 /// `skin.go`.
 fn write_serialized_skin(w: &mut ProtoWriter, skin: &SerializedSkin) {
     w.write_string(&skin.skin_id);
-    w.write_string(&skin.play_fab_id);
+    // Plus d'identifiant PlayFab ici depuis 2225 : il est écrit par l'entrée
+    // de PlayerList (CloudburstProtocol `BedrockCodecHelper_v2225::writeSkin`).
     w.write_string(&skin.skin_resource_patch);
     // Skin image data
     w.write_u32_le(skin.skin_width);
@@ -1266,7 +1303,10 @@ fn write_serialized_skin(w: &mut ProtoWriter, skin: &SerializedSkin) {
     w.write_bool(skin.primary_user);
     w.write_bool(false); // overrides player appearance
 
-    w.write_string("true"); // TrustedSkinFlag
+    // TrustedSkinFlag : énumération écrite en chaîne, valeurs du schéma
+    // `TrustedSkinFlag.json` (« Unset », « False », « True ») ; gophertunnel
+    // écrit ces noms exacts depuis 2026-11 (« the names vanilla writes »).
+    w.write_string("True");
     w.write_string(&skin.profile_hash);
 }
 
@@ -1336,9 +1376,12 @@ impl AddPlayer {
         w.write_f32_le(0.0); // fly speed
         w.write_f32_le(0.0); // vertical fly speed
         w.write_f32_le(0.0); // walk speed
-                             // Entity links (none)
-        w.write_var_u32(0);
-        // Device ID + OS
+        w.write_var_u32(0); // entity links : aucun
+                            // Protocole 2225 : « Passenger Block Data » optionnel (joueur assis sur
+                            // un bloc), absent. Schéma `AddPlayerPacketPayload.json` (ordinal 14),
+                            // gophertunnel `PassengerOfBlock`, CloudburstProtocol
+                            // `AddPlayerSerializer_v2225`.
+        w.write_bool(false);
         w.write_string(""); // device_id
                             // Build Platform : même énumération que dans PlayerList.
         w.write_i32_le(PlayerListAdd::BUILD_PLATFORM_UNKNOWN);
@@ -1411,6 +1454,10 @@ impl AddActor {
         w.write_var_u32(0); // synced int properties
         w.write_var_u32(0); // synced float properties
         w.write_var_u32(0); // actor links
+                            // Protocole 2225 : « Passenger Block Data » optionnel, absent. Schéma
+                            // `AddActorPacketPayload.json` (ordinal 12), gophertunnel
+                            // `PassengerOfBlock`, CloudburstProtocol `AddEntitySerializer_v2225`.
+        w.write_bool(false);
         w.into_bytes()
     }
 }
@@ -2141,7 +2188,10 @@ mod tests {
             xuid: String::new(),
             platform_chat_id: String::new(),
             build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
-            skin: SerializedSkin::default(),
+            skin: SerializedSkin {
+                play_fab_id: "pf".into(),
+                ..SerializedSkin::default()
+            },
             is_teacher: false,
             is_host: false,
             is_subclient: false,
@@ -2152,8 +2202,19 @@ mod tests {
         }
         .encode();
         let contains = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
-        // BuildPlatform -1 en i32 little-endian, juste après les trois chaînes.
-        assert!(contains(&[0x01, b'a', 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]));
+        // Nom, XUID, PlayFab (2225), chat de plateforme, puis BuildPlatform -1
+        // en i32 little-endian.
+        assert!(contains(&[
+            0x01, b'a', 0x00, 0x02, b'p', b'f', 0x00, 0xFF, 0xFF, 0xFF, 0xFF
+        ]));
+        // Le skin commence directement par son identifiant puis le resource
+        // patch : plus de PlayFab entre les deux.
+        let mut skin_head = vec![6];
+        skin_head.extend_from_slice(b"Custom");
+        skin_head.push(SerializedSkin::default().skin_resource_patch.len() as u8);
+        assert!(contains(&skin_head));
+        // Drapeau de confiance au nom exact du schéma `TrustedSkinFlag.json`.
+        assert!(contains(&[4, b'T', b'r', b'u', b'e']));
         // GeometryData `{}` puis version moteur, chaînes préfixées par leur longueur.
         let mut geometry = vec![2, b'{', b'}', crate::MINECRAFT_VERSION.len() as u8];
         geometry.extend_from_slice(crate::MINECRAFT_VERSION.as_bytes());
@@ -2268,8 +2329,9 @@ mod tests {
     fn stack_request_maps_variant_indices() {
         assert_eq!(stack_request_action_from_variant(6).unwrap(), 6);
         assert_eq!(stack_request_action_from_variant(7).unwrap(), 9);
-        assert_eq!(stack_request_action_from_variant(17).unwrap(), 19);
-        assert!(stack_request_action_from_variant(18).is_err());
+        assert_eq!(stack_request_action_from_variant(16).unwrap(), 18);
+        assert_eq!(stack_request_action_from_variant(18).unwrap(), 20);
+        assert!(stack_request_action_from_variant(19).is_err());
     }
 }
 

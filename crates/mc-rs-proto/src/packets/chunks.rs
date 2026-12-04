@@ -27,6 +27,12 @@ impl LevelChunk {
         w.write_bool(self.cache_enabled);
         w.write_var_u32(0);
         w.write_byte_array(&self.payload);
+        // Protocole 2225 : « Is Client Biome Update » (booléen, requis). Faux :
+        // les biomes du chunk ne remplacent pas ceux que le client a déjà,
+        // comme dragonfly. Réf : schéma `LevelChunkPacketPayload.json`
+        // (ordinal 7), gophertunnel `ClientBiomeUpdate`, CloudburstProtocol
+        // `LevelChunkSerializer_v2225`.
+        w.write_bool(false);
         w.into_bytes()
     }
 }

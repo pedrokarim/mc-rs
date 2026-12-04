@@ -87,6 +87,15 @@ pub mod packet_id {
     /// Options d'affichage du four choisies par le joueur (2193, C→S et S→C ;
     /// gophertunnel `IDSetPlayerFurnaceOptions`, Cloudburst ID 351).
     pub const SET_PLAYER_FURNACE_OPTIONS: u32 = 0x15F;
+    /// Paquets C→S ajoutés en 2225 (schéma `MinecraftPacketIds.json`,
+    /// gophertunnel `packet/id.go`, CloudburstProtocol `Bedrock_v2225`) :
+    /// recette choisie dans le tailleur de pierre (354), annulation de
+    /// matchmaking (356), début et fin de glisser-déposer du curseur (358),
+    /// enregistrement de contenu audio signé (360).
+    pub const SERVERBOUND_STONECUTTER_SET_RECIPE: u32 = 0x162;
+    pub const SERVERBOUND_MATCHMAKING_CANCEL: u32 = 0x164;
+    pub const SERVERBOUND_CURSOR_ITEM_DRAG: u32 = 0x166;
+    pub const SERVERBOUND_REGISTER_AUDIO_CONTENT: u32 = 0x168;
     /// Garnitures d'armure (gophertunnel `IDTrimData` = 302).
     pub const TRIM_DATA: u32 = 0x12E;
     /// Structures jigsaw (gophertunnel `IDJigsawStructureData` = 313).

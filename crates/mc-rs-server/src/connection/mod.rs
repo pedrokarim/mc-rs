@@ -567,6 +567,14 @@ impl Connection {
             // Préférence d'interface du four (2193) : dragonfly l'ignore
             // aussi (handler `nil`), le serveur n'a rien à en faire.
             (_, packet_id::SET_PLAYER_FURNACE_OPTIONS) => Vec::new(),
+            // Paquets C→S de 2225 sans effet serveur, ignorés comme dragonfly
+            // (`session.go`, handlers `nil`) : la recette du tailleur de pierre
+            // est relue dans l'ItemStackRequest, le reste ne concerne pas un
+            // serveur tiers.
+            (_, packet_id::SERVERBOUND_STONECUTTER_SET_RECIPE)
+            | (_, packet_id::SERVERBOUND_MATCHMAKING_CANCEL)
+            | (_, packet_id::SERVERBOUND_CURSOR_ITEM_DRAG)
+            | (_, packet_id::SERVERBOUND_REGISTER_AUDIO_CONTENT) => Vec::new(),
 
             _ => {
                 info!(
