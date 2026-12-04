@@ -11,7 +11,7 @@ Tout est dans `crates/mc-rs-server/src/`.
 
 | Fichier | Rôle |
 |---|---|
-| `entity.rs` | `EntityBase` : identifiants, position, rotation, attributs, métadonnées, dimension, liens de monture envoyés dans AddActor |
+| `entity.rs` | `EntityBase` : identifiants, position, rotation, attributs, métadonnées, dimension, liens de monture envoyés dans AddActor ; `mob_attributes` donne les neuf attributs qu'envoie BDS 1.26.66.1 dans l'AddActor d'un mob |
 | `mob_entities.rs` | `MobEntityManager` et `MobKind` : apparition, physique, IA, mort et butin, reproduction, broutage |
 | `ai/` | capteurs, comportements, contrôleurs ; reproduction et nourriture tenue dans `executor.rs` |
 | `item_entities.rs` | objets au sol |
@@ -24,8 +24,10 @@ Les modules dormants qui décrivaient montures, commerce, laisses, golems et ét
 appelés (`boat.rs`, `minecart.rs`, `horse.rs`, `camel.rs`, `strider.rs`, `vehicles.rs`,
 `villager.rs`, `trading*.rs`, `wandering_trader.rs`, `zombie_villager.rs`, `leads.rs`,
 `name_tag.rs`, `iron_golem.rs`, `snow_golem.rs`, `golem_crafting.rs`, `breeding_items.rs`…) ont
-été supprimés en décembre 2026, remplacés par `entity_interact/`. `painting.rs` reste dormant :
-aucun code ne l'appelle.
+été supprimés en décembre 2026, remplacés par `entity_interact/`. Les 72 squelettes de mobs du même
+genre (un fichier par mob, ancienne orbe d'expérience, ancien A\*, calculs de mouvement) l'ont été
+ensuite (voir [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md)). `painting.rs`, `armor_stand.rs` et
+`sheep_color.rs`, portés de PMMP, restent dormants : aucun code ne les appelle.
 
 ## Interactions des joueurs (`entity_interact/`)
 

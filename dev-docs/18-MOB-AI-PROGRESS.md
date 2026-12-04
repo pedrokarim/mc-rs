@@ -1,157 +1,106 @@
-# 18 - Mob AI — Suivi d'avancement (fidélité Bedrock)
+# 18 – IA des mobs : suivi
 
-> Doc **vivante** de cadrage/suivi. Architecture : [`18-MOB-AI.md`](18-MOB-AI.md).
-> Branche `feat/mob-ai` (worktree `mc-rs-mobai`). Référence comportementale : **Allay** + vanilla
-> Bedrock (PMMP n'a pas d'IA de mobs). Mise à jour au fil de l'implémentation.
+Suivi des chantiers sur les mobs. Le fonctionnement est décrit dans [`18-MOB-AI.md`](18-MOB-AI.md), l'état des
+lieux dans [`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](19-MOB-SYSTEM-ETAT-DES-LIEUX.md). Les chiffres viennent des
+scénarios de `scripts/dev/bds_capture/scenarios/` joués sur BDS 1.26.66.1 et sur mc-rs (même graine, mêmes
+commandes) ; « avant » est le binaire de `main` au 2026-12-04, avant ce chantier.
 
-Légende : ✅ fait · 🔨 en cours · ⬜ à faire · 💤 stretch/hors-scope immédiat
+## Audit de décembre 2026
 
-## Socle (déjà livré)
-- ✅ Framework générique (sensors → behaviors priorisés → controllers, mémoire, A\* sol)
-- ✅ Collision horizontale + step-up + `on_ground` dans la physique des mobs
-- ✅ Zombie (mêlée), Skeleton (arc + entité flèche), Creeper (explosion)
-- ✅ Passifs : errance (roam) + fuite si blessé (panic)
-- ✅ Dégâts mob→joueur via `AiEffect` (chemin combat partagé)
+Les mobs étaient jugés « catastrophiques en jeu ». L'audit a comparé mc-rs à BDS :
+mouvement, apparition, puis coût par mob.
 
-## Phase 1 — Feedback audiovisuel & dégâts (fidélité combat) ✅
-IDs autoritatifs (BedrockProtocol) : LevelEvent `PARTICLE_EXPLODE=2025` ; LevelSoundEvent
-`AMBIENT=10`, `DEATH=14`, `HURT=17`, `ATTACK=41`, `EXPLODE=48`, `SHOOT=54`.
-- ✅ A1 — Sons de mob : hurt + death (chemin PvE), ambient (périodique ~12s/mob). (attack : couvert
-  par le son d'impact côté joueur ; son d'attaque dédié non émis — mineur.)
-- ✅ A2 — Explosion creeper : particule `PARTICLE_EXPLODE` + son `EXPLODE`.
-- ✅ A3 — Arc : son `SHOOT` au tir + son d'impact (`HIT`) à la touche.
-- ✅ A4 — Swing de bras mêlée : `combat_packets::arm_swing` (AnimatePacket 0x2C) broadcast sur
-  l'attaque mêlée uniquement.
-- ✅ A5 — Dégâts mêlée + flèche mis à l'échelle par difficulté (peaceful 0 / easy 0.67 / normal 1 / hard 1.5).
+### Mouvement
 
-## Phase 2 — IA hostile (fidélité Bedrock) ✅ (B2 différé)
-- ✅ B1 — Sun-burning : zombie/skeleton prennent feu (flag `ONFIRE` + SetActorData) + 1 HP/s en
-  plein jour s'ils sont exposés au ciel (≤64 blocs) et hors de l'eau. Dégâts via le chemin
-  `apply_mob_damage_broadcast` (son + mort + drops).
-- ✅ B2 — Ligne de vue (LOS) : `NearestPlayerSensor` ne cible que si le raycast voxel mob→joueur
-  est dégagé (le `Sensor` reçoit désormais le `ChunkCache`).
-- ✅ B3 — Despawn des hostiles : >128 blocs instantané, >32 blocs pendant ~30 s → despawn
-  (pas de despawn si aucun joueur connecté).
-- ✅ B4 — Regard vers le joueur à l'arrêt : le roam fixe le joueur proche ; LookController passif
-  passé en (cible+route).
+Causes trouvées : l'IA et la physique tournaient à chaque tick serveur (100 par seconde) avec des constantes
+de Java prévues pour 20 ; le serveur envoyait la position d'un mob en marche par deux paquets à la fois,
+MoveActorAbsolute et SetActorMotion.
+Corrigé par la physique relevée sur BDS, l'IA et l'envoi au tick de jeu (`mob_physics.rs`, `mob_network.rs`).
 
-## Phase 3 — Physique des mobs (fidélité) ✅
-- ✅ D1 — Dégâts de chute : accumulation de la descente, dégâts à l'atterrissage
-  (1/bloc au-delà de 3), annulés dans l'eau. Appliqués via `damage_requests`.
-- ✅ D2 — Flottaison : poussée vers le haut dans l'eau (le mob remonte/nage, ne coule plus).
-- ✅ D3 — Knockback du mob frappé par un joueur (`MobEntityManager::apply_knockback`,
-  non écrasé par le WalkController grâce à sa garde anti-knockback).
+| Mesure (`mobs_movement.json`) | BDS | avant | après |
+|---|---|---|---|
+| Vache qui erre, vitesse médiane sur 1 s | 1,48 blocs/s | 3,82 | 1,66 |
+| Zombie qui poursuit | 2,24 blocs/s | 4,41 | 2,06 |
+| Creeper qui poursuit | 2,67 blocs/s | 4,49 | 2,43 |
+| Recul d'un coup de poing | ≈ 2,0 blocs, 1,15 de haut | 13 blocs, 3,4 de haut | ≈ 2,04 blocs, 1,15 de haut |
+| Paquets pour la vache qui erre (30 s) | 296 MoveActorDelta | 173 MoveActorAbsolute et 173 SetActorMotion | 356 MoveActorDelta |
+| Dont « regard seul » (tête qui tourne, sans position) | 68 | 0 | 35 |
 
-## Phase 4 — IA passive (fidélité)
-- ✅ C1 — Tempt : le mob passif suit le joueur (≤10 blocs) tenant sa nourriture (blé/carotte/graines).
-  `PlayerSnapshot.held_item` + `TemptExecutor` + `ClosureEvaluator`. Priorité Flee(4) > Tempt(3) > Roam(1).
-- ✅ C2 — Reproduction : clic-droit avec la nourriture (interaction entité action 0) → mode amour
-  (`entity_interact::animals::feed`, consomme l'item en survie) ; 2 adultes en amour proches (≤3) → bébé (`try_breed`),
-  cooldown 5 min. Priorité Flee > Tempt > Roam (la reproduction se résout dans le tick manager).
-- ✅ C3 — Tonte + mouton mange l'herbe : clic-droit avec des **shears** → laine + flag `SHEARED` ;
-  un mouton tondu broutant un `grass_block` finit par le manger (→ `dirt`, broadcast UpdateBlock) et
-  **regagne sa laine**. `entity_interact::animals::shear` + `eat_grass_timer` + `TickResult.block_changes`.
-- ✅ C4 — Bébés mobs : flag `BABY` (bit 11) + échelle 0.5 à la naissance ; croissance → adulte
-  après ~20 min (clear flag + échelle 1.0 + SetActorData). Source : reproduction (C2).
+Le regard au repos est l'écart que signalait aussi le harnais `mobs/cochons-errants` de
+[`38-PARITE-BDS.md`](38-PARITE-BDS.md).
 
-### Interactions branchées sur l'IA (chantier entités, 2026-12)
-Le détail est dans [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md). Ce qui touche l'IA :
-- `MobState::frozen()` : un mob assis (loup, chat, perroquet) ou un villageois en plein commerce
-  garde ses capteurs mais n'agit plus (`ai_enabled` faux dans le tick du manager).
-- `MobState::player_controlled` : une monture menée par un joueur (bateau, cheval sellé et
-  apprivoisé, cochon, arpenteur, chameau) sort du tick d'IA et de physique ; sa position vient
-  du joueur (`entity_interact::riding`).
-- Profil `AiProfile::Inert` et catégorie `MobCategory::Object` pour les bateaux, wagonnets et
-  porte-armures : aucun comportement, jamais de disparition naturelle.
-- Le loup et le lama (catégorie neutre) se reproduisent ; le loup seulement apprivoisé.
-- `BreedExecutor` (`minecraft:behavior.breed`) : un animal passif en amour marche vers le
-  partenaire de son espèce le plus proche à moins de 8 blocs (`Memory::mate_target`, posé par le
-  manager). Priorité 3, entre la fuite (4) et la nourriture tenue (2). Le loup et le lama (profil
-  neutre) ne cherchent pas encore leur partenaire.
-- Règles de jeu lues par le manager : `doMobLoot` (butin à la mort), `mobGriefing` (le mouton
-  ne mange plus l'herbe, l'explosion du creeper ne casse aucun bloc). `doMobSpawning` coupe
-  l'apparition naturelle et les cages.
+### Apparition
 
-## Hors-scope de cette passe (chantiers séparés)
-- 💤 Extension du roster de mobs (spider, enderman, slime, …) — ~60 types : réseau, modèles,
-  loot, règles de spawn par espèce. C'est un chantier « roster d'entités », pas « IA ».
-- 💤 Redstone, fluides (autres follow-ups projet, non liés aux mobs).
+Scénario `mobs_spawn.json` : joueur immobile en surface au point d'apparition, dix minutes de nuit puis dix de
+jour, cycle jour/nuit arrêté, mobs tués au début de chaque étape. Groupes apparus à moins de 47 blocs.
 
-## Journal
-- **Phase 1** — feedback AV (sons hurt/death/ambient, explosion particule+son, arc shoot+impact)
-  + dégâts mêlée/flèche par difficulté. A4 (swing-bras) différé (AnimatePacket absent).
-- **Phase 2** — sun-burning zombie/skeleton (ONFIRE + 1 HP/s en plein jour exposé), despawn des
-  hostiles (>128 / >32 pendant 30 s), regard joueur à l'arrêt. B2 (LOS) différé.
-- **Phase 3** — fall damage, flottaison dans l'eau, knockback du mob frappé. Refactor
-  `apply_mob_damage_broadcast` (PvE + feu + chute).
-- **Phase 4** — tempt (suivre la nourriture). C2 reproduction / C3 mouton-herbe / C4 bébés = stretch.
+| Étape | BDS | avant | après |
+|---|---|---|---|
+| Nuit : groupes, mobs | 80, 111 | 39 monstres, 49 slimes et 9 phantoms | 162, 209 |
+| Nuit : surface, grotte (groupes) | 49, 31 | aucun animal, rien en grotte | 143, 19 |
+| Jour : groupes, mobs | 69, 96 | non relevé | 70, 99 |
+| Jour : surface, grotte (groupes) | 20, 49 | non relevé | 34, 36 |
+| Mobs présents la nuit, à 4, 6, 8 et 10 min | 28, 32, 30, 31 | non relevé | 26, 25, 27, 29 |
+| Durée de vie médiane d'un mob retiré | 45 s | 19 s (avant la correction de la disparition) | 40 s |
 
-**Toute la checklist IA est faite** : A1–A5, B1–B4, C1–C4, D1–D3 + tonte/mouton-herbe + spawn naturel
-de bébés.
+Détail par espèce dans 18-MOB-AI, section « Apparition naturelle ».
 
-## Extension du roster (chantier « entités », par vagues)
-`MobKind` est devenu une **table de descripteurs** (1 ligne/mob : id, nom, hitbox, catégorie, profil
-IA, dégâts, vitesse). Santé via `mob_hp`, butin via `loot_table`, spawn via `spawn_rules_vanilla`.
-Roster passé de 7 à **~51 mobs**.
-- ✅ **Vague 1** — mêlée (husk, drowned, zombie_villager, spider, cave_spider, silverfish, endermite,
-  wither_skeleton, vindicator, ravager, hoglin, zoglin, piglin_brute), arc (stray, bogged, pillager),
-  neutres (zombified_piglin, piglin, iron_golem, snow_golem, wolf, polar_bear, goat, llama), passifs
-  (rabbit, horse, donkey, mule, cat, ocelot, fox, panda, turtle, villager, wandering_trader, camel,
-  armadillo, sniffer, mooshroom).
-- ✅ **Vague 2** — slime + magma_cube : taille (VARIANT) + **split à la mort**.
-- ✅ **Vague 3** — volants : bat, parrot, allay, bee (vol 3D, pas de gravité).
-- ✅ **Vague 4** — enderman : mêlée + **téléportation quand blessé** (vers un sol proche, flag teleport).
+Corrections, chacune motivée par un écart de cette mesure :
 
-- ✅ **Vague 5** — tireurs volants : ghast + blaze. Entité projectile généralisée (`arrow_entity`
-  porte aussi les boules de feu : gravité/collage configurables) ; `FlyShootExecutor` (vol
-  stationnaire + tir périodique) ; `AiEffect::ShootFireball`. Dégâts directs à l'impact (explosion
-  de la fireball = follow-up).
+- algorithme de Bedrock (chunks simulés, colonne lue de haut en bas, surface puis grottes,
+  catégorie au point, plafonds par 9 × 9 chunks, troupeau au même point, conditions de bedrock-samples) ;
+  l'ancien spawner faisait apparaître slimes et phantoms partout, aucun animal la nuit, rien en grotte.
+- plafond et `density_limit` vérifiés à chaque membre du troupeau (chauves-souris par huit,
+  zombies par trois en moyenne avant).
+- `/spreadplayers` posait le joueur à y = 128 ; le bot restait en l'air, hors de portée du
+  spawner.
+- un mob ne disparaît au hasard qu'après 30 s sans coup reçu, compté depuis son apparition (61
+  des 307 mobs retirés l'étaient dans leurs cinq premières secondes, 8 sur 199 chez BDS) ; les animaux
+  disparaissent aussi, comme chez BDS (28 des 38 animaux apparus retirés sans `/kill`).
 
-- ✅ **Vague 6** — volants hostiles : phantom + vex (`FlyingMelee` : vole vers le joueur via
-  `FlyAttackExecutor` + frappe au contact).
+Écarts qui restent : la nuit, en surface, mc-rs renouvelle ses mobs deux à trois fois plus que BDS pour une
+population présente comparable (135 mobs retirés entre 42 et 44 blocs, 55 chez BDS ; cause non trouvée) ; les
+grottes donnent un tiers de groupes de moins ; aucun animal la nuit (ceux de BDS sont tous apparus dans une
+même zone de 9 × 17 blocs).
 
-**Profils couverts (57 mobs)** : tous les mobs réutilisant un profil existant (Melee, Bow,
-CreeperSwell, Passive, Neutral, Flying, FlyingShooter, FlyingMelee) sont faits. Les restants
-demandent **chacun une mécanique bespoke** :
+### Coût
 
-- ✅ **Vague 7 — Bosses** : barre de boss (`BossEventPacket` 0x4A : SHOW/HEALTH/HIDE, encodeurs
-  `combat_packets::boss_*`). **Wither** (vol + wither skulls via FlyingShooter, barre violette) +
-  **Ender Dragon** (vol + fonce via FlyingMelee, barre rose). PV élevés (mob_hp : 300/200). main.rs
-  diffuse SHOW (porte la santé) chaque tick + HIDE à la disparition. Follow-ups : séquence de spawn
-  du wither + armure, phases/end-crystals du dragon, hitbox multi-parties.
+Banc `run_cost.sh` (scratch de l'audit, non versionné) : un joueur simulé (`mc-rs-sim`) immobile en créatif,
+la nuit, apparition naturelle coupée ; 100 zombies et 100 vaches invoqués autour de lui sur le monde de test ;
+`/timings` remis à zéro après 20 s, relu après 60 s. Trois passes alternées par binaire, sur une machine
+partagée avec d'autres compilations (la charge totale variait de 6 à 66 %).
 
-- ✅ **Vague 8 — Witch** : jet de potions (Bow généralisé → `with_projectile` émet un projectile
-  potion au lieu d'une flèche). Immunité aux potions = follow-up.
+| Phase `/timings` | avant (3 passes) | après (3 passes) |
+|---|---|---|
+| `mobs` : part du temps de la boucle | 9,0 %, 14,2 %, 14,6 % | 7,1 %, 4,7 %, 3,1 % |
+| `mobs` : temps moyen par tick serveur | 0,90, 1,42, 1,46 ms | 0,73, 0,47, 0,31 ms |
+| `entity_moves` (envoi, à part avant) | 0,2 à 0,5 % | compris dans `mobs` |
+| TPS moyen sur 1 min | 19,99 | 19,62, 19,99, 19,98 |
 
-- ✅ **Vague 9 — Breeze + Shulker** : lanceurs de projectile (wind charge / shulker bullet) via le
-  Bow généralisé. Shulker immobile (vitesse 0). `thrown_projectile()` data-driven. (Wind charge à
-  knockback pur & bullet à tête chercheuse = follow-ups.)
+Sur la médiane des passes, le tick des mobs coûte environ trois fois moins. Le coût de BDS n'est pas
+mesurable de l'extérieur ; seule la cadence d'envoi l'est (section « Mouvement »).
 
-- ✅ **Vague 10 — Nage + aquatiques** : système de nage (`is_aquatic()` pilote la physique : mouvement
-  3D sans gravité **dans l'eau**, sans franchir la surface ; gravité hors de l'eau). Ajout de squid,
-  glow_squid, dolphin, cod, salmon, pufferfish, tropical_fish (errance aquatique) + **guardian /
-  elder_guardian** (foncent sur le joueur en nageant). Exclus du spawn terrestre. (Rayon laser du
-  guardian = follow-up.)
+## Reste à faire
 
-- ✅ **Vague 11 — Warden + Creaking** : warden (mêlée très puissante, 500 PV via mob_hp ;
-  détection par vibrations = follow-up). **Creaking** : `look_dir` ajouté au `PlayerSnapshot`
-  (calculé depuis yaw/pitch) ; `CreakingExecutor` fige le mob tant qu'un joueur le regarde (cône
-  de produit scalaire), sinon il fonce et frappe.
+Écarts mesurés :
 
-## Roster : **73 mobs** — essentiellement complet (overworld + nether + end + bosses)
-Tous les archétypes de comportement sont couverts. Polish :
-- ✅ Phases de l'ender dragon (cercle ↔ strafe + souffle).
-- ✅ Rayon du guardian (`GuardianLaserExecutor` : se tient à distance, charge, frappe).
-- ✅ Wind charge du breeze (1 dégât + knockback) ; **bullet à tête chercheuse du shulker**
-  (`ArrowEntity.homing_target` → la boule poursuit le joueur).
-- ⬜ Restant : immunité aux potions (witch), détection par vibrations + sonic boom du warden,
-  spawn aquatique en eau, séquence de spawn/armure du wither, end crystals qui soignent le dragon,
-  hitbox multi-parties. **Plusieurs dépendent de la Phase DIM (dimensions).**
-- ✅ **Spawn par biome + dimension** : le spawner gate désormais par **habitat** (`MobKind::habitat`
-  → Overworld/Nether/End) — seul l'overworld tourne, donc plus de blaze/ghast/piglin/wither_skeleton
-  ni de dragon/shulker en surface la nuit (garde primaire, robuste même pour les mobs sans
-  `biome_filter`). Puis filtrage par **biome** : `ChunkCache::biome_at` lit le biome au point de
-  spawn, ses tags (`biome::vanilla_data_for`) sont testés contre le `minecraft:biome_filter` vanilla
-  via `spawn_rules_vanilla::biome_allows` (gère test simple / `all_of` / `any_of` / `none_of` /
-  OR-of-AND). Résultat : husk → désert, stray/polar_bear → biomes gelés, cow → biomes "animal" (pas
-  au désert), enderman reste overworld (tag "monster"). Enderman/endermite confirmés overworld.
+- propriétés d'entité (SetActorData), UpdateAttributes, MobEquipment et MobArmourEquipment envoyés par BDS à
+  l'apparition ;
+- seuil d'envoi des angles de BDS (tête qui saute après un silence) ;
+- écarts d'apparition ci-dessus.
+
+Non mesuré, à relever sur BDS avant d'y toucher : nage et physique dans l'eau, mobs volants, durée des pauses
+de l'errance, fuite, nourriture tenue, reproduction, tir à l'arc, mèche du creeper, cadence des coups,
+flèches et boules de feu (encore au tick serveur), traction de la laisse (réglée pour 100 ticks par seconde
+dans `entity_interact/animals.rs`).
+
+Absent : slimes et phantoms naturels, baisse de lumière par la pluie, huit règles d'apparition sans
+`MobKind`, effets de statut sur les mobs (guérison du villageois zombie), peintures, équipement du
+porte-armure, inventaire des chevaux et des lamas, bateau mené par le serveur.
+
+## Historique
+
+Avant décembre 2026, ce fichier suivait des phases (sons, IA hostile, physique, IA passive, extension à 73
+mobs) cochées d'après le code, sans mesure contre BDS. L'audit a montré que plusieurs d'entre elles ne
+tenaient pas en jeu (vitesse, saut, envoi, apparition). Ce qui reste de ce travail et n'a pas été mesuré est
+listé dans 19-MOB-SYSTEM-ETAT-DES-LIEUX, section « Présent dans le code, non mesuré ».

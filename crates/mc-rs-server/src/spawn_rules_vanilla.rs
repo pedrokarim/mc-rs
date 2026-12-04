@@ -45,7 +45,7 @@ pub struct Brightness {
     pub min: u8,
     pub max: u8,
     /// La pluie et l'orage baissent-ils la lumière lue ? (La baisse due à l'heure s'applique toujours :
-    /// sur BDS, de nuit, les animaux n'apparaissent que près des lumières d'un village.)
+    /// sur BDS, en dix minutes de nuit, les animaux ne sont apparus que dans une zone de 9 × 17 blocs.)
     pub adjust_for_weather: bool,
 }
 

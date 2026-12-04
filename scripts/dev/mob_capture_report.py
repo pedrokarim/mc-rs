@@ -8,7 +8,7 @@ usage :
   python scripts/dev/mob_capture_report.py spawn <préfixe>...   scénario mobs_spawn.json
 
 `moves` donne, pour chaque étape, le nombre de paquets de mouvement par seconde et par mob, les types de
-paquets reçus pour ce mob, la vitesse horizontale sur des fenêtres d'une seconde (médiane et maximum), et la
+paquets reçus pour ce mob (« regard seul » : MoveActorDelta sans position, la tête tourne), la vitesse horizontale sur des fenêtres d'une seconde (médiane et maximum), et la
 trajectoire tick par tick autour du premier déplacement (recul, chute, marche).
 
 `spawn` regroupe les AddActor arrivés à moins d'un bloc et de 200 ms d'écart (un groupe = un tirage du
@@ -76,6 +76,9 @@ def tracks(marks, packets):
         followed = phase in PHASE_MOB and kinds.get(rid) == PHASE_MOB[phase]
         if followed:
             counts[phase][name] += 1
+            # Regard seul : MoveActorDelta sans position, avec un angle (tête qui tourne au repos).
+            if name == "MoveActorDelta" and not any(p[k]["set"] for k in ("PositionX", "PositionY", "PositionZ")):
+                counts[phase]["regard seul"] += 1
         if name in ("MoveActorDelta", "MoveActorAbsolute") and rid in kinds:
             q = positions[rid]
             if name == "MoveActorDelta":

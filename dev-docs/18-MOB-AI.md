@@ -1,201 +1,235 @@
-# 18 - Mob AI (framework de behaviors)
+# 18 – IA, physique et apparition des mobs
 
-## Contexte & référence
+Ce document décrit le code (`crates/mc-rs-server/src/ai/`, `mob_physics.rs`, `mob_network.rs`,
+`mob_spawner.rs`, `spawn_rules_vanilla.rs`, `mob_definitions.rs`) et ce qui a été mesuré contre BDS 1.26.66.1.
+Une valeur sans mesure est marquée « non mesuré ». Le suivi des chantiers est dans
+[`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md), l'état des lieux complet dans
+[`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](19-MOB-SYSTEM-ETAT-DES-LIEUX.md), les interactions des joueurs avec les
+entités dans [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md).
 
-Les mobs spawnaient et tombaient (gravité) mais **restaient inertes** : tout le code d'IA
-historique (`mob_ai::MobAi`, `ai_goals`, `ai_states`, `pathfinder`) était écrit mais **jamais
-branché** dans la boucle de jeu.
+## Références
 
-**PocketMine-MP n'implémente pas d'IA de mobs.** La référence canonique pour ce système est donc
-**Allay** (`.reference/Allay/.../entity/ai/`), un serveur Bedrock en Java qui possède un vrai
-framework d'IA. L'architecture ci-dessous en est un port idiomatique Rust.
+- Comportement attendu : BDS 1.26.66.1, observé avec `bds-capture scenario` (positions des `MoveActorDelta`
+  tick par tick, `AddActor` des mobs apparus), et les définitions vanilla de `.reference/bedrock-samples`
+  (`behavior_pack/entities`, `behavior_pack/spawn_rules`, schémas `metadata/json_schemas/server/entity`).
+- PocketMine-MP n'a pas d'IA de mobs. Le découpage du framework (capteurs, comportements, contrôleurs) vient
+  d'Allay (`.reference/Allay/.../entity/ai/`) ; ses valeurs ne sont gardées que là où BDS les confirme.
+- Collisions : port de PMMP `Entity::move`.
 
-Code : `crates/mc-rs-server/src/ai/`. Opère sur les entités vivantes
-[`crate::mob_entities::MobEntity`] (7 espèces : zombie, skeleton, creeper, cow, pig, sheep, chicken).
+## Mesurer
 
-## Arborescence
+Scénarios dans `scripts/dev/bds_capture/scenarios/`, joués à l'identique sur BDS et sur mc-rs, même graine :
+
+| Scénario | Contenu |
+|---|---|
+| `mobs_movement.json` | dalle de pierre 49 × 49 ; vache qui erre 30 s ; vache et zombie frappés une fois ; vache lâchée de 10 blocs ; zombie qui poursuit le joueur derrière un mur d'un bloc ; creeper qui poursuit ; trois vaches à 7, 14 et 23 blocs |
+| `mobs_step.json` | zombie devant une dalle (0,5), puis devant six couches de neige (0,75) |
+| `mobs_spawn.json` | joueur immobile en surface, dix minutes de nuit puis dix de jour, cycle jour/nuit arrêté |
+
+```text
+bds-capture scenario -exe <copie BDS>/bedrock_server.exe -network nethernet -addr http://127.0.0.1:<port> -script <scénario> -out <préfixe>
+bds-capture scenario -network raknet -addr 127.0.0.1:<port> -offline -script <scénario> -out <préfixe>
+bds-capture decode -typed -in <préfixe>_s2c.bin -out <préfixe>_s2c.jsonl
+python scripts/dev/mob_capture_report.py moves <préfixe BDS> <préfixe mc-rs>
+python scripts/dev/mob_capture_report.py spawn <préfixe BDS> <préfixe mc-rs>
+```
+
+Coût par mob : `/timings` du serveur, 100 zombies et 100 vaches invoqués autour d'un joueur immobile (section « Coût »).
+
+## Cadence
+
+Le serveur tourne à 100 ticks par seconde, le jeu à 20 (un tick de jeu tous les cinq ticks serveur). L'IA, la
+physique, les minuteries et l'envoi du mouvement des mobs tournent au tick de jeu, comme BDS. Les flèches et
+boules de feu (`arrow_entity.rs`) tournent encore au tick serveur, avec des constantes divisées en
+conséquence (non mesuré contre BDS).
+
+## Physique (`mob_physics.rs`)
+
+Un pas par tick de jeu : `travel` applique l'intention de marche et de saut posée par l'IA, puis le
+déplacement avec collisions (port de PMMP `Entity::move` sur les boîtes de collision de chaque état de bloc,
+`projectile::ray::collision_boxes`), puis gravité et frottement.
+
+Formules relevées tick par tick sur BDS :
+
+| Grandeur | BDS 1.26.66.1 | mc-rs |
+|---|---|---|
+| Marche au sol | vitesse `v = 0,546 v + 0,98 s²` (`s` : vitesse de marche) | même formule |
+| Démarrage | `s` monte de 10 % de la vitesse visée par tick | idem |
+| Accélération en l'air | `0,98 × s × 0,02` | idem |
+| Chute | `vy = (vy − 0,08) × 0,98` après le déplacement | idem |
+| Frottement | bloc × 0,91 au sol (pierre : 0,546), 0,91 en l'air | idem |
+| Recul | vitesse posée à 0,4 à l'horizontale ; `vy = max(vy, 0) / 2 + 0,4`, plafonnée à 0,4 | idem |
+| Saut | 0,42, déclenché un bloc avant le mur | 0,42, règle du MoveControl : marche suivante plus haute que 0,6 et distance horizontale au carré sous `max(1, largeur)` |
+| Marche franchie sans sauter | dalle (0,5) oui, six couches de neige (0,75) non | 0,6 |
+| Poule | chute plafonnée à 0,114 bloc par tick | `vy × 0,6` en descente |
+
+`s` vaut l'attribut `minecraft:movement` de la définition vanilla multiplié par le `speed_multiplier` du
+comportement actif (`random_stroll`, `panic`, `tempt`, `breed`, `melee_attack`) ; la vitesse de croisière est
+`0,98 s² / 0,454` blocs par tick (zombie 0,114, vache qui erre 0,086, creeper 0,135). L'arrivée sur le dernier
+point de la route se fait à mi-vitesse sous 0,5 bloc. La résistance au recul vient de
+`minecraft:knockback_resistance`.
+
+Mesures (`mobs_movement.json`, vitesse horizontale sur des fenêtres d'une seconde) :
+
+| Mesure | BDS | mc-rs avant | mc-rs après |
+|---|---|---|---|
+| Vache qui erre, médiane | 1,48 blocs/s (1,71 dans l'étape « distances ») | 3,82 | 1,66 |
+| Zombie qui poursuit, médiane | 2,24 blocs/s | 4,41 | 2,06 (maximum 2,28) |
+| Creeper qui poursuit, médiane | 2,67 blocs/s | 4,49 | 2,43 (maximum 2,70) |
+| Recul d'un coup de poing | ≈ 2,0 blocs, 1,15 de haut | 13 blocs, 3,4 de haut | ≈ 2,04 blocs, 1,15 de haut |
+| Chute de 10 blocs | −0,078, −0,155, −0,230… bloc par tick | 0,3 s pour 10 blocs | mêmes incréments que BDS |
+| Zombie devant un mur d'un bloc | saute avant le contact | non mesuré | saute avant le contact |
+
+Trajectoire du recul, tick par tick (décalage horizontal, décalage vertical) : BDS (+0,39 ; +0,40),
+(+0,60 ; +0,71), (+0,79 ; +0,94), (+0,97 ; +1,09), (+1,12 ; +1,15), (+1,26 ; +1,14)… ; mc-rs (+0,40 ; +0,40),
+(+0,62 ; +0,71), (+0,82 ; +0,94), (+1,00 ; +1,09), (+1,16 ; +1,15), (+1,31 ; +1,14)…
+
+Non mesuré : nage et physique dans l'eau (constantes de Java gardées), mobs volants (vitesse posée
+directement), glace et blocs collants, mobs plus larges qu'un bloc.
+
+## Envoi du mouvement (`mob_network.rs`)
+
+| Relevé sur BDS | mc-rs |
+|---|---|
+| Un seul paquet, `MoveActorDelta`, avec les seules composantes changées (positions en flottants, angles sur un octet) | idem |
+| Aucun `SetActorMotion` pour un mob | aucun |
+| Mob immobile : rien | rien |
+| Intervalle selon la distance au joueur : 1 tick sous 16 blocs, 2 sous 32, 3 sous 40, 4 sous 48, 5 au-delà ; le champ `Ticks` porte cet intervalle | idem, distance au joueur le plus proche qui voit le mob |
+| Téléportation (enderman) | `ForceMove` et `Ticks` à 0 |
+
+Tous les paquets d'un tick destinés à un joueur partent dans un seul lot compressé ; l'`AddActor` n'est encodé
+qu'à l'entrée dans la vue. Format du paquet vérifié dans le schéma Mojang, gophertunnel et CloudburstProtocol,
+et par un test sur des octets envoyés par BDS (`move_actor_delta_matches_bds_bytes`).
+
+L'AddActor d'un mob porte les neuf attributs que BDS y met, dans son ordre (`entity::mob_attributes`) :
+santé, `movement`, `underwater_movement`, `lava_movement` (vitesses de la définition vanilla, 0,02 par défaut),
+absorption, chance, frottement, rebond, traînée dans l'air.
+
+Écarts connus : BDS envoie aussi des `SetActorData` de propriétés d'entité (variantes de climat), un
+`UpdateAttributes`, `MobEquipment` et `MobArmourEquipment` à l'apparition ; après un silence, la tête de ses
+mobs saute parfois d'un coup (seuil d'envoi des angles non relevé).
+
+## Regard au repos (`ai/executor.rs`, `ai/controller.rs`)
+
+Relevé sur une vache immobile de BDS : la tête revient vers l'axe du corps d'environ 9,8° par tick, ne
+s'en écarte pas de plus de 74,5°, et chaque regard dure de l'ordre de 2 s ; pendant la marche, le corps prend
+la direction de la route et la tête le rattrape.
+
+`IdleLookExecutor`, toujours actif, lit `look_at_player` et `random_look_around` dans la définition de
+l'espèce : chaque tick, avec la probabilité du composant (0,02 par défaut), il choisit le joueur le plus
+proche à portée (8 blocs par défaut, ni mort ni spectateur) ou, à défaut, une direction au hasard, et la
+garde le temps tiré dans `look_time` (2 à 4 s par défaut). Le `LookController` tourne la tête vers ce point de
+10° par tick au plus, sans l'écarter de plus de 75° du corps, et la ramène dans l'axe quand le regard se
+libère. Une cible de combat ou de route (`look_target`) passe avant.
+
+Mesure (`mobs_movement.json`, étape `cow_wander`, 30 s) : MoveActorDelta qui ne portent qu'un angle, BDS 68,
+mc-rs avant 0, après 35 ; MoveActorDelta en tout, BDS 296, mc-rs 356.
+
+## Apparition naturelle (`mob_spawner.rs`, `spawn_rules_vanilla.rs`)
+
+Algorithme de Bedrock, à chaque tick de jeu :
+
+1. Chaque chunk simulé (disque de rayon `simulation-distance`, 4 chunks, autour de chaque joueur) tente une
+   apparition avec une chance de 11 sur 2 000.
+2. Une colonne au hasard dans le chunk, lue de haut en bas : le premier sol plein sous un bloc sans collision
+   est le point de surface, chaque sol suivant un point de grotte. Un point à moins de 24 blocs ou à plus de
+   44 du joueur le plus proche est écarté (`minecraft:distance_filter` de la règle s'il y en a un).
+3. Catégorie au point : aquatique dans un liquide ; animal si la lumière (corrigée de l'heure) atteint 7, que
+   le ciel est visible et que le sol est de l'herbe ; monstre ou ambiant ailleurs.
+4. Plafond de la catégorie, compté sur 9 × 9 chunks autour du point, séparément en surface et en grotte :
+   monstres 8 / 16, animaux 4 / 0, aquatiques 36 / 0, ambiants 0 / 2 ; 200 mobs en tout. Le plafond et
+   `density_limit` sont vérifiés avant chaque membre du troupeau, le plafond global une fois par troupeau.
+5. Choix d'une condition parmi celles des règles de bedrock-samples qui acceptent le point (biome, bloc,
+   hauteur, luminosité, difficulté, surface ou souterrain, sous l'eau), au poids ; `density_limit` passe avec
+   la probabilité `(limite − n) / limite`.
+6. Tout le troupeau (`minecraft:herd`) apparaît au même point, jusqu'au premier membre qui n'y tient pas
+   (`mob_physics::fits`) ou qui dépasserait le plafond ;
+   `permute_type` change certains membres (un zombie devient zombie villageois à 5 %, 9 % dans les grottes de soufre).
+
+Les monstres de l'Overworld demandent une lumière de bloc nulle et une lumière du ciel corrigée de l'heure
+sous 7 ; les animaux, une lumière d'au moins 7 corrigée de l'heure (de nuit, BDS n'en a fait
+apparaître que dans une zone de 9 × 17 blocs). Seuls les mobs posés par ce spawner disparaissent, et seulement si leur
+définition porte `minecraft:despawn` (monstres et animaux ; pas le villageois, le golem de fer, le warden ni
+les boss) : à plus de 44 blocs du joueur le plus proche aussitôt, à plus de 32 avec une chance sur 800 par
+tick quand ils sont là depuis 30 s sans avoir été blessés, jamais s'ils sont nommés, apprivoisés, tenus en
+laisse ou montés.
+
+Mesure (`mobs_spawn.json`, joueur immobile en surface au point d'apparition, groupes apparus à moins de
+47 blocs ; un groupe est un tirage du spawner) :
+
+| Étape | BDS | mc-rs avant | mc-rs après |
+|---|---|---|---|
+| Nuit (10 min) : groupes, mobs | 80, 111 | 39 monstres, 49 slimes et 9 phantoms | 162, 209 |
+| Nuit, surface | 49 groupes : zombie 11, creeper 11, squelette 9, araignée 7, et 10 groupes d'animaux, tous dans une zone de 9 × 17 blocs | aucun animal | 143 groupes : zombie 47, creeper 37, squelette 31, araignée 16, enderman 5, sorcière 5, zombie villageois 2 |
+| Nuit, grotte | 31 groupes : zombie 9, squelette 8, creeper 7, araignée 3, noyé 2, chauve-souris, sorcière | rien | 19 groupes : chauve-souris 11, creeper 4, zombie 2, squelette, enderman |
+| Jour (10 min) : groupes, mobs | 69, 96 | non relevé | 70, 99 |
+| Jour, surface | 20 groupes d'animaux : mouton 6, vache 4, lama 3, cochon 3, tatou 2, poule 2 | non relevé | 34 groupes : vache 8, cochon 8, lama 6, mouton 5, poule 2, et 5 groupes de monstres |
+| Jour, grotte | 49 groupes : creeper 16, zombie 12, squelette 10, araignée 7, chauve-souris 2, enderman, sorcière | non relevé | 36 groupes : zombie 10, squelette 9, creeper 7, chauve-souris 6, enderman 2, araignée, zombie villageois |
+| Mobs présents, nuit (à 4, 6, 8, 10 min) | 28, 32, 30, 31 | non relevé | 26, 25, 27, 29 |
+| Durée de vie d'un mob retiré, médiane | 45 s | 19 s (avant la correction de la disparition) | 40 s |
+| Mobs retirés entre 42 et 44 blocs | 55 | non relevé | 135 |
+
+Le nombre de mobs présents suit celui de BDS ; la nuit, en surface, mc-rs en renouvelle deux à trois fois
+plus : ses mobs franchissent plus souvent la limite des 44 blocs, où ils disparaissent aussitôt. La cause
+n'est pas trouvée (durée des pauses de l'errance et `despawn_from_simulation_edge` de Bedrock non relevés). Les
+grottes donnent un tiers de groupes de moins que sur BDS. Les animaux de BDS apparus la nuit sont tous dans la
+même petite zone, sans doute éclairée (non vérifié) ; mc-rs n'en fait apparaître aucun la nuit.
+
+Raccourcis (commentaires `shortcut:` dans le code) : slimes et phantoms exclus (chunks à slime de Bedrock et
+insomnie non portés) ; pas de baisse de lumière par la pluie ; `is_snow_covered` toujours faux ; 5 % de bébés
+pour tous les animaux ; huit règles sans `MobKind` (axolotl, chameau momifié, grenouille, nautile, parched,
+patrouille de pillards, cube de soufre, cheval zombie) ne font rien apparaître.
+
+## Coût
+
+Mesuré avec `/timings`, 100 zombies et 100 vaches invoqués autour d'un joueur immobile : le tick des mobs
+coûte environ trois fois moins qu'avant le passage au tick de jeu. Chiffres et méthode dans
+[`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md), section « Coût ».
+
+## Framework d'IA (`ai/`)
 
 ```
 ai/
-├── mod.rs          — BehaviorGroup (orchestrateur) + AiComponent + PlayerSnapshot + AiEffect + ctx
-├── behavior.rs     — trait Behavior/Evaluator/Executor, BehaviorState, évaluateurs réutilisables
-├── memory.rs       — Memory : état IA typé par champs (sorties sensors, cibles, état de route)
-├── sensor.rs       — NearestPlayerSensor
-├── controller.rs   — WalkController (déplacement + saut) + LookController (yaw/pitch)
-├── route.rs        — A* sol (FlatAStarRouteFinder) + walkable_ground
-├── executor.rs     — Melee, Roam, PanicFlee, CreeperSwell, BowAttack
-└── species.rs      — build_behavior_group(kind) : assemblage par espèce
+├── mod.rs          BehaviorGroup (orchestrateur), AiComponent, PlayerSnapshot, AiEffect, contextes
+├── behavior.rs     Behavior, Evaluator, Executor, évaluateurs réutilisables
+├── memory.rs       Memory : sorties des capteurs, cibles, état de route, intention de marche
+├── sensor.rs       NearestPlayerSensor (portée par espèce, ligne de vue)
+├── controller.rs   WalkController (intention de marche et de saut), FlyController, LookController
+├── route.rs        A* au sol (FlatAStarRouteFinder), walkable_ground
+├── executor.rs     comportements (tableau plus bas)
+└── species.rs      build_behavior_group(kind) : assemblage par profil
 ```
 
-## Pipeline (port `BehaviorGroupImpl.tick`)
+Pipeline d'un tick de jeu (`BehaviorGroup::tick`), dans l'ordre : capteurs, comportements « core »,
+comportements normaux par priorité (seuls ceux de plus haute priorité qui évaluent vrai démarrent ; un
+comportement actif n'est interrompu que par une priorité strictement supérieure), exécution, mise à jour de
+la route, contrôleurs. `WalkController` ne pose pas de vitesse : il écrit dans `Memory::walk` et `Memory::jump`, que
+`mob_physics::travel` applique.
 
-Chaque mob tick (au **game tick = 20 TPS**), `BehaviorGroup::tick` exécute, dans l'ordre :
+Route : A\* sur le plan horizontal, 8 voisins sans couper les coins, une marche d'un bloc, chute de 3 blocs au
+plus, 100 nœuds au plus, chemin partiel vers le nœud le plus proche si la cible est hors d'atteinte. Recalcul
+toutes les 20 ticks de jeu ou quand la cible change de bloc (`Memory::chase`).
 
-```
-sensors → eval core → eval normaux (priorité) → exec running → update_route → controllers
-```
+Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Attack`, `Explode`, `ShootArrow`,
+`ShootFireball`), appliquées par `main.rs`.
 
-1. **Sensors** — échantillonnent le monde (joueurs proches) et écrivent dans la `Memory`.
-2. **Eval core** — behaviors indépendants de la priorité (tous ceux qui évaluent vrai tournent).
-3. **Eval normaux** — sélection par **priorité** : seuls les behaviors de plus haute priorité
-   évalués vrai démarrent ; un behavior actif n'est interrompu que par une priorité strictement
-   supérieure.
-4. **Exec** — `execute()` de chaque behavior actif ; `false` → `on_stop` et arrêt.
-5. **update_route** — recalcule l'A\* (périodiquement ou si la cible change de bloc) et fait avancer
-   le mob de waypoint en waypoint.
-6. **Controllers** — traduisent la `Memory` en mouvement/rotation réels.
+### Comportements
 
-### Composants
+| Executor | Composant vanilla | Profils | Mesuré contre BDS |
+|---|---|---|---|
+| `IdleLookExecutor` | `look_at_player`, `random_look_around` | tous les mobs qui les déclarent | tête qui tourne au repos, voir « Regard au repos » |
+| `FlatRandomRoamExecutor` | `random_stroll` (intervalle 120 ticks, 10 blocs) | tous les mobs au sol | vitesse oui ; durée des pauses non |
+| `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | vitesse de poursuite oui ; portée et cadence des coups non |
+| `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite oui ; mèche et distance non |
+| `BowAttackExecutor` | `ranged_attack` | Bow | non |
+| `PanicFleeExecutor` | `panic` | Passive | non |
+| `TemptExecutor` | `tempt` | Passive | non |
+| `BreedExecutor` | `breed` | Passive | non |
+| `FlyRoamExecutor`, `FlyShootExecutor`, `FlyAttackExecutor` | `float_wander`, tirs de ghast et blaze, phantom et vex | Flying… | non |
+| `CreakingExecutor` | creaking | Creaking | non |
+| `DragonExecutor` | ender dragon | Dragon | non |
+| `GuardianLaserExecutor` | `guardian_attack` | GuardianLaser | non |
 
-| Composant | Rôle | Réf Allay |
-|-----------|------|-----------|
-| `Behavior` | evaluator + executor + `priority` + `period` | `Behavior` |
-| `Evaluator` | « ce behavior est-il lançable ? » (lecture seule) | `BehaviorEvaluator` |
-| `Executor` | logique par tick (`on_start`/`execute`/`on_stop`/`on_interrupt`) | `BehaviorExecutor` |
-| `Sensor` | capte l'environnement → `Memory` | `Sensor` |
-| `Controller` | `Memory` → mouvement/rotation | `Controller` |
-| `Memory` | état IA typé par champs (vs `MemoryType<T>`) | `MemoryStorage` |
-| `BehaviorGroup` | orchestrateur du pipeline | `BehaviorGroupImpl` |
-
-### Mémoire (`Memory`)
-
-Champs typés : `nearest_player`, `move_target`, `look_target`, `movement_speed`, + l'état de route
-(`route`, `node_index`, `route_update_tick/required`, `move_dir_start/end`, `should_update_move_dir`).
-
-## Navigation A\* (`route.rs`)
-
-Port de `FlatAStarRouteFinder` + `GroundPosEvaluator` :
-- A\* **2D sur XZ**, 8 voisins (cardinaux + diagonales) avec **anti-corner-cutting**.
-- Franchit **une marche** (+1) et **chute** jusqu'à `max_fall` (3) blocs.
-- Heuristique **octile** (admissible, consistante en 8 directions).
-- Si la cible exacte est inatteignable → **chemin partiel** vers le nœud le plus proche.
-- Prédicat `walkable_ground(cache, x, y, z)` : sol solide en `y-1` + pieds/tête libres
-  (réutilise `mob_entities::is_supporting_block`).
-
-`update_route` recalcule tous les `ROUTE_UPDATE_CYCLE` (20) ticks ou quand la cible change de bloc /
-la route est épuisée, puis fait suivre les waypoints au `WalkController`.
-
-## Physique & collision (`mob_entities.rs`)
-
-Le tick physique (après l'IA) intègre la vélocité posée par le `WalkController` :
-- **Collision horizontale axe par axe** (glissement le long des murs) + **step-up** auto d'1 bloc.
-- Collision verticale au sol ; `on_ground` n'est marqué **qu'en descente** (sinon les sauts seraient
-  annulés). `EntityBase.on_ground` est lu par le `WalkController` pour décider de sauter.
-- Friction horizontale (sol/air) pour stopper le résidu quand le mob n'est plus poussé.
-
-## Inventaire exhaustif des comportements
-
-> Source de vérité : le code (`ai/executor.rs`, `ai/species.rs`, `mob_entities.rs`).
-> Mis à jour le 2026-07-02. Total : **12 executors d'IA**, **11 profils**, **1 sensor**,
-> **3 controllers**, **~12 comportements de cycle de vie / physique**.
-
-### A. Comportements d'IA — 12 executors (`ai/executor.rs`)
-
-| # | Executor | Comportement |
-|---|----------|--------------|
-| 1 | `MeleeAttackExecutor` | Traque via A\*, frappe au contact (cooldown), émet `AiEffect::Attack` |
-| 2 | `BowAttackExecutor` | Kite (recule <4, s'approche >12), vise (compensation de chute), tire une flèche OU un projectile (`with_projectile` : potion sorcière, wind charge breeze, bullet à tête chercheuse shulker) |
-| 3 | `CreeperSwellExecutor` | Traque, s'amorce à portée 3 (fuse 30 ticks), émet `AiEffect::Explode` |
-| 4 | `FlatRandomRoamExecutor` | Errance aléatoire au sol ; gate d'intervalle (1/120 tick, vanilla `random_stroll`) → pause entre balades ; regarde la destination |
-| 5 | `PanicFleeExecutor` | Fuit en ligne droite quand blessé + joueur proche |
-| 6 | `TemptExecutor` | Suit le joueur tenant sa nourriture (`tempting_items`) |
-| 7 | `FlyRoamExecutor` | Errance en vol 3D (pas de gravité) |
-| 8 | `FlyShootExecutor` | Vol stationnaire + tir de boules de feu (ghast/blaze/wither) — `AiEffect::ShootFireball` |
-| 9 | `FlyAttackExecutor` | Vole vers le joueur et frappe au contact (phantom/vex) |
-| 10 | `CreakingExecutor` | Se fige tant qu'un joueur le regarde (cône de produit scalaire via `look_dir`), sinon fonce |
-| 11 | `DragonExecutor` | Phases de l'ender dragon (cercle ↔ strafe + souffle) |
-| 12 | `GuardianLaserExecutor` | Se tient à distance, charge un rayon, frappe (aquatique, nage 3D) |
-
-### B. Profils d'IA — 11 (`AiProfile`, assemblés dans `species.rs`)
-
-`Melee` · `Bow` · `CreeperSwell` · `Passive` · `Neutral` · `Flying` · `FlyingShooter` ·
-`FlyingMelee` · `Creaking` · `Dragon` · `GuardianLaser`.
-
-Chaque profil combine sensor + behaviors priorisés + controllers. Priorités (convention Allay,
-grand = prioritaire ; ordre sémantique = vanilla) : Combat/Panic **4** > Tempt **3** > Roam **1**.
-Vitesses recalées sur bedrock-samples (`speed_multiplier`) : stroll ×1.0, panic ×1.25, tempt ×1.25,
-melee ×1.0, via `beh_speed(attribut × SPEED_SCALE × mult)`.
-
-### C. Framework de support
-
-- **Sensors (1)** : `NearestPlayerSensor` (portée par espèce + raycast ligne de vue).
-- **Controllers (3)** : `WalkController` (marche + saut + step-up), `FlyController` (vol 3D),
-  `LookController` (yaw corps / yaw tête / pitch vers cible ou route).
-
-### D. Comportements de cycle de vie / physique — ~12 (`mob_entities.rs` tick, hors executors)
-
-Reproduction (nourrissage → mode amour → bébé, cooldown) · croissance bébé→adulte ·
-téléportation de l'enderman blessé · brûlure au soleil (zombie/skeleton) · dégâts de chute ·
-flottaison/nage (aquatiques) · split des slimes/magma cubes à la mort · despawn des hostiles
-(distance) · mouton broute l'herbe + repousse la laine · tonte (shear) · knockback · flag `NO_AI`
-(coupe l'IA client).
-
-## Correspondance avec le vanilla (`minecraft:behavior.*`, bedrock-samples)
-
-Vanilla a **~30+ composants** `minecraft:behavior.*`. Couverture actuelle :
-
-| Composant vanilla | Chez nous | État |
-|-------------------|-----------|------|
-| `random_stroll` | `FlatRandomRoamExecutor` | ✅ |
-| `melee_attack` / `melee_box_attack` | `MeleeAttackExecutor` | ✅ |
-| `ranged_attack` | `BowAttackExecutor` | ✅ |
-| `swell` (creeper) | `CreeperSwellExecutor` | ✅ |
-| `panic` | `PanicFleeExecutor` | ✅ |
-| `tempt` | `TemptExecutor` | ✅ |
-| `nearest_attackable_target` | `NearestPlayerSensor` (joueur uniquement) | ⚠️ partiel (pas les autres entités) |
-| `float` / `float_wander` | flottaison en physique / `FlyRoamExecutor` | ⚠️ pas un behavior propre |
-| `breed` | repro dans le tick manager (pas de pathfinding vers le partenaire) | ⚠️ partiel |
-| `follow_parent` | — | ❌ (les bébés ne suivent pas) |
-| `look_at_player` / `random_look_around` | `LookController` (fixe le joueur proche) | ⚠️ pas de behavior dédié |
-| `eat_block` | mouton mange l'herbe (tick manager) | ⚠️ pas un behavior propre |
-| `avoid_mob_type` | — | ❌ (creeper ne fuit pas les chats) |
-| `hurt_by_target` | — | ❌ (pas de riposte quand frappé sans être vu) |
-| `leap_at_target` | — | ❌ (araignée ne saute pas) |
-| `mount_pathing` / `controlled_by_player` | — | ❌ (montures) |
-| `equip_item` / `pickup_items` | — | ❌ |
-| `flee_sun` | brûlure gérée en physique | ⚠️ ne fuit pas le soleil |
-| `stomp_turtle_egg` | — | ❌ |
-
-## Intégration dans la game loop (`AiEffect`)
-
-Un behavior ne peut pas toucher d'autres entités (le `connections: HashMap` vit dans `main.rs` ;
-contrainte du borrow checker). Comme les **`syncedActions` d'Allay**, les actions inter-entités sont
-émises comme `AiEffect` dans `TickResult.attack_requests`, puis **drainées par `main.rs`** :
-
-| `AiEffect` | Handler `main.rs` | Effet |
-|------------|-------------------|-------|
-| `Attack` | `apply_mob_attack_to_player` | `combat::attack_entity` + hurt/knockback/respawn (calque PvP) |
-| `Explode` | `apply_mob_explosion` | `explosion::Explosion` → destruction de blocs (UpdateBlock) + dégâts radiaux + retrait du creeper |
-| `ShootArrow` | spawn `arrow_entity` | flèche vivante tickée chaque game tick |
-
-`MobEntityManager` stocke l'IA dans une **map parallèle** `HashMap<u64, AiComponent>` pour que
-`MobEntity` reste `Clone` (les behaviors sont des trait objects non clonables).
-
-### Entité flèche (`arrow_entity.rs`)
-
-Projectile vivant (≠ du module dormant `arrow.rs` qui n'est qu'un modèle de données) :
-physique balistique (gravité/drag), collision bloc (se plante), détection de hit
-**segment-vs-joueur** (anti-tunneling), despawn par vie/hit/bloc. Les hits sont appliqués via le
-même chemin combat que les attaques mêlée.
-
-## Constantes de réglage (à affiner en jeu)
-
-- Vitesses : `beh_speed(attribut × SPEED_SCALE × multiplicateur)` — multiplicateurs recalés sur
-  bedrock-samples (`speed_multiplier`). `SPEED_SCALE` (`species.rs`) = bouton de calibrage global.
-- Errance : gate d'intervalle `ROAM_INTERVAL = 120` (1/120 par tick, vanilla `random_stroll`),
-  rayon `ROAM_RANGE = 10` (vanilla `xz_dist`).
-- Cooldown mêlée 20 ticks ; fuse creeper 30 ticks ; cooldown arc 30 ticks.
-- Arc : recul <4, tir 4–12, vitesse de flèche 1.4 b/tick, dégâts 3.
-- Client : flag `NO_AI` posé sur tous les mobs (coupe l'IA/prédiction côté client — cf PMMP
-  « client-side AI interference »).
-
-## Follow-ups non faits
-
-- **Behaviors vanilla manquants** : voir le tableau « Correspondance avec le vanilla » ci-dessus
-  (`breed`/`follow_parent`, `look_at_player` dédié, `avoid_mob_type`, `hurt_by_target`,
-  `leap_at_target`, `equip_item`/`pickup_items`, `flee_sun`, `stomp_turtle_egg`, montures…).
-- Son/particule d'explosion & d'impact de flèche (pas de `LevelEvent` explosion dans le proto).
-- Lissage de chemin (Floyd) ; flèche ramassable ; strafe latéral du squelette.
-- Calibrage in-game de `SPEED_SCALE` (jamais validé manette en main).
-
-Voir [`99-ROADMAP.md`](99-ROADMAP.md) et [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md).
+Composants vanilla courants sans équivalent : `float` (49 entités, la flottaison est en physique), `nearest_attackable_target` hors joueurs, `avoid_mob_type`,
+`follow_parent`, `pickup_items`, `equip_item`, `leap_at_target`, `flee_sun`, `stomp_turtle_egg`,
+`mount_pathing`.
