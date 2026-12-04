@@ -811,8 +811,9 @@ impl Connection {
         out
     }
 
-    /// RespawnPacket du client : à `CLIENT_READY_TO_SPAWN`, confirmer par `READY_TO_SPAWN`
-    /// (`DeathPacketHandler::handleRespawn`).
+    /// RespawnPacket du client : à `CLIENT_READY_TO_SPAWN`, confirmer par `READY_TO_SPAWN` à la position
+    /// des yeux (`DeathPacketHandler::handleRespawn`). BDS 1.26.66.1 envoie avant lui un
+    /// `SEARCHING_FOR_SPAWN` au bloc des pieds du point de réapparition.
     pub(super) fn handle_client_respawn(
         &mut self,
         reader: &mut mc_rs_proto::io::ProtoReader,
@@ -827,9 +828,22 @@ impl Connection {
         if state != respawn_state::CLIENT_READY_TO_SPAWN {
             return Vec::new();
         }
-        let respawn =
+        // Bloc des pieds. La marge absorbe l'erreur des f32 : 201.62 - 1.62 donne 199.999995, que
+        // floor() ramènerait à 199.
+        let [x, y, z] = self.spawn_position;
+        let spawn_block = [
+            x.floor(),
+            (y - super::PLAYER_EYE_HEIGHT + 1e-3).floor(),
+            z.floor(),
+        ];
+        let searching =
+            combat_packets::encode_respawn(spawn_block, respawn_state::SEARCHING_FOR_SPAWN);
+        let ready =
             combat_packets::encode_respawn(self.spawn_position, respawn_state::READY_TO_SPAWN);
-        vec![self.encode_compressed_packet(packet_id::RESPAWN, &respawn)]
+        vec![
+            self.encode_compressed_packet(packet_id::RESPAWN, &searching),
+            self.encode_compressed_packet(packet_id::RESPAWN, &ready),
+        ]
     }
 
     /// AddPlayer de ce joueur pour un autre (même contenu qu'à la connexion).
