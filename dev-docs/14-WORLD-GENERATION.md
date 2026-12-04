@@ -613,20 +613,20 @@ Windows pour les mondes). Les définitions JSON des carvers sont identiques en 1
 **Ce que fait Bedrock.** Deux features de la passe `pregeneration_pass`,
 `underground_cave_carver_feature` (chance de départ 1/33, hauteur 236) et
 `underground_extra_cave_carver_feature` (1/66, hauteur 103), de la classe `CaveFeature`. Le reste
-des paramètres est en dur dans le constructeur (`0x4a8aed0`)  borne 40 du nombre de départs, salle
+des paramètres est en dur dans le constructeur (`0x4a8aed0`) : borne 40 du nombre de départs, salle
 une fois sur 4, 1 à 4 tunnels après une salle, tangage 0,92 une fois sur 6 sinon 0,7, segment
 creusé trois fois sur 4, amortissements 0,9 et 0,75. L'algorithme suit le `CaveWorldCarver` de
-Java  les tirages viennent d'un Mersenne Twister 
+Java ; les tirages viennent d'un Mersenne Twister :
 
-- graine du monde tronquée à 32 bits (`Level::getSeed`), `A` et `B` = `nextInt() | 1` 
-- graine d'un chunk source  `(sz * B + sx * A) ^ graine`, sources à moins de 8 chunks 
-- les deux features rejouent la même suite (même graine), seule la chance de départ change 
-- hauteurs en indices de volume (0 = y −64)  Bedrock teste la case `y` d'un ellipsoïde mais
-  écrit le bloc à `y + 1` 
+- graine du monde tronquée à 32 bits (`Level::getSeed`), `A` et `B` = `nextInt() | 1` ;
+- graine d'un chunk source : `(sz * B + sx * A) ^ graine`, sources à moins de 8 chunks ;
+- les deux features rejouent la même suite (même graine), seule la chance de départ change ;
+- hauteurs en indices de volume (0 = y −64) ; Bedrock teste la case `y` d'un ellipsoïde mais
+  écrit le bloc à `y + 1` ;
 - les segments de chaque source sont mis en cache sans arrêt anticipé, puis chaque chunk cible
-  creuse ceux qui passent le test de portée 
+  creuse ceux qui passent le test de portée ;
 - chaque case creusée interroge l'aquifère (air au-dessus de son niveau, eau ou lave en dessous,
-  rien dans une barrière)  l'herbe creusée se reporte sur la terre du dessous.
+  rien dans une barrière) ; l'herbe creusée se reporte sur la terre du dessous.
 
 **Méthode.** Un pack de comportement dans une copie de BDS remplace le remplissage des deux
 features par de l'éponge et du verre, et fixe la chance de départ à 1 (un départ par chunk source)
@@ -639,18 +639,18 @@ donne les cases creusées par mc-rs avec les mêmes paramètres.
 | Cases creusées par BDS et par mc-rs | 401 710 |
 | Creusées par mc-rs seul | 11 901 |
 | Creusées par BDS seul | 27 585 |
-| Accord sur toutes les cases | 98,17  (rappel 93,6 , précision 97,1 ) |
+| Accord sur toutes les cases | 98,17 % (rappel 93,6 %, précision 97,1 %) |
 
-Monde vanilla (54 chunks autour du spawn, `world_block_classes.py compare`) 
+Monde vanilla (54 chunks autour du spawn, `world_block_classes.py compare`) :
 
 | Carte | Classes identiques | Eau/air d'accord dans les vides communs |
 |---|---|---|
-| mc-rs sans carver | 95,37  | 99,59  |
-| mc-rs avec les grottes en tunnels | 98,16  | 99,65  |
+| mc-rs sans carver | 95,37 % | 99,59 % |
+| mc-rs avec les grottes en tunnels | 98,16 % | 99,65 % |
 
-Les cases d'air de BDS restées pleines chez mc-rs passent de 68 096 à 8 428  la lave des grottes
+Les cases d'air de BDS restées pleines chez mc-rs passent de 68 096 à 8 428 ; la lave des grottes
 profondes apparaît (2 588 cases communes). Restent les canyons, les cases que BDS laisse pleines
-(liste exacte des blocs creusables de `0x4a8ab80`, non identifiée  mc-rs creuse tout sauf air,
+(liste exacte des blocs creusables de `0x4a8ab80`, non identifiée : mc-rs creuse tout sauf air,
 fluides et bedrock), le soutien que Bedrock pose sous trois blocs tombants, et le biome
 `sulfur_caves` (pack vanilla 1.26.30), absent des données Java, qui recouvre une partie des
 grottes de soufre et de cinabre.
