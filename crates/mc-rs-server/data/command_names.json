@@ -1,4 +1,347 @@
 {
+"block_aliases": {
+"minecraft:carpet": {
+"name": "minecraft:white_carpet",
+"states": {}
+},
+"minecraft:chain": {
+"name": "minecraft:iron_chain",
+"states": {
+"pillar_axis": "y"
+}
+},
+"minecraft:concrete": {
+"name": "minecraft:white_concrete",
+"states": {}
+},
+"minecraft:concrete_powder": {
+"name": "minecraft:white_concrete_powder",
+"states": {}
+},
+"minecraft:concretepowder": {
+"name": "minecraft:white_concrete_powder",
+"states": {}
+},
+"minecraft:coral": {
+"name": "minecraft:tube_coral",
+"states": {}
+},
+"minecraft:coral_block": {
+"name": "minecraft:tube_coral_block",
+"states": {}
+},
+"minecraft:coral_fan_dead": {
+"name": "minecraft:dead_tube_coral_fan",
+"states": {
+"coral_fan_direction": "0"
+}
+},
+"minecraft:coral_fan_hang": {
+"name": "minecraft:tube_coral_wall_fan",
+"states": {
+"coral_direction": "0"
+}
+},
+"minecraft:coral_fan_hang3": {
+"name": "minecraft:horn_coral_wall_fan",
+"states": {
+"coral_direction": "0"
+}
+},
+"minecraft:double_stone_block_slab3": {
+"name": "minecraft:end_stone_brick_double_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:double_stone_block_slab4": {
+"name": "minecraft:mossy_stone_brick_double_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:double_stone_slab2": {
+"name": "minecraft:red_sandstone_double_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:double_stone_slab3": {
+"name": "minecraft:end_stone_brick_double_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:invisiblebedrock": {
+"name": "minecraft:invisible_bedrock",
+"states": {}
+},
+"minecraft:lava_cauldron": {
+"name": "minecraft:cauldron",
+"states": {
+"cauldron_liquid": "water",
+"fill_level": "0"
+}
+},
+"minecraft:leaves": {
+"name": "minecraft:oak_leaves",
+"states": {
+"persistent_bit": "0",
+"update_bit": "0"
+}
+},
+"minecraft:leaves2": {
+"name": "minecraft:acacia_leaves",
+"states": {
+"persistent_bit": "0",
+"update_bit": "0"
+}
+},
+"minecraft:light_block": {
+"name": "minecraft:light_block_0",
+"states": {}
+},
+"minecraft:log": {
+"name": "minecraft:oak_log",
+"states": {
+"pillar_axis": "y"
+}
+},
+"minecraft:log2": {
+"name": "minecraft:acacia_log",
+"states": {
+"pillar_axis": "y"
+}
+},
+"minecraft:monster_egg": {
+"name": "minecraft:infested_stone",
+"states": {}
+},
+"minecraft:movingblock": {
+"name": "minecraft:air",
+"states": {}
+},
+"minecraft:pistonarmcollision": {
+"name": "minecraft:piston_arm_collision",
+"states": {
+"facing_direction": "0"
+}
+},
+"minecraft:planks": {
+"name": "minecraft:oak_planks",
+"states": {}
+},
+"minecraft:red_flower": {
+"name": "minecraft:poppy",
+"states": {}
+},
+"minecraft:sapling": {
+"name": "minecraft:oak_sapling",
+"states": {
+"age_bit": "0"
+}
+},
+"minecraft:sealantern": {
+"name": "minecraft:sea_lantern",
+"states": {}
+},
+"minecraft:shulker_box": {
+"name": "minecraft:white_shulker_box",
+"states": {}
+},
+"minecraft:skull": {
+"name": "minecraft:skeleton_skull",
+"states": {
+"facing_direction": "0"
+}
+},
+"minecraft:stained_glass": {
+"name": "minecraft:white_stained_glass",
+"states": {}
+},
+"minecraft:stained_glass_pane": {
+"name": "minecraft:white_stained_glass_pane",
+"states": {
+"minecraft:connection_east": "0",
+"minecraft:connection_north": "0",
+"minecraft:connection_south": "0",
+"minecraft:connection_west": "0"
+}
+},
+"minecraft:stained_hardened_clay": {
+"name": "minecraft:white_terracotta",
+"states": {}
+},
+"minecraft:stickypistonarmcollision": {
+"name": "minecraft:sticky_piston_arm_collision",
+"states": {
+"facing_direction": "0"
+}
+},
+"minecraft:stone_block_slab": {
+"name": "minecraft:smooth_stone_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_block_slab2": {
+"name": "minecraft:red_sandstone_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_block_slab3": {
+"name": "minecraft:end_stone_brick_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_block_slab4": {
+"name": "minecraft:mossy_stone_brick_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_slab": {
+"name": "minecraft:smooth_stone_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_slab2": {
+"name": "minecraft:red_sandstone_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_slab3": {
+"name": "minecraft:end_stone_brick_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stone_slab4": {
+"name": "minecraft:mossy_stone_brick_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:stonebrick": {
+"name": "minecraft:stone_bricks",
+"states": {}
+},
+"minecraft:tallgrass": {
+"name": "minecraft:short_grass",
+"states": {}
+},
+"minecraft:wood": {
+"name": "minecraft:oak_wood",
+"states": {
+"pillar_axis": "y"
+}
+},
+"minecraft:wooden_slab": {
+"name": "minecraft:oak_slab",
+"states": {
+"minecraft:vertical_half": "bottom"
+}
+},
+"minecraft:wool": {
+"name": "minecraft:white_wool",
+"states": {}
+},
+"minecraft:yellow_flower": {
+"name": "minecraft:dandelion",
+"states": {}
+}
+},
+"block_defaults": {
+"minecraft:amethyst_cluster": {
+"minecraft:block_face": "up"
+},
+"minecraft:big_dripleaf": {
+"big_dripleaf_head": "1",
+"big_dripleaf_tilt": "none",
+"minecraft:cardinal_direction": "south"
+},
+"minecraft:brown_mushroom_block": {
+"huge_mushroom_bits": "0"
+},
+"minecraft:chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:ender_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:exposed_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:glow_lichen": {
+"multi_face_direction_bits": "63"
+},
+"minecraft:large_amethyst_bud": {
+"minecraft:block_face": "up"
+},
+"minecraft:medium_amethyst_bud": {
+"minecraft:block_face": "up"
+},
+"minecraft:mushroom_stem": {
+"huge_mushroom_bits": "15"
+},
+"minecraft:oxidized_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:pointed_dripstone": {
+"dripstone_thickness": "tip",
+"hanging": "1"
+},
+"minecraft:red_mushroom_block": {
+"huge_mushroom_bits": "0"
+},
+"minecraft:small_amethyst_bud": {
+"minecraft:block_face": "up"
+},
+"minecraft:small_dripleaf_block": {
+"minecraft:cardinal_direction": "east",
+"upper_block_bit": "1"
+},
+"minecraft:stonecutter_block": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:sulfur_spike": {
+"dripstone_thickness": "tip",
+"hanging": "1"
+},
+"minecraft:suspicious_gravel": {
+"brushed_progress": "0",
+"hanging": "1"
+},
+"minecraft:suspicious_sand": {
+"brushed_progress": "0",
+"hanging": "1"
+},
+"minecraft:trapped_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:waxed_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:waxed_exposed_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:waxed_oxidized_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:waxed_weathered_copper_chest": {
+"minecraft:cardinal_direction": "north"
+},
+"minecraft:weathered_copper_chest": {
+"minecraft:cardinal_direction": "north"
+}
+},
 "blocks": {
 "minecraft:acacia_button": "tile.acacia_button.name",
 "minecraft:acacia_door": "tile.acacia_door.name",

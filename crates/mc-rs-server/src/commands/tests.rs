@@ -178,6 +178,50 @@ fn effect_adds_and_clears_through_the_player_effects() {
 }
 
 #[test]
+fn console_ops_a_player_who_is_not_online() {
+    let (system, mut rt) = setup();
+    let out = rt.run(&system, "op \"Absent Player\"");
+    assert_eq!(first(&out).message, "commands.op.success", "{out:?}");
+    assert!(rt
+        .ops
+        .iter()
+        .any(|o| o.eq_ignore_ascii_case("Absent Player")));
+    let out = rt.run(&system, "op \"Absent Player\"");
+    assert_eq!(first(&out).message, "commands.op.failed");
+    let out = rt.run(&system, "deop \"Absent Player\"");
+    assert_eq!(first(&out).message, "commands.deop.success");
+}
+
+#[test]
+fn replaceitem_fills_a_container_slot() {
+    let (system, mut rt) = setup();
+    // Relevés BDS (suites cb et blocknames) : `noContainer` avec la position écrite `Pos(x,y,z)`.
+    let out = rt.run(&system, "replaceitem block 2 70 2 slot.container 0 diamond");
+    assert_eq!(first(&out).message, "commands.replaceitem.noContainer");
+    assert_eq!(first(&out).params, ["Pos(2,70,2)"]);
+    rt.blocks.insert([2, 70, 2], block("minecraft:chest"));
+    let out = rt.run(
+        &system,
+        "replaceitem block 2 70 2 slot.container 4 diamond 3",
+    );
+    assert_eq!(
+        first(&out).message,
+        "commands.replaceitem.success",
+        "{out:?}"
+    );
+    assert_eq!(rt.containers[&[2, 70, 2]][4].count, 3);
+    let out = rt.run(
+        &system,
+        "replaceitem block 2 70 2 slot.container 4 keep stone",
+    );
+    assert_eq!(first(&out).message, "commands.replaceitem.failed");
+    assert_eq!(first(&out).params, ["none", "4", "1", "Stone"]);
+    let out = rt.run(&system, "replaceitem block 2 70 2 slot.container 27 stone");
+    assert_eq!(first(&out).message, "commands.replaceitem.badSlotNumber");
+    assert_eq!(first(&out).params, ["27", "0", "26"]);
+}
+
+#[test]
 fn replaceitem_uses_vanilla_slots() {
     let (system, mut rt) = setup();
     // BDS : `commands.replaceitem.success.entity` [emplacement, indice, joueur, nombre, nom].
@@ -257,6 +301,49 @@ fn summon_answers_like_bds_and_names_the_entity() {
 }
 
 // --- Monde ---
+
+#[test]
+fn setblock_places_what_bds_places() {
+    use crate::world::block_state_lookup::resolve;
+    let (system, mut rt) = setup();
+    // Relevés BDS (suite blocknames) : état par défaut de BDS, anciens noms.
+    for (written, placed) in [
+        ("chest", "chest[minecraft:cardinal_direction=north]"),
+        (
+            "small_amethyst_bud",
+            "small_amethyst_bud[minecraft:block_face=up]",
+        ),
+        ("shulker_box", "white_shulker_box"),
+        (
+            "stone_block_slab",
+            "smooth_stone_slab[minecraft:vertical_half=bottom]",
+        ),
+        ("log", "oak_log[pillar_axis=y]"),
+    ] {
+        let out = rt.run(&system, &format!("setblock 5 70 5 {written}"));
+        assert_eq!(
+            first(&out).message,
+            "commands.setblock.success",
+            "{written}"
+        );
+        assert_eq!(
+            rt.blocks[&[5, 70, 5]],
+            resolve(placed).unwrap(),
+            "{written}"
+        );
+        rt.run(&system, "setblock 5 70 5 air");
+    }
+    // Un état écrit l'emporte sur l'état par défaut.
+    let out = rt.run(
+        &system,
+        "setblock 5 70 5 chest [\"minecraft:cardinal_direction\"=\"east\"]",
+    );
+    assert_eq!(first(&out).message, "commands.setblock.success", "{out:?}");
+    assert_eq!(
+        rt.blocks[&[5, 70, 5]],
+        resolve("chest[minecraft:cardinal_direction=east]").unwrap()
+    );
+}
 
 #[test]
 fn setblock_reports_no_change_like_bds() {

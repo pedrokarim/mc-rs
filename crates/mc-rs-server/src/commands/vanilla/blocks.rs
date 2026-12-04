@@ -52,7 +52,9 @@ pub fn block_arg(
     states_arg: &str,
 ) -> Option<u32> {
     let name = full_name(parsed.text(name_arg)?);
-    match resolve_states(&name, &written_states(parsed, states_arg)) {
+    let (placed, states) =
+        crate::commands::names::placed_block(&name, &written_states(parsed, states_arg));
+    match resolve_states(&placed, &states) {
         Ok(id) => Some(id),
         Err(BlockStateError::State(key)) => {
             cx.out

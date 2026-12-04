@@ -142,6 +142,16 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         Err("commandes imbriquées indisponibles ici".into())
     }
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
+    /// Cases du conteneur (coffre, tonneau, entonnoir…) en `pos`, vides comprises ; `None` si le bloc
+    /// n'en est pas un.
+    fn container_slots(&self, pos: [i32; 3]) -> Option<Vec<ItemStack>>;
+    /// Remplace une case du conteneur en `pos` (`block::container::replace_slot`).
+    fn set_container_slot(
+        &mut self,
+        pos: [i32; 3],
+        slot: usize,
+        item: ItemStack,
+    ) -> Result<(), String>;
     /// Renvoie tous les game rules courants (name, value).
     fn gamerule_list(&self) -> Vec<(String, crate::game_rules::GameRuleValue)>;
     /// Renvoie la valeur d'un game rule par nom (case-insensitive).

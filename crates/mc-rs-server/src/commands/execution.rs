@@ -1288,6 +1288,31 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
     }
 
+    fn container_slots(&self, pos: [i32; 3]) -> Option<Vec<ItemStack>> {
+        use crate::block::container;
+        let mut cache = self.chunk_cache.lock().ok()?;
+        let w = crate::block::world::BlockWorld::new(&mut cache);
+        let size = container::size(container::kind_of(w.get(pos))?);
+        let mut slots = container::inventory(&w, pos)
+            .map(<[ItemStack]>::to_vec)
+            .unwrap_or_default();
+        slots.resize(size, ItemStack::AIR);
+        Some(slots)
+    }
+
+    fn set_container_slot(
+        &mut self,
+        pos: [i32; 3],
+        slot: usize,
+        item: ItemStack,
+    ) -> Result<(), String> {
+        let mut cache = self
+            .chunk_cache
+            .lock()
+            .map_err(|_| "monde verrouillé".to_string())?;
+        crate::block::container::replace_slot(&mut cache, pos, slot, item)
+    }
+
     fn gamerule_list(&self) -> Vec<(String, crate::game_rules::GameRuleValue)> {
         self.server_state
             .game_rules

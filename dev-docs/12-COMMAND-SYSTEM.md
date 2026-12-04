@@ -106,6 +106,10 @@ Quelques comportements de BDS repris tels quels :
   `if|unless block|blocks|entity|score` et `run`. Une condition seule répond `trueCondition`,
   `trueConditionWithCount` (`blocks`) ou `falseCondition` ; une sous-commande en échec ajoute
   `commands.execute.failed` avec le nom de la commande et celui de l'exécutant ;
+- `/setblock` et `/fill` posent ce que pose BDS : les états non écrits prennent l'état par défaut
+  de BDS (un coffre regarde le nord), et 48 anciens noms (`shulker_box`, `stone_block_slab`, `log`…)
+  deviennent le bloc actuel relevé sur BDS. Le nom d'un état peut porter un espace de noms
+  (`["minecraft:cardinal_direction"="east"]`) ;
 - `/setblock … destroy` et `/fill … destroy` lâchent les objets du bloc et envoient son effet de
   casse ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
   (`UpdateSubChunkBlocks`). `/clone` gère `filtered` et `force` et refuse le chevauchement sans
@@ -120,7 +124,10 @@ Quelques comportements de BDS repris tels quels :
   supérieur ; un niveau plus haut remplace l'ancien. Catégories d'items et incompatibilités sont
   relevées sur BDS (`names3`) ;
 - `/replaceitem` et `/give` répondent `commands.give.item.notFound` à un item du catalogue que le
-  registre de mc-rs ne connaît pas ;
+  registre de mc-rs ne connaît pas ; `/replaceitem block … slot.container` écrit dans le coffre, le
+  tonneau ou l'entonnoir (`block::container`), avec les réponses relevées sur BDS ;
+- `/op` et `/deop` lancés de la console acceptent un joueur hors ligne, comme PMMP ; le banc de
+  parité donne ainsi les droits au bot avant sa connexion ;
 - `/packstack` liste les packs de comportement (`server`) ou de ressources (`client`) en texte brut,
   une réussite par pack, « No packs found » sinon ;
 - `/spreadplayers` reprend l'algorithme du jeu (positions sûres, distance minimale, hauteur
@@ -154,7 +161,7 @@ Quelques comportements de BDS repris tels quels :
 |---|---|---|
 | `data/bds_available_commands.json` | catalogue des commandes | `scripts/dev/bds_commands.py <capture>` |
 | `data/command_strings_en_us.json` | textes anglais des réponses `commands.*` | `scripts/dev/bds_commands.py --lang <en_US.lang>` |
-| `data/command_names.json` | nom anglais des items, traduction des blocs, effets, enchantements | `scripts/dev/bds_command_names.py` (suites `names`, `names2` et `names3` jouées sur BDS) |
+| `data/command_names.json` | nom anglais des items, traduction des blocs, effets, enchantements, anciens noms de blocs, états par défaut | `scripts/dev/bds_command_names.py` (suites `names`, `names2`, `names3` et `blocknames` jouées sur BDS) |
 | `data/entity_events.json`, `data/fog_ids.json` | événements des entités, brouillards vanilla | `scripts/extract_command_data.py` (bedrock-samples) |
 
 Les formats des paquets envoyés par les commandes de présentation (`CameraInstruction`,
@@ -184,8 +191,11 @@ crates/mc-rs-server/src/commands` les liste.
   répondent `commands.summon.failed`.
 - `/event` reconnaît les événements de la définition de l'entité sans appliquer leurs groupes de
   composants ; `/effect` ne s'applique qu'aux joueurs ; `/ride` ne fait monter que des joueurs.
-- Les conteneurs de blocs (coffres…) ne sont pas lisibles par `/loot`, `/replaceitem block` et
-  `hasitem`.
+- Les conteneurs de blocs (coffres…) ne sont pas lisibles par `/loot` et `hasitem`.
+- Onze anciens noms de blocs sont refusés : `grass`, `fence`, `tripwire`, `double_plant`, cinq
+  dalles doubles et deux coraux (`coral_fan`, `coral_fan_hang2`). BDS les accepte sans renvoyer
+  d'`UpdateBlock`, ou y laisse de l'eau : le bloc posé n'a pas été relevé. Un état écrit sur un
+  ancien nom est lu comme un état du bloc actuel.
 - `/structure` n'enregistre pas les entités, ne tourne pas les états des blocs (direction, axe) et ne
   pose pas la seconde couche (eau des blocs immergés).
 - `/camera … play_spline` répond `camera.invalid` (les courbes des packs ne sont pas chargées) quand

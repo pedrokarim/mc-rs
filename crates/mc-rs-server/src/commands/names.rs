@@ -28,6 +28,15 @@ pub struct EnchantInfo {
     pub conflicts: Vec<String>,
 }
 
+/// Ancien nom de bloc que BDS accepte encore (`shulker_box`) : le bloc qu'il pose à la place.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BlockAlias {
+    pub name: String,
+    /// États du bloc posé, écrits comme dans une commande.
+    #[serde(default)]
+    pub states: BTreeMap<String, String>,
+}
+
 #[derive(Debug, Default, Deserialize)]
 struct NamesData {
     #[serde(default)]
@@ -38,6 +47,11 @@ struct NamesData {
     effects: BTreeMap<String, EffectInfo>,
     #[serde(default)]
     enchants: BTreeMap<String, EnchantInfo>,
+    #[serde(default)]
+    block_aliases: BTreeMap<String, BlockAlias>,
+    /// États par défaut de BDS, pour les blocs où ce n'est pas le premier état de la palette.
+    #[serde(default)]
+    block_defaults: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 fn data() -> &'static NamesData {
@@ -59,6 +73,31 @@ fn full_id(name: &str) -> String {
     } else {
         format!("minecraft:{lower}")
     }
+}
+
+/// Bloc que `/setblock` et `/fill` posent pour `name` écrit avec les états `written` : un ancien nom
+/// devient le bloc actuel relevé sur BDS, et les états non écrits prennent la valeur de l'état par
+/// défaut de BDS (qui n'est pas toujours le premier de la palette : un coffre regarde le nord).
+// shortcut: les états écrits sur un ancien nom sont lus comme ceux du bloc actuel (`stone_slab_type` est
+// refusé), à reprendre avec les règles de conversion de BedrockBlockUpgradeSchema.
+// shortcut: onze anciens noms (`grass`, `fence`, dalles doubles…) restent refusés, BDS n'ayant pas
+// envoyé d'UpdateBlock pour eux ; à relever en enregistrant tous les paquets de blocs de la suite.
+pub fn placed_block(name: &str, written: &[(String, String)]) -> (String, Vec<(String, String)>) {
+    let id = full_id(name);
+    let (name, base) = match data().block_aliases.get(&id) {
+        Some(alias) => (alias.name.clone(), alias.states.clone()),
+        None => {
+            let defaults = data().block_defaults.get(&id).cloned();
+            (id, defaults.unwrap_or_default())
+        }
+    };
+    let mut states = written.to_vec();
+    for (key, value) in base {
+        if !states.iter().any(|(k, _)| *k == key) {
+            states.push((key, value));
+        }
+    }
+    (name, states)
 }
 
 /// Nom anglais d'un item (`Diamond Sword`), comme dans les réponses de BDS ; à défaut l'identifiant.

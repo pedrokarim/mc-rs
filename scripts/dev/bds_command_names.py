@@ -1,14 +1,15 @@
 """Relève sur BDS les noms que les commandes affichent : nom anglais des items (`/give`), clé de
 traduction des blocs (`/testforblock`), identifiant et clé des effets (`/effect`), identifiant, clé,
-niveau maximal, items acceptés et incompatibilités des enchantements (`/enchant`).
+niveau maximal, items acceptés et incompatibilités des enchantements (`/enchant`), et le bloc que
+`/setblock` pose pour un ancien nom (`shulker_box`, `stone_block_slab`…) ou sans état écrit.
 
 Deux temps. D'abord écrire les suites du banc de parité (`bds-capture parity`), tirées des
 énumérations du catalogue `data/bds_available_commands.json` :
 
     python scripts/dev/bds_command_names.py suites <dossier>
 
-puis les jouer (`bds-capture parity -harnesses <dossier> -only names,names2,names3`, une heure en
-tout, dont une demi-heure pour `names3`) et lire les réponses de BDS :
+puis les jouer (`bds-capture parity -harnesses <dossier> -only names,names2,names3,blocknames`, une
+heure en tout, dont une demi-heure pour `names3`) et lire les réponses de BDS :
 
     python scripts/dev/bds_command_names.py extract <run/parity/results>
 
@@ -20,14 +21,22 @@ BDS répond `commands.enchant.cantEnchant` aussi bien à un item qui n'accepte p
 qu'à un enchantement incompatible avec un autre déjà posé : les items acceptés se relèvent donc sur
 un item neuf à chaque essai (`names3/fresh`), les incompatibilités sur un livre neuf par paire
 (`names3/pairs`).
+
+`blocknames/defaults` ne teste que les blocs dont l'état par défaut, d'après le dump de BDS d'Allay
+(`.reference/Allay`, ou `MCRS_REFERENCE`), n'est pas le premier état de la palette.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bds_palette import REFERENCE, load_palette  # noqa: E402
+
 DATA_DIR = Path(__file__).resolve().parents[2] / "crates/mc-rs-server/data"
 CATALOG = DATA_DIR / "bds_available_commands.json"
+ALLAY_TYPES = REFERENCE / "Allay" / "data" / "resources" / "block_types.json"
 OUT = DATA_DIR / "command_names.json"
 
 # Items essayés par `/enchant`, avec leur catégorie dans `commands::names::enchant_category` (au
@@ -108,6 +117,37 @@ def suite(name, description, harnesses):
     }
 
 
+def block_aliases(e):
+    """Noms de l'énumération Block de BDS absents de la palette : anciens noms que BDS accepte encore."""
+    names = {p["name"].removeprefix("minecraft:") for p in load_palette()}
+    return sorted({b.removeprefix("minecraft:") for b in e["Block"]} - names)
+
+
+def default_candidates():
+    """Blocs dont l'état par défaut de BDS (dump d'Allay, `defaultBlockStateHash`) n'est pas le premier
+    état de la palette, que mc-rs prenait par défaut."""
+    palette = load_palette()
+    types = json.loads(ALLAY_TYPES.read_text(encoding="utf-8"))
+    by_hash = {p["hash"] & 0xFFFFFFFF: i for i, p in enumerate(palette)}
+    first = {}
+    for i, p in enumerate(palette):
+        first.setdefault(p["name"], i)
+    return sorted(
+        name.removeprefix("minecraft:")
+        for name, i in first.items()
+        if name in types
+        and by_hash.get(types[name]["defaultBlockStateHash"] & 0xFFFFFFFF, i) != i
+    )
+
+
+def setblock_steps(names):
+    """Chaque nom posé puis retiré au même endroit : BDS renvoie l'état posé dans `UpdateBlock`."""
+    steps = []
+    for name in names:
+        steps += [f"/setblock 3 200 3 {name}", "/setblock 3 200 3 air"]
+    return steps
+
+
 def item_steps(e):
     items = [v for v in e["Item"] if v.startswith("minecraft:")]
     steps = ["/clear @s"]
@@ -169,6 +209,10 @@ def write_suites(folder):
             harness("fresh", fresh_steps(e), ["CommandOutput"]),
             harness("pairs", pair_steps(e), ["CommandOutput"]),
             harness("levels", LEVEL_STEPS, ["CommandOutput"]),
+        ]),
+        "blocknames": suite("blocknames", "état posé par /setblock pour les anciens noms et l'état par défaut", [
+            harness("aliases", setblock_steps(block_aliases(e)), ["CommandOutput", "UpdateBlock"]),
+            harness("defaults", setblock_steps(default_candidates()), ["CommandOutput", "UpdateBlock"]),
         ]),
     }
     for name, content in suites.items():
@@ -285,12 +329,76 @@ def extract_compat(e, results, data):
         info["conflicts"].sort()
 
 
+STATE = re.compile(r'([\w:.]+)=(?:"([^"]*)"|(true|false|-?\d+))')
+
+
+def parse_block(text):
+    """`minecraft:iron_chain[pillar_axis="y"]` (forme décodée par le banc) : nom et états, valeurs
+    écrites comme dans une commande."""
+    name, _, states = text.partition("[")
+    return name, {m[0]: m[1] if m[2] == "" else m[2] for m in STATE.findall(states)}
+
+
+def placed_blocks(steps, path):
+    """Pour chaque `/setblock 3 200 3 <nom>` réussi d'une capture : le bloc que BDS a posé, lu dans
+    l'`UpdateBlock` de cette position reçu après la réponse et avant la réponse suivante."""
+    answers = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            entry = json.loads(line)
+            packet = entry["packet"]
+            if entry["name"] == "CommandOutput":
+                answers.append([packet["OutputMessages"][0]["Message"], None])
+            elif (
+                entry["name"] == "UpdateBlock"
+                and packet["Layer"] == 0
+                and packet["Position"] == [3, 200, 3]
+                and answers
+            ):
+                answers[-1][1] = packet["NewBlockRuntimeID"]
+    if len(answers) != len(steps):
+        raise SystemExit(f"{path} : {len(answers)} réponses pour {len(steps)} commandes")
+    placed = {}
+    for command, (message, block) in zip(steps, answers):
+        target = command.split()[-1]
+        if target == "air" or message != "commands.setblock.success":
+            continue
+        # Corail : BDS laisse de l'eau à la place et n'envoie pas toujours l'UpdateBlock du bloc posé.
+        if block is None or block.startswith("minecraft:water"):
+            print(f"{command} : bloc posé non relevé ({block})")
+            continue
+        placed[target] = parse_block(block)
+    return placed
+
+
+def extract_block_names(e, results, data):
+    folder = results / "blocknames"
+    for alias, (name, states) in placed_blocks(
+        setblock_steps(block_aliases(e)), folder / "bds_aliases.jsonl"
+    ).items():
+        data["block_aliases"][f"minecraft:{alias}"] = {"name": name, "states": states}
+    for block, (name, states) in placed_blocks(
+        setblock_steps(default_candidates()), folder / "bds_defaults.jsonl"
+    ).items():
+        if name != f"minecraft:{block}":
+            raise SystemExit(f"/setblock {block} a posé {name}")
+        data["block_defaults"][name] = states
+
+
 def extract(results):
     e = enums()
-    data = {"items": {}, "blocks": {}, "effects": {}, "enchants": {}}
+    data = {
+        "items": {},
+        "blocks": {},
+        "effects": {},
+        "enchants": {},
+        "block_aliases": {},
+        "block_defaults": {},
+    }
     extract_items_blocks(e, results, data)
     extract_effects_enchants(e, results, data)
     extract_compat(e, results, data)
+    extract_block_names(e, results, data)
     return data
 
 
@@ -307,7 +415,8 @@ def main():
         f.write("\n")
     print(
         f"{len(data['items'])} items, {len(data['blocks'])} blocs, {len(data['effects'])} effets, "
-        f"{len(data['enchants'])} enchantements, écrits dans {OUT}"
+        f"{len(data['enchants'])} enchantements, {len(data['block_aliases'])} anciens noms de blocs, "
+        f"{len(data['block_defaults'])} états par défaut, écrits dans {OUT}"
     )
 
 

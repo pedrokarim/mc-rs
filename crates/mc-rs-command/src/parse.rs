@@ -530,7 +530,19 @@ impl<'a> Parser<'a> {
                 }
                 return Err(at(part_start));
             }
-            let sep = part.find(['=', ':']).ok_or(at(part_start))?;
+            // Séparateur hors des guillemets : une clé peut porter un espace de noms
+            // (`"minecraft:cardinal_direction"="north"`).
+            let mut quoted = false;
+            let sep = part
+                .char_indices()
+                .find(|&(_, c)| {
+                    if c == '"' {
+                        quoted = !quoted;
+                    }
+                    !quoted && (c == '=' || c == ':')
+                })
+                .map(|(i, _)| i)
+                .ok_or(at(part_start))?;
             let key = part[..sep].trim();
             let value = part[sep + 1..].trim();
             let key = key

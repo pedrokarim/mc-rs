@@ -618,6 +618,76 @@ pub fn equipment_slot(slot_type: &str, slot: i32, held: usize) -> Option<(InvKey
 
 /// `/replaceitem entity <cible> <emplacement> <case> [destroy|keep] <item> [quantité] [données]
 /// [composants]`, `/replaceitem block <position> slot.container …`.
+/// `/replaceitem block <position> slot.container <case> <item> [nombre]` : une case d'un coffre,
+/// d'un tonneau, d'un entonnoir… Réponses relevées sur BDS (suite `blocknames`, harnais
+/// `container`) : `success`, `noContainer`, `badSlotNumber`, et `failed` avec le type d'emplacement
+/// `none` quand `keep` trouve la case occupée.
+fn replace_container_item(
+    env: &mut Env<'_>,
+    cx: &mut CommandCx,
+    parsed: &ParsedCommand,
+    pos: [i32; 3],
+    identifier: &str,
+    amount: i32,
+    keep: bool,
+) {
+    let slot_type = parsed
+        .text("slotType")
+        .unwrap_or("slot.container")
+        .to_string();
+    let slot_id = parsed.int("slotId").unwrap_or(0);
+    let Some(slots) = env.rt.container_slots(pos) else {
+        cx.out.error(
+            "commands.replaceitem.noContainer",
+            vec![format!("Pos({},{},{})", pos[0], pos[1], pos[2])],
+        );
+        return;
+    };
+    let item_name = names::item_name(identifier);
+    if slot_id < 0 || slot_id as usize >= slots.len() {
+        cx.out.error(
+            "commands.replaceitem.badSlotNumber",
+            vec![
+                slot_id.to_string(),
+                "0".into(),
+                (slots.len().saturating_sub(1)).to_string(),
+            ],
+        );
+        return;
+    }
+    let Some(mut stack) = item_stack(identifier, amount as u16, parsed.int("data").unwrap_or(0))
+    else {
+        cx.out
+            .error("commands.give.item.notFound", vec![identifier.to_string()]);
+        return;
+    };
+    if let Some(json) = parsed.text("components") {
+        apply_components(&mut stack, json);
+    }
+    let failed = vec![
+        slot_type.clone(),
+        slot_id.to_string(),
+        amount.to_string(),
+        item_name.clone(),
+    ];
+    if keep && !slots[slot_id as usize].is_air() {
+        let mut params = failed;
+        params[0] = "none".to_string();
+        cx.out.error("commands.replaceitem.failed", params);
+        return;
+    }
+    if env
+        .rt
+        .set_container_slot(pos, slot_id as usize, stack)
+        .is_err()
+    {
+        cx.out.error("commands.replaceitem.failed", failed);
+        return;
+    }
+    cx.out.success("commands.replaceitem.success", failed);
+    cx.out.count(1);
+}
+
 pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let slot_type = parsed.text("slotType").unwrap_or_default().to_string();
     let slot_id = parsed.int("slotId").unwrap_or(0);
@@ -627,12 +697,7 @@ pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
     let item_name = names::item_name(&identifier);
     if parsed.has("block") {
         let pos = super::block_position(cx, parsed, "position").unwrap_or_default();
-        // shortcut: les conteneurs de blocs (coffres…) ne sont pas encore lisibles par les commandes,
-        // à brancher quand leur stockage sera exposé au moteur.
-        cx.out.error(
-            "commands.replaceitem.noContainer",
-            vec![format!("Pos({},{},{})", pos[0], pos[1], pos[2])],
-        );
+        replace_container_item(env, cx, parsed, pos, &identifier, amount, keep);
         return;
     }
     let Some(found) = parsed.target("target").and_then(|t| targets(env, cx, t)) else {
@@ -909,6 +974,20 @@ pub fn kick(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 }
 
 fn op_common(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand, op: bool) {
+    if cx.origin.is_console() {
+        if let Some(mc_rs_command::TargetArg::Name(name)) = parsed.target("player") {
+            let online = env.rt.selector_entities().iter().any(|e| {
+                e.is_player
+                    && e.name
+                        .as_deref()
+                        .is_some_and(|n| n.eq_ignore_ascii_case(name))
+            });
+            if !online {
+                op_offline(env, cx, name.trim_matches('"'), op);
+                return;
+            }
+        }
+    }
     let Some(found) = players(env, cx, parsed, "player") else {
         return;
     };
@@ -956,6 +1035,32 @@ fn op_common(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand, op: 
         env.rt.sync_available_commands_for_all();
     }
     cx.out.count(changed.len() as u32);
+}
+
+/// Console : un nom de joueur absent passe quand même dans la liste des opérateurs, comme chez PMMP
+/// (`OpCommand` : `addOp` sans joueur connecté). Le banc de parité s'en sert avant la connexion du bot.
+fn op_offline(env: &mut Env<'_>, cx: &mut CommandCx, name: &str, op: bool) {
+    let is_op = env
+        .rt
+        .list_ops()
+        .iter()
+        .any(|o| o.eq_ignore_ascii_case(name));
+    let (failed, success) = if op {
+        ("commands.op.failed", "commands.op.success")
+    } else {
+        ("commands.deop.failed", "commands.deop.success")
+    };
+    if is_op == op {
+        cx.out.error(failed, vec![name.to_string()]);
+        return;
+    }
+    if op {
+        env.rt.op(name);
+    } else {
+        env.rt.deop(name);
+    }
+    cx.out.success(success, vec![name.to_string()]);
+    cx.out.count(1);
 }
 
 /// `/op <joueur>`.

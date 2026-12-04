@@ -100,6 +100,8 @@ pub struct TestRuntime {
     pub banned_ips: BTreeSet<String>,
     pub world_spawn: [f32; 3],
     pub blocks: HashMap<[i32; 3], u32>,
+    /// Contenu des conteneurs posés dans `blocks`.
+    pub containers: HashMap<[i32; 3], Vec<ItemStack>>,
     pub gamerules: crate::game_rules::GameRules,
     pub scoreboard: crate::scoreboard::Scoreboard,
     pub command_state: CommandState,
@@ -137,6 +139,7 @@ impl TestRuntime {
             banned_ips: BTreeSet::new(),
             world_spawn: [0.5, 64.0, 0.5],
             blocks: HashMap::new(),
+            containers: HashMap::new(),
             gamerules: crate::game_rules::GameRules::vanilla_defaults(),
             scoreboard: Default::default(),
             command_state: CommandState::default(),
@@ -579,6 +582,29 @@ impl ServerCommandRuntime for TestRuntime {
 
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32 {
         self.blocks.get(&[x, y, z]).copied().unwrap_or(BLOCKS.air)
+    }
+
+    fn container_slots(&self, pos: [i32; 3]) -> Option<Vec<ItemStack>> {
+        use crate::block::container;
+        let block = self.world_block_at(pos[0], pos[1], pos[2]);
+        let size = container::size(container::kind_of(block)?);
+        let mut slots = self.containers.get(&pos).cloned().unwrap_or_default();
+        slots.resize(size, ItemStack::AIR);
+        Some(slots)
+    }
+
+    fn set_container_slot(
+        &mut self,
+        pos: [i32; 3],
+        slot: usize,
+        item: ItemStack,
+    ) -> Result<(), String> {
+        let mut slots = self
+            .container_slots(pos)
+            .ok_or("pas de conteneur à cette position")?;
+        *slots.get_mut(slot).ok_or("case hors du conteneur")? = item;
+        self.containers.insert(pos, slots);
+        Ok(())
     }
 
     fn gamerule_list(&self) -> Vec<(String, crate::game_rules::GameRuleValue)> {
