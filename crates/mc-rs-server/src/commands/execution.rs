@@ -690,8 +690,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn exec_origin(&self) -> super::ExecOrigin {
-        let spawn = self.world_spawn();
-        let spawn = [spawn[0] as f64, spawn[1] as f64, spawn[2] as f64];
+        let spawn = super::context::spawn_feet(self.world_spawn());
         match self.source {
             CommandSource::Player(addr) => {
                 let Some(connection) = self.connections.get(&addr) else {
@@ -875,10 +874,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {
         if let Some(connection) = self.connections.get_mut(&addr) {
-            connection
-                .inventory
-                .add_item(item)
-                .ok_or_else(|| "Inventory is full.".to_string())?;
+            let requested = item.count;
+            if connection.inventory.add_item(item) == requested {
+                return Err("Inventory is full.".to_string());
+            }
             for packet in connection.prepared_inventory_sync_packets() {
                 self.raknet
                     .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
@@ -942,8 +941,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn set_time(&mut self, time: i32) {
         self.world_state.set_time(time);
-        let packet = encode_set_time(time);
-        self.broadcast_compressed(packet_id::SET_TIME, &packet);
+        // BDS n'envoie plus de SetTime : l'état de l'horloge part à chaque `/time` (`world_clock`).
+        let packet = crate::world_clock::sync_state(self.world_state.time);
+        self.broadcast_compressed(packet_id::SYNC_WORLD_CLOCKS, &packet);
     }
 
     fn current_time(&self) -> i32 {
@@ -951,7 +951,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_weather(&mut self, rain: bool, thunder: bool) {
-        self.world_state.set_weather(rain, thunder);
+        for (event, data) in self.world_state.set_weather(rain, thunder) {
+            let payload = crate::world::tick::encode_level_event(event, [0.0; 3], data);
+            self.broadcast_compressed(packet_id::LEVEL_EVENT, &payload);
+        }
     }
 
     fn add_player_xp(&mut self, addr: SocketAddr, amount: i32) -> Result<i32, String> {
@@ -1084,12 +1087,19 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_world_spawn(&mut self, pos: [f32; 3]) {
-        self.server_state.world_spawn = Some(pos);
         let block_pos = [
             pos[0].floor() as i32,
             pos[1].floor() as i32,
             pos[2].floor() as i32,
         ];
+        // Le point d'apparition gardé est celui des yeux, au centre du bloc, comme la position d'un
+        // joueur (`Connection::new` le reprend tel quel) ; SetSpawnPosition porte le bloc des pieds.
+        let pos = [
+            block_pos[0] as f32 + 0.5,
+            block_pos[1] as f32 + crate::connection::PLAYER_EYE_HEIGHT,
+            block_pos[2] as f32 + 0.5,
+        ];
+        self.server_state.world_spawn = Some(pos);
         let packet = SetSpawnPosition {
             spawn_type: 1,
             position: block_pos,
@@ -1591,20 +1601,22 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 connection.head_yaw = yaw;
                 connection.pitch = pitch;
             }
+            let feet = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
             let eyes = [
-                feet[0] as f32,
-                (feet[1] + super::context::PLAYER_EYE_HEIGHT) as f32,
-                feet[2] as f32,
+                feet[0],
+                feet[1] + crate::connection::PLAYER_EYE_HEIGHT,
+                feet[2],
             ];
             let packets = match dimension {
                 Some(dim) if dim != connection.current_dimension => {
                     connection.change_dimension(dim, eyes, true)
                 }
-                _ => connection.teleport_to(eyes),
+                // MovePlayer de `/tp` relevé sur BDS : cause « commande », `OnGround` faux.
+                _ => connection.teleport_by_command(feet),
             };
             self.registry.update_position(
                 &addr,
-                eyes,
+                connection.position,
                 connection.pitch,
                 connection.yaw,
                 connection.head_yaw,
@@ -1688,7 +1700,25 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 1000.0,
             );
             connection.attack(&mut source);
-            return !source.cancelled;
+            // BDS 1.26.66.1 diffuse le message de mort avant la réponse de la commande : il part tout
+            // de suite au lieu d'attendre la boucle principale.
+            let mut death_messages = Vec::new();
+            connection
+                .player
+                .out
+                .requests
+                .retain(|request| match request {
+                    crate::player::WorldRequest::BroadcastText(payload) => {
+                        death_messages.push(payload.clone());
+                        false
+                    }
+                    _ => true,
+                });
+            let killed = !source.cancelled;
+            for payload in death_messages {
+                self.broadcast_compressed(packet_id::TEXT, &payload);
+            }
+            return killed;
         }
         if self.mob_entities.get(entity_id).is_some() {
             let max = self

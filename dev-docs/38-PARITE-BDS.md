@@ -188,13 +188,11 @@ rotation > 1, arrêt du mob), en `MoveActorDelta` réduit aux champs changés ;
 
 BDS répond à chaque commande d'un joueur par un `CommandOutput` (type `alloutput`, origine de la requête
 renvoyée) qui porte des clés de traduction et leurs paramètres, et envoie au joueur visé un `Text` JSON
-(`rawtext`) pour `/tp`, `/gamemode` et `/give`. mc-rs répondait en texte anglais (`Text` brut). Les réponses
-passent désormais par `crate::command_output` : `CommandOutput` pour une commande reçue par `CommandRequest`,
-texte anglais tiré de `data/lang/en_US.lang` pour la console, RCON et les commandes venues d'un formulaire.
-Commandes reprises : `/time`, `/weather`, `/gamemode`, `/give`, `/clear`, `/tp`, `/setblock`, `/fill`,
-`/summon`, `/kill`, `/effect`, `/gamerule`, `/difficulty`, `/xp`, et la commande inconnue
-(`commands.generic.syntax`). Les autres commandes passent aussi par `CommandOutput`, avec leur texte anglais
-en guise de clé.
+(`rawtext`) pour `/tp`, `/gamemode` et `/give`. mc-rs répondait en texte anglais (`Text` brut). Toutes les
+commandes passent maintenant par le moteur typé de `crates/mc-rs-server/src/commands/`, qui répond comme BDS :
+`CommandOutput` pour une commande reçue par `CommandRequest`, texte anglais tiré de
+`data/command_strings_en_us.json` pour la console et RCON (voir
+[`12-COMMAND-SYSTEM.md`](12-COMMAND-SYSTEM.md)).
 
 Corrigés en même temps : `/effect @s` (le sélecteur n'était pas lu), `/xp` (syntaxe de PMMP et de vanilla,
 `/xp 10` et `/xp 3L`), le filtre `type=!player` des sélecteurs.

@@ -1,6 +1,5 @@
 pub mod chunks;
 pub mod combat;
-pub mod command;
 pub mod commands;
 pub mod dimension;
 pub mod entity;

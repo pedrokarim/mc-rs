@@ -136,7 +136,7 @@ pub fn handler(name: &str) -> Option<VanillaHandler> {
 /// Tick de jeu : fonctions de `tick.json` puis programmations de `/schedule` arrivées à échéance,
 /// exécutées depuis le point d'apparition du monde.
 pub fn run_tick_functions(system: &ServerCommandSystem, rt: &mut dyn ServerCommandRuntime) {
-    let spawn = rt.world_spawn().map(f64::from);
+    let spawn = super::context::spawn_feet(rt.world_spawn());
     let mut env = Env { system, rt };
     let tick_functions = env.rt.command_state().tick_functions.clone();
     for name in tick_functions {

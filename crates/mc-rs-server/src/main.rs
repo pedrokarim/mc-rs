@@ -150,8 +150,6 @@ pub mod climb;
 #[allow(dead_code)]
 pub mod combat_packets;
 #[allow(dead_code)]
-mod command_output;
-#[allow(dead_code)]
 mod commands;
 #[allow(dead_code)]
 pub mod compass;

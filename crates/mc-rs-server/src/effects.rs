@@ -152,44 +152,6 @@ impl EffectKind {
         *self as u8
     }
 
-    /// Clé de traduction du nom de l'effet : PMMP `VanillaEffectsInputs` (`KnownTranslationFactory::potion_*`,
-    /// `effect_darkness`), paramètre de `commands.effect.success` chez BDS (`%potion.moveSpeed`).
-    /// shortcut: slow_falling, bad_omen et hero_of_the_village manquent à PMMP ; leurs clés sont prises
-    /// dans en_US.lang sans relevé BDS, à vérifier avec un /effect de chacun sur BDS.
-    pub fn translation_key(&self) -> &'static str {
-        match self {
-            Self::Speed => "potion.moveSpeed",
-            Self::Slowness => "potion.moveSlowdown",
-            Self::Haste => "potion.digSpeed",
-            Self::MiningFatigue => "potion.digSlowDown",
-            Self::Strength => "potion.damageBoost",
-            Self::InstantHealth => "potion.heal",
-            Self::InstantDamage => "potion.harm",
-            Self::JumpBoost => "potion.jump",
-            Self::Nausea => "potion.confusion",
-            Self::Regeneration => "potion.regeneration",
-            Self::Resistance => "potion.resistance",
-            Self::FireResistance => "potion.fireResistance",
-            Self::WaterBreathing => "potion.waterBreathing",
-            Self::Invisibility => "potion.invisibility",
-            Self::Blindness => "potion.blindness",
-            Self::NightVision => "potion.nightVision",
-            Self::Hunger => "potion.hunger",
-            Self::Weakness => "potion.weakness",
-            Self::Poison | Self::FatalPoison => "potion.poison",
-            Self::Wither => "potion.wither",
-            Self::HealthBoost => "potion.healthBoost",
-            Self::Absorption => "potion.absorption",
-            Self::Saturation => "potion.saturation",
-            Self::Levitation => "potion.levitation",
-            Self::ConduitPower => "potion.conduitPower",
-            Self::SlowFalling => "potion.slowFalling",
-            Self::BadOmen => "effect.badOmen",
-            Self::HeroOfTheVillage => "effect.villageHero",
-            Self::Darkness => "effect.darkness",
-        }
-    }
-
     /// Liste de tous les noms vanilla d'effets — utilisée pour populer
     /// la SoftEnum d'autocomplétion `/effect`.
     pub fn all_names() -> &'static [&'static str] {

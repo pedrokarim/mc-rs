@@ -6,8 +6,18 @@ use std::net::SocketAddr;
 
 use mc_rs_command::selector::SelectorOrigin;
 
-/// Hauteur des yeux d'un joueur (PMMP `Human::getEyeHeight`).
-pub const PLAYER_EYE_HEIGHT: f64 = 1.62;
+/// Hauteur des yeux d'un joueur, celle de `crate::connection` (1,62, relevée sur BDS).
+pub const PLAYER_EYE_HEIGHT: f64 = crate::connection::PLAYER_EYE_HEIGHT as f64;
+
+/// Pieds sous un point d'apparition gardé à hauteur des yeux (`world_spawn`), origine des commandes
+/// lancées hors d'un joueur.
+pub fn spawn_feet(eyes: [f32; 3]) -> [f64; 3] {
+    [
+        f64::from(eyes[0]),
+        f64::from(eyes[1]) - PLAYER_EYE_HEIGHT,
+        f64::from(eyes[2]),
+    ]
+}
 
 /// Pieds d'un joueur d'après la position de ses yeux, telle que le client l'envoie : 1,62 de moins,
 /// arrondi à 4 décimales comme PMMP (`InGamePacketHandler`), ce qui efface le bruit du `f32`.

@@ -26,7 +26,7 @@ use crate::plugin::PluginManager;
 use crate::server_state::{normalize_name, ServerState};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
-use crate::world::tick::{encode_set_time, WorldState};
+use crate::world::tick::WorldState;
 
 // === Sub-modules: one file per command (PMMP-style) ===
 mod ability;
