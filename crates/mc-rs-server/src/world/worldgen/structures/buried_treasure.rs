@@ -70,3 +70,30 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, cx: i32, cz: i32) {
     fill_loot(&mut be, "minecraft:buriedtreasure", seed);
     canvas.add_block_entity(be);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::placement::GridStructure;
+    use crate::world::chunk_cache::ChunkCache;
+
+    /// Le coffre d'un trésor généré est un conteneur du jeu : `container::open` lit son butin dans la block
+    /// entity enregistrée avec le chunk.
+    #[test]
+    fn generated_chest_is_a_container() {
+        let seed = 4_817_747_595_384_169_343u64;
+        let (x, z) =
+            super::super::locate(seed, GridStructure::BuriedTreasure, 0, 0).expect("trésor");
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("mc-rs-treasure-{unique}"));
+        let mut cache = ChunkCache::new(&dir, seed, "noise");
+        let y = (-64..320)
+            .find(|&y| crate::block::state::name(cache.get_block(x, y, z)) == "minecraft:chest")
+            .expect("coffre au centre du chunk");
+        let (_, items) = crate::block::container::open(&mut cache, [x, y, z]).expect("conteneur");
+        assert!(items.iter().any(|i| !i.is_air()), "coffre vide");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
