@@ -92,8 +92,6 @@ pub mod brewing;
 #[allow(dead_code)]
 pub mod bubble_column;
 #[allow(dead_code)]
-pub mod bucket;
-#[allow(dead_code)]
 pub mod bundle;
 #[allow(dead_code)]
 pub mod candle;
@@ -182,10 +180,6 @@ pub mod dripstone_caves;
 #[allow(dead_code)]
 pub mod drop_reasons;
 #[allow(dead_code)]
-pub mod drop_xp;
-#[allow(dead_code)]
-pub mod dropping_items;
-#[allow(dead_code)]
 pub mod durability;
 #[allow(dead_code)]
 pub mod dye_colors;
@@ -237,10 +231,6 @@ pub mod flower_pot;
 #[allow(dead_code)]
 pub mod form_api;
 #[allow(dead_code)]
-pub mod fortune;
-#[allow(dead_code)]
-pub mod freezing;
-#[allow(dead_code)]
 pub mod game_rules;
 #[allow(dead_code)]
 pub mod gamemode;
@@ -248,8 +238,6 @@ pub mod gamemode;
 pub mod glow_berry;
 #[allow(dead_code)]
 pub mod heavy_core;
-#[allow(dead_code)]
-pub mod held_item;
 #[allow(dead_code)]
 pub mod honey_block;
 #[allow(dead_code)]
@@ -347,8 +335,6 @@ pub mod nether_portal_spawn;
 #[allow(dead_code)]
 pub mod netherite_scrap;
 #[allow(dead_code)]
-pub mod night_time;
-#[allow(dead_code)]
 pub mod obsidian_pillar;
 #[allow(dead_code)]
 pub mod ominous_item;
@@ -418,8 +404,6 @@ pub mod recipes_bds;
 #[allow(dead_code)]
 pub mod resource_pack;
 pub mod respawn_anchor;
-#[allow(dead_code)]
-pub mod respawn_system;
 #[allow(dead_code)]
 pub mod rotation;
 #[allow(dead_code)]
@@ -566,10 +550,6 @@ pub mod world_events_map;
 pub mod world_time;
 #[allow(dead_code)]
 pub mod written_book;
-#[allow(dead_code)]
-pub mod xp;
-#[allow(dead_code)]
-pub mod xp_sharing;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
