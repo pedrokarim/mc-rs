@@ -65,6 +65,26 @@ impl Connection {
         );
     }
 
+    /// Paquet ItemStackRequest (PMMP `InGamePacketHandler::handleItemStackRequest`) : chaque demande
+    /// passe par le même exécuteur que celle portée par PlayerAuthInput.
+    pub(super) fn handle_item_stack_request_packet(
+        &mut self,
+        reader: &mut ProtoReader,
+    ) -> Vec<Vec<u8>> {
+        let mut responses = Vec::new();
+        match mc_rs_proto::packets::player::ItemStackRequestPacket::decode(reader) {
+            Ok(packet) => {
+                // shortcut: une réponse par demande là où PMMP les regroupe dans un seul paquet, à
+                // regrouper si un client envoie plusieurs demandes par paquet.
+                for request in &packet.requests {
+                    self.handle_item_stack_request(request, &mut responses);
+                }
+            }
+            Err(e) => warn!("[{}] ItemStackRequest illisible : {e:?}", self.addr),
+        }
+        responses
+    }
+
     pub(super) fn inventory_screen_container_name(&self) -> FullContainerName {
         FullContainerName::new(self.inventory_manager.last_inventory_network_id)
     }

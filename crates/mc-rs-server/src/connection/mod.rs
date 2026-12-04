@@ -492,6 +492,9 @@ impl Connection {
             (ConnectionState::InGame, packet_id::INVENTORY_TRANSACTION) => {
                 self.handle_inventory_transaction(reader)
             }
+            (ConnectionState::InGame, packet_id::ITEM_STACK_REQUEST) => {
+                self.handle_item_stack_request_packet(reader)
+            }
             (ConnectionState::InGame, packet_id::INTERACT) => self.handle_interact(reader),
             (ConnectionState::InGame, packet_id::CONTAINER_CLOSE) => {
                 self.handle_container_close(reader)

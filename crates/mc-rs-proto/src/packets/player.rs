@@ -2349,6 +2349,25 @@ mod tests {
     }
 
     #[test]
+    fn item_stack_request_packet_reads_each_request() {
+        // Deux demandes vides (-1 et -3, numérotation du client), sans filtre, cause de filtre 0.
+        let mut writer = ProtoWriter::new();
+        writer.write_var_u32(2);
+        for id in [-1, -3] {
+            writer.write_var_i32(id);
+            writer.write_var_u32(0);
+            writer.write_var_u32(0);
+            writer.write_i32_le(0);
+        }
+        let bytes = writer.into_bytes();
+        let mut reader = ProtoReader::new(&bytes);
+        let packet = ItemStackRequestPacket::decode(&mut reader).unwrap();
+        let ids: Vec<i32> = packet.requests.iter().map(|r| r.request_id).collect();
+        assert_eq!(ids, vec![-1, -3]);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    #[test]
     fn air_descriptor_is_all_zero() {
         let mut writer = ProtoWriter::new();
         ItemStackWrapper::air().encode_descriptor(&mut writer);
@@ -2777,5 +2796,27 @@ impl UpdateAdventureSettings {
         w.write_bool(self.show_name_tags);
         w.write_bool(self.auto_jump);
         w.into_bytes()
+    }
+}
+
+// ── ItemStackRequest (C→S, 0x93) ──
+
+/// Demandes de pile envoyées hors de PlayerAuthInput (schéma Mojang `ItemStackRequestPacketPayload.json` :
+/// liste `Requests` de 100 éléments au plus ; PMMP `ItemStackRequestPacket`, 80 au plus côté serveur).
+pub struct ItemStackRequestPacket {
+    pub requests: Vec<ItemStackRequest>,
+}
+
+impl ItemStackRequestPacket {
+    /// Plus de demandes que PMMP n'en accepte (`InGamePacketHandler::handleItemStackRequest`).
+    pub const MAX_REQUESTS: u32 = 80;
+
+    pub fn decode(reader: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let count = read_count(reader, "item stack requests", Self::MAX_REQUESTS)?;
+        let mut requests = Vec::with_capacity(count as usize);
+        for _ in 0..count {
+            requests.push(decode_item_stack_request(reader)?);
+        }
+        Ok(Self { requests })
     }
 }

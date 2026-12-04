@@ -90,6 +90,7 @@ pub mod packet_id {
     pub const BLOCK_EVENT: u32 = 0x1A;
     pub const PLAYER_ENCHANT_OPTIONS: u32 = 0x92;
     pub const PLAYER_TOGGLE_CRAFTER_SLOT_REQUEST: u32 = 0x132;
+    pub const ITEM_STACK_REQUEST: u32 = 0x93;
     pub const ITEM_STACK_RESPONSE: u32 = 0x94;
     pub const SERVERBOUND_LOADING_SCREEN: u32 = 0x138;
     // Visuels
