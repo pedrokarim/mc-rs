@@ -129,7 +129,8 @@ impl Connection {
                 feet[2] - center[2],
             ];
             let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-            // shortcut: exposition prise à 1 comme pour les dégâts (`Damage::amount_at`).
+            // shortcut: exposition prise à 1 comme pour les dégâts (`Damage::amount_at`), à reprendre quand
+            // l'explosion calculera l'exposition (PMMP `Explosion::getExposure`)
             let impact = 1.0 - len / size;
             if len > 0.0 && impact > 0.0 {
                 let k = impact / len;
