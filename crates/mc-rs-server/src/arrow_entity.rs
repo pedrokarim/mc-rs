@@ -284,6 +284,13 @@ impl ArrowEntityManager {
             let by = end[1].floor() as i32;
             let bz = end[2].floor() as i32;
             if is_supporting_block(chunk_cache.get_block(bx, by, bz)) {
+                crate::block::redstone::sources::projectile_hit(
+                    chunk_cache,
+                    [bx, by, bz],
+                    start,
+                    end,
+                    arrow.sticky,
+                );
                 if arrow.sticky {
                     arrow.base.velocity = [0.0, 0.0, 0.0];
                     arrow.grounded = true; // plantée jusqu'au despawn par vie

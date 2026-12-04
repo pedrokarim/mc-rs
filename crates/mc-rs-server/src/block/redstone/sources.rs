@@ -172,6 +172,49 @@ impl Target {
     }
 }
 
+/// Un projectile allant de `start` à `end` s'arrête dans le bloc `pos` (flèche plantée, boule de feu) : si c'est
+/// un bloc cible, il s'allume selon le point d'entrée. `arrow` : flèche ou trident (impulsion de 20 ticks).
+pub fn projectile_hit(
+    cache: &mut ChunkCache,
+    pos: [i32; 3],
+    start: [f32; 3],
+    end: [f32; 3],
+    arrow: bool,
+) {
+    let mut w = BlockWorld::new(cache);
+    if state::short_name(w.get(pos)) != "target" {
+        return;
+    }
+    // Entrée du segment dans le cube (méthode des tranches) : la face est celle de l'axe qui entre en dernier.
+    let dir = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+    let mut entry = (0.0f32, Facing::Up);
+    for (axis, faces) in [
+        (0, (Facing::West, Facing::East)),
+        (1, (Facing::Down, Facing::Up)),
+        (2, (Facing::North, Facing::South)),
+    ] {
+        if dir[axis].abs() < 1e-6 {
+            continue;
+        }
+        let (near, face) = if dir[axis] > 0.0 {
+            (pos[axis] as f32, faces.0)
+        } else {
+            (pos[axis] as f32 + 1.0, faces.1)
+        };
+        let t = (near - start[axis]) / dir[axis];
+        if t > entry.0 || entry.0 == 0.0 {
+            entry = (t, face);
+        }
+    }
+    let t = entry.0.clamp(0.0, 1.0);
+    let hit = [
+        start[0] + dir[0] * t,
+        start[1] + dir[1] * t,
+        start[2] + dir[2] * t,
+    ];
+    Target::hit(&mut w, pos, entry.1, hit, arrow);
+}
+
 impl Behavior for Target {
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         if w.redstone().target_power.remove(&pos).is_some() {

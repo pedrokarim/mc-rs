@@ -4,6 +4,7 @@
 use mc_rs_proto::packets::player::ItemStack;
 use mc_rs_proto::packets::world::UpdateBlock;
 
+use super::redstone::sources::{EntityBox, EntityKind};
 use super::world::{EntityRequest, Rules};
 use crate::world::block_registry::BLOCKS;
 use crate::world::worlds::Worlds;
@@ -59,8 +60,55 @@ pub fn attach_events(
     }
 }
 
-/// Un tick de jeu des blocs de chaque dimension. `players` : (dimension, chunk x, chunk z) de chaque joueur.
-pub fn tick(worlds: &Worlds, rules: &Rules, players: &[(i32, i32, i32)]) {
+/// Boîtes des entités de chaque dimension (dimension, boîte), lues par les plaques de pression, le fil de
+/// déclenchement et le rail détecteur : joueurs en jeu, mobs et objets (wagonnets compris), items, flèches.
+pub fn entity_boxes<'a>(
+    players: impl Iterator<Item = (i32, [f32; 3])>,
+    mobs: impl Iterator<Item = &'a crate::mob_entities::MobEntity>,
+    items: impl Iterator<Item = &'a crate::item_entities::ItemEntity>,
+    arrows: impl Iterator<Item = &'a crate::arrow_entity::ArrowEntity>,
+) -> Vec<(i32, EntityBox)> {
+    let mut out = Vec::new();
+    for (dim, feet) in players {
+        out.push((dim, EntityBox::at_feet(EntityKind::Player, feet, 0.6, 1.8)));
+    }
+    for mob in mobs {
+        let (width, height) = mob.kind.size();
+        let kind = if mob.kind.selector_type().ends_with("minecart") {
+            EntityKind::Minecart
+        } else if mob.kind.category() == crate::mob_entities::MobCategory::Object {
+            EntityKind::Other
+        } else {
+            EntityKind::Mob
+        };
+        out.push((
+            mob.base.dimension,
+            EntityBox::at_feet(kind, mob.base.position, width, height),
+        ));
+    }
+    for item in items {
+        out.push((
+            item.dimension,
+            EntityBox::at_feet(EntityKind::Item, item.position, 0.25, 0.25),
+        ));
+    }
+    for arrow in arrows {
+        out.push((
+            arrow.base.dimension,
+            EntityBox::at_feet(EntityKind::Projectile, arrow.base.position, 0.5, 0.5),
+        ));
+    }
+    out
+}
+
+/// Un tick de jeu des blocs de chaque dimension. `players` : (dimension, chunk x, chunk z) de chaque joueur ;
+/// `entities` : boîtes des entités ([`entity_boxes`]).
+pub fn tick(
+    worlds: &Worlds,
+    rules: &Rules,
+    players: &[(i32, i32, i32)],
+    entities: &[(i32, EntityBox)],
+) {
     for dim in 0..3 {
         let chunks: Vec<(i32, i32)> = players
             .iter()
@@ -71,6 +119,11 @@ pub fn tick(worlds: &Worlds, rules: &Rules, players: &[(i32, i32, i32)]) {
             continue;
         };
         cache.block_updates.rules = rules.clone();
+        cache.block_updates.redstone.entities = entities
+            .iter()
+            .filter(|e| e.0 == dim)
+            .map(|e| e.1)
+            .collect();
         super::updater::tick(&mut cache, &chunks);
     }
 }

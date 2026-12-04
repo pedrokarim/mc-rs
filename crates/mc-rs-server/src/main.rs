@@ -183,8 +183,6 @@ pub mod command_selectors;
 #[allow(dead_code)]
 mod commands;
 #[allow(dead_code)]
-pub mod comparator;
-#[allow(dead_code)]
 pub mod compass;
 #[allow(dead_code)]
 pub mod composter;
@@ -233,8 +231,6 @@ pub mod custom_commands;
 pub mod custom_nameplate;
 #[allow(dead_code)]
 pub mod datapack;
-#[allow(dead_code)]
-pub mod daylight_sensor;
 #[allow(dead_code)]
 pub mod decorated_pot;
 #[allow(dead_code)]
@@ -515,8 +511,6 @@ pub mod netherite_scrap;
 #[allow(dead_code)]
 pub mod night_time;
 #[allow(dead_code)]
-pub mod observer;
-#[allow(dead_code)]
 pub mod obsidian_pillar;
 #[allow(dead_code)]
 pub mod ocelot;
@@ -603,8 +597,6 @@ pub mod rabbit;
 #[allow(dead_code)]
 pub mod raid;
 #[allow(dead_code)]
-pub mod rail;
-#[allow(dead_code)]
 pub mod ravager;
 #[allow(dead_code)]
 pub mod raytrace;
@@ -615,16 +607,6 @@ pub mod recipe_book;
 #[allow(dead_code)]
 pub mod recipe_unlock;
 pub mod recipes_bds;
-#[allow(dead_code)]
-pub mod redstone;
-#[allow(dead_code)]
-pub mod redstone_comparator;
-#[allow(dead_code)]
-pub mod redstone_devices;
-#[allow(dead_code)]
-pub mod redstone_wire;
-#[allow(dead_code)]
-pub mod repeater;
 #[allow(dead_code)]
 pub mod resource_pack;
 pub mod respawn_anchor;
@@ -755,8 +737,6 @@ pub mod tadpole;
 #[allow(dead_code)]
 pub mod tag_system;
 #[allow(dead_code)]
-pub mod target_block;
-#[allow(dead_code)]
 pub mod team;
 #[allow(dead_code)]
 pub mod text_colors;
@@ -779,8 +759,6 @@ pub mod trial_spawner;
 pub mod trim_data;
 #[allow(dead_code)]
 pub mod trim_patterns;
-#[allow(dead_code)]
-pub mod tripwire;
 #[allow(dead_code)]
 pub mod tropical_fish;
 #[allow(dead_code)]
@@ -1577,7 +1555,16 @@ async fn main() {
                             )
                         })
                         .collect();
-                    crate::block::server::tick(&worlds, &rules, &players);
+                    let entities = crate::block::server::entity_boxes(
+                        connections.values().filter(|c| c.is_in_game()).map(|c| {
+                            let p = c.position;
+                            (c.current_dimension, [p[0], p[1] - 1.621, p[2]])
+                        }),
+                        mob_entities.all(),
+                        item_entities.all(),
+                        arrow_manager.all(),
+                    );
+                    crate::block::server::tick(&worlds, &rules, &players, &entities);
                 }
                 send_block_effects(
                     &worlds,
