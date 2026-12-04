@@ -8,22 +8,6 @@ use crate::item_registry;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 
-const SERVER_TICKS_PER_SECOND: f32 = 100.0;
-const BASELINE_TICKS_PER_SECOND: f32 = 20.0;
-/// Nombre de ticks serveur (100 TPS) par game-tick vanilla (20 TPS). Le tick
-/// des mobs tourne au tick SERVEUR : tout compteur exprimé en game-ticks vanilla
-/// doit être multiplié par ce facteur pour durer le bon temps réel.
-const SERVER_TICKS_PER_GAME_TICK: u32 = 5;
-const GRAVITY_PER_TICK: f32 = 0.08 * (BASELINE_TICKS_PER_SECOND / SERVER_TICKS_PER_SECOND);
-const AIR_DRAG: f32 = 0.996;
-const MAX_FALL_SPEED: f32 = -0.784;
-/// Friction horizontale appliquée chaque tick serveur (le résidu décroît quand
-/// le mob n'est plus poussé par le `WalkController`). Sol plus adhérent que l'air.
-/// Valeurs vanilla 20 TPS (0.6 / 0.91) élevées à la puissance 1/5 pour un
-/// décroissement équivalent à 100 TPS (comme `AIR_DRAG` = 0.98^(1/5)).
-const GROUND_FRICTION: f32 = 0.9029; // 0.6^(1/5)
-const AIR_FRICTION: f32 = 0.9813; // 0.91^(1/5)
-
 /// Catégorie de comportement d'un mob.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MobCategory {
@@ -1346,8 +1330,12 @@ impl MobKind {
     }
 
     /// Vitesse de déplacement (blocs/tick) utilisée par le `WalkController`.
+    /// Attribut `minecraft:movement` de l'adulte, lu dans la définition vanilla (`mob_definitions`) ;
+    /// la table de ce fichier sert aux entités sans définition.
     pub fn movement_speed(self) -> f32 {
-        self.desc().speed
+        crate::mob_definitions::get(self.actor_type())
+            .and_then(|d| d.movement)
+            .unwrap_or(self.desc().speed)
     }
 
     pub fn max_health(self) -> f32 {
@@ -1423,8 +1411,15 @@ impl MobKind {
 pub struct MobEntity {
     pub base: EntityBase,
     pub kind: MobKind,
-    /// Ticks passés loin de tout joueur (despawn des hostiles — voir tick).
-    despawn_timer: u32,
+    /// Ticks de jeu depuis le dernier coup reçu (un mob blessé depuis moins de 30 s ne disparaît pas).
+    ticks_since_hurt: u32,
+    /// Apparu par le spawner naturel : seul ce mob peut disparaître loin des joueurs (Bedrock rend
+    /// persistant tout mob invoqué, né d'un élevage, généré avec le terrain…).
+    pub natural: bool,
+    /// État de la marche (`mob_physics`).
+    motion: crate::mob_physics::MotionState,
+    /// Dernier état envoyé aux joueurs (`mob_network`).
+    pub(crate) net: crate::mob_network::NetState,
     /// Compteur pour les dégâts de feu (sun-burning des zombies/skeletons).
     fire_tick: u32,
     /// Distance de chute accumulée (dégâts de chute à l'atterrissage).
@@ -1465,7 +1460,10 @@ impl MobEntity {
         let mut mob = Self {
             base,
             kind,
-            despawn_timer: 0,
+            ticks_since_hurt: u32::MAX,
+            natural: false,
+            motion: crate::mob_physics::MotionState::default(),
+            net: crate::mob_network::NetState::default(),
             fire_tick: 0,
             fall_distance: 0.0,
             in_love: 0,
@@ -1532,30 +1530,6 @@ impl MobEntity {
     }
 }
 
-/// Mouvement d'un mob pendant un tick serveur ; `main.rs` le confie à
-/// `entity_movement_sync`, qui ne diffuse qu'une position par tick de jeu.
-pub struct MovementUpdate {
-    pub entity_unique_id: i64,
-    pub entity_position: [f32; 3],
-    pub add_packet: Vec<u8>,
-    pub sample: crate::entity_movement_sync::MovementSample,
-}
-
-fn movement_sample(
-    base: &crate::entity::EntityBase,
-    teleport: bool,
-) -> crate::entity_movement_sync::MovementSample {
-    crate::entity_movement_sync::MovementSample {
-        unique_id: base.entity_unique_id,
-        runtime_id: base.entity_runtime_id,
-        position: base.position,
-        rotation: [base.pitch, base.yaw, base.head_yaw],
-        velocity: base.velocity,
-        on_ground: base.on_ground,
-        teleport,
-    }
-}
-
 pub struct DamageResult {
     pub update_attributes_packet: Option<Vec<u8>>,
     pub remove_packet: Option<Vec<u8>>,
@@ -1564,7 +1538,6 @@ pub struct DamageResult {
 }
 
 pub struct TickResult {
-    pub movement_updates: Vec<MovementUpdate>,
     /// Attaques mob→joueur à appliquer par `main.rs` (= `syncedActions` Allay).
     pub attack_requests: Vec<AiEffect>,
     /// Mobs hostiles despawnés (trop loin des joueurs) → `main.rs` broadcast Remove.
@@ -1577,24 +1550,21 @@ pub struct TickResult {
     pub block_changes: Vec<([i32; 3], u32)>,
 }
 
-/// Distances de despawn des hostiles (port des règles Bedrock).
-const DESPAWN_INSTANT_DIST_SQ: f64 = 128.0 * 128.0;
-const DESPAWN_FAR_DIST_SQ: f64 = 32.0 * 32.0;
-/// Temps loin (>32 blocs) avant despawn (~30 s) : 600 game-ticks → ticks serveur.
-const DESPAWN_TIMER_MAX: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
-/// Poussée d'Archimède par tick serveur dans l'eau + vitesse max de montée.
-/// Tunées pour la gravité 100 TPS (~0.016) : la poussée doit dépasser la gravité
-/// pour flotter, et la montée est plafonnée à ~2 b/s.
-const WATER_BUOYANCY: f32 = 0.03;
-const WATER_MAX_RISE: f32 = 0.02;
+/// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
+/// 44 blocs du joueur le plus proche, tout de suite ; au-delà de 32 blocs, une chance sur 800 par tick
+/// s'ils n'ont pas été blessés depuis 30 s.
+const DESPAWN_INSTANT_DIST_SQ: f64 = 44.0 * 44.0;
+const DESPAWN_RANDOM_DIST_SQ: f64 = 32.0 * 32.0;
+const DESPAWN_RANDOM_CHANCE: u32 = 800;
+const DESPAWN_HURT_GRACE_TICKS: u32 = 30 * 20;
 /// Hauteur de chute (blocs) sans dégât ; au-delà : 1 dégât par bloc supplémentaire.
 const FALL_DAMAGE_THRESHOLD: f32 = 3.0;
 /// Reproduction : durée du mode amour (~30 s), cooldown après reproduction
 /// (~5 min), croissance bébé → adulte (~20 min). Valeurs en game-ticks (20 TPS)
 /// × facteur → ticks serveur. Distance d'appariement.
-pub(crate) const LOVE_TICKS: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
-const BREED_COOLDOWN: u32 = 6000 * SERVER_TICKS_PER_GAME_TICK;
-pub(crate) const BABY_GROW_TICKS: u32 = 24000 * SERVER_TICKS_PER_GAME_TICK;
+pub(crate) const LOVE_TICKS: u32 = 600;
+const BREED_COOLDOWN: u32 = 6000;
+pub(crate) const BABY_GROW_TICKS: u32 = 24000;
 const BREED_RANGE_SQ: f64 = 9.0;
 /// Rayon où un animal en amour cherche son partenaire (Java `BreedGoal`, 8 blocs).
 const MATE_SEARCH_RANGE_SQ: f32 = 64.0;
@@ -1619,7 +1589,7 @@ fn mate_for(
 }
 /// Durée de colère (`hurt_by_target`) après avoir été frappé : ~20 s
 /// (400 game-ticks → ticks serveur). Le mob traque son agresseur pendant ce temps.
-const AGGRO_TICKS: u32 = 400 * SERVER_TICKS_PER_GAME_TICK;
+const AGGRO_TICKS: u32 = 400;
 
 pub struct MobEntityManager {
     entities: HashMap<u64, MobEntity>,
@@ -1768,19 +1738,16 @@ impl MobEntityManager {
         )
     }
 
-    /// Applique un knockback à un mob (poussé à l'opposé de `attacker_pos`).
-    /// No-op si le mob n'existe plus (mort). La vélocité est diffusée au tick
-    /// suivant ; le `WalkController` ne l'écrase pas (garde anti-knockback).
+    /// Recul d'un mob poussé à l'opposé de `attacker_pos` (`mob_physics::knockback`), appliqué par la
+    /// physique au tick suivant. Sans effet si le mob n'existe plus.
     pub fn apply_knockback(&mut self, runtime_id: u64, attacker_pos: [f32; 3], force: f32) {
         if let Some(e) = self.entities.get_mut(&runtime_id) {
+            let resistance = crate::mob_definitions::get(e.kind.actor_type())
+                .and_then(|d| d.knockback_resistance)
+                .unwrap_or(0.0);
             let dx = e.base.position[0] - attacker_pos[0];
             let dz = e.base.position[2] - attacker_pos[2];
-            let len = (dx * dx + dz * dz).sqrt();
-            if len > 0.0001 {
-                e.base.velocity[0] = dx / len * force;
-                e.base.velocity[2] = dz / len * force;
-                e.base.velocity[1] = 0.4; // composante verticale (comme PMMP)
-            }
+            crate::mob_physics::knockback(&mut e.base.velocity, dx, dz, force, resistance);
         }
     }
 
@@ -1791,6 +1758,7 @@ impl MobEntityManager {
         attacker_runtime_id: Option<u64>,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
+        entity.ticks_since_hurt = 0;
         let max_health = entity.kind.max_health();
         let current = entity
             .base
@@ -1909,7 +1877,6 @@ impl MobEntityManager {
         is_day: bool,
     ) -> TickResult {
         self.births.append(&mut self.pending_births);
-        let mut movement_updates = Vec::new();
         let mut attack_requests = Vec::new();
         let mut to_despawn = Vec::new();
         let mut metadata_updates = Vec::new();
@@ -1943,11 +1910,13 @@ impl MobEntityManager {
                 continue;
             }
 
-            // --- Despawn des mobs despawnables trop loin de tout joueur ---
-            // (Si aucun joueur connecté, on ne despawn pas : pas de référentiel.)
-            // `can_despawn` = hostiles + aquatiques + bat ; les animaux de ferme,
-            // les neutres et les boss persistent (cf règles de persistance vanilla).
-            if entity.kind.can_despawn() && !entity.state.persistent() && !players.is_empty() {
+            // --- Disparition loin des joueurs (mobs du spawner naturel seulement) ---
+            entity.ticks_since_hurt = entity.ticks_since_hurt.saturating_add(1);
+            if entity.natural
+                && entity.kind.can_despawn()
+                && !entity.state.persistent()
+                && !players.is_empty()
+            {
                 let nearest_sq = players
                     .iter()
                     .map(|p| {
@@ -1957,17 +1926,14 @@ impl MobEntityManager {
                         dx * dx + dy * dy + dz * dz
                     })
                     .fold(f64::MAX, f64::min);
-                if nearest_sq > DESPAWN_INSTANT_DIST_SQ {
-                    to_despawn.push(entity_id); // trop loin → despawn immédiat
+                if nearest_sq > DESPAWN_INSTANT_DIST_SQ
+                    || (nearest_sq > DESPAWN_RANDOM_DIST_SQ
+                        && entity.ticks_since_hurt >= DESPAWN_HURT_GRACE_TICKS
+                        && rand::Rng::gen_range(&mut rand::thread_rng(), 0..DESPAWN_RANDOM_CHANCE)
+                            == 0)
+                {
+                    to_despawn.push(entity_id);
                     continue;
-                } else if nearest_sq > DESPAWN_FAR_DIST_SQ {
-                    entity.despawn_timer += 1;
-                    if entity.despawn_timer >= DESPAWN_TIMER_MAX {
-                        to_despawn.push(entity_id);
-                        continue;
-                    }
-                } else {
-                    entity.despawn_timer = 0;
                 }
             }
 
@@ -2022,20 +1988,15 @@ impl MobEntityManager {
                 if let Some(y) = dest {
                     entity.base.position = [tx as f32 + 0.5, y as f32, tz as f32 + 0.5];
                     entity.base.velocity = [0.0, 0.0, 0.0];
-                    movement_updates.push(MovementUpdate {
-                        entity_unique_id: entity.base.entity_unique_id,
-                        entity_position: entity.base.position,
-                        add_packet: entity.base.add_actor_packet(),
-                        // Téléportation : saut net côté client.
-                        sample: movement_sample(&entity.base, true),
-                    });
+                    // Saut net côté client (ForceMove du prochain MoveActorDelta).
+                    entity.net.force_move = true;
                     continue; // physique reprend au tick suivant
                 }
             }
 
-            // --- IA : sensors → behaviors → controllers (pose vélocité/yaw) ---
-            // Tournée AVANT la physique pour que le WalkController fixe la
-            // vélocité que la physique intègre ensuite. `self.ai` et
+            // --- IA : sensors → behaviors → controllers (marche demandée, saut, regard) ---
+            // Tournée AVANT la physique, qui applique ensuite la marche demandée
+            // (`mob_physics::travel`). `self.ai` et
             // `self.entities` sont des champs disjoints → emprunts mut OK.
             // Monture dirigée par un joueur : sa position vient du joueur
             // (`entity_interact::riding`), ni IA ni physique ici.
@@ -2055,12 +2016,17 @@ impl MobEntityManager {
             }
 
             let old_position = entity.base.position;
-            let old_velocity = entity.base.velocity;
-            let (_width, height) = entity.kind.size();
+            let (width, height) = entity.kind.size();
+            let (walk, jump) = match self.ai.get(&entity_id) {
+                Some(ai) if ai_enabled => (ai.memory.walk, ai.memory.jump),
+                _ => (None, false),
+            };
 
             // --- Nage : aquatique DANS l'eau → mouvement 3D sans gravité, sans
             // sortir de l'eau (la montée est stoppée à la surface). Hors de
             // l'eau, on tombe à travers la physique de sol normale (échoué). ---
+            // shortcut: nage et vol gardent l'intégration directe de l'ancienne physique (vitesse posée par
+            // le controller, traînée 0,9), non relevée sur BDS ; à mesurer avec un poisson et une abeille.
             if entity.kind.is_aquatic() && in_water(chunk_cache, entity.base.position) {
                 for i in 0..3 {
                     entity.base.position[i] += entity.base.velocity[i];
@@ -2077,16 +2043,6 @@ impl MobEntityManager {
                     entity.base.velocity[1] = 0.0;
                 }
                 entity.base.on_ground = false;
-                let moved =
-                    (0..3).any(|i| (entity.base.position[i] - old_position[i]).abs() > 0.0001);
-                if moved {
-                    movement_updates.push(MovementUpdate {
-                        entity_unique_id: entity.base.entity_unique_id,
-                        entity_position: entity.base.position,
-                        add_packet: entity.base.add_actor_packet(),
-                        sample: movement_sample(&entity.base, false),
-                    });
-                }
                 continue;
             }
 
@@ -2098,79 +2054,70 @@ impl MobEntityManager {
                     entity.base.velocity[i] *= 0.9; // légère traînée
                 }
                 entity.base.on_ground = false;
-                let moved =
-                    (0..3).any(|i| (entity.base.position[i] - old_position[i]).abs() > 0.0001);
-                if moved {
-                    movement_updates.push(MovementUpdate {
-                        entity_unique_id: entity.base.entity_unique_id,
-                        entity_position: entity.base.position,
-                        add_packet: entity.base.add_actor_packet(),
-                        sample: movement_sample(&entity.base, false),
-                    });
-                }
                 continue;
             }
 
             let feet_in_water = in_water(chunk_cache, entity.base.position);
-
-            // --- Gravité (vertical) ---
-            entity.base.velocity[1] =
-                (entity.base.velocity[1] - GRAVITY_PER_TICK).max(MAX_FALL_SPEED);
-            entity.base.velocity[1] *= AIR_DRAG;
-            // Flottaison : dans l'eau, poussée vers le haut → le mob remonte/nage.
             if feet_in_water {
-                entity.base.velocity[1] =
-                    (entity.base.velocity[1] + WATER_BUOYANCY).min(WATER_MAX_RISE);
-            }
-
-            // --- Déplacement horizontal avec collision murale + step-up ---
-            move_horizontal(&mut entity.base, height, chunk_cache);
-
-            // --- Déplacement vertical avec collision au sol ---
-            // On ne clampe (et ne marque on_ground) que quand le mob descend :
-            // sinon un saut serait annulé dès l'ascension par le bloc de départ.
-            let mut next_y = entity.base.position[1] + entity.base.velocity[1];
-            let world_x = entity.base.position[0].floor() as i32;
-            let world_z = entity.base.position[2].floor() as i32;
-            let mut on_ground = false;
-            if entity.base.velocity[1] <= 0.0 {
-                let support_y = (next_y - 0.01).floor() as i32;
-                if is_supporting_block(chunk_cache.get_block(world_x, support_y, world_z)) {
-                    let floor_y = support_y as f32 + 1.0;
-                    if next_y <= floor_y {
-                        next_y = floor_y;
-                        entity.base.velocity[1] = 0.0;
-                        on_ground = true;
-                    }
+                // shortcut: physique de l'eau de Java (accélération 0,02, frottement 0,8, flottaison
+                // 0,04), non relevée sur BDS ; à mesurer avec une vache poussée dans l'eau.
+                let mut velocity = entity.base.velocity;
+                if let Some(w) = walk {
+                    let accel = 0.98 * w.speed * 0.02;
+                    velocity[0] += w.dir_x * accel;
+                    velocity[2] += w.dir_z * accel;
                 }
-            }
-            entity.base.position[1] = next_y;
-            entity.base.on_ground = on_ground;
-
-            // --- Dégâts de chute : accumule la descente, applique à l'atterrissage ---
-            if feet_in_water {
-                entity.fall_distance = 0.0; // l'eau annule la chute
-            } else if on_ground {
-                if entity.fall_distance > FALL_DAMAGE_THRESHOLD {
-                    let dmg = (entity.fall_distance - FALL_DAMAGE_THRESHOLD).floor();
-                    if dmg > 0.0 {
-                        damage_requests.push((entity_id, dmg));
-                    }
-                }
+                velocity[1] += 0.04;
+                let outcome = crate::mob_physics::move_with_collisions(
+                    chunk_cache,
+                    entity.base.position.map(f64::from),
+                    width as f64,
+                    height as f64,
+                    entity.base.on_ground,
+                    velocity.map(f64::from),
+                );
+                entity.base.position = outcome.position.map(|v| v as f32);
+                entity.base.on_ground = outcome.on_ground;
+                entity.base.velocity = [
+                    velocity[0] * 0.8,
+                    (velocity[1] * 0.8 - 0.02).min(0.06),
+                    velocity[2] * 0.8,
+                ];
+                entity.motion.walk_speed = 0.0;
                 entity.fall_distance = 0.0;
             } else {
-                let dropped = (old_position[1] - next_y).max(0.0);
-                entity.fall_distance += dropped;
+                let was_on_ground = entity.base.on_ground;
+                crate::mob_physics::travel(
+                    chunk_cache,
+                    &mut entity.base.position,
+                    &mut entity.base.velocity,
+                    &mut entity.base.on_ground,
+                    &mut entity.motion,
+                    width,
+                    height,
+                    walk,
+                    jump,
+                );
+                // Poule : chute ralentie (BDS : -0,114 bloc par tick au plus).
+                if entity.kind == MobKind::Chicken
+                    && !entity.base.on_ground
+                    && entity.base.velocity[1] < 0.0
+                {
+                    entity.base.velocity[1] *= 0.6;
+                }
+                // --- Dégâts de chute : accumule la descente, applique à l'atterrissage ---
+                if entity.base.on_ground {
+                    if !was_on_ground && entity.fall_distance > FALL_DAMAGE_THRESHOLD {
+                        let dmg = (entity.fall_distance - FALL_DAMAGE_THRESHOLD).ceil();
+                        if dmg > 0.0 && entity.kind != MobKind::Chicken {
+                            damage_requests.push((entity_id, dmg));
+                        }
+                    }
+                    entity.fall_distance = 0.0;
+                } else {
+                    entity.fall_distance += (old_position[1] - entity.base.position[1]).max(0.0);
+                }
             }
-
-            // --- Friction horizontale (sol vs air) ---
-            let friction = if on_ground {
-                GROUND_FRICTION
-            } else {
-                AIR_FRICTION
-            };
-            entity.base.velocity[0] *= friction;
-            entity.base.velocity[2] *= friction;
 
             // --- Sun-burning : morts-vivants brûlant en plein jour à découvert ---
             if entity.kind.burns_in_daylight() {
@@ -2188,7 +2135,7 @@ impl MobEntityManager {
                 if burning {
                     entity.fire_tick += 1;
                     // 1 HP/s : 20 game-ticks → ticks serveur.
-                    if entity.fire_tick >= 20 * SERVER_TICKS_PER_GAME_TICK {
+                    if entity.fire_tick >= 20 {
                         entity.fire_tick = 0;
                         damage_requests.push((entity_id, 1.0)); // 1 HP/s appliqué par main.rs
                     }
@@ -2206,7 +2153,7 @@ impl MobEntityManager {
                 if chunk_cache.get_block(fx, fy, fz) == BLOCKS.grass_block {
                     entity.eat_grass_timer += 1;
                     // ~5 s de broutage : 100 game-ticks → ticks serveur.
-                    if entity.eat_grass_timer >= 100 * SERVER_TICKS_PER_GAME_TICK {
+                    if entity.eat_grass_timer >= 100 {
                         entity.eat_grass_timer = 0;
                         chunk_cache.set_block(fx, fy, fz, BLOCKS.dirt);
                         block_changes.push(([fx, fy, fz], BLOCKS.dirt));
@@ -2222,20 +2169,6 @@ impl MobEntityManager {
                 } else {
                     entity.eat_grass_timer = 0;
                 }
-            }
-
-            let position_changed =
-                (0..3).any(|i| (entity.base.position[i] - old_position[i]).abs() > 0.0001);
-            let velocity_changed =
-                (0..3).any(|i| (entity.base.velocity[i] - old_velocity[i]).abs() > 0.0001);
-
-            if position_changed || velocity_changed {
-                movement_updates.push(MovementUpdate {
-                    entity_unique_id: entity.base.entity_unique_id,
-                    entity_position: entity.base.position,
-                    add_packet: entity.base.add_actor_packet(),
-                    sample: movement_sample(&entity.base, false),
-                });
             }
         }
 
@@ -2253,7 +2186,6 @@ impl MobEntityManager {
         self.try_breed();
 
         TickResult {
-            movement_updates,
             attack_requests,
             despawned,
             metadata_updates,
@@ -2338,43 +2270,6 @@ fn sky_exposed(cache: &mut ChunkCache, pos: [f32; 3], height: f32) -> bool {
     true
 }
 
-/// Déplace le mob horizontalement selon sa vélocité, **axe par axe** (glissement
-/// le long des murs), avec collision murale et franchissement automatique d'une
-/// marche d'1 bloc (step-up). Collision au centre (les hitboxes de mobs font < 1
-/// bloc de large), suffisante pour la v1.
-fn move_horizontal(base: &mut EntityBase, height: f32, cache: &mut ChunkCache) {
-    for axis in [0usize, 2usize] {
-        let v = base.velocity[axis];
-        if v == 0.0 {
-            continue;
-        }
-        let feet_y = base.position[1].floor() as i32;
-        let head_y = (base.position[1] + height - 0.001).floor() as i32;
-        let mut cand = base.position;
-        cand[axis] += v;
-
-        if !column_blocked(cache, cand[0], cand[2], feet_y, head_y) {
-            base.position[axis] = cand[axis];
-        } else if base.on_ground && !column_blocked(cache, cand[0], cand[2], feet_y + 1, head_y + 1)
-        {
-            // Obstacle d'1 bloc avec espace libre au-dessus → on grimpe d'1 bloc.
-            base.position[1] = (feet_y + 1) as f32;
-            base.position[axis] = cand[axis];
-        } else {
-            // Mur trop haut → on s'arrête sur cet axe (glissement possible sur l'autre).
-            base.velocity[axis] = 0.0;
-        }
-    }
-}
-
-/// Y a-t-il un bloc solide dans la colonne verticale `[y0, y1]` à la cellule
-/// horizontale contenant `(x, z)` ?
-fn column_blocked(cache: &mut ChunkCache, x: f32, z: f32, y0: i32, y1: i32) -> bool {
-    let bx = x.floor() as i32;
-    let bz = z.floor() as i32;
-    (y0..=y1).any(|by| is_supporting_block(cache.get_block(bx, by, bz)))
-}
-
 /// Les blocs "non-solides" (passable par les items/mobs en chute).
 /// Un item drop qui tombe dans un bambou / un massif de fleurs doit
 /// continuer sa chute jusqu'au sol réel, pas se poser sur le bambou.
@@ -2419,7 +2314,7 @@ pub(crate) fn is_supporting_block(runtime_id: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supporting_block, move_horizontal, MobEntity, MobEntityManager, MobKind};
+    use super::{is_supporting_block, MobEntity, MobEntityManager, MobKind};
     use crate::item_registry;
     use crate::world::block_registry::BLOCKS;
     use crate::world::chunk_cache::ChunkCache;
@@ -2432,33 +2327,48 @@ mod tests {
         (ChunkCache::new(&dir, 1, "flat"), dir)
     }
 
+    /// Marche `ticks` ticks vers +X (vitesse du zombie), avec ou sans saut demandé.
+    fn walk_east(cache: &mut ChunkCache, zombie: &mut MobEntity, ticks: u32, jump: bool) {
+        let (width, height) = MobKind::Zombie.size();
+        for _ in 0..ticks {
+            let jump_now = jump && zombie.base.on_ground;
+            crate::mob_physics::travel(
+                cache,
+                &mut zombie.base.position,
+                &mut zombie.base.velocity,
+                &mut zombie.base.on_ground,
+                &mut zombie.motion,
+                width,
+                height,
+                Some(crate::mob_physics::WalkIntent {
+                    dir_x: 1.0,
+                    dir_z: 0.0,
+                    speed: MobKind::Zombie.movement_speed(),
+                }),
+                jump_now,
+            );
+        }
+    }
+
     #[test]
     fn wall_blocks_horizontal_movement() {
         let (mut cache, dir) = temp_cache("mob-wall");
-        // Mur de 2 blocs de haut en x=1.
+        // Mur de 2 blocs de haut en x=1, sol sous le zombie.
+        cache.set_block(0, 63, 0, BLOCKS.stone);
         cache.set_block(1, 64, 0, BLOCKS.stone);
         cache.set_block(1, 65, 0, BLOCKS.stone);
 
-        let mut zombie = MobEntity::spawn(MobKind::Zombie, [0.7, 64.0, 0.5]);
+        let mut zombie = MobEntity::spawn(MobKind::Zombie, [0.5, 64.0, 0.5]);
         zombie.base.on_ground = true;
-        zombie.base.velocity[0] = 0.5; // viserait x=1.2 → dans le mur
+        walk_east(&mut cache, &mut zombie, 40, false);
 
-        let height = MobKind::Zombie.size().1;
-        move_horizontal(&mut zombie.base, height, &mut cache);
-
-        // Bloqué : ni avance en X, ni step-up (mur trop haut).
+        // Bloqué contre le mur (demi-largeur 0,3), sans monter.
         assert!(
-            (zombie.base.position[0] - 0.7).abs() < 1e-6,
-            "ne doit pas traverser le mur"
+            (zombie.base.position[0] - 0.7).abs() < 1e-3,
+            "contre le mur, x = {}",
+            zombie.base.position[0]
         );
-        assert_eq!(
-            zombie.base.velocity[0], 0.0,
-            "vitesse X annulée par la collision"
-        );
-        assert!(
-            (zombie.base.position[1] - 64.0).abs() < 1e-6,
-            "pas de step-up sur mur 2 blocs"
-        );
+        assert!((zombie.base.position[1] - 64.0).abs() < 1e-6);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2757,28 +2667,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Un bloc plein se franchit en sautant (BDS : un zombie ne monte pas une marche d'un bloc sans
+    /// sauter) ; sans saut, il reste en bas.
     #[test]
-    fn steps_up_a_single_block() {
+    fn climbs_a_block_by_jumping() {
         let (mut cache, dir) = temp_cache("mob-step");
-        // Marche d'1 bloc en x=1 (rien au-dessus).
-        cache.set_block(1, 64, 0, BLOCKS.stone);
+        cache.set_block(0, 63, 0, BLOCKS.stone);
+        for x in 1..8 {
+            cache.set_block(x, 64, 0, BLOCKS.stone);
+        }
 
-        let mut zombie = MobEntity::spawn(MobKind::Zombie, [0.7, 64.0, 0.5]);
+        let mut zombie = MobEntity::spawn(MobKind::Zombie, [0.5, 64.0, 0.5]);
         zombie.base.on_ground = true;
-        zombie.base.velocity[0] = 0.5;
-
-        let height = MobKind::Zombie.size().1;
-        move_horizontal(&mut zombie.base, height, &mut cache);
-
-        // A grimpé d'1 bloc et avancé en X.
+        walk_east(&mut cache, &mut zombie, 30, false);
         assert!(
-            (zombie.base.position[1] - 65.0).abs() < 1e-6,
-            "doit grimper d'1 bloc"
+            (zombie.base.position[1] - 64.0).abs() < 1e-6,
+            "sans saut, reste en bas"
         );
+
+        // Un saut, puis la marche reprend sur la marche.
+        walk_east(&mut cache, &mut zombie, 1, true);
+        walk_east(&mut cache, &mut zombie, 20, false);
         assert!(
-            zombie.base.position[0] > 1.0,
-            "doit avancer par-dessus la marche"
+            (zombie.base.position[1] - 65.0).abs() < 1e-3,
+            "a sauté sur la marche, y = {}",
+            zombie.base.position[1]
         );
+        assert!(zombie.base.position[0] > 1.0, "a avancé sur la marche");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2873,7 +2788,7 @@ mod tests {
             "expected zombie to fall, got {}",
             settled.base.position[1]
         );
-        assert_eq!(settled.base.velocity[1], 0.0);
+        assert!(settled.base.on_ground, "posé au sol");
         let support_y = (settled.base.position[1] - 0.01).floor() as i32;
         let (mob_x, mob_z) = (
             settled.base.position[0].floor() as i32,

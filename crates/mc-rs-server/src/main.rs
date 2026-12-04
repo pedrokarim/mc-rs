@@ -258,7 +258,6 @@ pub mod entity_drops;
 #[allow(dead_code)]
 pub mod entity_ids;
 mod entity_interact;
-mod entity_movement_sync;
 pub mod entity_moves;
 #[allow(dead_code)]
 pub mod entity_persistence;
@@ -388,11 +387,14 @@ pub mod mob_ai;
 pub mod mob_behaviors;
 #[allow(dead_code)]
 pub mod mob_cap;
+pub mod mob_definitions;
 mod mob_entities;
 #[allow(dead_code)]
 pub mod mob_equipment;
 #[allow(dead_code)]
 pub mod mob_hp;
+pub mod mob_network;
+pub mod mob_physics;
 #[allow(dead_code)]
 pub mod mob_spawner;
 pub mod mob_variants;
@@ -852,7 +854,6 @@ async fn main() {
     let mut item_entities = ItemEntityManager::new();
     let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
-    let mut mob_movement_sync = crate::entity_movement_sync::EntityMovementSync::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
     // Combat de l'ender dragon (DIM-J) : spawn/crystals/invulnérabilité/mort.
     let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::new();
@@ -1929,19 +1930,20 @@ async fn main() {
                             },
                         })
                         .collect();
-                let (mob_tick_result, mob_ticked_dim) = if let Ok(mut cache) = dim_cache_arc.lock() {
-                    let dim = cache.dimension();
-                    (
-                        Some(mob_entities.tick(&mut cache, &player_snapshots, is_day)),
-                        dim,
-                    )
-                } else {
-                    (None, 0)
+                // IA et physique des mobs au tick de jeu (20 par seconde), comme Bedrock.
+                let mob_tick_result = match dim_cache_arc.lock() {
+                    Ok(mut cache) if game_tick => {
+                        Some(mob_entities.tick(&mut cache, &player_snapshots, is_day))
+                    }
+                    _ => None,
                 };
                 if let Some(tick_result) = mob_tick_result {
-                    for update in tick_result.movement_updates {
-                        mob_movement_sync.record(update.sample, update.add_packet, mob_ticked_dim);
-                    }
+                    crate::mob_network::broadcast(
+                        &mut connections,
+                        &mut raknet,
+                        &mut mob_entities,
+                        tick_dim,
+                    );
                     // Attaques mob→joueur (drainées hors du tick, comme les
                     // syncedActions d'Allay) : on réutilise le chemin combat PvP.
                     for effect in tick_result.attack_requests {
@@ -2177,24 +2179,6 @@ async fn main() {
                 }
                 let phase = crate::timings::phase("mob_sounds_bosses");
 
-                // Mouvements des mobs : MoveActorDelta de BDS, une diffusion par tick de jeu
-                // (entity_movement_sync).
-                for out in mob_movement_sync.flush(game_tick) {
-                    broadcast_entity_movement_culled(
-                        &mut connections,
-                        &mut raknet,
-                        &out.add_packet,
-                        packet_id::ADD_ACTOR,
-                        EntityMovementPackets {
-                            movement: (out.packet_id, &out.payload),
-                            motion: None,
-                        },
-                        out.unique_id,
-                        out.position,
-                        out.dimension,
-                    );
-                }
-
                 // Sons d'ambiance des mobs (grognements/meuglements) : faible
                 // probabilité par mob et par tick → ~1 son toutes les ~12 s/mob.
                 let ambient_sounds: Vec<Vec<u8>> = {
@@ -2274,12 +2258,7 @@ async fn main() {
                 entity_visibility_scan_counter += 1;
                 if entity_visibility_scan_counter >= 20 {
                     entity_visibility_scan_counter = 0;
-                    entity_visibility_scan(
-                        &mut connections,
-                        &mut raknet,
-                        &item_entities,
-                        &mob_entities,
-                    );
+                    entity_visibility_scan(&mut connections, &mut raknet, &item_entities);
                 }
 
                 drop(phase);
@@ -3061,9 +3040,9 @@ fn broadcast_entity_remove_culled(
     }
 }
 
-/// Scan périodique de visibilité d'entités. Capture les transitions
-/// entrée/sortie de vue pour les entités stationnaires quand un joueur se
-/// déplace — les entités qui bougent sont déjà gérées par leur MovementUpdate.
+/// Scan périodique de visibilité des items. Capture les transitions
+/// entrée/sortie de vue pour les items immobiles quand un joueur se
+/// déplace (les mobs sont suivis à chaque tick de jeu par `mob_network`).
 ///
 /// Pour chaque (joueur, entité), `classify_transition` met à jour
 /// `visible_entities` et indique si on doit envoyer Add (JustEntered) ou
@@ -3073,7 +3052,6 @@ fn entity_visibility_scan(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &crate::item_entities::ItemEntityManager,
-    mob_entities: &crate::mob_entities::MobEntityManager,
 ) {
     // Snapshot des (id, position, shared_add_batch). Le shared_add_batch est
     // le résultat de `encode_shared_batch` — pré-compressé une seule fois pour
@@ -3091,30 +3069,11 @@ fn entity_visibility_scan(
             (e.entity_unique_id, e.position, e.dimension, shared)
         })
         .collect();
-    let mob_snapshot: Vec<(i64, [f32; 3], i32, Vec<u8>)> = mob_entities
-        .all()
-        .map(|e| {
-            let add = e.add_actor_packet();
-            let shared = crate::connection::encode_shared_batch(
-                packet_id::ADD_ACTOR,
-                &add,
-                mc_rs_proto::batch::CompressionAlgorithm::Zlib,
-            );
-            (
-                e.base.entity_unique_id,
-                e.base.position,
-                e.base.dimension,
-                shared,
-            )
-        })
-        .collect();
-
     for (addr, conn) in connections.iter_mut() {
         if !conn.is_in_game() {
             continue;
         }
         scan_for_player(raknet, addr, conn, &item_snapshot);
-        scan_for_player(raknet, addr, conn, &mob_snapshot);
     }
 }
 

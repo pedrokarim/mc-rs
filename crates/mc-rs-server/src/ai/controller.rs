@@ -2,24 +2,6 @@
 //! Port de `server/.../ai/controller/` d'Allay (`WalkController`, `LookController`).
 
 use super::{ControlCtx, Controller};
-use crate::mob_entities::is_supporting_block;
-
-// Le tick des mobs tourne au TICK SERVEUR (100 TPS), pas au game tick vanilla
-// (20 TPS) — comme la physique des items (`item_entities.rs`). La gravité/drag
-// sont déjà scalées pour 100 TPS dans `mob_entities.rs` ; il faut donc scaler
-// AUSSI les vitesses horizontales et les délais côté IA, sinon les mobs vont
-// ~5× trop vite. `TICK_SCALE` convertit une vitesse « blocs par game-tick
-// (20 TPS) » en « blocs par tick serveur (100 TPS) ».
-const TICK_SCALE: f32 = 20.0 / 100.0; // 0.2
-
-/// Délai entre deux sauts : 10 game-ticks (0.5 s) → ticks serveur.
-const JUMP_COOL_DOWN: u32 = 10 * 5;
-/// Impulsion verticale d'un saut (blocs/tick serveur). Dérivée pour un apex
-/// d'environ 1.25 bloc avec la gravité 100 TPS (~0.016) : v = √(2·g·h) ≈ 0.2.
-/// (Scaling en √ car la hauteur = v²/2g et g est scalée linéairement.)
-const JUMP_IMPULSE: f32 = 0.2;
-/// Hauteur de marche franchissable sans sauter.
-const STEP_HEIGHT: f64 = 0.5;
 
 /// Yaw (degrés) depuis un vecteur direction horizontal — port exact
 /// `MathUtils.getYawFromVector`.
@@ -53,42 +35,35 @@ pub fn pitch_from_vector(dx: f64, dy: f64, dz: f64) -> f64 {
     }
 }
 
-/// Marche au sol : pousse le mob vers `move_dir_end`, saute pour franchir une
-/// marche/obstacle. Port `WalkController`.
-pub struct WalkController {
-    jump_cooldown: u32,
-}
-
-impl Default for WalkController {
-    fn default() -> Self {
-        Self {
-            jump_cooldown: JUMP_COOL_DOWN,
-        }
-    }
-}
+/// Marche au sol : demande à la physique d'avancer vers le waypoint courant (`Memory::walk`) et de
+/// sauter quand il est plus haut qu'une marche. La vitesse, l'inertie et les collisions sont celles
+/// de `mob_physics::travel`, au tick de jeu.
+///
+/// Saut (relevé sur BDS 1.26.66.1, zombie devant un mur d'un bloc et devant six couches de neige) :
+/// le saut part au tick où le centre du mob est à moins d'un bloc du waypoint surélevé, avant le
+/// contact, comme le `MoveControl` de Java (`dy > marche` et distance² < max(1, largeur)).
+/// En approche du dernier waypoint, la vitesse visée tombe de moitié (vache qui finit sa balade :
+/// 0,086 puis 0,043 bloc par tick sur le dernier demi-bloc).
+#[derive(Default)]
+pub struct WalkController;
 
 impl WalkController {
     pub fn new() -> Self {
-        Self::default()
+        Self
     }
 }
 
+/// Distance au dernier waypoint sous laquelle la marche ralentit.
+const ARRIVAL_SLOWDOWN_DIST: f64 = 0.5;
+
 impl Controller for WalkController {
     fn control(&mut self, ctx: &mut ControlCtx) {
-        self.jump_cooldown = self.jump_cooldown.saturating_add(1);
-
+        ctx.memory.walk = None;
+        ctx.memory.jump = false;
         let Some(end) = ctx.memory.move_dir_end else {
             return;
         };
-        let speed = ctx.memory.movement_speed;
-        let base = &mut *ctx.base;
-
-        // Ne pas écraser une forte vélocité horizontale (knockback en cours).
-        let (vx, vz) = (base.velocity[0], base.velocity[2]);
-        if vx * vx + vz * vz > speed * speed * 0.4756 {
-            return;
-        }
-
+        let base = &*ctx.base;
         let dx = end[0] - base.position[0] as f64;
         let dz = end[2] - base.position[2] as f64;
         let h2 = dx * dx + dz * dz;
@@ -96,49 +71,22 @@ impl Controller for WalkController {
         if h < 0.01 {
             return;
         }
-
-        // Vitesse effective bridée pour ne pas dépasser le waypoint. `speed` est
-        // en blocs/game-tick (20 TPS) ; on convertit en blocs/tick serveur.
-        let eff = (speed as f64 * TICK_SCALE as f64).min(h);
-        let factor = eff / h;
-        let target_mx = (dx * factor) as f32;
-        let target_mz = (dz * factor) as f32;
-
-        // Logique de saut (port conditions A & B).
-        let mut motion_y = 0.0_f32;
-        if base.on_ground && self.jump_cooldown >= JUMP_COOL_DOWN {
-            let dy = end[1] - base.position[1] as f64;
-            // A : waypoint plus haut qu'une marche, et horizontalement proche
-            // (seuil 2.25 car la route inclut des voisins diagonaux ~√2).
-            let mut should_jump = dy > STEP_HEIGHT && h2 < 2.25;
-            // B : prochaine avance bloquée par un bloc solide alors qu'on monte.
-            if !should_jump && dy > 0.0 {
-                should_jump = block_ahead_solid(ctx, dx / h, dz / h);
-            }
-            if should_jump {
-                motion_y = JUMP_IMPULSE;
-                self.jump_cooldown = 0;
-            }
+        let mut speed = ctx.memory.movement_speed;
+        if !ctx.memory.has_next_node() && h < ARRIVAL_SLOWDOWN_DIST {
+            speed *= 0.5;
         }
-
-        // addMotion(targetMx - vx, motionY, targetMz - vz) → vélocité horizontale
-        // posée à la cible, impulsion de saut ajoutée à la verticale.
-        ctx.base.velocity[0] = target_mx;
-        ctx.base.velocity[2] = target_mz;
-        if motion_y != 0.0 {
-            ctx.base.velocity[1] += motion_y;
+        ctx.memory.walk = Some(crate::mob_physics::WalkIntent {
+            dir_x: (dx / h) as f32,
+            dir_z: (dz / h) as f32,
+            speed,
+        });
+        let (width, _) = ctx.kind.size();
+        let dy = end[1] - base.position[1] as f64;
+        if base.on_ground && dy > crate::mob_physics::STEP_HEIGHT && h2 < f64::from(width).max(1.0)
+        {
+            ctx.memory.jump = true;
         }
     }
-}
-
-/// Y a-t-il un bloc solide juste devant le mob (au niveau des pieds) dans la
-/// direction de marche normalisée `(nx, nz)` ?
-fn block_ahead_solid(ctx: &mut ControlCtx, nx: f64, nz: f64) -> bool {
-    let pos = ctx.base.position;
-    let ax = (pos[0] as f64 + nx * 0.6).floor() as i32;
-    let az = (pos[2] as f64 + nz * 0.6).floor() as i32;
-    let ay = pos[1].floor() as i32;
-    is_supporting_block(ctx.chunk_cache.get_block(ax, ay, az))
 }
 
 /// Vol 3D : déplace le mob directement vers `memory.move_target` en 3 dimensions
@@ -167,14 +115,9 @@ impl Controller for FlyController {
             base.velocity = [0.0, 0.0, 0.0];
             return;
         }
-        // `movement_speed` en blocs/game-tick → blocs/tick serveur (×TICK_SCALE).
+        // `movement_speed` en blocs par tick de jeu.
         let f = (ctx.memory.movement_speed as f64 / dist).min(1.0);
-        let s = TICK_SCALE as f64;
-        base.velocity = [
-            (dx * f * s) as f32,
-            (dy * f * s) as f32,
-            (dz * f * s) as f32,
-        ];
+        base.velocity = [(dx * f) as f32, (dy * f) as f32, (dz * f) as f32];
         // Orientation vers la direction de vol.
         base.yaw = yaw_from_vector(dx, dz) as f32;
         base.body_yaw = base.yaw;

@@ -285,6 +285,20 @@ func scenario(args []string) {
 					e.position = p.Position
 					st.entities[p.EntityRuntimeID] = e
 				}
+			case *packet.MoveActorDelta:
+				// Seuls les champs présents ont changé (BDS envoie les mobs par ce paquet).
+				if e, ok := st.entities[p.EntityRuntimeID]; ok {
+					if v, set := p.PositionX.Value(); set {
+						e.position[0] = v
+					}
+					if v, set := p.PositionY.Value(); set {
+						e.position[1] = v
+					}
+					if v, set := p.PositionZ.Value(); set {
+						e.position[2] = v
+					}
+					st.entities[p.EntityRuntimeID] = e
+				}
 			case *packet.MovePlayer:
 				if p.EntityRuntimeID == gd.EntityRuntimeID {
 					st.position = p.Position

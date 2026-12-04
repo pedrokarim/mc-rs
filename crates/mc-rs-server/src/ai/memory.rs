@@ -45,6 +45,14 @@ pub struct Memory {
     pub move_dir_end: Option<[f64; 3]>,
     /// Indique qu'il faut avancer au waypoint suivant (entité assez proche).
     pub should_update_move_dir: bool,
+    /// Bloc de la dernière cible donnée à [`Memory::chase`] : la route n'est recalculée que s'il change.
+    pub move_target_block: Option<[i32; 3]>,
+
+    // --- Sorties des controllers, lues par la physique (`mob_physics::travel`) ---
+    /// Marche demandée pour ce tick (direction et vitesse visée).
+    pub walk: Option<crate::mob_physics::WalkIntent>,
+    /// Saut demandé pour ce tick.
+    pub jump: bool,
 }
 
 impl Memory {
@@ -88,6 +96,17 @@ impl Memory {
                 self.aggro_target = None;
             }
         }
+    }
+
+    /// Pose une cible de déplacement qui bouge (joueur poursuivi, fuite, partenaire) : la route n'est
+    /// recalculée que quand la cible change de bloc, pas à chaque tick.
+    pub fn chase(&mut self, target: [f64; 3]) {
+        let block = target.map(|v| v.floor() as i32);
+        if self.move_target_block != Some(block) {
+            self.move_target_block = Some(block);
+            self.route_update_required = true;
+        }
+        self.move_target = Some(target);
     }
 
     /// Le mob a-t-il un segment de direction actif ?

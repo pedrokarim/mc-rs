@@ -23,47 +23,29 @@ const PRIO_TEMPT: i32 = 2;
 const PRIO_ROAM: i32 = 1;
 /// Portée à laquelle un mob passif remarque la nourriture tenue (blocs).
 const TEMPT_RANGE: f64 = 10.0;
-/// Ticks serveur (100 TPS) par game-tick vanilla (20 TPS). Le tick des mobs
-/// tourne au tick serveur → tous les cooldowns/durées ci-dessous sont exprimés
-/// en game-ticks vanilla × ce facteur.
-const SERVER_TICKS_PER_GAME_TICK: u32 = 5;
-/// Cooldown d'attaque mêlée (~1 s : 20 game-ticks → ticks serveur, comme vanilla).
-const MELEE_COOLDOWN: u32 = 20 * SERVER_TICKS_PER_GAME_TICK;
+/// Cooldown d'attaque mêlée : 20 ticks de jeu, relevé sur BDS (zombie, un coup par seconde).
+const MELEE_COOLDOWN: u32 = 20;
 /// Rayon d'errance (blocs) — vanilla `random_stroll.xz_dist` défaut 10.
 const ROAM_RANGE: i32 = 10;
 
-// --- Vitesses : multiplicateurs par comportement, recalés sur la spec vanilla
-// (bedrock-samples `behavior_pack/entities/*.json`, champ `speed_multiplier`).
-// La vitesse effective = attribut `minecraft:movement` du mob (kind.movement_speed)
-// × SPEED_SCALE × multiplicateur du comportement. SPEED_SCALE est un bouton de
-// calibrage global de notre moteur (l'attribut vanilla n'est pas une vitesse/tick
-// exacte) : 1.0 = attribut tel quel ; à baisser en jeu si tout est trop rapide.
-/// Calibrage global attribut→vitesse/tick.
-const SPEED_SCALE: f32 = 1.0;
-/// `minecraft:behavior.random_stroll` (défaut 1.0 ; certains animaux 0.8).
-const STROLL_MULT: f32 = 1.0;
-/// `minecraft:behavior.panic` (1.25 ; poule 1.5).
-const PANIC_MULT: f32 = 1.25;
-/// `minecraft:behavior.tempt` (1.25 ; poule 1.0).
-const TEMPT_MULT: f32 = 1.25;
-/// `minecraft:behavior.melee_box_attack` / `melee_attack` (1.0 ; creeper 1.25).
-const MELEE_MULT: f32 = 1.0;
-
-/// Vitesse effective d'un comportement = attribut × calibrage × multiplicateur.
-fn beh_speed(base: f32, multiplier: f32) -> f32 {
-    base * SPEED_SCALE * multiplier
+/// Vitesse de marche d'un comportement : attribut `minecraft:movement` du mob × `speed_multiplier` du
+/// premier comportement de `behaviors` déclaré dans sa définition vanilla (`mob_definitions`), 1 sinon.
+/// C'est la vitesse `s` de `mob_physics::travel` : le mob croise à `0,98 × s² / 0,454` bloc par tick.
+fn beh_speed(kind: MobKind, behaviors: &[&str]) -> f32 {
+    kind.movement_speed() * crate::mob_definitions::speed_multiplier(kind.actor_type(), behaviors)
 }
 /// Rayon d'errance des volants (blocs).
 const FLY_ROAM_RANGE: i32 = 10;
-/// Boules de feu : vitesse (blocs/tick serveur = 0.8/game-tick × 0.2) et cooldown (game-ticks → serveur).
+/// Boules de feu : vitesse en blocs par tick serveur (les projectiles avancent au tick serveur,
+/// 0,8 bloc par tick de jeu × 0,2) et cooldown en ticks de jeu.
 const FIREBALL_SPEED: f32 = 0.8 * 0.2;
-const FIREBALL_COOLDOWN: u32 = 40 * SERVER_TICKS_PER_GAME_TICK;
+const FIREBALL_COOLDOWN: u32 = 40;
 /// Guardian : distance de tir et durée de charge du rayon (game-ticks → serveur).
 const GUARDIAN_HOLD_RANGE: f64 = 10.0;
-const GUARDIAN_CHARGE_TICKS: u32 = 60 * SERVER_TICKS_PER_GAME_TICK;
+const GUARDIAN_CHARGE_TICKS: u32 = 60;
 /// Creeper : portée d'amorçage et durée de fuse (~1.5 s : 30 game-ticks → serveur, vanilla).
 const CREEPER_IGNITE_RANGE: f64 = 3.0;
-const CREEPER_FUSE_TICKS: u32 = 30 * SERVER_TICKS_PER_GAME_TICK;
+const CREEPER_FUSE_TICKS: u32 = 30;
 /// Skeleton (arc) : on recule sous `MIN`, on s'approche au-delà de `SHOOT`,
 /// on tire entre les deux. Vitesse de flèche et dégâts/cooldown.
 const BOW_MIN_RANGE: f64 = 4.0;
@@ -71,7 +53,7 @@ const BOW_SHOOT_RANGE: f64 = 12.0;
 /// Vitesse de la flèche : 1.4/game-tick × 0.2 = blocs/tick serveur (100 TPS).
 const BOW_ARROW_SPEED: f32 = 1.4 * 0.2;
 const BOW_ARROW_DAMAGE: f32 = 3.0;
-const BOW_COOLDOWN: u32 = 30 * SERVER_TICKS_PER_GAME_TICK;
+const BOW_COOLDOWN: u32 = 30;
 
 /// Contrôleurs standard (marche + regard cible/route) communs à tous les profils.
 fn standard_controllers() -> Vec<Box<dyn Controller>> {
@@ -103,7 +85,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
         Behavior::new(
             Box::new(AlwaysEvaluator),
             Box::new(FlatRandomRoamExecutor::new(
-                beh_speed(speed, STROLL_MULT),
+                beh_speed(kind, &["random_stroll"]),
                 ROAM_RANGE,
             )),
             PRIO_ROAM,
@@ -114,7 +96,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     match kind.ai_profile() {
         AiProfile::Melee => {
             let combat = combat_behavior(Box::new(MeleeAttackExecutor::new(
-                beh_speed(speed, MELEE_MULT),
+                beh_speed(kind, &["melee_attack", "melee_box_attack"]),
                 kind.sight_range(),
                 kind.attack_range(),
                 MELEE_COOLDOWN,
@@ -145,7 +127,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                         BOW_SHOOT_RANGE,
                         BOW_ARROW_SPEED,
                         dmg,
-                        BOW_COOLDOWN + 20 * SERVER_TICKS_PER_GAME_TICK,
+                        BOW_COOLDOWN + 20,
                         Some(proj),
                     )))
                 }
@@ -169,7 +151,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
         }
         AiProfile::CreeperSwell => {
             let combat = combat_behavior(Box::new(CreeperSwellExecutor::new(
-                speed,
+                beh_speed(kind, &["melee_attack"]),
                 kind.sight_range(),
                 CREEPER_IGNITE_RANGE,
                 CREEPER_FUSE_TICKS,
@@ -190,7 +172,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             let retaliate = Behavior::new(
                 Box::new(FnEvaluator(|m, _, _| m.aggro_target.is_some())),
                 Box::new(MeleeAttackExecutor::new(
-                    beh_speed(speed, MELEE_MULT),
+                    beh_speed(kind, &["melee_attack", "melee_box_attack"]),
                     kind.sight_range(),
                     kind.attack_range(),
                     MELEE_COOLDOWN,
@@ -249,7 +231,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // Fuit si blessé (prio haute), suit la nourriture (tempt), sinon erre.
             let mut normal = vec![Behavior::new(
                 Box::new(FnEvaluator(PanicFleeExecutor::should_flee)),
-                Box::new(PanicFleeExecutor::new(beh_speed(speed, PANIC_MULT), 8.0)),
+                Box::new(PanicFleeExecutor::new(beh_speed(kind, &["panic"]), 8.0)),
                 PRIO_PANIC,
                 1,
             )];
@@ -257,7 +239,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // neutre) doivent être côte à côte, à ajouter au profil neutre avec l'apprivoisement.
             normal.push(Behavior::new(
                 Box::new(FnEvaluator(BreedExecutor::has_mate)),
-                Box::new(BreedExecutor::new(speed)),
+                Box::new(BreedExecutor::new(beh_speed(kind, &["breed"]))),
                 PRIO_BREED,
                 1,
             ));
@@ -282,7 +264,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                         })
                     }))),
                     Box::new(TemptExecutor::new(
-                        beh_speed(speed, TEMPT_MULT),
+                        beh_speed(kind, &["tempt"]),
                         food_ids,
                         TEMPT_RANGE,
                     )),

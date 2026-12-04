@@ -2274,6 +2274,35 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 mod tests {
     use super::*;
 
+    /// Octets d'un MoveActorDelta envoyé par BDS 1.26.66.1 (vache qui erre : X, Z, lacet et lacet de
+    /// tête présents, Y et tangage absents, trois ticks d'interpolation).
+    #[test]
+    fn move_actor_delta_matches_bds_bytes() {
+        let bds = [
+            0x05, 0x01, 0xb3, 0x52, 0x0b, 0x42, 0x00, 0x01, 0xb3, 0xc7, 0x94, 0x41, 0x00, 0x01,
+            0x42, 0x01, 0x6c, 0x01, 0x00, 0x00, 0x00, 0x03,
+        ];
+        let packet = MoveActorDelta {
+            runtime_entity_id: 5,
+            position: [
+                Some(f32::from_le_bytes([0xb3, 0x52, 0x0b, 0x42])),
+                None,
+                Some(f32::from_le_bytes([0xb3, 0xc7, 0x94, 0x41])),
+            ],
+            rotation: [
+                None,
+                Some(66.0 * 360.0 / 256.0),
+                Some(108.0 * 360.0 / 256.0),
+            ],
+            on_ground: true,
+            force_move: false,
+            force_move_local_entity: false,
+            force_completion: false,
+            ticks: 3,
+        };
+        assert_eq!(packet.encode(), bds);
+    }
+
     #[test]
     fn move_actor_delta_writes_present_fields_only() {
         // Forme d'un MoveActorDelta de cochon relevé sur BDS 1.26.66.1 : X et Z, lacet de la tête, au sol,

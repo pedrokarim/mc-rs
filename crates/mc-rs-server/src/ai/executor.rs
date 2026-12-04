@@ -8,19 +8,14 @@ use super::memory::Memory;
 use super::{AiEffect, ExecCtx};
 use crate::entity::EntityBase;
 
-/// Ticks serveur (100 TPS) par game-tick vanilla (20 TPS). Le tick des mobs
-/// tourne au tick serveur → les durées vanilla (en game-ticks) sont ×5.
-const SERVER_TICKS_PER_GAME_TICK: u32 = 5;
 /// Distance² « cible atteinte » pour le roam.
 const TARGET_REACHED_DIST_SQ: f64 = 1.0;
-/// Ticks sans progrès avant d'abandonner une cible de roam (40 game-ticks → serveur).
-const MAX_STUCK_TICKS: u32 = 40 * SERVER_TICKS_PER_GAME_TICK;
+/// Ticks de jeu sans progrès avant d'abandonner une cible de roam.
+const MAX_STUCK_TICKS: u32 = 40;
 /// Intervalle d'errance : entre deux balades, le mob attend (chance 1/INTERVAL
-/// par tick serveur) avant de choisir une nouvelle destination. Fidèle à vanilla
-/// `minecraft:behavior.random_stroll` (`interval` défaut 120 game-ticks) → ×5
-/// pour le tick serveur (100 TPS). Sans ce gate, le mob re-tirait une direction
-/// à CHAQUE tick → mouvement chaotique « dans tous les sens ».
-const ROAM_INTERVAL: u32 = 120 * SERVER_TICKS_PER_GAME_TICK;
+/// par tick de jeu) avant de choisir une nouvelle destination. Fidèle à vanilla
+/// `minecraft:behavior.random_stroll` (`interval` défaut 120 ticks).
+const ROAM_INTERVAL: u32 = 120;
 
 /// Position 3D d'un joueur par runtime id (cherchée dans le snapshot).
 fn player_pos(players: &[super::PlayerSnapshot], runtime_id: u64) -> Option<[f32; 3]> {
@@ -198,8 +193,8 @@ impl Executor for CreeperSwellExecutor {
         } else {
             // Joueur hors de portée : on désamorce et on continue de traquer.
             self.fuse_tick = 0;
-            ctx.memory.move_target = Some([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
-            ctx.memory.route_update_required = true;
+            ctx.memory
+                .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
         }
 
         true
@@ -313,17 +308,16 @@ impl Executor for BowAttackExecutor {
             let dx = (ctx.base.position[0] - tpos[0]) as f64;
             let dz = (ctx.base.position[2] - tpos[2]) as f64;
             let len = (dx * dx + dz * dz).sqrt().max(0.001);
-            ctx.memory.move_target = Some([
+            ctx.memory.chase([
                 ctx.base.position[0] as f64 + dx / len * 6.0,
                 ctx.base.position[1] as f64,
                 ctx.base.position[2] as f64 + dz / len * 6.0,
             ]);
-            ctx.memory.route_update_required = true;
             self.draw_tick = 0;
         } else if d2 > self.shoot_range_sq {
             // Trop loin : on s'approche.
-            ctx.memory.move_target = Some([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
-            ctx.memory.route_update_required = true;
+            ctx.memory
+                .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
             self.draw_tick = 0;
         } else {
             // À bonne distance : on s'arrête, on bande l'arc, puis on tire.
@@ -549,8 +543,7 @@ impl Executor for PanicFleeExecutor {
             ctx.base.position[1] as f64,
             ctx.base.position[2] as f64 + dz / len * self.flee_distance,
         ];
-        ctx.memory.move_target = Some(flee);
-        ctx.memory.route_update_required = true;
+        ctx.memory.chase(flee);
         true
     }
 
@@ -609,9 +602,9 @@ impl Executor for TemptExecutor {
         else {
             return false;
         };
-        ctx.memory.move_target = Some([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
+        ctx.memory
+            .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
         ctx.memory.look_target = Some([tpos[0] as f64, (tpos[1] + 1.62) as f64, tpos[2] as f64]);
-        ctx.memory.route_update_required = true;
         true
     }
 
@@ -655,9 +648,8 @@ impl Executor for BreedExecutor {
         let Some(target) = ctx.memory.mate_target else {
             return false;
         };
-        ctx.memory.move_target = Some(target);
+        ctx.memory.chase(target);
         ctx.memory.look_target = Some([target[0], target[1] + 1.0, target[2]]);
-        ctx.memory.route_update_required = true;
         true
     }
 
@@ -983,9 +975,9 @@ impl Executor for CreakingExecutor {
         }
 
         // Sinon : fonce et frappe au contact.
-        ctx.memory.move_target = Some([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
+        ctx.memory
+            .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
         ctx.memory.look_target = Some([tpos[0] as f64, (tpos[1] + 1.62) as f64, tpos[2] as f64]);
-        ctx.memory.route_update_required = true;
         if d2 <= self.attack_range_sq && self.attack_tick > self.cooldown {
             self.attack_tick = 0;
             ctx.effects.push(AiEffect::Attack {
@@ -1011,10 +1003,10 @@ impl Executor for CreakingExecutor {
 
 const DRAGON_RADIUS: f32 = 24.0;
 const DRAGON_HEIGHT: f32 = 12.0;
-const DRAGON_ANGULAR: f32 = 0.04 * 0.2; // rad par tick serveur (0.04 rad/game-tick × 0.2)
-const DRAGON_CIRCLE_TICKS: u32 = 160 * SERVER_TICKS_PER_GAME_TICK;
-const DRAGON_STRAFE_TICKS: u32 = 120 * SERVER_TICKS_PER_GAME_TICK;
-const DRAGON_SHOOT_CD: u32 = 30 * SERVER_TICKS_PER_GAME_TICK;
+const DRAGON_ANGULAR: f32 = 0.04; // rad par tick de jeu
+const DRAGON_CIRCLE_TICKS: u32 = 160;
+const DRAGON_STRAFE_TICKS: u32 = 120;
+const DRAGON_SHOOT_CD: u32 = 30;
 const DRAGON_FIREBALL_SPEED: f32 = 1.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

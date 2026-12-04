@@ -177,10 +177,10 @@ BDS 1.26.66.1 n'envoie que des `MoveActorDelta` pour un mob qui marche : enviro
 à chaque tick serveur où le mob bougeait (100 ticks par seconde), soit 14 de chaque par seconde et par cochon
 sur la même fenêtre, et plus de 60 au pire.
 
-`crates/mc-rs-server/src/entity_movement_sync.rs` garde la dernière position calculée de chaque mob et ne
-diffuse qu'une fois par tick de jeu, avec les seuils de PMMP `Entity::updateMovement` (distance² > 0,0001,
-rotation > 1, arrêt du mob), en `MoveActorDelta` réduit aux champs changés ; les téléportations restent en
-`MoveActorAbsolute`. Il est vidé au tick de jeu de `tick_clock.rs`. Les items et les flèches passent par
+`crates/mc-rs-server/src/mob_network.rs` envoie le mouvement des mobs au tick de jeu, en `MoveActorDelta`
+réduit aux champs changés, avec l'intervalle de BDS selon la distance au joueur (1 tick sous 16 blocs, 5
+au-delà de 48) et un seul lot par joueur ; une téléportation part avec `ForceMove`. Mesures et méthode :
+[`18-MOB-AI.md`](18-MOB-AI.md). Les items et les flèches passent par
 `entity_moves.rs`, venu de `main`, qui envoie lui aussi une fois par tick de jeu, en `MoveActorAbsolute` et
 `SetActorMotion` : ils ne sont pas encore comparés à BDS. Harnais : `mobs/cochons-errants`.
 

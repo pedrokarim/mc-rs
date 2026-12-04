@@ -358,6 +358,7 @@ impl BehaviorGroup {
         }
         let Some(move_target) = memory.move_target else {
             memory.clear_move_direction();
+            memory.move_target_block = None;
             return;
         };
 
@@ -392,8 +393,13 @@ impl BehaviorGroup {
                 let dx = end[0] - base.position[0] as f64;
                 let dz = end[2] - base.position[2] as f64;
                 // Distance d'avance au waypoint (port "followThePath" ; ~largeur
-                // de hitbox, ramenée à une constante simple ici).
-                let max_dist = 0.75_f64;
+                // de hitbox, ramenée à une constante simple ici). Le dernier waypoint
+                // est rejoint de plus près : la marche y ralentit (`WalkController`).
+                let max_dist = if memory.has_next_node() {
+                    0.75_f64
+                } else {
+                    0.1
+                };
                 if dx * dx + dz * dz < max_dist * max_dist {
                     memory.should_update_move_dir = true;
                 }
