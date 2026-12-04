@@ -99,8 +99,17 @@ type bds struct {
 }
 
 func startBDS(exe, logPath string) (*bds, error) {
+	return startBDSIn(exe, "", logPath, func(line string) bool { return strings.Contains(line, "Server started.") })
+}
+
+// startBDSIn lance un serveur piloté par sa console dans le dossier dir (celui de l'exécutable si vide) ;
+// ready reconnaît la ligne de journal qui annonce le démarrage. Sorties standard et d'erreur sont fusionnées.
+func startBDSIn(exe, dir, logPath string, ready func(string) bool) (*bds, error) {
 	cmd := exec.Command(exe)
 	cmd.Dir = filepath.Dir(exe)
+	if dir != "" {
+		cmd.Dir = dir
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -109,6 +118,7 @@ func startBDS(exe, logPath string) (*bds, error) {
 	if err != nil {
 		return nil, err
 	}
+	cmd.Stderr = cmd.Stdout
 	logFile, err := os.Create(logPath)
 	if err != nil {
 		return nil, err
@@ -124,7 +134,7 @@ func startBDS(exe, logPath string) (*bds, error) {
 		for scanner.Scan() {
 			line := scanner.Text()
 			fmt.Fprintln(logFile, line)
-			if strings.Contains(line, "Server started.") {
+			if ready(line) {
 				once.Do(func() { close(b.started) })
 			}
 			select {

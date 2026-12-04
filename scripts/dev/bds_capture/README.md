@@ -20,6 +20,8 @@ bds-capture capture -network nethernet -addr http://127.0.0.1:19160 -out <préfi
 bds-capture capture -network raknet -addr 127.0.0.1:19132 -out <préfixe> -stay 20s
 bds-capture decode -in <préfixe>_s2c.bin -direction s2c -out <préfixe>_s2c.jsonl
 bds-capture drops -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 -plan <plan.json> -out <relevé.jsonl>
+bds-capture scenario -exe <chemin>/bedrock_server.exe -network nethernet -addr http://127.0.0.1:19170 -script <scénario.json> -out <préfixe>
+bds-capture scenario -network raknet -addr 127.0.0.1:19143 -offline -script <scénario.json> -out <préfixe>
 ```
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`
@@ -62,3 +64,14 @@ bds-capture drops -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 
 - La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
   exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. Le jeton est enregistré dans
   `%APPDATA%\mc-rs\bds-capture-token.json`, hors du dépôt.
+- `scenario` joue un scénario de joueur (JSON : liste d'étapes) contre BDS (lancé par l'outil avec `-exe`, commandes
+  passées sur sa console) ou contre mc-rs (`-network raknet`, `-offline`, commandes envoyées en `CommandRequest`).
+  Étapes : `{"cmd": "summon cow 6 -60 0"}`, `{"wait": 2}` (secondes), `{"mark": "étiquette"}` (heure écrite dans
+  `<préfixe>_marks.txt`, pour regrouper les paquets par étape), `{"hold": 0}` (emplacement de la barre),
+  `{"use_on": "minecraft:cow"}` et `{"attack": "minecraft:cow"}` (clic droit ou gauche sur l'entité la plus proche de
+  ce type : le bot se tourne vers elle, la survole, puis envoie la transaction), `{"interact": {"type": "minecraft:boat",
+  "action": 3}}` (paquet Interact), `{"move": [dx, dy, dz]}`, `{"input": {"move": [x, z], "flags": [45], "seconds": 2}}`
+  (entrées de PlayerAuthInput) et `{"vehicle": "minecraft:boat"}` (véhicule prédit par le client, `""` pour l'effacer).
+  Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. BDS ignore les clics d'un client qui n'a
+  pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
+  juste après l'apparition.
