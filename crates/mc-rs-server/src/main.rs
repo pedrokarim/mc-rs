@@ -2290,7 +2290,8 @@ fn send_block_effects(
         send_to_dimension(connections, raknet, out.dimension, &out.packets);
         for request in out.entities {
             use crate::block::world::EntityRequest;
-            // Vitesses des blocs en blocs par tick de jeu, celles des entités par tick du serveur (5 par tick de jeu).
+            // Vitesses des blocs en blocs par tick de jeu, comme celles des objets au sol ; celles des flèches
+            // par tick du serveur (5 par tick de jeu).
             let per_server_tick = |m: [f32; 3]| [m[0] * 0.2, m[1] * 0.2, m[2] * 0.2];
             match request {
                 EntityRequest::TakeItem { entity, count } => {
@@ -2321,8 +2322,9 @@ fn send_block_effects(
                     let spawn = PendingItemEntitySpawn {
                         item,
                         position,
-                        velocity: per_server_tick(motion),
+                        velocity: motion,
                         dimension: out.dimension,
+                        pickup_delay: crate::item_entities::DEFAULT_PICKUP_DELAY,
                     };
                     spawn_and_broadcast_item_entity(
                         "dispenser",

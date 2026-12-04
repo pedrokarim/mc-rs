@@ -1051,7 +1051,11 @@ impl Connection {
         let feet = self.feet_position();
         self.player.out.requests.push(WorldRequest::ThrowItem {
             stack,
-            position: [feet[0], feet[1] + 1.3, feet[2]],
+            position: [
+                feet[0],
+                feet[1] + crate::item_entities::THROW_HEIGHT,
+                feet[2],
+            ],
             direction: crate::player::world::direction_vector(self.yaw, self.pitch),
         });
     }

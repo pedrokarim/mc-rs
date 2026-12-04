@@ -18,7 +18,7 @@ use crate::block::container;
 use crate::block::world::BlockWorld;
 use crate::block_entities::BlockEntityKind;
 use crate::inventory_manager::{InvKey, PendingOpen};
-use crate::item_entities::PendingItemEntitySpawn;
+use crate::item_entities::{PendingItemEntitySpawn, THROW_HEIGHT};
 use crate::player::WorldRequest;
 use crate::station::{self, chest, enchanting, OpenWindow, Station, WindowSource};
 
@@ -182,24 +182,15 @@ impl Connection {
         }
     }
 
-    /// `Player::dropItem` : l'objet part dans la direction du regard, depuis 1,3 bloc au-dessus des pieds.
+    /// `Player::dropItem` : l'objet part dans la direction du regard, depuis `THROW_HEIGHT` au-dessus des
+    /// pieds, sans décalage vers l'avant (PMMP, et BDS 1.26.66.1 au relevé du 4 décembre 2026).
     pub(super) fn throw_item(&mut self, item: ItemStack) {
         if item.is_air() || item.count == 0 {
             return;
         }
-        let yaw = self.yaw.to_radians();
-        let pitch = self.pitch.to_radians();
-        let dir = [
-            -yaw.sin() * pitch.cos(),
-            -pitch.sin(),
-            yaw.cos() * pitch.cos(),
-        ];
         let feet = self.feet_position();
-        let position = [
-            feet[0] + dir[0] * 0.3,
-            feet[1] + 1.3,
-            feet[2] + dir[2] * 0.3,
-        ];
+        let position = [feet[0], feet[1] + THROW_HEIGHT, feet[2]];
+        let dir = crate::player::world::direction_vector(self.yaw, self.pitch);
         self.pending_item_spawns
             .push(PendingItemEntitySpawn::with_throw(item, position, dir));
     }

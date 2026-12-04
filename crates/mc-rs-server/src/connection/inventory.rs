@@ -3,25 +3,10 @@ use tracing::{debug, info, warn};
 use mc_rs_proto::io::ProtoReader;
 use mc_rs_proto::packets::player::*;
 
-use crate::item_entities::PendingItemEntitySpawn;
-
 use super::Connection;
 
 /// `HandSlot::Mainhand` (schéma Mojang `HandSlot.json`).
 const HAND_SLOT_MAIN: u8 = 0;
-
-/// Compute the unit forward vector from the player's yaw+pitch (Bedrock angles,
-/// in degrees). Matches PMMP `Entity::getDirectionVector`.
-///   yaw = 0   → facing +Z (south)
-///   yaw = 90  → facing -X (west)
-///   yaw = 180 → facing -Z (north)
-///   yaw = 270 → facing +X (east)
-fn direction_vector(yaw_deg: f32, pitch_deg: f32) -> [f32; 3] {
-    let yaw = yaw_deg.to_radians();
-    let pitch = pitch_deg.to_radians();
-    let xz = pitch.cos();
-    [-yaw.sin() * xz, -pitch.sin(), yaw.cos() * xz]
-}
 
 impl Connection {
     pub(super) fn handle_item_stack_request(
@@ -242,14 +227,7 @@ impl Connection {
                         }
                     }
 
-                    let dir = direction_vector(self.yaw, self.pitch);
-                    let spawn_pos = [
-                        self.position[0] + dir[0] * 0.3,
-                        self.position[1] + 1.3,
-                        self.position[2] + dir[2] * 0.3,
-                    ];
-                    self.pending_item_spawns
-                        .push(PendingItemEntitySpawn::with_throw(dropped, spawn_pos, dir));
+                    self.throw_item(dropped);
                     info!(
                         "[{}] Legacy drop: {} x item_id={}",
                         self.addr, action.new_item.item.count, action.new_item.item.id

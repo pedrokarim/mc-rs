@@ -1352,7 +1352,7 @@ impl LevelSoundEvent {
     pub const CROSSBOW_QUICK_CHARGE_END: &'static str = "crossbow.quick_charge.end";
     pub const CROSSBOW_SHOOT: &'static str = "crossbow.shoot";
 
-    /// PMMP `LevelSoundEventPacket::nonActorSound` : type d'entité `":"`, pas d'acteur.
+    /// Son sans acteur (PMMP `LevelSoundEventPacket::nonActorSound`).
     pub fn non_actor(sound: &'static str, position: [f32; 3]) -> Self {
         Self::block_sound(sound, position, -1)
     }
@@ -1363,13 +1363,14 @@ impl LevelSoundEvent {
         Self::actor_sound(sound, position, "minecraft:player", -1, false)
     }
 
-    /// Create a non-actor block sound event.
+    /// Son de bloc, sans acteur. Type d'entité vide comme chez BDS 1.26.66.1 (`place`, `pop`, `bow`,
+    /// `bow.hit` relevés le 4 décembre 2026) ; PMMP envoie `":"`.
     pub fn block_sound(sound: &'static str, position: [f32; 3], block_runtime_id: i32) -> Self {
         Self {
             sound,
             position,
             extra_data: block_runtime_id,
-            entity_type: ":".to_string(),
+            entity_type: String::new(),
             is_baby_mob: false,
             disable_relative_volume: false,
             actor_unique_id: -1,

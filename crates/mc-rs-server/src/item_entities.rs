@@ -13,37 +13,54 @@ use crate::mob_entities::is_supporting_block;
 use crate::player_registry::{self, PlayerRegistry};
 use crate::world::chunk_cache::ChunkCache;
 
-// The server ticks at 100 TPS (10ms), so Bedrock-like timings need to be scaled
-// from the usual 20 TPS expectations.
-const SERVER_TICKS_PER_SECOND: u32 = 100;
-const BASELINE_TICKS_PER_SECOND: f32 = 20.0;
-const SERVER_TICKS_PER_SECOND_F: f32 = 100.0;
-// PMMP `ItemEntity::DEFAULT_DESPAWN_DELAY` = 6000 game ticks (5 min).
-// Pickup delay "typique" quand un bloc drop : 10 game ticks = 0.5s.
-const PICKUP_DELAY_TICKS: u32 = SERVER_TICKS_PER_SECOND / 2;
-const DESPAWN_AFTER_TICKS: u32 = SERVER_TICKS_PER_SECOND * 300;
-const PICKUP_RADIUS_SQ: f32 = 1.5 * 1.5;
+// Les objets au sol vivent au rythme du jeu (20 ticks par seconde) : `tick` n'avance qu'un appel sur
+// `SERVER_TICKS_PER_GAME_TICK`. Vitesses en blocs par tick de jeu, comme sur le réseau.
+use crate::tick_clock::SERVER_TICKS_PER_GAME_TICK;
 
-// PMMP ItemEntity physics constants (per game tick @ 20 TPS):
-//   gravity      = 0.04 blocks / tick² (ItemEntity::getInitialGravity)
-//   drag         = 0.02 (applyDragBeforeGravity → v *= (1 - 0.02) = 0.98)
-//   horizontal drag == vertical drag == 0.98 (cf Entity::tryChangeMovement)
-//   friction on-ground : block.frictionFactor ≈ 0.6 pour la plupart des blocs,
-//     appliqué en plus de la drag chaque tick.
-// Scaled to the server's 100 TPS tick rate (5 server ticks = 1 game tick).
-const GRAVITY_PER_TICK: f32 = 0.04 * (BASELINE_TICKS_PER_SECOND / SERVER_TICKS_PER_SECOND_F);
-const AIR_DRAG: f32 = 0.996; // ~= 0.98^(1/5)
-                             // Friction au sol : 0.6/game tick → 0.6^(1/5) ≈ 0.902/server tick.
-const GROUND_FRICTION: f32 = 0.902;
+/// Délai de ramassage par défaut, en ticks de jeu (PMMP `World::dropItem`, `$delay = 10`).
+pub const DEFAULT_PICKUP_DELAY: u32 = 10;
+/// Délai de ramassage d'un objet jeté par un joueur (PMMP `Player::dropItem`).
+const THROWN_PICKUP_DELAY: u32 = 40;
+/// Hauteur, au-dessus des pieds, d'où un joueur jette un objet (PMMP `Player::dropItem`).
+pub const THROW_HEIGHT: f32 = 1.3;
+/// Vitesse d'un objet jeté, dans la direction du regard. BDS 1.26.66.1 lance à 0,3 bloc par tick
+/// (relevé du 4 décembre 2026, regard horizontal) ; PMMP lance à 0,4.
+const THROW_SPEED: f32 = 0.3;
+// PMMP `ItemEntity::DEFAULT_DESPAWN_DELAY` = 6000 ticks de jeu (5 min).
+const DESPAWN_AFTER_TICKS: u32 = 6000;
+/// Demi-largeur et hauteur de la boîte d'un objet au sol (PMMP `ItemEntity::getInitialSizeInfo`, 0,25).
+const ITEM_HALF_WIDTH: f32 = 0.125;
+const ITEM_HEIGHT: f32 = 0.25;
+/// Position envoyée au client : le centre de la boîte, 0,125 au-dessus de sa base (PMMP
+/// `ItemEntity::getOffsetPosition` ; BDS pose de même un objet au repos sur la pierre de y = 199 en 200,125).
+const NETWORK_Y_OFFSET: f32 = 0.125;
+/// Boîte du joueur (PMMP `Human::getInitialSizeInfo`) et marge de ramassage (`Player::checkNearEntities` :
+/// `expandedCopy(1, 0.5, 1)`).
+const PLAYER_HALF_WIDTH: f32 = 0.3;
+const PLAYER_HEIGHT: f32 = 1.8;
+const PLAYER_EYE_HEIGHT: f32 = 1.62;
+const PICKUP_REACH: [f32; 2] = [1.0, 0.5];
+
+// Physique de PMMP `ItemEntity`, par tick de jeu : gravité 0,04, frottement de l'air 0,02 appliqué avant la
+// gravité (`applyDragBeforeGravity`), frottement du bloc sous l'objet (0,6 pour la plupart) en plus au sol
+// (`Entity::tryChangeMovement`).
+const GRAVITY: f32 = 0.04;
+const AIR_DRAG: f32 = 0.98;
+const GROUND_FRICTION: f32 = 0.6;
+/// En dessous, une composante de vitesse est nulle (PMMP `Entity::MOTION_THRESHOLD`).
+const MOTION_THRESHOLD: f32 = 0.00001;
 const MOVEMENT_EPSILON: f32 = 1.0 / 128.0;
 
 #[derive(Clone)]
 pub struct PendingItemEntitySpawn {
     pub item: ItemStack,
     pub position: [f32; 3],
+    /// Blocs par tick de jeu.
     pub velocity: [f32; 3],
     /// Dimension où faire apparaître l'item (0=overworld par défaut).
     pub dimension: i32,
+    /// Ticks de jeu avant que l'objet puisse être ramassé.
+    pub pickup_delay: u32,
 }
 
 impl PendingItemEntitySpawn {
@@ -61,42 +78,38 @@ impl PendingItemEntitySpawn {
             position,
             velocity: [0.0, 0.0, 0.0],
             dimension: 0,
+            pickup_delay: DEFAULT_PICKUP_DELAY,
         }
     }
 
-    /// Spawn with PMMP-style scatter:
-    ///   motion = (rand * 0.2 - 0.1, 0.2, rand * 0.2 - 0.1) PAR game tick 20 TPS.
-    /// Notre serveur tick à 100 TPS → on divise par 5 pour que la vitesse
-    /// instantanée/s reste identique. Sans ce scaling les items partent 5×
-    /// trop vite et fusent hors du bloc cassé (observé sur screenshot user).
+    /// Objet lâché avec le mouvement aléatoire de PMMP `World::dropItem` :
+    /// (rand × 0,2 − 0,1 ; 0,2 ; rand × 0,2 − 0,1), relevé tel quel sur BDS.
     pub fn with_scatter(item: ItemStack, position: [f32; 3]) -> Self {
         let mut rng = rand::thread_rng();
-        let scale = BASELINE_TICKS_PER_SECOND / SERVER_TICKS_PER_SECOND_F; // 0.2
-        let vx: f32 = (rng.gen::<f32>() * 0.2 - 0.1) * scale;
-        let vz: f32 = (rng.gen::<f32>() * 0.2 - 0.1) * scale;
+        let vx: f32 = rng.gen::<f32>() * 0.2 - 0.1;
+        let vz: f32 = rng.gen::<f32>() * 0.2 - 0.1;
         Self {
             item,
             position,
-            velocity: [vx, 0.2 * scale, vz],
+            velocity: [vx, 0.2, vz],
             dimension: 0,
+            pickup_delay: DEFAULT_PICKUP_DELAY,
         }
     }
 
-    /// Spawn with a directed throw (drop from inventory / player toss).
-    /// PMMP `Player::dropItem` : motion = direction * 0.4 par game tick.
-    /// Scalé 5× ↓ pour 100 TPS (cf `with_scatter`).
+    /// Objet jeté par un joueur depuis `position` (pieds + `THROW_HEIGHT`) dans la direction du regard
+    /// (PMMP `Player::dropItem`, vitesse de BDS).
     pub fn with_throw(item: ItemStack, position: [f32; 3], direction: [f32; 3]) -> Self {
-        let scale = BASELINE_TICKS_PER_SECOND / SERVER_TICKS_PER_SECOND_F;
-        let force = 0.4 * scale;
         Self {
             item,
             position,
             velocity: [
-                direction[0] * force,
-                direction[1] * force,
-                direction[2] * force,
+                direction[0] * THROW_SPEED,
+                direction[1] * THROW_SPEED,
+                direction[2] * THROW_SPEED,
             ],
             dimension: 0,
+            pickup_delay: THROWN_PICKUP_DELAY,
         }
     }
 }
@@ -115,12 +128,21 @@ pub struct ItemEntity {
 }
 
 impl ItemEntity {
+    /// Position envoyée au client (centre de la boîte).
+    fn network_position(&self) -> [f32; 3] {
+        [
+            self.position[0],
+            self.position[1] + NETWORK_Y_OFFSET,
+            self.position[2],
+        ]
+    }
+
     pub fn add_actor_packet(&self) -> Vec<u8> {
         AddItemActor {
             entity_unique_id: self.entity_unique_id,
             entity_runtime_id: self.entity_runtime_id,
             item: ItemStackWrapper::legacy(self.item.clone()),
-            position: self.position,
+            position: self.network_position(),
             velocity: self.velocity,
             metadata: item_entity_metadata(),
             is_from_fishing: false,
@@ -163,7 +185,7 @@ impl ItemEntity {
         }
         MoveActorAbsolute {
             runtime_entity_id: self.entity_runtime_id,
-            position: self.position,
+            position: self.network_position(),
             pitch: 0.0,
             yaw: 0.0,
             head_yaw: 0.0,
@@ -180,6 +202,18 @@ impl ItemEntity {
         }
         .encode()
     }
+}
+
+/// PMMP `Player::checkNearEntities` : la boîte du joueur (yeux en `eye`) élargie de 1 bloc à l'horizontale et
+/// de 0,5 à la verticale touche la boîte de l'objet (base en `item`).
+fn within_pickup_reach(eye: [f32; 3], item: [f32; 3]) -> bool {
+    let feet_y = eye[1] - PLAYER_EYE_HEIGHT;
+    let [reach_xz, reach_y] = PICKUP_REACH;
+    let horizontal = PLAYER_HALF_WIDTH + reach_xz + ITEM_HALF_WIDTH;
+    (eye[0] - item[0]).abs() < horizontal
+        && (eye[2] - item[2]).abs() < horizontal
+        && item[1] + ITEM_HEIGHT > feet_y - reach_y
+        && item[1] < feet_y + PLAYER_HEIGHT + reach_y
 }
 
 fn item_entity_metadata() -> Vec<(u32, u32, MetadataValue)> {
@@ -251,6 +285,9 @@ pub struct TickResult {
 
 pub struct ItemEntityManager {
     entities: HashMap<u64, ItemEntity>,
+    /// Appels de `tick` (ticks serveur) par dimension, pour n'avancer qu'aux ticks de jeu : la boucle
+    /// appelle `tick` une fois par dimension active à chaque tick serveur.
+    server_ticks: HashMap<i32, u64>,
 }
 
 impl Default for ItemEntityManager {
@@ -263,6 +300,7 @@ impl ItemEntityManager {
     pub fn new() -> Self {
         Self {
             entities: HashMap::new(),
+            server_ticks: HashMap::new(),
         }
     }
 
@@ -275,7 +313,7 @@ impl ItemEntityManager {
             position: spawn.position,
             velocity: spawn.velocity,
             age_ticks: 0,
-            pickup_delay_ticks: PICKUP_DELAY_TICKS,
+            pickup_delay_ticks: spawn.pickup_delay,
             dimension: spawn.dimension,
         };
         self.entities
@@ -304,6 +342,7 @@ impl ItemEntityManager {
             position: removed.position,
             velocity: [0.0; 3],
             dimension: removed.dimension,
+            pickup_delay: DEFAULT_PICKUP_DELAY,
         });
         Some((removed, rest))
     }
@@ -321,6 +360,20 @@ impl ItemEntityManager {
         let mut pickup_candidates = Vec::new();
         let mut movement_updates: Vec<ItemMovementUpdate> = Vec::new();
         let mut to_despawn = Vec::new();
+
+        let server_ticks = self
+            .server_ticks
+            .entry(chunk_cache.dimension())
+            .or_default();
+        let game_tick = server_ticks.is_multiple_of(SERVER_TICKS_PER_GAME_TICK);
+        *server_ticks += 1;
+        if !game_tick {
+            return TickResult {
+                despawned,
+                pickup_candidates,
+                movement_updates,
+            };
+        }
 
         let ids: Vec<u64> = self.entities.keys().copied().collect();
         for entity_runtime_id in ids {
@@ -354,7 +407,7 @@ impl ItemEntityManager {
             //   if on_ground: v_x/z *= block.frictionFactor (0.6)
             // Les drags horizontal ET vertical sont identiques dans PMMP.
             entity.velocity[1] *= AIR_DRAG;
-            entity.velocity[1] -= GRAVITY_PER_TICK;
+            entity.velocity[1] -= GRAVITY;
             entity.velocity[0] *= AIR_DRAG;
             entity.velocity[2] *= AIR_DRAG;
 
@@ -419,15 +472,11 @@ impl ItemEntityManager {
                 }
             }
 
-            // Very small residual velocities are clamped so we don't jitter
-            // forever broadcasting MoveActorAbsolute packets.
-            if entity.velocity[0].abs() < 0.003 {
-                entity.velocity[0] = 0.0;
-                next_x = entity.position[0];
-            }
-            if entity.velocity[2].abs() < 0.003 {
-                entity.velocity[2] = 0.0;
-                next_z = entity.position[2];
+            // Composantes négligeables mises à zéro (PMMP `Entity::tryChangeMovement`).
+            for v in &mut entity.velocity {
+                if v.abs() <= MOTION_THRESHOLD {
+                    *v = 0.0;
+                }
             }
 
             entity.position[0] = next_x;
@@ -457,20 +506,14 @@ impl ItemEntityManager {
                 continue;
             }
 
-            let mut picked_by = None;
-            for player in registry.players.values() {
-                if player.dimension != entity.dimension {
-                    continue;
-                }
-                let dx = player.position[0] - entity.position[0];
-                let dy = (player.position[1] - 1.62) - entity.position[1];
-                let dz = player.position[2] - entity.position[2];
-                let dist_sq = dx * dx + dy * dy + dz * dz;
-                if dist_sq <= PICKUP_RADIUS_SQ {
-                    picked_by = Some(player.addr);
-                    break;
-                }
-            }
+            let picked_by = registry
+                .players
+                .values()
+                .find(|player| {
+                    player.dimension == entity.dimension
+                        && within_pickup_reach(player.position, entity.position)
+                })
+                .map(|player| player.addr);
 
             if let Some(player_addr) = picked_by {
                 pickup_candidates.push(PickupCandidate {
@@ -592,6 +635,48 @@ mod tests {
             quiet.movement_updates.is_empty(),
             "expected no movement updates once the item has settled"
         );
+
+        let _ = std::fs::remove_dir_all(&test_dir);
+    }
+
+    #[test]
+    fn pickup_reach_follows_the_expanded_player_box() {
+        // Joueur aux pieds en (0,5 ; 200 ; 0,5) : boîte élargie de x -0,8 à 1,8.
+        let eye = [0.5, 200.0 + super::PLAYER_EYE_HEIGHT, 0.5];
+        assert!(super::within_pickup_reach(eye, [1.66, 200.0, 0.35]));
+        assert!(super::within_pickup_reach(eye, [0.5, 199.4, 0.5]));
+        assert!(!super::within_pickup_reach(eye, [0.5, 200.0, 2.0]));
+        assert!(!super::within_pickup_reach(eye, [0.5, 202.4, 0.5]));
+    }
+
+    #[test]
+    fn thrown_item_moves_like_bds() {
+        // Relevé BDS 1.26.66.1 : regard horizontal vers +z, 0,3 bloc par tick ; position réseau 0,125
+        // au-dessus de la base de l'objet.
+        let (test_dir, mut cache) = fresh_cache("throw");
+        let mut items = ItemEntityManager::new();
+        let entity = items.spawn(PendingItemEntitySpawn::with_throw(
+            test_item(),
+            [0.5, 101.3, 0.5],
+            [0.0, 0.0, 1.0],
+        ));
+        assert_eq!(entity.velocity, [0.0, 0.0, 0.3]);
+        assert_eq!(entity.network_position(), [0.5, 101.425, 0.5]);
+        assert_eq!(entity.pickup_delay_ticks, 40);
+
+        // Un tick de jeu tous les cinq appels : le premier avance, les quatre suivants non.
+        let registry = PlayerRegistry::new();
+        let first = items.tick(&registry, &mut cache);
+        assert_eq!(first.movement_updates.len(), 1);
+        for _ in 0..4 {
+            assert!(items
+                .tick(&registry, &mut cache)
+                .movement_updates
+                .is_empty());
+        }
+        let moved = items.all().next().expect("objet présent");
+        assert!((moved.position[2] - (0.5 + 0.3 * 0.98)).abs() < 1e-5);
+        assert!((moved.velocity[1] + 0.04).abs() < 1e-6);
 
         let _ = std::fs::remove_dir_all(&test_dir);
     }
