@@ -89,6 +89,8 @@ pub enum UiRequest {
     Anvil,
     Enchanting,
     Furnace,
+    /// Livre d'un pupitre (`ContainerOpen` de type `LECTERN`, sans fenêtre côté serveur).
+    Lectern,
 }
 
 /// Contexte d'une interaction (PMMP `Block::onInteract($item, $face, $clickVector, $player, &$returnedItems)`).
@@ -246,6 +248,12 @@ pub fn can_be_replaced(id: u32) -> bool {
 }
 
 pub fn on_break(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    // PMMP `Container::onBreak` (`ContainerTrait`) : le contenu tombe avec le bloc.
+    if super::container::kind_of(id).is_some() {
+        for item in super::container::take_all(w, pos) {
+            w.drop_item(super::world::center(pos), item);
+        }
+    }
     match of(id) {
         Some(b) => b.on_break(w, pos, id),
         None => w.remove(pos),

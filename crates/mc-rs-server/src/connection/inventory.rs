@@ -427,6 +427,10 @@ impl Connection {
         let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
         self.inventory_manager
             .on_client_remove_window(raw_window_id, &mut out);
+        // Conteneur de bloc (fenêtre 50, ouverte par la boucle principale) : fermé, `block::container::close`.
+        if self.open_chest_pos.is_some() && (raw_window_id == 50 || raw_window_id as i8 == -1) {
+            self.inventory_manager.deassociate_block_container();
+        }
         // Écran de commerce : entrées rendues, fin de session traitée par `entity_interact`.
         if self.inventory_manager.trade.window_id == Some(raw_window_id)
             || raw_window_id as i8 == -1

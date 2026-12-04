@@ -21,6 +21,8 @@ enum Placement {
     Plain,
     FacesOpposite,
     Anvil,
+    /// Haut et bas compris (tonneau).
+    TowardPlayer,
 }
 
 impl Behavior for Ui {
@@ -32,6 +34,9 @@ impl Behavior for Ui {
             }
             Placement::FacesOpposite => place_facing_opposite(ctx, tx),
             Placement::Anvil => oriented::Anvil.place(w, ctx, tx),
+            Placement::TowardPlayer => {
+                crate::block::redstone::dispenser::place_toward_player(ctx, tx)
+            }
         }
     }
 
@@ -74,11 +79,17 @@ static FURNACE: Ui = Ui {
     ui: UiRequest::Furnace,
     placement: Placement::FacesOpposite,
 };
+static BARREL: Ui = Ui {
+    ui: UiRequest::Chest,
+    placement: Placement::TowardPlayer,
+};
 static BED: Bed = Bed;
 
 pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
     Some(match short {
-        "chest" | "trapped_chest" => &CHEST,
+        // Le coffre piégé est dans `redstone::sources::TrappedChest`, qui reprend ce comportement.
+        "chest" => &CHEST,
+        "barrel" => &BARREL,
         "crafting_table" => &CRAFTING_TABLE,
         "anvil" | "chipped_anvil" | "damaged_anvil" => &ANVIL,
         "enchanting_table" => &ENCHANTING,

@@ -131,6 +131,8 @@ pub struct BlockEntity {
     pub output_signal: u8,
     /// Entonnoir : ticks avant le prochain transfert (tag `TransferCooldown`).
     pub transfer_cooldown: u8,
+    /// Pupitre : page ouverte (tag `page`) ; le livre est `items[0]`.
+    pub page: u32,
     /// Piston : bras et mouvement en cours (block entity `PistonArm`).
     pub piston: Option<Box<crate::block::redstone::piston::Arm>>,
     /// Bloc en mouvement : bloc d'origine, block entity emporté, piston (block entity `MovingBlock`).
@@ -153,6 +155,7 @@ impl BlockEntity {
             note: 0,
             output_signal: 0,
             transfer_cooldown: 0,
+            page: 0,
             piston: None,
             moving: None,
         }
@@ -179,6 +182,7 @@ impl BlockEntity {
             note: 0,
             output_signal: 0,
             transfer_cooldown: 0,
+            page: 0,
             piston: None,
             moving: None,
         }
@@ -232,6 +236,22 @@ impl BlockEntity {
             }
             BlockEntityKind::PistonArm => {
                 crate::block::redstone::piston::write_arm(self.piston.as_deref(), &mut c);
+            }
+            BlockEntityKind::Lectern => {
+                // PMMP `tile\Lectern::writeSaveData`, dragonfly `Lectern::EncodeNBT`.
+                let book = self.items.first().filter(|b| !b.is_air());
+                c.insert("hasBook".into(), NbtTag::Byte(book.is_some() as i8));
+                c.insert("page".into(), NbtTag::Int(self.page as i32));
+                if let Some(book) = book {
+                    if let Some(mut tag) = item_compound(book, 0) {
+                        tag.remove("Slot");
+                        c.insert("book".into(), NbtTag::Compound(tag));
+                    }
+                    c.insert(
+                        "totalPages".into(),
+                        NbtTag::Int(crate::block::redstone::lectern::page_count(book) as i32),
+                    );
+                }
             }
             BlockEntityKind::MovingBlock => {
                 if let Some(moving) = &self.moving {
@@ -290,6 +310,15 @@ impl BlockEntity {
         if let Some(NbtTag::String(entity)) = c.get("EntityIdentifier") {
             be.spawn_entity = Some(entity.clone());
         }
+        if kind == BlockEntityKind::Lectern {
+            be.page = geti("page").max(0) as u32;
+            if let Some(NbtTag::Compound(book)) = c.get("book") {
+                be.items = item_from_compound(book)
+                    .map(|(_, b)| b)
+                    .into_iter()
+                    .collect();
+            }
+        }
         match kind {
             BlockEntityKind::PistonArm => {
                 be.piston = Some(Box::new(crate::block::redstone::piston::read_arm(c)))
@@ -325,6 +354,9 @@ fn item_compound(item: &ItemStack, slot: u8) -> Option<NbtCompound> {
     c.insert("Name".into(), NbtTag::String(name.to_string()));
     c.insert("Count".into(), NbtTag::Byte(item.count as i8));
     c.insert("Damage".into(), NbtTag::Short(item.meta as i16));
+    if let Some(tag) = crate::item_extra_data::nbt_of(item) {
+        c.insert("tag".into(), NbtTag::Compound(tag));
+    }
     Some(c)
 }
 
@@ -350,6 +382,9 @@ fn item_from_compound(c: &NbtCompound) -> Option<(usize, ItemStack)> {
     };
     let mut item = ItemStack::new(id, count, 0);
     item.meta = meta;
+    if let Some(NbtTag::Compound(tag)) = c.get("tag") {
+        item.extra_data = crate::item_extra_data::with_nbt(tag);
+    }
     Some((slot, item))
 }
 
@@ -371,6 +406,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "DaylightDetector" => BlockEntityKind::DaylightSensor,
         "PistonArm" => BlockEntityKind::PistonArm,
         "MovingBlock" => BlockEntityKind::MovingBlock,
+        "Lectern" => BlockEntityKind::Lectern,
         _ => return None,
     })
 }

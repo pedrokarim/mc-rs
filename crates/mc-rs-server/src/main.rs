@@ -149,7 +149,6 @@ pub mod chat_filter;
 pub mod chatchannels;
 #[allow(dead_code)]
 pub mod cherry_grove;
-pub mod chest_storage;
 #[allow(dead_code)]
 pub mod chest_system;
 #[allow(dead_code)]
@@ -241,8 +240,6 @@ pub mod despawn_rules;
 pub mod difficulty;
 #[allow(dead_code)]
 pub mod dimensions;
-#[allow(dead_code)]
-pub mod dispenser;
 #[allow(dead_code)]
 pub mod dolphin;
 #[allow(dead_code)]
@@ -372,8 +369,6 @@ pub mod hoglin;
 #[allow(dead_code)]
 pub mod honey_block;
 #[allow(dead_code)]
-pub mod hopper;
-#[allow(dead_code)]
 pub mod husk;
 #[allow(dead_code)]
 pub mod inventory;
@@ -411,10 +406,6 @@ pub mod kick_disconnect;
 pub mod ladder;
 #[allow(dead_code)]
 pub mod language;
-#[allow(dead_code)]
-pub mod lectern;
-#[allow(dead_code)]
-pub mod lectern_book;
 pub mod level_dat;
 #[allow(dead_code)]
 pub mod level_db_keys;
@@ -956,7 +947,6 @@ async fn main() {
     let mut mob_entities = MobEntityManager::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
     let mut furnace_manager = crate::furnace::FurnaceManager::new();
-    let mut chest_manager = crate::chest_storage::ChestManager::new();
     // Combat de l'ender dragon (DIM-J) : spawn/crystals/invulnérabilité/mort.
     let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::new();
     let mut sign_manager = crate::sign_storage::SignManager::new();
@@ -1565,6 +1555,7 @@ async fn main() {
                     &mut connections,
                     &mut raknet,
                     &mut item_entities,
+                    &mut arrow_manager,
                     &mut block_entities,
                     world_gametick_fired,
                 );
@@ -1656,42 +1647,32 @@ async fn main() {
                         continue;
                     };
                     let pos = (cx, cy, cz);
-                    // Coffre de structure : à la 1re ouverture, amorcer l'inventaire
-                    // depuis le butin du block entity (loot consommé côté monde et
-                    // persisté vidé, façon vanilla).
-                    if chest_manager.get(pos).is_none() {
-                        if let Ok(mut cache) = worlds.arc(conn.current_dimension).lock() {
-                            if let Some(loot) = cache.take_block_entity_loot(cx, cy, cz) {
-                                let data = chest_manager.get_or_create(pos);
-                                for (i, it) in loot.into_iter().enumerate() {
-                                    if i < data.slots.len() {
-                                        data.slots[i] = it;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    chest_manager.add_viewer(pos);
-                    let data = chest_manager.get_or_create(pos).clone();
+                    // Contenu gardé dans le block entity du conteneur (butin d'un coffre de structure compris).
+                    let opened = worlds
+                        .arc(conn.current_dimension)
+                        .lock()
+                        .ok()
+                        .and_then(|mut cache| crate::block::container::open(&mut cache, [cx, cy, cz]));
+                    let Some((window_type, slots)) = opened else {
+                        continue;
+                    };
                     // Window ID dynamique (1-100 plage block container).
                     let window_id: u8 = 50;
                     // Register BlockContainer dans l'InventoryManager du joueur :
                     // associe windowId=50 → InvKey::BlockContainer pour que
                     // les ItemStackRequest soient routés correctement.
                     conn.inventory_manager.associate_block_container(window_id);
-                    // Pré-remplit les 27 slots du joueur avec les items du
-                    // chest pour que les transactions liront les bons items.
-                    for (i, src) in data.slots.iter().enumerate() {
-                        if let Some(dest) = conn.inventory.block_container.get_mut(i) {
-                            *dest = mc_rs_proto::packets::player::ItemStackWrapper::legacy(
-                                src.clone(),
-                            );
-                        }
+                    conn.inventory_manager.current_window_type = window_type as i8;
+                    // Copie du contenu pour les transactions du joueur ; les cases au-delà de la taille du
+                    // conteneur (entonnoir 5, distributeur 9) restent vides.
+                    for (i, dest) in conn.inventory.block_container.iter_mut().enumerate() {
+                        let src = slots.get(i).cloned().unwrap_or(mc_rs_proto::packets::player::ItemStack::AIR);
+                        *dest = mc_rs_proto::packets::player::ItemStackWrapper::legacy(src);
                     }
                     conn.open_chest_pos = Some(pos);
                     let open_pkt = mc_rs_proto::packets::world::ContainerOpen {
                         window_id,
-                        window_type: 0, // CONTAINER (chest)
+                        window_type,
                         position: [cx, cy, cz],
                         actor_unique_id: -1,
                     };
@@ -1700,8 +1681,7 @@ async fn main() {
                     let prepared = conn.prepare_for_send(open_bytes);
                     raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
                     // InventoryContent : 27 slots du chest.
-                    let items: Vec<_> = data
-                        .slots
+                    let items: Vec<_> = slots
                         .iter()
                         .cloned()
                         .map(mc_rs_proto::packets::player::ItemStackWrapper::legacy)
@@ -1716,33 +1696,35 @@ async fn main() {
                     let prepared = conn.prepare_for_send(bytes);
                     raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
                     tracing::info!(
-                        "[{}] Opened chest at ({},{},{}) — viewers={}, slots={}",
+                        "[{}] Opened container at ({},{},{}) — window_type={}, slots={}",
                         addr,
                         cx,
                         cy,
                         cz,
-                        chest_manager
-                            .get(pos)
-                            .map(|d| d.viewers)
-                            .unwrap_or(0),
-                        data.slots.len()
+                        window_type,
+                        slots.len()
                     );
                 }
 
-                // Sync des modifications de chest entre InventoryManager
-                // et ChestManager partagé. Si le joueur déplace un item du
-                // chest vers son inventaire (et vice-versa), set_slot
-                // (InvKey::BlockContainer) push dans pending_block_container_writes.
+                // Cases changées par le joueur (`InvKey::BlockContainer`) recopiées dans le block entity du
+                // conteneur ouvert ; fenêtre fermée : le joueur ne le regarde plus (coffre piégé).
                 for conn in connections.values_mut() {
-                    let writes = conn.inventory_manager.drain_block_container_writes();
-                    if writes.is_empty() {
-                        continue;
-                    }
                     let Some(pos) = conn.open_chest_pos else {
                         continue;
                     };
-                    for (slot, item) in writes {
-                        chest_manager.set_slot(pos, slot, item);
+                    let writes = conn.inventory_manager.drain_block_container_writes();
+                    let closed = conn.inventory_manager.locate_window_and_slot(50, 0).is_none();
+                    if let Ok(mut cache) = worlds.arc(conn.current_dimension).lock() {
+                        let at = [pos.0, pos.1, pos.2];
+                        for (slot, item) in writes {
+                            crate::block::container::set_slot(&mut cache, at, slot, item);
+                        }
+                        if closed {
+                            crate::block::container::close(&mut cache, at);
+                        }
+                    }
+                    if closed {
+                        conn.open_chest_pos = None;
                     }
                 }
 
@@ -2574,6 +2556,7 @@ fn send_block_effects(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &mut ItemEntityManager,
+    arrow_manager: &mut crate::arrow_entity::ArrowEntityManager,
     block_entities: &mut crate::block::entities::BlockEntities,
     game_tick: bool,
 ) {
@@ -2594,8 +2577,57 @@ fn send_block_effects(
     for out in crate::block::server::drain(worlds) {
         send_to_dimension(connections, raknet, out.dimension, &out.packets);
         for request in out.entities {
-            let spawned = block_entities.spawn(out.dimension, request);
-            send_to_dimension(connections, raknet, spawned.dimension, &spawned.packets);
+            use crate::block::world::EntityRequest;
+            // Vitesses des blocs en blocs par tick de jeu, celles des entités par tick du serveur (5 par tick de jeu).
+            let per_server_tick = |m: [f32; 3]| [m[0] * 0.2, m[1] * 0.2, m[2] * 0.2];
+            match request {
+                EntityRequest::TakeItem { entity, count } => {
+                    if let Some((removed, rest)) = item_entities.take(entity, count) {
+                        let remove = removed.remove_packet();
+                        broadcast_entity_remove_culled(
+                            connections,
+                            raknet,
+                            removed.entity_unique_id,
+                            &remove,
+                        );
+                        if let Some(rest) = rest {
+                            spawn_and_broadcast_item_entity(
+                                "hopper",
+                                connections,
+                                raknet,
+                                item_entities,
+                                rest,
+                            );
+                        }
+                    }
+                }
+                EntityRequest::ThrowItem {
+                    position,
+                    item,
+                    motion,
+                } => {
+                    let spawn = PendingItemEntitySpawn {
+                        item,
+                        position,
+                        velocity: per_server_tick(motion),
+                        dimension: out.dimension,
+                    };
+                    spawn_and_broadcast_item_entity(
+                        "dispenser",
+                        connections,
+                        raknet,
+                        item_entities,
+                        spawn,
+                    );
+                }
+                EntityRequest::Arrow { position, motion } => {
+                    arrow_manager.spawn_in(out.dimension, position, per_server_tick(motion), 2.0);
+                }
+                request => {
+                    let spawned = block_entities.spawn(out.dimension, request);
+                    send_to_dimension(connections, raknet, spawned.dimension, &spawned.packets);
+                }
+            }
         }
         for (center, drop) in out.drops {
             spawn_and_broadcast_item_entity(

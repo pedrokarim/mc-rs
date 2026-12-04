@@ -153,8 +153,8 @@ pub struct InventoryManager {
     pub pending_creative_item: Option<ItemStack>,
     /// Écran de commerce ouvert (`entity_interact::trading`).
     pub trade: crate::entity_interact::trading::TradeState,
-    /// Slots du chest courant modifiés depuis le dernier flush. main.rs les
-    /// applique au ChestManager partagé.
+    /// Cases du conteneur ouvert modifiées depuis le dernier passage de main.rs, qui les recopie dans son
+    /// block entity (`block::container::set_slot`).
     pub pending_block_container_writes: Vec<(usize, ItemStack)>,
 }
 
@@ -657,7 +657,7 @@ impl InventoryManager {
             slot.item = new_item.clone();
             // Le stack_id réel sera réécrit par on_slot_change/track_item_stack.
         }
-        // Track block_container changes pour sync vers ChestManager (main.rs).
+        // Cases du conteneur ouvert, recopiées dans son block entity par main.rs.
         if key == InvKey::BlockContainer {
             self.pending_block_container_writes
                 .push((core_slot, new_item.clone()));

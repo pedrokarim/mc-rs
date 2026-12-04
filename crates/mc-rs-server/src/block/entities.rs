@@ -322,6 +322,10 @@ impl BlockEntities {
                 });
                 vec![add]
             }
+            // Items et flèches : gérés par la boucle principale avec ses propres entités.
+            EntityRequest::TakeItem { .. }
+            | EntityRequest::ThrowItem { .. }
+            | EntityRequest::Arrow { .. } => Vec::new(),
         };
         Broadcast { dimension, packets }
     }

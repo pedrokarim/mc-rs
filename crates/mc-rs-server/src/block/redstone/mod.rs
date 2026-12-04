@@ -14,6 +14,9 @@
 pub mod components;
 pub mod consumers;
 pub mod diode;
+pub mod dispenser;
+pub mod hopper;
+pub mod lectern;
 pub mod observer;
 pub mod piston;
 pub mod rail;
@@ -49,6 +52,8 @@ pub struct RedstoneState {
     /// Boîtes des entités de la dimension, relevées par la boucle principale avant chaque tick (plaques de
     /// pression, fil de déclenchement, rail détecteur).
     pub entities: Vec<sources::EntityBox>,
+    /// Joueurs qui regardent chaque conteneur ouvert (puissance du coffre piégé).
+    pub viewers: HashMap<[i32; 3], u32>,
 }
 
 /// Comportements de redstone de la palette (`short` : nom sans `minecraft:`).
@@ -217,6 +222,24 @@ pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
 /// pression, fil de déclenchement, capteur de lumière) et block entities qui agissent à chaque tick.
 pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     sources::tick(cache, players);
+    let chunks = ticking_chunks(cache, players);
+    hopper::tick(cache, &chunks);
+}
+
+/// Chunks où les blocs agissent : ceux à moins de `tick_radius` chunks d'un joueur.
+pub fn ticking_chunks(cache: &ChunkCache, players: &[(i32, i32)]) -> Vec<(i32, i32)> {
+    let radius = cache.block_updates.rules.tick_radius;
+    let mut chunks = Vec::new();
+    for &(px, pz) in players {
+        for cx in px - radius..=px + radius {
+            for cz in pz - radius..=pz + radius {
+                if !chunks.contains(&(cx, cz)) {
+                    chunks.push((cx, cz));
+                }
+            }
+        }
+    }
+    chunks
 }
 
 /// Récepteur sans propriété « alimenté » : met à jour la mémoire des récepteurs alimentés et rend le front

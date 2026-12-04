@@ -203,12 +203,11 @@ pub struct Connection {
     /// Montures, survol et clics sur les entités, commerce (`entity_interact`).
     pub entity_link: crate::entity_interact::PlayerLink,
     pub pending_furnace_events: Vec<PendingFurnaceEvent>,
-    /// Right-click sur chest queue ici, processé par main.rs (qui a accès
-    /// au ChestManager partagé).
+    /// Conteneur cliqué (coffre, tonneau, entonnoir, distributeur, dropper), ouvert par main.rs
+    /// (`block::container::open`).
     pub pending_chest_open: Option<(i32, i32, i32)>,
     pub pending_block_ui_open: Option<PendingBlockUiOpen>,
-    /// Position du chest actuellement ouvert par ce joueur (pour synchroniser
-    /// les ItemStackRequest avec ChestManager au close).
+    /// Position du conteneur ouvert par ce joueur, dont main.rs recopie les cases changées.
     pub open_chest_pos: Option<(i32, i32, i32)>,
     /// BlockActorData (sign edit, item_frame, etc.) reçu du client. main.rs
     /// décode + persiste dans SignManager + broadcast.
@@ -537,6 +536,20 @@ impl Connection {
             }
             (ConnectionState::InGame, packet_id::BLOCK_ACTOR_DATA) => {
                 self.handle_block_actor_data(reader)
+            }
+            (ConnectionState::InGame, packet_id::LECTERN_UPDATE) => {
+                if let (Ok(update), Ok(mut cache)) = (
+                    mc_rs_proto::packets::world::LecternUpdate::decode(reader),
+                    self.chunk_cache.lock(),
+                ) {
+                    crate::block::redstone::lectern::turn_page(
+                        &mut cache,
+                        update.position,
+                        update.page,
+                        self.position,
+                    );
+                }
+                Vec::new()
             }
             // Le client peut renvoyer RequestChunkRadius en cours de partie
             // quand l'utilisateur change la "Render Distance" dans les settings

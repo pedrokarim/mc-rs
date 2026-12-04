@@ -72,6 +72,7 @@ pub mod packet_id {
     pub const LEVEL_EVENT: u32 = 0x19;
     pub const INTERACT: u32 = 0x21;
     pub const LEVEL_SOUND_EVENT: u32 = 0x7B;
+    pub const LECTERN_UPDATE: u32 = 0x7D;
     pub const ANIMATE: u32 = 0x2C;
     pub const CONTAINER_OPEN: u32 = 0x2E;
     pub const CONTAINER_CLOSE: u32 = 0x2F;

@@ -1,11 +1,13 @@
-//! Inventaires des blocs conteneurs, gardés dans leur block entity (`BlockEntity::items`) : lecture par un
-//! comparateur, ajout et retrait d'items par un entonnoir, un distributeur ou un dropper.
+//! Inventaires des blocs conteneurs, gardés dans leur block entity (`BlockEntity::items`, sauvegardé avec le
+//! chunk) : fenêtre ouverte par un joueur, lecture par un comparateur, ajout et retrait d'items par un entonnoir,
+//! un distributeur ou un dropper, items lâchés quand le bloc casse.
 
 use mc_rs_proto::packets::player::ItemStack;
 
 use super::state;
 use super::world::BlockWorld;
 use crate::block_entities::{BlockEntity, BlockEntityKind};
+use crate::world::chunk_cache::ChunkCache;
 
 /// Sorte de block entity d'un bloc conteneur, `None` si le bloc n'a pas d'inventaire.
 pub fn kind_of(id: u32) -> Option<BlockEntityKind> {
@@ -92,32 +94,31 @@ pub fn comparator_level(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
     Some((fill * 14.0).floor() as u8 + u8::from(any))
 }
 
-/// Ajoute `item` (une pile) dans l'inventaire `slots`, en complétant d'abord les piles du même item puis dans
-/// la première case vide ; `allowed` borne les cases visées. Rend le reste qui n'a pas trouvé de place.
+/// Ajoute `item` (une pile) dans l'inventaire `slots`, case par case dans l'ordre de `allowed` : une case vide
+/// le reçoit, une case du même item se complète (vanilla `HopperBlockEntity::addItem`, Allay
+/// `insertIntoContainer`). Rend le reste qui n'a pas trouvé de place.
 pub fn insert(
     slots: &mut [ItemStack],
-    allowed: impl Iterator<Item = usize> + Clone,
+    allowed: impl Iterator<Item = usize>,
     mut item: ItemStack,
 ) -> ItemStack {
     let max = max_stack(&item);
-    for i in allowed.clone() {
-        if item.count == 0 {
-            break;
-        }
-        let slot = &mut slots[i];
-        if !slot.is_air() && same_item(slot, &item) && slot.count < max {
-            let moved = (max - slot.count).min(item.count);
-            slot.count += moved;
-            item.count -= moved;
-        }
-    }
     for i in allowed {
         if item.count == 0 {
             break;
         }
-        if slots[i].is_air() {
-            slots[i] = item.clone();
-            item.count = 0;
+        let slot = &mut slots[i];
+        if slot.is_air() || slot.count == 0 {
+            let moved = item.count.min(max);
+            *slot = ItemStack {
+                count: moved,
+                ..item.clone()
+            };
+            item.count -= moved;
+        } else if same_item(slot, &item) && slot.count < max {
+            let moved = (max - slot.count).min(item.count);
+            slot.count += moved;
+            item.count -= moved;
         }
     }
     if item.count == 0 {
@@ -191,6 +192,85 @@ pub fn take_all(w: &mut BlockWorld, pos: [i32; 3]) -> Vec<ItemStack> {
         .collect()
 }
 
+/// Type de fenêtre (`ContainerOpen`) de l'inventaire d'un conteneur, comme PMMP `WindowTypes` : 0 coffre,
+/// 6 distributeur, 7 dropper, 8 entonnoir. `None` pour les blocs dont l'interface est ouverte ailleurs (fourneaux).
+pub fn window_type(kind: BlockEntityKind) -> Option<u8> {
+    Some(match kind {
+        BlockEntityKind::Chest
+        | BlockEntityKind::TrappedChest
+        | BlockEntityKind::Barrel
+        | BlockEntityKind::ShulkerBox => 0,
+        BlockEntityKind::Dispenser => 6,
+        BlockEntityKind::Dropper => 7,
+        BlockEntityKind::Hopper => 8,
+        _ => return None,
+    })
+}
+
+/// Un joueur ouvre le conteneur en `pos` : type de fenêtre et contenu (le butin d'un coffre de structure est
+/// déjà dans son block entity). Le joueur compte parmi ceux qui le regardent (coffre piégé).
+pub fn open(cache: &mut ChunkCache, pos: [i32; 3]) -> Option<(u8, Vec<ItemStack>)> {
+    let mut w = BlockWorld::new(cache);
+    let kind = kind_of(w.get(pos))?;
+    let window = window_type(kind)?;
+    let slots = inventory_mut(&mut w, pos)?.clone();
+    change_viewers(&mut w, pos, 1);
+    Some((window, slots))
+}
+
+/// Le joueur a fermé la fenêtre du conteneur en `pos`.
+pub fn close(cache: &mut ChunkCache, pos: [i32; 3]) {
+    let mut w = BlockWorld::new(cache);
+    change_viewers(&mut w, pos, -1);
+}
+
+/// Un joueur a changé une case du conteneur en `pos` (fenêtre ouverte).
+pub fn set_slot(cache: &mut ChunkCache, pos: [i32; 3], slot: usize, item: ItemStack) {
+    let mut w = BlockWorld::new(cache);
+    if let Some(slots) = inventory_mut(&mut w, pos) {
+        if let Some(target) = slots.get_mut(slot) {
+            *target = item;
+        }
+    }
+    w.update_around(pos);
+}
+
+/// Une position a changé d'état : un conteneur qui apparaît reçoit son block entity (pose par commande ou par
+/// un piston), un conteneur qui disparaît sans casser perd le sien (pose d'un autre bloc par commande).
+pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
+    let new = w.get(pos);
+    // Fourneau allumé ou éteint : même block entity.
+    if kind_of(old) == kind_of(new) {
+        return;
+    }
+    if let Some(kind) = kind_of(old) {
+        if w.block_entity(pos).is_some_and(|be| be.kind == kind) {
+            w.remove_block_entity(pos);
+        }
+    }
+    if kind_of(new).is_some() {
+        inventory_mut(w, pos);
+    }
+}
+
+/// Joueurs qui regardent le conteneur en `pos` (puissance du coffre piégé).
+pub fn viewers(w: &mut BlockWorld, pos: [i32; 3]) -> u32 {
+    w.redstone().viewers.get(&pos).copied().unwrap_or(0)
+}
+
+fn change_viewers(w: &mut BlockWorld, pos: [i32; 3], delta: i32) {
+    let viewers = &mut w.redstone().viewers;
+    let count = viewers.get(&pos).copied().unwrap_or(0) as i32 + delta;
+    if count > 0 {
+        viewers.insert(pos, count as u32);
+    } else {
+        viewers.remove(&pos);
+    }
+    if state::short_name(w.get(pos)) == "trapped_chest" {
+        w.notify_redstone(pos);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,12 +286,13 @@ mod tests {
     }
 
     #[test]
-    fn insert_fills_matching_stacks_first() {
+    fn insert_goes_slot_by_slot() {
         let cobble = crate::item_registry::network_id("minecraft:cobblestone").unwrap();
-        let mut slots = vec![ItemStack::AIR, stack(cobble, 60), ItemStack::AIR];
+        let mut slots = vec![stack(cobble, 60), ItemStack::AIR, stack(cobble, 1)];
         let rest = insert(&mut slots, 0..3, stack(cobble, 10));
         assert!(rest.is_air());
-        assert_eq!(slots[1].count, 64);
-        assert_eq!(slots[0].count, 6);
+        assert_eq!(slots[0].count, 64);
+        assert_eq!(slots[1].count, 6);
+        assert_eq!(slots[2].count, 1);
     }
 }

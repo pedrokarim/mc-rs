@@ -520,6 +520,29 @@ pub fn plan(
 
 // ------------------------------------------------------------------------------------------- Piston
 
+/// Allay `BlockPistonBaseComponentImpl::place` et `BlockDispenserBaseComponentImpl::calculateFacing` : vers le
+/// haut quand le joueur, à moins de 2 blocs à l'horizontale, a les yeux plus de 2 blocs au-dessus du bloc, vers le
+/// bas quand ils sont sous le bloc, sinon la direction horizontale où il regarde.
+pub fn placement_facing(ctx: &PlaceContext) -> Facing {
+    let pos = ctx.replace_pos;
+    match ctx.player {
+        Some(p) => {
+            let dx = p.eyes[0] as f64 - (pos[0] as f64 + 0.5);
+            let dz = p.eyes[2] as f64 - (pos[2] as f64 + 0.5);
+            let dy = p.eyes[1] as f64 - (pos[1] as f64 + 0.5);
+            let near = (dx * dx + dz * dz).sqrt() < 2.0;
+            if near && dy > 2.0 {
+                Facing::Up
+            } else if near && dy < 0.0 {
+                Facing::Down
+            } else {
+                facing::horizontal_facing_from_yaw(p.yaw)
+            }
+        }
+        None => Facing::Up,
+    }
+}
+
 /// `piston` et `sticky_piston`.
 pub struct Piston;
 
@@ -728,25 +751,13 @@ impl Behavior for Piston {
     /// Allay `getPlacementFacing` : tourné vers le joueur ; vers le haut ou le bas quand il est à moins de deux
     /// blocs à l'horizontale et que ses yeux sont plus de deux blocs au-dessus ou plus bas que le centre du bloc.
     fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
-        let pos = ctx.replace_pos;
-        let face = match ctx.player {
-            Some(p) => {
-                let dx = p.eyes[0] as f64 - (pos[0] as f64 + 0.5);
-                let dz = p.eyes[2] as f64 - (pos[2] as f64 + 0.5);
-                let dy = p.eyes[1] as f64 - (pos[1] as f64 + 0.5);
-                if (dx * dx + dz * dz).sqrt() < 2.0 && dy > 2.0 {
-                    Facing::Up
-                } else if (dx * dx + dz * dz).sqrt() < 2.0 && dy < 0.0 {
-                    Facing::Down
-                } else {
-                    facing::horizontal_facing_from_yaw(p.yaw)
-                }
-            }
-            None => Facing::Up,
-        };
-        let id = state::with_int(ctx.block, "facing_direction", face.index() as i32)
-            .unwrap_or(ctx.block);
-        tx.add(pos, id);
+        let id = state::with_int(
+            ctx.block,
+            "facing_direction",
+            placement_facing(ctx).index() as i32,
+        )
+        .unwrap_or(ctx.block);
+        tx.add(ctx.replace_pos, id);
         true
     }
 

@@ -3,6 +3,8 @@
 //! appelés à chaque tick.
 
 use super::{notify_around, MAX_POWER};
+use mc_rs_proto::packets::player::ItemStack;
+
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction};
 use crate::block::facing::Facing;
 use crate::block::physics;
@@ -39,11 +41,13 @@ impl EntityKind {
 }
 
 /// Boîte d'une entité de la dimension, relevée par la boucle principale avant le tick des blocs.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct EntityBox {
     pub kind: EntityKind,
     pub min: [f32; 3],
     pub max: [f32; 3],
+    /// Item au sol : identifiant d'exécution de l'entité et sa pile (aspirée par un entonnoir).
+    pub item: Option<(u64, ItemStack)>,
 }
 
 impl EntityBox {
@@ -54,6 +58,7 @@ impl EntityBox {
             kind,
             min: [feet[0] - half, feet[1], feet[2] - half],
             max: [feet[0] + half, feet[1] + height, feet[2] + half],
+            item: None,
         }
     }
 
@@ -70,7 +75,7 @@ pub fn entities_in(w: &BlockWorld, min: [f32; 3], max: [f32; 3]) -> Vec<EntityBo
         .entities
         .iter()
         .filter(|e| e.intersects(min, max))
-        .copied()
+        .cloned()
         .collect()
 }
 
@@ -104,17 +109,7 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     }
     // Capteurs de lumière : vanilla les met à jour toutes les 20 ticks.
     if cache.block_updates.tick.is_multiple_of(20) && !players.is_empty() {
-        let radius = cache.block_updates.rules.tick_radius;
-        let mut chunks = Vec::new();
-        for &(px, pz) in players {
-            for cx in px - radius..=px + radius {
-                for cz in pz - radius..=pz + radius {
-                    if !chunks.contains(&(cx, cz)) {
-                        chunks.push((cx, cz));
-                    }
-                }
-            }
-        }
+        let chunks = super::ticking_chunks(cache, players);
         for pos in cache.block_entity_positions(&chunks, &[BlockEntityKind::DaylightSensor]) {
             let mut w = BlockWorld::new(cache);
             let id = w.get(pos);
@@ -134,6 +129,49 @@ pub struct RedstoneBlock;
 impl Behavior for RedstoneBlock {
     fn weak_power(&self, _w: &BlockWorld, _pos: [i32; 3], _id: u32, _face: Facing) -> u8 {
         MAX_POWER
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Coffre piégé
+
+/// Coffre piégé : un coffre qui émet autant de puissance faible que de joueurs le regardent (15 au plus), et la
+/// même puissance forte vers le bloc du dessous (vanilla `TrappedChestBlock`).
+pub struct TrappedChest;
+
+fn chest() -> &'static dyn Behavior {
+    crate::block::families::ui::behavior_for("chest").expect("comportement du coffre")
+}
+
+impl Behavior for TrappedChest {
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        chest().place(w, ctx, tx)
+    }
+
+    fn on_interact(
+        &self,
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        id: u32,
+        ctx: &mut InteractContext,
+    ) -> bool {
+        chest().on_interact(w, pos, id, ctx)
+    }
+
+    fn weak_power(&self, w: &BlockWorld, pos: [i32; 3], _id: u32, _face: Facing) -> u8 {
+        w.cache
+            .block_updates
+            .redstone
+            .viewers
+            .get(&pos)
+            .map_or(0, |&n| n.min(MAX_POWER as u32) as u8)
+    }
+
+    fn strong_power(&self, w: &BlockWorld, pos: [i32; 3], id: u32, face: Facing) -> u8 {
+        if face == Facing::Down {
+            self.weak_power(w, pos, id, face)
+        } else {
+            0
+        }
     }
 }
 
@@ -485,6 +523,7 @@ pub fn comparator_value(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
             Some((charges * 15 / 4) as u8)
         }
         "beehive" | "bee_nest" => Some(state::get_int(id, "honey_level").unwrap_or(0) as u8),
+        "lectern" => Some(super::lectern::comparator_value(w, pos)),
         _ => crate::block::container::comparator_level(w, pos, id),
     }
 }

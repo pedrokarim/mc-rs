@@ -287,6 +287,27 @@ impl ItemEntityManager {
         self.entities.remove(&entity_runtime_id)
     }
 
+    /// Un entonnoir prend `count` items de l'item au sol : l'entité disparaît, et le reste éventuel réapparaît
+    /// au même endroit (le client n'a pas de paquet pour changer la taille d'une pile au sol).
+    pub fn take(
+        &mut self,
+        entity_runtime_id: u64,
+        count: u16,
+    ) -> Option<(ItemEntity, Option<PendingItemEntitySpawn>)> {
+        let removed = self.entities.remove(&entity_runtime_id)?;
+        let left = removed.item.count.saturating_sub(count);
+        let rest = (left > 0).then(|| PendingItemEntitySpawn {
+            item: ItemStack {
+                count: left,
+                ..removed.item.clone()
+            },
+            position: removed.position,
+            velocity: [0.0; 3],
+            dimension: removed.dimension,
+        });
+        Some((removed, rest))
+    }
+
     pub fn all(&self) -> impl Iterator<Item = &ItemEntity> {
         self.entities.values()
     }

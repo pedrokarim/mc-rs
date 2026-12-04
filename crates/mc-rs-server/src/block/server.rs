@@ -87,10 +87,9 @@ pub fn entity_boxes<'a>(
         ));
     }
     for item in items {
-        out.push((
-            item.dimension,
-            EntityBox::at_feet(EntityKind::Item, item.position, 0.25, 0.25),
-        ));
+        let mut entity = EntityBox::at_feet(EntityKind::Item, item.position, 0.25, 0.25);
+        entity.item = Some((item.entity_runtime_id, item.item.clone()));
+        out.push((item.dimension, entity));
     }
     for arrow in arrows {
         out.push((
@@ -122,7 +121,7 @@ pub fn tick(
         cache.block_updates.redstone.entities = entities
             .iter()
             .filter(|e| e.0 == dim)
-            .map(|e| e.1)
+            .map(|e| e.1.clone())
             .collect();
         super::updater::tick(&mut cache, &chunks);
     }

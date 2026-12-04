@@ -159,8 +159,7 @@ pub struct PlayerInventory {
     pub anvil_material: ItemStackWrapper,      // UI slot 2
     pub enchant_input: ItemStackWrapper,       // UI slot 14
     pub enchant_material: ItemStackWrapper,    // UI slot 15
-    /// 27 slots du chest courant (si ouvert). Sync vers ChestManager
-    /// global dans main.rs via les listener events.
+    /// Cases du conteneur ouvert (27 au plus), recopiées dans son block entity par main.rs.
     pub block_container: Vec<ItemStackWrapper>,
     /// Deux emplacements d'entrée de l'écran de commerce (UI 4 et 5).
     pub trade_input: [ItemStackWrapper; 2],

@@ -1,4 +1,5 @@
-use crate::io::ProtoWriter;
+use crate::io::reader::ProtoReadError;
+use crate::io::{ProtoReader, ProtoWriter};
 
 // ── StartGame (S→C, 0x0B) ──
 // Protocole 2169 : ordre des champs du schéma Mojang `StartGamePacketPayload.json`
@@ -1231,6 +1232,32 @@ impl SetSpawnPosition {
         w.write_var_i32(self.spawn_position[1]);
         w.write_var_i32(self.spawn_position[2]);
         w.into_bytes()
+    }
+}
+
+// ── LecternUpdate (C→S, 0x7D) ──
+
+/// Page tournée dans le livre d'un pupitre (PMMP `LecternUpdatePacket`, gophertunnel `LecternUpdate`) : page
+/// (u8), nombre de pages (u8), position du bloc (`BlockPosition` : VarInt, VarUInt, VarInt).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LecternUpdate {
+    pub page: u8,
+    pub page_count: u8,
+    pub position: [i32; 3],
+}
+
+impl LecternUpdate {
+    pub fn decode(r: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let page = r.read_u8()?;
+        let page_count = r.read_u8()?;
+        let x = r.read_var_i32()?;
+        let y = r.read_var_u32()? as i32;
+        let z = r.read_var_i32()?;
+        Ok(Self {
+            page,
+            page_count,
+            position: [x, y, z],
+        })
     }
 }
 

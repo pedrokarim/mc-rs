@@ -2,7 +2,10 @@
 
 use std::sync::LazyLock;
 
-use super::{consumers, diode, observer, piston, rail, sources, torch, tripwire, wire};
+use super::{
+    consumers, diode, dispenser, hopper, lectern, observer, piston, rail, sources, torch, tripwire,
+    wire,
+};
 use crate::block::behavior::Behavior;
 use crate::block::state;
 
@@ -12,6 +15,7 @@ static REPEATER: diode::Repeater = diode::Repeater;
 static COMPARATOR: diode::Comparator = diode::Comparator;
 static OBSERVER: observer::Observer = observer::Observer;
 static REDSTONE_BLOCK: sources::RedstoneBlock = sources::RedstoneBlock;
+static TRAPPED_CHEST: sources::TrappedChest = sources::TrappedChest;
 static TARGET: sources::Target = sources::Target;
 static DAYLIGHT: sources::DaylightDetector = sources::DaylightDetector;
 static PRESSURE_PLATE: sources::PressurePlate = sources::PressurePlate;
@@ -20,6 +24,9 @@ static RAIL: rail::Rail = rail::Rail;
 static TRIPWIRE: tripwire::Tripwire = tripwire::Tripwire;
 static TRIPWIRE_HOOK: tripwire::TripwireHook = tripwire::TripwireHook;
 static PISTON: piston::Piston = piston::Piston;
+static HOPPER: hopper::Hopper = hopper::Hopper;
+static DISPENSER: dispenser::Dispenser = dispenser::Dispenser;
+static LECTERN: lectern::Lectern = lectern::Lectern;
 static PISTON_ARM: piston::ArmCollision = piston::ArmCollision;
 
 /// Comportement de redstone d'un état, s'il en a un (`short` : nom sans `minecraft:`).
@@ -31,6 +38,7 @@ pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
         "unpowered_comparator" | "powered_comparator" => &COMPARATOR,
         "observer" => &OBSERVER,
         "redstone_block" => &REDSTONE_BLOCK,
+        "trapped_chest" => &TRAPPED_CHEST,
         "target" => &TARGET,
         "daylight_detector" | "daylight_detector_inverted" => &DAYLIGHT,
         "redstone_lamp" | "lit_redstone_lamp" => &LAMP,
@@ -38,6 +46,9 @@ pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
         "trip_wire" => &TRIPWIRE,
         "tripwire_hook" => &TRIPWIRE_HOOK,
         "piston" | "sticky_piston" => &PISTON,
+        "hopper" => &HOPPER,
+        "dispenser" | "dropper" => &DISPENSER,
+        "lectern" => &LECTERN,
         "piston_arm_collision" | "sticky_piston_arm_collision" => &PISTON_ARM,
         s if s.ends_with("pressure_plate") => &PRESSURE_PLATE,
         _ => return None,

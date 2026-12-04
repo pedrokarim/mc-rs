@@ -157,6 +157,19 @@ impl ArrowEntityManager {
         arrow
     }
 
+    /// Flèche sans tireur (distributeur) dans une dimension donnée.
+    pub fn spawn_in(
+        &mut self,
+        dimension: i32,
+        position: [f32; 3],
+        velocity: [f32; 3],
+        damage: f32,
+    ) {
+        let mut arrow = ArrowEntity::spawn(position, velocity, damage, 0);
+        arrow.base.dimension = dimension;
+        self.arrows.insert(arrow.base.entity_runtime_id, arrow);
+    }
+
     /// Spawn d'une boule de feu (trajectoire rectiligne, disparaît à l'impact).
     /// `homing_target` = `Some(player)` pour un projectile à tête chercheuse.
     pub fn spawn_fireball(

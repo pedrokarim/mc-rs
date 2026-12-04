@@ -70,6 +70,19 @@ pub enum EntityRequest {
         fuse: u32,
         works_underwater: bool,
     },
+    /// Un entonnoir a pris `count` items de l'item au sol `entity` (identifiant d'exécution).
+    TakeItem { entity: u64, count: u16 },
+    /// Item lancé par un dropper ou un distributeur : position, pile, vitesse en blocs par tick de jeu.
+    ThrowItem {
+        position: [f32; 3],
+        item: ItemStack,
+        motion: [f32; 3],
+    },
+    /// Flèche tirée par un distributeur : position, vitesse en blocs par tick de jeu.
+    Arrow {
+        position: [f32; 3],
+        motion: [f32; 3],
+    },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.

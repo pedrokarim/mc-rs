@@ -121,6 +121,20 @@ pub fn edit_nbt(stack: &mut ItemStack, edit: impl FnOnce(&mut NbtCompound)) {
     stack.extra_data = data.encode(is_shield(stack.id));
 }
 
+/// `extra_data` portant la NBT `nbt` et deux listes vides.
+pub fn with_nbt(nbt: &NbtCompound) -> Vec<u8> {
+    ItemExtraData {
+        nbt: Some(nbt.clone()),
+        ..ItemExtraData::default()
+    }
+    .encode(false)
+}
+
+/// NBT d'une pile d'items (`tag` dans les sauvegardes), `None` si elle n'en a pas.
+pub fn nbt_of(stack: &ItemStack) -> Option<NbtCompound> {
+    ItemExtraData::parse(&stack.extra_data)?.nbt
+}
+
 /// Niveau d'un enchantement sur une pile d'items, 0 si absent ou données illisibles.
 pub fn enchantment_level(stack: &ItemStack, kind: EnchantmentKind) -> u8 {
     ItemExtraData::parse(&stack.extra_data).map_or(0, |data| data.enchantment_level(kind))
@@ -178,6 +192,17 @@ mod tests {
         bytes.extend_from_slice(b"stone");
         let data = ItemExtraData::parse(&bytes).unwrap();
         assert_eq!(data.can_destroy, vec!["stone".to_string()]);
+    }
+
+    #[test]
+    fn nbt_round_trips_through_extra_data() {
+        let mut nbt = NbtCompound::new();
+        nbt.insert("pages".into(), NbtTag::List(vec![]));
+        let stack = ItemStack {
+            extra_data: with_nbt(&nbt),
+            ..ItemStack::new(1, 1, 0)
+        };
+        assert_eq!(nbt_of(&stack), Some(nbt));
     }
 
     #[test]

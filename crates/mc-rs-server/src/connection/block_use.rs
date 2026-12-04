@@ -216,6 +216,19 @@ impl Connection {
                 self.pending_block_ui_open =
                     Some(super::PendingBlockUiOpen::Furnace { pos: (bx, by, bz) })
             }
+            // Allay `encodeLectern` : fenêtre -1, type `WindowTypes::LECTERN` (25).
+            Some(UiRequest::Lectern) => {
+                let open = mc_rs_proto::packets::world::ContainerOpen {
+                    window_id: 0xFF,
+                    window_type: 25,
+                    position: pos,
+                    actor_unique_id: -1,
+                };
+                responses.push(self.encode_compressed_packet(
+                    mc_rs_proto::packets::packet_id::CONTAINER_OPEN,
+                    &open.encode(),
+                ));
+            }
             None => {}
         }
         if let Some(message) = ctx.message {

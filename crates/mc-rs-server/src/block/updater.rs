@@ -162,6 +162,7 @@ fn neighbour_updates(cache: &mut ChunkCache) {
         for (pos, old) in std::mem::take(&mut cache.block_updates.state_changes) {
             let mut world = BlockWorld::new(cache);
             crate::block::redstone::on_state_change(&mut world, pos, old);
+            crate::block::container::on_state_change(&mut world, pos, old);
         }
         for changed in cache.take_changes() {
             for d in NEIGHBOURHOOD {
