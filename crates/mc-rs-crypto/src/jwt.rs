@@ -100,6 +100,24 @@ pub fn extract_login_identity(auth_info_json: &str) -> Result<LoginIdentity, Jwt
             uuid_str: String::new(),
             authenticated: true,
         })
+    } else if let Some(token) = auth_info
+        .get("Token")
+        .and_then(|v| v.as_str())
+        .filter(|t| !t.is_empty())
+    {
+        // SELF_SIGNED avec jeton OIDC auto-signé (connexion hors ligne de gophertunnel depuis
+        // 1.26.10, `login.EncodeOffline` non legacy) : la chaîne du certificat est vide (`[""]`),
+        // l'identité et la clé publique sont dans les claims du jeton, comme pour le type FULL.
+        // Lu sans vérification, comme gophertunnel `parseLoginRequest` (cas `req.Token != ""`).
+        let decoded = decode_jwt(token)?;
+        let claims = &decoded.claims;
+        Ok(LoginIdentity {
+            public_key_b64: claims["cpk"].as_str().unwrap_or("").to_string(),
+            display_name: claims["xname"].as_str().unwrap_or("").to_string(),
+            xuid: claims["xid"].as_str().unwrap_or("").to_string(),
+            uuid_str: claims["leguuid"].as_str().unwrap_or("").to_string(),
+            authenticated: false,
+        })
     } else {
         // SELF_SIGNED — Certificate field contains {"chain":["jwt"]}
         let cert_str = auth_info
@@ -295,6 +313,30 @@ mod tests {
         assert_eq!(decoded.header["alg"], "ES384");
         assert_eq!(decoded.header["x5u"], "testkey");
         assert_eq!(decoded.claims["sub"], "test");
+    }
+
+    /// Connexion hors ligne de gophertunnel (type 2) : chaîne vide, identité dans le jeton.
+    #[test]
+    fn self_signed_token_login_reads_token_claims() {
+        let header = URL_SAFE_NO_PAD.encode(b"{\"alg\":\"ES384\",\"x5u\":\"clientkey\"}");
+        let claims = URL_SAFE_NO_PAD.encode(
+            b"{\"cpk\":\"clientkey\",\"xname\":\"Bot\",\"xid\":\"\",\
+              \"leguuid\":\"9f8e7d6c-0000-4000-8000-000000000001\"}",
+        );
+        let sig = URL_SAFE_NO_PAD.encode(b"fakesig");
+        let token = format!("{header}.{claims}.{sig}");
+        let auth_info = serde_json::json!({
+            "AuthenticationType": 2,
+            "Certificate": "{\"chain\":[\"\"]}",
+            "Token": token,
+        })
+        .to_string();
+
+        let identity = extract_login_identity(&auth_info).unwrap();
+        assert_eq!(identity.public_key_b64, "clientkey");
+        assert_eq!(identity.display_name, "Bot");
+        assert_eq!(identity.uuid_str, "9f8e7d6c-0000-4000-8000-000000000001");
+        assert!(!identity.authenticated);
     }
 
     #[test]
