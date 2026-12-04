@@ -122,7 +122,8 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 | `{"hotbar": 0}` | slot tenu |
 | `{"respawn": true}` | demande de réapparition après la mort |
 | `{"stack": [actions]}` | demande de pile jointe au `PlayerAuthInput` suivant, avec attente de sa réponse (3 s) |
-| `{"close": true}` | fermeture de la fenêtre ouverte par le joueur (`ContainerClose`) |
+| `{"close": true}` | fermeture de la fenêtre ouverte par le joueur (`ContainerClose`) et attente de la confirmation |
+| `{"open_inventory": true}` | touche d'inventaire (Interact) et attente du ContainerOpen ; BDS refuse les demandes de pile sur l'inventaire tant qu'il est fermé |
 | `{"crafter_slot": [x, y, z, case, 1]}` | case d'un crafteur désactivée (1) ou activée (0) |
 | `{"fall": true}` | chute du joueur, gravité du client appliquée à chaque `PlayerAuthInput` jusqu'au premier bloc plein |
 | `{"eat": true}` | repas : clic dans le vide, 1,7 s d'usage, puis second clic dans le vide qui le termine (PMMP `consumeHeldItem`), sauf si le serveur l'a déjà terminé (`CompletedUsingItem`, BDS au bout de 32 ticks) |
@@ -139,8 +140,8 @@ quand la destination a été vidée plus tôt dans la demande), `consume` et `de
 l'option du dernier `PlayerEnchantOptions`), `craft_optional` (`text` : nom saisi à l'enclume), `craft_grindstone`
 (`cost`), `craft_loom` (`text` : motif), `beacon_payment` (`primary`, `secondary`), `craft_results`. Les conteneurs
 sont ceux de `ContainerEnumName` dans le schéma Mojang (28 pour la barre d'outils, 29 pour l'inventaire, 60 pour la
-sortie créée). Le bot ne suit pas les objets que ses propres demandes déplacent : l'objet tenu pendant les clics doit
-rester dans une case qu'aucune demande ne touche, sinon BDS refuse le clic, l'objet annoncé n'étant pas le sien.
+sortie créée). Après une demande acceptée, le bot applique lui-même ses gestes à son modèle d'inventaire, comme le
+client, puis les quantités de la réponse : BDS ne renvoie pas d'`InventorySlot` pour ce que le client a prédit.
 
 Un `/tp` en hauteur se fait au-dessus d'un sol déjà posé : BDS simule la chute du joueur (`CorrectPlayerMovePrediction`)
 et le bot le suit, mc-rs le laisse en l'air. Une plateforme remplie après la téléportation laisse le joueur de BDS
@@ -254,16 +255,16 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
   `HandledTeleport` du `PlayerAuthInput` suivant (sinon BDS ignore ses actions), se tourne vers la face
   visée avant de poser ou de casser, et attend le `Respawn` à l'état 1 avant d'envoyer `PlayerAction`
   Respawn (BDS ignore celui qui arrive plus tôt).
-- Malgré cela, BDS refuse encore la pose et le cassage de blocs du bot : terre rendue à l'inventaire, bloc
-  intact. Les harnais de la suite `blocs` le portent dans leur écart connu, et la suite ne compare donc pas
-  encore le comportement des blocs. Cause probable, vue avec la suite `postes` : `04-blocs.json` téléporte le
-  joueur avant de remplir la plateforme, et BDS le fait tomber pendant ce temps (`CorrectPlayerMovePrediction`) ;
-  le joueur se retrouve loin des blocs visés. Dans `08-postes.json`, où le `/fill` passe avant le `/tp`, BDS accepte
-  les clics du bot.
-- BDS ne fait pas non plus vivre le joueur du bot : un poison de 5 s ne lui retire aucun point de vie et
-  n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation (essai du 4 décembre 2026).
-  Les deux refus ont peut-être la même cause, côté `PlayerAuthInput`. En attendant, `joueur/faim-effet`
-  porte l'écart dans son texte connu.
+- BDS ne pose ni ne casse les blocs du bot, et ne fait pas vivre son joueur (poison, faim), tant que le
+  bot ne joue pas toute la séquence du client relevée par `block_session.go` : fin de l'écran de
+  chargement (`ServerboundLoadingScreen`), réponse au `Respawn` de connexion, `MobEquipment` de l'objet
+  tenu avant chaque pose ou cassage. Le bot la joue depuis le 4 décembre 2026.
+- BDS fait vivre le joueur au rythme des `PlayerAuthInput` qu'il reçoit. Le bot en envoie 20 par seconde
+  comptés depuis le départ, et rattrape les tops sautés quand la machine est chargée ; à 10 par seconde,
+  la faim et le poison avançaient deux fois moins vite chez BDS que chez mc-rs.
+- BDS refuse les demandes de pile sur l'inventaire du joueur tant que celui-ci n'est pas ouvert
+  (statuts 49 et 50, `FailedToValidateSrcSlot` et `FailedToValidateDstSlot`) : la suite `inventaire`
+  l'ouvre d'abord.
 - Jusqu'au 4 décembre 2026, l'arbre typé écrasait toutes les clés numériques d'une map
   (`<uint64 Value>`) : les métadonnées d'entité n'étaient comparées que sur une valeur tirée au hasard, et
   `metadonnees-joueur` réussissait à tort.
