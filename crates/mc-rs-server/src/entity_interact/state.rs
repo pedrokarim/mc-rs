@@ -253,13 +253,24 @@ impl MobState {
             _ => {}
         }
         // Montures : le client simule leur déplacement avec ces attributs (AddActor du
-        // cheval chez BDS : `minecraft:movement`, `minecraft:horse.jump_strength`).
+        // cheval chez BDS : `minecraft:movement`, `minecraft:horse.jump_strength`). La vitesse des
+        // autres montures (lama, chameau, cochon, arpenteur) vient de leur définition vanilla
+        // (`entity::mob_attributes`).
         match kind {
             MobKind::Horse | MobKind::Donkey | MobKind::Mule => {
                 let movement = 0.1125 + rng.gen::<f32>() * 0.225;
                 let jump = 0.4 + rng.gen::<f32>() * 0.6;
-                base.attributes
-                    .push(attribute("minecraft:movement", movement));
+                // Vitesse tirée pour chaque cheval : remplace celle de la définition (milieu de l'intervalle).
+                if let Some(a) = base
+                    .attributes
+                    .iter_mut()
+                    .find(|a| a.name == "minecraft:movement")
+                {
+                    a.current = movement;
+                } else {
+                    base.attributes
+                        .push(attribute("minecraft:movement", movement));
+                }
                 base.attributes
                     .push(attribute("minecraft:horse.jump_strength", jump));
                 if kind == MobKind::Horse {
@@ -276,16 +287,12 @@ impl MobState {
                 }
             }
             MobKind::Llama => {
-                base.attributes.push(attribute("minecraft:movement", 0.2));
                 base.metadata.push((
                     keys::VARIANT,
                     types::INT,
                     MetadataValue::Int(rng.gen_range(0..4)),
                 ));
             }
-            MobKind::Camel => base.attributes.push(attribute("minecraft:movement", 0.09)),
-            MobKind::Pig => base.attributes.push(attribute("minecraft:movement", 0.25)),
-            MobKind::Strider => base.attributes.push(attribute("minecraft:movement", 0.16)),
             _ => {}
         }
         state

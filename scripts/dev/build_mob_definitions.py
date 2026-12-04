@@ -113,6 +113,7 @@ def main():
             "movement": first_value(comps.get("minecraft:movement")),
             "movement_type": movement_type[0] if movement_type else None,
             "underwater_movement": first_value(comps.get("minecraft:underwater_movement")),
+            "lava_movement": first_value(comps.get("minecraft:lava_movement")),
             "flying_speed": first_value(comps.get("minecraft:flying_speed")),
             "navigation": nav,
             "jump_power": (comps.get("minecraft:jump.static") or {}).get("jump_power", 0.42) if "minecraft:jump.static" in comps else None,

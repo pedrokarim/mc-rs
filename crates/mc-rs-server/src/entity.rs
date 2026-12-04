@@ -169,6 +169,46 @@ impl EntityBase {
     }
 }
 
+/// Attributs de l'AddActor d'un mob, dans l'ordre de BDS 1.26.66.1 (relevé sur la vache, le cochon, le
+/// zombie, le squelette, le creeper, l'araignée, le noyé, la chauve-souris…) : santé, vitesses au sol,
+/// sous l'eau et dans la lave, absorption, chance, frottement, rebond, traînée dans l'air. Seules la santé
+/// et les vitesses changent d'une espèce à l'autre ; une vitesse absente de la définition vaut 0,02 sous
+/// l'eau et dans la lave, comme chez BDS.
+pub fn mob_attributes(
+    max_health: f32,
+    movement: f32,
+    underwater_movement: Option<f32>,
+    lava_movement: Option<f32>,
+) -> Vec<AddActorAttribute> {
+    let attribute = |name: &str, min: f32, current: f32, max: f32| AddActorAttribute {
+        name: name.to_string(),
+        min,
+        current,
+        max,
+    };
+    vec![
+        attribute("minecraft:health", 0.0, max_health, max_health),
+        attribute("minecraft:movement", 0.0, movement, f32::MAX),
+        attribute(
+            "minecraft:underwater_movement",
+            0.0,
+            underwater_movement.unwrap_or(0.02),
+            f32::MAX,
+        ),
+        attribute(
+            "minecraft:lava_movement",
+            0.0,
+            lava_movement.unwrap_or(0.02),
+            f32::MAX,
+        ),
+        attribute("minecraft:absorption", 0.0, 0.0, 16.0),
+        attribute("minecraft:luck", -1024.0, 0.0, 1024.0),
+        attribute("minecraft:friction_modifier", 0.0, 1.0, 256.0),
+        attribute("minecraft:bounciness", 0.0, 0.0, 1.0),
+        attribute("minecraft:air_drag_modifier", 0.0, 1.0, 256.0),
+    ]
+}
+
 pub fn health_attributes(max_health: f32) -> Vec<AddActorAttribute> {
     vec![AddActorAttribute {
         name: "minecraft:health".to_string(),

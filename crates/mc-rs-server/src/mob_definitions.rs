@@ -1,8 +1,9 @@
 //! Définitions vanilla des mobs, lues dans `data/mob_definitions.json` (extrait des fichiers d'entités de
 //! `bedrock-samples` par `scripts/dev/build_mob_definitions.py`).
 //!
-//! Seules les valeurs que la physique et l'IA lisent y sont : vitesse de marche (`minecraft:movement`),
-//! `speed_multiplier` de chaque comportement, résistance au recul, portée de suivi.
+//! Seules les valeurs que la physique, l'IA et l'AddActor lisent y sont : vitesses (`minecraft:movement`,
+//! `minecraft:underwater_movement`, `minecraft:lava_movement`), paramètres de chaque comportement,
+//! résistance au recul, portée de suivi.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -25,6 +26,8 @@ pub struct BabyDefinition {
 #[derive(Debug, Deserialize)]
 pub struct Definition {
     pub movement: Option<f32>,
+    pub underwater_movement: Option<f32>,
+    pub lava_movement: Option<f32>,
     pub knockback_resistance: Option<f32>,
     pub follow_range: Option<f32>,
     #[serde(default)]

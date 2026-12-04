@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use mc_rs_proto::packets::player::{ItemStack, PlayerAttribute, UpdateAttributes};
 
 use crate::ai::{AiComponent, AiEffect, PlayerSnapshot};
-use crate::entity::{health_attributes, living_metadata, EntityBase};
+use crate::entity::{living_metadata, mob_attributes, EntityBase};
 use crate::item_registry;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
@@ -1454,7 +1454,15 @@ impl MobEntity {
             kind.selector_type(),
             kind.display_name(),
             position,
-            health_attributes(kind.max_health()),
+            {
+                let definition = crate::mob_definitions::get(kind.actor_type());
+                mob_attributes(
+                    kind.max_health(),
+                    kind.movement_speed(),
+                    definition.and_then(|d| d.underwater_movement),
+                    definition.and_then(|d| d.lava_movement),
+                )
+            },
             living_metadata(width, height, None),
         );
         let state = crate::entity_interact::state::MobState::for_kind(kind, &mut base);
@@ -2332,6 +2340,45 @@ mod tests {
         // Générateur "flat" : air au-dessus de la couche de surface basse, donc
         // y >= 64 est dégagé → collisions/step-up déterministes (on place nous-mêmes les blocs).
         (ChunkCache::new(&dir, 1, "flat"), dir)
+    }
+
+    /// AddActor d'un mob : les neuf attributs de BDS 1.26.66.1, dans son ordre, vitesses de la définition.
+    #[test]
+    fn add_actor_carries_the_bds_attributes() {
+        let names = |m: &MobEntity| {
+            m.base
+                .attributes
+                .iter()
+                .map(|a| {
+                    (
+                        a.name.trim_start_matches("minecraft:").to_string(),
+                        a.current,
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let cow = MobEntity::spawn(MobKind::Cow, [0.0, 64.0, 0.0]);
+        assert_eq!(
+            names(&cow),
+            [
+                ("health", 10.0),
+                ("movement", 0.25),
+                ("underwater_movement", 0.02),
+                ("lava_movement", 0.02),
+                ("absorption", 0.0),
+                ("luck", 0.0),
+                ("friction_modifier", 1.0),
+                ("bounciness", 0.0),
+                ("air_drag_modifier", 1.0),
+            ]
+            .map(|(n, v)| (n.to_string(), v))
+        );
+        let drowned = MobEntity::spawn(MobKind::Drowned, [0.0, 64.0, 0.0]);
+        assert_eq!(
+            names(&drowned)[2],
+            ("underwater_movement".to_string(), 0.06)
+        );
+        assert_eq!(names(&drowned)[1], ("movement".to_string(), 0.23));
     }
 
     /// Marche `ticks` ticks vers +X (vitesse du zombie), avec ou sans saut demandé.
