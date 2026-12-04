@@ -30,6 +30,8 @@ son suivi.
   (« Block », « Boat »…) et cause correspondante, d'après BDS
 - [`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) : cassage de blocs porté de PMMP, données exportées de
   PMMP et croisées avec BDS, écarts tranchés et manques
+- [`38-PARITE-BDS.md`](38-PARITE-BDS.md) : tests différentiels contre BDS (`bds-capture parity`), écriture
+  d'un harnais, tableau des harnais réussis et des écarts restants
 
 ## Cœur du serveur
 
