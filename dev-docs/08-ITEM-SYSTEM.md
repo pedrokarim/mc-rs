@@ -144,6 +144,17 @@ l'emplacement d'où il est parti (rien s'il y a déjà un trident), sinon dans l
 ou mort : le trident tombe au sol. Impulsion (Allay) : dans l'eau, le relâchement propulse le joueur à
 1,5 + niveau dans son regard, et le trident reste en main.
 
+## Bouclier (Allay)
+
+PMMP n'a pas de bouclier. `connection/shield.rs` suit Allay : le bouclier est levé (drapeau
+`BLOCKING`) quand le joueur se baisse avec un bouclier dans une main, sans recharge `shield` et sans
+objet en usage. Un coup réductible par l'armure qui vient de devant (produit scalaire horizontal
+strictement positif entre la direction de l'attaquant et le regard ; pour un projectile, l'opposé de
+son mouvement) est paré : ni dégâts ni recul, son `item.shield.block`, l'attaquant recule (0,5 et 0,4).
+À partir de 3 points de dégâts, le bouclier s'use de `(int) dégâts + 1`. Une hache en main de
+l'attaquant ou un warden désactive le bouclier 100 ticks (`ClientStartItemCooldown`). Le totem passe
+avant le bouclier.
+
 ## Dégâts, armure, mort
 
 `player/damage.rs` porte `EntityDamageEvent` et ses modificateurs (armure, enchantements d'armure,
@@ -160,9 +171,10 @@ message de mort (`death_message`, règle `showDeathMessages`), réapparition, r�
 - les mobs ne reçoivent pas les effets des potions et ne prennent pas feu par une flèche enflammée ;
 - l'Impulsion sous la pluie, l'attaque tournoyante, la Perforation et les fusées chargées dans
   l'arbalète ne sont pas portées ;
-- les flèches à effet ne sont pas gérées (l'arc consomme une flèche normale).
+- les flèches à effet ne sont pas gérées (l'arc consomme une flèche normale) ;
+- un projectile paré par un bouclier disparaît, il devrait rebondir.
 
-Pas encore portés : bouclier, canne à pêche, fusées d'artifice et vol en élytres, sommeil
+Pas encore portés : canne à pêche, fusées d'artifice et vol en élytres, sommeil
 (`playersSleepingPercentage`).
 
 ## Vérifier
