@@ -156,6 +156,20 @@ impl<'a> BlockWorld<'a> {
         }
     }
 
+    /// PMMP `World::setBlock($pos, $block, update: false)` : écrit le bloc et l'envoie aux joueurs sans mettre à
+    /// jour les voisins (changement d'état interne : âge d'un cactus, feuilles à vérifier).
+    pub fn set_without_update(&mut self, pos: [i32; 3], id: u32) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        self.cache
+            .set_block_without_update(pos[0], pos[1], pos[2], id);
+        let sub = self.cache.sub_chunk_index(pos[1]);
+        let updates = self.updates();
+        updates.forget_tickable(pos, sub);
+        updates.effects.changed.push(pos);
+    }
+
     /// Fixe le liquide de la seconde couche.
     pub fn set_liquid(&mut self, pos: [i32; 3], id: u32) {
         if !self.is_loaded(pos) {
@@ -172,6 +186,94 @@ impl<'a> BlockWorld<'a> {
         if left != BLOCKS.air {
             self.set_liquid(pos, BLOCKS.air);
         }
+    }
+
+    /// Appelle un événement annulable de PMMP ; `false` s'il a été annulé. Les gestionnaires sont appelés avec le
+    /// monde verrouillé (comme le thread unique de PMMP) : ils ne doivent pas relire ce monde.
+    pub fn call_event<E: crate::event::Cancellable>(&self, event: &mut E) -> bool {
+        if let Some(events) = &self.cache.block_updates.events {
+            if let Ok(mut events) = events.lock() {
+                events.call(event);
+            }
+        }
+        !event.is_cancelled()
+    }
+
+    /// PMMP `BlockEventHelper::grow` : `BlockGrowEvent`, puis le nouveau bloc.
+    pub fn grow(&mut self, pos: [i32; 3], new_id: u32) -> bool {
+        let mut ev = crate::event::block::BlockGrowEvent {
+            position: pos,
+            old_block_runtime_id: self.get(pos),
+            new_block_runtime_id: new_id,
+            cancelled: false,
+        };
+        if !self.call_event(&mut ev) {
+            return false;
+        }
+        self.set(pos, ev.new_block_runtime_id);
+        true
+    }
+
+    /// PMMP `StructureGrowEvent` puis `BlockTransaction::apply` : la structure qui pousse depuis `origin`.
+    pub fn grow_structure(&mut self, origin: [i32; 3], blocks: Vec<([i32; 3], u32)>) -> bool {
+        let mut ev = crate::event::block::StructureGrowEvent {
+            position: origin,
+            blocks,
+            cancelled: false,
+        };
+        if !self.call_event(&mut ev) {
+            return false;
+        }
+        for (pos, id) in ev.blocks {
+            self.set(pos, id);
+        }
+        true
+    }
+
+    /// PMMP `BlockEventHelper::spread` : `BlockSpreadEvent`, puis le nouveau bloc.
+    pub fn spread(&mut self, pos: [i32; 3], new_id: u32, source: [i32; 3]) -> bool {
+        let mut ev = crate::event::block::BlockSpreadEvent {
+            position: pos,
+            old_block_runtime_id: self.get(pos),
+            new_block_runtime_id: new_id,
+            source_position: source,
+            cancelled: false,
+        };
+        if !self.call_event(&mut ev) {
+            return false;
+        }
+        self.set(pos, ev.new_block_runtime_id);
+        true
+    }
+
+    /// PMMP `BlockEventHelper::form` : `BlockFormEvent`, puis le nouveau bloc.
+    pub fn form(&mut self, pos: [i32; 3], new_id: u32) -> bool {
+        let mut ev = crate::event::block::BlockFormEvent {
+            position: pos,
+            old_block_runtime_id: self.get(pos),
+            new_block_runtime_id: new_id,
+            cancelled: false,
+        };
+        if !self.call_event(&mut ev) {
+            return false;
+        }
+        self.set(pos, ev.new_block_runtime_id);
+        true
+    }
+
+    /// PMMP `BlockEventHelper::melt` : `BlockMeltEvent`, puis le nouveau bloc.
+    pub fn melt(&mut self, pos: [i32; 3], new_id: u32) -> bool {
+        let mut ev = crate::event::block::BlockMeltEvent {
+            position: pos,
+            old_block_runtime_id: self.get(pos),
+            new_block_runtime_id: new_id,
+            cancelled: false,
+        };
+        if !self.call_event(&mut ev) {
+            return false;
+        }
+        self.set(pos, ev.new_block_runtime_id);
+        true
     }
 
     /// Un bloc a changé de puissance de redstone : met à jour ses voisins (PMMP
@@ -251,6 +353,12 @@ impl<'a> BlockWorld<'a> {
     /// colonne au-dessus, moins la baisse due à l'heure. 0 hors de l'Overworld.
     // shortcut: pas de propagation horizontale de la lumière, à remplacer quand mc-rs aura un moteur d'éclairage
     pub fn sky_light(&self, pos: [i32; 3]) -> u8 {
+        self.potential_sky_light(pos)
+            .saturating_sub(self.rules().sky_light_reduction)
+    }
+
+    /// Lumière du ciel sans la baisse due à l'heure (même approximation que `sky_light`).
+    pub fn potential_sky_light(&self, pos: [i32; 3]) -> u8 {
         if self.dimension() != 0 {
             return 0;
         }
@@ -261,7 +369,7 @@ impl<'a> BlockWorld<'a> {
             light -= physics::light_dampening(self.get([pos[0], y, pos[2]])) as i32;
             y += 1;
         }
-        (light - self.rules().sky_light_reduction as i32).max(0) as u8
+        light.max(0) as u8
     }
 
     /// Lumière émise par les blocs voisins à une position : l'émetteur le plus fort, moins la distance de
@@ -286,6 +394,12 @@ impl<'a> BlockWorld<'a> {
         false
     }
 
+    /// PMMP `World::getPotentialLightAt($pos) >= $min` : lumière du ciel sans la baisse due à l'heure, ou lumière
+    /// des blocs (croissance des cultures).
+    pub fn potential_light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
+        self.potential_sky_light(pos) >= min || self.block_light_at_least(pos, min)
+    }
+
     /// PMMP `World::getFullLightAt($pos) >= $min`.
     pub fn light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
         self.sky_light(pos) >= min || self.block_light_at_least(pos, min)
@@ -302,6 +416,11 @@ impl<'a> BlockWorld<'a> {
     /// Tirage aléatoire (`mt_rand` de PMMP).
     pub fn rng(&self) -> rand::rngs::ThreadRng {
         rand::thread_rng()
+    }
+
+    /// Graine tirée au hasard (PMMP `new Random(mt_rand())`).
+    pub fn rng_i64(&self) -> i64 {
+        rand::thread_rng().gen()
     }
 
     /// `mt_rand(min, max)` inclus.

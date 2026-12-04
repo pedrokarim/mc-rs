@@ -31,6 +31,10 @@ impl Connection {
             self.sync_blocks_nearby(clicked, Some(interaction.face), responses);
             return;
         }
+        // PMMP `handleUseItemTransaction` : `selectHotbarSlot` avec l'emplacement annoncé par le client.
+        if (0..=8).contains(&interaction.hotbar_slot) {
+            self.inventory.held_slot = interaction.hotbar_slot as u8;
+        }
         let slot = self.inventory.held_slot as usize;
         let item = self.inventory.slots[slot].item.clone();
         let item_name = crate::item_registry::item_name_by_id(item.id)

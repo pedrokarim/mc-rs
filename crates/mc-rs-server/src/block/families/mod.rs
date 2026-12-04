@@ -1,6 +1,7 @@
 //! Familles de blocs : à chaque nom de la palette, son comportement (`behavior_for`).
 
 pub mod attached;
+pub mod crops;
 pub mod openable;
 pub mod oriented;
 pub mod switches;
@@ -35,6 +36,11 @@ static ANVIL: oriented::Anvil = oriented::Anvil;
 static STAIRS: oriented::Stairs = oriented::Stairs;
 static SLAB: oriented::Slab = oriented::Slab;
 static ATTACHED: attached::Attached = attached::Attached;
+static CROP: crops::Crop = crops::Crop;
+static STEM: crops::Stem = crops::Stem;
+static NETHER_WART: crops::NetherWart = crops::NetherWart;
+static SWEET_BERRY_BUSH: crops::SweetBerryBush = crops::SweetBerryBush;
+static COCOA: crops::Cocoa = crops::Cocoa;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -54,6 +60,14 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     }
     if state::has(id, "button_pressed_bit") {
         return Some(&BUTTON);
+    }
+    match short {
+        "wheat" | "carrots" | "potatoes" | "beetroot" => return Some(&CROP),
+        "melon_stem" | "pumpkin_stem" => return Some(&STEM),
+        "nether_wart" => return Some(&NETHER_WART),
+        "sweet_berry_bush" => return Some(&SWEET_BERRY_BUSH),
+        "cocoa" => return Some(&COCOA),
+        _ => {}
     }
     if state::has(id, "torch_facing_direction") {
         return Some(&TORCH);

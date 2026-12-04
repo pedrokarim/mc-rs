@@ -553,6 +553,14 @@ impl ChunkCache {
         self.dirty.insert((cx, cz));
     }
 
+    /// `set_block` sans mise à jour des voisins (PMMP `World::setBlock($pos, $block, update: false)`).
+    pub fn set_block_without_update(&mut self, world_x: i32, world_y: i32, world_z: i32, id: u32) {
+        self.set_block(world_x, world_y, world_z, id);
+        if self.changes.last() == Some(&[world_x, world_y, world_z]) {
+            self.changes.pop();
+        }
+    }
+
     /// Retire le bloc d'une position : il reste la source d'eau qu'il contenait (waterlogging, comme BDS),
     /// sinon de l'air. Renvoie le bloc restant ; la seconde couche est vidée.
     pub fn break_block(&mut self, world_x: i32, world_y: i32, world_z: i32) -> u32 {
@@ -674,36 +682,63 @@ impl ChunkCache {
         min_y + count * 16 - 1
     }
 
-    /// Tire `per_subchunk` positions au hasard dans chaque sous-chunk d'un chunk en mémoire et passe
-    /// chaque bloc tiré à `visit` (PMMP `World::tickChunk`).
-    pub fn sample_random_blocks(
+    /// Nombre de sous-chunks d'un chunk chargé.
+    pub fn sub_chunk_count(&self, cx: i32, cz: i32) -> Option<usize> {
+        self.chunks
+            .get(&(cx, cz))
+            .map(|chunk| chunk.sub_chunks.len())
+    }
+
+    /// Un bloc du sous-chunk vérifie `pred` (parcours des 4 096 cases).
+    pub fn sub_chunk_any(
         &self,
         cx: i32,
         cz: i32,
-        per_subchunk: i32,
+        index: usize,
+        pred: impl Fn(u32) -> bool,
+    ) -> bool {
+        self.chunks
+            .get(&(cx, cz))
+            .and_then(|chunk| chunk.sub_chunks.get(index))
+            .is_some_and(|sub| sub.blocks.iter().any(|&id| pred(id)))
+    }
+
+    /// Tire `count` positions au hasard dans un sous-chunk (PMMP `World::tickChunk`) et passe chacune, avec son
+    /// bloc, à `visit`.
+    pub fn sample_sub_chunk(
+        &self,
+        cx: i32,
+        cz: i32,
+        index: usize,
+        count: i32,
         rng: &mut impl rand::Rng,
         mut visit: impl FnMut([i32; 3], u32),
     ) {
-        let Some(chunk) = self.chunks.get(&(cx, cz)) else {
+        let Some(sub) = self
+            .chunks
+            .get(&(cx, cz))
+            .and_then(|chunk| chunk.sub_chunks.get(index))
+        else {
             return;
         };
         let (min_y, _) = self.y_bounds();
-        // PMMP saute les sous-chunks vides (`isEmptyFast`, lu dans la palette) ; ici, tirer trois cases d'air
-        // coûte moins que de vérifier 4 096 cases.
-        for (index, sub) in chunk.sub_chunks.iter().enumerate() {
-            for _ in 0..per_subchunk {
-                let (x, y, z) = crate::block::updater::random_local(rng);
-                let id = sub.get_block(x, y, z);
-                visit(
-                    [
-                        cx * 16 + x as i32,
-                        min_y + index as i32 * 16 + y as i32,
-                        cz * 16 + z as i32,
-                    ],
-                    id,
-                );
-            }
+        for _ in 0..count {
+            let (x, y, z) = crate::block::updater::random_local(rng);
+            visit(
+                [
+                    cx * 16 + x as i32,
+                    min_y + index as i32 * 16 + y as i32,
+                    cz * 16 + z as i32,
+                ],
+                sub.get_block(x, y, z),
+            );
         }
+    }
+
+    /// Indice du sous-chunk qui contient la hauteur `world_y`.
+    pub fn sub_chunk_index(&self, world_y: i32) -> usize {
+        let (min_y, _) = self.y_bounds();
+        ((world_y - min_y).max(0) / 16) as usize
     }
 
     /// Récupère et **consomme** le butin du block entity (coffre) à `(wx,wy,wz)` :

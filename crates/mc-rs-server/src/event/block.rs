@@ -46,3 +46,63 @@ pub struct BlockGrowEvent {
 }
 impl Event for BlockGrowEvent {}
 cancellable_event!(BlockGrowEvent);
+
+/// Port de `BlockSpreadEvent.php` (herbe, mycélium, feu qui gagne un bloc).
+pub struct BlockSpreadEvent {
+    pub position: [i32; 3],
+    pub old_block_runtime_id: u32,
+    pub new_block_runtime_id: u32,
+    pub source_position: [i32; 3],
+    pub cancelled: bool,
+}
+impl Event for BlockSpreadEvent {}
+cancellable_event!(BlockSpreadEvent);
+
+/// Port de `BlockFormEvent.php` (glace, neige, béton qui durcit).
+pub struct BlockFormEvent {
+    pub position: [i32; 3],
+    pub old_block_runtime_id: u32,
+    pub new_block_runtime_id: u32,
+    pub cancelled: bool,
+}
+impl Event for BlockFormEvent {}
+cancellable_event!(BlockFormEvent);
+
+/// Port de `BlockMeltEvent.php` (glace, neige qui fondent).
+pub struct BlockMeltEvent {
+    pub position: [i32; 3],
+    pub old_block_runtime_id: u32,
+    pub new_block_runtime_id: u32,
+    pub cancelled: bool,
+}
+impl Event for BlockMeltEvent {}
+cancellable_event!(BlockMeltEvent);
+
+/// Port de `LeavesDecayEvent.php`.
+pub struct LeavesDecayEvent {
+    pub position: [i32; 3],
+    pub block_runtime_id: u32,
+    pub cancelled: bool,
+}
+impl Event for LeavesDecayEvent {}
+cancellable_event!(LeavesDecayEvent);
+
+/// Port de `BlockBurnEvent.php` (bloc détruit par le feu).
+pub struct BlockBurnEvent {
+    pub position: [i32; 3],
+    pub block_runtime_id: u32,
+    pub cause_position: [i32; 3],
+    pub cancelled: bool,
+}
+impl Event for BlockBurnEvent {}
+cancellable_event!(BlockBurnEvent);
+
+/// Port de `StructureGrowEvent.php` (arbre poussé d'une pousse, bambou) : `blocks` est la transaction, que les
+/// gestionnaires peuvent modifier.
+pub struct StructureGrowEvent {
+    pub position: [i32; 3],
+    pub blocks: Vec<([i32; 3], u32)>,
+    pub cancelled: bool,
+}
+impl Event for StructureGrowEvent {}
+cancellable_event!(StructureGrowEvent);

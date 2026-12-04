@@ -42,6 +42,19 @@ pub fn rules(
     }
 }
 
+/// Branche le gestionnaire d'événements du serveur sur les blocs des trois dimensions (événements de croissance,
+/// de propagation, de formation, de feu).
+pub fn attach_events(
+    worlds: &Worlds,
+    events: &std::sync::Arc<std::sync::Mutex<crate::event::EventManager>>,
+) {
+    for dim in 0..3 {
+        if let Ok(mut cache) = worlds.get(dim).lock() {
+            cache.block_updates.events = Some(events.clone());
+        }
+    }
+}
+
 /// Un tick de jeu des blocs de chaque dimension. `players` : (dimension, chunk x, chunk z) de chaque joueur.
 pub fn tick(worlds: &Worlds, rules: &Rules, players: &[(i32, i32, i32)]) {
     for dim in 0..3 {

@@ -1262,6 +1262,7 @@ async fn main() {
     let worlds = crate::world::worlds::Worlds::new(&world_dir, world_seed, &config.world.generator);
     // Chunks demandés par les joueurs : chargés et générés par des workers, hors de la boucle principale.
     worlds.start_chunk_workers(config.world.generation_threads);
+    crate::block::server::attach_events(&worlds, &event_manager);
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
     let chunk_cache = worlds.arc(0);
     if let Ok(mut manager) = plugin_manager.lock() {

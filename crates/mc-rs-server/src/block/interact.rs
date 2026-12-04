@@ -31,6 +31,7 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         "sweet_berries" => "sweet_berry_bush",
         "cocoa_beans" => "cocoa",
         "sugar_cane" => "reeds",
+        "bamboo" => "bamboo_sapling",
         "glow_berries" => "cave_vines",
         "torchflower_seeds" => "torchflower_crop",
         "pitcher_pod" => "pitcher_crop",

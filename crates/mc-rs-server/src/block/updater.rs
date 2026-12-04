@@ -31,8 +31,13 @@ pub struct BlockUpdates {
     queue: BinaryHeap<Reverse<(u64, [i32; 3])>>,
     due: HashMap<[i32; 3], u64>,
     neighbours: VecDeque<[i32; 3]>,
+    /// Par chunk et par sous-chunk : contient-il un bloc à ticks aléatoires (0 inconnu, 1 non, 2 oui) ? Évite
+    /// de tirer des blocs dans les sous-chunks qui n'en ont aucun (PMMP saute de même les sous-chunks vides).
+    tickable: HashMap<(i32, i32), Vec<u8>>,
     pub effects: Effects,
     pub rules: Rules,
+    /// Gestionnaire d'événements du serveur (croissance, propagation, formation, feu), branché au démarrage.
+    pub events: Option<std::sync::Arc<std::sync::Mutex<crate::event::EventManager>>>,
 }
 
 impl BlockUpdates {
@@ -54,6 +59,19 @@ impl BlockUpdates {
     /// Nombre de mises à jour programmées en attente.
     pub fn pending(&self) -> usize {
         self.due.len()
+    }
+
+    /// Le sous-chunk de `pos` (indice `sub`) a changé : il faudra revoir s'il contient des blocs à ticks
+    /// aléatoires.
+    pub fn forget_tickable(&mut self, pos: [i32; 3], sub: usize) {
+        if let Some(flags) = self
+            .tickable
+            .get_mut(&(pos[0].div_euclid(16), pos[2].div_euclid(16)))
+        {
+            if let Some(flag) = flags.get_mut(sub) {
+                *flag = UNKNOWN;
+            }
+        }
     }
 
     /// Effets accumulés depuis le dernier appel (vidés).
@@ -104,6 +122,8 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     let mut processed = 0;
     loop {
         for changed in cache.take_changes() {
+            let sub = cache.sub_chunk_index(changed[1]);
+            cache.block_updates.forget_tickable(changed, sub);
             for d in NEIGHBOURHOOD {
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];
                 if queued.insert(pos) {
@@ -142,8 +162,13 @@ const NEIGHBOURHOOD: [[i32; 3]; 7] = [
     [1, 0, 0],
 ];
 
+const UNKNOWN: u8 = 0;
+const NONE: u8 = 1;
+const SOME: u8 = 2;
+
 /// PMMP `World::tickChunks` : chunks à moins de `tick_radius` d'un joueur, dont les huit voisins sont chargés
-/// (`isChunkTickable`), puis `tickChunk` : `3 × randomTickSpeed` blocs tirés par sous-chunk non vide.
+/// (`isChunkTickable`), puis `tickChunk` : `3 × randomTickSpeed` blocs tirés par sous-chunk qui contient au moins
+/// un bloc à ticks aléatoires.
 fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     let speed = cache.block_updates.rules.random_tick_speed;
     if speed <= 0 || players.is_empty() {
@@ -170,11 +195,32 @@ fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
         if !tickable {
             continue;
         }
-        cache.sample_random_blocks(cx, cz, per_subchunk, &mut rng, |pos, id| {
-            if behavior::ticks_randomly(id) {
-                targets.push((pos, id));
+        let Some(count) = cache.sub_chunk_count(cx, cz) else {
+            continue;
+        };
+        let mut flags = cache
+            .block_updates
+            .tickable
+            .remove(&(cx, cz))
+            .unwrap_or_default();
+        flags.resize(count, UNKNOWN);
+        for (index, flag) in flags.iter_mut().enumerate() {
+            if *flag == UNKNOWN {
+                *flag = if cache.sub_chunk_any(cx, cz, index, behavior::ticks_randomly) {
+                    SOME
+                } else {
+                    NONE
+                };
             }
-        });
+            if *flag == SOME {
+                cache.sample_sub_chunk(cx, cz, index, per_subchunk, &mut rng, |pos, id| {
+                    if behavior::ticks_randomly(id) {
+                        targets.push((pos, id));
+                    }
+                });
+            }
+        }
+        cache.block_updates.tickable.insert((cx, cz), flags);
     }
     for (pos, id) in targets {
         let mut world = BlockWorld::new(cache);
