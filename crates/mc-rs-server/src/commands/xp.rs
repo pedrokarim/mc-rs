@@ -1,22 +1,30 @@
-//! Port de PMMP `src/command/defaults/XpCommand.php` — voir
-//! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
+//! Port de PMMP `src/command/defaults/XpCommand.php` : `/xp <points> [joueur]` et `/xp <niveaux>L [joueur]`,
+//! réponses `commands.xp.success`, `commands.xp.success.levels`, `commands.xp.success.negative.levels` et
+//! `commands.xp.failure.widthdrawXp` (les mêmes que BDS 1.26.66.1).
 
 use mc_rs_command::{
-    hard_enum_param, param, usage, CommandDefinition, CommandDispatchError, CommandInvocation,
+    param, translated, usage, CommandDefinition, CommandDispatchError, CommandInvocation,
     CommandOverload, ParamType, PermissionDefault, PermissionRegistry,
 };
 
-use super::{register_command, ServerCommandMap, ServerCommandRuntime};
+use super::{register_command, resolve_player_targets, ServerCommandMap, ServerCommandRuntime};
 
 pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCommandMap) {
-    let mut xp = CommandDefinition::new("xp", "Manage player experience");
-    xp.usage = "/xp <add|set|query> [amount] [target]".into();
+    let mut xp = CommandDefinition::new("xp", "Adds or removes player experience.");
+    xp.usage = "/xp <amount> [player] OR /xp <amount>L [player]".into();
     xp.permissions = vec!["server.command.xp".into()];
     xp.overloads.push(CommandOverload {
         parameters: vec![
-            hard_enum_param("action", "xp_action", &["add", "set", "query"], false),
-            param("amount", ParamType::Int, true),
-            param("target", ParamType::Target, true),
+            param("amount", ParamType::Int, false),
+            param("player", ParamType::Target, true),
+        ],
+    });
+    // Niveaux : « 3L ». shortcut: annoncé en chaîne faute de paramètre à suffixe (vanilla `<amount: int>L`),
+    // à reprendre quand mc-rs-command saura décrire un suffixe dans AvailableCommands.
+    xp.overloads.push(CommandOverload {
+        parameters: vec![
+            param("levels", ParamType::String, false),
+            param("player", ParamType::Target, true),
         ],
     });
     register_command(
@@ -25,72 +33,44 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
         xp,
         PermissionDefault::Op,
         |runtime: &mut dyn ServerCommandRuntime, invocation: &CommandInvocation| {
-            let Some(action) = invocation.arg(0) else {
-                return usage("Usage: /xp <add|set|query> [amount] [target]");
+            let Some(amount) = invocation.arg(0) else {
+                return usage("Usage: /xp <amount> [player] OR /xp <amount>L [player]");
             };
+            let target = resolve_player_targets(runtime, invocation.arg(1), false)?[0];
+            let name = runtime.player_name(target).unwrap_or_default();
 
-            // Cible par défaut = self si possible.
-            let addr = match invocation.arg(2) {
-                Some(target_name) => {
-                    let entity_id = runtime
-                        .selector_entities()
-                        .into_iter()
-                        .find(|e| {
-                            e.name
-                                .as_deref()
-                                .map(|n| n.eq_ignore_ascii_case(target_name))
-                                .unwrap_or(false)
-                        })
-                        .map(|e| e.id);
-                    entity_id.and_then(|id| runtime.player_addr_by_entity(id))
+            if let Some(levels) = amount
+                .strip_suffix('L')
+                .or_else(|| amount.strip_suffix('l'))
+            {
+                let levels: i32 = levels.parse().map_err(|_| {
+                    CommandDispatchError::Message(format!("Invalid amount: {amount}"))
+                })?;
+                runtime
+                    .add_player_xp_levels(target, levels)
+                    .map_err(CommandDispatchError::Message)?;
+                if levels >= 0 {
+                    runtime
+                        .send_output("commands.xp.success.levels", vec![levels.to_string(), name]);
+                } else {
+                    runtime.send_output(
+                        "commands.xp.success.negative.levels",
+                        vec![levels.unsigned_abs().to_string(), name],
+                    );
                 }
-                None => runtime.sender_addr(),
+                return Ok(());
             }
-            .ok_or_else(|| {
-                CommandDispatchError::Message(
-                    "No target player (specify a name or run as a player)".into(),
-                )
-            })?;
 
-            match action.to_ascii_lowercase().as_str() {
-                "add" => {
-                    let Some(amount_tok) = invocation.arg(1) else {
-                        return usage("Usage: /xp add <amount> [target]");
-                    };
-                    let amount: i32 = amount_tok.parse().map_err(|_| {
-                        CommandDispatchError::Message(format!("Invalid amount: {amount_tok}"))
-                    })?;
-                    let new_level = runtime
-                        .add_player_xp(addr, amount)
-                        .map_err(CommandDispatchError::Message)?;
-                    runtime.send_feedback(&format!("Added {amount} XP (level now {new_level})"));
-                }
-                "set" => {
-                    // set = query current then add diff (pour récupérer diff
-                    // il faudrait query_xp ; on simplifie en retirant tout puis
-                    // réajoutant).
-                    let Some(amount_tok) = invocation.arg(1) else {
-                        return usage("Usage: /xp set <amount> [target]");
-                    };
-                    let amount: i32 = amount_tok.parse().map_err(|_| {
-                        CommandDispatchError::Message(format!("Invalid amount: {amount_tok}"))
-                    })?;
-                    // Clear total puis ajouter — simple et correct pour une
-                    // 1ère version.
-                    let _ = runtime.add_player_xp(addr, i32::MIN / 2);
-                    let level = runtime
-                        .add_player_xp(addr, amount)
-                        .map_err(CommandDispatchError::Message)?;
-                    runtime.send_feedback(&format!("Set XP to {amount} (level {level})"));
-                }
-                "query" => {
-                    let level = runtime
-                        .add_player_xp(addr, 0)
-                        .map_err(CommandDispatchError::Message)?;
-                    runtime.send_feedback(&format!("Level: {level}"));
-                }
-                _ => return usage("Usage: /xp <add|set|query> [amount] [target]"),
+            let points: i32 = amount
+                .parse()
+                .map_err(|_| CommandDispatchError::Message(format!("Invalid amount: {amount}")))?;
+            if points < 0 {
+                return translated("commands.xp.failure.widthdrawXp", Vec::new());
             }
+            runtime
+                .add_player_xp(target, points)
+                .map_err(CommandDispatchError::Message)?;
+            runtime.send_output("commands.xp.success", vec![points.to_string(), name]);
             Ok(())
         },
     );

@@ -48,9 +48,17 @@ fn encode_update_attrs_inline(
     w.into_bytes()
 }
 
+/// Hauteur des yeux au-dessus des pieds : la position d'un joueur est celle de ses yeux (PMMP
+/// `Human::getOffsetPosition`, 1,62 + 0,001).
+pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.621;
+
 pub(super) fn make_spawn_position(world_x: i32, world_y: i32, world_z: i32) -> [f32; 3] {
     let feet_y = (world_y + 1) as f32;
-    [world_x as f32 + 0.5, feet_y + 1.621, world_z as f32 + 0.5]
+    [
+        world_x as f32 + 0.5,
+        feet_y + PLAYER_EYE_HEIGHT,
+        world_z as f32 + 0.5,
+    ]
 }
 
 fn find_surface_in_loaded_world(cache: &mut ChunkCache, world_x: i32, world_z: i32) -> Option<i32> {
@@ -128,6 +136,14 @@ impl Connection {
     pub(super) fn send_pre_spawn_packets(&mut self) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
 
+        // Horloge du monde : état avant StartGame, registre après ItemRegistry (ordre de BDS, voir
+        // `world_clock`).
+        let time = crate::world_clock::current_time();
+        responses.push(self.encode_compressed_packet(
+            packet_id::SYNC_WORLD_CLOCKS,
+            &crate::world_clock::sync_state(time),
+        ));
+
         // Données de jeu de BDS envoyées avant StartGame, dans son ordre :
         // structures jigsaw (exigées par le client 1.26.50+, sinon
         // `MissingStructureData`), puis formes de blocs. Voir `bds_packets.rs`.
@@ -165,6 +181,10 @@ impl Connection {
         responses.push(
             self.encode_compressed_packet(packet_id::ITEM_REGISTRY, item_registry::payload()),
         );
+        responses.push(self.encode_compressed_packet(
+            packet_id::SYNC_WORLD_CLOCKS,
+            &crate::world_clock::registry(time),
+        ));
 
         // AvailableActorIdentifiers -- real NBT from PMMP
         static ENTITY_IDENTIFIERS_NBT: &[u8] = include_bytes!("../../data/entity_identifiers.nbt");

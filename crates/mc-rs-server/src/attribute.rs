@@ -462,6 +462,18 @@ impl ExperienceManager {
         (level, progress)
     }
 
+    /// Ajoute (ou retire, si négatif) des niveaux sans toucher à la progression, borné à [0, maximum de
+    /// l'attribut] : PMMP `ExperienceManager::addXpLevels` / `subtractXpLevels`. Renvoie le nouveau niveau.
+    pub fn add_levels(attrs: &mut AttributeMap, levels: i32) -> i32 {
+        let attr = attrs.must_get_mut(ids::EXPERIENCE_LEVEL);
+        let max = attr.max_value as i32;
+        let level = (attr.current_value as i32)
+            .saturating_add(levels)
+            .clamp(0, max);
+        attr.set_value(level as f32, true);
+        level
+    }
+
     pub fn remove_xp(attrs: &mut AttributeMap, amount: i32) -> (i32, f32) {
         if amount <= 0 {
             let lvl = attrs.must_get(ids::EXPERIENCE_LEVEL).current_value as i32;

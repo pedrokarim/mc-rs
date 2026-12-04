@@ -170,6 +170,8 @@ pub mod combat_packets;
 #[allow(dead_code)]
 pub mod command_blocks;
 #[allow(dead_code)]
+mod command_output;
+#[allow(dead_code)]
 pub mod command_registry_full;
 #[allow(dead_code)]
 pub mod command_selectors;
@@ -300,6 +302,7 @@ pub mod entity_drops;
 #[allow(dead_code)]
 pub mod entity_ids;
 mod entity_interact;
+mod entity_movement_sync;
 pub mod entity_moves;
 #[allow(dead_code)]
 pub mod entity_persistence;
@@ -449,7 +452,6 @@ pub mod mob_ai;
 pub mod mob_behaviors;
 #[allow(dead_code)]
 pub mod mob_cap;
-#[allow(dead_code)]
 mod mob_entities;
 #[allow(dead_code)]
 pub mod mob_equipment;
@@ -796,6 +798,7 @@ mod world;
 pub mod world_border;
 #[allow(dead_code)]
 pub mod world_border_damage;
+mod world_clock;
 #[allow(dead_code)]
 pub mod world_events;
 #[allow(dead_code)]
@@ -842,7 +845,7 @@ use crate::player_registry::PlayerRegistry;
 use crate::plugin::{PluginLoadOrder, PluginManager};
 use crate::server_state::ServerState;
 use crate::world::chunk_cache::ChunkCache;
-use crate::world::tick::{encode_set_time, WorldPacket, WorldState};
+use crate::world::tick::{WorldPacket, WorldState};
 
 #[tokio::main]
 async fn main() {
@@ -936,6 +939,7 @@ async fn main() {
     let mut item_entities = ItemEntityManager::new();
     let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
+    let mut mob_movement_sync = crate::entity_movement_sync::EntityMovementSync::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
     let mut furnace_manager = crate::furnace::FurnaceManager::new();
     // Combat de l'ender dragon (DIM-J) : spawn/crystals/invulnérabilité/mort.
@@ -1478,14 +1482,24 @@ async fn main() {
                 let world_packets = world_state.tick();
                 for wp in world_packets {
                     match wp {
-                        WorldPacket::SetTime(time) => {
-                            let time_bytes = encode_set_time(time);
+                        WorldPacket::ClockSync(time) => {
+                            let time_bytes = crate::world_clock::sync_state(time);
                             for (addr, conn) in connections.iter_mut() {
                                 if conn.is_in_game() {
                                     let pkt = conn.encode_compressed_packet(
-                                        packet_id::SET_TIME,
+                                        packet_id::SYNC_WORLD_CLOCKS,
                                         &time_bytes,
                                     );
+                                    let prepared = conn.prepare_for_send(pkt);
+                                    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, false);
+                                }
+                            }
+                        }
+                        WorldPacket::LevelEvent(event, data) => {
+                            let payload = crate::world::tick::encode_level_event(event, [0.0; 3], data);
+                            for (addr, conn) in connections.iter_mut() {
+                                if conn.is_in_game() {
+                                    let pkt = conn.encode_compressed_packet(packet_id::LEVEL_EVENT, &payload);
                                     let prepared = conn.prepare_for_send(pkt);
                                     raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, false);
                                 }
@@ -2133,15 +2147,7 @@ async fn main() {
                 };
                 if let Some(tick_result) = mob_tick_result {
                     for update in tick_result.movement_updates {
-                        pending_moves.push(crate::entity_moves::PendingMove {
-                            add_packet_id: packet_id::ADD_ACTOR,
-                            add_packet: update.add_packet,
-                            move_packet: update.move_packet,
-                            motion_packet: update.motion_packet,
-                            entity_unique_id: update.entity_unique_id,
-                            position: update.entity_position,
-                            dimension: mob_ticked_dim,
-                        });
+                        mob_movement_sync.record(update.sample, update.add_packet, mob_ticked_dim);
                     }
                     // Attaques mob→joueur (drainées hors du tick, comme les
                     // syncedActions d'Allay) : on réutilise le chemin combat PvP.
@@ -2366,8 +2372,10 @@ async fn main() {
                             &mut raknet,
                             &m.add_packet,
                             m.add_packet_id,
-                            &m.move_packet,
-                            &m.motion_packet,
+                            EntityMovementPackets {
+                                movement: (packet_id::MOVE_ACTOR_ABSOLUTE, &m.move_packet),
+                                motion: Some(&m.motion_packet),
+                            },
                             m.entity_unique_id,
                             m.position,
                             m.dimension,
@@ -2375,6 +2383,24 @@ async fn main() {
                     }
                 }
                 let phase = crate::timings::phase("mob_sounds_bosses");
+
+                // Mouvements des mobs : MoveActorDelta de BDS, une diffusion par tick de jeu
+                // (entity_movement_sync).
+                for out in mob_movement_sync.flush(game_tick) {
+                    broadcast_entity_movement_culled(
+                        &mut connections,
+                        &mut raknet,
+                        &out.add_packet,
+                        packet_id::ADD_ACTOR,
+                        EntityMovementPackets {
+                            movement: (out.packet_id, &out.payload),
+                            motion: None,
+                        },
+                        out.unique_id,
+                        out.position,
+                        out.dimension,
+                    );
+                }
 
                 // Sons d'ambiance des mobs (grognements/meuglements) : faible
                 // probabilité par mob et par tick → ~1 son toutes les ~12 s/mob.
@@ -2527,6 +2553,7 @@ async fn main() {
                         dispatch_command_line(
                             CommandSource::Console,
                             &line,
+                            None,
                             &command_system,
                             &mut connections,
                             &mut peers,
@@ -2558,6 +2585,7 @@ async fn main() {
                     let output = dispatch_command_line(
                         CommandSource::Rcon,
                         &cmd.command,
+                        None,
                         &command_system,
                         &mut connections,
                         &mut peers,
@@ -3099,14 +3127,20 @@ fn active_dimensions(connections: &HashMap<SocketAddr, Connection>) -> Vec<i32> 
     dims
 }
 
+/// Mouvement d'une entité (MoveActorAbsolute ou MoveActorDelta, identifiant et charge), suivi ou non d'un
+/// SetActorMotion.
+struct EntityMovementPackets<'a> {
+    movement: (u32, &'a [u8]),
+    motion: Option<&'a [u8]>,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn broadcast_entity_movement_culled(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     add_packet: &[u8],
     add_packet_id: u32,
-    move_packet: &[u8],
-    motion_packet: &[u8],
+    packets: EntityMovementPackets,
     entity_unique_id: i64,
     entity_position: [f32; 3],
     entity_dimension: i32,
@@ -3178,26 +3212,24 @@ fn broadcast_entity_movement_culled(
         }
         let mv = shared_move
             .get_or_insert_with(|| {
-                crate::connection::encode_shared_batch(
-                    packet_id::MOVE_ACTOR_ABSOLUTE,
-                    move_packet,
-                    zlib,
-                )
+                crate::connection::encode_shared_batch(packets.movement.0, packets.movement.1, zlib)
             })
             .clone();
         let move_prepared = conn.prepare_for_send(mv);
         raknet.send_to_session(addr, move_prepared, Reliability::ReliableOrdered, false);
-        let motion = shared_motion
-            .get_or_insert_with(|| {
-                crate::connection::encode_shared_batch(
-                    packet_id::SET_ACTOR_MOTION,
-                    motion_packet,
-                    zlib,
-                )
-            })
-            .clone();
-        let motion_prepared = conn.prepare_for_send(motion);
-        raknet.send_to_session(addr, motion_prepared, Reliability::ReliableOrdered, false);
+        if let Some(motion_packet) = packets.motion {
+            let motion = shared_motion
+                .get_or_insert_with(|| {
+                    crate::connection::encode_shared_batch(
+                        packet_id::SET_ACTOR_MOTION,
+                        motion_packet,
+                        zlib,
+                    )
+                })
+                .clone();
+            let motion_prepared = conn.prepare_for_send(motion);
+            raknet.send_to_session(addr, motion_prepared, Reliability::ReliableOrdered, false);
+        }
     }
 }
 
@@ -3642,7 +3674,8 @@ fn process_peer_events(
                         }
                         dispatch_command_line(
                             CommandSource::Player(addr),
-                            &command,
+                            &command.line,
+                            command.origin,
                             command_system,
                             connections,
                             peers,
@@ -3663,6 +3696,7 @@ fn process_peer_events(
                         dispatch_command_line(
                             CommandSource::Console,
                             &command,
+                            None,
                             command_system,
                             connections,
                             peers,

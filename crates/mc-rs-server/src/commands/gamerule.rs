@@ -2,8 +2,8 @@
 //! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
 
 use mc_rs_command::{
-    param, CommandDefinition, CommandDispatchError, CommandInvocation, CommandOverload, ParamType,
-    PermissionDefault, PermissionRegistry,
+    param, translated, CommandDefinition, CommandDispatchError, CommandInvocation, CommandOverload,
+    ParamType, PermissionDefault, PermissionRegistry,
 };
 
 use super::{register_command, ServerCommandMap, ServerCommandRuntime};
@@ -45,9 +45,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             // /gamerule <name> → affiche la valeur
             if invocation.args.len() == 1 {
                 let Some(value) = runtime.gamerule_get(rule_name) else {
-                    return Err(CommandDispatchError::Message(format!(
-                        "Unknown game rule: {rule_name}"
-                    )));
+                    return translated("commands.gamerule.norule", vec![rule_name.to_string()]);
                 };
                 let display = match value {
                     crate::game_rules::GameRuleValue::Bool(b) => b.to_string(),
@@ -61,9 +59,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             // /gamerule <name> <value> → set
             let raw_value = invocation.arg(1).unwrap();
             let Some(existing) = runtime.gamerule_get(rule_name) else {
-                return Err(CommandDispatchError::Message(format!(
-                    "Unknown game rule: {rule_name}"
-                )));
+                return translated("commands.gamerule.norule", vec![rule_name.to_string()]);
             };
             let parsed = match existing {
                 crate::game_rules::GameRuleValue::Bool(_) => match raw_value
@@ -73,9 +69,10 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                     "true" | "1" | "on" | "yes" => crate::game_rules::GameRuleValue::Bool(true),
                     "false" | "0" | "off" | "no" => crate::game_rules::GameRuleValue::Bool(false),
                     _ => {
-                        return Err(CommandDispatchError::Message(format!(
-                            "Invalid bool value '{raw_value}', expected true/false."
-                        )))
+                        return translated(
+                            "commands.gamerule.type.invalid",
+                            vec![rule_name.to_string()],
+                        )
                     }
                 },
                 crate::game_rules::GameRuleValue::Int(_) => raw_value
@@ -99,7 +96,12 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 crate::game_rules::GameRuleValue::Int(i) => i.to_string(),
                 crate::game_rules::GameRuleValue::Float(f) => f.to_string(),
             };
-            runtime.send_feedback(&format!("Game rule {rule_name} set to {display}"));
+            // BDS : `commands.gamerule.success` (règle, valeur). La lecture seule (`/gamerule <règle>`)
+            // répond en texte brut « keepInventory = true », comme ici.
+            runtime.send_output(
+                "commands.gamerule.success",
+                vec![rule_name.to_string(), display],
+            );
             Ok(())
         },
     );

@@ -890,7 +890,19 @@ pub struct MovePlayer {
     pub mode: u8, // 0=normal, 1=reset, 2=teleport, 3=rotation
     pub on_ground: bool,
     pub riding_runtime_id: u64,
+    /// Cause de la téléportation (gophertunnel `TeleportCause*` : 3 = commande), lue si `mode == 2`.
+    pub teleport_cause: i32,
+    /// Type d'acteur à l'origine de la téléportation (BDS 1.26.66.1 envoie 1 pour `/tp`), lu si `mode == 2`.
+    pub teleport_source_actor_type: i32,
     pub tick: u64,
+}
+
+impl MovePlayer {
+    pub const MODE_NORMAL: u8 = 0;
+    pub const MODE_RESET: u8 = 1;
+    pub const MODE_TELEPORT: u8 = 2;
+    pub const TELEPORT_CAUSE_UNKNOWN: i32 = 0;
+    pub const TELEPORT_CAUSE_COMMAND: i32 = 3;
 }
 
 impl MovePlayer {
@@ -910,10 +922,10 @@ impl MovePlayer {
         // présence), présentes ssi mode == TELEPORT (gophertunnel
         // `move_player.go` `OptionalMarshaler(TeleportData)`, CloudburstProtocol
         // `MovePlayerSerializer_v2168`).
-        if self.mode == 2 {
+        if self.mode == Self::MODE_TELEPORT {
             w.write_bool(true);
-            w.write_i32_le(0); // cause = unknown
-            w.write_i32_le(0); // source entity type
+            w.write_i32_le(self.teleport_cause);
+            w.write_i32_le(self.teleport_source_actor_type);
         } else {
             w.write_bool(false);
         }
@@ -1007,6 +1019,25 @@ impl Text {
         w.write_u8(0); // category = MESSAGE_ONLY
         w.write_u8(0); // type = RAW
         w.write_string(message);
+        w.write_string(""); // xboxUserId
+        w.write_string(""); // platformChatId
+        w.write_bool(false); // filteredMessage = None
+        w.into_bytes()
+    }
+
+    /// Message traduit par le client (type 2 TRANSLATION, catégorie 2 MESSAGE_WITH_PARAMS) : clé, puis
+    /// paramètres (au plus 4 d'après gophertunnel `text.go`). BDS l'envoie avec `needsTranslation` vrai, par
+    /// exemple pour les messages de mort (`death.attack.generic`, `["Steve"]`).
+    pub fn translation(key: &str, params: &[String]) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(key.len() + 32);
+        w.write_bool(true); // needsTranslation
+        w.write_u8(2); // category = MESSAGE_WITH_PARAMS
+        w.write_u8(2); // type = TRANSLATION
+        w.write_string(key);
+        w.write_var_u32(params.len() as u32);
+        for param in params {
+            w.write_string(param);
+        }
         w.write_string(""); // xboxUserId
         w.write_string(""); // platformChatId
         w.write_bool(false); // filteredMessage = None
@@ -1556,6 +1587,54 @@ impl MoveActorAbsolute {
         w.write_u8(angle_to_byte(self.head_yaw));
         w.into_bytes()
     }
+}
+
+/// MoveActorDelta (0x6F), forme « Cereal » du protocole 2225 : chaque coordonnée et chaque angle est un
+/// optionnel (booléen puis valeur), absent quand il n'a pas changé. Schéma Mojang
+/// `MoveActorDeltaData.json` (positions en float, angles en int8, `Ticks` en VarUInt64) ; gophertunnel
+/// `packet/move_actor_delta.go`. C'est le paquet de mouvement des entités de BDS.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MoveActorDelta {
+    pub runtime_entity_id: u64,
+    pub position: [Option<f32>; 3],
+    /// Tangage, lacet, lacet de la tête, en degrés.
+    pub rotation: [Option<f32>; 3],
+    pub on_ground: bool,
+    pub force_move: bool,
+    pub force_move_local_entity: bool,
+    pub force_completion: bool,
+    /// Nombre de ticks d'interpolation attendus avant la prochaine mise à jour.
+    pub ticks: u64,
+}
+
+impl MoveActorDelta {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(32);
+        w.write_var_u64(self.runtime_entity_id);
+        for value in self.position {
+            w.write_bool(value.is_some());
+            if let Some(v) = value {
+                w.write_f32_le(v);
+            }
+        }
+        for value in self.rotation {
+            w.write_bool(value.is_some());
+            if let Some(v) = value {
+                w.write_u8(angle_to_byte(v));
+            }
+        }
+        w.write_bool(self.on_ground);
+        w.write_bool(self.force_move);
+        w.write_bool(self.force_move_local_entity);
+        w.write_bool(self.force_completion);
+        w.write_var_u64(self.ticks);
+        w.into_bytes()
+    }
+}
+
+/// Angle réseau sur un octet (256 pas pour 360°), comme MoveActorAbsolute et MoveActorDelta.
+pub fn angle_byte(angle: f32) -> u8 {
+    angle_to_byte(angle)
 }
 
 pub struct SetActorMotion {
@@ -2186,6 +2265,31 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn move_actor_delta_writes_present_fields_only() {
+        // Forme d'un MoveActorDelta de cochon relevé sur BDS 1.26.66.1 : X et Z, lacet de la tête, au sol,
+        // interpolation sur 1 tick.
+        let bytes = MoveActorDelta {
+            runtime_entity_id: 300,
+            position: [Some(1.5), None, Some(-2.0)],
+            rotation: [None, None, Some(90.0)],
+            on_ground: true,
+            ticks: 1,
+            ..Default::default()
+        }
+        .encode();
+        let mut expected = vec![0xAC, 0x02]; // VarUInt64 300
+        expected.push(1);
+        expected.extend_from_slice(&1.5f32.to_le_bytes());
+        expected.push(0);
+        expected.push(1);
+        expected.extend_from_slice(&(-2.0f32).to_le_bytes());
+        expected.extend_from_slice(&[0, 0, 1, 64]); // tangage, lacet absents ; tête 90° = 64
+        expected.extend_from_slice(&[1, 0, 0, 0]); // au sol, puis les trois forçages
+        expected.push(1); // ticks
+        assert_eq!(bytes, expected);
+    }
 
     #[test]
     fn item_descriptor_round_trips_without_variant_index() {

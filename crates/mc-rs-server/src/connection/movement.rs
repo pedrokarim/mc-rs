@@ -60,6 +60,8 @@ impl Connection {
                 mode: 1, // reset
                 on_ground: false,
                 riding_runtime_id: 0,
+                teleport_cause: 0,
+                teleport_source_actor_type: 0,
                 tick: self.tick,
             };
             return vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &reset.encode())];
@@ -119,6 +121,8 @@ impl Connection {
             mode: 0, // normal
             on_ground: true,
             riding_runtime_id: riding,
+            teleport_cause: 0,
+            teleport_source_actor_type: 0,
             tick: self.tick,
         };
         self.broadcasts

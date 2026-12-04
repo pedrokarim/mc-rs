@@ -107,6 +107,13 @@ pub enum CommandDispatchError {
     PermissionDenied(String),
     Usage(String),
     Message(String),
+    /// Échec décrit par une clé de traduction du client et ses paramètres
+    /// (`commands.time.clock.timemarker.failed`, `["banana", "minecraft:overworld"]`) ;
+    /// le serveur la renvoie telle quelle au client, ou la rend dans une langue.
+    Translated {
+        key: String,
+        params: Vec<String>,
+    },
 }
 
 impl fmt::Display for CommandDispatchError {
@@ -119,6 +126,12 @@ impl fmt::Display for CommandDispatchError {
             CommandDispatchError::PermissionDenied(message)
             | CommandDispatchError::Usage(message)
             | CommandDispatchError::Message(message) => write!(f, "{message}"),
+            CommandDispatchError::Translated { key, params } if params.is_empty() => {
+                write!(f, "{key}")
+            }
+            CommandDispatchError::Translated { key, params } => {
+                write!(f, "{key} [{}]", params.join(", "))
+            }
         }
     }
 }

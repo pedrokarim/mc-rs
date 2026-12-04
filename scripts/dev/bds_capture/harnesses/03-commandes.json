@@ -151,6 +151,7 @@
     {
       "name": "effect-clear",
       "domain": "commandes",
+      "known": "Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait.",
       "steps": [{"command": "/effect @s clear"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},

@@ -18,6 +18,7 @@ mod login;
 mod menu_forge;
 mod movement;
 mod spawn;
+pub(crate) use spawn::PLAYER_EYE_HEIGHT;
 
 use std::collections::{HashSet, VecDeque};
 use std::net::SocketAddr;
@@ -195,7 +196,7 @@ pub struct Connection {
     // compressé par destinataire (1 zlib au lieu de N).
     pub broadcasts: Vec<(u32, Vec<u8>)>,
 
-    pub pending_commands: Vec<String>,
+    pub pending_commands: Vec<crate::command_output::PendingCommand>,
     pub pending_item_spawns: Vec<PendingItemEntitySpawn>,
     /// XP rendue par les blocs cassés (position, points), répartie en orbes par `main.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
@@ -595,7 +596,7 @@ impl Connection {
         std::mem::take(&mut self.broadcasts)
     }
 
-    pub fn take_pending_commands(&mut self) -> Vec<String> {
+    pub fn take_pending_commands(&mut self) -> Vec<crate::command_output::PendingCommand> {
         std::mem::take(&mut self.pending_commands)
     }
 

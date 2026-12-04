@@ -2,8 +2,8 @@
 //! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
 
 use mc_rs_command::{
-    hard_enum_param, param, parse_position_triplet_for_source, usage, CommandDefinition,
-    CommandDispatchError, CommandInvocation, CommandOverload, ParamType, PermissionDefault,
+    hard_enum_param, param, parse_position_triplet_for_source, translated, usage,
+    CommandDefinition, CommandInvocation, CommandOverload, ParamType, PermissionDefault,
     PermissionRegistry,
 };
 
@@ -71,9 +71,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 .unwrap_or_else(|| "replace".to_string());
 
             let Some(block_id) = runtime.resolve_block_name(block_name) else {
-                return Err(CommandDispatchError::Message(format!(
-                    "Unknown block: {block_name}"
-                )));
+                return translated("commands.setblock.notFound", vec![block_name.to_string()]);
             };
 
             // Normalise les coins en (min, max). Vanilla : floor pour la position.
@@ -87,9 +85,10 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             // Vanilla limit : 32 768 blocs par /fill.
             let volume = ((x2 - x1 + 1) as i64) * ((y2 - y1 + 1) as i64) * ((z2 - z1 + 1) as i64);
             if volume > 32_768 {
-                return Err(CommandDispatchError::Message(format!(
-                    "Region too large ({volume} blocks). Maximum is 32768."
-                )));
+                return translated(
+                    "commands.fill.tooManyBlocks",
+                    vec![volume.to_string(), "32768".to_string()],
+                );
             }
 
             let air = crate::world::block_registry::BLOCKS.air;
@@ -133,7 +132,10 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                     }
                 }
             }
-            runtime.send_feedback(&format!("Filled {changed} blocks."));
+            if changed == 0 {
+                return translated("commands.fill.failed", Vec::new());
+            }
+            runtime.send_output("commands.fill.success", vec![changed.to_string()]);
             Ok(())
         },
     );

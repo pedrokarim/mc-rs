@@ -85,7 +85,7 @@ impl Connection {
                 Effect::Command {
                     line,
                     runner: CommandRunner::Player,
-                } => self.pending_commands.push(line),
+                } => self.pending_commands.push(line.into()),
                 Effect::Command {
                     line,
                     runner: CommandRunner::Console,

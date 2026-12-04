@@ -312,9 +312,14 @@ fn entity_matches(selector: &Selector, entity: &SelectorEntity, origin: [f32; 3]
     }
 
     if let Some(entity_type) = &selector.entity_type {
-        let selector_type = normalize_entity_type(entity_type);
+        // `type=!player` : toutes les entités sauf ce type (syntaxe vanilla).
+        let (negated, wanted) = match entity_type.strip_prefix('!') {
+            Some(rest) => (true, rest),
+            None => (false, entity_type.as_str()),
+        };
+        let selector_type = normalize_entity_type(wanted);
         let candidate_type = normalize_entity_type(&entity.entity_type);
-        if !candidate_type.eq_ignore_ascii_case(selector_type) {
+        if candidate_type.eq_ignore_ascii_case(selector_type) == negated {
             return false;
         }
     }
@@ -459,6 +464,14 @@ mod tests {
     #[test]
     fn resolves_all_entities_with_filters() {
         let selector = parse_selector("@e[type=item,r=4]").unwrap().unwrap();
+        let resolved = resolve_targets(&selector, &TestSender, &candidates()).unwrap();
+        assert_eq!(resolved.len(), 1);
+        assert_eq!(resolved[0].entity_type, "item");
+    }
+
+    #[test]
+    fn negated_type_excludes_players() {
+        let selector = parse_selector("@e[type=!player]").unwrap().unwrap();
         let resolved = resolve_targets(&selector, &TestSender, &candidates()).unwrap();
         assert_eq!(resolved.len(), 1);
         assert_eq!(resolved[0].entity_type, "item");

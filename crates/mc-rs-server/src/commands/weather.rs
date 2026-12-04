@@ -32,15 +32,15 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             match state.to_ascii_lowercase().as_str() {
                 "clear" => {
                     runtime.set_weather(false, false);
-                    runtime.send_feedback("Weather set to clear.");
+                    runtime.send_output("commands.weather.clear", Vec::new());
                 }
                 "rain" => {
                     runtime.set_weather(true, false);
-                    runtime.send_feedback("Weather set to rain.");
+                    runtime.send_output("commands.weather.rain", Vec::new());
                 }
                 "thunder" => {
                     runtime.set_weather(true, true);
-                    runtime.send_feedback("Weather set to thunder.");
+                    runtime.send_output("commands.weather.thunder", Vec::new());
                 }
                 _ => return usage("Usage: /weather <clear|rain|thunder>"),
             }

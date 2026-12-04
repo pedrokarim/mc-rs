@@ -46,13 +46,25 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 1
             };
             let item = parse_item_stack(invocation.arg(1).unwrap_or(""), count)?;
-            let count_targets = targets.len();
+            let item_name = crate::item_registry::item_name_by_id(item.id)
+                .map(crate::command_output::item_name)
+                .unwrap_or_default();
             for target in targets {
                 runtime
                     .give_item(target, item.clone())
                     .map_err(CommandDispatchError::Message)?;
+                // BDS : Text `commands.give.successRecipient` au joueur, puis `commands.give.success`.
+                runtime.send_rawtext(
+                    target,
+                    "commands.give.successRecipient",
+                    vec![item_name.clone(), count.to_string()],
+                );
+                let name = runtime.player_name(target).unwrap_or_default();
+                runtime.send_output(
+                    "commands.give.success",
+                    vec![item_name.clone(), count.to_string(), name],
+                );
             }
-            runtime.send_feedback(&format!("Gave item to {count_targets} player(s)."));
             Ok(())
         },
     );

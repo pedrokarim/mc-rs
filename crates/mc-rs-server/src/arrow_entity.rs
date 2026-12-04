@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 
 use crate::entity::{living_metadata, EntityBase};
-use crate::mob_entities::{is_supporting_block, MovementUpdate};
+use crate::mob_entities::is_supporting_block;
 use crate::world::chunk_cache::ChunkCache;
 
 /// Le tick des projectiles tourne au tick SERVEUR (100 TPS), pas au game-tick
@@ -120,9 +120,18 @@ pub struct ArrowHit {
     pub motion: [f32; 3],
 }
 
+/// Mouvement d'une flèche : position absolue et vitesse, à chaque tick (le client prédit la trajectoire).
+pub struct ArrowMovementUpdate {
+    pub entity_unique_id: i64,
+    pub entity_position: [f32; 3],
+    pub add_packet: Vec<u8>,
+    pub move_packet: Vec<u8>,
+    pub motion_packet: Vec<u8>,
+}
+
 #[derive(Default)]
 pub struct ArrowTickResult {
-    pub movement_updates: Vec<MovementUpdate>,
+    pub movement_updates: Vec<ArrowMovementUpdate>,
     pub despawned: Vec<ArrowEntity>,
     pub hits: Vec<ArrowHit>,
 }
@@ -317,7 +326,7 @@ impl ArrowEntityManager {
             }
 
             arrow.base.position = end;
-            result.movement_updates.push(MovementUpdate {
+            result.movement_updates.push(ArrowMovementUpdate {
                 entity_unique_id: arrow.base.entity_unique_id,
                 entity_position: arrow.base.position,
                 add_packet: arrow.base.add_actor_packet(),

@@ -252,7 +252,7 @@ impl Connection {
 
         match legacy_click(pending.kind, index, self.spawn_position) {
             LegacyClick::Command(command) => {
-                self.pending_commands.push(command);
+                self.pending_commands.push(command.into());
                 Vec::new()
             }
             LegacyClick::Open(panel) => self.build_demo_panel_batch(panel).into_iter().collect(),

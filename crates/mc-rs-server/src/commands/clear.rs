@@ -25,11 +25,19 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 return message("Console must specify a player target. Usage: /clear <target>");
             }
             let targets = resolve_player_targets(runtime, invocation.arg(0), true)?;
-            let count = targets.len();
+            // Réponses de BDS : `commands.clear.success` (joueur, items retirés), ou
+            // `commands.clear.failure.no.items` pour un inventaire déjà vide.
             for target in targets {
-                runtime.clear_inventory(target);
+                let removed = runtime.clear_inventory(target);
+                let name = runtime.player_name(target).unwrap_or_default();
+                if removed == 0 {
+                    return mc_rs_command::translated(
+                        "commands.clear.failure.no.items",
+                        vec![name],
+                    );
+                }
+                runtime.send_output("commands.clear.success", vec![name, removed.to_string()]);
             }
-            runtime.send_feedback(&format!("Cleared inventory for {count} player(s)."));
             Ok(())
         },
     );

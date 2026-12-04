@@ -19,7 +19,7 @@ impl Connection {
 
         // Check for commands (in case client sends via Text instead of CommandRequest)
         if pkt.message.starts_with('/') {
-            self.pending_commands.push(pkt.message);
+            self.pending_commands.push(pkt.message.into());
             return Vec::new();
         }
 
@@ -52,13 +52,21 @@ impl Connection {
     }
 
     pub(super) fn handle_command_request(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        let Ok(command) = reader.read_string() else {
-            warn!("[{}] Failed to read command string", self.addr);
+        let Ok(request) = mc_rs_proto::packets::command::CommandRequest::decode(reader) else {
+            warn!("[{}] Failed to decode CommandRequest", self.addr);
             return Vec::new();
         };
 
-        info!("[{}] CommandRequest received: {}", self.addr, command);
-        self.pending_commands.push(command);
+        info!(
+            "[{}] CommandRequest received: {}",
+            self.addr, request.command
+        );
+        // L'origine revient dans le CommandOutput (crate::command_output).
+        self.pending_commands
+            .push(crate::command_output::PendingCommand {
+                line: request.command,
+                origin: Some(request.origin),
+            });
         Vec::new()
     }
 
@@ -75,7 +83,27 @@ impl Connection {
         responses.push(self.encode_system_message(message));
     }
 
+    /// Téléporte le joueur ; `position` est celle des yeux, comme `self.position`.
     pub fn teleport_to(&mut self, position: [f32; 3]) -> Vec<Vec<u8>> {
+        self.teleport_with_cause(position, true, MovePlayer::TELEPORT_CAUSE_UNKNOWN, 0)
+    }
+
+    /// Téléportation par `/tp`, relevée sur BDS 1.26.66.1 : position des yeux à 1,62 au-dessus des pieds
+    /// (sans le 0,001 de PMMP), `OnGround` faux, cause « commande » (3), type d'acteur source 1. `feet` est
+    /// la position des pieds donnée à la commande.
+    pub fn teleport_by_command(&mut self, feet: [f32; 3]) -> Vec<Vec<u8>> {
+        const BDS_EYE_HEIGHT: f32 = 1.62;
+        let eye = [feet[0], feet[1] + BDS_EYE_HEIGHT, feet[2]];
+        self.teleport_with_cause(eye, false, MovePlayer::TELEPORT_CAUSE_COMMAND, 1)
+    }
+
+    fn teleport_with_cause(
+        &mut self,
+        position: [f32; 3],
+        on_ground: bool,
+        cause: i32,
+        source_actor_type: i32,
+    ) -> Vec<Vec<u8>> {
         self.position = position;
         self.on_teleported(position);
         let move_pkt = MovePlayer {
@@ -84,9 +112,11 @@ impl Connection {
             pitch: self.pitch,
             yaw: self.yaw,
             head_yaw: self.head_yaw,
-            mode: 2,
-            on_ground: true,
+            mode: MovePlayer::MODE_TELEPORT,
+            on_ground,
             riding_runtime_id: 0,
+            teleport_cause: cause,
+            teleport_source_actor_type: source_actor_type,
             tick: self.tick,
         };
         vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &move_pkt.encode())]

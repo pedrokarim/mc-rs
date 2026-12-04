@@ -57,27 +57,26 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                         )
                     })?;
                     let destination = resolve_player_targets(runtime, invocation.arg(0), false)?[0];
-                    let position = runtime.player_position(destination).ok_or_else(|| {
+                    let position = runtime.player_feet_position(destination).ok_or_else(|| {
                         CommandDispatchError::Message(
                             "Destination player is unavailable.".to_string(),
                         )
                     })?;
                     runtime.teleport_player(sender, position);
-                    runtime.send_feedback("Teleported.");
+                    teleported_to_player(runtime, sender, destination);
                 }
                 2 => {
                     let targets = resolve_player_targets(runtime, invocation.arg(0), true)?;
                     let destination = resolve_player_targets(runtime, invocation.arg(1), false)?[0];
-                    let position = runtime.player_position(destination).ok_or_else(|| {
+                    let position = runtime.player_feet_position(destination).ok_or_else(|| {
                         CommandDispatchError::Message(
                             "Destination player is unavailable.".to_string(),
                         )
                     })?;
-                    let count = targets.len();
                     for target in targets {
                         runtime.teleport_player(target, position);
+                        teleported_to_player(runtime, target, destination);
                     }
-                    runtime.send_feedback(&format!("Teleported {count} player(s)."));
                 }
                 3 => {
                     if !runtime.sender_is_player() {
@@ -90,7 +89,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                             "This command requires an in-game sender.".to_string(),
                         )
                     })?;
-                    let origin = runtime.player_position(sender).ok_or_else(|| {
+                    let origin = runtime.player_feet_position(sender).ok_or_else(|| {
                         CommandDispatchError::Message("Sender position is unavailable.".to_string())
                     })?;
                     let position = parse_position_triplet_for_source(
@@ -101,13 +100,13 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                         invocation.arg(2).unwrap_or(""),
                     )?;
                     runtime.teleport_player(sender, position);
-                    runtime.send_feedback("Teleported.");
+                    teleported_to_coordinates(runtime, sender, position);
                 }
                 4 => {
                     let targets = resolve_player_targets(runtime, invocation.arg(0), true)?;
                     let origin = runtime
                         .sender_addr()
-                        .and_then(|addr| runtime.player_position(addr));
+                        .and_then(|addr| runtime.player_feet_position(addr));
                     let position = parse_position_triplet_for_source(
                         runtime,
                         origin,
@@ -115,15 +114,42 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                         invocation.arg(2).unwrap_or(""),
                         invocation.arg(3).unwrap_or(""),
                     )?;
-                    let count = targets.len();
                     for target in targets {
                         runtime.teleport_player(target, position);
+                        teleported_to_coordinates(runtime, target, position);
                     }
-                    runtime.send_feedback(&format!("Teleported {count} player(s)."));
                 }
                 _ => return usage("Usage: /tp [target] <destination|x y z>"),
             }
             Ok(())
         },
     );
+}
+
+/// Réponses de BDS 1.26.66.1 à `/tp <cible> x y z` : Text `commands.tp.successVictim` (« x, y, z ») au joueur
+/// déplacé, puis `commands.tp.success.coordinates` (nom, x, y, z), coordonnées à deux décimales.
+fn teleported_to_coordinates(
+    runtime: &mut dyn ServerCommandRuntime,
+    target: std::net::SocketAddr,
+    position: [f32; 3],
+) {
+    let [x, y, z] = position.map(|v| format!("{v:.2}"));
+    runtime.send_rawtext(
+        target,
+        "commands.tp.successVictim",
+        vec![format!("{x}, {y}, {z}")],
+    );
+    let name = runtime.player_name(target).unwrap_or_default();
+    runtime.send_output("commands.tp.success.coordinates", vec![name, x, y, z]);
+}
+
+/// `/tp <cible> <joueur>` : `commands.tp.success` (cible, destination). Pas encore relevé sur BDS.
+fn teleported_to_player(
+    runtime: &mut dyn ServerCommandRuntime,
+    target: std::net::SocketAddr,
+    destination: std::net::SocketAddr,
+) {
+    let name = runtime.player_name(target).unwrap_or_default();
+    let destination = runtime.player_name(destination).unwrap_or_default();
+    runtime.send_output("commands.tp.success", vec![name, destination]);
 }

@@ -1196,6 +1196,78 @@ impl SetTime {
     }
 }
 
+// ── SyncWorldClocks (S→C, 0x158) ──
+// Horloges du monde (protocole 944+), qui remplacent SetTime chez BDS. Format : gophertunnel 9a1b0b460a14
+// `packet/sync_world_clocks.go` et `protocol/clock.go`, CloudburstProtocol `SyncWorldClocksSerializer_v944`.
+
+/// Marqueur d'une horloge (`minecraft:noon`…) ; `period` est envoyé en int32 LE après un booléen de présence.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimeMarker {
+    pub id: u64,
+    pub name: String,
+    pub time: i32,
+    pub period: Option<i32>,
+}
+
+/// Horloge complète, envoyée à la connexion.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldClock {
+    pub id: u64,
+    pub name: String,
+    pub time: i32,
+    pub paused: bool,
+    pub markers: Vec<TimeMarker>,
+}
+
+/// Charge de SyncWorldClocks : état des horloges (0) ou registre complet (1).
+#[derive(Debug, Clone, PartialEq)]
+pub enum SyncWorldClocks {
+    /// (identifiant, heure, en pause).
+    SyncState(Vec<(u64, i32, bool)>),
+    InitializeRegistry(Vec<WorldClock>),
+}
+
+impl SyncWorldClocks {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(32);
+        match self {
+            Self::SyncState(states) => {
+                w.write_var_u32(0);
+                w.write_var_u32(states.len() as u32);
+                for &(id, time, paused) in states {
+                    w.write_var_u64(id);
+                    w.write_var_i32(time);
+                    w.write_bool(paused);
+                }
+            }
+            Self::InitializeRegistry(clocks) => {
+                w.write_var_u32(1);
+                w.write_var_u32(clocks.len() as u32);
+                for clock in clocks {
+                    w.write_var_u64(clock.id);
+                    w.write_string(&clock.name);
+                    w.write_var_i32(clock.time);
+                    w.write_bool(clock.paused);
+                    w.write_var_u32(clock.markers.len() as u32);
+                    for marker in &clock.markers {
+                        w.write_var_u64(marker.id);
+                        w.write_string(&marker.name);
+                        w.write_var_i32(marker.time);
+                        match marker.period {
+                            Some(period) => {
+                                w.write_bool(true);
+                                w.write_i32_le(period);
+                            }
+                            None => w.write_bool(false),
+                        }
+                    }
+                }
+            }
+        }
+        w.into_bytes()
+    }
+}
+
 // ── SetDifficulty (S→C, 0x3C) ──
 
 pub struct SetDifficulty {

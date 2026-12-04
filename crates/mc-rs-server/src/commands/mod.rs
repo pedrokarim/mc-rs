@@ -32,7 +32,7 @@ use crate::world::biome;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::terrain_generator;
-use crate::world::tick::{encode_set_time, WorldState};
+use crate::world::tick::WorldState;
 
 // === Sub-modules: one file per command (PMMP-style) ===
 mod ability;
@@ -136,6 +136,16 @@ fn dimension_target_position(from: i32, to: i32, pos: [f32; 3]) -> [f32; 3] {
 pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn sender_addr(&self) -> Option<SocketAddr>;
     fn send_feedback(&mut self, message: &str);
+    /// Réponse traduite (clé de `data/lang/en_US.lang` et paramètres), comme BDS : dans le CommandOutput
+    /// d'une commande reçue par CommandRequest, en anglais ailleurs.
+    fn send_output(&mut self, key: &str, params: Vec<String>) {
+        self.send_feedback(&crate::command_output::render(key, &params));
+    }
+    /// Message traduit au joueur visé (Text JSON rawtext de BDS : `gameMode.changed`,
+    /// `commands.tp.successVictim`, `commands.give.successRecipient`).
+    fn send_rawtext(&mut self, addr: SocketAddr, key: &str, params: Vec<String>) {
+        self.send_message(addr, &crate::command_output::render(key, &params));
+    }
     fn send_message(&mut self, addr: SocketAddr, message: &str);
     fn broadcast_chat(&mut self, source: &str, message: &str);
     fn broadcast_action(&mut self, source: &str, message: &str);
@@ -151,6 +161,7 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn selector_entities(&self) -> Vec<SelectorEntity>;
     fn random_index(&mut self, upper: usize) -> usize;
     fn player_addr_by_entity(&self, entity_id: u64) -> Option<SocketAddr>;
+    /// Téléporte un joueur ; `position` est celle des pieds (coordonnées de `/tp`).
     fn teleport_player(&mut self, addr: SocketAddr, position: [f32; 3]);
     fn set_player_gamemode(&mut self, addr: SocketAddr, mode: i32);
     /// Transfère un joueur vers une dimension (0=overworld, 1=nether, 2=end).
@@ -158,9 +169,15 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     /// Dimension courante d'un joueur (None si hors-ligne).
     fn player_dimension(&self, addr: SocketAddr) -> Option<i32>;
     fn player_position(&self, addr: SocketAddr) -> Option<[f32; 3]>;
+    /// Position des pieds (celle de `player_position` est celle des yeux), pour `/tp`.
+    fn player_feet_position(&self, addr: SocketAddr) -> Option<[f32; 3]> {
+        self.player_position(addr)
+            .map(|p| [p[0], p[1] - crate::connection::PLAYER_EYE_HEIGHT, p[2]])
+    }
     fn player_name(&self, addr: SocketAddr) -> Option<String>;
     fn player_gamemode(&self, addr: SocketAddr) -> Option<i32>;
-    fn clear_inventory(&mut self, addr: SocketAddr);
+    /// Vide l'inventaire du joueur ; renvoie le nombre d'items retirés.
+    fn clear_inventory(&mut self, addr: SocketAddr) -> u32;
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String>;
     fn spawn_mob(&mut self, mob_name: &str, position: [f32; 3]) -> Result<u64, String>;
     fn kill_player(&mut self, addr: SocketAddr);
@@ -171,6 +188,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     /// Ajoute `amount` XP (positif) ou retire (négatif) au joueur. Retourne
     /// le nouveau level après application.
     fn add_player_xp(&mut self, addr: SocketAddr, amount: i32) -> Result<i32, String>;
+    /// Ajoute (ou retire) des niveaux d'expérience ; renvoie le nouveau niveau.
+    fn add_player_xp_levels(&mut self, addr: SocketAddr, levels: i32) -> Result<i32, String>;
     /// Applique un effet potion sur le joueur. `effect_id` = PMMP MobEffectIds,
     /// `duration_ticks` (20/s), `amplifier` (0 = I, 1 = II, ...).
     fn apply_player_effect(
@@ -559,6 +578,9 @@ pub struct ExecutionContext<'a> {
     /// y poussent leur message au lieu d'utiliser le réseau quand
     /// `source == CommandSource::Rcon`. Vide pour les autres sources.
     pub rcon_output: Vec<String>,
+    /// Commande d'un joueur reçue par CommandRequest : ses messages partent en un seul CommandOutput
+    /// (`crate::command_output`).
+    pub command_output: Option<crate::command_output::CommandOutputCollector>,
 }
 
 fn register_command<H>(
@@ -593,6 +615,7 @@ fn normalize_command_label(label: &str) -> String {
 pub fn dispatch_command_line(
     source: CommandSource,
     line: &str,
+    origin: Option<mc_rs_proto::packets::command::CommandOrigin>,
     command_system: &ServerCommandSystem,
     connections: &mut HashMap<SocketAddr, Connection>,
     peers: &mut HashMap<SocketAddr, RakNetPeer>,
@@ -626,8 +649,17 @@ pub fn dispatch_command_line(
         chunk_cache,
         should_stop,
     );
-    if let Err(error) = command_system.map.dispatch(&mut runtime, trimmed) {
-        runtime.send_feedback(&error.to_string());
+    if let (CommandSource::Player(_), Some(origin)) = (source, origin) {
+        runtime.command_output = Some(crate::command_output::CommandOutputCollector::new(origin));
+    }
+    let result = command_system.map.dispatch(&mut runtime, trimmed);
+    if let Err(error) = &result {
+        crate::command_output::report_error(&mut runtime, trimmed, error);
+    }
+    if let (CommandSource::Player(addr), Some(collector)) = (source, runtime.command_output.take())
+    {
+        let payload = collector.finish(result.is_ok());
+        runtime.send_compressed(addr, packet_id::COMMAND_OUTPUT, &payload);
     }
     runtime.rcon_output
 }
@@ -664,6 +696,7 @@ impl ExecutionContext<'_> {
             chunk_cache,
             should_stop,
             rcon_output: Vec::new(),
+            command_output: None,
         }
     }
 
@@ -1095,11 +1128,28 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn send_feedback(&mut self, message: &str) {
+        if let Some(collector) = self.command_output.as_mut() {
+            collector.push(message, true, Vec::new());
+            return;
+        }
         match self.source {
             CommandSource::Player(addr) => self.send_message(addr, message),
             CommandSource::Console => info!("[CONSOLE] {message}"),
             CommandSource::Rcon => self.rcon_output.push(message.to_string()),
         }
+    }
+
+    fn send_output(&mut self, key: &str, params: Vec<String>) {
+        if let Some(collector) = self.command_output.as_mut() {
+            collector.push(key, true, params);
+            return;
+        }
+        self.send_feedback(&crate::command_output::render(key, &params));
+    }
+
+    fn send_rawtext(&mut self, addr: SocketAddr, key: &str, params: Vec<String>) {
+        let payload = Text::json(&crate::command_output::rawtext(key, &params));
+        self.send_compressed(addr, packet_id::TEXT, &payload);
     }
 
     fn send_message(&mut self, addr: SocketAddr, message: &str) {
@@ -1274,10 +1324,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn teleport_player(&mut self, addr: SocketAddr, position: [f32; 3]) {
         if let Some(connection) = self.connections.get_mut(&addr) {
-            let packets = connection.teleport_to(position);
+            let packets = connection.teleport_by_command(position);
             self.registry.update_position(
                 &addr,
-                position,
+                connection.position,
                 connection.pitch,
                 connection.yaw,
                 connection.head_yaw,
@@ -1342,22 +1392,27 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .map(|connection| connection.gamemode)
     }
 
-    fn clear_inventory(&mut self, addr: SocketAddr) {
-        if let Some(connection) = self.connections.get_mut(&addr) {
-            connection.inventory.clear();
-            for packet in connection.prepared_inventory_sync_packets() {
-                self.raknet
-                    .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
-            }
+    fn clear_inventory(&mut self, addr: SocketAddr) -> u32 {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return 0;
+        };
+        let removed = connection.inventory.item_count();
+        connection.inventory.clear();
+        for packet in connection.prepared_inventory_sync_packets() {
+            self.raknet
+                .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
         }
+        removed
     }
 
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {
         if let Some(connection) = self.connections.get_mut(&addr) {
-            connection
-                .inventory
-                .add_item(item)
-                .ok_or_else(|| "Inventory is full.".to_string())?;
+            let requested = item.count;
+            // shortcut: le reste qui ne tient pas est perdu (PMMP GiveCommand le jette au sol), à reprendre
+            // quand les items au sol pourront être créés depuis les commandes.
+            if connection.inventory.add_item(item) == requested {
+                return Err("Inventory is full.".to_string());
+            }
             for packet in connection.prepared_inventory_sync_packets() {
                 self.raknet
                     .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
@@ -1471,8 +1526,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn set_time(&mut self, time: i32) {
         self.world_state.set_time(time);
-        let packet = encode_set_time(time);
-        self.broadcast_compressed(packet_id::SET_TIME, &packet);
+        let packet = crate::world_clock::sync_state(self.world_state.time);
+        self.broadcast_compressed(packet_id::SYNC_WORLD_CLOCKS, &packet);
     }
 
     fn current_time(&self) -> i32 {
@@ -1480,7 +1535,20 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_weather(&mut self, rain: bool, thunder: bool) {
-        self.world_state.set_weather(rain, thunder);
+        for (event, data) in self.world_state.set_weather(rain, thunder) {
+            let payload = crate::world::tick::encode_level_event(event, [0.0; 3], data);
+            self.broadcast_compressed(packet_id::LEVEL_EVENT, &payload);
+        }
+    }
+
+    fn add_player_xp_levels(&mut self, addr: SocketAddr, levels: i32) -> Result<i32, String> {
+        let Some(connection) = self.connections.get_mut(&addr) else {
+            return Err("Player not connected".into());
+        };
+        Ok(crate::attribute::ExperienceManager::add_levels(
+            &mut connection.attributes,
+            levels,
+        ))
     }
 
     fn add_player_xp(&mut self, addr: SocketAddr, amount: i32) -> Result<i32, String> {
@@ -2235,6 +2303,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         for connection in self.connections.values_mut() {
             connection.game_rules.set(&key, value.clone());
         }
+        // Règles déjà suivies par la boucle du monde : cycle du jour et de la météo.
+        if let crate::game_rules::GameRuleValue::Bool(on) = value {
+            match key.as_str() {
+                "dodaylightcycle" => self.world_state.do_daylight_cycle = on,
+                "doweathercycle" => self.world_state.do_weather_cycle = on,
+                _ => {}
+            }
+        }
 
         // Broadcast GameRulesChanged contenant uniquement le rule mis à jour
         // (PMMP fait pareil — Network.php envoie un diff, pas le set complet),
@@ -2794,6 +2870,11 @@ mod tests {
             self.player_mut(addr).position = position;
         }
 
+        // Le runtime de test garde la position des pieds.
+        fn player_feet_position(&self, addr: SocketAddr) -> Option<[f32; 3]> {
+            self.player_position(addr)
+        }
+
         fn set_player_gamemode(&mut self, addr: SocketAddr, mode: i32) {
             self.player_mut(addr).gamemode = mode;
         }
@@ -2827,8 +2908,11 @@ mod tests {
             self.players.get(&addr).map(|player| player.gamemode)
         }
 
-        fn clear_inventory(&mut self, addr: SocketAddr) {
-            self.player_mut(addr).inventory.clear();
+        fn clear_inventory(&mut self, addr: SocketAddr) -> u32 {
+            let inventory = &mut self.player_mut(addr).inventory;
+            let removed = inventory.iter().map(|item| u32::from(item.count)).sum();
+            inventory.clear();
+            removed
         }
 
         fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {
@@ -2878,6 +2962,9 @@ mod tests {
 
         fn set_weather(&mut self, _rain: bool, _thunder: bool) {}
         fn add_player_xp(&mut self, _addr: SocketAddr, _amount: i32) -> Result<i32, String> {
+            Ok(0)
+        }
+        fn add_player_xp_levels(&mut self, _addr: SocketAddr, _levels: i32) -> Result<i32, String> {
             Ok(0)
         }
         fn apply_player_effect(
@@ -3368,7 +3455,9 @@ mod tests {
         assert_eq!(runtime.world_block_at(5, 64, 5), 1);
 
         // Mode keep : ne remplace pas si non-air.
-        dispatch_ok(&system, &mut runtime, "setblock 5 64 5 dirt keep");
+        // BDS : `commands.setblock.noChange` quand keep trouve un bloc.
+        let err = dispatch_err(&system, &mut runtime, "setblock 5 64 5 dirt keep");
+        assert!(err.contains("commands.setblock.noChange"), "got: {err}");
         assert_eq!(
             runtime.world_block_at(5, 64, 5),
             1,
@@ -3386,7 +3475,7 @@ mod tests {
         let mut runtime = TestRuntime::new(&system);
 
         let err = dispatch_err(&system, &mut runtime, "setblock 0 64 0 not_a_block");
-        assert!(err.contains("Unknown block"), "got: {err}");
+        assert!(err.contains("commands.setblock.notFound"), "got: {err}");
     }
 
     #[test]
@@ -3407,8 +3496,8 @@ mod tests {
             runtime
                 .feedback
                 .iter()
-                .any(|m| m.contains("Filled 8 blocks")),
-            "expected 'Filled 8 blocks' feedback, got: {:?}",
+                .any(|m| m.contains("8 blocks filled")),
+            "expected '8 blocks filled' feedback, got: {:?}",
             runtime.feedback
         );
     }
@@ -3434,7 +3523,7 @@ mod tests {
 
         // 33×33×32 = 34848 > 32768 → rejet.
         let err = dispatch_err(&system, &mut runtime, "fill 0 0 0 32 32 31 stone");
-        assert!(err.contains("Region too large"), "got: {err}");
+        assert!(err.contains("commands.fill.tooManyBlocks"), "got: {err}");
     }
 
     #[test]
@@ -3483,7 +3572,7 @@ mod tests {
         let mut runtime = TestRuntime::new(&system);
 
         let err = dispatch_err(&system, &mut runtime, "gamerule notarealrule true");
-        assert!(err.contains("Unknown game rule"), "got: {err}");
+        assert!(err.contains("commands.gamerule.norule"), "got: {err}");
     }
 
     #[test]

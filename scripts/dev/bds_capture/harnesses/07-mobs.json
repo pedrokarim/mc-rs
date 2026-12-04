@@ -20,6 +20,7 @@
       "name": "apparition-cochon",
       "domain": "entités",
       "description": "Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).",
+      "known": "Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob.",
       "steps": [
         {"command": "/summon pig 0.5 200 0.5"},
         {"command": "/summon pig -3.5 200 -3.5"},

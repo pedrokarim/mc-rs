@@ -57,11 +57,22 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 );
             }
             let targets = resolve_player_targets(runtime, invocation.arg(1), true)?;
-            let count = targets.len();
+            // BDS : Text `gameMode.changed` au joueur visé, puis une réponse par cible.
+            let mode_param = crate::command_output::gamemode_param(mode);
+            let sender = runtime.sender_addr();
             for target in targets {
                 runtime.set_player_gamemode(target, mode);
+                runtime.send_rawtext(target, "gameMode.changed", vec![mode_param.clone()]);
+                if Some(target) == sender {
+                    runtime.send_output("commands.gamemode.success.self", vec![mode_param.clone()]);
+                } else {
+                    let name = runtime.player_name(target).unwrap_or_default();
+                    runtime.send_output(
+                        "commands.gamemode.success.other",
+                        vec![mode_param.clone(), name],
+                    );
+                }
             }
-            runtime.send_feedback(&format!("Updated gamemode for {count} player(s)."));
             Ok(())
         },
     );

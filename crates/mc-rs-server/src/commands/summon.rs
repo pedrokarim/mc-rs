@@ -66,13 +66,11 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 _ => return usage("Usage: /summon <entity> [x y z]"),
             };
 
-            let entity_id = runtime
-                .spawn_mob(entity_name, position)
-                .map_err(CommandDispatchError::Message)?;
-            runtime.send_feedback(&format!(
-                "Summoned {entity_name} at {:.1} {:.1} {:.1} (entity_id={entity_id}).",
-                position[0], position[1], position[2]
-            ));
+            if let Err(error) = runtime.spawn_mob(entity_name, position) {
+                tracing::debug!("/summon {entity_name} : {error}");
+                return mc_rs_command::translated("commands.summon.failed", Vec::new());
+            }
+            runtime.send_output("commands.summon.success", Vec::new());
             Ok(())
         },
     );

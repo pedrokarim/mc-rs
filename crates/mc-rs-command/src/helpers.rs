@@ -11,6 +11,14 @@ pub fn usage<T>(message: &str) -> Result<T, CommandDispatchError> {
     Err(CommandDispatchError::Usage(message.to_string()))
 }
 
+/// Renvoie `Err(CommandDispatchError::Translated)` : clé de traduction du client et ses paramètres.
+pub fn translated<T>(key: &str, params: Vec<String>) -> Result<T, CommandDispatchError> {
+    Err(CommandDispatchError::Translated {
+        key: key.to_string(),
+        params,
+    })
+}
+
 /// Renvoie `Err(CommandDispatchError::Message)` avec le message donné.
 pub fn message<T>(message: impl Into<String>) -> Result<T, CommandDispatchError> {
     Err(CommandDispatchError::Message(message.into()))

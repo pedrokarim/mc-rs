@@ -39,7 +39,12 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 CommandDispatchError::Message(format!("Unknown difficulty: {token}"))
             })?;
             runtime.set_difficulty(difficulty);
-            runtime.send_feedback(&format!("Difficulty set to {difficulty}."));
+            // BDS : `commands.difficulty.success` avec le nom de l'énumération (« HARD »).
+            let name = ["PEACEFUL", "EASY", "NORMAL", "HARD"]
+                .get(difficulty as usize)
+                .copied()
+                .unwrap_or("NORMAL");
+            runtime.send_output("commands.difficulty.success", vec![name.to_string()]);
             Ok(())
         },
     );

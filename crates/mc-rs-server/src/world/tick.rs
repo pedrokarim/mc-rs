@@ -4,7 +4,7 @@ use mc_rs_proto::io::ProtoWriter;
 pub struct WorldState {
     /// World time in ticks (0-24000 cycle, 0=sunrise, 6000=noon, 12000=sunset, 18000=midnight)
     pub time: i32,
-    /// Ticks since last SetTime broadcast
+    /// Ticks serveur depuis le dernier état d'horloge diffusé (SyncWorldClocks).
     time_broadcast_counter: u32,
     /// Whether the day/night cycle advances
     pub do_daylight_cycle: bool,
@@ -18,7 +18,17 @@ pub struct WorldState {
     pub lightning_target: f32,
     pub weather_duration: i32, // ticks remaining for current weather
     pub do_weather_cycle: bool,
+    /// LevelEvent de météo produits par le cycle automatique, diffusés au prochain tick.
+    pending_weather_events: Vec<(i32, i32)>,
 }
+
+/// LevelEvent de météo (PMMP `LevelEvent::START_RAIN`…).
+pub const LEVEL_EVENT_START_RAIN: i32 = 3001;
+pub const LEVEL_EVENT_START_THUNDER: i32 = 3002;
+pub const LEVEL_EVENT_STOP_RAIN: i32 = 3003;
+pub const LEVEL_EVENT_STOP_THUNDER: i32 = 3004;
+/// Intensité envoyée par BDS avec le début de la pluie et de l'orage.
+const WEATHER_FULL_INTENSITY: i32 = 65_535;
 
 impl WorldState {
     pub fn new(do_daylight_cycle: bool, do_weather_cycle: bool) -> Self {
@@ -34,6 +44,7 @@ impl WorldState {
             lightning_target: 0.0,
             weather_duration: 12000, // 10 minutes
             do_weather_cycle,
+            pending_weather_events: Vec::new(),
         }
     }
 
@@ -54,10 +65,11 @@ impl WorldState {
             }
         }
 
-        // Broadcast time every 200 server ticks (2 seconds)
-        if self.time_broadcast_counter >= 200 {
+        crate::world_clock::publish_time(self.time);
+        // État de l'horloge toutes les 256 ticks de jeu, comme BDS (5 ticks serveur par tick de jeu).
+        if self.time_broadcast_counter >= crate::world_clock::SYNC_PERIOD_GAME_TICKS * 5 {
             self.time_broadcast_counter = 0;
-            packets.push(WorldPacket::SetTime(self.time));
+            packets.push(WorldPacket::ClockSync(self.time));
         }
 
         // Weather transitions (smooth)
@@ -66,6 +78,9 @@ impl WorldState {
             if self.weather_duration <= 0 {
                 self.cycle_weather();
             }
+        }
+        for (event, data) in self.pending_weather_events.drain(..) {
+            packets.push(WorldPacket::LevelEvent(event, data));
         }
 
         // Smooth rain transition
@@ -85,47 +100,62 @@ impl WorldState {
         packets
     }
 
-    /// Set time directly (from /time set command).
+    /// Set time directly (from /time set command). L'appelant diffuse l'état de l'horloge.
     pub fn set_time(&mut self, time: i32) {
         self.time = time % 24000;
-        self.time_broadcast_counter = 199; // force broadcast next tick
+        crate::world_clock::publish_time(self.time);
     }
 
-    /// Set weather directly (from /weather command).
-    pub fn set_weather(&mut self, rain: bool, thunder: bool) {
+    /// Set weather directly (from /weather command). Renvoie les LevelEvent (événement, donnée) à diffuser,
+    /// relevés sur BDS 1.26.66.1 : pluie → START_RAIN ; orage → START_RAIN, START_THUNDER ; beau temps →
+    /// STOP_RAIN, STOP_THUNDER.
+    pub fn set_weather(&mut self, rain: bool, thunder: bool) -> Vec<(i32, i32)> {
+        let was_thundering = self.is_thundering;
+        let events = match (rain, thunder) {
+            (_, true) => vec![
+                (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY),
+                (LEVEL_EVENT_START_THUNDER, WEATHER_FULL_INTENSITY),
+            ],
+            // shortcut: le passage de l'orage à la pluie seule n'a pas été relevé sur BDS (STOP_THUNDER
+            // supposé), à vérifier avec /weather thunder puis /weather rain.
+            (true, false) if was_thundering => vec![
+                (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY),
+                (LEVEL_EVENT_STOP_THUNDER, 0),
+            ],
+            (true, false) => vec![(LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY)],
+            (false, _) => vec![(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)],
+        };
         self.is_raining = rain;
         self.is_thundering = thunder;
         self.rain_target = if rain { 1.0 } else { 0.0 };
         self.lightning_target = if thunder { 1.0 } else { 0.0 };
         self.weather_duration = 6000 + (rand::random::<i32>() % 6000).abs(); // 1-2 minutes
+        events
     }
 
     fn cycle_weather(&mut self) {
         // Random next weather state
         let roll: u8 = rand::random::<u8>() % 10;
-        if roll < 6 {
+        let events = if roll < 6 {
             // 60% clear
-            self.set_weather(false, false);
+            self.set_weather(false, false)
         } else if roll < 9 {
             // 30% rain
-            self.set_weather(true, false);
+            self.set_weather(true, false)
         } else {
             // 10% thunder
-            self.set_weather(true, true);
-        }
+            self.set_weather(true, true)
+        };
+        self.pending_weather_events.extend(events);
     }
 }
 
 /// Packets generated by world tick.
 pub enum WorldPacket {
-    SetTime(i32),
-}
-
-/// Encode SetTime packet (0x0A).
-pub fn encode_set_time(time: i32) -> Vec<u8> {
-    let mut w = ProtoWriter::with_capacity(4);
-    w.write_var_i32(time);
-    w.into_bytes()
+    /// État de l'horloge de l'Overworld (SyncWorldClocks).
+    ClockSync(i32),
+    /// LevelEvent à la position (0, 0, 0) : événement, donnée (météo).
+    LevelEvent(i32, i32),
 }
 
 /// Encode LevelEvent packet (0x19).

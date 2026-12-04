@@ -2,8 +2,8 @@
 //! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
 
 use mc_rs_command::{
-    hard_enum_param, param, parse_position_triplet_for_source, usage, CommandDefinition,
-    CommandDispatchError, CommandInvocation, CommandOverload, ParamType, PermissionDefault,
+    hard_enum_param, param, parse_position_triplet_for_source, translated, usage,
+    CommandDefinition, CommandInvocation, CommandOverload, ParamType, PermissionDefault,
     PermissionRegistry,
 };
 
@@ -61,9 +61,7 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
             );
 
             let Some(block_id) = runtime.resolve_block_name(block_name) else {
-                return Err(CommandDispatchError::Message(format!(
-                    "Unknown block: {block_name}"
-                )));
+                return translated("commands.setblock.notFound", vec![block_name.to_string()]);
             };
 
             // Modes — voir Minecraft Wiki /setblock :
@@ -75,20 +73,20 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
                 "keep" => {
                     let current = runtime.world_block_at(ix, iy, iz);
                     if current != air {
-                        runtime.send_feedback(&format!("Kept existing block at ({ix},{iy},{iz})."));
-                        return Ok(());
+                        return translated("commands.setblock.noChange", Vec::new());
                     }
                 }
                 "destroy" | "replace" => {}
                 _ => return usage("Mode must be destroy, keep, or replace."),
             }
 
+            // Réponses de BDS : `commands.setblock.success`, ou `noChange` si le bloc est déjà en place.
             if runtime.set_world_block(ix, iy, iz, block_id) {
-                runtime.send_feedback(&format!("Block set at ({ix},{iy},{iz})."));
+                runtime.send_output("commands.setblock.success", Vec::new());
+                Ok(())
             } else {
-                runtime.send_feedback(&format!("Block at ({ix},{iy},{iz}) unchanged."));
+                translated("commands.setblock.noChange", Vec::new())
             }
-            Ok(())
         },
     );
 }

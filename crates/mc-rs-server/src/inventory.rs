@@ -317,6 +317,17 @@ impl PlayerInventory {
         &self.slots[self.held_slot as usize]
     }
 
+    /// Nombre d'items portés (inventaire, armure, seconde main), compté par `/clear`.
+    pub fn item_count(&self) -> u32 {
+        self.slots
+            .iter()
+            .chain(self.armor.iter())
+            .chain(std::iter::once(&self.offhand))
+            .filter(|slot| slot.item.id != 0)
+            .map(|slot| u32::from(slot.item.count))
+            .sum()
+    }
+
     pub fn clear(&mut self) {
         self.slots.fill(ItemStackWrapper::air());
         self.armor.fill(ItemStackWrapper::air());
@@ -332,35 +343,82 @@ impl PlayerInventory {
 
     /// Add an item to the first available slot.
     /// Returns the slot index if successful, None if inventory is full.
-    pub fn add_item(&mut self, item: ItemStack) -> Option<usize> {
-        // Max stack dépend du type d'item (sword=1, ender_pearl=16, stone=64).
+    /// Ajoute un item et renvoie le nombre qui n'a pas trouvé de place (PMMP
+    /// `BaseInventory::internalAddItem`) : d'abord les piles identiques non pleines, puis les slots vides,
+    /// chaque pile bornée à la taille maximale de l'item (épée 1, perle de l'Ender 16, pierre 64).
+    pub fn add_item(&mut self, item: ItemStack) -> u16 {
         let max_stack = crate::item_registry::item_name_by_id(item.id)
             .map(crate::stack_sizes::max_stack_size)
             .unwrap_or(64);
-        // First try to stack with existing items
+        let mut remaining = item.count;
+        let mut empty_slots = Vec::new();
         for i in 0..36 {
-            let slot = &self.slots[i];
-            if slot.item.id == item.id
-                && slot.item.meta == item.meta
-                && slot.item.count < max_stack
-                && !slot.item.is_air()
-            {
-                let space = max_stack - self.slots[i].item.count;
-                let add = item.count.min(space);
-                self.slots[i].item.count += add;
-                return Some(i);
+            let slot = &mut self.slots[i].item;
+            if slot.is_air() {
+                empty_slots.push(i);
+                continue;
+            }
+            let same = slot.id == item.id
+                && slot.meta == item.meta
+                && slot.block_runtime_id == item.block_runtime_id
+                && slot.extra_data == item.extra_data;
+            if same && slot.count < max_stack {
+                let add = remaining.min(max_stack - slot.count);
+                slot.count += add;
+                remaining -= add;
+                if remaining == 0 {
+                    return 0;
+                }
             }
         }
-
-        // Then find empty slot
-        for i in 0..36 {
-            if self.slots[i].item.is_air() {
-                let stack_id = self.next_stack_id();
-                self.slots[i] = ItemStackWrapper::new(item, stack_id);
-                return Some(i);
+        for i in empty_slots {
+            let add = remaining.min(max_stack);
+            let stack_id = self.next_stack_id();
+            self.slots[i] = ItemStackWrapper::new(
+                ItemStack {
+                    count: add,
+                    ..item.clone()
+                },
+                stack_id,
+            );
+            remaining -= add;
+            if remaining == 0 {
+                return 0;
             }
         }
+        remaining
+    }
+}
 
-        None // Inventory full
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stack(name: &str, count: u16) -> ItemStack {
+        ItemStack {
+            id: crate::item_registry::network_id(name).expect("item connu"),
+            count,
+            ..ItemStack::AIR
+        }
+    }
+
+    #[test]
+    fn add_item_splits_into_max_stacks() {
+        // /give @s diamond 5 puis /give @s diamond 70 : BDS 1.26.66.1 donne 64 + 11.
+        let mut inventory = PlayerInventory::new();
+        assert_eq!(inventory.add_item(stack("minecraft:diamond", 5)), 0);
+        assert_eq!(inventory.add_item(stack("minecraft:diamond", 70)), 0);
+        assert_eq!(inventory.slots[0].item.count, 64);
+        assert_eq!(inventory.slots[1].item.count, 11);
+        assert_eq!(inventory.item_count(), 75);
+    }
+
+    #[test]
+    fn add_item_returns_what_does_not_fit() {
+        let mut inventory = PlayerInventory::new();
+        assert_eq!(
+            inventory.add_item(stack("minecraft:diamond", 64 * 36 + 3)),
+            3
+        );
     }
 }

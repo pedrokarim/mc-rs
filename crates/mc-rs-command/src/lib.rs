@@ -6,7 +6,7 @@ mod selector;
 
 pub use helpers::{
     hard_enum_param, message, param, parse_coord, parse_position_triplet,
-    parse_position_triplet_for_source, soft_enum_param, usage,
+    parse_position_triplet_for_source, soft_enum_param, translated, usage,
 };
 pub use map::{
     CommandDefinition, CommandDispatchError, CommandInvocation, CommandMap, CommandOverload,

@@ -1532,12 +1532,28 @@ impl MobEntity {
     }
 }
 
+/// Mouvement d'un mob pendant un tick serveur ; `main.rs` le confie à
+/// `entity_movement_sync`, qui ne diffuse qu'une position par tick de jeu.
 pub struct MovementUpdate {
     pub entity_unique_id: i64,
     pub entity_position: [f32; 3],
     pub add_packet: Vec<u8>,
-    pub move_packet: Vec<u8>,
-    pub motion_packet: Vec<u8>,
+    pub sample: crate::entity_movement_sync::MovementSample,
+}
+
+fn movement_sample(
+    base: &crate::entity::EntityBase,
+    teleport: bool,
+) -> crate::entity_movement_sync::MovementSample {
+    crate::entity_movement_sync::MovementSample {
+        unique_id: base.entity_unique_id,
+        runtime_id: base.entity_runtime_id,
+        position: base.position,
+        rotation: [base.pitch, base.yaw, base.head_yaw],
+        velocity: base.velocity,
+        on_ground: base.on_ground,
+        teleport,
+    }
 }
 
 pub struct DamageResult {
@@ -2010,9 +2026,8 @@ impl MobEntityManager {
                         entity_unique_id: entity.base.entity_unique_id,
                         entity_position: entity.base.position,
                         add_packet: entity.base.add_actor_packet(),
-                        // flag teleport pour un saut net côté client.
-                        move_packet: entity.base.move_absolute_packet(true, true),
-                        motion_packet: entity.base.motion_packet(),
+                        // Téléportation : saut net côté client.
+                        sample: movement_sample(&entity.base, true),
                     });
                     continue; // physique reprend au tick suivant
                 }
@@ -2069,8 +2084,7 @@ impl MobEntityManager {
                         entity_unique_id: entity.base.entity_unique_id,
                         entity_position: entity.base.position,
                         add_packet: entity.base.add_actor_packet(),
-                        move_packet: entity.base.move_absolute_packet(false, false),
-                        motion_packet: entity.base.motion_packet(),
+                        sample: movement_sample(&entity.base, false),
                     });
                 }
                 continue;
@@ -2091,8 +2105,7 @@ impl MobEntityManager {
                         entity_unique_id: entity.base.entity_unique_id,
                         entity_position: entity.base.position,
                         add_packet: entity.base.add_actor_packet(),
-                        move_packet: entity.base.move_absolute_packet(false, false),
-                        motion_packet: entity.base.motion_packet(),
+                        sample: movement_sample(&entity.base, false),
                     });
                 }
                 continue;
@@ -2221,10 +2234,7 @@ impl MobEntityManager {
                     entity_unique_id: entity.base.entity_unique_id,
                     entity_position: entity.base.position,
                     add_packet: entity.base.add_actor_packet(),
-                    move_packet: entity
-                        .base
-                        .move_absolute_packet(on_ground && entity.base.velocity[1] == 0.0, false),
-                    motion_packet: entity.base.motion_packet(),
+                    sample: movement_sample(&entity.base, false),
                 });
             }
         }

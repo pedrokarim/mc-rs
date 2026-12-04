@@ -1,5 +1,6 @@
 pub mod chunks;
 pub mod combat;
+pub mod command;
 pub mod dimension;
 pub mod entity;
 pub mod forms;
@@ -31,6 +32,7 @@ pub mod packet_id {
     pub const ADD_ITEM_ACTOR: u32 = 0x0F;
     pub const TAKE_ITEM_ACTOR: u32 = 0x11;
     pub const MOVE_ACTOR_ABSOLUTE: u32 = 0x12;
+    pub const MOVE_ACTOR_DELTA: u32 = 0x6F;
     pub const MOVE_PLAYER: u32 = 0x13;
     pub const UPDATE_BLOCK: u32 = 0x15;
     pub const UPDATE_ATTRIBUTES: u32 = 0x1D;
@@ -63,6 +65,7 @@ pub mod packet_id {
     pub const ITEM_REGISTRY: u32 = 0xA2;
     pub const AVAILABLE_COMMANDS: u32 = 0x4C;
     pub const COMMAND_REQUEST: u32 = 0x4D;
+    pub const COMMAND_OUTPUT: u32 = 0x4F;
     pub const TRANSFER: u32 = 0x55;
     pub const SET_TITLE: u32 = 0x58;
     pub const MOB_EQUIPMENT: u32 = 0x1F;
@@ -115,4 +118,5 @@ pub mod packet_id {
     /// Début du temps de recharge d'un objet (gophertunnel `IDClientStartItemCooldown` = 176,
     /// PMMP `PlayerStartItemCooldownPacket`).
     pub const PLAYER_START_ITEM_COOLDOWN: u32 = 0xB0;
+    pub const SYNC_WORLD_CLOCKS: u32 = 0x158;
 }

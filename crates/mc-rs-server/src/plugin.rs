@@ -1626,7 +1626,9 @@ mod tests {
             None
         }
 
-        fn clear_inventory(&mut self, _addr: SocketAddr) {}
+        fn clear_inventory(&mut self, _addr: SocketAddr) -> u32 {
+            0
+        }
 
         fn give_item(
             &mut self,
@@ -1655,6 +1657,10 @@ mod tests {
         fn set_weather(&mut self, _rain: bool, _thunder: bool) {}
 
         fn add_player_xp(&mut self, _addr: SocketAddr, _amount: i32) -> Result<i32, String> {
+            Ok(0)
+        }
+
+        fn add_player_xp_levels(&mut self, _addr: SocketAddr, _levels: i32) -> Result<i32, String> {
             Ok(0)
         }
 
