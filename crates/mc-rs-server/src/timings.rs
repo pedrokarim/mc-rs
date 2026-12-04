@@ -1,88 +1,308 @@
-//! Timings / performance tracking.
+//! Mesures de la boucle principale : TPS réel, charge et temps de chaque phase du tick.
+//!
+//! Équivalent de PMMP `Server::tick` (`currentTPS`, `tickAverage`, `useAverage`, `getTickUsage`) et de ses
+//! `TimingsHandler`, en plus léger : chaque phase du tick est chronométrée par un garde ([`phase`]) et
+//! cumulée depuis la dernière remise à zéro (`/timings reset`). Le TPS est compté sur les ticks de jeu
+//! réellement exécutés (20 par seconde visés), pas déduit de la durée d'un tick comme le fait PMMP : sous
+//! Windows, l'ancienne boucle ne tenait que 64 ticks serveur par seconde sans qu'aucun tick soit lent.
+//!
+//! L'état est global (comme `Timings` de PMMP) pour que `/status`, `/timings` et le panneau web le lisent sans
+//! passer par la boucle principale.
 
-use std::collections::HashMap;
+use std::collections::VecDeque;
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-#[derive(Debug, Clone)]
-pub struct TimingEntry {
-    pub total_ns: u128,
-    pub call_count: u64,
-    pub max_ns: u128,
-    pub min_ns: u128,
-}
+/// Ticks de jeu visés par seconde (PMMP `Server::TARGET_TICKS_PER_SECOND`).
+pub const TARGET_GAME_TPS: f32 = 20.0;
 
-impl TimingEntry {
-    pub fn new() -> Self {
-        Self {
-            total_ns: 0,
-            call_count: 0,
-            max_ns: 0,
-            min_ns: u128::MAX,
-        }
-    }
+/// Fenêtre de la moyenne du TPS (PMMP fait la moyenne des 20 derniers ticks ; ici une minute, plus stable).
+const AVERAGE_WINDOW: Duration = Duration::from_secs(60);
 
-    pub fn record(&mut self, duration: Duration) {
-        let ns = duration.as_nanos();
-        self.total_ns += ns;
-        self.call_count += 1;
-        self.max_ns = self.max_ns.max(ns);
-        self.min_ns = self.min_ns.min(ns);
-    }
-
-    pub fn average_ns(&self) -> u128 {
-        if self.call_count == 0 {
-            return 0;
-        }
-        self.total_ns / self.call_count as u128
-    }
-}
-
-impl Default for TimingEntry {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
+/// Cumul d'une phase.
 #[derive(Debug, Clone, Default)]
-pub struct TimingsManager {
-    pub entries: HashMap<String, TimingEntry>,
-    pub enabled: bool,
+pub struct PhaseStats {
+    pub total: Duration,
+    pub calls: u64,
+    pub max: Duration,
 }
 
-impl TimingsManager {
-    pub fn new() -> Self {
-        Self::default()
+impl PhaseStats {
+    fn record(&mut self, d: Duration) {
+        self.total += d;
+        self.calls += 1;
+        self.max = self.max.max(d);
     }
 
-    pub fn start(&mut self, name: &str) -> Option<TimingGuard<'_>> {
-        if !self.enabled {
-            return None;
+    /// Durée moyenne d'un appel.
+    pub fn average(&self) -> Duration {
+        if self.calls == 0 {
+            Duration::ZERO
+        } else {
+            self.total / self.calls as u32
         }
-        Some(TimingGuard {
-            manager: self,
-            name: name.to_string(),
-            start: Instant::now(),
-        })
-    }
-
-    pub fn report(&mut self, name: &str, duration: Duration) {
-        self.entries
-            .entry(name.to_string())
-            .or_default()
-            .record(duration);
     }
 }
 
-pub struct TimingGuard<'a> {
-    manager: &'a mut TimingsManager,
-    name: String,
+/// État des mesures.
+pub struct Timings {
+    started: Instant,
+    /// Phases dans l'ordre de leur premier passage.
+    phases: Vec<(&'static str, PhaseStats)>,
+    /// Instant de chaque tick de jeu de la dernière minute.
+    game_ticks: VecDeque<Instant>,
+    /// Durée de chaque travail de la boucle principale sur la dernière minute (instant de fin, durée).
+    busy: VecDeque<(Instant, Duration)>,
+    /// Ticks serveur sautés depuis le démarrage (retard de plus d'une seconde, PMMP `nextTick` remis à l'heure).
+    pub skipped_server_ticks: u64,
+    /// Ticks de jeu depuis le démarrage.
+    pub total_game_ticks: u64,
+    /// Début de la fenêtre des phases (dernière remise à zéro).
+    phases_since: Instant,
+}
+
+impl Timings {
+    fn new() -> Self {
+        let now = Instant::now();
+        Self {
+            started: now,
+            phases: Vec::new(),
+            game_ticks: VecDeque::new(),
+            busy: VecDeque::new(),
+            skipped_server_ticks: 0,
+            total_game_ticks: 0,
+            phases_since: now,
+        }
+    }
+
+    fn record_phase(&mut self, name: &'static str, d: Duration) {
+        if let Some((_, stats)) = self.phases.iter_mut().find(|(n, _)| *n == name) {
+            stats.record(d);
+        } else {
+            let mut stats = PhaseStats::default();
+            stats.record(d);
+            self.phases.push((name, stats));
+        }
+    }
+
+    /// Un tick de jeu vient d'être exécuté.
+    pub fn on_game_tick(&mut self, now: Instant) {
+        self.total_game_ticks += 1;
+        self.game_ticks.push_back(now);
+        while let Some(&first) = self.game_ticks.front() {
+            if now.duration_since(first) > AVERAGE_WINDOW {
+                self.game_ticks.pop_front();
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// Un travail de la boucle principale (tick serveur ou paquets reçus) s'est terminé à `end` après `duration`.
+    pub fn on_busy(&mut self, end: Instant, duration: Duration) {
+        self.busy.push_back((end, duration));
+        while let Some(&(first, _)) = self.busy.front() {
+            if end.duration_since(first) > AVERAGE_WINDOW {
+                self.busy.pop_front();
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// Ticks de jeu par seconde sur les `window` dernières secondes : intervalles entre le premier tick de la
+    /// fenêtre et maintenant (compter les ticks d'une fenêtre fixe donnerait 19 ou 21 selon la phase).
+    fn tps_over(&self, window: Duration) -> f32 {
+        let now = Instant::now();
+        let mut in_window = self
+            .game_ticks
+            .iter()
+            .rev()
+            .take_while(|t| now.duration_since(**t) < window);
+        let Some(_) = in_window.next() else {
+            return 0.0;
+        };
+        let mut first = None;
+        let mut count = 1;
+        for t in in_window {
+            first = Some(*t);
+            count += 1;
+        }
+        match first {
+            Some(first) => (count - 1) as f32 / now.duration_since(first).as_secs_f32(),
+            None => 0.0,
+        }
+    }
+
+    /// TPS de la dernière seconde (PMMP `getTicksPerSecond`).
+    pub fn tps(&self) -> f32 {
+        self.tps_over(Duration::from_secs(1))
+    }
+
+    /// TPS de la dernière minute (PMMP `getTicksPerSecondAverage`).
+    pub fn tps_average(&self) -> f32 {
+        self.tps_over(AVERAGE_WINDOW)
+    }
+
+    /// Part du temps passée à travailler sur la fenêtre (0 à 1, PMMP `getTickUsage`).
+    fn usage_over(&self, window: Duration) -> f32 {
+        let now = Instant::now();
+        let span = window.min(now.duration_since(self.started));
+        if span.is_zero() {
+            return 0.0;
+        }
+        let busy: Duration = self
+            .busy
+            .iter()
+            .rev()
+            .take_while(|(t, _)| now.duration_since(*t) <= span)
+            .map(|(_, d)| *d)
+            .sum();
+        (busy.as_secs_f32() / span.as_secs_f32()).min(1.0)
+    }
+
+    pub fn usage(&self) -> f32 {
+        self.usage_over(Duration::from_secs(1))
+    }
+
+    pub fn usage_average(&self) -> f32 {
+        self.usage_over(AVERAGE_WINDOW)
+    }
+
+    /// Durée de fonctionnement.
+    pub fn uptime(&self) -> Duration {
+        self.started.elapsed()
+    }
+
+    /// Phases cumulées depuis la dernière remise à zéro, et la durée de cette fenêtre.
+    pub fn phases(&self) -> (&[(&'static str, PhaseStats)], Duration) {
+        (&self.phases, self.phases_since.elapsed())
+    }
+
+    /// Remet les cumuls des phases à zéro (`/timings reset`).
+    pub fn reset_phases(&mut self) {
+        self.phases.clear();
+        self.phases_since = Instant::now();
+    }
+
+    /// Lignes de TPS de `/status` (PMMP `StatusCommand` : durée de fonctionnement, TPS actuel et moyen avec la
+    /// charge, en vert, orange sous 17, rouge sous 12).
+    pub fn status_lines(&self) -> Vec<String> {
+        let color = |tps: f32| {
+            if tps < 12.0 {
+                "§c"
+            } else if tps < 17.0 {
+                "§6"
+            } else {
+                "§a"
+            }
+        };
+        let up = self.uptime().as_secs();
+        let uptime = match up {
+            s if s >= 86_400 => format!(
+                "{} j {} h {} min {} s",
+                s / 86_400,
+                s % 86_400 / 3600,
+                s % 3600 / 60,
+                s % 60
+            ),
+            s if s >= 3600 => format!("{} h {} min {} s", s / 3600, s % 3600 / 60, s % 60),
+            s if s >= 60 => format!("{} min {} s", s / 60, s % 60),
+            s => format!("{s} s"),
+        };
+        let (tps, avg) = (self.tps(), self.tps_average());
+        let mut lines = vec![
+            format!("§6Fonctionne depuis : §c{uptime}"),
+            format!(
+                "§6TPS actuel : {}{tps:.2} ({:.1} %)",
+                color(tps),
+                self.usage() * 100.0
+            ),
+            format!(
+                "§6TPS moyen (1 min) : {}{avg:.2} ({:.1} %)",
+                color(avg),
+                self.usage_average() * 100.0
+            ),
+        ];
+        if self.skipped_server_ticks > 0 {
+            lines.push(format!(
+                "§6Ticks serveur abandonnés (retard de plus d'une seconde) : §c{}",
+                self.skipped_server_ticks
+            ));
+        }
+        lines
+    }
+
+    /// Lignes du rapport de `/timings` : une par phase, de la plus coûteuse à la moins coûteuse.
+    pub fn report(&self) -> Vec<String> {
+        let (phases, window) = self.phases();
+        let window_s = window.as_secs_f32().max(0.001);
+        let mut sorted: Vec<_> = phases.iter().collect();
+        sorted.sort_by_key(|p| std::cmp::Reverse(p.1.total));
+        let mut lines = vec![format!(
+            "TPS {:.2} (moyenne sur 1 min {:.2}), charge {:.1} %, mesures sur {:.0} s",
+            self.tps(),
+            self.tps_average(),
+            self.usage() * 100.0,
+            window_s
+        )];
+        for (name, stats) in sorted {
+            lines.push(format!(
+                "{name} : {:.1} % du temps, {:.3} ms par appel, max {:.2} ms, {} appels",
+                stats.total.as_secs_f32() * 100.0 / window_s,
+                stats.average().as_secs_f64() * 1000.0,
+                stats.max.as_secs_f64() * 1000.0,
+                stats.calls
+            ));
+        }
+        lines
+    }
+}
+
+static TIMINGS: Mutex<Option<Timings>> = Mutex::new(None);
+
+/// Accès aux mesures (créées au premier appel).
+pub fn get() -> TimingsRef {
+    let mut guard = TIMINGS.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        *guard = Some(Timings::new());
+    }
+    TimingsRef(guard)
+}
+
+/// Verrou des mesures.
+pub struct TimingsRef(MutexGuard<'static, Option<Timings>>);
+
+impl std::ops::Deref for TimingsRef {
+    type Target = Timings;
+    fn deref(&self) -> &Timings {
+        self.0.as_ref().expect("timings initialisés par get()")
+    }
+}
+
+impl std::ops::DerefMut for TimingsRef {
+    fn deref_mut(&mut self) -> &mut Timings {
+        self.0.as_mut().expect("timings initialisés par get()")
+    }
+}
+
+/// Chronomètre une phase jusqu'à sa destruction.
+pub fn phase(name: &'static str) -> PhaseGuard {
+    PhaseGuard {
+        name,
+        start: Instant::now(),
+    }
+}
+
+pub struct PhaseGuard {
+    name: &'static str,
     start: Instant,
 }
 
-impl<'a> Drop for TimingGuard<'a> {
+impl Drop for PhaseGuard {
     fn drop(&mut self) {
         let d = self.start.elapsed();
-        self.manager.report(&self.name, d);
+        get().record_phase(self.name, d);
     }
 }
 
@@ -91,10 +311,45 @@ mod tests {
     use super::*;
 
     #[test]
-    fn records_duration() {
-        let mut e = TimingEntry::new();
-        e.record(Duration::from_micros(100));
-        assert_eq!(e.call_count, 1);
-        assert!(e.average_ns() > 0);
+    fn phases_accumulate() {
+        let mut t = Timings::new();
+        t.record_phase("a", Duration::from_millis(2));
+        t.record_phase("a", Duration::from_millis(4));
+        t.record_phase("b", Duration::from_millis(1));
+        let (phases, _) = t.phases();
+        assert_eq!(phases.len(), 2);
+        assert_eq!(phases[0].1.calls, 2);
+        assert_eq!(phases[0].1.max, Duration::from_millis(4));
+        assert_eq!(phases[0].1.average(), Duration::from_millis(3));
+        t.reset_phases();
+        assert!(t.phases().0.is_empty());
+    }
+
+    #[test]
+    fn tps_counts_game_ticks_of_the_last_second() {
+        let mut t = Timings::new();
+        // Démarrage fictif deux secondes plus tôt, 20 ticks dans la dernière seconde.
+        t.started = Instant::now() - Duration::from_secs(2);
+        let now = Instant::now();
+        for i in (0..20).rev() {
+            t.on_game_tick(now - Duration::from_millis(50 * i));
+        }
+        let tps = t.tps();
+        assert!((19.0..=20.0).contains(&tps), "tps = {tps}");
+    }
+
+    #[test]
+    fn usage_is_busy_time_over_wall_time() {
+        let mut t = Timings::new();
+        t.started = Instant::now() - Duration::from_secs(2);
+        let now = Instant::now();
+        for i in (0..100).rev() {
+            t.on_busy(
+                now - Duration::from_millis(10 * i),
+                Duration::from_millis(5),
+            );
+        }
+        let usage = t.usage();
+        assert!((0.45..=0.55).contains(&usage), "usage = {usage}");
     }
 }

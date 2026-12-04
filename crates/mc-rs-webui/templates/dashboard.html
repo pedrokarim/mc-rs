@@ -240,8 +240,9 @@ function dashboard() {
 
     get tpsClass() {
       if (!this.snap) return '';
-      if (this.snap.tps >= 95) return 'ok';
-      if (this.snap.tps >= 60) return 'warn';
+      // Ticks de jeu par seconde (20 visés) ; seuils de PMMP `/status` (rouge sous 12, orange sous 17).
+      if (this.snap.tps >= 17) return 'ok';
+      if (this.snap.tps >= 12) return 'warn';
       return 'err';
     },
     escape(s) { return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]); },

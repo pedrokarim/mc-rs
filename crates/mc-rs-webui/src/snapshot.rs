@@ -99,6 +99,7 @@ pub struct EntityStats {
 #[derive(Debug, Clone, Serialize)]
 pub struct ServerSnapshot {
     // ── État instantané ──
+    /// Ticks de jeu par seconde sur la dernière seconde (20 visés).
     pub tps: f32,
     pub total_ticks: u64,
     pub uptime_start_unix: i64,

@@ -15,6 +15,11 @@ pub(super) fn register(permissions: &mut PermissionRegistry, map: &mut ServerCom
         status,
         PermissionDefault::True,
         |runtime: &mut dyn ServerCommandRuntime, _| {
+            // Durée de fonctionnement, TPS actuel et moyen avec la charge (`crate::timings`).
+            let lines = crate::timings::get().status_lines();
+            for line in lines {
+                runtime.send_feedback(&line);
+            }
             runtime.send_feedback(&format!(
                 "{} | players={}/{} | difficulty={} | defaultGamemode={} | autoSave={}",
                 runtime.server_motd(),

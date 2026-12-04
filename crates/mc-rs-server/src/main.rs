@@ -302,6 +302,7 @@ pub mod entity_drops;
 #[allow(dead_code)]
 pub mod entity_ids;
 mod entity_interact;
+pub mod entity_moves;
 #[allow(dead_code)]
 pub mod entity_persistence;
 #[allow(dead_code)]
@@ -721,7 +722,7 @@ pub mod tag_system;
 pub mod team;
 #[allow(dead_code)]
 pub mod text_colors;
-#[allow(dead_code)]
+pub mod tick_clock;
 pub mod timings;
 #[allow(dead_code)]
 pub mod title_packet;
@@ -832,7 +833,7 @@ use mc_rs_raknet::protocol::datagram::Reliability;
 use mc_rs_raknet::session::SessionEvent;
 use mc_rs_raknet::RakNetServer;
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::time::{interval, Duration, MissedTickBehavior};
+use tokio::time::Duration;
 use tracing::{error, info, warn};
 
 use crate::commands::{
@@ -1133,17 +1134,12 @@ async fn main() {
         }
     });
 
-    // Session tick interval (100 TPS = 10ms)
-    let mut tick_timer = interval(Duration::from_millis(config.server.tick_rate));
-    // CRITIQUE : par défaut `interval` = MissedTickBehavior::Burst. Si un tick
-    // dépasse `tick_rate` (ex: casser un bloc = chunk + item entity + envoi),
-    // l'interval rattrape en RAFALE → dans le `tokio::select!`, l'arm
-    // `tick_timer.tick()` devient toujours-prêt → l'arm `recv` n'est PLUS
-    // jamais élu → input client gelé, ET les ticks rattrapés fast-forwardent
-    // le cycle jour/nuit. `Skip` : on ne rejoue jamais les ticks manqués,
-    // on reprend la cadence normale → pas de rafale, pas de famine recv,
-    // pas de fast-forward du temps.
-    tick_timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    // Cadence des ticks serveur (100 TPS = 10 ms), un tick de jeu tous les cinq : `tick_clock.rs` (PMMP
+    // `Server::tickProcessor`). Un compteur unique décide du tick de jeu pour tout le serveur.
+    let tick_clock =
+        crate::tick_clock::TickClock::start(Duration::from_millis(config.server.tick_rate));
+    let mut server_tick: u64 = 0;
+    let mut pending_moves = crate::entity_moves::PendingMoves::default();
     let mut should_stop = false;
     let mut console_input_open = true;
     let mut webui_tps_tracker = mc_rs_webui::metrics::TpsTracker::new();
@@ -1301,6 +1297,8 @@ async fn main() {
             // Receive UDP packets (this awaits until data arrives)
             result = raknet.recv_and_process() => {
                 crate::watchdog::checkpoint(1); // recv_and_process
+                let recv_start = std::time::Instant::now();
+                let _phase = crate::timings::phase("network_receive");
                 if !result {
                     continue;
                 }
@@ -1347,18 +1345,33 @@ async fn main() {
                     &mut furnace_manager,
                     &mut dragon_fight,
                 );
+                drop(_phase);
+                crate::timings::get().on_busy(std::time::Instant::now(), recv_start.elapsed());
             }
 
             // Tick sessions periodically
-            _ = tick_timer.tick() => {
+            _ = tick_clock.tick() => {
                 // Heartbeat watchdog : bumpé ICI (et pas en haut de boucle) car
                 // c'est le VRAI progrès du jeu. Si l'arm `recv` spin et affame
                 // ce tick (bug Windows UDP CONNRESET), ou si une phase du tick
                 // se bloque, le heartbeat gèle → watchdog déclenche.
                 crate::watchdog::beat();
                 crate::watchdog::checkpoint(4); // webui_snapshot / tick start
-                let current_tps = webui_tps_tracker.on_tick();
+                let tick_start = std::time::Instant::now();
+                server_tick += 1;
+                // Un seul tick de jeu par période de cinq ticks serveur, pour tout le serveur.
+                let game_tick = server_tick.is_multiple_of(crate::tick_clock::SERVER_TICKS_PER_GAME_TICK);
+                let current_tps = {
+                    let mut timings = crate::timings::get();
+                    if game_tick {
+                        timings.on_game_tick(tick_start);
+                    }
+                    timings.skipped_server_ticks += u64::from(tick_clock.take_dropped());
+                    timings.tps()
+                };
+                webui_tps_tracker.on_tick();
                 webui_snapshot_counter = webui_snapshot_counter.wrapping_add(1);
+                let webui_phase = crate::timings::phase("webui");
 
                 // Snapshot update ~20 Hz (tous les 5 server ticks à 100 TPS).
                 if webui_snapshot_counter.is_multiple_of(5) {
@@ -1459,8 +1472,12 @@ async fn main() {
                     }
                 }
 
+                drop(webui_phase);
                 crate::watchdog::checkpoint(5); // raknet.tick_sessions
+                let phase = crate::timings::phase("raknet");
                 raknet.tick_sessions().await;
+                drop(phase);
+                let phase = crate::timings::phase("world_time");
 
                 crate::watchdog::checkpoint(6); // world_tick
                 // World tick (day/night cycle, weather)
@@ -1490,18 +1507,17 @@ async fn main() {
                     server_state.game_rules.int("playersSleepingPercentage"),
                 );
 
+                drop(phase);
                 crate::watchdog::checkpoint(7); // game_tick
-                // Game tick (20 TPS = 1 game tick / 5 server ticks).
+                // Game tick (20 TPS = 1 game tick / 5 server ticks), le même pour tous les joueurs et pour le monde.
                 // Santé, effets, faim, dégâts de l'environnement (`connection/health.rs`).
-                let mut world_gametick_fired = false;
-                for (addr, conn) in connections.iter_mut() {
-                    if !conn.is_in_game() {
-                        continue;
-                    }
-                    conn.game_tick_accum = conn.game_tick_accum.saturating_add(1);
-                    if conn.game_tick_accum >= 5 {
-                        conn.game_tick_accum = 0;
-                        world_gametick_fired = true;
+                let world_gametick_fired = game_tick;
+                if game_tick {
+                    let _phase = crate::timings::phase("players");
+                    for (addr, conn) in connections.iter_mut() {
+                        if !conn.is_in_game() {
+                            continue;
+                        }
                         for pkt in conn.tick_game_state() {
                             let prepared = conn.prepare_for_send(pkt);
                             raknet.send_to_session(
@@ -1516,6 +1532,7 @@ async fn main() {
 
                 // Blocs (PMMP `World::tick` : mises à jour programmées, voisins, ticks aléatoires), puis envoi
                 // de ce qu'ils ont produit, interactions des joueurs comprises.
+                let phase = crate::timings::phase("blocks");
                 if world_gametick_fired {
                     let rules = crate::block::server::rules(
                         &server_state.game_rules,
@@ -1546,6 +1563,8 @@ async fn main() {
                     );
                     crate::block::server::tick(&worlds, &rules, &players, &entities);
                 }
+                drop(phase);
+                let phase = crate::timings::phase("block_effects");
                 send_block_effects(
                     &worlds,
                     &mut connections,
@@ -1555,6 +1574,8 @@ async fn main() {
                     &mut block_entities,
                     world_gametick_fired,
                 );
+                drop(phase);
+                let phase = crate::timings::phase("containers");
 
                 // Furnace tick (20 TPS, partagé — une seule passe par game tick
                 // quel que soit le nombre de joueurs). Les furnaces enregistrés
@@ -1724,11 +1745,15 @@ async fn main() {
                     }
                 }
 
+                drop(phase);
                 // Tick Lua plugin scheduler chaque server tick (100 TPS).
+                let phase = crate::timings::phase("plugins");
                 if let Ok(mut manager) = plugin_manager.lock() {
                     manager.tick_scheduler();
                 }
+                drop(phase);
 
+                let phase = crate::timings::phase("spawning");
                 if world_gametick_fired {
                     let results = furnace_manager.tick_all(&crafting_manager);
                     for ((x, y, z), r) in results {
@@ -1819,7 +1844,9 @@ async fn main() {
                     }
                 }
 
+                drop(phase);
                 // Tick-based chunk sending (rate limited, spiral order)
+                let phase = crate::timings::phase("chunk_send");
                 for (addr, conn) in connections.iter_mut() {
                     if conn.should_stream_chunks() {
                         let chunk_responses = conn.send_queued_chunks();
@@ -1830,7 +1857,9 @@ async fn main() {
                     }
                 }
 
+                drop(phase);
                 crate::watchdog::checkpoint(10); // item_tick
+                let phase = crate::timings::phase("items");
                 let (mut item_tick_result, item_ticked_dim) = if let Ok(mut cache) =
                     chunk_cache.lock()
                 {
@@ -1847,17 +1876,15 @@ async fn main() {
                     )
                 };
                 for update in item_tick_result.movement_updates.drain(..) {
-                    broadcast_entity_movement_culled(
-                        &mut connections,
-                        &mut raknet,
-                        &update.add_packet,
-                        packet_id::ADD_ITEM_ACTOR,
-                        &update.move_packet,
-                        &update.motion_packet,
-                        update.entity_unique_id,
-                        update.entity_position,
-                        item_ticked_dim,
-                    );
+                    pending_moves.push(crate::entity_moves::PendingMove {
+                        add_packet_id: packet_id::ADD_ITEM_ACTOR,
+                        add_packet: update.add_packet,
+                        move_packet: update.move_packet,
+                        motion_packet: update.motion_packet,
+                        entity_unique_id: update.entity_unique_id,
+                        position: update.entity_position,
+                        dimension: item_ticked_dim,
+                    });
                 }
 
                 for entity in item_tick_result.despawned {
@@ -1969,6 +1996,8 @@ async fn main() {
                     }
                 }
 
+                drop(phase);
+                let phase = crate::timings::phase("xp_orbs");
                 // --- Tick des orbes d'XP : attraction vers le joueur proche,
                 // ramassage (→ XP crédité), expiration. Tick serveur (100 TPS). ---
                 {
@@ -2042,6 +2071,8 @@ async fn main() {
                     }
                 }
 
+                drop(phase);
+                let phase = crate::timings::phase("entity_interact");
                 // Règles de jeu lues par les mobs : butin et dégâts au terrain.
                 mob_entities.mob_loot = server_state.game_rules.bool("doMobLoot");
                 mob_entities.mob_griefing = server_state.game_rules.bool("mobGriefing");
@@ -2055,7 +2086,9 @@ async fn main() {
                     server_state: &server_state,
                 });
 
+                drop(phase);
                 crate::watchdog::checkpoint(9); // mob_tick
+                let phase = crate::timings::phase("mobs");
                 // Fix deadlock : on NE tient PAS le guard `chunk_cache` pendant
                 // les envois réseau (raknet.send_to_session). On collecte le
                 // résultat du tick sous lock, on relâche le guard, PUIS on
@@ -2110,17 +2143,15 @@ async fn main() {
                 };
                 if let Some(tick_result) = mob_tick_result {
                     for update in tick_result.movement_updates {
-                        broadcast_entity_movement_culled(
-                            &mut connections,
-                            &mut raknet,
-                            &update.add_packet,
-                            packet_id::ADD_ACTOR,
-                            &update.move_packet,
-                            &update.motion_packet,
-                            update.entity_unique_id,
-                            update.entity_position,
-                            mob_ticked_dim,
-                        );
+                        pending_moves.push(crate::entity_moves::PendingMove {
+                            add_packet_id: packet_id::ADD_ACTOR,
+                            add_packet: update.add_packet,
+                            move_packet: update.move_packet,
+                            motion_packet: update.motion_packet,
+                            entity_unique_id: update.entity_unique_id,
+                            position: update.entity_position,
+                            dimension: mob_ticked_dim,
+                        });
                     }
                     // Attaques mob→joueur (drainées hors du tick, comme les
                     // syncedActions d'Allay) : on réutilise le chemin combat PvP.
@@ -2281,17 +2312,15 @@ async fn main() {
                 };
                 if let Some(ar) = arrow_result {
                     for update in ar.movement_updates {
-                        broadcast_entity_movement_culled(
-                            &mut connections,
-                            &mut raknet,
-                            &update.add_packet,
-                            packet_id::ADD_ACTOR,
-                            &update.move_packet,
-                            &update.motion_packet,
-                            update.entity_unique_id,
-                            update.entity_position,
-                            arrow_ticked_dim,
-                        );
+                        pending_moves.push(crate::entity_moves::PendingMove {
+                            add_packet_id: packet_id::ADD_ACTOR,
+                            add_packet: update.add_packet,
+                            move_packet: update.move_packet,
+                            motion_packet: update.motion_packet,
+                            entity_unique_id: update.entity_unique_id,
+                            position: update.entity_position,
+                            dimension: arrow_ticked_dim,
+                        });
                     }
                     for arrow in ar.despawned {
                         let remove_bytes = arrow.remove_packet();
@@ -2331,6 +2360,31 @@ async fn main() {
                     }
                 }
                 } // fin boucle par dimension (IA mobs + flèches)
+                drop(phase);
+                // Mouvements des mobs, items et flèches : une fois par tick de jeu (`entity_moves.rs`).
+                if game_tick && !pending_moves.is_empty() {
+                    let _phase = crate::timings::phase("entity_moves");
+                    let alive: std::collections::HashSet<i64> = mob_entities
+                        .all()
+                        .map(|m| m.base.entity_unique_id)
+                        .chain(item_entities.all().map(|i| i.entity_unique_id))
+                        .chain(arrow_manager.all().map(|a| a.base.entity_unique_id))
+                        .collect();
+                    for m in pending_moves.take(|id| alive.contains(&id)) {
+                        broadcast_entity_movement_culled(
+                            &mut connections,
+                            &mut raknet,
+                            &m.add_packet,
+                            m.add_packet_id,
+                            &m.move_packet,
+                            &m.motion_packet,
+                            m.entity_unique_id,
+                            m.position,
+                            m.dimension,
+                        );
+                    }
+                }
+                let phase = crate::timings::phase("mob_sounds_bosses");
 
                 // Sons d'ambiance des mobs (grognements/meuglements) : faible
                 // probabilité par mob et par tick → ~1 son toutes les ~12 s/mob.
@@ -2406,6 +2460,8 @@ async fn main() {
                     shown_bosses = current_bosses;
                 }
 
+                drop(phase);
+                let phase = crate::timings::phase("visibility");
                 entity_visibility_scan_counter += 1;
                 if entity_visibility_scan_counter >= 20 {
                     entity_visibility_scan_counter = 0;
@@ -2417,7 +2473,9 @@ async fn main() {
                     );
                 }
 
+                drop(phase);
                 crate::watchdog::checkpoint(11); // autosave
+                let phase = crate::timings::phase("autosave");
                 // Auto-save every 1500 ticks (~15 s at 100 TPS). Raccourci de
                 // 30000→1500 car save_chunk_now par-édition a été retiré
                 // (flush LevelDB synchrone sous guard = hazard de gel) : on
@@ -2429,7 +2487,9 @@ async fn main() {
                     worlds.save_all_dirty();
                 }
 
+                drop(phase);
                 crate::watchdog::checkpoint(12); // process_peer_events@tick
+                let phase = crate::timings::phase("player_packets");
                 // Also check for events after session ticks
                 process_peer_events(
                     &mut peers,
@@ -2450,8 +2510,10 @@ async fn main() {
                     &mut dragon_fight,
                 );
 
+                drop(phase);
                 // Projectiles, puis paquets et demandes des joueurs (santé, coups, objets) :
                 // `projectile/`, `player/world.rs`.
+                let phase = crate::timings::phase("projectiles");
                 let mut world = crate::player::world::World {
                     connections: &mut connections,
                     raknet: &mut raknet,
@@ -2461,6 +2523,8 @@ async fn main() {
                 };
                 projectiles.tick(&worlds, &mut world, world_state.is_raining);
                 world.flush();
+                drop(phase);
+                crate::timings::get().on_busy(std::time::Instant::now(), tick_start.elapsed());
             }
 
             console_line = console_rx.recv(), if console_input_open => {
@@ -3053,21 +3117,12 @@ fn broadcast_entity_movement_culled(
     entity_position: [f32; 3],
     entity_dimension: i32,
 ) {
-    let shared_add = crate::connection::encode_shared_batch(
-        add_packet_id,
-        add_packet,
-        mc_rs_proto::batch::CompressionAlgorithm::Zlib,
-    );
-    let shared_move = crate::connection::encode_shared_batch(
-        packet_id::MOVE_ACTOR_ABSOLUTE,
-        move_packet,
-        mc_rs_proto::batch::CompressionAlgorithm::Zlib,
-    );
-    let shared_motion = crate::connection::encode_shared_batch(
-        packet_id::SET_ACTOR_MOTION,
-        motion_packet,
-        mc_rs_proto::batch::CompressionAlgorithm::Zlib,
-    );
+    // Lots compressés à la demande : la plupart des entités ne sont vues par personne, et l'AddActor ne sert
+    // qu'à l'entrée dans la vue.
+    let zlib = mc_rs_proto::batch::CompressionAlgorithm::Zlib;
+    let mut shared_add: Option<Vec<u8>> = None;
+    let mut shared_move: Option<Vec<u8>> = None;
+    let mut shared_motion: Option<Vec<u8>> = None;
     // Remove batch encodé en lazy : cas JustLeft est rare.
     let mut shared_remove: Option<Vec<u8>> = None;
 
@@ -3117,14 +3172,37 @@ fn broadcast_entity_movement_culled(
                 continue;
             }
             entity_culling::VisibilityTransition::JustEntered => {
-                let prepared = conn.prepare_for_send(shared_add.clone());
+                let add = shared_add
+                    .get_or_insert_with(|| {
+                        crate::connection::encode_shared_batch(add_packet_id, add_packet, zlib)
+                    })
+                    .clone();
+                let prepared = conn.prepare_for_send(add);
                 raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
             }
             entity_culling::VisibilityTransition::StillVisible => {}
         }
-        let move_prepared = conn.prepare_for_send(shared_move.clone());
+        let mv = shared_move
+            .get_or_insert_with(|| {
+                crate::connection::encode_shared_batch(
+                    packet_id::MOVE_ACTOR_ABSOLUTE,
+                    move_packet,
+                    zlib,
+                )
+            })
+            .clone();
+        let move_prepared = conn.prepare_for_send(mv);
         raknet.send_to_session(addr, move_prepared, Reliability::ReliableOrdered, false);
-        let motion_prepared = conn.prepare_for_send(shared_motion.clone());
+        let motion = shared_motion
+            .get_or_insert_with(|| {
+                crate::connection::encode_shared_batch(
+                    packet_id::SET_ACTOR_MOTION,
+                    motion_packet,
+                    zlib,
+                )
+            })
+            .clone();
+        let motion_prepared = conn.prepare_for_send(motion);
         raknet.send_to_session(addr, motion_prepared, Reliability::ReliableOrdered, false);
     }
 }

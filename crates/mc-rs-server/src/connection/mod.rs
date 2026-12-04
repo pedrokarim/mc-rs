@@ -239,8 +239,6 @@ pub struct Connection {
     pub hunger: HungerManager,
     /// Santé, effets, usage des objets, états : `crate::player`, logique dans `health.rs`.
     pub player: crate::player::PlayerState,
-    /// Horloge game-tick (20 TPS = 1 tick / 5 server-ticks).
-    pub(super) game_tick_accum: u64,
 
     /// Position du dernier bloc attaqué (en cours de cassage). PMMP
     /// `InGamePacketHandler::lastBlockAttacked` — permet d'ignorer les
@@ -357,7 +355,6 @@ impl Connection {
             attributes: AttributeMap::default_for_player(),
             hunger: HungerManager::new(),
             player: crate::player::PlayerState::default(),
-            game_tick_accum: 0,
             last_block_attacked: None,
             block_break_handler: None,
             on_ground: true,
