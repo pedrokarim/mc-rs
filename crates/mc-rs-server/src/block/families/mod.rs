@@ -3,6 +3,7 @@
 pub mod attached;
 pub mod openable;
 pub mod oriented;
+pub mod switches;
 pub mod ui;
 
 use super::behavior::{Behavior, PlaceContext};
@@ -26,6 +27,8 @@ pub fn player_facing(ctx: &PlaceContext) -> Option<Facing> {
 static DOOR: openable::Door = openable::Door;
 static TRAPDOOR: openable::Trapdoor = openable::Trapdoor;
 static FENCE_GATE: openable::FenceGate = openable::FenceGate;
+static BUTTON: switches::Button = switches::Button;
+static LEVER: switches::Lever = switches::Lever;
 static PILLAR: oriented::Pillar = oriented::Pillar;
 static FACES_OPPOSITE: oriented::FacesOppositePlayer = oriented::FacesOppositePlayer;
 static ANVIL: oriented::Anvil = oriented::Anvil;
@@ -49,11 +52,17 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     if state::has(id, "in_wall_bit") {
         return Some(&FENCE_GATE);
     }
+    if state::has(id, "button_pressed_bit") {
+        return Some(&BUTTON);
+    }
     if state::has(id, "torch_facing_direction") {
         return Some(&TORCH);
     }
     if short == "ladder" {
         return Some(&LADDER);
+    }
+    if short == "lever" {
+        return Some(&LEVER);
     }
     if short.ends_with("_stairs") && state::has(id, "weirdo_direction") {
         return Some(&STAIRS);
