@@ -5,6 +5,7 @@
 //! téléportation, effets de potion, ramassage) passent par [`World`] après le tick.
 
 pub mod cloud;
+pub mod firework;
 pub mod ray;
 
 use mc_rs_proto::packets::packet_id;
@@ -18,13 +19,16 @@ use crate::connection::Connection;
 use crate::entity::EntityBase;
 use crate::entity_culling::{self, VisibilityTransition};
 use crate::inventory_manager::InvKey;
-use crate::player::damage::{ChildProjectile, DamageCause, DamageModifier, DamageSource};
+use crate::player::damage::{
+    Attacker, AttackerKind, ChildProjectile, DamageCause, DamageModifier, DamageSource,
+};
 use crate::player::world::World;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::worlds::Worlds;
 
 use cloud::EffectCloud;
+use firework::Firework;
 use ray::{Aabb, RayHit, Vec3};
 
 /// Un tick de jeu (20 par seconde) tous les 5 ticks serveur.
@@ -967,11 +971,12 @@ fn side_of(block: [i32; 3], face: u8) -> [i32; 3] {
     }
 }
 
-/// Les projectiles et nuages d'effet du serveur.
+/// Les projectiles, nuages d'effet et fusées d'artifice du serveur.
 #[derive(Default)]
 pub struct ProjectileManager {
     projectiles: Vec<Projectile>,
     clouds: Vec<EffectCloud>,
+    fireworks: Vec<Firework>,
     accumulator: u32,
 }
 
@@ -984,8 +989,10 @@ impl ProjectileManager {
     /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
     pub fn tick(&mut self, worlds: &Worlds, world: &mut World) {
         let mut launched = Vec::new();
+        let mut fireworks = Vec::new();
         for conn in world.connections.values_mut() {
             launched.append(&mut conn.player.launched);
+            fireworks.append(&mut conn.player.fireworks);
         }
         if !launched.is_empty() {
             for projectile in &mut launched {
@@ -993,13 +1000,17 @@ impl ProjectileManager {
             }
             self.projectiles.append(&mut launched);
         }
+        for firework in &mut fireworks {
+            firework.sync(world);
+        }
+        self.fireworks.append(&mut fireworks);
 
         self.accumulator += 1;
         if self.accumulator < SERVER_TICKS_PER_GAME_TICK {
             return;
         }
         self.accumulator = 0;
-        if self.projectiles.is_empty() && self.clouds.is_empty() {
+        if self.projectiles.is_empty() && self.clouds.is_empty() && self.fireworks.is_empty() {
             return;
         }
 
@@ -1008,6 +1019,7 @@ impl ProjectileManager {
             .iter()
             .map(|p| p.dimension)
             .chain(self.clouds.iter().map(|c| c.dimension))
+            .chain(self.fireworks.iter().map(|f| f.dimension))
             .collect();
         dimensions.sort_unstable();
         dimensions.dedup();
@@ -1019,6 +1031,19 @@ impl ProjectileManager {
             .filter(|c| c.is_in_game() && c.is_alive() && c.gamemode != 3)
             .map(|c| (c.entity_runtime_id, c.current_dimension, to_f64(c.position)))
             .collect();
+        // Pieds des joueurs vivants, pour les fusées accrochées.
+        let feet_of: Vec<(u64, i32, Vec3)> = world
+            .connections
+            .values()
+            .filter(|c| c.is_in_game() && c.is_alive())
+            .map(|c| {
+                (
+                    c.entity_runtime_id,
+                    c.current_dimension,
+                    to_f64(c.feet_position()),
+                )
+            })
+            .collect();
         for projectile in &mut self.projectiles {
             projectile.owner_eye = projectile.owner.and_then(|o| {
                 owners
@@ -1029,6 +1054,7 @@ impl ProjectileManager {
         }
 
         let mut events = Vec::new();
+        let mut blasts = Vec::new();
         for dimension in dimensions {
             let targets = targets_in(world, dimension);
             let cache_arc = worlds.arc(dimension);
@@ -1050,6 +1076,20 @@ impl ProjectileManager {
                     continue;
                 }
                 projectile.update(&mut cache, &targets, &mut events);
+            }
+            for (index, firework) in self.fireworks.iter_mut().enumerate() {
+                if firework.dimension != dimension || firework.despawn {
+                    continue;
+                }
+                let owner_feet = firework.attached_to().and_then(|o| {
+                    feet_of
+                        .iter()
+                        .find(|(id, dim, _)| *id == o && *dim == dimension)
+                        .map(|&(_, _, feet)| feet)
+                });
+                if let Some(blast) = firework.update(&mut cache, owner_feet, &targets) {
+                    blasts.push((index, blast));
+                }
             }
             drop(cache);
             for cloud in self
@@ -1073,14 +1113,22 @@ impl ProjectileManager {
             }
         }
 
+        for (index, blast) in blasts {
+            explode_firework(world, &self.fireworks[index], blast);
+        }
+
         for projectile in &mut self.projectiles {
             sync(world, projectile);
         }
         for cloud in &mut self.clouds {
             cloud.sync(world);
         }
+        for firework in &mut self.fireworks {
+            firework.sync(world);
+        }
         self.projectiles.retain(|p| !p.despawn);
         self.clouds.retain(|c| !c.despawn);
+        self.fireworks.retain(|f| !f.despawn);
     }
 
     /// `Player::checkNearEntities` puis `onCollideWithPlayer` des flèches et tridents plantés.
@@ -1545,6 +1593,26 @@ fn apply_damage(
     }
     // shortcut: les mobs de mc-rs ne brûlent qu'au soleil, la flèche enflammée ne les embrase pas, à
     // brancher quand les mobs auront un état « en feu ».
+}
+
+/// Explosion d'une fusée : particules et sons pour les joueurs proches, puis dégâts d'explosion d'entité aux
+/// cibles (Allay `DamageContainer.entityExplosion`, message `death.attack.fireworks`).
+fn explode_firework(world: &mut World, firework: &Firework, blast: firework::Blast) {
+    let position = firework.position();
+    for (id, payload) in firework.explosion_packets() {
+        broadcast_near(world, firework.dimension, position, id, &payload);
+    }
+    let runtime_id = firework.runtime_id();
+    for (target, _, damage) in blast.hits {
+        let attacker = Attacker {
+            runtime_id,
+            position,
+            kind: AttackerKind::Firework,
+        };
+        let mut source =
+            DamageSource::by_entity(attacker, DamageCause::EntityExplosion, damage, 0, 0);
+        world.damage_entity(target, &mut source);
+    }
 }
 
 /// Effets d'un nuage persistant sur un joueur (`AreaEffectCloud::entityBaseTick`).

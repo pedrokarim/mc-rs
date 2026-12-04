@@ -508,6 +508,7 @@ impl Connection {
             // Animation de consommation (`Player::onUpdate`).
             self.tick_item_use();
             self.update_blocking_flag();
+            self.tick_gliding();
         }
 
         // Drain désync → UpdateAttributesPacket si non-vide.

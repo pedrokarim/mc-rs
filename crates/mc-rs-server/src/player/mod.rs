@@ -117,6 +117,8 @@ pub struct PlayerState {
     /// Vol (abilities) : pas de dégâts de chute, pas de coup critique.
     pub flying: bool,
     pub gliding: bool,
+    /// Ticks de vol plané, pour l'usure des élytres (dragonfly `Player::glideTicks`).
+    pub glide_ticks: u32,
     /// Bouclier levé (`EntityMetadataFlags::BLOCKING`).
     pub blocking: bool,
     /// Lit occupé (`Player::$sleeping`).
@@ -140,6 +142,8 @@ pub struct PlayerState {
     pub held_item_dirty: bool,
     /// Projectiles lancés pendant ce tick, pris par le gestionnaire de projectiles.
     pub launched: Vec<crate::projectile::Projectile>,
+    /// Fusées d'artifice lancées pendant ce tick, prises par le gestionnaire de projectiles.
+    pub fireworks: Vec<crate::projectile::firework::Firework>,
     /// Mouvement imposé au joueur pendant ce tick de jeu (recul), pour cumuler le recul de Frappe.
     pub tick_motion: Option<(u64, [f32; 3])>,
     pub out: Outbox,
@@ -165,6 +169,7 @@ impl Default for PlayerState {
             item_cooldowns: HashMap::new(),
             flying: false,
             gliding: false,
+            glide_ticks: 0,
             blocking: false,
             sleeping: None,
             sleep_ticks_request: None,
@@ -173,6 +178,7 @@ impl Default for PlayerState {
             last_input_flags: None,
             in_powder_snow: false,
             launched: Vec::new(),
+            fireworks: Vec::new(),
             tick_motion: None,
             despawned_for_viewers: false,
             metadata_dirty: false,

@@ -18,6 +18,7 @@ L'inventaire et les piles (`ItemStack`, emplacements, transactions) sont décrit
 | `projectile/mod.rs` | Les projectiles en vol : mouvement, impact, effets, ramassage, diffusion aux joueurs. |
 | `projectile/ray.rs` | Lancer de rayon (`VoxelRayTrace`, `AxisAlignedBB::calculateIntercept`) sur les boîtes de collision de BDS. |
 | `projectile/cloud.rs` | Nuage d'une potion persistante (`AreaEffectCloud`). |
+| `projectile/firework.rs` | Fusée d'artifice : vol, fusée accrochée en vol plané, explosion (dragonfly, Allay). |
 | `data/block_collision.json` | Boîtes de collision de chaque état de la palette, écrites par `scripts/dev/build_block_collision.py` d'après le dump de BDS d'Allay. |
 | `player/damage.rs`, `connection/health.rs` | Dégâts reçus, armure, totem, mort (voir plus bas). |
 
@@ -47,6 +48,7 @@ dans ce cas le deuxième clic termine un repas (`consume_held_item`) ou charge u
 | `Trident` | trident | rien | oui, s'il reste de la solidité |
 | `Crossbow` | arbalète | tire si chargée | oui, si vide et qu'il y a de quoi la charger |
 | `GoatHorn`, `Spyglass` | corne de chèvre, longue-vue | son de la corne | oui |
+| `Firework` | fusée d'artifice | en vol plané : fusée accrochée au joueur | non |
 
 Un objet en temps de recharge (`ClientStartItemCooldown`, catégories de Mojang : `chorusfruit`,
 `goat_horn`, `ender_pearl`) ne fait rien. Le résultat revient dans l'inventaire par
@@ -155,6 +157,23 @@ son mouvement) est paré : ni dégâts ni recul, son `item.shield.block`, l'att
 l'attaquant ou un warden désactive le bouclier 100 ticks (`ClientStartItemCooldown`). Le totem passe
 avant le bouclier.
 
+## Élytres et fusées (dragonfly, Allay)
+
+PMMP n'a ni vol plané ni fusée. Le client annonce le vol plané par `PlayerAuthInput` (drapeaux
+`START_GLIDING`, `STOP_GLIDING`), que le serveur renvoie dans les métadonnées. `tick_gliding` suit
+dragonfly : toutes les 20 ticks de vol, les élytres perdent un point de solidité (Solidité compte, rien
+en créatif), et le vol s'arrête quand il leur en reste moins de 2. Pendant le vol, la distance de chute
+revient à 1 tant que le joueur ne descend pas de plus de 0,5 bloc par tick.
+
+`projectile/firework.rs` porte la fusée. Posée sur un bloc, elle part du point cliqué et monte seule
+(vitesse horizontale × 1,15 et 0,04 de plus vers le haut à chaque tick). Lancée dans le vide pendant un
+vol plané, elle reste accrochée aux pieds du joueur ; la propulsion revient au client, qui la lit dans
+les métadonnées (clé 16 : compound `Fireworks` en NBT ; clé 18 : le porteur). Durée :
+`(Flight + 1) × 10` ticks plus 0 à 11 au hasard. À la fin, `ActorEvent` 25 (particules), un son
+`blast` ou `large.blast` par étoile et `twinkle` si elle scintille. Une fusée qui porte des étoiles fait
+`(2 × étoiles + 5) × √((5 − d) / 5)` dégâts d'explosion aux êtres vivants à `d` blocs, jusqu'à 5, si aucun
+bloc ne les sépare ; le message de mort est `death.attack.fireworks`.
+
 ## Dégâts, armure, mort
 
 `player/damage.rs` porte `EntityDamageEvent` et ses modificateurs (armure, enchantements d'armure,
@@ -185,15 +204,19 @@ dormeur au moins).
 - l'Impulsion sous la pluie, l'attaque tournoyante, la Perforation et les fusées chargées dans
   l'arbalète ne sont pas portées ;
 - les flèches à effet ne sont pas gérées (l'arc consomme une flèche normale) ;
-- un projectile paré par un bouclier disparaît, il devrait rebondir.
+- un projectile paré par un bouclier disparaît, il devrait rebondir ;
+- un choc contre un mur en vol plané ne blesse pas ;
+- la fusée libre traverse les blocs, et la clé 18 du porteur (un octet chez CloudburstProtocol et
+  Allay, un long chez dragonfly) n'a pas été vérifiée sur un vrai client.
 
-Pas encore portés : canne à pêche, fusées d'artifice et vol en élytres. Le lit n'explose pas hors
-de l'Overworld et l'indicateur des dormeurs (dragonfly, Allay) n'est pas envoyé.
+Pas encore portée : la canne à pêche. Le lit n'explose pas hors de l'Overworld et l'indicateur des
+dormeurs (dragonfly, Allay) n'est pas envoyé.
 
 ## Vérifier
 
 - `cargo test -p mc-rs-server -- projectile:: items item_use sleep bed_` : physique, dégâts de flèche,
-  couleur mélangée des potions, nuage, retour du trident, classement des objets, lit et sommeil.
+  couleur mélangée des potions, nuage, retour du trident, fusée (durée, montée, explosion), classement
+  des objets, lit et sommeil.
 - `scripts/dev/bds_capture` (commande `scenario`, étapes `look`, `use_air`, `release`, `consume`, `use_block`,
   `player_action`) : le
   même scénario contre mc-rs et BDS, à décoder avec `decode`.

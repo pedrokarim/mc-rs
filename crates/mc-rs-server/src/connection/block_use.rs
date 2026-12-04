@@ -75,6 +75,10 @@ impl Connection {
                 self.try_form_end_portal_frame(interaction, responses);
                 return;
             }
+            "minecraft:firework_rocket" => {
+                self.launch_firework_on_block(interaction);
+                return;
+            }
             _ => {}
         }
         if self.try_use_bucket(interaction, responses) {

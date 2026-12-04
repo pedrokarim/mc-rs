@@ -1911,6 +1911,9 @@ pub enum MetadataValue {
     Vec3([f32; 3]),
     /// Position de bloc (type 6 `Pos` du schéma `DataItemPosPayload` : 3 × VarInt32).
     Pos([i32; 3]),
+    /// Compound NBT (type 5), déjà encodé en NBT réseau, racine comprise (gophertunnel `EntityMetadata` :
+    /// `NBT(&v, nbt.NetworkLittleEndian)`).
+    Compound(Vec<u8>),
 }
 
 fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValue)]) {
@@ -1941,6 +1944,7 @@ fn write_actor_metadata(w: &mut ProtoWriter, metadata: &[(u32, u32, MetadataValu
                 w.write_var_i32(p[1]);
                 w.write_var_i32(p[2]);
             }
+            MetadataValue::Compound(nbt) => w.write_raw(nbt),
         }
     }
 }

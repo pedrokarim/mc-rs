@@ -106,7 +106,34 @@ impl Connection {
             return;
         }
         self.player.gliding = glide;
+        if !glide {
+            self.player.glide_ticks = 0;
+        }
         self.player.metadata_dirty = true;
+    }
+
+    /// dragonfly `Player::Tick` : en vol plané, les élytres s'usent d'un point toutes les 20 ticks (Solidité
+    /// comprise, pas en créatif), et le vol s'arrête quand il ne leur reste qu'un point.
+    // shortcut: pas de dégâts quand le joueur percute un mur en vol plané (dragonfly `GlideDamageSource`), à
+    // faire quand le serveur connaîtra les collisions horizontales du joueur
+    pub(super) fn tick_gliding(&mut self) {
+        let chest = &self.inventory.armor[crate::armor::SLOT_CHEST].item;
+        if !self.player.gliding
+            || chest.is_air()
+            || crate::item_registry::item_name_by_id(chest.id) != Some("minecraft:elytra")
+        {
+            return;
+        }
+        self.player.glide_ticks += 1;
+        if !self.player.glide_ticks.is_multiple_of(20) {
+            return;
+        }
+        if self.has_finite_resources() {
+            self.damage_armor_slot(crate::armor::SLOT_CHEST, 1);
+        }
+        if !self.wears_usable_elytra() {
+            self.set_gliding(false);
+        }
     }
 
     /// Élytres au torse, non cassées (`Elytra` de dragonfly : durabilité restante > 1).

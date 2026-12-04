@@ -279,8 +279,6 @@ pub mod dyes;
 #[allow(dead_code)]
 pub mod effects;
 #[allow(dead_code)]
-pub mod elytra;
-#[allow(dead_code)]
 pub mod emotes;
 #[allow(dead_code)]
 pub mod enchant_table;
@@ -329,8 +327,6 @@ pub mod experience_orb;
 pub mod explosion;
 #[allow(dead_code)]
 pub mod fireball;
-#[allow(dead_code)]
-pub mod firework;
 #[allow(dead_code)]
 pub mod fish;
 #[allow(dead_code)]

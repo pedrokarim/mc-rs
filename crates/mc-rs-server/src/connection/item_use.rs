@@ -216,6 +216,34 @@ impl Connection {
         }
     }
 
+    /// dragonfly `Firework::UseOnBlock`, Allay `useItemOnBlock` : fusée libre au point cliqué, lacet au hasard,
+    /// tournée vers le haut, objet consommé hors créatif.
+    pub(super) fn launch_firework_on_block(
+        &mut self,
+        interaction: &mc_rs_proto::packets::player::ItemInteractionData,
+    ) {
+        let item = self.held_item();
+        let (block, click) = (interaction.block_position, interaction.click_position);
+        let position: [f64; 3] = std::array::from_fn(|i| f64::from(block[i]) + f64::from(click[i]));
+        let yaw = rand::thread_rng().gen::<f64>() * 360.0;
+        let firework = projectile::firework::Firework::new(
+            &item,
+            position,
+            yaw,
+            90.0,
+            self.current_dimension,
+            None,
+        );
+        self.player.fireworks.push(firework);
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            LevelSoundEvent::LAUNCH,
+            position.map(|c| c as f32),
+        ));
+        if self.has_finite_resources() {
+            self.set_held_item(popped(&item));
+        }
+    }
+
     // ── Player ─────────────────────────────────────────────────────────────
 
     /// `Player::useHeldItem`.
@@ -250,7 +278,7 @@ impl Connection {
                 .is_none_or(|max| crate::durability::damage_of(&old) + TRIDENT_THROW_WEAR < max),
             // Arbalète vide avec de quoi la charger (`CanCharge`) ; chargée, elle vient de tirer.
             ItemUse::Crossbow => !Self::crossbow_loaded(&old) && self.crossbow_ammo().is_some(),
-            ItemUse::Wear(_) | ItemUse::Throw(_) | ItemUse::None => false,
+            ItemUse::Wear(_) | ItemUse::Throw(_) | ItemUse::Firework | ItemUse::None => false,
         };
         self.set_using_item(releasable);
         true
@@ -311,11 +339,28 @@ impl Connection {
                 self.fire_crossbow(item);
                 UseResult::Success
             }
+            ItemUse::Firework if self.player.gliding => {
+                // dragonfly `Firework::Use`, Allay `rightClickItemInAir` : fusée accrochée au joueur.
+                let feet = self.feet_position();
+                let firework = projectile::firework::Firework::new(
+                    item,
+                    to_f64(feet),
+                    f64::from(self.yaw),
+                    f64::from(self.pitch),
+                    self.current_dimension,
+                    Some(self.entity_runtime_id),
+                );
+                self.player.fireworks.push(firework);
+                self.broadcast_sound_all(LevelSoundEvent::non_actor(LevelSoundEvent::LAUNCH, feet));
+                *item = popped(item);
+                UseResult::Success
+            }
             ItemUse::Consume(_)
             | ItemUse::Spyglass
             | ItemUse::Bow
             | ItemUse::Trident
             | ItemUse::Crossbow
+            | ItemUse::Firework
             | ItemUse::None => UseResult::None,
         }
     }
@@ -478,6 +523,7 @@ impl Connection {
             | ItemUse::Spyglass
             | ItemUse::Throw(_)
             | ItemUse::Crossbow
+            | ItemUse::Firework
             | ItemUse::None => UseResult::None,
         }
     }

@@ -517,7 +517,7 @@ impl Connection {
     }
 
     /// `Living::damageItem` sur une pièce portée : usure avec Solidité, son de bris.
-    fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
+    pub(super) fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
         let mut item = self.inventory.armor[slot].item.clone();
         let before = crate::durability::damage_of(&item);
         let broken = crate::durability::apply_damage_with_unbreaking(
@@ -1405,9 +1405,13 @@ impl Connection {
         } else {
             self.player.fall_distance = 0.0;
         }
-        // En vol plané ou en vol, la chute ne compte pas (PMMP : vol ; vanilla : élytres).
-        if self.player.flying || self.player.gliding {
+        // En vol, la chute ne compte pas (PMMP). En vol plané, elle repart de 1 tant que la descente reste
+        // sous 0,5 bloc par tick (dragonfly `Player::Move`) : seul un piqué fait mal à l'atterrissage.
+        if self.player.flying {
             self.player.fall_distance = 0.0;
+        }
+        if self.player.gliding && dy >= -0.5 {
+            self.player.fall_distance = 1.0;
         }
         if self.on_ground && self.player.fall_distance > 0.0 {
             self.on_hit_ground();
