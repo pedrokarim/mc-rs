@@ -1,23 +1,16 @@
-//! Générateur Nether — **density functions vanilla** (`noise_settings/nether.json`).
+//! Générateur du Nether : relief et bedrock de BDS ([`super::nether_terrain`]), puis décoration et
+//! forteresse.
 //!
-//! Réutilise le moteur worldgen moderne via [`worldgen::dim_noise`] : le terrain
-//! suit le vrai `final_density` vanilla du Nether (bruit `old_blended_noise`
-//! `nether/base_3d_noise` + gradients Y en cloche, offset 2.5, ×0.64), donc la
-//! **forme est fidèle** — voûtes de netherrack, mer de lave à Y≤32, toit/sol
-//! bedrock. Remplace l'ancien placeholder Simplex.
-//!
-//! Biomes : **multi-noise vanilla** (5 biomes — nether_wastes / soul_sand_valley /
-//! crimson_forest / warped_forest / basalt_deltas) via `ClimateSampler` + le param
-//! list `biome_parameters/nether.json`. Les surface rules détaillées par biome
-//! (nylium, soul sand, basalt) et les features (fungi, glowstone) viennent ensuite ;
-//! le `surface_rule` vanilla est déjà vendoré dans `nether.json`.
+//! Les biomes viennent encore du multi-noise de Java (`ClimateSampler` et la liste
+//! `biome_parameters/nether.json`) : BDS a son propre échantillonnage, pas encore porté (36 % des biomes
+//! identiques sur la graine de référence).
 
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
-use super::block_registry::BLOCKS;
+use super::dimension_grid::DimGrid;
+use super::nether_terrain::NetherTerrain;
 use super::worldgen::climate::{ClimateSampler, OverworldBiomes};
 use super::worldgen::density::{self, NoiseRouter};
-use super::worldgen::dim_noise::{generate_dim_chunk, DimConfig};
 
 /// Param list multi-noise du Nether (5 biomes), chargé une fois.
 static BIOMES: LazyLock<OverworldBiomes> =
@@ -33,20 +26,6 @@ fn with_router<R>(seed: u64, f: impl FnOnce(&NoiseRouter) -> R) -> R {
         *guard = (seed, Some(density::build_nether(seed)));
     }
     f(guard.1.as_ref().unwrap())
-}
-
-fn nether_config() -> DimConfig {
-    DimConfig {
-        min_y: 0,
-        height: 128,
-        sea_level: 32, // mer de lave
-        cell_w: 4,     // size_horizontal 1
-        cell_h: 8,     // size_vertical 2
-        default_block: BLOCKS.get("minecraft:netherrack"),
-        default_fluid: Some(BLOCKS.lava),
-        bedrock_floor: 5,
-        bedrock_roof: 5,
-    }
 }
 
 /// Index du biome Nether (Java) au point monde, via le climat multi-noise.
@@ -68,23 +47,35 @@ pub fn generate_nether_chunk(
     let biome_at = |wx: i32, wy: i32, wz: i32| -> u32 {
         BIOMES.bedrock_ids[nether_biome_index(&sampler, wx, wy, wz) as usize]
     };
-    let decorate =
-        |grid: &mut super::worldgen::dim_noise::DimGrid,
-         block_entities: &mut Vec<crate::block_entities::BlockEntity>| {
-            super::nether_decorate::decorate(grid, base_x, base_z, &sampler, seed);
-            // Structures : forteresse du Nether (carve par-dessus la décoration), qui
-            // émet ses coffres/spawners comme block entities.
-            super::nether_fortress::carve_into_chunk(grid, base_x, base_z, seed, block_entities);
-        };
-    generate_dim_chunk(
-        chunk_x,
-        chunk_z,
-        seed,
-        &router,
-        &nether_config(),
-        decorate,
-        biome_at,
+    let mut grid = DimGrid::new(base_x, base_z, 0, super::nether_terrain::HEIGHT);
+    terrain(seed).fill(&mut grid, chunk_x, chunk_z);
+    let mut random = super::nether_terrain::chunk_random(chunk_x, chunk_z);
+    super::nether_terrain::place_bedrock(&mut grid, chunk_x, chunk_z, &mut random);
+    let mut block_entities = Vec::new();
+    super::nether_decorate::decorate(&mut grid, base_x, base_z, &sampler, seed);
+    // Structures : forteresse du Nether (carve par-dessus la décoration), qui
+    // émet ses coffres/spawners comme block entities.
+    super::nether_fortress::carve_into_chunk(&mut grid, base_x, base_z, seed, &mut block_entities);
+    let payload = grid.serialize(biome_at);
+    (
+        (super::nether_terrain::HEIGHT / 16) as u32,
+        payload,
+        block_entities,
     )
+}
+
+/// Bruits du relief pour la graine du monde, créés une fois.
+fn terrain(seed: u64) -> Arc<NetherTerrain> {
+    static TERRAIN: Mutex<Option<(u64, Arc<NetherTerrain>)>> = Mutex::new(None);
+    let mut guard = TERRAIN.lock().unwrap();
+    match &*guard {
+        Some((s, t)) if *s == seed => t.clone(),
+        _ => {
+            let t = Arc::new(NetherTerrain::new(seed));
+            *guard = Some((seed, t.clone()));
+            t
+        }
+    }
 }
 
 #[cfg(test)]

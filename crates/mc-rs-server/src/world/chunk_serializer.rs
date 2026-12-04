@@ -69,6 +69,49 @@ pub fn serialize_biome_section(biomes: &[u32; 64]) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Relit les sections de biomes au format réseau (stockages de 4 096 cases, palette en VarInt) :
+/// une table de 4 096 identifiants par section (index `(x << 8) | (z << 4) | y`), l'octet `0xFF`
+/// recopiant la section précédente. `None` si le blob est mal formé.
+#[cfg(test)]
+pub fn decode_biome_storages(data: &[u8]) -> Option<Vec<Vec<u32>>> {
+    let mut reader = ProtoReader::new(data);
+    let mut sections: Vec<Vec<u32>> = Vec::new();
+    while reader.remaining() > 0 {
+        let header = reader.read_u8().ok()?;
+        if header == 0xFF {
+            let previous = sections.last()?.clone();
+            sections.push(previous);
+            continue;
+        }
+        let bits = (header >> 1) as usize;
+        if bits == 0 {
+            let value = reader.read_var_i32().ok()? as u32;
+            sections.push(vec![value; 4096]);
+            continue;
+        }
+        if !matches!(bits, 1..=6 | 8 | 16) {
+            return None;
+        }
+        let per_word = 32 / bits;
+        let words = (0..4096usize.div_ceil(per_word))
+            .map(|_| reader.read_u32_le().ok())
+            .collect::<Option<Vec<u32>>>()?;
+        let palette_len = reader.read_var_i32().ok()?;
+        let palette = (0..palette_len)
+            .map(|_| reader.read_var_i32().ok().map(|v| v as u32))
+            .collect::<Option<Vec<u32>>>()?;
+        let mask = (1u32 << bits) - 1;
+        let cells = (0..4096)
+            .map(|k| {
+                let index = (words[k / per_word] >> ((k % per_word) * bits)) & mask;
+                palette.get(index as usize).copied()
+            })
+            .collect::<Option<Vec<u32>>>()?;
+        sections.push(cells);
+    }
+    Some(sections)
+}
+
 /// Une section de biomes relue depuis un blob sérialisé.
 enum ParsedBiomeSection {
     /// Octet `0xFF` : même stockage que la section précédente.

@@ -9,7 +9,7 @@
 //! déterministe par chunk (les positions diffèrent de Java mais les statistiques —
 //! count, taille de veine, plages — sont reproduites exactement).
 
-use super::worldgen::dim_noise::DimGrid;
+use super::dimension_grid::DimGrid;
 
 /// RNG déterministe (splitmix64), graine par chunk + flux par feature.
 pub struct FeatureRng(u64);

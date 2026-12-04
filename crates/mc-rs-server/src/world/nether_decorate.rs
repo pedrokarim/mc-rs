@@ -15,10 +15,10 @@
 use std::sync::LazyLock;
 
 use super::block_registry::BLOCKS;
+use super::dimension_grid::DimGrid;
 use super::feature::FeatureRng;
 use super::nether_generator::nether_biome_index;
 use super::worldgen::climate::ClimateSampler;
-use super::worldgen::dim_noise::DimGrid;
 
 // Index biome dans biome_parameters/nether.json (ordre du fichier).
 const WASTES: u16 = 0;

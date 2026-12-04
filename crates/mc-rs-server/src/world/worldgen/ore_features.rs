@@ -405,7 +405,7 @@ pub(super) fn mce_sin(a: f32) -> f32 {
 }
 
 /// `mce::Math::cos` : la même table décalée d'un quart de tour.
-pub(super) fn mce_cos(a: f32) -> f32 {
+pub(crate) fn mce_cos(a: f32) -> f32 {
     SIN_TABLE[((a * 10_430.378 + 16_384.0) as i32 & 0xffff) as usize]
 }
 

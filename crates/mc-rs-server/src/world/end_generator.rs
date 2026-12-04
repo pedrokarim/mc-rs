@@ -15,8 +15,9 @@
 use std::sync::{LazyLock, Mutex};
 
 use super::block_registry::BLOCKS;
+use super::dimension_grid::DimGrid;
 use super::worldgen::density::{self, NoiseRouter};
-use super::worldgen::dim_noise::{generate_dim_chunk, DimConfig, DimGrid};
+use super::worldgen::dim_noise::{generate_dim_chunk, DimConfig};
 use crate::obsidian_pillar;
 
 const END_BIOME: u32 = 9; // BiomeIds::THE_END (Bedrock)

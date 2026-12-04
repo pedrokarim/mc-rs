@@ -14,7 +14,7 @@
 use std::sync::LazyLock;
 
 use super::block_registry::BLOCKS;
-use super::worldgen::dim_noise::DimGrid;
+use super::dimension_grid::DimGrid;
 
 /// Distance² (blocs) au-delà de laquelle commencent les îles externes (~1024).
 const OUTER_DIST2: i64 = 1024 * 1024;

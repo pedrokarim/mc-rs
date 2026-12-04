@@ -22,7 +22,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use super::block_registry::BLOCKS;
-use super::worldgen::dim_noise::DimGrid;
+use super::dimension_grid::DimGrid;
 use crate::block_entities::BlockEntity;
 
 const CELL: i32 = 8; // taille d'une cellule de plan (blocs)

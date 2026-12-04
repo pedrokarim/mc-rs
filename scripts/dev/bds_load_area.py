@@ -6,7 +6,10 @@ le serveur. Journal dans `<dossier BDS>/bds-stdout6.log`. BDS n'enregistre pas f
 délai : vérifier les chunks présents dans la base (`world_block_classes.py extract`). Lire ensuite une COPIE de
 la base. Usage dans dev-docs/14-WORLD-GENERATION.md (« Parité avec BDS »).
 
-Usage : python scripts/dev/bds_load_area.py <dossier BDS> <x1> <z1> <x2> <z2> [attente_s]
+Usage : python scripts/dev/bds_load_area.py <dossier BDS> <x1> <z1> <x2> <z2> [attente_s] [dimension]
+
+`dimension` : `overworld` (défaut), `nether` ou `the_end` ; la zone est alors ajoutée par
+`execute in <dimension> run tickingarea add …`.
 """
 import subprocess
 import sys
@@ -17,6 +20,8 @@ from pathlib import Path
 bds_dir = Path(sys.argv[1])
 x1, z1, x2, z2 = map(int, sys.argv[2:6])
 wait = int(sys.argv[6]) if len(sys.argv) > 6 else 40
+dimension = sys.argv[7] if len(sys.argv) > 7 else 'overworld'
+prefix = '' if dimension == 'overworld' else f'execute in {dimension} run '
 log = open(bds_dir / 'bds-stdout6.log', 'w', encoding='utf-8')
 lines: list[str] = []
 
@@ -54,7 +59,7 @@ def wait_for(text, timeout):
 
 if not wait_for('Server started', 180):
     print('BDS ne démarre pas'); proc.kill(); sys.exit(1)
-send(f'tickingarea add {x1} 0 {z1} {x2} 0 {z2} mcrs_area')
+send(f'{prefix}tickingarea add {x1} 0 {z1} {x2} 0 {z2} mcrs_area')
 print(wait_for('', 5) and ''.join(lines[-3:]), flush=True)
 time.sleep(wait)
 send('save hold')
@@ -65,7 +70,7 @@ for _ in range(60):
         break
 send('save resume')
 time.sleep(2)
-send('tickingarea remove mcrs_area')
+send(f'{prefix}tickingarea remove mcrs_area')
 time.sleep(2)
 send('stop')
 proc.wait(timeout=120)

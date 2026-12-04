@@ -1287,4 +1287,83 @@ mod tests {
         ow.set_block(1, 200, 1, BLOCKS.pumpkin);
         assert_eq!(ow.get_block(1, 200, 1), BLOCKS.pumpkin);
     }
+
+    /// Blocs et biomes de chunks du Nether ou de l'End, au format de `scripts/dev/dimension_blocks.py`
+    /// (`{"cx,cz": {"palette", "ids" (ordre y, x, z), "biomes" (y = 8 + 16 k, ordre k, x, z)}}`), pour comparer
+    /// la génération à BDS. Variables : `MCRS_DUMP_SEED`, `MCRS_DUMP_DIM` (1 ou 2), `MCRS_DUMP_CHUNKS`
+    /// (`"cx,cz cx,cz…"`), `MCRS_DUMP_OUT`, `MCRS_DUMP_STATES=1` pour garder les états.
+    #[test]
+    #[ignore]
+    fn dump_dimension_chunks() {
+        let env = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
+        let seed: u64 = env("MCRS_DUMP_SEED").parse().unwrap();
+        let dim: i32 = env("MCRS_DUMP_DIM").parse().unwrap();
+        let states = std::env::var("MCRS_DUMP_STATES").is_ok();
+        let generator = if dim == 1 { "nether" } else { "end" };
+        let height = if dim == 1 { 128 } else { 256 };
+        let describe = |b: u32| {
+            let name = BLOCKS
+                .name_for(b)
+                .unwrap_or("?")
+                .trim_start_matches("minecraft:")
+                .to_string();
+            if !states {
+                return name;
+            }
+            let mut parts: Vec<String> = crate::world::block_state_lookup::states_nbt(b)
+                .iter()
+                .map(|(k, v)| match v {
+                    mc_rs_nbt::NbtTag::Byte(v) => format!("{k}={v}"),
+                    mc_rs_nbt::NbtTag::Int(v) => format!("{k}={v}"),
+                    mc_rs_nbt::NbtTag::String(v) => format!("{k}={v}"),
+                    _ => format!("{k}=?"),
+                })
+                .collect();
+            parts.sort();
+            if parts.is_empty() {
+                name
+            } else {
+                format!("{name}[{}]", parts.join(","))
+            }
+        };
+        let mut result = serde_json::Map::new();
+        for key in env("MCRS_DUMP_CHUNKS").split_whitespace() {
+            let (cx, cz) = key.split_once(',').unwrap();
+            let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
+            let column = generate(generator, seed, cx, cz);
+            let mut names: Vec<String> = Vec::new();
+            let mut ids = Vec::with_capacity(height * 256);
+            for y in 0..height {
+                for x in 0..16usize {
+                    for z in 0..16usize {
+                        let b = column.sub_chunks[y >> 4].get_block(x, y & 15, z);
+                        let name = describe(b);
+                        let i = names.iter().position(|n| *n == name).unwrap_or_else(|| {
+                            names.push(name);
+                            names.len() - 1
+                        });
+                        ids.push(i);
+                    }
+                }
+            }
+            let biomes: Vec<u32> =
+                super::chunk_serializer::decode_biome_storages(&column.biome_data)
+                    .unwrap_or_default()
+                    .iter()
+                    .take(height / 16)
+                    .flat_map(|section| {
+                        (0..256).map(move |c| section[((c >> 4) << 8) | ((c & 15) << 4) | 8])
+                    })
+                    .collect();
+            result.insert(
+                key.to_string(),
+                serde_json::json!({ "palette": names, "ids": ids, "biomes": biomes }),
+            );
+        }
+        std::fs::write(
+            env("MCRS_DUMP_OUT"),
+            serde_json::Value::Object(result).to_string(),
+        )
+        .unwrap();
+    }
 }
