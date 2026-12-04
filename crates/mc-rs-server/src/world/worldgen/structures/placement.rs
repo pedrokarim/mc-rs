@@ -7,12 +7,16 @@
 //! `next_int(spacing - separation)` (« linéaire ») ou la moyenne entière de deux tirages (« triangulaire »),
 //! d'abord en x puis en z.
 //!
+//! Les structures décrites par un `structure_set` des packs de BDS (ruines de sentier) et les chambres
+//! d'épreuves tirent ce décalage avec `java.util.Random` semé par les 64 bits de la même somme, comme Java.
+//!
 //! Chaque réglage a été retrouvé sur les réponses de `/locate structure` de BDS 1.26.52.3 (graine
 //! 4817747595384169343, origines tous les 750 blocs de -3000 à 3000) : tous les chunks rendus par BDS sont
 //! le candidat de leur région (village 41/41, temple 24/24, ruines 55/55, monument 12/12, épave 34/34,
 //! avant-poste 14/14, cité antique 10/10, manoir 1/1). Mesure complète et méthode : dev-docs/14.
 
 use super::super::bedrock_random::BedrockRandom;
+use super::super::rng::JavaRandom;
 
 /// Répartition d'une structure sur la grille de régions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +28,8 @@ pub struct Spread {
     pub salt: i32,
     /// Moyenne de deux tirages au lieu d'un seul.
     pub triangular: bool,
+    /// Tirages par `java.util.Random` au lieu du MT19937 de Bedrock.
+    pub java: bool,
 }
 
 impl Spread {
@@ -33,6 +39,18 @@ impl Spread {
             separation,
             salt,
             triangular,
+            java: false,
+        }
+    }
+
+    /// Placement `minecraft:random_spread` linéaire tiré par `java.util.Random`.
+    const fn java(spacing: i32, separation: i32, salt: i32) -> Self {
+        Self {
+            spacing,
+            separation,
+            salt,
+            triangular: false,
+            java: true,
         }
     }
 
@@ -43,8 +61,14 @@ impl Spread {
             .wrapping_add((rz as i64).wrapping_mul(132_897_987_541))
             .wrapping_add(seed as i64)
             .wrapping_add(self.salt as i64);
-        let mut rng = BedrockRandom::new(mixed as u32);
         let gap = self.spacing - self.separation;
+        if self.java {
+            let mut rng = JavaRandom::new(mixed as u64);
+            let ox = rng.next_int(gap);
+            let oz = rng.next_int(gap);
+            return (rx * self.spacing + ox, rz * self.spacing + oz);
+        }
+        let mut rng = BedrockRandom::new(mixed as u32);
         let mut offset = || {
             if self.triangular {
                 (rng.next_int(gap) + rng.next_int(gap)) / 2
@@ -76,10 +100,18 @@ pub enum GridStructure {
     Shipwreck,
     PillagerOutpost,
     AncientCity,
+    /// Trésor enfoui (`BuriedTreasureFeature`, 0x4e3f4a0 : grille de 4 chunks, écart 2, deux tirages par axe).
+    BuriedTreasure,
+    /// Portail en ruine (`RuinedPortalFeature`, 0x4e87a80 : grille de 40 chunks, écart 15, sans test de biome).
+    RuinedPortal,
+    /// Ruines de sentier (`structure_set` `minecraft:trail_ruins` du pack `vanilla_1.19.80`).
+    TrailRuins,
+    /// Chambres d'épreuves (réglages de Java : grille de 34 chunks, écart 12, sel 94251327).
+    TrialChambers,
 }
 
 impl GridStructure {
-    pub const ALL: [GridStructure; 8] = [
+    pub const ALL: [GridStructure; 12] = [
         Self::Village,
         Self::Temple,
         Self::OceanRuins,
@@ -88,6 +120,10 @@ impl GridStructure {
         Self::Shipwreck,
         Self::PillagerOutpost,
         Self::AncientCity,
+        Self::BuriedTreasure,
+        Self::RuinedPortal,
+        Self::TrailRuins,
+        Self::TrialChambers,
     ];
 
     /// Nom accepté par `/locate structure` (celui de Bedrock).
@@ -101,6 +137,10 @@ impl GridStructure {
             Self::Shipwreck => "shipwreck",
             Self::PillagerOutpost => "pillager_outpost",
             Self::AncientCity => "ancient_city",
+            Self::BuriedTreasure => "buried_treasure",
+            Self::RuinedPortal => "ruined_portal",
+            Self::TrailRuins => "trail_ruins",
+            Self::TrialChambers => "trial_chambers",
         }
     }
 
@@ -119,6 +159,27 @@ impl GridStructure {
             Self::Shipwreck => Spread::new(24, 4, 165_745_295, false),
             Self::PillagerOutpost => Spread::new(80, 24, 165_745_296, true),
             Self::AncientCity => Spread::new(24, 8, 20_083_232, true),
+            Self::BuriedTreasure => Spread::new(4, 2, 16_842_397, true),
+            Self::RuinedPortal => Spread::new(40, 15, 40_552_231, false),
+            Self::TrailRuins => Spread::java(34, 8, 83_469_867),
+            Self::TrialChambers => Spread::java(34, 12, 94_251_327),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Chunks rendus par `/locate structure` de BDS (graine 4817747595384169343) pour les placements tirés
+    /// par `java.util.Random`.
+    #[test]
+    fn java_spreads_match_bds() {
+        let seed = 4_817_747_595_384_169_343u64;
+        let trial = GridStructure::TrialChambers.spread();
+        assert_eq!(trial.candidate(seed, -6, -6), (-203, -195));
+        let trail = GridStructure::TrailRuins.spread();
+        assert_eq!(trail.candidate(seed, -7, -6), (-222, -182));
+        assert_eq!(trail.candidate(seed, -3, 0), (-99, 3));
     }
 }

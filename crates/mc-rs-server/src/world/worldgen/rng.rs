@@ -27,6 +27,42 @@ fn upgrade_seed_to_128bit(seed: u64) -> (u64, u64) {
     (mix_stafford13(lo), mix_stafford13(hi))
 }
 
+/// `java.util.Random` (générateur congruentiel 48 bits). BDS s'en sert pour placer les structures décrites
+/// par les `structure_set` de ses packs de comportement (ruines de sentier) et les chambres d'épreuves.
+pub struct JavaRandom {
+    state: u64,
+}
+
+impl JavaRandom {
+    const MULTIPLIER: u64 = 0x5_DEEC_E66D;
+    const MASK: u64 = (1 << 48) - 1;
+
+    pub fn new(seed: u64) -> Self {
+        Self {
+            state: (seed ^ Self::MULTIPLIER) & Self::MASK,
+        }
+    }
+
+    fn next(&mut self, bits: u32) -> i32 {
+        self.state = (self.state.wrapping_mul(Self::MULTIPLIER).wrapping_add(0xB)) & Self::MASK;
+        (self.state >> (48 - bits)) as i64 as i32
+    }
+
+    /// `nextInt(bound)`, `bound > 0`.
+    pub fn next_int(&mut self, bound: i32) -> i32 {
+        if bound.isolate_lowest_one() == bound {
+            return ((bound as i64 * self.next(31) as i64) >> 31) as i32;
+        }
+        loop {
+            let bits = self.next(31);
+            let val = bits % bound;
+            if bits.wrapping_sub(val).wrapping_add(bound - 1) >= 0 {
+                return val;
+            }
+        }
+    }
+}
+
 /// Source aléatoire Xoroshiro128++ vanilla.
 #[derive(Clone)]
 pub struct XoroshiroRandom {
@@ -169,6 +205,17 @@ fn mth_get_seed(x: i32, y: i32, z: i32) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `new Random(0).nextInt()` vaut -1155484576 en Java ; `nextInt(16)` en reprend les 31 bits de poids
+    /// fort.
+    #[test]
+    fn java_random_matches_java() {
+        let mut r = JavaRandom::new(0);
+        assert_eq!(r.next(32), -1_155_484_576);
+        // 16 · (3139482720 >> 1) >> 31
+        let mut r = JavaRandom::new(0);
+        assert_eq!(r.next_int(16), 11);
+    }
 
     #[test]
     fn deterministic_same_seed() {

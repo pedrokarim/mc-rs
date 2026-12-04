@@ -63,21 +63,36 @@ fn locate_structure(
     origin: [f32; 3],
     name: &str,
 ) -> Result<(), CommandDispatchError> {
-    use crate::world::worldgen::structures::{locate, placement::GridStructure};
+    use crate::world::worldgen::structures::{locate, mineshaft, placement::GridStructure};
+    let (ox, oz) = (origin[0] as i32, origin[2] as i32);
+    if name == "mineshaft" {
+        let found = mineshaft::locate(runtime.world_seed(), ox, oz);
+        return report_structure(runtime, (ox, oz), name, found);
+    }
     let Some(kind) = GridStructure::from_locate_name(name) else {
-        let known: Vec<&str> = GridStructure::ALL.iter().map(|s| s.locate_name()).collect();
+        let mut known: Vec<&str> = GridStructure::ALL.iter().map(|s| s.locate_name()).collect();
+        known.push("mineshaft");
         return Err(CommandDispatchError::Message(format!(
             "Unknown or not yet generated structure: {name} (known: {})",
             known.join(", ")
         )));
     };
-    let (ox, oz) = (origin[0] as i32, origin[2] as i32);
-    match locate(runtime.world_seed(), kind, ox, oz) {
+    let found = locate(runtime.world_seed(), kind, ox, oz);
+    report_structure(runtime, (ox, oz), kind.locate_name(), found)
+}
+
+fn report_structure(
+    runtime: &mut dyn ServerCommandRuntime,
+    (ox, oz): (i32, i32),
+    name: &str,
+    found: Option<(i32, i32)>,
+) -> Result<(), CommandDispatchError> {
+    match found {
         Some((x, z)) => {
             let (dx, dz) = ((x - ox) as f32, (z - oz) as f32);
             runtime.send_feedback(&format!(
                 "The nearest {} is at block {}, (y?), {} ({} blocks away)",
-                kind.locate_name(),
+                name,
                 x,
                 z,
                 (dx * dx + dz * dz).sqrt() as i32,
@@ -85,8 +100,7 @@ fn locate_structure(
             Ok(())
         }
         None => Err(CommandDispatchError::Message(format!(
-            "Could not find a structure of type {} within a reasonable distance",
-            kind.locate_name()
+            "Could not find a structure of type {name} within a reasonable distance"
         ))),
     }
 }

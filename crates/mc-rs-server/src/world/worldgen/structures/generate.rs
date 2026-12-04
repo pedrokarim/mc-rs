@@ -3,7 +3,7 @@
 
 use super::canvas::Canvas;
 use super::placement::GridStructure;
-use super::{biome_ok, igloo, shipwreck};
+use super::{biome_ok, desert_pyramid, igloo, jungle_temple, shipwreck, swamp_hut};
 use crate::block_entities::BlockEntity;
 use crate::world::worldgen::bedrock_random::ChunkSeeds;
 use crate::world::worldgen::noise_chunk::BiomeProbe;
@@ -69,10 +69,22 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     ) {
         shipwreck::build(&mut canvas, &probe, &seeds, sx, sz);
     }
-    for (sx, sz) in starts_near(&probe, seed, GridStructure::Temple, cx, cz, igloo::REACH) {
-        if temple_kind(&probe, sx, sz) == Some(TempleKind::Igloo) {
-            igloo::build(&mut canvas, &seeds, sx, sz);
+    // Le plus grand rayon des bâtiments du temple (la pyramide, sur 2 × 2 chunks).
+    let reach = igloo::REACH
+        .max(desert_pyramid::REACH)
+        .max(swamp_hut::REACH)
+        .max(jungle_temple::REACH);
+    for (sx, sz) in starts_near(&probe, seed, GridStructure::Temple, cx, cz, reach) {
+        match temple_kind(&probe, sx, sz) {
+            Some(TempleKind::Igloo) => igloo::build(&mut canvas, &seeds, sx, sz),
+            Some(TempleKind::SwampHut) => swamp_hut::build(&mut canvas, &seeds, sx, sz),
+            Some(TempleKind::DesertPyramid) => desert_pyramid::build(&mut canvas, &seeds, sx, sz),
+            Some(TempleKind::JunglePyramid) => jungle_temple::build(&mut canvas, &seeds, sx, sz),
+            None => {}
         }
+    }
+    for (sx, sz) in starts_near(&probe, seed, GridStructure::BuriedTreasure, cx, cz, 0) {
+        super::buried_treasure::build(&mut canvas, &seeds, sx, sz);
     }
     canvas.finish_shapes();
     canvas.block_entities
@@ -97,6 +109,28 @@ mod tests {
                 let (sx, sz) = spread.candidate(seed, rx, rz);
                 if biome_ok(&probe, GridStructure::Temple, sx, sz) {
                     println!("{sx},{sz} {:?}", temple_kind(&probe, sx, sz));
+                }
+            }
+        }
+    }
+
+    /// Structures de grille d'une graine autour de l'origine, avec le biome au centre du chunk :
+    /// `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> MCRS_KIND=<nom de /locate> cargo test --release -p
+    /// mc-rs-server --bin mc-rs-server list_structures -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn list_structures() {
+        let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
+        let radius: i32 = std::env::var("MCRS_RADIUS").unwrap().parse().unwrap();
+        let kind = GridStructure::from_locate_name(&std::env::var("MCRS_KIND").unwrap()).unwrap();
+        let probe = BiomeProbe::new(seed);
+        let spread = kind.spread();
+        for rx in spread.region_of(-radius)..=spread.region_of(radius) {
+            for rz in spread.region_of(-radius)..=spread.region_of(radius) {
+                let (sx, sz) = spread.candidate(seed, rx, rz);
+                if biome_ok(&probe, kind, sx, sz) {
+                    let (x, z) = (sx * 16 + 8, sz * 16 + 8);
+                    println!("{sx},{sz} {}", probe.name(x, probe.surface_y(x, z), z));
                 }
             }
         }
