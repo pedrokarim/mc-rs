@@ -69,8 +69,8 @@ Avant comparaison, ce qui change d'une session à l'autre est remplacé :
   dans les rapports) ;
 - `PlayFabID` : `$playfab` (identifiant du compte chez BDS, valeur envoyée par le client chez mc-rs).
 
-Deux lancements donnent les mêmes verdicts (six lancements comparés le 4 décembre 2026). Trois cellules
-peuvent changer de l'un à l'autre : les fréquences des harnais `rate`, puisque l'IA des mobs tire au hasard
+Deux lancements donnent les mêmes verdicts (six lancements comparés le 4 décembre 2026, puis deux de
+plus après le passage de `main` à 20 ticks de jeu réels par seconde). Trois cellules peuvent changer de l'un à l'autre : les fréquences des harnais `rate`, puisque l'IA des mobs tire au hasard
 chez BDS comme chez mc-rs ; le nombre d'écarts de `chunks/surface`, la surface de mc-rs changeant sur
 quelques colonnes en bordure de chunk ; et une fois sur cinq, un écart de plus dans l'ordre des paquets de
 `connexion/paquets-de-connexion`, que les détails tronqués n'ont pas permis d'identifier.
@@ -162,7 +162,9 @@ sur la même fenêtre, et plus de 60 au pire.
 `crates/mc-rs-server/src/entity_movement_sync.rs` garde la dernière position calculée de chaque mob et ne
 diffuse qu'une fois par tick de jeu, avec les seuils de PMMP `Entity::updateMovement` (distance² > 0,0001,
 rotation > 1, arrêt du mob), en `MoveActorDelta` réduit aux champs changés ; les téléportations restent en
-`MoveActorAbsolute`. Harnais : `mobs/cochons-errants`.
+`MoveActorAbsolute`. Il est vidé au tick de jeu de `tick_clock.rs`. Les items et les flèches passent par
+`entity_moves.rs`, venu de `main`, qui envoie lui aussi une fois par tick de jeu, en `MoveActorAbsolute` et
+`SetActorMotion` : ils ne sont pas encore comparés à BDS. Harnais : `mobs/cochons-errants`.
 
 ### Réponses des commandes
 
@@ -333,7 +335,7 @@ Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une pl
 |---|---|---|---|
 | `attributs-au-repos` | réseau | réussi |  |
 | `faim-effet` | joueur | **échoué** | Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect). attributs : [1].Value : BDS = 20, mc-rs = 0 (2 écarts) |
-| `degats` | joueur | **échoué** | Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (6 écarts) |
+| `degats` | joueur | **échoué** | Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (9 écarts) |
 | `mort` | joueur | réussi |  |
 | `reapparition` | joueur | **échoué** | Choix assumé : mc-rs suit PMMP (Player::respawn téléporte le joueur, d'où un MovePlayer) ; BDS n'envoie pas de MovePlayer à la réapparition. MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 
@@ -344,7 +346,7 @@ Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitu
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs (20 écarts) |
-| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.07/s par entité (957 paquets, 5 entités), mc-rs 1.94/s (204 paquets, 5 entités) |
+| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 7.96/s par entité (836 paquets, 5 entités), mc-rs 3.07/s (258 paquets, 4 entités) |
 
 ### Détail des écarts
 
@@ -525,7 +527,7 @@ AvailableCommands : [0].Commands : 82 élément(s) chez BDS, 0 chez mc-rs
 AvailableCommands : [0].Commands[0] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.aimassist.description","Flags":0,"Name":"aimassist","Overloads":[{},{}],"PermissionLevel":1}
 AvailableCommands : [0].Commands[1] : seulement chez BDS : {"AliasesOffset":253,"ChainedSubcommandOffsets":[],"Description":"commands.allowlist.description","Flags":0,"Name":"allowlist","Overloads":[{}],"PermissionLevel":4}
 AvailableCommands : [0].Commands[2] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.camera.description","Flags":0,"Name":"camera","Overloads":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}… (285 car.)
-AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11113 car.)
+AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11134 car.)
 ```
 
 #### `connexion/attributs-initiaux`
@@ -866,7 +868,10 @@ CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 éléme
 CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
 CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = false, mc-rs = true
 CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 0, mc-rs = 1
-attributs : [0].Value : BDS = 20, mc-rs = 15
+ActorEvent : (liste) : 0 élément(s) chez BDS, 2 chez mc-rs
+ActorEvent : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","EventData":0,"EventType":2,"FireAtPosition":{"set":false,"val":[0,0,0]}}
+ActorEvent : [1] : seulement chez mc-rs : {"EntityRuntimeID":"$self","EventData":0,"EventType":2,"FireAtPosition":{"set":false,"val":[0,0,0]}}
+attributs : [0].Value : BDS = 20, mc-rs = 13
 ```
 
 #### `joueur/reapparition`
@@ -916,7 +921,7 @@ Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.
 Écart connu : Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).
 
 ```text
-fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 9.07/s par entité (957 paquets, 5 entités), mc-rs 1.94/s (204 paquets, 5 entités)
+fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 7.96/s par entité (836 paquets, 5 entités), mc-rs 3.07/s (258 paquets, 4 entités)
 ```
 
 <!-- parity:fin -->
