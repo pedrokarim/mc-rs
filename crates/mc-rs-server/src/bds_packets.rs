@@ -1,4 +1,4 @@
-//! Paquets de pure donnée repris tels quels de BDS 1.26.52.3
+//! Paquets de pure donnée repris tels quels de BDS 1.26.66.1
 //! (`data/bds_packets/`, extraits de sa capture par
 //! `scripts/import_bds_packets.py` ; provenance et SHA-256 dans
 //! `manifest.json` ; méthode : `dev-docs/34-BDS-RETRO-INGENIERIE.md`).

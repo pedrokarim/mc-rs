@@ -469,7 +469,7 @@ impl BedrockClient {
     }
 }
 
-/// Réponse du client à la séquence de packs de ressources (protocole 2193).
+/// Réponse du client à la séquence de packs de ressources (protocole 2193, inchangée en 2225).
 ///
 /// Variante étiquetée : l'index VarUInt32 vaut la valeur de l'énumération,
 /// suivi du nom en minuscules. Réf. gophertunnel
@@ -502,7 +502,7 @@ impl PackResponse {
     }
 }
 
-/// Encode ResourcePackClientResponse (payload seul, protocole 2193) :
+/// Encode ResourcePackClientResponse (payload seul, protocole 2193, inchangé en 2225) :
 /// `VarUInt32 index + string nom`, puis **uniquement** pour `Downloading` :
 /// `VarUInt32 n + n × string` (`"<uuid>_<version>"`). `packs` est ignoré pour
 /// les autres réponses, comme chez gophertunnel et Cloudburst.
@@ -520,8 +520,9 @@ pub fn encode_resource_pack_client_response(response: PackResponse, packs: &[Str
     w.into_bytes()
 }
 
-/// Nombre de flags PlayerAuthInput connus en 2193 (0..=65, `InternalUpdate`
-/// = 65 étant le dernier). Réf. gophertunnel `InputFlagCount`.
+/// Nombre de flags PlayerAuthInput connus en 2225 (0..=65, le dernier étant
+/// `SwapOffhand` pour Mojang, `InternalUpdate` pour gophertunnel). Réf.
+/// gophertunnel `InputFlagCount`, schéma `PlayerAuthInputData.json`.
 pub const INPUT_FLAG_COUNT: u32 = 66;
 
 /// Champs d'un PlayerAuthInput « mouvement seul » tel qu'émis par le bot.
@@ -542,7 +543,7 @@ pub struct AuthInput {
     pub tick: u64,
 }
 
-/// Encode un PlayerAuthInput (payload seul) au format 2193.
+/// Encode un PlayerAuthInput (payload seul) au format 2193, inchangé en 2225.
 ///
 /// Ordre exact de gophertunnel `packet/player_auth_input.go` `Marshal` (et de
 /// Cloudburst `PlayerAuthInputSerializer_v2193.serialize`) :
@@ -696,7 +697,7 @@ mod tests {
 
     #[test]
     fn test_player_auth_input_layout_2193() {
-        // Flags 25 (StartSprinting) et 65 (InternalUpdate, nouveau en 2168) ;
+        // Flags 25 (StartSprinting) et 65 (SwapOffhand, nouveau en 2168) ;
         // le bit 70 est hors plage et doit être ignoré.
         let flags = (1u128 << 25) | (1u128 << 65) | (1u128 << 70);
         let input = AuthInput {

@@ -9,11 +9,11 @@ binaire, et on compare avec mc-rs. Chaque étape est consignée ici ; les fichie
 
 | Élément | Emplacement | Suivi par git |
 |---|---|---|
-| BDS 1.26.52.3 (Windows et Linux) | `.reference/bds/bedrock-server-1.26.52.3-{win,linux}/` | non (`.reference/`) |
+| BDS 1.26.52.3 et 1.26.66.1 (Windows et Linux) | `.reference/bds/bedrock-server-<version>-{win,linux}/` | non (`.reference/`) |
 | Captures de paquets (binaire, JSON, journaux) | `.reference/bds/captures/<serveur>/<date>_<scénario>/` | non |
 | Rapports de comparaison | `.reference/bds/comparisons/` | non |
 | Projet Ghidra de BDS | `C:\tools\ghidra-projects\bds-1.26.52.3` (plusieurs Go) | non |
-| Outil de capture, de décodage et de relevé des drops | `scripts/dev/bds_capture/` (Go, gophertunnel `master` be557e3 : la v1.62.0 n'enregistre pas le réseau NetherNet) | oui |
+| Outil de capture, de décodage et de relevé des drops | `scripts/dev/bds_capture/` (Go, gophertunnel `master` : be557e3 pour 2193, la v1.62.0 n'enregistrant pas le réseau NetherNet ; 9a1b0b4 pour 2225) | oui |
 | Lecture et comparaison de captures | `scripts/dev/packet_dump.py`, `scripts/dev/compare_captures.py` | oui |
 | Scripts Ghidra | `scripts/dev/ghidra/` | oui |
 | REA (rétro-ingénierie par agent) | `.reference/rea`, serveur MCP `rea` de Claude Code | non |
@@ -262,3 +262,23 @@ AddItemActor. `/loot` ne rend pas l'XP : elle reste à relever autrement. Bilan 
 `scripts/dev/summarize_bds_drops.py`. Fait le 2026-10-26 pour chaque état de la palette et 16 outils : les drops
 de mc-rs en viennent désormais ([`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 2 bis). Ghidra reste réservé aux formules ponctuelles (vitesse de cassage,
 validation de la durée).
+
+## 9. BDS 1.26.66.1 (protocole 2225, 2026-12-04)
+
+- Téléchargé depuis la même API (release 1.26.66.1, preview 1.27.0.20). NetherNet toujours obligatoire, identité
+  Xbox toujours exigée. Nouvelle propriété `server-udp-ports` : le port UDP du transport WebRTC, à séparer de
+  `server-port` (signalisation). Copie Windows : `server-port=19160`, `server-portv6=19161`,
+  `server-udp-ports=19162`, `online-mode=false`, `allow-list=false`, `transport=nethernet`.
+- StartGame annonce `GameVersion = 1.26.66` (repris dans `MINECRAFT_VERSION`) et
+  `EditorLevelMigrationVersion = 0`.
+- Captures : `captures/1.26.66.1/2026-12-04_bot-nethernet-20s` (3 150 paquets) et
+  `captures/mc-rs-proto-2225/2026-12-04_bot-raknet-20s` (10 747 paquets), décodées sans erreur ni octet restant
+  par gophertunnel 9a1b0b4. Rapport : `comparisons/2026-12-04_bds-1.26.66.1_vs_mc-rs-proto-2225.txt`.
+- Nouveaux écarts trouvés et corrigés : `TrustedSkinFlag` écrit `false` en minuscules par BDS (mc-rs écrivait
+  `True`) ; ingrédients nommés de CraftingData suffixés de leur valeur auxiliaire (`minecraft:stone:0`) ;
+  identifiants d'entrée de CreativeContent à partir de 1 (mc-rs partait de 0). Détails :
+  [`37-PROTOCOL-2225.md`](37-PROTOCOL-2225.md) § 2.2.
+- Identiques à BDS : ItemRegistry, JigsawStructureData, VoxelShapes, TrimData, et les champs ajoutés en 2225
+  (StartGame, LevelChunk, PlayerList, AddActor). Les autres écarts du rapport sont ceux du § 4.2.
+- Recettes, TrimData, JigsawStructureData et VoxelShapes réimportés de cette capture, drops relevés à nouveau
+  ([`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 2 bis).

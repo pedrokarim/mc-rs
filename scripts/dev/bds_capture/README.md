@@ -5,7 +5,8 @@ Observe un serveur Bedrock de référence (BDS) avec gophertunnel, et produit de
 
 ## Construire
 
-Go 1.25 ou plus récent :
+Go 1.25 ou plus récent. gophertunnel est pris au proxy Go (`go.mod`, `origin/master` du 2026-11-30 pour le
+protocole 2225), jamais dans `.reference/gophertunnel`, qui a des modifications locales :
 
 ```powershell
 cd scripts\dev\bds_capture
@@ -15,10 +16,10 @@ $env:GOARCH = "amd64"; go build -o bds-capture.exe .
 ## Utiliser
 
 ```text
-bds-capture capture -network nethernet -addr http://127.0.0.1:19150 -out <préfixe> -stay 20s
+bds-capture capture -network nethernet -addr http://127.0.0.1:19160 -out <préfixe> -stay 20s
 bds-capture capture -network raknet -addr 127.0.0.1:19132 -out <préfixe> -stay 20s
 bds-capture decode -in <préfixe>_s2c.bin -direction s2c -out <préfixe>_s2c.jsonl
-bds-capture drops -bds <chemin>/bedrock_server.exe -plan <plan.json> -out <relevé.jsonl>
+bds-capture drops -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 -plan <plan.json> -out <relevé.jsonl>
 ```
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`

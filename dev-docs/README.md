@@ -22,6 +22,8 @@ son suivi.
   support de PMMP, **causes de déconnexion trouvées avec le vrai client** et outils de diagnostic
 - [`33-PROTOCOL-2193.md`](33-PROTOCOL-2193.md) : protocole 2193 (1.26.51), blocs vanilla data-driven,
   propriétés de connexion et migration des mondes
+- [`37-PROTOCOL-2225.md`](37-PROTOCOL-2225.md) : protocole 2225 (1.26.60 à 1.26.66), propriétés de voisinage
+  ajoutées sans schéma, données reprises de BDS 1.26.66.1, points à vérifier avec le vrai client
 - [`34-BDS-RETRO-INGENIERIE.md`](34-BDS-RETRO-INGENIERIE.md) : journal d'observation de BDS (captures de
   paquets, décompilation, comparaison avec mc-rs) et écarts trouvés
 - [`35-CODES-ERREUR-CLIENT.md`](35-CODES-ERREUR-CLIENT.md) : mot-code de chaque écran d'erreur du client

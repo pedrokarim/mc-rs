@@ -6,7 +6,7 @@
 //! le jeu génère par code et que bedrock-samples ne contient pas (teintures,
 //! anciennes recettes, potions, forge). Chacune garde son identité BDS
 //! (`RecipeInfo`). Les tags d'ingrédients sont résolus avec
-//! `data/recipes/item_tags.json` (dragonfly v0.11.5, Bedrock 1.26.50).
+//! `data/recipes/item_tags.json` (dragonfly v0.11.5, inchangé en v0.11.6).
 
 use std::collections::HashMap;
 
@@ -477,7 +477,7 @@ mod tests {
     fn every_bds_recipe_loads() {
         let (mgr, summary) = loaded();
         assert!(summary.skipped.is_empty(), "omises : {:?}", summary.skipped);
-        assert_eq!(mgr.shaped.len(), 1217);
+        assert_eq!(mgr.shaped.len(), 1219);
         assert_eq!(mgr.shapeless.len(), 2068);
         assert_eq!(mgr.user_data_shapeless.len(), 1456);
         assert_eq!(mgr.multi.len(), 14);
@@ -495,7 +495,7 @@ mod tests {
             .iter()
             .find(|r| r.info.id == "minecraft:barrel")
             .unwrap();
-        assert_eq!(barrel.info.net_id, 1126);
+        assert_eq!(barrel.info.net_id, 3998);
         assert_eq!(barrel.info.block, "deprecated");
         assert_eq!(barrel.info.priority, -1);
         // Toutes les recettes portent un identifiant réseau unique et non nul.

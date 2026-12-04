@@ -875,6 +875,11 @@ fn write_recipe_id(w: &mut ProtoWriter, info: &RecipeInfo) {
 /// Le JSON Mojang (`RecipeIngredient.json`) décrit un autre format
 /// (`u8` type + count `u16`) ; gophertunnel et Cloudburst ne l'emploient que
 /// pour les ingrédients d'ItemStackRequest. On suit les deux implémentations.
+///
+/// Depuis 1.26.60, BDS suffixe l'identifiant de sa valeur auxiliaire quand elle
+/// n'est pas le joker (`minecraft:stone:0`, `minecraft:white_wool:3`) : c'est
+/// le cas des 5 000 ingrédients nommés à valeur précise de son CraftingData
+/// (capture de BDS 1.26.66.1 du 2026-12-04), jamais des jokers. On fait de même.
 fn write_recipe_ingredient(w: &mut ProtoWriter, ing: &WireIngredient) {
     match ing {
         WireIngredient::Empty => {
@@ -885,7 +890,11 @@ fn write_recipe_ingredient(w: &mut ProtoWriter, ing: &WireIngredient) {
         WireIngredient::Item { name, aux, count } => {
             w.write_var_u32(DESCRIPTOR_VARIANT_TYPED);
             w.write_string(DESCRIPTOR_NAME_ITEM);
-            w.write_string(name);
+            if *aux == RECIPE_INPUT_WILDCARD_META {
+                w.write_string(name);
+            } else {
+                w.write_string(&format!("{name}:{aux}"));
+            }
             w.write_var_i32(*aux);
             w.write_var_i32(*count);
         }
@@ -945,6 +954,39 @@ mod tests {
     use mc_rs_proto::io::ProtoReader;
     use mc_rs_proto::packets::world::CraftingData;
 
+    #[test]
+    fn named_ingredient_carries_its_aux_like_bds() {
+        let mut w = ProtoWriter::new();
+        write_recipe_ingredient(
+            &mut w,
+            &WireIngredient::Item {
+                name: "minecraft:white_wool",
+                aux: 3,
+                count: 1,
+            },
+        );
+        write_recipe_ingredient(
+            &mut w,
+            &WireIngredient::Item {
+                name: "minecraft:oak_planks",
+                aux: RECIPE_INPUT_WILDCARD_META,
+                count: 1,
+            },
+        );
+        let bytes = w.into_bytes();
+        let mut r = ProtoReader::new(&bytes);
+        for (name, aux) in [
+            ("minecraft:white_wool:3", 3),
+            ("minecraft:oak_planks", RECIPE_INPUT_WILDCARD_META),
+        ] {
+            assert_eq!(r.read_var_u32().unwrap(), DESCRIPTOR_VARIANT_TYPED);
+            assert_eq!(r.read_string().unwrap(), DESCRIPTOR_NAME_ITEM);
+            assert_eq!(r.read_string().unwrap(), name);
+            assert_eq!(r.read_var_i32().unwrap(), aux);
+            assert_eq!(r.read_var_i32().unwrap(), 1);
+        }
+    }
+
     const SHIELD_ID: i32 = 900;
 
     /// Registre d'items factice : les ingrédients 2169 sont nommés.
@@ -968,7 +1010,13 @@ mod tests {
     fn assert_item_ingredient(r: &mut ProtoReader, name: &str, aux: i32, count: i32) {
         assert_eq!(r.read_var_u32().unwrap(), DESCRIPTOR_VARIANT_TYPED);
         assert_eq!(r.read_string().unwrap(), "name");
-        assert_eq!(r.read_string().unwrap(), name);
+        // Valeur précise : suffixée au nom, comme BDS 1.26.60+.
+        let expected = if aux == RECIPE_INPUT_WILDCARD_META {
+            name.to_string()
+        } else {
+            format!("{name}:{aux}")
+        };
+        assert_eq!(r.read_string().unwrap(), expected);
         assert_eq!(r.read_var_i32().unwrap(), aux);
         assert_eq!(r.read_var_i32().unwrap(), count);
     }

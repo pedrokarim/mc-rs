@@ -17,7 +17,9 @@ const MAX_LIST_LENGTH: u32 = 1024;
 /// Mojang 2193 : `maxItems: 100`).
 const MAX_ACTIONS: u32 = 100;
 /// Nombre de drapeaux PlayerAuthInput : identifiants 0 à 65 (gophertunnel
-/// `InputFlagCount`, 65 = InternalUpdate ajouté en 2168).
+/// `InputFlagCount`). Le 65, ajouté en 2168, s'appelle `InternalUpdate` chez
+/// gophertunnel et `SwapOffhand` dans le schéma Mojang 2225
+/// (`PlayerAuthInputData.json`, `x-enum-binary-value`) ; même valeur.
 const INPUT_FLAG_COUNT: u32 = 66;
 
 /// Lit un optionnel (booléen de présence, puis valeur).
@@ -1303,10 +1305,11 @@ fn write_serialized_skin(w: &mut ProtoWriter, skin: &SerializedSkin) {
     w.write_bool(skin.primary_user);
     w.write_bool(false); // overrides player appearance
 
-    // TrustedSkinFlag : énumération écrite en chaîne, valeurs du schéma
-    // `TrustedSkinFlag.json` (« Unset », « False », « True ») ; gophertunnel
-    // écrit ces noms exacts depuis 2026-11 (« the names vanilla writes »).
-    w.write_string("True");
+    // TrustedSkinFlag : énumération écrite en chaîne (schéma
+    // `TrustedSkinFlag.json` : « Unset », « False », « True »). BDS 1.26.66.1
+    // l'écrit en minuscules (`false` relevé dans son PlayerList, capture du
+    // 2026-12-04), contrairement à gophertunnel (`True`) : on suit BDS.
+    w.write_string("true");
     w.write_string(&skin.profile_hash);
 }
 
@@ -2213,8 +2216,8 @@ mod tests {
         skin_head.extend_from_slice(b"Custom");
         skin_head.push(SerializedSkin::default().skin_resource_patch.len() as u8);
         assert!(contains(&skin_head));
-        // Drapeau de confiance au nom exact du schéma `TrustedSkinFlag.json`.
-        assert!(contains(&[4, b'T', b'r', b'u', b'e']));
+        // Drapeau de confiance en minuscules, comme BDS.
+        assert!(contains(&[4, b't', b'r', b'u', b'e']));
         // GeometryData `{}` puis version moteur, chaînes préfixées par leur longueur.
         let mut geometry = vec![2, b'{', b'}', crate::MINECRAFT_VERSION.len() as u8];
         geometry.extend_from_slice(crate::MINECRAFT_VERSION.as_bytes());
@@ -2279,7 +2282,7 @@ mod tests {
         }
         w.write_var_u32(2);
         w.write_var_i32(25); // START_SPRINTING
-        w.write_var_i32(65); // InternalUpdate
+        w.write_var_i32(65); // SwapOffhand (InternalUpdate chez gophertunnel)
         w.write_var_u32(0); // input mode
         w.write_var_u32(0); // play mode
         w.write_var_i32(0); // interaction model
@@ -2332,6 +2335,87 @@ mod tests {
         assert_eq!(stack_request_action_from_variant(16).unwrap(), 18);
         assert_eq!(stack_request_action_from_variant(18).unwrap(), 20);
         assert!(stack_request_action_from_variant(19).is_err());
+    }
+
+    #[test]
+    fn stack_request_reads_reserved_craft_action_2225() {
+        let mut w = ProtoWriter::new();
+        w.write_var_u32(16); // variante Cereal 16 → action 18 (réservée)
+        w.write_u8(18); // identifiant legacy
+        w.write_string("minecraft:test");
+        w.write_u8(3);
+        w.write_var_u32(0); // action suivante (Take) : doit rester alignée
+        w.write_u8(0);
+        let bytes = w.into_bytes();
+        let mut r = ProtoReader::new(&bytes);
+        assert!(matches!(
+            decode_stack_request_action(&mut r).unwrap(),
+            StackRequestAction::Unknown(18)
+        ));
+        assert_eq!(r.read_var_u32().unwrap(), 0);
+    }
+
+    fn transaction_head(w: &mut ProtoWriter, transaction_type: u32) {
+        w.write_var_i32(0); // legacy request id
+        w.write_bool(false); // pas de legacy slots
+        w.write_var_u32(transaction_type);
+        w.write_var_u32(0); // aucune action
+    }
+
+    #[test]
+    fn use_item_on_entity_reads_hand_before_item_2225() {
+        let mut w = ProtoWriter::new();
+        transaction_head(&mut w, 3);
+        w.write_var_u64(7); // runtime id de l'entité
+        w.write_var_i32(1); // attaque
+        w.write_var_i32(2); // slot de la barre
+        w.write_u8(1); // main secondaire
+        ItemStackWrapper::air().encode_descriptor(&mut w);
+        for v in [1.0f32, 2.0, 3.0, 0.5, 0.5, 0.5] {
+            w.write_f32_le(v);
+        }
+        let bytes = w.into_bytes();
+        let tx = InventoryTransaction::decode(&mut ProtoReader::new(&bytes)).unwrap();
+        let InventoryTransactionData::UseItemOnEntity {
+            actor_runtime_id,
+            hotbar_slot,
+            hand,
+            player_position,
+            click_position,
+            ..
+        } = tx.data
+        else {
+            panic!("expected UseItemOnEntity");
+        };
+        assert_eq!((actor_runtime_id, hotbar_slot, hand), (7, 2, 1));
+        assert_eq!(player_position, [1.0, 2.0, 3.0]);
+        assert_eq!(click_position, [0.5, 0.5, 0.5]);
+    }
+
+    #[test]
+    fn release_item_reads_hand_at_the_end_2225() {
+        let mut w = ProtoWriter::new();
+        transaction_head(&mut w, 4);
+        w.write_var_i32(0); // relâcher
+        w.write_var_i32(5); // slot de la barre
+        ItemStackWrapper::air().encode_descriptor(&mut w);
+        for v in [4.0f32, 5.0, 6.0] {
+            w.write_f32_le(v);
+        }
+        w.write_u8(1); // main secondaire
+        let bytes = w.into_bytes();
+        let tx = InventoryTransaction::decode(&mut ProtoReader::new(&bytes)).unwrap();
+        let InventoryTransactionData::ReleaseItem {
+            hotbar_slot,
+            head_position,
+            hand,
+            ..
+        } = tx.data
+        else {
+            panic!("expected ReleaseItem");
+        };
+        assert_eq!((hotbar_slot, hand), (5, 1));
+        assert_eq!(head_position, [4.0, 5.0, 6.0]);
     }
 }
 

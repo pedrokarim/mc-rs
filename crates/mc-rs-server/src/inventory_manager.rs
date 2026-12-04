@@ -1176,9 +1176,9 @@ impl InventoryManager {
                 StackRequestAction::CraftCreative {
                     creative_item_network_id,
                 } => {
-                    // L'identifiant envoyé est l'index d'entrée de
-                    // CreativeContent (PMMP `CreativeInventory::getItem`), pas
-                    // un ID d'item : plusieurs entrées partagent un même item
+                    // L'identifiant envoyé est celui de l'entrée de
+                    // CreativeContent (indice + 1, comme BDS), pas un ID
+                    // d'item : plusieurs entrées partagent un même item
                     // (variantes de meta, livres enchantés…).
                     if let Some(stack) = crate::creative_content::item_stack_by_entry_id(
                         *creative_item_network_id,

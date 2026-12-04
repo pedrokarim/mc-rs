@@ -1,5 +1,5 @@
-//! CreativeContent — inventaire créatif vanilla Bedrock 1.26.50 (inchangé en
-//! 1.26.51), chargé depuis `data/creative_items.nbt` : dragonfly v0.11.5
+//! CreativeContent — inventaire créatif vanilla Bedrock 1.26.60 (inchangé
+//! jusqu'à 1.26.66), chargé depuis `data/creative_items.nbt` : dragonfly v0.11.6
 //! `server/item/creative/creative_items.nbt`. PMMP/BedrockData s'arrête à
 //! 1.26.30 (fin de support de PocketMine-MP).
 //!
@@ -164,7 +164,9 @@ fn parse_creative_data(root: &NbtCompound) -> CreativeData {
             continue;
         };
         items.push(OwnedItem {
-            entry_id: items.len() as u32,
+            // Identifiants à partir de 1, comme BDS 1.26.66.1 et dragonfly
+            // (`session/player.go` : `uint32(index) + 1`).
+            entry_id: items.len() as u32 + 1,
             stack,
             group_id,
         });
@@ -238,12 +240,16 @@ pub fn stats() -> (usize, usize) {
     (CREATIVE_DATA.groups.len(), CREATIVE_DATA.items.len())
 }
 
+/// Indice dans la liste d'un creative_item_network_id (le premier vaut 1).
+fn entry_index(entry_id: u32) -> Option<usize> {
+    (entry_id as usize).checked_sub(1)
+}
+
 /// Résout l'item vanilla (name) à partir de son creative_item_network_id
 /// (`entry_id`). Utilisé quand le client envoie CraftCreative.
 pub fn item_name_by_entry_id(entry_id: u32) -> Option<&'static str> {
-    CREATIVE_DATA
-        .items
-        .get(entry_id as usize)
+    entry_index(entry_id)
+        .and_then(|i| CREATIVE_DATA.items.get(i))
         .and_then(|it| item_registry::item_name_by_id(it.stack.item_id))
 }
 
@@ -252,9 +258,8 @@ pub fn item_name_by_entry_id(entry_id: u32) -> Option<&'static str> {
 /// [`item_name_by_entry_id`] pour CraftCreative : plusieurs entrées partagent
 /// le même item et ne diffèrent que par la meta ou la NBT.
 pub fn item_stack_by_entry_id(entry_id: u32, count: u16) -> Option<ItemStack> {
-    CREATIVE_DATA
-        .items
-        .get(entry_id as usize)
+    entry_index(entry_id)
+        .and_then(|i| CREATIVE_DATA.items.get(i))
         .map(|it| ItemStack {
             id: it.stack.item_id,
             count,
@@ -278,7 +283,7 @@ mod tests {
         assert_eq!(data.items.len(), 1980);
         assert!(data.groups.iter().all(|g| (1..=4).contains(&g.category_id)));
         for (index, item) in data.items.iter().enumerate() {
-            assert_eq!(item.entry_id as usize, index);
+            assert_eq!(item.entry_id as usize, index + 1);
             assert!((item.group_id as usize) < data.groups.len());
         }
         // Groupe anonyme : nom vide, icône air sans userData.
@@ -354,7 +359,7 @@ mod tests {
         }
         let item_count = r.read_var_u32().unwrap();
         for expected_entry in 0..item_count {
-            assert_eq!(r.read_var_u32().unwrap(), expected_entry);
+            assert_eq!(r.read_var_u32().unwrap(), expected_entry + 1);
             let (id, _) = read_item_instance(&mut r);
             assert_ne!(id, 0);
             assert!(r.read_var_u32().unwrap() < group_count);

@@ -54,7 +54,15 @@ class Converter:
                 sys.exit(f"descripteur vide avec une quantité : {raw}")
             return None
         if set(desc) == {"Name", "MetadataValue"}:
-            return {"item": desc["Name"], "meta": desc["MetadataValue"], "count": raw["Count"]}
+            name, meta = desc["Name"], desc["MetadataValue"]
+            # BDS 1.26.60+ suffixe parfois le nom complet de sa valeur auxiliaire (`minecraft:stone:0`,
+            # `minecraft:white_wool:3`), toujours égale au champ `Aux Value` : on la retire.
+            base, sep, aux = name.rpartition(":")
+            if sep and aux.isdigit() and base.count(":") == 1:
+                if int(aux) != meta:
+                    sys.exit(f"suffixe auxiliaire {aux} différent de la valeur {meta} : {name}")
+                name = base
+            return {"item": name, "meta": meta, "count": raw["Count"]}
         if set(desc) == {"Tag"}:
             return {"tag": desc["Tag"], "count": raw["Count"]}
         sys.exit(f"descripteur d'ingrédient non pris en charge : {desc}")
