@@ -15,9 +15,23 @@ use super::Connection;
 use crate::attribute::ids;
 use crate::combat_packets::{self, actor_event};
 use crate::dimensions::DimensionId;
+use crate::enchantments::EnchantmentKind;
 use crate::inventory_manager::InvKey;
-use crate::player::items::{self, Consumable, ItemUse, OnConsume, StartCondition};
+use crate::item_extra_data::enchantment_level;
+use crate::player::items::{
+    self, item_name, max_stack, plain_stack, stacks_with, Consumable, ItemUse, OnConsume,
+    StartCondition,
+};
 use crate::player::WorldRequest;
+use crate::projectile::{self, Pickup, Projectile, ProjectileKind};
+
+const ARROW: &str = "minecraft:arrow";
+/// Usure d'un trident lancé (`Trident::DAMAGE_ON_THROW`).
+const TRIDENT_THROW_WEAR: u32 = 1;
+
+fn to_f64(v: [f32; 3]) -> [f64; 3] {
+    [f64::from(v[0]), f64::from(v[1]), f64::from(v[2])]
+}
 
 /// `UseItemTransactionData::ACTION_CLICK_BLOCK` et `ACTION_CLICK_AIR`.
 pub(super) const ACTION_CLICK_BLOCK: u32 = 0;
@@ -57,14 +71,6 @@ fn same_stack(a: &ItemStack, b: &ItemStack) -> bool {
         && a.extra_data == b.extra_data
 }
 
-/// `Item::canStackWith` : identiques au nombre près.
-fn stacks_with(a: &ItemStack, b: &ItemStack) -> bool {
-    a.id == b.id
-        && a.meta == b.meta
-        && a.block_runtime_id == b.block_runtime_id
-        && a.extra_data == b.extra_data
-}
-
 /// `Item::pop` : retire un exemplaire, l'air quand il n'en reste plus.
 fn popped(item: &ItemStack) -> ItemStack {
     if item.count <= 1 {
@@ -75,40 +81,15 @@ fn popped(item: &ItemStack) -> ItemStack {
     out
 }
 
-fn item_name(item: &ItemStack) -> Option<&'static str> {
-    if item.is_air() {
-        return None;
-    }
-    crate::item_registry::item_name_by_id(item.id)
-}
-
-/// `Item::getMaxStackSize`.
-fn max_stack(item: &ItemStack) -> u16 {
-    let Some(name) = item_name(item) else {
-        return 64;
-    };
-    crate::items_vanilla::max_stack_size(name)
-        .map(|n| n as u16)
-        .unwrap_or_else(|| crate::stack_sizes::max_stack_size(name))
-        .max(1)
-}
-
-/// Une pile d'un exemplaire de l'objet `name`.
-fn single(name: &str) -> Option<ItemStack> {
-    Some(ItemStack {
-        id: crate::item_registry::network_id(name)?,
-        count: 1,
-        meta: 0,
-        block_runtime_id: 0,
-        extra_data: Vec::new(),
-    })
-}
-
 /// `Item::getCooldownTag` et `getCooldownTicks` : catégorie envoyée au client et durée.
 fn cooldown_of(name: &str) -> Option<(&'static str, u64)> {
     match items::item_use(name) {
         ItemUse::Consume(c) => c.cooldown,
         ItemUse::GoatHorn => Some((items::cooldown_tag::GOAT_HORN, items::GOAT_HORN_COOLDOWN)),
+        ItemUse::Throw(throw) if throw.kind == ProjectileKind::EnderPearl => Some((
+            items::cooldown_tag::ENDER_PEARL,
+            items::ENDER_PEARL_COOLDOWN,
+        )),
         _ => None,
     }
 }
@@ -250,7 +231,12 @@ impl Connection {
         let releasable = match usage {
             ItemUse::Consume(c) => self.can_start_consuming(&c, old.meta),
             ItemUse::GoatHorn | ItemUse::Spyglass => true,
-            ItemUse::Wear(_) | ItemUse::None => false,
+            // `Bow::canStartUsingItem` : une flèche à tirer, sauf en créatif.
+            ItemUse::Bow => !self.has_finite_resources() || self.arrow_source().is_some(),
+            // `Trident::canStartUsingItem` : assez de solidité pour le lancer.
+            ItemUse::Trident => crate::durability::max_durability(&old)
+                .is_none_or(|max| crate::durability::damage_of(&old) + TRIDENT_THROW_WEAR < max),
+            ItemUse::Wear(_) | ItemUse::Throw(_) | ItemUse::None => false,
         };
         self.set_using_item(releasable);
         true
@@ -286,7 +272,32 @@ impl Connection {
                 self.broadcast_sound_all(LevelSoundEvent::non_actor(sound, self.feet_position()));
                 UseResult::Success
             }
-            ItemUse::Consume(_) | ItemUse::Spyglass | ItemUse::None => UseResult::None,
+            ItemUse::Throw(throw) => {
+                // `ProjectileItem::onClickAir`.
+                let mut projectile = Projectile::new(
+                    throw.kind,
+                    to_f64(self.position),
+                    projectile::direction(self.yaw, self.pitch).map(|c| c * throw.force),
+                    self.yaw,
+                    self.pitch,
+                    self.entity_runtime_id,
+                    self.current_dimension,
+                );
+                projectile.potion = item.meta as u16;
+                projectile.linger = throw.linger;
+                self.player.launched.push(projectile);
+                self.broadcast_sound_all(LevelSoundEvent::player_sound(
+                    LevelSoundEvent::THROW,
+                    self.feet_position(),
+                ));
+                *item = popped(item);
+                UseResult::Success
+            }
+            ItemUse::Consume(_)
+            | ItemUse::Spyglass
+            | ItemUse::Bow
+            | ItemUse::Trident
+            | ItemUse::None => UseResult::None,
         }
     }
 
@@ -308,7 +319,11 @@ impl Connection {
         debug!("[{}] consumeHeldItem {}", self.addr, name);
         self.set_using_item(false);
         self.reset_item_cooldown(&old);
-        let residue = consumable.residue.and_then(single).into_iter().collect();
+        let residue = consumable
+            .residue
+            .and_then(plain_stack)
+            .into_iter()
+            .collect();
         self.return_items_from_action(&old, popped(&old), residue);
         true
     }
@@ -432,16 +447,185 @@ impl Connection {
     fn on_release_using(
         &mut self,
         usage: ItemUse,
-        _item: &mut ItemStack,
+        item: &mut ItemStack,
         _returned: &mut Vec<ItemStack>,
     ) -> UseResult {
         match usage {
+            ItemUse::Bow => self.release_bow(item),
+            ItemUse::Trident => self.release_trident(item),
             ItemUse::Consume(_)
             | ItemUse::Wear(_)
             | ItemUse::GoatHorn
             | ItemUse::Spyglass
+            | ItemUse::Throw(_)
             | ItemUse::None => UseResult::None,
         }
+    }
+
+    /// Où prendre la flèche à tirer : main secondaire d'abord, puis l'inventaire
+    /// (`Bow::onReleaseUsing`, `Inventory::contains`).
+    fn arrow_source(&self) -> Option<InvKey> {
+        if items::is_plain(&self.inventory.offhand.item, ARROW) {
+            return Some(InvKey::Offhand);
+        }
+        self.inventory
+            .slots
+            .iter()
+            .any(|s| items::is_plain(&s.item, ARROW))
+            .then_some(InvKey::Main)
+    }
+
+    /// Force d'un tir après `ticks` de tension (`Bow`, `Trident` : `min((p² + 2p) / 3, 1)`).
+    fn draw_force(ticks: i64) -> f64 {
+        let p = ticks as f64 / 20.0;
+        ((p * p + p * 2.0) / 3.0).min(1.0)
+    }
+
+    /// Lacet et tangage d'une flèche ou d'un trident au départ (`Bow::onReleaseUsing`).
+    fn launch_rotation(&self) -> (f32, f32) {
+        let yaw = if self.yaw > 180.0 { 360.0 } else { 0.0 } - self.yaw;
+        (yaw, -self.pitch)
+    }
+
+    /// `Bow::onReleaseUsing`.
+    fn release_bow(&mut self, item: &mut ItemStack) -> UseResult {
+        let source = self.arrow_source();
+        let finite = self.has_finite_resources();
+        if finite && source.is_none() {
+            return UseResult::Fail;
+        }
+        let diff = self.player.item_use_duration();
+        let base_force = Self::draw_force(diff);
+        if base_force < 0.1 || diff < 5 || self.is_spectator() {
+            return UseResult::Fail;
+        }
+        let (yaw, pitch) = self.launch_rotation();
+        let direction = projectile::direction(self.yaw, self.pitch);
+        let mut arrow = Projectile::new(
+            ProjectileKind::Arrow,
+            to_f64(self.position),
+            direction.map(|c| c * base_force * 3.0),
+            yaw,
+            pitch,
+            self.entity_runtime_id,
+            self.current_dimension,
+        );
+        arrow.critical = base_force >= 1.0;
+        let infinity = enchantment_level(item, EnchantmentKind::Infinity) > 0;
+        if infinity {
+            arrow.pickup = Pickup::Creative;
+        }
+        let punch = enchantment_level(item, EnchantmentKind::Punch);
+        if punch > 0 {
+            arrow.punch = f64::from(punch);
+        }
+        let power = enchantment_level(item, EnchantmentKind::Power);
+        if power > 0 {
+            arrow.damage += (f64::from(power) + 1.0) / 2.0;
+        }
+        if enchantment_level(item, EnchantmentKind::Flame) > 0 {
+            arrow.set_on_fire(arrow.fire_ticks / 20 + 100);
+        }
+        self.player.launched.push(arrow);
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            LevelSoundEvent::BOW,
+            self.feet_position(),
+        ));
+        if finite {
+            // shortcut: PMMP consomme la flèche même avec Infinité pour les flèches à effet, qu'il ne gère pas ;
+            // pareil ici tant que les flèches à effet ne sont pas portées.
+            if !infinity {
+                if let Some(source) = source {
+                    self.remove_one_arrow(source);
+                }
+            }
+            crate::durability::apply_damage_with_unbreaking(item, 1, &mut rand::thread_rng());
+        }
+        UseResult::Success
+    }
+
+    /// Retire une flèche de la main secondaire ou du premier emplacement qui en a.
+    fn remove_one_arrow(&mut self, source: InvKey) {
+        let (key, slot, current) = match source {
+            InvKey::Offhand => (InvKey::Offhand, 0, self.inventory.offhand.item.clone()),
+            _ => {
+                let Some(slot) = self
+                    .inventory
+                    .slots
+                    .iter()
+                    .position(|s| items::is_plain(&s.item, ARROW))
+                else {
+                    return;
+                };
+                (InvKey::Main, slot, self.inventory.slots[slot].item.clone())
+            }
+        };
+        self.inventory_manager
+            .set_slot(&mut self.inventory, key, slot, popped(&current));
+    }
+
+    /// `Trident::onReleaseUsing` : lancé après 14 ticks de tension, usé d'un point.
+    fn release_trident(&mut self, item: &mut ItemStack) -> UseResult {
+        let diff = self.player.item_use_duration();
+        if diff < 14 {
+            return UseResult::Fail;
+        }
+        let mut thrown = item.clone();
+        thrown.count = 1;
+        *item = popped(item);
+        // Cassé par ce lancer : `isNull()`, échec.
+        if self.has_finite_resources()
+            && crate::durability::apply_damage_with_unbreaking(
+                &mut thrown,
+                TRIDENT_THROW_WEAR,
+                &mut rand::thread_rng(),
+            )
+        {
+            return UseResult::Fail;
+        }
+        let (yaw, pitch) = self.launch_rotation();
+        let force = Self::draw_force(diff) * 2.4;
+        let mut trident = Projectile::new(
+            ProjectileKind::Trident,
+            to_f64(self.position),
+            projectile::direction(self.yaw, self.pitch).map(|c| c * force),
+            yaw,
+            pitch,
+            self.entity_runtime_id,
+            self.current_dimension,
+        );
+        trident.item = thrown;
+        // `Trident::onFirstUpdate`.
+        trident.spawned_in_creative = self.is_creative();
+        self.player.launched.push(trident);
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            LevelSoundEvent::ITEM_TRIDENT_THROW,
+            self.feet_position(),
+        ));
+        UseResult::Success
+    }
+
+    /// `BaseInventory::canAddItem` sur l'inventaire principal.
+    pub(crate) fn can_add_item(&self, item: &ItemStack) -> bool {
+        let max = max_stack(item);
+        let mut room: u32 = 0;
+        for slot in &self.inventory.slots {
+            let current = &slot.item;
+            if current.is_air() {
+                room += u32::from(max);
+            } else if stacks_with(current, item) && current.count < max {
+                room += u32::from(max - current.count);
+            }
+            if room >= u32::from(item.count) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// `BaseInventory::addItem` : ce qui ne rentre pas est perdu (appelé après `can_add_item`).
+    pub(crate) fn add_item(&mut self, item: ItemStack) {
+        let _ = self.add_to_inventory(item);
     }
 
     /// `Player::returnItemsFromAction` : l'objet en main modifié par l'action, puis les objets
@@ -584,7 +768,7 @@ mod tests {
     use super::*;
 
     fn stack(name: &str, count: u16) -> ItemStack {
-        let mut s = single(name).unwrap();
+        let mut s = plain_stack(name).unwrap();
         s.count = count;
         s
     }

@@ -129,6 +129,10 @@ pub struct PlayerState {
     /// L'armure ou l'objet en main a changé : renvoyer l'équipement aux autres joueurs.
     pub armor_dirty: bool,
     pub held_item_dirty: bool,
+    /// Projectiles lancés pendant ce tick, pris par le gestionnaire de projectiles.
+    pub launched: Vec<crate::projectile::Projectile>,
+    /// Mouvement imposé au joueur pendant ce tick de jeu (recul), pour cumuler le recul de Frappe.
+    pub tick_motion: Option<(u64, [f32; 3])>,
     pub out: Outbox,
 }
 
@@ -158,6 +162,8 @@ impl Default for PlayerState {
             teleport_pending: None,
             last_input_flags: None,
             in_powder_snow: false,
+            launched: Vec::new(),
+            tick_motion: None,
             despawned_for_viewers: false,
             metadata_dirty: false,
             armor_dirty: false,

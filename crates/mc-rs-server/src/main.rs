@@ -24,8 +24,6 @@ pub mod anvil;
 #[allow(dead_code)]
 pub mod anvil_damage;
 #[allow(dead_code)]
-pub mod area_effect_cloud;
-#[allow(dead_code)]
 pub mod armadillo;
 #[allow(dead_code)]
 pub mod armor;
@@ -35,13 +33,7 @@ pub mod armor_dye;
 pub mod armor_stand;
 #[allow(dead_code)]
 pub mod armor_tier;
-#[allow(dead_code)]
-pub mod arrow;
 pub mod arrow_entity;
-#[allow(dead_code)]
-pub mod arrow_pickup;
-#[allow(dead_code)]
-pub mod arrow_pickup_mode;
 #[allow(dead_code)]
 pub mod async_task_pool;
 #[allow(dead_code)]
@@ -121,8 +113,6 @@ pub mod boss;
 pub mod boss_bar;
 #[allow(dead_code)]
 pub mod bounding_box;
-#[allow(dead_code)]
-pub mod bow;
 #[allow(dead_code)]
 pub mod breeze;
 #[allow(dead_code)]
@@ -315,8 +305,6 @@ pub mod ender_chest;
 #[allow(dead_code)]
 pub mod ender_dragon;
 #[allow(dead_code)]
-pub mod ender_pearl;
-#[allow(dead_code)]
 pub mod enderman;
 #[allow(dead_code)]
 pub mod endermite;
@@ -327,8 +315,6 @@ pub mod entity_culling;
 #[allow(dead_code)]
 pub mod entity_drops;
 #[allow(dead_code)]
-pub mod entity_identifiers;
-#[allow(dead_code)]
 pub mod entity_ids;
 mod entity_interact;
 #[allow(dead_code)]
@@ -337,8 +323,6 @@ pub mod entity_persistence;
 pub mod entity_tick;
 #[allow(dead_code)]
 pub mod event;
-#[allow(dead_code)]
-pub mod exp_bottle;
 #[allow(dead_code)]
 pub mod experience_orb;
 #[allow(dead_code)]
@@ -621,8 +605,7 @@ pub mod potions_brewing;
 pub mod powder_snow_bucket;
 #[allow(dead_code)]
 pub mod powdered_snow;
-#[allow(dead_code)]
-pub mod projectiles;
+pub mod projectile;
 #[allow(dead_code)]
 pub mod query_protocol;
 #[allow(dead_code)]
@@ -733,8 +716,6 @@ pub mod smoker;
 #[allow(dead_code)]
 pub mod sniffer;
 #[allow(dead_code)]
-pub mod snowball;
-#[allow(dead_code)]
 pub mod soul_speed;
 #[allow(dead_code)]
 pub mod sound_category;
@@ -790,8 +771,6 @@ pub mod team;
 #[allow(dead_code)]
 pub mod text_colors;
 #[allow(dead_code)]
-pub mod thrown_potion;
-#[allow(dead_code)]
 pub mod timings;
 #[allow(dead_code)]
 pub mod title_packet;
@@ -807,8 +786,6 @@ pub mod trap_chest_loot;
 pub mod trial_loot;
 #[allow(dead_code)]
 pub mod trial_spawner;
-#[allow(dead_code)]
-pub mod trident;
 pub mod trim_data;
 #[allow(dead_code)]
 pub mod trim_patterns;
@@ -1059,6 +1036,8 @@ async fn main() {
     let _ = crate::crafting::CRAFTING_DATA_PAYLOAD.set(crafting_data_payload);
     // Passive entities (TNT / FallingBlock / XPOrb) — spawned via commands or events.
     let mut passive_entities = crate::passive_entities::PassiveEntityManager::new();
+    // Projectiles et nuages d'effet lancés par les joueurs.
+    let mut projectiles = crate::projectile::ProjectileManager::new();
     // Event manager partagé (tous les Connection le clonent).
     let event_manager: Arc<std::sync::Mutex<crate::event::EventManager>> =
         Arc::new(std::sync::Mutex::new(crate::event::EventManager::new()));
@@ -2513,15 +2492,17 @@ async fn main() {
                     &mut dragon_fight,
                 );
 
-                // Paquets et demandes des joueurs (santé, coups, objets) : `player/world.rs`.
-                crate::player::world::World {
+                // Projectiles, puis paquets et demandes des joueurs (santé, coups, objets) :
+                // `projectile/`, `player/world.rs`.
+                let mut world = crate::player::world::World {
                     connections: &mut connections,
                     raknet: &mut raknet,
                     item_entities: &mut item_entities,
                     passive_entities: &mut passive_entities,
                     mob_entities: &mut mob_entities,
-                }
-                .flush();
+                };
+                projectiles.tick(&worlds, &mut world);
+                world.flush();
             }
 
             console_line = console_rx.recv(), if console_input_open => {

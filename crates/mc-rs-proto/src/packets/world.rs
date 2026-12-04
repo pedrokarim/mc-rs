@@ -1313,6 +1313,12 @@ impl LevelEvent {
     pub const SOUND_TOTEM: i32 = 1052;
     pub const PARTICLE_SPLASH: i32 = 2002;
     pub const PARTICLE_EYE_DESPAWN: i32 = 2003;
+    /// Impact d'un projectile (BedrockProtocol `PARTICLE_PROJECTILE_HIT`, gophertunnel
+    /// `LevelEventParticleGenericSpawn`) : data = identifiant de particule (`ParticleIds`), avec
+    /// l'objet en bits hauts pour `ITEM_BREAK` (`objet << 16 | 14`). Forme envoyée par BDS
+    /// 1.26.66.1 pour la boule de neige, l'œuf et la potion jetable.
+    pub const PARTICLE_PROJECTILE_HIT: i32 = 2009;
+    pub const PARTICLE_ENDERMAN_TELEPORT: i32 = 2013;
     /// Particules de coup sur un bloc en cours de cassage (BedrockProtocol
     /// `LevelEvent::PARTICLE_PUNCH_BLOCK`) : data = runtime ID | face << 24.
     pub const PARTICLE_PUNCH_BLOCK: i32 = 2014;

@@ -1,0 +1,1564 @@
+//! Projectiles lancés par les joueurs, port de PMMP `entity/projectile/*` : flèche, boule de neige,
+//! œuf, perle de l'Ender, fiole d'expérience, potions jetables et persistantes, trident. Le
+//! mouvement suit `Entity::onUpdate` (traînée avant la gravité, `Projectile::move` par lancer de
+//! rayon), la diffusion suit `Entity::updateMovement`. Les effets sur le reste du monde (dégâts,
+//! téléportation, effets de potion, ramassage) passent par [`World`] après le tick.
+
+pub mod cloud;
+pub mod ray;
+
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{entity_flags, ItemStack, MetadataValue, TakeItemActor};
+use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent, UpdateBlock};
+use mc_rs_raknet::Reliability;
+use rand::Rng;
+
+use crate::combat_packets::{self, actor_event};
+use crate::connection::Connection;
+use crate::entity::EntityBase;
+use crate::entity_culling::{self, VisibilityTransition};
+use crate::inventory_manager::InvKey;
+use crate::player::damage::{ChildProjectile, DamageCause, DamageModifier, DamageSource};
+use crate::player::world::World;
+use crate::world::block_registry::BLOCKS;
+use crate::world::chunk_cache::ChunkCache;
+use crate::world::worlds::Worlds;
+
+use cloud::EffectCloud;
+use ray::{Aabb, RayHit, Vec3};
+
+/// Un tick de jeu (20 par seconde) tous les 5 ticks serveur.
+const SERVER_TICKS_PER_GAME_TICK: u32 = 5;
+/// `Entity::MOTION_THRESHOLD` : composante de mouvement annulée en dessous.
+const MOTION_THRESHOLD: f64 = 0.000_01;
+/// Le lanceur ne peut pas être touché pendant les 5 premiers ticks (`Projectile::move`).
+const OWNER_GRACE_TICKS: u32 = 5;
+/// Une flèche plantée disparaît après une minute (`Arrow::entityBaseTick`).
+const ARROW_STUCK_TICKS: u32 = 1200;
+/// `ParticleIds::ITEM_BREAK` et `SNOWBALL_POOF`.
+const PARTICLE_ITEM_BREAK: i32 = 14;
+const PARTICLE_SNOWBALL_POOF: i32 = 15;
+/// `PotionSplashParticle::DEFAULT_COLOR` en ARGB.
+const DEFAULT_SPLASH_COLOR: u32 = 0xFF38_5DC6;
+/// Taille d'un joueur (`Human::getInitialSizeInfo`).
+const PLAYER_WIDTH: f64 = 0.6;
+const PLAYER_HEIGHT: f64 = 1.8;
+
+/// Métadonnées d'entité (`EntityMetadataProperties`) et leurs types réseau.
+mod meta {
+    pub const FLAGS: u32 = 0;
+    pub const COLOR: u32 = 3;
+    pub const NAMETAG: u32 = 4;
+    pub const OWNER_EID: u32 = 5;
+    pub const TARGET_EID: u32 = 6;
+    pub const POTION_AUX_VALUE: u32 = 36;
+    pub const LEAD_HOLDER_EID: u32 = 37;
+    pub const SCALE: u32 = 38;
+    pub const BOUNDING_BOX_WIDTH: u32 = 53;
+    pub const BOUNDING_BOX_HEIGHT: u32 = 54;
+    pub const ALWAYS_SHOW_NAMETAG: u32 = 81;
+    pub const SCORE_TAG: u32 = 84;
+
+    pub const TYPE_BYTE: u32 = 0;
+    pub const TYPE_SHORT: u32 = 1;
+    pub const TYPE_INT: u32 = 2;
+    pub const TYPE_FLOAT: u32 = 3;
+    pub const TYPE_STRING: u32 = 4;
+    pub const TYPE_LONG: u32 = 7;
+
+    /// `EntityMetadataFlags` absents de `entity_flags`.
+    pub const FLAG_CRITICAL: i64 = 1 << 13;
+    pub const FLAG_LINGER: i64 = 1 << 47;
+    pub const FLAG_ENCHANTED: i64 = 1 << 52;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectileKind {
+    Arrow,
+    Snowball,
+    Egg,
+    EnderPearl,
+    ExperienceBottle,
+    SplashPotion,
+    Trident,
+}
+
+impl ProjectileKind {
+    /// `getNetworkTypeId`.
+    pub fn actor_type(self) -> &'static str {
+        match self {
+            Self::Arrow => "minecraft:arrow",
+            Self::Snowball => "minecraft:snowball",
+            Self::Egg => "minecraft:egg",
+            Self::EnderPearl => "minecraft:ender_pearl",
+            Self::ExperienceBottle => "minecraft:xp_bottle",
+            Self::SplashPotion => "minecraft:splash_potion",
+            Self::Trident => "minecraft:thrown_trident",
+        }
+    }
+
+    /// `getInitialSizeInfo` : (largeur, hauteur).
+    fn size(self) -> (f64, f64) {
+        match self {
+            Self::Trident => (0.25, 0.35),
+            _ => (0.25, 0.25),
+        }
+    }
+
+    /// `getInitialGravity`.
+    fn gravity(self) -> f64 {
+        match self {
+            Self::Arrow | Self::SplashPotion => 0.05,
+            Self::ExperienceBottle => 0.07,
+            Self::Trident => 0.1,
+            Self::Snowball | Self::Egg | Self::EnderPearl => 0.03,
+        }
+    }
+
+    /// `getInitialDragMultiplier` : 0,01 pour tous.
+    fn drag(self) -> f64 {
+        0.01
+    }
+
+    /// Dégâts de base (`Projectile::$damage`).
+    fn base_damage(self) -> f64 {
+        match self {
+            Self::Arrow => 2.0,
+            Self::Trident => 8.0,
+            _ => 0.0,
+        }
+    }
+
+    /// `Throwable` : disparaît en touchant un bloc.
+    fn is_throwable(self) -> bool {
+        matches!(
+            self,
+            Self::Snowball
+                | Self::Egg
+                | Self::EnderPearl
+                | Self::ExperienceBottle
+                | Self::SplashPotion
+        )
+    }
+}
+
+/// `Arrow::PICKUP_*`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pickup {
+    None,
+    Any,
+    Creative,
+}
+
+/// Un projectile en vol ou planté.
+#[derive(Debug, Clone)]
+pub struct Projectile {
+    pub kind: ProjectileKind,
+    unique_id: i64,
+    pub position: Vec3,
+    pub motion: Vec3,
+    pub yaw: f64,
+    pub pitch: f64,
+    last_position: Vec3,
+    last_yaw: f64,
+    last_pitch: f64,
+    last_motion: Vec3,
+    /// Runtime ID du lanceur.
+    pub owner: Option<u64>,
+    pub dimension: i32,
+    ticks_lived: u32,
+    on_ground: bool,
+    /// Bloc où le projectile est planté (`Projectile::$blockHit`).
+    block_hit: Option<[i32; 3]>,
+    pub damage: f64,
+    pub fire_ticks: i32,
+    pub critical: bool,
+    pub punch: f64,
+    pub pickup: Pickup,
+    collide_ticks: u32,
+    /// Potion : `PotionTypeIds`, et persistante ou non.
+    pub potion: u16,
+    pub linger: bool,
+    /// Trident : l'objet lancé, rendu au ramassage.
+    pub item: ItemStack,
+    pub spawned_in_creative: bool,
+    can_collide: bool,
+    no_client_predictions: bool,
+    despawn: bool,
+    metadata_dirty: bool,
+    /// Paquets d'entité pour ceux qui la voient (secousse de la flèche).
+    pending: Vec<(u32, Vec<u8>)>,
+    send_move: bool,
+    send_motion: bool,
+}
+
+/// `Location::getDirectionVector` en double précision.
+pub fn direction(yaw: f32, pitch: f32) -> Vec3 {
+    let (yaw, pitch) = (f64::from(yaw).to_radians(), f64::from(pitch).to_radians());
+    let xz = pitch.cos();
+    [-xz * yaw.sin(), -pitch.sin(), xz * yaw.cos()]
+}
+
+fn length_squared(v: Vec3) -> f64 {
+    v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+}
+
+fn to_f32(v: Vec3) -> [f32; 3] {
+    [v[0] as f32, v[1] as f32, v[2] as f32]
+}
+
+fn to_f64(v: [f32; 3]) -> Vec3 {
+    [f64::from(v[0]), f64::from(v[1]), f64::from(v[2])]
+}
+
+/// `Color::mix` d'effets répétés selon leur niveau (bulles d'une potion), en ARGB.
+pub fn mix_effect_colors(effects: &[crate::effects::EffectInstance]) -> Option<u32> {
+    let (mut r, mut g, mut b, mut n) = (0u32, 0u32, 0u32, 0u32);
+    for effect in effects.iter().filter(|e| e.visible) {
+        let (er, eg, eb) = effect.kind.color();
+        for _ in 0..effect.effect_level() {
+            r += u32::from(er);
+            g += u32::from(eg);
+            b += u32::from(eb);
+            n += 1;
+        }
+    }
+    (n > 0).then(|| 0xFF00_0000 | (r / n) << 16 | (g / n) << 8 | (b / n))
+}
+
+/// Une entité qu'un projectile peut toucher (`Living` vivant, joueur hors spectateur).
+#[derive(Debug, Clone, Copy)]
+pub struct Target {
+    pub runtime_id: u64,
+    pub bbox: Aabb,
+    pub eye: Vec3,
+    pub is_player: bool,
+}
+
+/// Ce que le tick d'un projectile demande au reste du monde.
+#[derive(Debug, Clone)]
+enum Event {
+    /// Son ou particule pour les joueurs proches de `position`.
+    Broadcast {
+        dimension: i32,
+        position: [f32; 3],
+        id: u32,
+        payload: Vec<u8>,
+    },
+    /// `Projectile::onHitEntity` : coup porté par le projectile.
+    Damage {
+        owner: Option<u64>,
+        target: Target,
+        damage: i32,
+        motion: Vec3,
+        is_trident: bool,
+        on_fire: bool,
+        punch: f64,
+    },
+    /// `EnderPearl::onHit`.
+    Teleport { owner: u64, target: Vec3 },
+    /// `World::dropExperience`.
+    DropXp { position: [f32; 3], amount: u32 },
+    /// `SplashPotion::onHit` (potion jetable non persistante).
+    Splash {
+        dimension: i32,
+        position: Vec3,
+        area: Aabb,
+        potion: u16,
+        direct_hit: Option<u64>,
+    },
+    /// Nuage d'effet d'une potion persistante.
+    Cloud(Box<EffectCloud>),
+    /// Poussins d'un œuf (Allay `EntityEggPhysicsComponentImpl::trySpawnChickens`).
+    Chicks {
+        dimension: i32,
+        position: [f32; 3],
+        count: u32,
+    },
+    /// Blocs changés (feu éteint par une potion d'eau).
+    Blocks {
+        dimension: i32,
+        changes: Vec<([i32; 3], u32)>,
+    },
+}
+
+impl Projectile {
+    /// Projectile lancé depuis `position` (les yeux du lanceur).
+    pub fn new(
+        kind: ProjectileKind,
+        position: Vec3,
+        motion: Vec3,
+        yaw: f32,
+        pitch: f32,
+        owner: u64,
+        dimension: i32,
+    ) -> Self {
+        Self {
+            kind,
+            unique_id: crate::player_registry::next_entity_id(),
+            position,
+            motion,
+            yaw: f64::from(yaw),
+            pitch: f64::from(pitch),
+            last_position: position,
+            last_yaw: f64::from(yaw),
+            last_pitch: f64::from(pitch),
+            last_motion: [0.0; 3],
+            owner: Some(owner),
+            dimension,
+            ticks_lived: 0,
+            on_ground: false,
+            block_hit: None,
+            damage: kind.base_damage(),
+            fire_ticks: 0,
+            critical: false,
+            punch: 0.0,
+            pickup: Pickup::Any,
+            collide_ticks: 0,
+            potion: 0,
+            linger: false,
+            item: ItemStack::AIR,
+            spawned_in_creative: false,
+            can_collide: true,
+            no_client_predictions: false,
+            despawn: false,
+            metadata_dirty: false,
+            pending: Vec::new(),
+            send_move: false,
+            send_motion: false,
+        }
+    }
+
+    pub fn runtime_id(&self) -> u64 {
+        self.unique_id as u64
+    }
+
+    fn bbox(&self) -> Aabb {
+        let (width, height) = self.kind.size();
+        Aabb::of_entity(self.position, width, height)
+    }
+
+    /// `Entity::setOnFire`.
+    pub fn set_on_fire(&mut self, seconds: i32) {
+        let ticks = seconds * 20;
+        if ticks > self.fire_ticks {
+            self.fire_ticks = ticks;
+        }
+        self.metadata_dirty = true;
+    }
+
+    /// `Entity::syncNetworkData` et ses surcharges (flèche, potion, trident).
+    fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+        let (width, height) = self.kind.size();
+        let mut flags = entity_flags::HAS_GRAVITY
+            | entity_flags::CAN_SHOW_NAMETAG
+            | entity_flags::HAS_COLLISION;
+        if self.no_client_predictions {
+            flags |= entity_flags::NO_AI;
+        }
+        if self.fire_ticks > 0 {
+            flags |= entity_flags::ONFIRE;
+        }
+        if self.critical {
+            flags |= meta::FLAG_CRITICAL;
+        }
+        if self.kind == ProjectileKind::SplashPotion && self.linger {
+            flags |= meta::FLAG_LINGER;
+        }
+        if self.kind == ProjectileKind::Trident
+            && crate::item_extra_data::ItemExtraData::parse(&self.item.extra_data)
+                .is_some_and(|d| d.nbt.as_ref().is_some_and(|nbt| nbt.get("ench").is_some()))
+        {
+            flags |= meta::FLAG_ENCHANTED;
+        }
+        let mut out = vec![
+            (meta::FLAGS, meta::TYPE_LONG, MetadataValue::Long(flags)),
+            (meta::COLOR, meta::TYPE_BYTE, MetadataValue::Byte(0)),
+            (
+                meta::NAMETAG,
+                meta::TYPE_STRING,
+                MetadataValue::String(String::new()),
+            ),
+            (
+                meta::OWNER_EID,
+                meta::TYPE_LONG,
+                MetadataValue::Long(self.owner.map_or(-1, |o| o as i64)),
+            ),
+            (meta::TARGET_EID, meta::TYPE_LONG, MetadataValue::Long(0)),
+            (
+                meta::LEAD_HOLDER_EID,
+                meta::TYPE_LONG,
+                MetadataValue::Long(-1),
+            ),
+            (meta::SCALE, meta::TYPE_FLOAT, MetadataValue::Float(1.0)),
+            (
+                meta::BOUNDING_BOX_WIDTH,
+                meta::TYPE_FLOAT,
+                MetadataValue::Float(width as f32),
+            ),
+            (
+                meta::BOUNDING_BOX_HEIGHT,
+                meta::TYPE_FLOAT,
+                MetadataValue::Float(height as f32),
+            ),
+            (
+                meta::ALWAYS_SHOW_NAMETAG,
+                meta::TYPE_BYTE,
+                MetadataValue::Byte(0),
+            ),
+            (
+                meta::SCORE_TAG,
+                meta::TYPE_STRING,
+                MetadataValue::String(String::new()),
+            ),
+        ];
+        if self.kind == ProjectileKind::SplashPotion {
+            out.push((
+                meta::POTION_AUX_VALUE,
+                meta::TYPE_SHORT,
+                MetadataValue::Short(self.potion as i16),
+            ));
+        }
+        out
+    }
+
+    /// L'entité réseau dans son état courant (AddActor, MoveActorAbsolute, SetActorMotion).
+    fn base(&self) -> EntityBase {
+        let mut base = EntityBase::new(
+            self.kind.actor_type(),
+            self.kind.actor_type(),
+            "",
+            to_f32(self.position),
+            Vec::new(),
+            self.metadata(),
+        );
+        base.entity_unique_id = self.unique_id;
+        base.entity_runtime_id = self.unique_id as u64;
+        base.velocity = to_f32(self.motion);
+        base.yaw = self.yaw as f32;
+        base.pitch = self.pitch as f32;
+        base.head_yaw = self.yaw as f32;
+        base.body_yaw = self.yaw as f32;
+        base.dimension = self.dimension;
+        base
+    }
+
+    fn broadcast(&self, events: &mut Vec<Event>, id: u32, payload: Vec<u8>) {
+        events.push(Event::Broadcast {
+            dimension: self.dimension,
+            position: to_f32(self.position),
+            id,
+            payload,
+        });
+    }
+
+    fn sound(&self, events: &mut Vec<Event>, sound: &'static str) {
+        let payload = LevelSoundEvent::non_actor(sound, to_f32(self.position)).encode();
+        self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
+    fn level_event(&self, events: &mut Vec<Event>, event_id: i32, data: i32) {
+        let payload = LevelEvent {
+            event_id,
+            position: to_f32(self.position),
+            event_data: data,
+        }
+        .encode();
+        self.broadcast(events, packet_id::LEVEL_EVENT, payload);
+    }
+
+    /// `Entity::hasMovementUpdate`, avec `Projectile` : immobile une fois planté.
+    fn has_movement_update(&self) -> bool {
+        self.block_hit.is_none() && (length_squared(self.motion) != 0.0 || !self.on_ground)
+    }
+
+    /// `Projectile::canCollideWith` (et `Trident` : pas son lanceur, pas après un coup).
+    fn can_collide_with(&self, target: &Target) -> bool {
+        if self.on_ground {
+            return false;
+        }
+        if self.kind == ProjectileKind::Trident
+            && (!self.can_collide || Some(target.runtime_id) == self.owner)
+        {
+            return false;
+        }
+        true
+    }
+
+    /// `getResultDamage` : la flèche dépend de sa vitesse et du coup critique, les fioles et les
+    /// potions ne frappent pas (-1).
+    fn result_damage(&self, rng: &mut impl Rng) -> i32 {
+        match self.kind {
+            ProjectileKind::Arrow => {
+                let base = (length_squared(self.motion).sqrt() * self.damage.ceil()).ceil() as i32;
+                if self.critical {
+                    base + rng.gen_range(0..=base / 2 + 1)
+                } else {
+                    base
+                }
+            }
+            ProjectileKind::ExperienceBottle | ProjectileKind::SplashPotion => -1,
+            _ => self.damage.ceil() as i32,
+        }
+    }
+
+    /// Un tick de jeu : `Entity::onUpdate`.
+    fn update(&mut self, cache: &mut ChunkCache, targets: &[Target], events: &mut Vec<Event>) {
+        if self.has_movement_update() {
+            // `Entity::tryChangeMovement`, traînée appliquée avant la gravité.
+            let friction = 1.0 - self.kind.drag();
+            let my = self.motion[1] * friction - self.kind.gravity();
+            self.motion = [self.motion[0] * friction, my, self.motion[2] * friction];
+            for c in &mut self.motion {
+                if c.abs() <= MOTION_THRESHOLD {
+                    *c = 0.0;
+                }
+            }
+            if length_squared(self.motion) != 0.0 {
+                self.move_by(self.motion, cache, targets, events);
+            }
+        }
+        self.update_movement();
+        self.base_tick(cache);
+    }
+
+    /// `Projectile::move` : premier bloc traversé, puis l'entité la plus proche avant lui.
+    fn move_by(
+        &mut self,
+        delta: Vec3,
+        cache: &mut ChunkCache,
+        targets: &[Target],
+        events: &mut Vec<Event>,
+    ) {
+        let start = self.position;
+        let mut end = [
+            start[0] + delta[0],
+            start[1] + delta[1],
+            start[2] + delta[2],
+        ];
+        let mut hit: Option<(HitObject, RayHit)> = None;
+        for block in ray::voxels_between(start, end) {
+            // Bloc d'un tronçon non chargé : de l'air, comme `World::getBlockAt`.
+            if !cache.is_loaded(block[0], block[2]) {
+                continue;
+            }
+            let runtime_id = cache.get_block(block[0], block[1], block[2]);
+            if let Some(result) = ray::block_intercept(runtime_id, block, start, end) {
+                end = result.point;
+                hit = Some((HitObject::Block(block), result));
+                break;
+            }
+        }
+
+        let travelled = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+        let search = self.bbox().add_coord(travelled).expanded(1.0, 1.0, 1.0);
+        let mut nearest = f64::MAX;
+        for target in targets {
+            if !target.bbox.intersects(&search) || !self.can_collide_with(target) {
+                continue;
+            }
+            if Some(target.runtime_id) == self.owner && self.ticks_lived < OWNER_GRACE_TICKS {
+                continue;
+            }
+            let Some(result) = target
+                .bbox
+                .expanded(0.3, 0.3, 0.3)
+                .calculate_intercept(start, end)
+            else {
+                continue;
+            };
+            let distance = ray::distance_squared(self.position, result.point);
+            if distance < nearest {
+                nearest = distance;
+                hit = Some((HitObject::Entity(*target), result));
+                end = result.point;
+            }
+        }
+
+        self.position = end;
+        match hit {
+            Some((object, result)) => {
+                let motion_before = self.motion;
+                self.on_hit(&object, &result, cache, events);
+                match object {
+                    HitObject::Entity(target) => self.on_hit_entity(target, events),
+                    HitObject::Block(block) => self.on_hit_block(block, events),
+                }
+                self.on_ground = true;
+                if self.motion == motion_before {
+                    self.motion = [0.0; 3];
+                }
+            }
+            None => {
+                self.on_ground = false;
+                self.block_hit = None;
+                let f = (self.motion[0] * self.motion[0] + self.motion[2] * self.motion[2]).sqrt();
+                self.yaw = self.motion[0].atan2(self.motion[2]).to_degrees();
+                self.pitch = self.motion[1].atan2(f).to_degrees();
+            }
+        }
+    }
+
+    /// `onHit` de chaque projectile, appelé avant `onHitEntity` ou `onHitBlock`.
+    fn on_hit(
+        &mut self,
+        object: &HitObject,
+        result: &RayHit,
+        cache: &mut ChunkCache,
+        events: &mut Vec<Event>,
+    ) {
+        match self.kind {
+            ProjectileKind::Arrow => {
+                self.critical = false;
+                self.metadata_dirty = true;
+                self.sound(events, LevelSoundEvent::BOW_HIT);
+            }
+            ProjectileKind::Snowball => {
+                for _ in 0..6 {
+                    self.level_event(
+                        events,
+                        LevelEvent::PARTICLE_PROJECTILE_HIT,
+                        PARTICLE_SNOWBALL_POOF,
+                    );
+                }
+            }
+            ProjectileKind::Egg => {
+                let egg = crate::item_registry::network_id("minecraft:egg").unwrap_or(0);
+                for _ in 0..6 {
+                    self.level_event(
+                        events,
+                        LevelEvent::PARTICLE_PROJECTILE_HIT,
+                        egg << 16 | PARTICLE_ITEM_BREAK,
+                    );
+                }
+                // PMMP ne fait pas éclore l'œuf (`//TODO`) ; Allay : 1 chance sur 8, puis
+                // 1 sur 32 d'en avoir quatre, des poussins posés au point d'impact.
+                let mut rng = rand::thread_rng();
+                if rng.gen_range(0..8) == 0 {
+                    let count = if rng.gen_range(0..32) == 0 { 4 } else { 1 };
+                    events.push(Event::Chicks {
+                        dimension: self.dimension,
+                        position: to_f32(result.point),
+                        count,
+                    });
+                }
+            }
+            ProjectileKind::EnderPearl => {
+                if let Some(owner) = self.owner {
+                    events.push(Event::Teleport {
+                        owner,
+                        target: result.point,
+                    });
+                }
+            }
+            ProjectileKind::ExperienceBottle => {
+                self.level_event(
+                    events,
+                    LevelEvent::PARTICLE_SPLASH,
+                    DEFAULT_SPLASH_COLOR as i32,
+                );
+                self.sound(events, LevelSoundEvent::GLASS);
+                let amount = rand::thread_rng().gen_range(3..=11);
+                events.push(Event::DropXp {
+                    position: to_f32(self.position),
+                    amount,
+                });
+            }
+            ProjectileKind::SplashPotion => self.splash(object, result, cache, events),
+            ProjectileKind::Trident => {}
+        }
+    }
+
+    /// `SplashPotion::onHit`.
+    fn splash(
+        &mut self,
+        object: &HitObject,
+        result: &RayHit,
+        cache: &mut ChunkCache,
+        events: &mut Vec<Event>,
+    ) {
+        let effects = crate::player::items::potion_effects(u32::from(self.potion));
+        let color = mix_effect_colors(&effects).unwrap_or(DEFAULT_SPLASH_COLOR);
+        self.level_event(events, LevelEvent::PARTICLE_SPLASH, color as i32);
+        // BDS 1.26.66.1 ajoute six éclats de la fiole, absents de PMMP.
+        let bottle = if self.linger {
+            "minecraft:lingering_potion"
+        } else {
+            "minecraft:splash_potion"
+        };
+        let bottle = crate::item_registry::network_id(bottle).unwrap_or(0);
+        for _ in 0..6 {
+            self.level_event(
+                events,
+                LevelEvent::PARTICLE_PROJECTILE_HIT,
+                bottle << 16 | PARTICLE_ITEM_BREAK,
+            );
+        }
+        self.sound(events, LevelSoundEvent::GLASS);
+
+        if self.linger {
+            let floor = self.position.map(f64::floor);
+            let cloud = EffectCloud::new(
+                [floor[0] + 0.5, floor[1] + 0.5, floor[2] + 0.5],
+                self.dimension,
+                self.owner,
+                effects.clone(),
+            );
+            events.push(Event::Cloud(Box::new(cloud)));
+        } else if !effects.is_empty() {
+            events.push(Event::Splash {
+                dimension: self.dimension,
+                position: self.position,
+                area: self.bbox().expanded(4.125, 2.125, 4.125),
+                potion: self.potion,
+                direct_hit: match object {
+                    HitObject::Entity(target) => Some(target.runtime_id),
+                    HitObject::Block(_) => None,
+                },
+            });
+        }
+
+        // Potion d'eau sur un bloc : éteint le feu du côté touché et autour.
+        if effects.is_empty() && self.potion == 0 {
+            if let HitObject::Block(block) = object {
+                let side = side_of(*block, result.face);
+                let mut changes = Vec::new();
+                for pos in [
+                    side,
+                    [side[0], side[1], side[2] - 1],
+                    [side[0], side[1], side[2] + 1],
+                    [side[0] - 1, side[1], side[2]],
+                    [side[0] + 1, side[1], side[2]],
+                ] {
+                    let id = cache.get_block(pos[0], pos[1], pos[2]);
+                    if matches!(
+                        BLOCKS.name_for(id),
+                        Some("minecraft:fire" | "minecraft:soul_fire")
+                    ) {
+                        cache.set_block(pos[0], pos[1], pos[2], BLOCKS.air);
+                        changes.push((pos, BLOCKS.air));
+                    }
+                }
+                if !changes.is_empty() {
+                    events.push(Event::Blocks {
+                        dimension: self.dimension,
+                        changes,
+                    });
+                }
+            }
+        }
+    }
+
+    /// `Projectile::onHitEntity` et ses surcharges.
+    fn on_hit_entity(&mut self, target: Target, events: &mut Vec<Event>) {
+        let damage = self.result_damage(&mut rand::thread_rng());
+        if damage >= 0 {
+            events.push(Event::Damage {
+                owner: self.owner,
+                target,
+                damage,
+                motion: self.motion,
+                is_trident: self.kind == ProjectileKind::Trident,
+                on_fire: self.fire_ticks > 0,
+                punch: if self.kind == ProjectileKind::Arrow {
+                    self.punch
+                } else {
+                    0.0
+                },
+            });
+        }
+        if self.kind == ProjectileKind::Trident {
+            self.can_collide = false;
+            self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT);
+            self.motion = [
+                self.motion[0] * -0.01,
+                self.motion[1] * -0.1,
+                self.motion[2] * -0.01,
+            ];
+        } else {
+            self.despawn = true;
+        }
+    }
+
+    /// `Projectile::onHitBlock` et ses surcharges.
+    fn on_hit_block(&mut self, block: [i32; 3], events: &mut Vec<Event>) {
+        self.block_hit = Some(block);
+        // shortcut: `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cloche, cible) appartient
+        // aux blocs, à brancher quand ils auront un crochet d'impact.
+        match self.kind {
+            ProjectileKind::Arrow => {
+                let payload = combat_packets::encode_actor_event(
+                    self.runtime_id(),
+                    actor_event::ARROW_SHAKE,
+                    7,
+                );
+                self.pending.push((packet_id::ACTOR_EVENT, payload));
+            }
+            ProjectileKind::Trident => {
+                self.can_collide = true;
+                self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT_GROUND);
+            }
+            kind if kind.is_throwable() => self.despawn = true,
+            _ => {}
+        }
+    }
+
+    /// `Entity::updateMovement` : quoi diffuser à la fin du mouvement.
+    fn update_movement(&mut self) {
+        let diff_position = ray::distance_squared(self.position, self.last_position);
+        let diff_rotation =
+            (self.yaw - self.last_yaw).powi(2) + (self.pitch - self.last_pitch).powi(2);
+        let diff_motion = ray::distance_squared(self.motion, self.last_motion);
+        let still = length_squared(self.motion) == 0.0;
+        let was_still = length_squared(self.last_motion) == 0.0;
+        if was_still != still {
+            // Contournement de PMMP : pas de prédiction du client quand le mouvement est nul.
+            self.no_client_predictions = still;
+            self.metadata_dirty = true;
+        }
+        if diff_position > 0.0001 || diff_rotation > 1.0 || (!was_still && still) {
+            self.last_position = self.position;
+            self.last_yaw = self.yaw;
+            self.last_pitch = self.pitch;
+            self.send_move = true;
+        }
+        if diff_motion > 0.0025 || was_still != still {
+            self.last_motion = self.motion;
+            self.send_motion = true;
+        }
+    }
+
+    /// `Entity::entityBaseTick` et ses surcharges (`Arrow`).
+    fn base_tick(&mut self, cache: &ChunkCache) {
+        if self.fire_ticks > 0 {
+            self.fire_ticks -= 1;
+            if self.fire_ticks <= 0 {
+                self.fire_ticks = 0;
+                self.metadata_dirty = true;
+            }
+        }
+        // Sous le monde : `CAUSE_VOID` tue le projectile.
+        let min_y =
+            crate::dimensions::DimensionId::from_id(cache.dimension()).map_or(-64, |d| d.min_y());
+        if self.position[1] <= f64::from(min_y - 16) {
+            self.despawn = true;
+        }
+        self.ticks_lived += 1;
+        if self.kind == ProjectileKind::Arrow {
+            if self.block_hit.is_some() {
+                self.collide_ticks += 1;
+                if self.collide_ticks > ARROW_STUCK_TICKS {
+                    self.despawn = true;
+                }
+            } else {
+                self.collide_ticks = 0;
+            }
+        }
+    }
+}
+
+/// Ce que le rayon a touché.
+#[derive(Debug, Clone, Copy)]
+enum HitObject {
+    Entity(Target),
+    Block([i32; 3]),
+}
+
+/// `Block::getSide` : le bloc voisin du côté de la face touchée.
+fn side_of(block: [i32; 3], face: u8) -> [i32; 3] {
+    let [x, y, z] = block;
+    match face {
+        ray::facing::DOWN => [x, y - 1, z],
+        ray::facing::UP => [x, y + 1, z],
+        ray::facing::NORTH => [x, y, z - 1],
+        ray::facing::SOUTH => [x, y, z + 1],
+        ray::facing::WEST => [x - 1, y, z],
+        _ => [x + 1, y, z],
+    }
+}
+
+/// Les projectiles et nuages d'effet du serveur.
+#[derive(Default)]
+pub struct ProjectileManager {
+    projectiles: Vec<Projectile>,
+    clouds: Vec<EffectCloud>,
+    accumulator: u32,
+}
+
+impl ProjectileManager {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Un tick serveur : prend les projectiles lancés par les joueurs (`spawnToAll`), et tous
+    /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
+    pub fn tick(&mut self, worlds: &Worlds, world: &mut World) {
+        let mut launched = Vec::new();
+        for conn in world.connections.values_mut() {
+            launched.append(&mut conn.player.launched);
+        }
+        if !launched.is_empty() {
+            for projectile in &mut launched {
+                sync(world, projectile);
+            }
+            self.projectiles.append(&mut launched);
+        }
+
+        self.accumulator += 1;
+        if self.accumulator < SERVER_TICKS_PER_GAME_TICK {
+            return;
+        }
+        self.accumulator = 0;
+        if self.projectiles.is_empty() && self.clouds.is_empty() {
+            return;
+        }
+
+        let mut dimensions: Vec<i32> = self
+            .projectiles
+            .iter()
+            .map(|p| p.dimension)
+            .chain(self.clouds.iter().map(|c| c.dimension))
+            .collect();
+        dimensions.sort_unstable();
+        dimensions.dedup();
+
+        let mut events = Vec::new();
+        for dimension in dimensions {
+            let targets = targets_in(world, dimension);
+            let cache_arc = worlds.arc(dimension);
+            let Ok(mut cache) = cache_arc.lock() else {
+                continue;
+            };
+            for projectile in self
+                .projectiles
+                .iter_mut()
+                .filter(|p| p.dimension == dimension && !p.despawn)
+            {
+                // Tronçon déchargé : l'entité part avec lui.
+                let (x, z) = (
+                    projectile.position[0].floor() as i32,
+                    projectile.position[2].floor() as i32,
+                );
+                if !cache.is_loaded(x, z) {
+                    projectile.despawn = true;
+                    continue;
+                }
+                projectile.update(&mut cache, &targets, &mut events);
+            }
+            drop(cache);
+            for cloud in self
+                .clouds
+                .iter_mut()
+                .filter(|c| c.dimension == dimension && !c.despawn)
+            {
+                for (runtime_id, effects) in cloud.update(&targets) {
+                    apply_cloud_effects(world, runtime_id, &effects);
+                }
+            }
+            self.pick_up(world, dimension, &targets);
+        }
+
+        for event in events {
+            if let Event::Cloud(mut cloud) = event {
+                cloud.sync(world);
+                self.clouds.push(*cloud);
+            } else {
+                apply(world, event);
+            }
+        }
+
+        for projectile in &mut self.projectiles {
+            sync(world, projectile);
+        }
+        for cloud in &mut self.clouds {
+            cloud.sync(world);
+        }
+        self.projectiles.retain(|p| !p.despawn);
+        self.clouds.retain(|c| !c.despawn);
+    }
+
+    /// `Player::checkNearEntities` puis `onCollideWithPlayer` des flèches et tridents plantés.
+    fn pick_up(&mut self, world: &mut World, dimension: i32, targets: &[Target]) {
+        for projectile in self.projectiles.iter_mut().filter(|p| {
+            p.dimension == dimension
+                && !p.despawn
+                && p.block_hit.is_some()
+                && matches!(p.kind, ProjectileKind::Arrow | ProjectileKind::Trident)
+        }) {
+            let bbox = projectile.bbox();
+            let Some(player) = targets
+                .iter()
+                .filter(|t| t.is_player)
+                .find(|t| t.bbox.expanded(1.0, 0.5, 1.0).intersects(&bbox))
+            else {
+                continue;
+            };
+            let Some(conn) = world
+                .connections
+                .values_mut()
+                .find(|c| c.entity_runtime_id == player.runtime_id)
+            else {
+                continue;
+            };
+            let picked = match projectile.kind {
+                ProjectileKind::Arrow => conn.pick_up_arrow(projectile.pickup),
+                _ => conn.pick_up_trident(&projectile.item, projectile.spawned_in_creative),
+            };
+            if picked {
+                let payload = TakeItemActor {
+                    item_actor_runtime_id: projectile.runtime_id(),
+                    taker_actor_runtime_id: player.runtime_id,
+                }
+                .encode();
+                projectile
+                    .pending
+                    .push((packet_id::TAKE_ITEM_ACTOR, payload));
+                projectile.despawn = true;
+            }
+        }
+    }
+}
+
+/// Joueurs (hors spectateurs) et mobs vivants de la dimension.
+fn targets_in(world: &World, dimension: i32) -> Vec<Target> {
+    let mut out: Vec<Target> = world
+        .connections
+        .values()
+        .filter(|c| {
+            c.is_in_game() && c.current_dimension == dimension && c.is_alive() && c.gamemode != 3
+        })
+        .map(|c| Target {
+            runtime_id: c.entity_runtime_id,
+            bbox: Aabb::of_entity(to_f64(c.feet_position()), PLAYER_WIDTH, PLAYER_HEIGHT),
+            eye: to_f64(c.position),
+            is_player: true,
+        })
+        .collect();
+    out.extend(
+        world
+            .mob_entities
+            .all()
+            .filter(|m| m.base.dimension == dimension)
+            .map(|m| {
+                let (width, height) = m.kind.size();
+                let (width, height) = (f64::from(width), f64::from(height));
+                let feet = to_f64(m.base.position);
+                // `EntitySizeInfo` : yeux à mi-hauteur + 0,1 par défaut.
+                let eye_height = (height / 2.0 + 0.1).min(height);
+                Target {
+                    runtime_id: m.base.entity_runtime_id,
+                    bbox: Aabb::of_entity(feet, width, height),
+                    eye: [feet[0], feet[1] + eye_height, feet[2]],
+                    is_player: false,
+                }
+            }),
+    );
+    out
+}
+
+fn player_mut<'a>(world: &'a mut World, runtime_id: u64) -> Option<&'a mut Connection> {
+    world
+        .connections
+        .values_mut()
+        .find(|c| c.entity_runtime_id == runtime_id && c.is_in_game())
+}
+
+/// Envoie un paquet aux joueurs de la dimension qui ont `position` dans leur champ de vue
+/// (PMMP : les joueurs qui ont le tronçon chargé).
+fn broadcast_near(world: &mut World, dimension: i32, position: [f32; 3], id: u32, payload: &[u8]) {
+    for (addr, conn) in world.connections.iter_mut() {
+        if !conn.is_in_game()
+            || conn.current_dimension != dimension
+            || !entity_culling::is_within_view_for(conn, position)
+        {
+            continue;
+        }
+        let pkt = conn.encode_compressed_packet(id, payload);
+        let prepared = conn.prepare_for_send(pkt);
+        world
+            .raknet
+            .send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+    }
+}
+
+/// Diffuse l'état d'un projectile à ceux qui le voient : apparition, disparition, puis paquets
+/// en attente, mouvement et métadonnées (`Entity::spawnTo`, `updateMovement`, `sendData`).
+fn sync(world: &mut World, projectile: &mut Projectile) {
+    let position = to_f32(projectile.position);
+    let base = projectile.base();
+    let mut packets: Vec<(u32, Vec<u8>)> = std::mem::take(&mut projectile.pending);
+    if projectile.send_move {
+        packets.push((
+            packet_id::MOVE_ACTOR_ABSOLUTE,
+            base.move_absolute_packet(projectile.on_ground, false),
+        ));
+    }
+    if projectile.send_motion {
+        packets.push((packet_id::SET_ACTOR_MOTION, base.motion_packet()));
+    }
+    if projectile.metadata_dirty {
+        packets.push((packet_id::SET_ACTOR_DATA, base.actor_data_packet()));
+    }
+    projectile.send_move = false;
+    projectile.send_motion = false;
+    projectile.metadata_dirty = false;
+    sync_entity(
+        world,
+        projectile.unique_id,
+        projectile.dimension,
+        position,
+        projectile.despawn,
+        &packets,
+        || base.add_actor_packet(),
+    );
+}
+
+/// Visibilité d'une entité du module : `AddActor` en entrant dans la vue d'un joueur,
+/// `RemoveActor` en sortant ou à la disparition, les autres paquets sinon.
+pub(crate) fn sync_entity(
+    world: &mut World,
+    unique_id: i64,
+    dimension: i32,
+    position: [f32; 3],
+    despawn: bool,
+    packets: &[(u32, Vec<u8>)],
+    add_packet: impl Fn() -> Vec<u8>,
+) {
+    let remove = mc_rs_proto::packets::player::RemoveEntity {
+        entity_unique_id: unique_id,
+    }
+    .encode();
+    for (addr, conn) in world.connections.iter_mut() {
+        if !conn.is_in_game() {
+            continue;
+        }
+        let mut send = |conn: &mut Connection, id: u32, payload: &[u8]| {
+            let pkt = conn.encode_compressed_packet(id, payload);
+            let prepared = conn.prepare_for_send(pkt);
+            world
+                .raknet
+                .send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+        };
+        if conn.current_dimension != dimension {
+            if conn.visible_entities.remove(&unique_id) {
+                send(conn, packet_id::REMOVE_ACTOR, &remove);
+            }
+            continue;
+        }
+        let transition = entity_culling::classify_transition(
+            &mut conn.visible_entities,
+            unique_id,
+            position,
+            conn.position,
+            conn.view_distance,
+        );
+        match transition {
+            VisibilityTransition::StillHidden => {}
+            VisibilityTransition::JustLeft => send(conn, packet_id::REMOVE_ACTOR, &remove),
+            VisibilityTransition::JustEntered => {
+                if !despawn {
+                    send(conn, packet_id::ADD_ACTOR, &add_packet());
+                } else {
+                    conn.visible_entities.remove(&unique_id);
+                }
+            }
+            VisibilityTransition::StillVisible => {
+                for (id, payload) in packets {
+                    send(conn, *id, payload);
+                }
+                if despawn {
+                    conn.visible_entities.remove(&unique_id);
+                    send(conn, packet_id::REMOVE_ACTOR, &remove);
+                }
+            }
+        }
+    }
+}
+
+/// Applique au monde ce qu'un tick de projectile a demandé.
+fn apply(world: &mut World, event: Event) {
+    match event {
+        Event::Broadcast {
+            dimension,
+            position,
+            id,
+            payload,
+        } => broadcast_near(world, dimension, position, id, &payload),
+        Event::Damage {
+            owner,
+            target,
+            damage,
+            motion,
+            is_trident,
+            on_fire,
+            punch,
+        } => apply_damage(
+            world, owner, target, damage, motion, is_trident, on_fire, punch,
+        ),
+        Event::Teleport { owner, target } => {
+            // `EnderPearl::onHit` : particule et son au départ, son à l'arrivée, puis 5 de dégâts
+            // de chute.
+            let Some(conn) = world
+                .connections
+                .values_mut()
+                .find(|c| c.entity_runtime_id == owner && c.is_in_game())
+            else {
+                return;
+            };
+            let level_event = |event_id, position| {
+                LevelEvent {
+                    event_id,
+                    position,
+                    event_data: 0,
+                }
+                .encode()
+            };
+            let origin = conn.feet_position();
+            let target = to_f32(target);
+            conn.player.out.to_all(
+                packet_id::LEVEL_EVENT,
+                level_event(LevelEvent::PARTICLE_ENDERMAN_TELEPORT, origin),
+            );
+            conn.player.out.to_all(
+                packet_id::LEVEL_EVENT,
+                level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, origin),
+            );
+            let eye = [target[0], target[1] + crate::player::EYE_HEIGHT, target[2]];
+            let addr = conn.addr;
+            for pkt in conn.teleport_to(eye) {
+                let prepared = conn.prepare_for_send(pkt);
+                world
+                    .raknet
+                    .send_to_session(&addr, prepared, Reliability::ReliableOrdered, true);
+            }
+            conn.player.out.to_all(
+                packet_id::LEVEL_EVENT,
+                level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, target),
+            );
+            conn.attack(&mut DamageSource::new(DamageCause::Fall, 5.0));
+        }
+        Event::DropXp { position, amount } => {
+            crate::spawn_and_broadcast_xp_orb(
+                world.connections,
+                world.raknet,
+                world.passive_entities,
+                position,
+                amount,
+            );
+        }
+        Event::Splash {
+            dimension,
+            position,
+            area,
+            potion,
+            direct_hit,
+        } => {
+            let effects = crate::player::items::potion_effects(u32::from(potion));
+            let hit: Vec<(u64, f64)> = targets_in(world, dimension)
+                .into_iter()
+                .filter(|t| t.is_player && t.bbox.intersects(&area))
+                .filter_map(|t| {
+                    let distance = ray::distance_squared(t.eye, position);
+                    if distance > 16.0 {
+                        return None;
+                    }
+                    let multiplier = if Some(t.runtime_id) == direct_hit {
+                        1.0
+                    } else {
+                        1.0 - distance.sqrt() / 4.0
+                    };
+                    Some((t.runtime_id, multiplier))
+                })
+                .collect();
+            // shortcut: les mobs de mc-rs n'ont pas d'effets, la potion jetable ne touche que les joueurs ; à
+            // étendre quand les mobs auront un gestionnaire d'effets.
+            for (runtime_id, multiplier) in hit {
+                let Some(conn) = player_mut(world, runtime_id) else {
+                    continue;
+                };
+                for effect in &effects {
+                    if effect.kind.is_instant() {
+                        conn.apply_instant_effect(effect, multiplier as f32);
+                    } else {
+                        let duration =
+                            (f64::from(effect.duration_ticks) * 0.75 * multiplier).round() as i32;
+                        if duration < 20 {
+                            continue;
+                        }
+                        let mut effect = effect.clone();
+                        effect.duration_ticks = duration;
+                        conn.add_effect(effect);
+                    }
+                }
+            }
+        }
+        Event::Cloud(_) => {}
+        Event::Chicks {
+            dimension,
+            position,
+            count,
+        } => {
+            for _ in 0..count {
+                let chick = world
+                    .mob_entities
+                    .spawn_baby(crate::mob_entities::MobKind::Chicken, position);
+                world
+                    .mob_entities
+                    .set_dimension(chick.base.entity_runtime_id, dimension);
+            }
+        }
+        Event::Blocks { dimension, changes } => {
+            for (position, runtime_id) in changes {
+                let payload = UpdateBlock {
+                    position,
+                    runtime_id,
+                    flags: 3,
+                    layer: 0,
+                }
+                .encode();
+                let at = [position[0] as f32, position[1] as f32, position[2] as f32];
+                broadcast_near(world, dimension, at, packet_id::UPDATE_BLOCK, &payload);
+            }
+        }
+    }
+}
+
+/// `Projectile::onHitEntity` : `EntityDamageByChildEntityEvent`, le feu du projectile, puis le
+/// recul de Frappe (`Arrow::onHitEntity`).
+#[allow(clippy::too_many_arguments)]
+fn apply_damage(
+    world: &mut World,
+    owner: Option<u64>,
+    target: Target,
+    damage: i32,
+    motion: Vec3,
+    is_trident: bool,
+    on_fire: bool,
+    punch: f64,
+) {
+    let owner_conn = owner.and_then(|o| {
+        world
+            .connections
+            .values()
+            .find(|c| c.entity_runtime_id == o && c.is_in_game())
+    });
+    let attacker = owner_conn.map(|c| c.as_attacker());
+    let strength = owner_conn.map_or(0, |c| c.attacker_effect_levels().0);
+    let child = ChildProjectile {
+        is_trident,
+        motion: to_f32(motion),
+    };
+    let mut source = DamageSource::by_child(attacker, child, damage as f32);
+    // `addAttackerModifiers` : la Force du lanceur compte aussi pour ses projectiles.
+    if strength > 0 {
+        source.set_modifier(
+            DamageModifier::Strength,
+            damage as f32 * 0.3 * strength as f32,
+        );
+    }
+    let horizontal = (motion[0] * motion[0] + motion[2] * motion[2]).sqrt();
+    if target.is_player {
+        let Some(conn) = player_mut(world, target.runtime_id) else {
+            return;
+        };
+        conn.attack(&mut source);
+        if on_fire {
+            conn.set_on_fire(5);
+        }
+        if punch > 0.0 && horizontal > 0.0 {
+            let k = punch * 0.6 / horizontal;
+            conn.add_motion([(motion[0] * k) as f32, 0.1, (motion[2] * k) as f32]);
+        }
+        return;
+    }
+    world.damage_entity(target.runtime_id, &mut source);
+    if !source.cancelled {
+        // Recul dans le sens du projectile (`Living::attack` avec un enfant), Frappe comprise.
+        let feet = [
+            (target.bbox.min[0] + target.bbox.max[0]) / 2.0,
+            target.bbox.min[1],
+            (target.bbox.min[2] + target.bbox.max[2]) / 2.0,
+        ];
+        let from = [
+            (feet[0] - motion[0]) as f32,
+            feet[1] as f32,
+            (feet[2] - motion[2]) as f32,
+        ];
+        world.mob_entities.apply_knockback(
+            target.runtime_id,
+            from,
+            source.knockback + (punch * 0.6) as f32,
+        );
+    }
+    // shortcut: les mobs de mc-rs ne brûlent qu'au soleil, la flèche enflammée ne les embrase pas, à
+    // brancher quand les mobs auront un état « en feu ».
+}
+
+/// Effets d'un nuage persistant sur un joueur (`AreaEffectCloud::entityBaseTick`).
+fn apply_cloud_effects(
+    world: &mut World,
+    runtime_id: u64,
+    effects: &[crate::effects::EffectInstance],
+) {
+    let Some(conn) = player_mut(world, runtime_id) else {
+        return;
+    };
+    for effect in effects {
+        if effect.kind.is_instant() {
+            conn.apply_instant_effect(effect, 0.5);
+        } else {
+            let mut effect = effect.clone();
+            effect.duration_ticks = (f64::from(effect.duration_ticks) / 4.0).round() as i32;
+            conn.add_effect(effect);
+        }
+    }
+}
+
+/// Inventaire d'un joueur vu par les projectiles (ramassage).
+impl Connection {
+    /// `Arrow::onCollideWithPlayer` : la main secondaire si elle tient déjà des flèches, sinon
+    /// l'inventaire. Vrai si la flèche disparaît.
+    fn pick_up_arrow(&mut self, pickup: Pickup) -> bool {
+        let Some(arrow) = crate::player::items::plain_stack("minecraft:arrow") else {
+            return false;
+        };
+        let finite = self.gamemode != 1;
+        if pickup == Pickup::None || (pickup == Pickup::Creative && finite) {
+            return false;
+        }
+        if !finite {
+            return true;
+        }
+        let offhand = &self.inventory.offhand.item;
+        if crate::player::items::stacks_with(offhand, &arrow)
+            && offhand.count < crate::player::items::max_stack(offhand)
+        {
+            let mut merged = offhand.clone();
+            merged.count += 1;
+            self.inventory_manager
+                .set_slot(&mut self.inventory, InvKey::Offhand, 0, merged);
+            return true;
+        }
+        if !self.can_add_item(&arrow) {
+            return false;
+        }
+        self.add_item(arrow);
+        true
+    }
+
+    /// `Trident::onCollideWithPlayer` : rendu à qui a de la place ; lancé en créatif, il disparaît
+    /// sans être rendu.
+    fn pick_up_trident(&mut self, item: &ItemStack, spawned_in_creative: bool) -> bool {
+        if spawned_in_creative {
+            return true;
+        }
+        let finite = self.gamemode != 1;
+        if finite && !self.can_add_item(item) {
+            return false;
+        }
+        self.add_item(item.clone());
+        true
+    }
+
+    /// Mouvement ajouté au joueur (`Entity::setMotion($this->getMotion()->add(...))`), le recul
+    /// du même tick compris.
+    pub(crate) fn add_motion(&mut self, delta: [f32; 3]) {
+        let base = match self.player.tick_motion {
+            Some((tick, motion)) if tick == self.player.game_tick => motion,
+            _ => [0.0; 3],
+        };
+        let motion = [base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]];
+        self.player.tick_motion = Some((self.player.game_tick, motion));
+        let payload = combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
+        self.player.out.to_all(packet_id::SET_ACTOR_MOTION, payload);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drag_comes_before_gravity() {
+        // `Entity::tryChangeMovement` : y = y × 0,99 − 0,05 pour une flèche.
+        let mut p = Projectile::new(
+            ProjectileKind::Arrow,
+            [0.5, 100.0, 0.5],
+            [0.0, 1.0, 0.0],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        let friction = 1.0 - p.kind.drag();
+        let my = p.motion[1] * friction - p.kind.gravity();
+        p.motion[1] = my;
+        assert!((p.motion[1] - 0.94).abs() < 1e-12);
+    }
+
+    #[test]
+    fn arrow_damage_follows_speed() {
+        let mut p = Projectile::new(
+            ProjectileKind::Arrow,
+            [0.0; 3],
+            [0.0, 0.0, 3.0],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        let mut rng = rand::thread_rng();
+        // ceil(3 × ceil(2)) = 6.
+        assert_eq!(p.result_damage(&mut rng), 6);
+        // Puissance V : 2 + 3 = 5 → ceil(3 × 5) = 15.
+        p.damage += 3.0;
+        assert_eq!(p.result_damage(&mut rng), 15);
+        // Critique : 15 + [0, 8].
+        p.critical = true;
+        let d = p.result_damage(&mut rng);
+        assert!((15..=23).contains(&d));
+        let snowball =
+            Projectile::new(ProjectileKind::Snowball, [0.0; 3], [0.0; 3], 0.0, 0.0, 1, 0);
+        assert_eq!(snowball.result_damage(&mut rng), 0);
+        let potion = Projectile::new(
+            ProjectileKind::SplashPotion,
+            [0.0; 3],
+            [0.0; 3],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        assert_eq!(potion.result_damage(&mut rng), -1);
+    }
+
+    #[test]
+    fn splash_color_mixes_levels() {
+        use crate::effects::{EffectInstance, EffectKind};
+        assert_eq!(mix_effect_colors(&[]), None);
+        // Une seule couleur : elle-même, opaque.
+        let c = mix_effect_colors(&[EffectInstance::new(EffectKind::Speed, 100, 0)]).unwrap();
+        assert_eq!(c, 0xFF7C_AFC6);
+        // Niveau II compte deux fois.
+        let c = mix_effect_colors(&[
+            EffectInstance::new(EffectKind::Speed, 100, 1),
+            EffectInstance::new(EffectKind::Poison, 100, 0),
+        ])
+        .unwrap();
+        let expect = |a: u32, b: u32| (2 * a + b) / 3;
+        assert_eq!(
+            c,
+            0xFF00_0000 | expect(124, 78) << 16 | expect(175, 147) << 8 | expect(198, 49)
+        );
+    }
+
+    #[test]
+    fn direction_matches_pmmp() {
+        let d = direction(0.0, 0.0);
+        assert!(d[0].abs() < 1e-9 && d[1].abs() < 1e-9 && (d[2] - 1.0).abs() < 1e-9);
+        let d = direction(90.0, 0.0);
+        assert!((d[0] + 1.0).abs() < 1e-9);
+        let d = direction(0.0, -90.0);
+        assert!((d[1] - 1.0).abs() < 1e-9);
+    }
+}

@@ -2409,6 +2409,16 @@ pub(super) fn parse_item_stack(token: &str, count: u16) -> Result<ItemStack, Com
     }
 
     let normalized = token.replace(' ', "_").to_ascii_lowercase();
+    // `LegacyStringToItemParser` : `nom:meta` (ex. `splash_potion:25`).
+    let (normalized, meta) = match normalized.rsplit_once(':') {
+        Some((name, meta)) if !meta.is_empty() && meta.bytes().all(|b| b.is_ascii_digit()) => {
+            let meta = meta.parse::<u32>().map_err(|_| {
+                CommandDispatchError::Message(format!("Invalid meta value: {meta}"))
+            })?;
+            (name.to_string(), meta)
+        }
+        _ => (normalized, 0),
+    };
     let item_name = if normalized.contains(':') {
         normalized
     } else {
@@ -2427,7 +2437,9 @@ pub(super) fn parse_item_stack(token: &str, count: u16) -> Result<ItemStack, Com
         0
     };
 
-    Ok(ItemStack::new(item_id, count, block_runtime_id))
+    let mut stack = ItemStack::new(item_id, count, block_runtime_id);
+    stack.meta = meta;
+    Ok(stack)
 }
 
 pub(super) fn send_title_to_targets(

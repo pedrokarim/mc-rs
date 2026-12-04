@@ -37,7 +37,8 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
 Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIERIE.md).
 
 - `dev/bds_capture/` (Go) : capture les paquets échangés avec un serveur (BDS en NetherNet, mc-rs en RakNet),
-  les décode en JSON avec gophertunnel, et relève les drops de blocs calculés par BDS (`drops`).
+  les décode en JSON avec gophertunnel, relève les drops de blocs calculés par BDS (`drops`) et joue des
+  scénarios de joueur (`scenario`).
 - `dev/packet_dump.py` : résumé par type d'un enregistrement de paquets, extraction de charges utiles.
 - `dev/compare_captures.py` : comparaison champ par champ de deux captures décodées.
 - `dev/summarize_bds_drops.py <relevé.jsonl> [--diff] [--json bilan.json]` : bilan d'un relevé de drops de BDS
@@ -61,6 +62,8 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   (`tickingarea`), pour la comparer à mc-rs.
 - `dev/build_block_liquid.py` : écrit `crates/mc-rs-server/data/block_liquid.json` (blocs qui peuvent contenir de
   l'eau, réaction à l'eau qui coule), d'après le dump de BDS d'Allay.
+- `dev/build_block_collision.py` : écrit `crates/mc-rs-server/data/block_collision.json` (boîtes de collision
+  de chaque état, pour le lancer de rayon des projectiles), d'après le dump de BDS d'Allay.
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

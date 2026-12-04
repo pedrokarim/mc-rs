@@ -390,6 +390,7 @@ impl Connection {
         if let Some(motion) =
             damage::knockback_motion(dx, dz, force, vertical_limit, resistance, [0.0; 3], roll)
         {
+            self.player.tick_motion = Some((self.player.game_tick, motion));
             let payload =
                 combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
             self.broadcast(packet_id::SET_ACTOR_MOTION, payload);

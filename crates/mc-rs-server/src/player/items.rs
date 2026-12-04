@@ -3,9 +3,11 @@
 //! `SuspiciousStewType`, `MedicineType`), sans accès à la connexion ; l'application au joueur est
 //! dans `connection/item_use.rs`.
 
+use mc_rs_proto::packets::player::ItemStack;
 use rand::Rng;
 
 use crate::effects::{EffectInstance, EffectKind};
+use crate::projectile::ProjectileKind;
 
 /// Ce que fait un objet consommé en plus de ses effets (`Consumable::onConsume`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -225,6 +227,12 @@ pub enum ItemUse {
     GoatHorn,
     /// `Spyglass` : usage sans effet serveur.
     Spyglass,
+    /// `ProjectileItem::onClickAir` : boule de neige, œuf, perle, fiole, potions jetables.
+    Throw(Throw),
+    /// `Bow` : se bande, la flèche part au relâchement.
+    Bow,
+    /// `Trident` : se lance au relâchement.
+    Trident,
     /// Objet sans usage dans le vide (`Item::onClickAir` renvoie `NONE`).
     None,
 }
@@ -241,9 +249,44 @@ pub fn item_use(name: &str) -> ItemUse {
         "minecraft:elytra" => ItemUse::Wear(crate::armor::SLOT_CHEST),
         "minecraft:goat_horn" => ItemUse::GoatHorn,
         "minecraft:spyglass" => ItemUse::Spyglass,
-        _ => ItemUse::None,
+        "minecraft:bow" => ItemUse::Bow,
+        "minecraft:trident" => ItemUse::Trident,
+        _ => throwable(name).map_or(ItemUse::None, ItemUse::Throw),
     }
 }
+
+/// Objet lancé au clic dans le vide (`ProjectileItem`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Throw {
+    pub kind: ProjectileKind,
+    /// `getThrowForce`.
+    pub force: f64,
+    /// Potion persistante (`SplashPotion::$linger`).
+    pub linger: bool,
+}
+
+fn throwable(name: &str) -> Option<Throw> {
+    let throw = |kind, force| Throw {
+        kind,
+        force,
+        linger: false,
+    };
+    Some(match name {
+        "minecraft:snowball" => throw(ProjectileKind::Snowball, 1.5),
+        "minecraft:egg" => throw(ProjectileKind::Egg, 1.5),
+        "minecraft:ender_pearl" => throw(ProjectileKind::EnderPearl, 1.5),
+        "minecraft:experience_bottle" => throw(ProjectileKind::ExperienceBottle, 0.7),
+        "minecraft:splash_potion" => throw(ProjectileKind::SplashPotion, 0.5),
+        "minecraft:lingering_potion" => Throw {
+            linger: true,
+            ..throw(ProjectileKind::SplashPotion, 0.5)
+        },
+        _ => return None,
+    })
+}
+
+/// Recharge de la perle de l'Ender (`EnderPearl::getCooldownTicks`).
+pub const ENDER_PEARL_COOLDOWN: u64 = 20;
 
 /// Recharge de la corne de chèvre (`GoatHorn::getCooldownTicks`).
 pub const GOAT_HORN_COOLDOWN: u64 = 140;
@@ -320,6 +363,52 @@ pub fn medicine_cured_effect(meta: u32) -> Option<EffectKind> {
         3 => EffectKind::Weakness,
         _ => return None,
     })
+}
+
+/// Nom `minecraft:…` d'une pile, `None` pour l'air.
+pub fn item_name(item: &ItemStack) -> Option<&'static str> {
+    if item.is_air() {
+        return None;
+    }
+    crate::item_registry::item_name_by_id(item.id)
+}
+
+/// `Item::canStackWith` : identiques au nombre près.
+pub fn stacks_with(a: &ItemStack, b: &ItemStack) -> bool {
+    a.id == b.id
+        && a.meta == b.meta
+        && a.block_runtime_id == b.block_runtime_id
+        && a.extra_data == b.extra_data
+}
+
+/// `Item::getMaxStackSize`.
+pub fn max_stack(item: &ItemStack) -> u16 {
+    let Some(name) = item_name(item) else {
+        return 64;
+    };
+    crate::items_vanilla::max_stack_size(name)
+        .map(|n| n as u16)
+        .unwrap_or_else(|| crate::stack_sizes::max_stack_size(name))
+        .max(1)
+}
+
+/// Une pile d'un exemplaire de l'objet `name`, sans données.
+pub fn plain_stack(name: &str) -> Option<ItemStack> {
+    Some(ItemStack {
+        id: crate::item_registry::network_id(name)?,
+        count: 1,
+        meta: 0,
+        block_runtime_id: 0,
+        extra_data: Vec::new(),
+    })
+}
+
+/// L'objet `name` sans données (`Inventory::contains(VanillaItems::ARROW())`).
+pub fn is_plain(item: &ItemStack, name: &str) -> bool {
+    item_name(item) == Some(name)
+        && item.meta == 0
+        && crate::item_extra_data::ItemExtraData::parse(&item.extra_data)
+            .is_some_and(|d| d == crate::item_extra_data::ItemExtraData::default())
 }
 
 /// `PotionType::getEffects`, méta = `PotionTypeIds`. Chute lente (40, 41) : effets non portés par
@@ -448,6 +537,27 @@ mod tests {
         );
         assert!(matches!(item_use("minecraft:bread"), ItemUse::Consume(_)));
         assert_eq!(item_use("minecraft:stick"), ItemUse::None);
+        assert_eq!(item_use("minecraft:bow"), ItemUse::Bow);
+        let ItemUse::Throw(potion) = item_use("minecraft:lingering_potion") else {
+            panic!("potion persistante");
+        };
+        assert!(potion.linger && potion.force == 0.5);
+        for name in [
+            "minecraft:snowball",
+            "minecraft:egg",
+            "minecraft:ender_pearl",
+            "minecraft:experience_bottle",
+            "minecraft:splash_potion",
+            "minecraft:lingering_potion",
+            "minecraft:bow",
+            "minecraft:trident",
+            "minecraft:arrow",
+        ] {
+            assert!(
+                crate::item_registry::network_id(name).is_some(),
+                "{name} absent du registre"
+            );
+        }
     }
 
     #[test]
