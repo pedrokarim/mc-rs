@@ -8,6 +8,7 @@ pub mod ground;
 pub mod openable;
 pub mod oriented;
 pub mod plants;
+pub mod snow;
 pub mod switches;
 pub mod tools;
 pub mod ui;
@@ -64,6 +65,9 @@ static SOUL_FIRE: fire::SoulFire = fire::SoulFire;
 static TNT: fire::Tnt = fire::Tnt;
 static FALLABLE: gravity::Fallable = gravity::Fallable;
 static CONCRETE_POWDER: gravity::ConcretePowder = gravity::ConcretePowder;
+static ICE: snow::Ice = snow::Ice;
+static FROSTED_ICE: snow::FrostedIce = snow::FrostedIce;
+static SNOW_LAYER: snow::SnowLayer = snow::SnowLayer;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 
@@ -106,6 +110,9 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "grass_path" => return Some(&GRASS_PATH),
         "sand" | "red_sand" | "gravel" | "dragon_egg" => return Some(&FALLABLE),
         s if s.ends_with("_concrete_powder") => return Some(&CONCRETE_POWDER),
+        "ice" => return Some(&ICE),
+        "frosted_ice" => return Some(&FROSTED_ICE),
+        "snow_layer" => return Some(&SNOW_LAYER),
         _ if state::has(id, "persistent_bit") && state::has(id, "update_bit") => {
             return Some(&LEAVES)
         }

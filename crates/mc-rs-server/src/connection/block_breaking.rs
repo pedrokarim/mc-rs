@@ -543,6 +543,13 @@ impl Connection {
         if let Ok(mut cache) = self.chunk_cache.lock() {
             let mut world = crate::block::world::BlockWorld::new(&mut cache);
             crate::block::behavior::on_break(&mut world, pos, target);
+            crate::block::families::snow::on_player_break(
+                &mut world,
+                pos,
+                target,
+                finite_resources,
+                tool.silk_touch,
+            );
         }
         if crate::furnace::FurnaceKind::from_block_id(target).is_some() {
             self.pending_furnace_events
