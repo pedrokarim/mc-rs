@@ -17,15 +17,13 @@ use std::sync::LazyLock;
 use super::block_registry::BLOCKS;
 use super::dimension_grid::DimGrid;
 use super::feature::FeatureRng;
-use super::nether_generator::nether_biome_index;
-use super::worldgen::climate::ClimateSampler;
+use super::nether_biomes;
 
-// Index biome dans biome_parameters/nether.json (ordre du fichier).
-const WASTES: u16 = 0;
-const SOUL_SAND_VALLEY: u16 = 1;
-const CRIMSON: u16 = 2;
-const WARPED: u16 = 3;
-const BASALT: u16 = 4;
+const WASTES: u32 = nether_biomes::HELL;
+const SOUL_SAND_VALLEY: u32 = nether_biomes::SOULSAND_VALLEY;
+const CRIMSON: u32 = nether_biomes::CRIMSON_FOREST;
+const WARPED: u32 = nether_biomes::WARPED_FOREST;
+const BASALT: u32 = nether_biomes::BASALT_DELTAS;
 
 struct NetherBlocks {
     air: u32,
@@ -96,13 +94,14 @@ static NB: LazyLock<NetherBlocks> = LazyLock::new(|| NetherBlocks {
 });
 
 /// Décore un chunk Nether déjà rempli (terrain). `base_x/base_z` = coin du chunk.
-pub fn decorate(grid: &mut DimGrid, base_x: i32, base_z: i32, sampler: &ClimateSampler, seed: u64) {
+/// `biomes` : biome Bedrock de chaque colonne (`x * 16 + z`).
+pub fn decorate(grid: &mut DimGrid, base_x: i32, base_z: i32, biomes: &[u32; 256], seed: u64) {
     let nb = &*NB;
     // 1. Sol + couverture par biome, par colonne (Nukkit getGroundId/getSurfaceId).
-    apply_ground_and_surface(grid, nb, base_x, base_z, sampler);
+    apply_ground_and_surface(grid, nb, base_x, base_z, biomes);
 
     // Biome du centre du chunk (Nukkit décore selon le biome en (7,7)).
-    let biome = nether_biome_index(sampler, base_x + 8, 64, base_z + 8);
+    let biome = biomes[8 * 16 + 8];
 
     // 2. Minerais globaux (remplacent la netherrack restante) + minerais de biome.
     place_ores(grid, nb, base_x, base_z, seed);
@@ -173,14 +172,14 @@ fn apply_ground_and_surface(
     nb: &NetherBlocks,
     base_x: i32,
     base_z: i32,
-    sampler: &ClimateSampler,
+    biomes: &[u32; 256],
 ) {
     let air = BLOCKS.air;
     for lx in 0..16i32 {
         for lz in 0..16i32 {
             let wx = base_x + lx;
             let wz = base_z + lz;
-            let biome = nether_biome_index(sampler, wx, 64, wz);
+            let biome = biomes[(lx * 16 + lz) as usize];
             if biome == WASTES {
                 continue;
             }
@@ -231,7 +230,7 @@ fn place_biome_ores(
     base_x: i32,
     base_z: i32,
     seed: u64,
-    biome: u16,
+    biome: u32,
 ) {
     match biome {
         SOUL_SAND_VALLEY => {
@@ -377,7 +376,7 @@ fn place_glowstone(
     base_x: i32,
     base_z: i32,
     seed: u64,
-    biome: u16,
+    biome: u32,
 ) {
     let mut rng = crng(base_x, base_z, seed, 0x_610B);
     if rng.range(9) < 8 || biome == SOUL_SAND_VALLEY {
@@ -703,11 +702,9 @@ mod tests {
 
     #[test]
     fn decorate_changes_surface_and_adds_features() {
-        use crate::world::worldgen::density;
         let nb = &*NB;
         let seed = 42u64;
-        let router = density::build_nether(seed);
-        let sampler = ClimateSampler::from_router(&router);
+        let source = nether_biomes::NetherBiomeSource::new(seed);
         // Plusieurs biomes : au moins un bloc de surface de biome + des minerais.
         let mut nylium_or_special = 0usize;
         let mut ores = 0usize;
@@ -715,7 +712,7 @@ mod tests {
             for cz in -6..6 {
                 let (bx, bz) = (cx * 16, cz * 16);
                 let mut grid = DimGrid::test_floor(bx, bz, 0, 128, nb.netherrack, 70);
-                decorate(&mut grid, bx, bz, &sampler, seed);
+                decorate(&mut grid, bx, bz, &source.chunk_biomes(cx, cz), seed);
                 nylium_or_special += grid.count(nb.crimson_nylium)
                     + grid.count(nb.warped_nylium)
                     + grid.count(nb.soul_sand)
@@ -729,17 +726,15 @@ mod tests {
 
     #[test]
     fn forests_get_vegetation_and_glowstone() {
-        use crate::world::worldgen::density;
         let nb = &*NB;
-        let router = density::build_nether(42);
-        let sampler = ClimateSampler::from_router(&router);
+        let source = nether_biomes::NetherBiomeSource::new(42);
         let (mut veg, mut glow, mut lava) = (0usize, 0usize, 0usize);
         for cx in -8..8 {
             for cz in -8..8 {
                 let (bx, bz) = (cx * 16, cz * 16);
                 // Caverne : sol jusqu'à y60, vide, toit à partir de y100.
                 let mut grid = DimGrid::test_cavern(bx, bz, 128, nb.netherrack, 60, 100);
-                decorate(&mut grid, bx, bz, &sampler, 42);
+                decorate(&mut grid, bx, bz, &source.chunk_biomes(cx, cz), 42);
                 veg += grid.count(nb.crimson_roots)
                     + grid.count(nb.warped_roots)
                     + grid.count(nb.crimson_stem)
@@ -771,18 +766,16 @@ mod tests {
 #[cfg(test)]
 mod ore_probe {
     use super::*;
-    use crate::world::worldgen::density;
     #[test]
     fn ore_counts_in_bedrock_ballpark() {
         let nb = &*NB;
-        let router = density::build_nether(42);
-        let sampler = ClimateSampler::from_router(&router);
+        let source = nether_biomes::NetherBiomeSource::new(42);
         let (mut q, mut g, mut m) = (0usize, 0usize, 0usize);
         let chunks = 20;
         for cx in 0..chunks {
             let (bx, bz) = (cx * 16, 0);
             let mut grid = DimGrid::test_floor(bx, bz, 0, 128, nb.netherrack, 120);
-            decorate(&mut grid, bx, bz, &sampler, 42);
+            decorate(&mut grid, bx, bz, &source.chunk_biomes(cx, 0), 42);
             q += grid.count(nb.quartz_ore);
             g += grid.count(nb.gold_ore);
             m += grid.count(nb.magma);

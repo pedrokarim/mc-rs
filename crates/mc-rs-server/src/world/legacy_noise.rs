@@ -63,6 +63,38 @@ impl LegacyImprovedNoise {
         self.perm[i as usize]
     }
 
+    /// Valeur de l'octave en un point décalé de `(xo, yo, zo)` (0x145e27220, sans cache le long de y).
+    pub fn sample(&self, x: f32, y: f32, z: f32) -> f32 {
+        let (x, y, z) = (x + self.xo, y + self.yo, z + self.zo);
+        let (x_floor, y_floor, z_floor) = (x.floor(), y.floor(), z.floor());
+        let (fx, fy, fz) = (x - x_floor, y - y_floor, z - z_floor);
+        let ix = (x_floor as i32) & 0xff;
+        let iy = (y_floor as i32) & 0xff;
+        let iz = (z_floor as i32) & 0xff;
+        let u = fade_poly(fx) * fx * fx * fx;
+        let v = fade_poly(fy) * fy * fy * fy;
+        let (fx1, fy1, fz1) = (fx + -1.0, fy + -1.0, fz + -1.0);
+        let a = self.p(ix) + iy;
+        let b = self.p(ix + 1) + iy;
+        let (aa, ba, ab, bb) = (
+            self.p(a) + iz,
+            self.p(b) + iz,
+            self.p(a + 1) + iz,
+            self.p(b + 1) + iz,
+        );
+        let lerp_x = |ha: i32, hb: i32, y: f32, z: f32| {
+            let ga = grad(self.p(ha), fx, y, z);
+            (grad(self.p(hb), fx1, y, z) - ga) * u + ga
+        };
+        let x00 = lerp_x(aa, ba, fy, fz);
+        let x01 = lerp_x(aa + 1, ba + 1, fy, fz1);
+        let x10 = lerp_x(ab, bb, fy1, fz);
+        let x11 = lerp_x(ab + 1, bb + 1, fy1, fz1);
+        let near = (x10 - x00) * v + x00;
+        let far = (x11 - x01) * v + x01;
+        (far - near) * fade_poly(fz) * fz * fz * fz + near
+    }
+
     /// Ajoute l'octave à `out` (ordre x, z, y ; y le plus interne), échantillonnée en
     /// `(i + origin) · scale + décalage` et divisée par `amplitude`. Les gradients ne sont recalculés le
     /// long de y que quand la partie entière de y change, comme Java 1.12 : c'est ce qui donne au Nether
@@ -136,15 +168,41 @@ impl LegacyImprovedNoise {
 /// Octaves de bruit de Perlin (`PerlinNoise` ancien de Bedrock).
 pub struct LegacyPerlinNoise {
     octaves: Vec<LegacyImprovedNoise>,
+    /// `1 / Σ 1/amplitude` : ramène la somme des octaves vers [-1, 1] (0x145e27060).
+    norm: f32,
 }
 
 impl LegacyPerlinNoise {
     pub fn new(random: &mut BedrockRandom, count: usize) -> Self {
-        Self {
-            octaves: (0..count)
-                .map(|_| LegacyImprovedNoise::new(random))
-                .collect(),
+        let octaves = (0..count)
+            .map(|_| LegacyImprovedNoise::new(random))
+            .collect();
+        let mut sum = 0.0f32;
+        let mut amplitude = 1.0f32;
+        for _ in 0..count {
+            sum += 1.0 / amplitude;
+            amplitude *= 0.5;
         }
+        Self {
+            octaves,
+            norm: 1.0 / sum,
+        }
+    }
+
+    /// Somme des octaves en un point, chacune à la fréquence `0,5^i` et divisée par elle.
+    pub fn sample(&self, x: f32, y: f32, z: f32) -> f32 {
+        let mut total = 0.0f32;
+        let mut frequency = 1.0f32;
+        for octave in &self.octaves {
+            total += octave.sample(x * frequency, y * frequency, z * frequency) / frequency;
+            frequency *= 0.5;
+        }
+        total
+    }
+
+    /// Facteur de normalisation de [`Self::sample`].
+    pub fn norm(&self) -> f32 {
+        self.norm
     }
 
     /// Grille de `size[0] × size[2] × size[1]` valeurs (ordre x, z, y), échantillonnée à partir de

@@ -69,6 +69,29 @@ pub fn serialize_biome_section(biomes: &[u32; 64]) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Section de biomes à partir d'un biome par colonne de blocs (index `x * 16 + z`), le même sur les
+/// 16 blocs de hauteur : c'est ainsi que BDS enregistre les biomes du Nether et de l'End.
+pub fn serialize_biome_section_columns(columns: &[u32; 256]) -> Vec<u8> {
+    let mut palette: Vec<u32> = Vec::new();
+    let mut column_index = [0u32; 256];
+    for (i, &biome) in columns.iter().enumerate() {
+        column_index[i] = match palette.iter().position(|&b| b == biome) {
+            Some(pos) => pos as u32,
+            None => {
+                palette.push(biome);
+                (palette.len() - 1) as u32
+            }
+        };
+    }
+    let mut indices = [0u32; 4096];
+    for (i, slot) in indices.iter_mut().enumerate() {
+        *slot = column_index[i >> 4];
+    }
+    let mut w = ProtoWriter::with_capacity(4);
+    serialize_paletted_storage(&mut w, &indices, &palette);
+    w.into_bytes()
+}
+
 /// Relit les sections de biomes au format réseau (stockages de 4 096 cases, palette en VarInt) :
 /// une table de 4 096 identifiants par section (index `(x << 8) | (z << 4) | y`), l'octet `0xFF`
 /// recopiant la section précédente. `None` si le blob est mal formé.

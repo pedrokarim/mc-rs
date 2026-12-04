@@ -160,6 +160,13 @@ pub fn generate_dim_chunk(
     let mut block_entities: Vec<crate::block_entities::BlockEntity> = Vec::new();
     decorate(&mut grid, &mut block_entities);
 
-    let payload = grid.serialize(biome_at);
+    let biomes: [u32; 256] = std::array::from_fn(|i| {
+        biome_at(
+            base_x + (i / 16) as i32,
+            cfg.min_y + 8,
+            base_z + (i % 16) as i32,
+        )
+    });
+    let payload = grid.serialize(&biomes);
     (sub_count as u32, payload, block_entities)
 }

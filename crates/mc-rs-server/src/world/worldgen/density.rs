@@ -619,11 +619,6 @@ pub fn build_dimension_terrain(settings_id: &str, seed: u64) -> NoiseRouter {
     }
 }
 
-/// Router terrain du Nether (`noise_settings/nether.json`).
-pub fn build_nether(seed: u64) -> NoiseRouter {
-    build_dimension_terrain("minecraft:nether", seed)
-}
-
 /// Router terrain de l'End (`noise_settings/end.json`).
 pub fn build_the_end(seed: u64) -> NoiseRouter {
     build_dimension_terrain("minecraft:end", seed)

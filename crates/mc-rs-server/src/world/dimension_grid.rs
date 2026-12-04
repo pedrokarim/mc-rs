@@ -27,10 +27,10 @@ impl DimGrid {
         }
     }
 
-    /// Payload réseau du chunk : les sous-chunks de la grille, puis une section de biomes par sous-chunk
-    /// (cellules de 4 × 4 × 4 blocs, `biome_at` lu au centre de chaque cellule) et le compte des blocs de
-    /// bordure.
-    pub fn serialize(&self, biome_at: impl Fn(i32, i32, i32) -> u32) -> Vec<u8> {
+    /// Payload réseau du chunk : les sous-chunks de la grille, puis une section de biomes par sous-chunk,
+    /// avec un biome par colonne de blocs (`biomes[x * 16 + z]`) sur toute la hauteur, et le compte des
+    /// blocs de bordure.
+    pub fn serialize(&self, biomes: &[u32; 256]) -> Vec<u8> {
         let sub_count = (self.height / 16) as usize;
         let mut payload = Vec::with_capacity(8192);
         for sub_idx in 0..sub_count {
@@ -63,25 +63,9 @@ impl DimGrid {
             }
         }
 
-        // Biomes 3D : une section 4×4×4 par sub-chunk, échantillonnée via `biome_at`
-        // au centre de chaque cellule (mid-Y du sub-chunk).
-        for sub_idx in 0..sub_count {
-            let mid_y = self.min_y + sub_idx as i32 * 16 + 8;
-            let mut cells = [0u32; 64];
-            #[allow(clippy::needless_range_loop)]
-            for cx in 0..4usize {
-                for cz in 0..4usize {
-                    let b = biome_at(
-                        self.base_x + cx as i32 * 4 + 2,
-                        mid_y,
-                        self.base_z + cz as i32 * 4 + 2,
-                    );
-                    for cy in 0..4usize {
-                        cells[(cx << 4) | (cz << 2) | cy] = b;
-                    }
-                }
-            }
-            payload.extend_from_slice(&chunk_serializer::serialize_biome_section(&cells));
+        let section = chunk_serializer::serialize_biome_section_columns(biomes);
+        for _ in 0..sub_count {
+            payload.extend_from_slice(&section);
         }
         payload.push(0); // border blocks count
         payload
