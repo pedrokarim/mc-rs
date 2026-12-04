@@ -63,15 +63,21 @@ fn locate_structure(
     origin: [f32; 3],
     name: &str,
 ) -> Result<(), CommandDispatchError> {
-    use crate::world::worldgen::structures::{locate, mineshaft, placement::GridStructure};
+    use crate::world::worldgen::structures::{
+        locate, mineshaft, placement::GridStructure, stronghold,
+    };
     let (ox, oz) = (origin[0] as i32, origin[2] as i32);
     if name == "mineshaft" {
         let found = mineshaft::locate(runtime.world_seed(), ox, oz);
         return report_structure(runtime, (ox, oz), name, found);
     }
+    if name == "stronghold" {
+        let found = stronghold::locate(runtime.world_seed(), ox, oz);
+        return report_structure(runtime, (ox, oz), name, found);
+    }
     let Some(kind) = GridStructure::from_locate_name(name) else {
         let mut known: Vec<&str> = GridStructure::ALL.iter().map(|s| s.locate_name()).collect();
-        known.push("mineshaft");
+        known.extend(["mineshaft", "stronghold"]);
         return Err(CommandDispatchError::Message(format!(
             "Unknown or not yet generated structure: {name} (known: {})",
             known.join(", ")

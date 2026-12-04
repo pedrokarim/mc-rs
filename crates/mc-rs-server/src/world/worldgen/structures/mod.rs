@@ -12,6 +12,7 @@ pub(crate) mod place;
 pub mod placement;
 mod shapes;
 mod shipwreck;
+pub mod stronghold;
 mod swamp_hut;
 pub mod template;
 
