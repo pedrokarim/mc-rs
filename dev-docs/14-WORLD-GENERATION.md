@@ -357,7 +357,7 @@ depuis la sémantique vanilla (réf. deepslate pour le bruit/les surfaces).
 | **Lush caves** (mousse, azalée, lianes à baies, spore blossom, racines) | ✅ | placées dans le biome `lush_caves` |
 | **Deep dark / sculk** (sculk + sensor/shrieker/catalyst/vein) | ✅ | placés dans le biome `deep_dark` |
 | Disques sable/gravier/argile (bord de l'eau) | ❌ | |
-| **Structures** | 🟡 | **donjons** (salle cobble + spawner + coffres) & **puits du désert** ✅ ; villages/mines/temples/strongholds/portails ❌ (jigsaw + templates NBT) |
+| **Structures** | 🟡 | **donjons** (salle cobble + spawner + coffres) & **puits du désert** ✅ ; placement sur la grille de BDS et `/locate structure` ✅ (village, temple, ruines, monument, manoir, épave, avant-poste, cité antique) ; génération des bâtiments ❌ (gabarits chargés par `structures/template.rs`, pas encore posés) |
 | Position de spawn | ✅ | premier sol au-dessus de y = 62 en spirale autour de (0, 0), lu sur le terrain chargé (`connection/spawn.rs`) ; le calcul legacy ne sert que de repli |
 
 > En clair : **terrain + biomes + surfaces + minerais + toute la végétation/déco de

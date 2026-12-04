@@ -1,5 +1,5 @@
-//! Port de PMMP `src/command/defaults/LocateCommand.php` — voir
-//! .reference/PocketMine-MP/src/command/defaults/ pour la sémantique vanilla.
+//! `/locate structure` et `/locate biome`. PMMP n'a pas cette commande ; noms de structures et
+//! position rendue (centre du chunk) comme BDS, placement de `world::worldgen::structures`.
 
 use mc_rs_command::{
     param, usage, CommandDefinition, CommandDispatchError, CommandInvocation, CommandOverload,
@@ -63,24 +63,32 @@ fn locate_structure(
     origin: [f32; 3],
     name: &str,
 ) -> Result<(), CommandDispatchError> {
-    let Some(kind) = crate::structures::StructureKind::parse(name) else {
+    use crate::world::worldgen::structures::{locate, placement::GridStructure};
+    let Some(kind) = GridStructure::from_locate_name(name) else {
+        let known: Vec<&str> = GridStructure::ALL.iter().map(|s| s.locate_name()).collect();
         return Err(CommandDispatchError::Message(format!(
-            "Unknown structure: {name}"
+            "Unknown or not yet generated structure: {name} (known: {})",
+            known.join(", ")
         )));
     };
-    let pos = crate::structures::locate_nearest(kind, origin);
-    let dx = pos[0] as f32 - origin[0];
-    let dz = pos[2] as f32 - origin[2];
-    let dist = (dx * dx + dz * dz).sqrt();
-    runtime.send_feedback(&format!(
-        "Nearest {} estimated at ({}, ~{}, {}) — {} blocks away (approximation grid).",
-        kind.identifier(),
-        pos[0],
-        pos[1],
-        pos[2],
-        dist as i32,
-    ));
-    Ok(())
+    let (ox, oz) = (origin[0] as i32, origin[2] as i32);
+    match locate(runtime.world_seed(), kind, ox, oz) {
+        Some((x, z)) => {
+            let (dx, dz) = ((x - ox) as f32, (z - oz) as f32);
+            runtime.send_feedback(&format!(
+                "The nearest {} is at block {}, (y?), {} ({} blocks away)",
+                kind.locate_name(),
+                x,
+                z,
+                (dx * dx + dz * dz).sqrt() as i32,
+            ));
+            Ok(())
+        }
+        None => Err(CommandDispatchError::Message(format!(
+            "Could not find a structure of type {} within a reasonable distance",
+            kind.locate_name()
+        ))),
+    }
 }
 
 fn locate_biome(

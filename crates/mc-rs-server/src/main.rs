@@ -1,6 +1,4 @@
 #[allow(dead_code)]
-pub mod abandoned_mineshaft;
-#[allow(dead_code)]
 pub mod achievements;
 #[allow(dead_code)]
 pub mod achievements_map;
@@ -17,8 +15,6 @@ pub mod allay;
 pub mod amethyst;
 #[allow(dead_code)]
 pub mod amethyst_resonance;
-#[allow(dead_code)]
-pub mod ancient_city;
 #[allow(dead_code)]
 pub mod ancient_debris;
 #[allow(dead_code)]
@@ -139,8 +135,6 @@ pub mod bubble_column;
 pub mod bucket;
 #[allow(dead_code)]
 pub mod bundle;
-#[allow(dead_code)]
-pub mod buried_treasure;
 #[allow(dead_code)]
 pub mod campfire;
 #[allow(dead_code)]
@@ -432,8 +426,6 @@ pub mod hunger;
 #[allow(dead_code)]
 pub mod husk;
 #[allow(dead_code)]
-pub mod igloo;
-#[allow(dead_code)]
 pub mod inventory;
 #[allow(dead_code)]
 pub mod inventory_2x2;
@@ -462,11 +454,7 @@ pub mod item_tags;
 mod item_upgrade;
 pub mod items_vanilla;
 #[allow(dead_code)]
-pub mod jigsaw;
-#[allow(dead_code)]
 pub mod jukebox;
-#[allow(dead_code)]
-pub mod jungle_temple;
 #[allow(dead_code)]
 pub mod keepalive;
 #[allow(dead_code)]
@@ -575,10 +563,6 @@ pub mod observer;
 #[allow(dead_code)]
 pub mod obsidian_pillar;
 #[allow(dead_code)]
-pub mod ocean_monument;
-#[allow(dead_code)]
-pub mod ocean_ruin;
-#[allow(dead_code)]
 pub mod ocelot;
 #[allow(dead_code)]
 pub mod ominous_item;
@@ -620,8 +604,6 @@ pub mod piglin_bartering;
 pub mod piglin_brute;
 #[allow(dead_code)]
 pub mod pillager;
-#[allow(dead_code)]
-pub mod pillager_outpost;
 #[allow(dead_code)]
 pub mod ping_system;
 #[allow(dead_code)]
@@ -695,8 +677,6 @@ pub mod respawn_system;
 #[allow(dead_code)]
 pub mod rotation;
 #[allow(dead_code)]
-pub mod ruined_portal;
-#[allow(dead_code)]
 pub mod saddles;
 #[allow(dead_code)]
 pub mod scaffolding;
@@ -728,8 +708,6 @@ pub mod sheep_color;
 pub mod shield;
 #[allow(dead_code)]
 pub mod shield_decoration;
-#[allow(dead_code)]
-pub mod shipwreck;
 #[allow(dead_code)]
 pub mod shulker;
 #[allow(dead_code)]
@@ -815,11 +793,7 @@ pub mod stonecutter;
 #[allow(dead_code)]
 pub mod stray_loot;
 #[allow(dead_code)]
-pub mod stronghold;
-#[allow(dead_code)]
 pub mod structure_block;
-#[allow(dead_code)]
-pub mod structures;
 #[allow(dead_code)]
 pub mod suffocation;
 #[allow(dead_code)]
@@ -857,8 +831,6 @@ pub mod transfer;
 #[allow(dead_code)]
 pub mod trap_chest_loot;
 #[allow(dead_code)]
-pub mod trial_chamber;
-#[allow(dead_code)]
 pub mod trial_loot;
 #[allow(dead_code)]
 pub mod trial_spawner;
@@ -888,8 +860,6 @@ pub mod velocity_broadcast;
 #[allow(dead_code)]
 pub mod vex;
 #[allow(dead_code)]
-pub mod village_structures;
-#[allow(dead_code)]
 pub mod villager_gossip;
 #[allow(dead_code)]
 pub mod villages;
@@ -917,8 +887,6 @@ pub mod wind_charge;
 #[allow(dead_code)]
 pub mod witch;
 #[allow(dead_code)]
-pub mod witch_hut;
-#[allow(dead_code)]
 pub mod wither;
 #[allow(dead_code)]
 pub mod wither_skeleton_loot;
@@ -926,8 +894,6 @@ pub mod wither_skeleton_loot;
 pub mod wolf;
 #[allow(dead_code)]
 pub mod wolf_armor;
-#[allow(dead_code)]
-pub mod woodland_mansion;
 #[allow(dead_code)]
 pub mod workbench;
 #[allow(dead_code)]

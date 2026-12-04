@@ -135,6 +135,47 @@ pub fn structure_in_region(
     biome_ok(probe, kind, cx, cz).then_some((cx, cz))
 }
 
+/// Anneaux de régions parcourus au plus par `/locate structure`.
+const LOCATE_MAX_RING: i32 = 100;
+
+/// `/locate structure` : position (`x`, `z`, au centre du chunk comme BDS) de la structure `kind` la plus
+/// proche de `(x, z)`, en parcourant les régions par anneaux autour de celle de l'origine. Le parcours
+/// s'arrête dès qu'aucun candidat d'un anneau plus lointain ne peut battre le meilleur trouvé.
+///
+/// Chaque position rendue est celle d'une structure que BDS génère (mêmes candidats, même test de
+/// biome) ; quand plusieurs structures sont proches, BDS n'en rend pas toujours la plus proche et son
+/// ordre de recherche n'est pas encore identifié (dev-docs/14).
+pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i32)> {
+    let probe = BiomeProbe::new(seed);
+    let spread = kind.spread();
+    let (orx, orz) = (spread.region_of(x >> 4), spread.region_of(z >> 4));
+    let mut best: Option<((i32, i32), i64)> = None;
+    for ring in 0..=LOCATE_MAX_RING {
+        if let Some((_, d2)) = best {
+            // Un candidat de l'anneau `ring` est au moins à `(ring - 1) * spacing` chunks de l'origine.
+            let min = ((ring - 1).max(0) * spread.spacing * 16) as i64;
+            if min * min > d2 {
+                break;
+            }
+        }
+        for rx in orx - ring..=orx + ring {
+            for rz in orz - ring..=orz + ring {
+                if (rx - orx).abs() != ring && (rz - orz).abs() != ring {
+                    continue;
+                }
+                let (cx, cz) = spread.candidate(seed, rx, rz);
+                let (dx, dz) = ((cx * 16 + 8 - x) as i64, (cz * 16 + 8 - z) as i64);
+                let d2 = dx * dx + dz * dz;
+                if best.is_some_and(|(_, b)| b <= d2) || !biome_ok(&probe, kind, cx, cz) {
+                    continue;
+                }
+                best = Some(((cx, cz), d2));
+            }
+        }
+    }
+    best.map(|((cx, cz), _)| (cx * 16 + 8, cz * 16 + 8))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,6 +259,31 @@ mod tests {
         }
         for (k, (n, refused, closer)) in stats {
             println!("{k}: {n} réponses, {refused} refusées par mc-rs, {closer} candidats plus proches acceptés");
+        }
+    }
+
+    /// `locate` rend un candidat accepté, et aucun candidat accepté n'est plus proche.
+    #[test]
+    fn locate_returns_nearest_accepted_candidate() {
+        let seed = 4_817_747_595_384_169_343u64;
+        let probe = BiomeProbe::new(seed);
+        let (x, z) = (0, 0);
+        let (fx, fz) = locate(seed, GridStructure::Village, x, z).expect("village");
+        let (fcx, fcz) = (fx >> 4, fz >> 4);
+        assert_eq!((fx & 15, fz & 15), (8, 8));
+        assert!(biome_ok(&probe, GridStructure::Village, fcx, fcz));
+        let spread = GridStructure::Village.spread();
+        let d2 = |cx: i32, cz: i32| {
+            let (dx, dz) = ((cx * 16 + 8 - x) as i64, (cz * 16 + 8 - z) as i64);
+            dx * dx + dz * dz
+        };
+        for rx in -4..=4 {
+            for rz in -4..=4 {
+                let (cx, cz) = spread.candidate(seed, rx, rz);
+                if d2(cx, cz) < d2(fcx, fcz) {
+                    assert!(!biome_ok(&probe, GridStructure::Village, cx, cz));
+                }
+            }
         }
     }
     /// Candidats de la grille jugés par BDS (`/locate` lancé au centre de chaque candidat) :
