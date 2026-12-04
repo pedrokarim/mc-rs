@@ -143,8 +143,9 @@ quand la destination a été vidée plus tôt dans la demande), `consume`, `drop
 l'option du dernier `PlayerEnchantOptions`), `craft_optional` (`text` : nom saisi à l'enclume), `craft_grindstone`
 (`cost`), `craft_loom` (`text` : motif), `beacon_payment` (`primary`, `secondary`), `craft_results`. Les conteneurs
 sont ceux de `ContainerEnumName` dans le schéma Mojang (28 pour la barre d'outils, 29 pour l'inventaire, 60 pour la
-sortie créée). Après une demande acceptée, le bot applique lui-même ses gestes à son modèle d'inventaire, comme le
-client, puis les quantités de la réponse : BDS ne renvoie pas d'`InventorySlot` pour ce que le client a prédit.
+sortie créée). Le bot applique ses gestes à son modèle d'inventaire dès l'envoi de la demande, comme le client, puis
+les quantités de la réponse ; un refus rend l'inventaire d'avant. BDS ne renvoie pas d'`InventorySlot` pour ce que le
+client a prédit, PMMP non plus (`addTransactionPredictedSlotChanges`), et mc-rs depuis le 4 décembre 2026.
 
 Un `/tp` en hauteur se fait au-dessus d'un sol déjà posé : BDS simule la chute du joueur (`CorrectPlayerMovePrediction`)
 et le bot le suit, mc-rs le laisse en l'air. Une plateforme remplie après la téléportation laisse le joueur de BDS

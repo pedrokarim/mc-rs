@@ -1313,26 +1313,25 @@ impl InventoryManager {
 
         // Re-track les slots modifiés (assigne de nouveaux stackIds liés à ce
         // requestId) avant de construire la réponse, comme PMMP fait via le
-        // listener `onSlotChange` qui passe par `trackItemStack`.
+        // listener `onSlotChange` qui passe par `trackItemStack`. Aucun
+        // InventorySlot : PMMP enregistre la prédiction de chaque case avant
+        // `execute()` (`addTransactionPredictedSlotChanges`), la case changée
+        // n'entre donc pas dans `pendingSyncs` ; BDS 1.26.66.1 n'en envoie pas
+        // non plus (suite inventaire du banc).
         for (key, core) in &ex.touched_logical {
             let item_air = inv
                 .slot_ref(*key, *core)
                 .map(|w| w.item.is_air())
                 .unwrap_or(true);
             let info = self.track_item_stack(*key, *core, item_air, Some(request.request_id));
-            if let Some(wrapper) = inv.slot_ref(*key, *core).cloned() {
-                if *key == InvKey::Window {
+            if *key == InvKey::Window {
+                if let Some(wrapper) = inv.slot_ref(*key, *core) {
                     self.pending_window_writes
                         .push((*core, wrapper.item.clone()));
                 }
-                let new_wrapper = ItemStackWrapper {
-                    stack_id: info.stack_id,
-                    item: wrapper.item,
-                };
-                if let Some(slot) = inv.slot_mut(*key, *core) {
-                    slot.stack_id = info.stack_id;
-                }
-                self.emit_slot_sync(*key, *core, &new_wrapper, &mut outcome.packets);
+            }
+            if let Some(slot) = inv.slot_mut(*key, *core) {
+                slot.stack_id = info.stack_id;
             }
         }
 
@@ -1917,6 +1916,44 @@ mod tests {
             .count();
         assert_eq!(content_packets, 6, "PMMP: 2 InventoryContent × 3 = 6");
         assert_eq!(slot_packets, 5, "PMMP: 1 + 4 = 5 InventorySlot (air)");
+    }
+
+    /// PMMP `executeInventoryTransaction` : les cases changées par une demande acceptée sont prédites par le
+    /// client et ne lui sont pas renvoyées ; seule part la réponse (BDS 1.26.66.1 fait de même).
+    #[test]
+    fn accepted_stack_request_sends_only_its_response() {
+        let mut mgr = InventoryManager::new();
+        let mut inv = crate::inventory::PlayerInventory::new();
+        mgr.set_slot(&mut inv, InvKey::Main, 1, ItemStack::new(3, 16, 0));
+        let _ = mgr.flush_pending_updates(&inv);
+        let stack_id = mgr.stack_id_of(InvKey::Main, 1);
+        let request = ItemStackRequest {
+            request_id: -1,
+            actions: vec![StackRequestAction::Place {
+                count: 16,
+                source: SlotInfo {
+                    container_id: ui_id::HOTBAR,
+                    slot_id: 1,
+                    stack_id,
+                },
+                destination: SlotInfo {
+                    container_id: ui_id::INVENTORY,
+                    slot_id: 9,
+                    stack_id: 0,
+                },
+            }],
+            filter_strings: Vec::new(),
+        };
+        let outcome = mgr.process_item_stack_request(
+            &mut inv,
+            &request,
+            &mut crate::station::CraftContext::default(),
+        );
+        assert!(outcome.accepted);
+        assert_eq!(inv.slots[9].item.count, 16);
+        let ids: Vec<u32> = outcome.packets.iter().map(|(id, _)| *id).collect();
+        assert_eq!(ids, vec![packet_id::ITEM_STACK_RESPONSE]);
+        assert!(mgr.flush_pending_updates(&inv).is_empty());
     }
 
     /// PMMP `openWindowDeferred` : un second E-key pendant que le premier a
