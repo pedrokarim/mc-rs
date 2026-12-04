@@ -1,0 +1,280 @@
+//! Comportement d'un bloc : les crochets de PMMP `Block` (`place`, `onInteract`, `onBreak`,
+//! `onNearbyBlockChange`, `ticksRandomly` / `onRandomTick`, `onScheduledUpdate`), et la table qui donne le
+//! comportement de chaque runtime ID.
+//!
+//! Un bloc sans comportement se pose dans son état par défaut, ne réagit à rien et se casse en laissant de l'air
+//! (ou l'eau qu'il contenait). Les familles sont dans `block/families/`.
+//!
+//! **Redstone** : la puissance se branchera ici. Un bloc qui émet (levier, bouton) déclare
+//! `weak_power` / `strong_power` ; un bloc qui change d'état d'alimentation appelle
+//! `BlockWorld::notify_redstone` (aujourd'hui : simple mise à jour des voisins, comme PMMP
+//! `World::notifyNeighbourBlockUpdate`), que le moteur de redstone remplacera par sa propagation. Les
+//! récepteurs (portes, trappes, lampes) recevront un crochet `on_redstone_update` à ce moment-là.
+
+use std::sync::LazyLock;
+
+use mc_rs_proto::packets::player::ItemStack;
+
+use super::facing::Facing;
+use super::families;
+use super::state;
+use super::world::BlockWorld;
+use crate::world::block_registry::BLOCKS;
+
+/// Joueur qui pose un bloc ou interagit (ce que PMMP lit sur `Player`).
+#[derive(Debug, Clone, Copy)]
+pub struct PlayerView {
+    pub yaw: f32,
+    pub pitch: f32,
+    /// Position des yeux.
+    pub eyes: [f32; 3],
+    pub sneaking: bool,
+    /// Mode créatif (ressources infinies).
+    pub creative: bool,
+}
+
+/// Contexte d'une pose (PMMP `Block::place` : item, bloc remplacé, bloc cliqué, face, point cliqué, joueur).
+#[derive(Debug, Clone)]
+pub struct PlaceContext {
+    /// Nom de l'item utilisé.
+    pub item_name: String,
+    /// État du bloc à poser (celui de l'item).
+    pub block: u32,
+    pub replace_pos: [i32; 3],
+    pub replace_id: u32,
+    pub clicked_pos: [i32; 3],
+    pub clicked_id: u32,
+    /// Face cliquée (`Up` quand le bloc cliqué est remplacé, comme PMMP `World::useItemOn`).
+    pub face: Facing,
+    /// Point cliqué, relatif au bloc cliqué (0 à 1).
+    pub click: [f32; 3],
+    pub player: Option<PlayerView>,
+}
+
+/// Blocs à écrire par une pose (PMMP `BlockTransaction`).
+#[derive(Debug, Default, Clone)]
+pub struct Transaction {
+    pub blocks: Vec<([i32; 3], u32)>,
+}
+
+impl Transaction {
+    pub fn add(&mut self, pos: [i32; 3], id: u32) -> &mut Self {
+        self.blocks.push((pos, id));
+        self
+    }
+}
+
+/// Changement de l'item tenu après une interaction.
+#[derive(Debug, Clone, Default)]
+pub enum ItemChange {
+    #[default]
+    None,
+    /// Consommer ce nombre d'items (sauf en créatif).
+    Consume(u8),
+    /// Usure de l'outil (PMMP `Durable::applyDamage`).
+    Damage(u32),
+    /// Remplacer l'item tenu (seau vidé, etc.).
+    Replace(ItemStack),
+}
+
+/// Interface à ouvrir côté joueur.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UiRequest {
+    Chest,
+    CraftingTable,
+    Anvil,
+    Enchanting,
+    Furnace,
+}
+
+/// Contexte d'une interaction (PMMP `Block::onInteract($item, $face, $clickVector, $player, &$returnedItems)`).
+#[derive(Debug, Clone)]
+pub struct InteractContext {
+    pub item: ItemStack,
+    pub item_name: String,
+    pub face: Facing,
+    pub click: [f32; 3],
+    pub player: Option<PlayerView>,
+    // Sorties.
+    pub item_change: ItemChange,
+    /// Items rendus au joueur (inventaire, ou au sol s'il est plein).
+    pub returned: Vec<ItemStack>,
+    pub ui: Option<UiRequest>,
+    /// Lit : point de réapparition du joueur.
+    pub set_spawn: bool,
+}
+
+impl InteractContext {
+    pub fn new(item: ItemStack, item_name: String, face: Facing, click: [f32; 3]) -> Self {
+        InteractContext {
+            item,
+            item_name,
+            face,
+            click,
+            player: None,
+            item_change: ItemChange::None,
+            returned: Vec::new(),
+            ui: None,
+            set_spawn: false,
+        }
+    }
+
+    /// Nom court de l'item (`wooden_hoe`).
+    pub fn item_short(&self) -> &str {
+        self.item_name
+            .strip_prefix("minecraft:")
+            .unwrap_or(&self.item_name)
+    }
+
+    pub fn creative(&self) -> bool {
+        self.player.is_some_and(|p| p.creative)
+    }
+}
+
+/// Crochets d'un bloc. Toutes les méthodes ont le comportement par défaut de PMMP `Block`.
+pub trait Behavior: Sync + Send {
+    /// PMMP `canBeReplaced` : un autre bloc peut prendre sa place.
+    fn can_be_replaced(&self, id: u32) -> bool {
+        is_replaceable_default(id)
+    }
+
+    /// PMMP `canBePlacedAt` (dalles qui se combinent).
+    fn can_be_placed_at(&self, _w: &BlockWorld, ctx: &PlaceContext, _is_clicked: bool) -> bool {
+        can_be_replaced(ctx.replace_id)
+    }
+
+    /// PMMP `place` : blocs à poser, `false` pour refuser.
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        tx.add(ctx.replace_pos, ctx.block);
+        true
+    }
+
+    /// PMMP `onPostPlace`.
+    fn on_post_place(&self, _w: &mut BlockWorld, _pos: [i32; 3], _id: u32) {}
+
+    /// PMMP `onInteract` : `true` si quelque chose s'est passé.
+    fn on_interact(
+        &self,
+        _w: &mut BlockWorld,
+        _pos: [i32; 3],
+        _id: u32,
+        _ctx: &mut InteractContext,
+    ) -> bool {
+        false
+    }
+
+    /// PMMP `onBreak` : retire le bloc (et ses autres parties).
+    fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        w.remove(pos);
+    }
+
+    /// PMMP `onNearbyBlockChange`.
+    fn on_nearby_block_change(&self, _w: &mut BlockWorld, _pos: [i32; 3], _id: u32) {}
+
+    /// PMMP `ticksRandomly`.
+    fn ticks_randomly(&self, _id: u32) -> bool {
+        false
+    }
+
+    /// PMMP `onRandomTick`.
+    fn on_random_tick(&self, _w: &mut BlockWorld, _pos: [i32; 3], _id: u32) {}
+
+    /// PMMP `onScheduledUpdate`.
+    fn on_scheduled_update(&self, _w: &mut BlockWorld, _pos: [i32; 3], _id: u32) {}
+
+    /// Puissance de redstone faible émise vers le voisin situé du côté `face` de ce bloc. Aucun bloc ne la lit
+    /// encore : point d'entrée du futur moteur de redstone.
+    fn weak_power(&self, _w: &BlockWorld, _pos: [i32; 3], _id: u32, _face: Facing) -> u8 {
+        0
+    }
+
+    /// Puissance forte vers le voisin du côté `face` (transmise à travers ce bloc, ex. le bloc d'appui d'un
+    /// levier).
+    fn strong_power(&self, _w: &BlockWorld, _pos: [i32; 3], _id: u32, _face: Facing) -> u8 {
+        0
+    }
+}
+
+/// PMMP `canBeReplaced` des blocs sans comportement : liste de `block_attachment::is_replaceable` (blocs
+/// `replaceable` d'Allay / PMMP).
+pub fn is_replaceable_default(id: u32) -> bool {
+    crate::block_attachment::is_replaceable(state::name(id))
+}
+
+/// Comportement d'un runtime ID.
+pub fn of(id: u32) -> Option<&'static dyn Behavior> {
+    TABLE.behaviors.get(id as usize).copied().flatten()
+}
+
+struct Table {
+    behaviors: Vec<Option<&'static dyn Behavior>>,
+    random: Vec<bool>,
+}
+
+static TABLE: LazyLock<Table> = LazyLock::new(|| {
+    let count = state::state_count();
+    let mut behaviors = Vec::with_capacity(count as usize);
+    let mut random = Vec::with_capacity(count as usize);
+    for id in 0..count {
+        let behavior = families::behavior_for(state::short_name(id), id);
+        random.push(behavior.is_some_and(|b| b.ticks_randomly(id)));
+        behaviors.push(behavior);
+    }
+    Table { behaviors, random }
+});
+
+/// PMMP `ticksRandomly`, en temps constant (tiré à chaque tick aléatoire).
+pub fn ticks_randomly(id: u32) -> bool {
+    TABLE.random.get(id as usize).copied().unwrap_or(false)
+}
+
+pub fn can_be_replaced(id: u32) -> bool {
+    match of(id) {
+        Some(b) => b.can_be_replaced(id),
+        None => is_replaceable_default(id),
+    }
+}
+
+pub fn on_break(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    match of(id) {
+        Some(b) => b.on_break(w, pos, id),
+        None => w.remove(pos),
+    }
+}
+
+pub fn on_nearby_block_change(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if let Some(b) = of(id) {
+        b.on_nearby_block_change(w, pos, id);
+    }
+}
+
+pub fn on_random_tick(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if let Some(b) = of(id) {
+        b.on_random_tick(w, pos, id);
+    }
+}
+
+pub fn on_scheduled_update(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if let Some(b) = of(id) {
+        b.on_scheduled_update(w, pos, id);
+    }
+}
+
+pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut InteractContext) -> bool {
+    of(id).is_some_and(|b| b.on_interact(w, pos, id, ctx))
+}
+
+/// Comportement par défaut d'une pose, utilisé par les blocs sans comportement.
+struct Plain;
+impl Behavior for Plain {}
+static PLAIN: Plain = Plain;
+
+/// Comportement de pose d'un état (le comportement du bloc, sinon celui par défaut).
+pub fn placer(id: u32) -> &'static dyn Behavior {
+    of(id).unwrap_or(&PLAIN)
+}
+
+/// Air (PMMP `Air` : remplaçable).
+pub fn is_air(id: u32) -> bool {
+    id == BLOCKS.air
+}

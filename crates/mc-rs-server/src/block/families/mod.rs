@@ -1,0 +1,64 @@
+//! Familles de blocs : à chaque nom de la palette, son comportement (`behavior_for`).
+
+pub mod attached;
+pub mod oriented;
+pub mod ui;
+
+use super::behavior::{Behavior, PlaceContext};
+use super::facing::{self, Facing};
+use super::physics::{self, Support};
+use super::state;
+use super::world::BlockWorld;
+
+/// PMMP `Block::getAdjacentSupportType($face)` : appui offert par le voisin du côté `face`, sur sa face tournée
+/// vers ce bloc.
+pub fn adjacent_support(w: &BlockWorld, pos: [i32; 3], face: Facing) -> Support {
+    physics::support(w.get(face.side(pos)), face.opposite())
+}
+
+/// PMMP `Player::getHorizontalFacing` du joueur qui pose.
+pub fn player_facing(ctx: &PlaceContext) -> Option<Facing> {
+    ctx.player
+        .map(|p| facing::horizontal_facing_from_yaw(p.yaw))
+}
+
+static PILLAR: oriented::Pillar = oriented::Pillar;
+static FACES_OPPOSITE: oriented::FacesOppositePlayer = oriented::FacesOppositePlayer;
+static ANVIL: oriented::Anvil = oriented::Anvil;
+static STAIRS: oriented::Stairs = oriented::Stairs;
+static SLAB: oriented::Slab = oriented::Slab;
+static ATTACHED: attached::Attached = attached::Attached;
+static TORCH: attached::Torch = attached::Torch;
+static LADDER: attached::Ladder = attached::Ladder;
+
+/// Comportement d'un état (`short` : nom sans `minecraft:`).
+pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
+    if let Some(b) = ui::behavior_for(short) {
+        return Some(b);
+    }
+    if state::has(id, "torch_facing_direction") {
+        return Some(&TORCH);
+    }
+    if short == "ladder" {
+        return Some(&LADDER);
+    }
+    if short.ends_with("_stairs") && state::has(id, "weirdo_direction") {
+        return Some(&STAIRS);
+    }
+    if short.ends_with("_slab") && state::has(id, "minecraft:vertical_half") {
+        return Some(&SLAB);
+    }
+    if matches!(short, "anvil" | "chipped_anvil" | "damaged_anvil") {
+        return Some(&ANVIL);
+    }
+    if oriented::faces_opposite_player(short) {
+        return Some(&FACES_OPPOSITE);
+    }
+    if state::has(id, "pillar_axis") && short != "purpur_block" {
+        return Some(&PILLAR);
+    }
+    if crate::block_attachment::attachment_rule(short).is_some() {
+        return Some(&ATTACHED);
+    }
+    None
+}

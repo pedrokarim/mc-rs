@@ -263,6 +263,9 @@ pub struct ChunkCache {
     pending: HashSet<(i32, i32)>,
     /// Workers de chargement et de génération ; sans eux, `request_chunk` charge sur place.
     workers: Option<WorkerLink>,
+    /// Mises à jour programmées, file des voisins, règles et effets des blocs de cette dimension
+    /// (`crate::block::updater`).
+    pub block_updates: crate::block::updater::BlockUpdates,
 }
 
 impl ChunkCache {
@@ -331,6 +334,7 @@ impl ChunkCache {
             dimension,
             pending: HashSet::new(),
             workers: None,
+            block_updates: Default::default(),
         }
     }
 
@@ -596,6 +600,12 @@ impl ChunkCache {
         std::mem::take(&mut self.changes)
     }
 
+    /// Demande la mise à jour des voisins de `pos` sans changer de bloc (PMMP
+    /// `World::notifyNeighbourBlockUpdate`).
+    pub fn notify_neighbours(&mut self, pos: [i32; 3]) {
+        self.changes.push(pos);
+    }
+
     /// Vrai si le chunk contenant la colonne est en mémoire (sans le charger ni le générer).
     pub fn is_loaded(&self, world_x: i32, world_z: i32) -> bool {
         self.chunks
@@ -628,6 +638,72 @@ impl ChunkCache {
             offset as usize % 16,
             world_z.rem_euclid(16) as usize,
         ))
+    }
+
+    /// Bloc à une position si son chunk est en mémoire, sans jamais le charger ni le générer.
+    pub fn peek_block(&self, world_x: i32, world_y: i32, world_z: i32) -> Option<u32> {
+        let (cx, cz, sub_idx, lx, ly, lz) = self.locate(world_x, world_y, world_z)?;
+        let chunk = self.chunks.get(&(cx, cz))?;
+        Some(
+            chunk
+                .sub_chunks
+                .get(sub_idx)
+                .map_or(BLOCKS.air, |sub| sub.get_block(lx, ly, lz)),
+        )
+    }
+
+    /// Liquide de la seconde couche si le chunk est en mémoire, sans le charger.
+    pub fn peek_liquid(&self, world_x: i32, world_y: i32, world_z: i32) -> Option<u32> {
+        let (cx, cz, sub_idx, lx, ly, lz) = self.locate(world_x, world_y, world_z)?;
+        let chunk = self.chunks.get(&(cx, cz))?;
+        Some(
+            chunk
+                .sub_chunks
+                .get(sub_idx)
+                .map_or(BLOCKS.air, |sub| sub.get_liquid(lx, ly, lz)),
+        )
+    }
+
+    /// Plus haut Y couvert par les sous-chunks en mémoire de la colonne (rien au-dessus que de l'air).
+    pub fn highest_loaded_y(&self, world_x: i32, world_z: i32) -> i32 {
+        let (min_y, _) = self.y_bounds();
+        let count = self
+            .chunks
+            .get(&(world_x.div_euclid(16), world_z.div_euclid(16)))
+            .map_or(0, |c| c.sub_chunks.len()) as i32;
+        min_y + count * 16 - 1
+    }
+
+    /// Tire `per_subchunk` positions au hasard dans chaque sous-chunk d'un chunk en mémoire et passe
+    /// chaque bloc tiré à `visit` (PMMP `World::tickChunk`).
+    pub fn sample_random_blocks(
+        &self,
+        cx: i32,
+        cz: i32,
+        per_subchunk: i32,
+        rng: &mut impl rand::Rng,
+        mut visit: impl FnMut([i32; 3], u32),
+    ) {
+        let Some(chunk) = self.chunks.get(&(cx, cz)) else {
+            return;
+        };
+        let (min_y, _) = self.y_bounds();
+        // PMMP saute les sous-chunks vides (`isEmptyFast`, lu dans la palette) ; ici, tirer trois cases d'air
+        // coûte moins que de vérifier 4 096 cases.
+        for (index, sub) in chunk.sub_chunks.iter().enumerate() {
+            for _ in 0..per_subchunk {
+                let (x, y, z) = crate::block::updater::random_local(rng);
+                let id = sub.get_block(x, y, z);
+                visit(
+                    [
+                        cx * 16 + x as i32,
+                        min_y + index as i32 * 16 + y as i32,
+                        cz * 16 + z as i32,
+                    ],
+                    id,
+                );
+            }
+        }
     }
 
     /// Récupère et **consomme** le butin du block entity (coffre) à `(wx,wy,wz)` :

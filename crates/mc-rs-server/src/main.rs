@@ -100,6 +100,7 @@ pub mod biomes_vanilla;
 pub mod blaze;
 #[allow(dead_code)]
 pub mod blaze_loot;
+pub mod block;
 pub mod block_attachment;
 #[allow(dead_code)]
 pub mod block_behaviors;
@@ -114,8 +115,6 @@ pub mod block_entities_map;
 #[allow(dead_code)]
 pub mod block_light_update;
 pub mod block_liquid;
-#[allow(dead_code)]
-pub mod block_states;
 #[allow(dead_code)]
 pub mod block_wall;
 #[allow(dead_code)]
@@ -284,8 +283,6 @@ pub mod dimensions;
 pub mod dispenser;
 #[allow(dead_code)]
 pub mod dolphin;
-#[allow(dead_code)]
-pub mod door;
 #[allow(dead_code)]
 pub mod dragon_egg;
 #[allow(dead_code)]
@@ -785,8 +782,6 @@ pub mod skull;
 #[allow(dead_code)]
 pub mod sky_light_update;
 #[allow(dead_code)]
-pub mod slab;
-#[allow(dead_code)]
 pub mod sleep;
 #[allow(dead_code)]
 pub mod slime;
@@ -846,8 +841,6 @@ pub mod squid;
 #[allow(dead_code)]
 pub mod stack_sizes;
 #[allow(dead_code)]
-pub mod stairs;
-#[allow(dead_code)]
 pub mod statistics;
 #[allow(dead_code)]
 pub mod stonecutter;
@@ -903,8 +896,6 @@ pub mod totem;
 pub mod transfer;
 #[allow(dead_code)]
 pub mod trap_chest_loot;
-#[allow(dead_code)]
-pub mod trapdoor;
 #[allow(dead_code)]
 pub mod trial_chamber;
 #[allow(dead_code)]
@@ -1271,12 +1262,6 @@ async fn main() {
     let worlds = crate::world::worlds::Worlds::new(&world_dir, world_seed, &config.world.generator);
     // Chunks demandés par les joueurs : chargés et générés par des workers, hors de la boucle principale.
     worlds.start_chunk_workers(config.world.generation_threads);
-    // Écoulement des liquides, un moteur par dimension (0 Overworld, 1 Nether, 2 End).
-    let mut liquid_flows = [
-        crate::liquid_flow::LiquidFlow::new(false),
-        crate::liquid_flow::LiquidFlow::new(true),
-        crate::liquid_flow::LiquidFlow::new(false),
-    ];
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
     let chunk_cache = worlds.arc(0);
     if let Ok(mut manager) = plugin_manager.lock() {
@@ -1705,16 +1690,29 @@ async fn main() {
                     }
                 }
 
-                // Écoulement des liquides (PMMP `World::tick` : mises à jour programmées et voisins).
+                // Blocs (PMMP `World::tick` : mises à jour programmées, voisins, ticks aléatoires), puis envoi
+                // de ce qu'ils ont produit, interactions des joueurs comprises.
                 if world_gametick_fired {
-                    tick_liquids(
-                        &mut liquid_flows,
-                        &worlds,
-                        &mut connections,
-                        &mut raknet,
-                        &mut item_entities,
+                    let rules = crate::block::server::rules(
+                        &server_state.game_rules,
+                        world_state.time,
+                        world_state.is_raining,
+                        config.server.view_distance,
                     );
+                    let players: Vec<(i32, i32, i32)> = connections
+                        .values()
+                        .filter(|c| c.is_in_game())
+                        .map(|c| {
+                            (
+                                c.current_dimension,
+                                (c.position[0].floor() as i32) >> 4,
+                                (c.position[2].floor() as i32) >> 4,
+                            )
+                        })
+                        .collect();
+                    crate::block::server::tick(&worlds, &rules, &players);
                 }
+                send_block_effects(&worlds, &mut connections, &mut raknet, &mut item_entities);
 
                 // Furnace tick (20 TPS, partagé — une seule passe par game tick
                 // quel que soit le nombre de joueurs). Les furnaces enregistrés
@@ -2690,72 +2688,32 @@ fn spawn_and_broadcast_xp_orb(
     }
 }
 
-/// Un tick d'écoulement des liquides par dimension : envoie les blocs changés (et l'eau retirée des blocs
-/// gorgés d'eau emportés) aux joueurs de la dimension, fait tomber les drops des blocs cassés par le liquide.
-fn tick_liquids(
-    flows: &mut [crate::liquid_flow::LiquidFlow; 3],
+/// Envoie aux joueurs de chaque dimension ce que les blocs ont produit (blocs changés, sons, particules) et
+/// fait apparaître les drops.
+fn send_block_effects(
     worlds: &crate::world::worlds::Worlds,
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &mut ItemEntityManager,
 ) {
-    for (dim, flow) in flows.iter_mut().enumerate() {
-        let dim = dim as i32;
-        let (output, updates) = {
-            let Ok(mut cache) = worlds.get(dim).lock() else {
-                continue;
-            };
-            let output = flow.tick(&mut cache);
-            let mut seen = std::collections::HashSet::new();
-            let updates: Vec<([i32; 3], u32)> = output
-                .changed
-                .iter()
-                .filter(|p| seen.insert(**p))
-                .map(|&p| (p, cache.get_block(p[0], p[1], p[2])))
-                .collect();
-            (output, updates)
-        };
-        let air = crate::world::block_registry::BLOCKS.air;
-        let packets = updates
-            .iter()
-            .map(|&(position, runtime_id)| (position, runtime_id, 0))
-            .chain(output.liquid_cleared.iter().map(|&p| (p, air, 1)));
-        for (position, runtime_id, layer) in packets {
-            let payload = mc_rs_proto::packets::world::UpdateBlock {
-                position,
-                runtime_id,
-                flags: 3,
-                layer,
-            }
-            .encode();
+    for out in crate::block::server::drain(worlds) {
+        for (id, payload) in &out.packets {
             for (addr, conn) in connections.iter_mut() {
-                if conn.is_in_game() && conn.current_dimension == dim {
-                    let pkt = conn.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload);
+                if conn.is_in_game() && conn.current_dimension == out.dimension {
+                    let pkt = conn.encode_compressed_packet(*id, payload);
                     let prepared = conn.prepare_for_send(pkt);
                     raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
                 }
             }
         }
-        // Drops sans outil (PMMP `World::useBreakOn` sans joueur ni item).
-        for (pos, block) in output.drops {
-            let center = [
-                pos[0] as f32 + 0.5,
-                pos[1] as f32 + 0.5,
-                pos[2] as f32 + 0.5,
-            ];
-            for drop in crate::block_break::drop_stacks(
-                block,
-                &crate::block_break::HeldTool::hand(),
-                &mut rand::thread_rng(),
-            ) {
-                spawn_and_broadcast_item_entity(
-                    "liquid",
-                    connections,
-                    raknet,
-                    item_entities,
-                    PendingItemEntitySpawn::with_scatter(drop, center),
-                );
-            }
+        for (center, drop) in out.drops {
+            spawn_and_broadcast_item_entity(
+                "blocks",
+                connections,
+                raknet,
+                item_entities,
+                PendingItemEntitySpawn::with_scatter(drop, center),
+            );
         }
     }
 }

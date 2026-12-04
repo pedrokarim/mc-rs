@@ -144,7 +144,7 @@ impl Connection {
         true
     }
 
-    fn held_tool(&self) -> HeldTool {
+    pub(super) fn held_tool(&self) -> HeldTool {
         HeldTool::from_stack(&self.inventory.slots[self.inventory.held_slot as usize].item)
     }
 
@@ -538,7 +538,12 @@ impl Connection {
             LevelSoundEvent::block_sound(LevelSoundEvent::BREAK, block_center(pos), target as i32),
             responses,
         );
-        self.break_block_and_broadcast(pos, responses);
+        // `Block::onBreak` : le bloc et ses autres parties (porte, lit) ; les voisins sans appui tombent à la
+        // mise à jour des voisins suivante.
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            let mut world = crate::block::world::BlockWorld::new(&mut cache);
+            crate::block::behavior::on_break(&mut world, pos, target);
+        }
         if crate::furnace::FurnaceKind::from_block_id(target).is_some() {
             self.pending_furnace_events
                 .push(super::PendingFurnaceEvent::Unregister {
@@ -565,8 +570,6 @@ impl Connection {
             BLOCKS.name_for(target).unwrap_or("?"),
             profile.class.as_deref().unwrap_or(&profile.source)
         );
-
-        self.pop_unsupported_neighbors(pos, responses);
         true
     }
 
@@ -585,7 +588,7 @@ impl Connection {
     }
 
     /// Applique l'usure à l'item tenu (PMMP `Durable::applyDamage` avec Solidité).
-    fn wear_held_tool(&mut self, amount: u32, unbreaking: u8) {
+    pub(super) fn wear_held_tool(&mut self, amount: u32, unbreaking: u8) {
         if amount == 0 {
             return;
         }
@@ -614,33 +617,8 @@ impl Connection {
         );
     }
 
-    /// Blocs voisins qui ont perdu leur support (plantes, torches…) : cassés en cascade.
-    fn pop_unsupported_neighbors(&mut self, pos: [i32; 3], responses: &mut Vec<Vec<u8>>) {
-        let mut pop_queue = Vec::new();
-        for [nx, ny, nz] in all_sides(pos) {
-            if let Ok(mut cache) = self.chunk_cache.lock() {
-                let nid = cache.get_block(nx, ny, nz);
-                if nid == BLOCKS.air {
-                    continue;
-                }
-                let Some(rule) = BLOCKS
-                    .name_for(nid)
-                    .and_then(crate::block_attachment::attachment_rule)
-                else {
-                    continue;
-                };
-                if !crate::block_attachment::check_support(&mut cache, nx, ny, nz, rule) {
-                    pop_queue.push((nx, ny, nz));
-                }
-            }
-        }
-        for (nx, ny, nz) in pop_queue {
-            self.pop_attached_block(nx, ny, nz, responses);
-        }
-    }
-
     /// PMMP `InGamePacketHandler::syncBlocksNearby` : renvoie les blocs autour d'une action refusée.
-    fn sync_blocks_nearby(
+    pub(super) fn sync_blocks_nearby(
         &mut self,
         pos: [i32; 3],
         face: Option<i32>,

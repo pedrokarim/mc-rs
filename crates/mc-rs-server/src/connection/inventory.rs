@@ -259,7 +259,7 @@ impl Connection {
                     0 => {
                         // ACTION_CLICK_BLOCK : placement ou right-click sur bloc
                         // (bed, crafting table, coffre, etc.).
-                        self.handle_block_place(&data, &mut responses);
+                        self.use_item_on(&data, &mut responses);
                     }
                     1 => {
                         // ACTION_CLICK_AIR : use held item (food, potion, eat).

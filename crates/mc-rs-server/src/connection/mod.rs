@@ -1,4 +1,5 @@
 mod block_breaking;
+mod block_use;
 mod buckets;
 mod chat;
 mod chunks;

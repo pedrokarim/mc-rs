@@ -1,0 +1,19 @@
+//! Système de blocs, port du modèle de PMMP (`block/Block.php`, `world/World.php`, `world/BlockTransaction.php`,
+//! `block/utils/*`) : état des blocs lu dans la palette (`state`), données physiques de BDS (`physics`),
+//! comportements par bloc (`behavior`, `families`), pose et interaction (`interact`), mises à jour programmées,
+//! des voisins et aléatoires (`updater`), accès au monde (`world`).
+//!
+//! Documentation : `dev-docs/06-BLOCK-SYSTEM.md`.
+
+pub mod behavior;
+pub mod facing;
+pub mod families;
+pub mod interact;
+pub mod physics;
+pub mod server;
+pub mod state;
+pub mod updater;
+pub mod world;
+
+#[cfg(test)]
+pub mod testing;

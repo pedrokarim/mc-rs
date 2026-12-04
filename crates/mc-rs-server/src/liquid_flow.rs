@@ -1,6 +1,6 @@
 //! Écoulement des liquides (eau, lave) : port de PMMP `block/Liquid.php`, `Water.php`, `Lava.php` et
-//! `block/utils/MinimumCostFlowCalculator.php`, avec les mises à jour programmées de `World`
-//! (`scheduleDelayedBlockUpdate`, mise à jour des voisins après chaque changement de bloc).
+//! `block/utils/MinimumCostFlowCalculator.php`. Les mises à jour programmées et celles des voisins passent par
+//! le moteur commun des blocs (`block/updater.rs`), qui appelle `nearby_block_change` et `scheduled_update`.
 //!
 //! Ce que PMMP code bloc par bloc vient ici des données de BDS (`block_liquid`) : un liquide coule dans un bloc
 //! dont la réaction (`liquidReactionOnTouch`) n'est pas `BLOCKING` (le bloc est alors cassé, avec ses drops s'il
@@ -12,13 +12,12 @@
 //! Écarts connus avec BDS, à observer : l'eau des blocs gorgés d'eau (seconde couche) ne coule pas, le courant
 //! ne pousse pas les entités, pas de son de grésillement quand la lave durcit.
 
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use crate::block::world::BlockWorld;
 use crate::block_liquid::{self, LiquidReaction};
 use crate::world::block_registry::BLOCKS;
-use crate::world::chunk_cache::ChunkCache;
 
 /// Déclin maximal (PMMP `Liquid::MAX_DECAY`).
 const MAX_DECAY: u8 = 7;
@@ -124,407 +123,292 @@ fn add(p: [i32; 3], d: [i32; 3]) -> [i32; 3] {
     [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
 }
 
-/// Ce qui a changé pendant un tick, à envoyer aux joueurs de la dimension.
-#[derive(Default)]
-pub struct FlowOutput {
-    /// Positions dont le bloc (première couche) a changé.
-    pub changed: Vec<[i32; 3]>,
-    /// Positions dont l'eau de la seconde couche a disparu (bloc gorgé d'eau emporté).
-    pub liquid_cleared: Vec<[i32; 3]>,
-    /// Blocs cassés par un liquide qui lâchent leurs drops (`POPPED`) : position et bloc.
-    pub drops: Vec<([i32; 3], u32)>,
+/// Dimension du Nether : l'eau s'y évapore, la lave y coule plus vite et plus loin.
+fn is_nether(w: &BlockWorld) -> bool {
+    w.dimension() == 1
 }
 
-/// Moteur d'écoulement d'une dimension : mises à jour programmées (PMMP `scheduledBlockUpdateQueue`).
-pub struct LiquidFlow {
-    nether: bool,
-    tick: u64,
-    queue: BinaryHeap<Reverse<(u64, [i32; 3])>>,
-    due: HashMap<[i32; 3], u64>,
+/// PMMP `tickRate` : eau 5, lave 30 (10 dans le Nether).
+fn tick_rate(w: &BlockWorld, kind: Kind) -> u64 {
+    match kind {
+        Kind::Water => 5,
+        Kind::Lava if is_nether(w) => 10,
+        Kind::Lava => 30,
+    }
 }
 
-impl LiquidFlow {
-    pub fn new(nether: bool) -> Self {
-        LiquidFlow {
-            nether,
-            tick: 0,
-            queue: BinaryHeap::new(),
-            due: HashMap::new(),
-        }
+/// PMMP `getFlowDecayPerBlock` : eau 1, lave 2 (1 dans le Nether).
+fn decay_per_block(w: &BlockWorld, kind: Kind) -> u8 {
+    match kind {
+        Kind::Lava if !is_nether(w) => 2,
+        _ => 1,
     }
+}
 
-    /// Nombre de mises à jour en attente.
-    pub fn pending(&self) -> usize {
-        self.due.len()
+/// Bloc à une position, `None` hors du monde ou dans un chunk non chargé (l'eau n'y entre pas).
+fn get(w: &BlockWorld, p: [i32; 3]) -> Option<u32> {
+    w.is_loaded(p).then(|| w.get(p))
+}
+
+/// PMMP `Liquid::onNearbyBlockChange`.
+pub fn nearby_block_change(w: &mut BlockWorld, pos: [i32; 3]) {
+    let Some(liquid) = get(w, pos).and_then(Liquid::from_id) else {
+        return;
+    };
+    // Nether : l'eau s'évapore (dragonfly `Water::NeighbourUpdateTick`, `WaterEvaporates` ; les particules
+    // sont produites par le client).
+    if is_nether(w) && liquid.kind == Kind::Water {
+        w.set(pos, BLOCKS.air);
+        return;
     }
-
-    /// PMMP `tickRate` : eau 5, lave 30 (10 dans le Nether).
-    fn tick_rate(&self, kind: Kind) -> u64 {
-        match kind {
-            Kind::Water => 5,
-            Kind::Lava if self.nether => 10,
-            Kind::Lava => 30,
-        }
+    if !check_for_harden(w, pos, liquid) {
+        let delay = tick_rate(w, liquid.kind);
+        w.schedule(pos, delay);
     }
+}
 
-    /// PMMP `getFlowDecayPerBlock` : eau 1, lave 2 (1 dans le Nether).
-    fn decay_per_block(&self, kind: Kind) -> u8 {
-        match kind {
-            Kind::Lava if !self.nether => 2,
-            _ => 1,
-        }
-    }
+/// PMMP `canBeFlowedInto`, d'après BDS : tout bloc qui n'arrête pas les liquides.
+fn can_be_flowed_into(id: u32) -> bool {
+    block_liquid::liquid_reaction(id) != LiquidReaction::Blocking
+}
 
-    /// PMMP `World::scheduleDelayedBlockUpdate` : garde l'échéance la plus proche.
-    fn schedule(&mut self, pos: [i32; 3], delay: u64) {
-        let at = self.tick + delay;
-        if self.due.get(&pos).is_some_and(|&t| t <= at) {
-            return;
-        }
-        self.due.insert(pos, at);
-        self.queue.push(Reverse((at, pos)));
-    }
+/// PMMP `Liquid::canFlowInto`.
+fn can_flow_into(w: &BlockWorld, p: [i32; 3]) -> bool {
+    get(w, p).is_some_and(|id| {
+        can_be_flowed_into(id) && !Liquid::from_id(id).is_some_and(Liquid::is_source)
+    })
+}
 
-    /// Un tick de jeu (PMMP `World::tick`) : mises à jour programmées échues, puis mise à jour des voisins de
-    /// chaque bloc modifié (par un joueur, une commande, une explosion ou l'écoulement lui-même).
-    pub fn tick(&mut self, cache: &mut ChunkCache) -> FlowOutput {
-        self.tick += 1;
-        let mut out = FlowOutput::default();
-        while let Some(&Reverse((at, pos))) = self.queue.peek() {
-            if at > self.tick {
-                break;
+/// PMMP `getEffectiveFlowDecay` : déclin d'un liquide du même type (0 s'il tombe), sinon -1.
+fn effective_decay(kind: Kind, id: Option<u32>) -> i32 {
+    match id.and_then(Liquid::from_id) {
+        Some(l) if l.kind == kind => {
+            if l.falling {
+                0
+            } else {
+                l.decay as i32
             }
-            self.queue.pop();
-            if self.due.get(&pos) != Some(&at) {
+        }
+        _ => -1,
+    }
+}
+
+/// PMMP `Liquid::onScheduledUpdate`.
+pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
+    let Some(mut this) = get(w, pos).and_then(Liquid::from_id) else {
+        return;
+    };
+    let kind = this.kind;
+    let multiplier = decay_per_block(w, kind);
+    let [x, y, z] = pos;
+
+    if !this.is_source() {
+        let mut adjacent_sources = 0;
+        let mut smallest = -100i32;
+        for side in [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]] {
+            // PMMP `getSmallestFlowDecay`.
+            let Some(l) = get(w, side).and_then(Liquid::from_id) else {
+                continue;
+            };
+            if l.kind != kind {
                 continue;
             }
-            self.due.remove(&pos);
-            self.scheduled_update(cache, pos, &mut out);
-        }
-        // PMMP `tryAddToNeighbourUpdateQueue` : le bloc modifié et ses six voisins.
-        let mut seen = std::collections::HashSet::new();
-        for changed in cache.take_changes() {
-            for d in [
-                [0, 0, 0],
-                [0, -1, 0],
-                [0, 1, 0],
-                [0, 0, -1],
-                [0, 0, 1],
-                [-1, 0, 0],
-                [1, 0, 0],
-            ] {
-                let pos = add(changed, d);
-                if seen.insert(pos) {
-                    self.nearby_block_change(cache, pos, &mut out);
-                }
+            let mut block_decay = l.decay as i32;
+            if l.is_source() {
+                adjacent_sources += 1;
+            } else if l.falling {
+                block_decay = 0;
             }
-        }
-        out
-    }
-
-    /// Bloc à une position, `None` hors du monde ou dans un chunk non chargé (l'eau n'y entre pas).
-    fn get(cache: &mut ChunkCache, p: [i32; 3]) -> Option<u32> {
-        if !cache.in_height(p[1]) || !cache.is_loaded(p[0], p[2]) {
-            return None;
-        }
-        Some(cache.get_block(p[0], p[1], p[2]))
-    }
-
-    fn set(cache: &mut ChunkCache, p: [i32; 3], id: u32, out: &mut FlowOutput) {
-        if cache.get_liquid(p[0], p[1], p[2]) != BLOCKS.air && !block_liquid::can_contain_liquid(id)
-        {
-            out.liquid_cleared.push(p);
-        }
-        cache.set_block(p[0], p[1], p[2], id);
-        out.changed.push(p);
-    }
-
-    /// PMMP `Liquid::onNearbyBlockChange`.
-    fn nearby_block_change(&mut self, cache: &mut ChunkCache, pos: [i32; 3], out: &mut FlowOutput) {
-        let Some(liquid) = Self::get(cache, pos).and_then(Liquid::from_id) else {
-            return;
-        };
-        // Nether : l'eau s'évapore (dragonfly `Water::NeighbourUpdateTick`, `WaterEvaporates` ; les particules
-        // sont produites par le client).
-        if self.nether && liquid.kind == Kind::Water {
-            Self::set(cache, pos, BLOCKS.air, out);
-            return;
-        }
-        if !self.check_for_harden(cache, pos, liquid, out) {
-            self.schedule(pos, self.tick_rate(liquid.kind));
-        }
-    }
-
-    /// PMMP `canBeFlowedInto`, d'après BDS : tout bloc qui n'arrête pas les liquides.
-    fn can_be_flowed_into(id: u32) -> bool {
-        block_liquid::liquid_reaction(id) != LiquidReaction::Blocking
-    }
-
-    /// PMMP `Liquid::canFlowInto`.
-    fn can_flow_into(cache: &mut ChunkCache, p: [i32; 3]) -> bool {
-        Self::get(cache, p).is_some_and(|id| {
-            Self::can_be_flowed_into(id) && !Liquid::from_id(id).is_some_and(Liquid::is_source)
-        })
-    }
-
-    /// PMMP `getEffectiveFlowDecay` : déclin d'un liquide du même type (0 s'il tombe), sinon -1.
-    fn effective_decay(kind: Kind, id: Option<u32>) -> i32 {
-        match id.and_then(Liquid::from_id) {
-            Some(l) if l.kind == kind => {
-                if l.falling {
-                    0
-                } else {
-                    l.decay as i32
-                }
-            }
-            _ => -1,
-        }
-    }
-
-    /// PMMP `Liquid::onScheduledUpdate`.
-    fn scheduled_update(&mut self, cache: &mut ChunkCache, pos: [i32; 3], out: &mut FlowOutput) {
-        let Some(mut this) = Self::get(cache, pos).and_then(Liquid::from_id) else {
-            return;
-        };
-        let kind = this.kind;
-        let multiplier = self.decay_per_block(kind);
-        let [x, y, z] = pos;
-
-        if !this.is_source() {
-            let mut adjacent_sources = 0;
-            let mut smallest = -100i32;
-            for side in [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]] {
-                // PMMP `getSmallestFlowDecay`.
-                let Some(l) = Self::get(cache, side).and_then(Liquid::from_id) else {
-                    continue;
-                };
-                if l.kind != kind {
-                    continue;
-                }
-                let mut block_decay = l.decay as i32;
-                if l.is_source() {
-                    adjacent_sources += 1;
-                } else if l.falling {
-                    block_decay = 0;
-                }
-                smallest = if smallest >= 0 && block_decay >= smallest {
-                    smallest
-                } else {
-                    block_decay
-                };
-            }
-
-            let mut new_decay = smallest + multiplier as i32;
-            let mut falling = false;
-            if new_decay > MAX_DECAY as i32 || smallest < 0 {
-                new_decay = -1;
-            }
-            if Self::effective_decay(kind, Self::get(cache, [x, y + 1, z])) >= 0 {
-                falling = true;
-            }
-            // Eau : une source se forme entre deux sources, au-dessus d'un bloc solide ou d'une source.
-            if kind == Kind::Water && adjacent_sources >= 2 {
-                let below = Self::get(cache, [x, y - 1, z]);
-                let solid = below.is_some_and(block_liquid::is_solid);
-                let source = below
-                    .and_then(Liquid::from_id)
-                    .is_some_and(|l| l.kind == kind && l.is_source());
-                if solid || source {
-                    new_decay = 0;
-                    falling = false;
-                }
-            }
-
-            if falling != this.falling || (!falling && new_decay != this.decay as i32) {
-                if !falling && new_decay < 0 {
-                    Self::set(cache, pos, BLOCKS.air, out);
-                    return;
-                }
-                this = Liquid::flowing(kind, new_decay.max(0) as u8, falling);
-                Self::set(cache, pos, this.id(), out);
-            }
-        }
-
-        let below = [x, y - 1, z];
-        self.flow_into_block(cache, below, this, 0, true, out);
-
-        let below_open = Self::get(cache, below).is_some_and(Self::can_be_flowed_into);
-        if this.is_source() || !below_open {
-            let adjacent_decay = if this.falling {
-                1 // un liquide qui tombe se comporte comme une source
+            smallest = if smallest >= 0 && block_decay >= smallest {
+                smallest
             } else {
-                this.decay + multiplier
+                block_decay
             };
-            if adjacent_decay <= MAX_DECAY {
-                for face in Self::optimal_flow_directions(cache, pos, multiplier) {
-                    self.flow_into_block(
-                        cache,
-                        add(pos, HORIZONTAL[face]),
-                        this,
-                        adjacent_decay,
-                        false,
-                        out,
-                    );
-                }
+        }
+
+        let mut new_decay = smallest + multiplier as i32;
+        let mut falling = false;
+        if new_decay > MAX_DECAY as i32 || smallest < 0 {
+            new_decay = -1;
+        }
+        if effective_decay(kind, get(w, [x, y + 1, z])) >= 0 {
+            falling = true;
+        }
+        // Eau : une source se forme entre deux sources, au-dessus d'un bloc solide ou d'une source.
+        if kind == Kind::Water && adjacent_sources >= 2 {
+            let below = get(w, [x, y - 1, z]);
+            let solid = below.is_some_and(block_liquid::is_solid);
+            let source = below
+                .and_then(Liquid::from_id)
+                .is_some_and(|l| l.kind == kind && l.is_source());
+            if solid || source {
+                new_decay = 0;
+                falling = false;
             }
         }
 
-        self.check_for_harden(cache, pos, this, out);
+        if falling != this.falling || (!falling && new_decay != this.decay as i32) {
+            if !falling && new_decay < 0 {
+                w.set(pos, BLOCKS.air);
+                return;
+            }
+            this = Liquid::flowing(kind, new_decay.max(0) as u8, falling);
+            w.set(pos, this.id());
+        }
     }
 
-    /// PMMP `Liquid::flowIntoBlock` (et `Lava::flowIntoBlock` : la lave change l'eau en pierre).
-    fn flow_into_block(
-        &mut self,
-        cache: &mut ChunkCache,
-        target: [i32; 3],
-        this: Liquid,
-        decay: u8,
-        falling: bool,
-        out: &mut FlowOutput,
-    ) {
-        let Some(id) = Self::get(cache, target) else {
-            return;
+    let below = [x, y - 1, z];
+    flow_into_block(w, below, this, 0, true);
+
+    let below_open = get(w, below).is_some_and(can_be_flowed_into);
+    if this.is_source() || !below_open {
+        let adjacent_decay = if this.falling {
+            1 // un liquide qui tombe se comporte comme une source
+        } else {
+            this.decay + multiplier
         };
-        let target_liquid = Liquid::from_id(id);
-        if this.kind == Kind::Lava && target_liquid.is_some_and(|l| l.kind == Kind::Water) {
-            Self::set(cache, target, BLOCKS.stone, out);
-            return;
-        }
-        if !Self::can_flow_into(cache, target) || target_liquid.is_some() {
-            return;
-        }
-        if id != BLOCKS.air && block_liquid::liquid_reaction(id) == LiquidReaction::Popped {
-            out.drops.push((target, id));
-        }
-        Self::set(
-            cache,
-            target,
-            Liquid::flowing(this.kind, decay, falling).id(),
-            out,
-        );
-    }
-
-    /// PMMP `Lava::checkForHarden` (l'eau ne durcit pas) : la lave au contact de l'eau devient obsidienne
-    /// (source) ou galet (déclin ≤ 4) ; sur de la terre des âmes au contact de glace bleue, basalte.
-    fn check_for_harden(
-        &mut self,
-        cache: &mut ChunkCache,
-        pos: [i32; 3],
-        this: Liquid,
-        out: &mut FlowOutput,
-    ) -> bool {
-        if this.kind != Kind::Lava || this.falling {
-            return false;
-        }
-        let ids = &*IDS;
-        let sides: Vec<Option<u32>> = [[0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]]
-            .iter()
-            .map(|&d| Self::get(cache, add(pos, d)))
-            .collect();
-        let touches_water = sides.iter().any(|&b| {
-            b.and_then(Liquid::from_id)
-                .is_some_and(|l| l.kind == Kind::Water)
-        });
-        if touches_water {
-            if this.decay == 0 {
-                Self::set(cache, pos, ids.obsidian, out);
-                return true;
-            } else if this.decay <= 4 {
-                Self::set(cache, pos, ids.cobblestone, out);
-                return true;
+        if adjacent_decay <= MAX_DECAY {
+            for face in optimal_flow_directions(w, pos, multiplier) {
+                flow_into_block(w, add(pos, HORIZONTAL[face]), this, adjacent_decay, false);
             }
         }
-        if Self::get(cache, add(pos, [0, -1, 0])) == Some(ids.soul_soil)
-            && sides.contains(&Some(ids.blue_ice))
-        {
-            Self::set(cache, pos, ids.basalt, out);
+    }
+
+    check_for_harden(w, pos, this);
+}
+
+/// PMMP `Liquid::flowIntoBlock` (et `Lava::flowIntoBlock` : la lave change l'eau en pierre).
+fn flow_into_block(w: &mut BlockWorld, target: [i32; 3], this: Liquid, decay: u8, falling: bool) {
+    let Some(id) = get(w, target) else {
+        return;
+    };
+    let target_liquid = Liquid::from_id(id);
+    if this.kind == Kind::Lava && target_liquid.is_some_and(|l| l.kind == Kind::Water) {
+        w.set(target, BLOCKS.stone);
+        return;
+    }
+    if !can_flow_into(w, target) || target_liquid.is_some() {
+        return;
+    }
+    // Bloc `POPPED` : cassé avec ses drops (PMMP `World::useBreakOn` sans joueur), `BROKEN` : détruit.
+    if id != BLOCKS.air && block_liquid::liquid_reaction(id) == LiquidReaction::Popped {
+        for drop in crate::block_break::drop_stacks(
+            id,
+            &crate::block_break::HeldTool::hand(),
+            &mut rand::thread_rng(),
+        ) {
+            w.drop_item(crate::block::world::center(target), drop);
+        }
+    }
+    w.set(target, Liquid::flowing(this.kind, decay, falling).id());
+}
+
+/// PMMP `Lava::checkForHarden` (l'eau ne durcit pas) : la lave au contact de l'eau devient obsidienne
+/// (source) ou galet (déclin ≤ 4) ; sur de la terre des âmes au contact de glace bleue, basalte.
+fn check_for_harden(w: &mut BlockWorld, pos: [i32; 3], this: Liquid) -> bool {
+    if this.kind != Kind::Lava || this.falling {
+        return false;
+    }
+    let ids = &*IDS;
+    let sides: Vec<Option<u32>> = [[0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]]
+        .iter()
+        .map(|&d| get(w, add(pos, d)))
+        .collect();
+    let touches_water = sides.iter().any(|&b| {
+        b.and_then(Liquid::from_id)
+            .is_some_and(|l| l.kind == Kind::Water)
+    });
+    if touches_water {
+        if this.decay == 0 {
+            w.set(pos, ids.obsidian);
+            return true;
+        } else if this.decay <= 4 {
+            w.set(pos, ids.cobblestone);
             return true;
         }
-        false
     }
+    if get(w, add(pos, [0, -1, 0])) == Some(ids.soul_soil) && sides.contains(&Some(ids.blue_ice)) {
+        w.set(pos, ids.basalt);
+        return true;
+    }
+    false
+}
 
-    /// PMMP `MinimumCostFlowCalculator::getOptimalFlowDirections` : faces (indices de `HORIZONTAL`) qui
-    /// mènent au plus court vers un trou où le liquide peut tomber.
-    fn optimal_flow_directions(
-        cache: &mut ChunkCache,
-        origin: [i32; 3],
-        decay_per_block: u8,
-    ) -> Vec<usize> {
-        let mut visited: HashMap<[i32; 3], FlowStatus> = HashMap::new();
-        let mut cost = [1000i32; 4];
-        let mut max_cost = 4 / decay_per_block as i32;
-        for face in 0..4 {
-            let p = add(origin, HORIZONTAL[face]);
-            if !Self::can_flow_into(cache, p) {
-                visited.insert(p, FlowStatus::Blocked);
-            } else if Self::get(cache, add(p, [0, -1, 0])).is_some_and(Self::can_be_flowed_into) {
-                visited.insert(p, FlowStatus::CanFlowDown);
-                cost[face] = 0;
-                max_cost = 0;
-            } else if max_cost > 0 {
-                visited.insert(p, FlowStatus::CanFlow);
-                let o = opposite(face);
-                cost[face] = Self::flow_cost(cache, &mut visited, p, 1, max_cost, o, o);
-                max_cost = max_cost.min(cost[face]);
-            }
+/// PMMP `MinimumCostFlowCalculator::getOptimalFlowDirections` : faces (indices de `HORIZONTAL`) qui mènent au
+/// plus court vers un trou où le liquide peut tomber.
+fn optimal_flow_directions(w: &BlockWorld, origin: [i32; 3], decay_per_block: u8) -> Vec<usize> {
+    let mut visited: HashMap<[i32; 3], FlowStatus> = HashMap::new();
+    let mut cost = [1000i32; 4];
+    let mut max_cost = 4 / decay_per_block as i32;
+    for face in 0..4 {
+        let p = add(origin, HORIZONTAL[face]);
+        if !can_flow_into(w, p) {
+            visited.insert(p, FlowStatus::Blocked);
+        } else if get(w, add(p, [0, -1, 0])).is_some_and(can_be_flowed_into) {
+            visited.insert(p, FlowStatus::CanFlowDown);
+            cost[face] = 0;
+            max_cost = 0;
+        } else if max_cost > 0 {
+            visited.insert(p, FlowStatus::CanFlow);
+            let o = opposite(face);
+            cost[face] = flow_cost(w, &mut visited, p, 1, max_cost, o, o);
+            max_cost = max_cost.min(cost[face]);
         }
-        let min = *cost.iter().min().unwrap();
-        (0..4).filter(|&f| cost[f] == min).collect()
     }
+    let min = *cost.iter().min().unwrap();
+    (0..4).filter(|&f| cost[f] == min).collect()
+}
 
-    /// PMMP `MinimumCostFlowCalculator::calculateFlowCost`.
-    fn flow_cost(
-        cache: &mut ChunkCache,
-        visited: &mut HashMap<[i32; 3], FlowStatus>,
-        p: [i32; 3],
-        accumulated: i32,
-        max_cost: i32,
-        origin_opposite: usize,
-        last_opposite: usize,
-    ) -> i32 {
-        let mut cost = 1000;
-        for (face, &offset) in HORIZONTAL.iter().enumerate() {
-            if face == origin_opposite || face == last_opposite {
-                continue;
-            }
-            let q = add(p, offset);
-            let status = match visited.get(&q) {
-                Some(&s) => s,
-                None => {
-                    let s = if !Self::can_flow_into(cache, q) {
-                        FlowStatus::Blocked
-                    } else if Self::get(cache, add(q, [0, -1, 0]))
-                        .is_some_and(Self::can_be_flowed_into)
-                    {
-                        FlowStatus::CanFlowDown
-                    } else {
-                        FlowStatus::CanFlow
-                    };
-                    visited.insert(q, s);
-                    s
-                }
-            };
-            match status {
-                FlowStatus::Blocked => continue,
-                FlowStatus::CanFlowDown => return accumulated,
-                FlowStatus::CanFlow => {}
-            }
-            if accumulated >= max_cost {
-                continue;
-            }
-            let real = Self::flow_cost(
-                cache,
-                visited,
-                q,
-                accumulated + 1,
-                max_cost,
-                origin_opposite,
-                opposite(face),
-            );
-            cost = cost.min(real);
+/// PMMP `MinimumCostFlowCalculator::calculateFlowCost`.
+fn flow_cost(
+    w: &BlockWorld,
+    visited: &mut HashMap<[i32; 3], FlowStatus>,
+    p: [i32; 3],
+    accumulated: i32,
+    max_cost: i32,
+    origin_opposite: usize,
+    last_opposite: usize,
+) -> i32 {
+    let mut cost = 1000;
+    for (face, &offset) in HORIZONTAL.iter().enumerate() {
+        if face == origin_opposite || face == last_opposite {
+            continue;
         }
-        cost
+        let q = add(p, offset);
+        let status = match visited.get(&q) {
+            Some(&s) => s,
+            None => {
+                let s = if !can_flow_into(w, q) {
+                    FlowStatus::Blocked
+                } else if get(w, add(q, [0, -1, 0])).is_some_and(can_be_flowed_into) {
+                    FlowStatus::CanFlowDown
+                } else {
+                    FlowStatus::CanFlow
+                };
+                visited.insert(q, s);
+                s
+            }
+        };
+        match status {
+            FlowStatus::Blocked => continue,
+            FlowStatus::CanFlowDown => return accumulated,
+            FlowStatus::CanFlow => {}
+        }
+        if accumulated >= max_cost {
+            continue;
+        }
+        let real = flow_cost(
+            w,
+            visited,
+            q,
+            accumulated + 1,
+            max_cost,
+            origin_opposite,
+            opposite(face),
+        );
+        cost = cost.min(real);
     }
+    cost
 }
 
 #[derive(Clone, Copy)]
@@ -538,34 +422,7 @@ enum FlowStatus {
 mod tests {
     use super::*;
 
-    fn flat_cache(name: &str) -> ChunkCache {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!("mc-rs-flow-{name}-{unique}"));
-        let mut cache = ChunkCache::new(&dir, 1, "flat");
-        // Charger la zone de test.
-        for cx in -2..=2 {
-            for cz in -2..=2 {
-                cache.get_block(cx * 16, 0, cz * 16);
-            }
-        }
-        cache
-    }
-
-    /// Hauteur du sol du monde plat : premier bloc d'air au-dessus de la colonne (0, 0).
-    fn ground(cache: &mut ChunkCache) -> i32 {
-        (-64..320)
-            .find(|&y| cache.get_block(0, y, 0) == BLOCKS.air)
-            .unwrap()
-    }
-
-    fn run(flow: &mut LiquidFlow, cache: &mut ChunkCache, ticks: u32) {
-        for _ in 0..ticks {
-            flow.tick(cache);
-        }
-    }
+    use crate::block::testing::{flat_cache, ground, run};
 
     #[test]
     fn states_round_trip() {
@@ -588,15 +445,18 @@ mod tests {
         let mut cache = flat_cache("spread");
         let y = ground(&mut cache);
         cache.set_block(0, y, 0, IDS.water);
-        let mut flow = LiquidFlow::new(false);
-        run(&mut flow, &mut cache, 200);
+        run(&mut cache, 200);
         for d in 1..=7 {
             let l = Liquid::from_id(cache.get_block(d, y, 0))
                 .unwrap_or_else(|| panic!("pas d'eau à {d}"));
             assert_eq!(l.decay, d as u8, "déclin à {d}");
         }
         assert_eq!(cache.get_block(8, y, 0), BLOCKS.air);
-        assert_eq!(flow.pending(), 0, "l'écoulement doit se stabiliser");
+        assert_eq!(
+            cache.block_updates.pending(),
+            0,
+            "l'écoulement doit se stabiliser"
+        );
     }
 
     /// Retirer la source : l'eau qui coulait disparaît.
@@ -605,10 +465,9 @@ mod tests {
         let mut cache = flat_cache("dry");
         let y = ground(&mut cache);
         cache.set_block(0, y, 0, IDS.water);
-        let mut flow = LiquidFlow::new(false);
-        run(&mut flow, &mut cache, 200);
+        run(&mut cache, 200);
         cache.set_block(0, y, 0, BLOCKS.air);
-        run(&mut flow, &mut cache, 400);
+        run(&mut cache, 400);
         for d in 0..=8 {
             assert_eq!(cache.get_block(d, y, 0), BLOCKS.air, "eau restante à {d}");
         }
@@ -621,8 +480,7 @@ mod tests {
         let y = ground(&mut cache);
         cache.set_block(0, y, 0, IDS.water);
         cache.set_block(2, y, 0, IDS.water);
-        let mut flow = LiquidFlow::new(false);
-        run(&mut flow, &mut cache, 100);
+        run(&mut cache, 100);
         assert!(Liquid::from_id(cache.get_block(1, y, 0))
             .unwrap()
             .is_source());
@@ -635,8 +493,7 @@ mod tests {
         let y = ground(&mut cache);
         cache.set_block(3, y - 1, 0, BLOCKS.air);
         cache.set_block(0, y, 0, IDS.water);
-        let mut flow = LiquidFlow::new(false);
-        run(&mut flow, &mut cache, 300);
+        run(&mut cache, 300);
         let fallen = Liquid::from_id(cache.get_block(3, y - 1, 0)).expect("eau dans le trou");
         assert!(fallen.falling);
         assert_eq!(
@@ -653,8 +510,7 @@ mod tests {
         let y = ground(&mut cache);
         cache.set_block(0, y, 0, IDS.water);
         cache.set_block(0, y, 5, IDS.lava);
-        let mut flow = LiquidFlow::new(false);
-        run(&mut flow, &mut cache, 300);
+        run(&mut cache, 300);
         assert_eq!(cache.get_block(0, y, 5), IDS.obsidian);
     }
 
@@ -667,12 +523,15 @@ mod tests {
         cache.set_block(2, y, 0, torch);
         cache.set_block(-1, y, 0, BLOCKS.stone);
         cache.set_block(0, y, 0, IDS.water);
-        let mut flow = LiquidFlow::new(false);
         let mut drops = Vec::new();
         for _ in 0..100 {
-            drops.extend(flow.tick(&mut cache).drops);
+            run(&mut cache, 1);
+            drops.extend(cache.block_updates.take_effects().drops);
         }
-        assert!(drops.contains(&([2, y, 0], torch)));
+        let torch_item = crate::item_registry::network_id("minecraft:torch");
+        assert!(drops
+            .iter()
+            .any(|(pos, item)| *pos == [2.5, y as f32 + 0.5, 0.5] && Some(item.id) == torch_item));
         assert!(Liquid::from_id(cache.get_block(2, y, 0)).is_some());
         assert_eq!(cache.get_block(-1, y, 0), BLOCKS.stone);
     }

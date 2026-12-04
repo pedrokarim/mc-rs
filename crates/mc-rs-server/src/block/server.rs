@@ -1,0 +1,133 @@
+//! Raccord du système de blocs à la boucle principale : règles recopiées depuis l'état du serveur, tick de
+//! chaque dimension, effets à envoyer aux joueurs.
+
+use mc_rs_proto::packets::player::ItemStack;
+use mc_rs_proto::packets::world::UpdateBlock;
+
+use super::world::{EntityRequest, Rules};
+use crate::world::block_registry::BLOCKS;
+use crate::world::worlds::Worlds;
+
+/// PMMP `World::computeSunAnglePercentage`.
+fn sun_angle_percentage(time: i32) -> f64 {
+    let progress = time.rem_euclid(24_000) as f64 / 24_000.0;
+    let sun = progress + if progress < 0.25 { 0.75 } else { -0.25 };
+    let diff = ((1.0 - ((sun * std::f64::consts::PI).cos() + 1.0) / 2.0) - sun) / 3.0;
+    sun + diff
+}
+
+/// PMMP `World::computeSkyLightReduction` (0 à 11 selon l'heure ; la pluie n'y entre pas, comme PMMP).
+pub fn sky_light_reduction(time: i32) -> u8 {
+    let radians = sun_angle_percentage(time) * 2.0 * std::f64::consts::PI;
+    let percentage = (-(radians.cos() * 2.0 - 0.5)).clamp(0.0, 1.0);
+    (percentage * 11.0) as u8
+}
+
+/// Règles des blocs d'après les règles de jeu, l'heure et la météo du serveur. `view_distance` borne le rayon
+/// des ticks aléatoires (PMMP : `chunk-ticking.tick-radius` 4, au plus la distance de vue).
+pub fn rules(
+    game_rules: &crate::game_rules::GameRules,
+    time: i32,
+    raining: bool,
+    view_distance: i32,
+) -> Rules {
+    Rules {
+        random_tick_speed: game_rules.int("randomTickSpeed"),
+        do_fire_tick: game_rules.bool("doFireTick"),
+        do_tile_drops: game_rules.bool("doTileDrops"),
+        tnt_explodes: game_rules.bool("tntExplodes"),
+        sky_light_reduction: sky_light_reduction(time),
+        raining,
+        tick_radius: 4.min(view_distance.max(1)),
+    }
+}
+
+/// Un tick de jeu des blocs de chaque dimension. `players` : (dimension, chunk x, chunk z) de chaque joueur.
+pub fn tick(worlds: &Worlds, rules: &Rules, players: &[(i32, i32, i32)]) {
+    for dim in 0..3 {
+        let chunks: Vec<(i32, i32)> = players
+            .iter()
+            .filter(|p| p.0 == dim)
+            .map(|p| (p.1, p.2))
+            .collect();
+        let Ok(mut cache) = worlds.get(dim).lock() else {
+            continue;
+        };
+        cache.block_updates.rules = rules.clone();
+        super::updater::tick(&mut cache, &chunks);
+    }
+}
+
+/// Ce qu'une dimension a produit, prêt à partir.
+pub struct Outgoing {
+    pub dimension: i32,
+    /// Paquets à envoyer aux joueurs de la dimension (`UpdateBlock`, sons, particules).
+    pub packets: Vec<(u32, Vec<u8>)>,
+    pub drops: Vec<([f32; 3], ItemStack)>,
+    pub entities: Vec<EntityRequest>,
+}
+
+/// Vide les effets de chaque dimension. Les blocs changés sont lus dans leur état final (une seule mise à jour
+/// par position, sur les deux couches).
+pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
+    let mut out = Vec::new();
+    for dim in 0..3 {
+        let Ok(mut cache) = worlds.get(dim).lock() else {
+            continue;
+        };
+        if cache.block_updates.effects.is_empty() {
+            continue;
+        }
+        let effects = cache.block_updates.take_effects();
+        let mut packets = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for &pos in &effects.changed {
+            if seen.insert(pos) {
+                let runtime_id = cache
+                    .peek_block(pos[0], pos[1], pos[2])
+                    .unwrap_or(BLOCKS.air);
+                packets.push(update_block(pos, runtime_id, 0));
+            }
+        }
+        let mut seen = std::collections::HashSet::new();
+        for &pos in &effects.liquid_changed {
+            if seen.insert(pos) {
+                let runtime_id = cache
+                    .peek_liquid(pos[0], pos[1], pos[2])
+                    .unwrap_or(BLOCKS.air);
+                packets.push(update_block(pos, runtime_id, 1));
+            }
+        }
+        packets.extend(effects.packets);
+        out.push(Outgoing {
+            dimension: dim,
+            packets,
+            drops: effects.drops,
+            entities: effects.entities,
+        });
+    }
+    out
+}
+
+fn update_block(position: [i32; 3], runtime_id: u32, layer: u32) -> (u32, Vec<u8>) {
+    let payload = UpdateBlock {
+        position,
+        runtime_id,
+        flags: 3,
+        layer,
+    }
+    .encode();
+    (mc_rs_proto::packets::packet_id::UPDATE_BLOCK, payload)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sky_light_follows_the_day() {
+        // Midi : pas de baisse ; minuit : baisse maximale (PMMP).
+        assert_eq!(sky_light_reduction(6000), 0);
+        assert_eq!(sky_light_reduction(18000), 11);
+    }
+}
