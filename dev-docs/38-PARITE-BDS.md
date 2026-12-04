@@ -185,6 +185,17 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
   puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun.
 - `/tp` : `MovePlayer` en mode téléportation avec la position des yeux à 1,62 au-dessus des pieds, `OnGround`
   faux, cause 3 (commande) et type d'acteur source 1. mc-rs envoyait la position des pieds.
+  Comme PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route avec
+  l'ancienne position sont ignorés jusqu'à ce que le client soit à moins d'un bloc de la destination : sans ce
+  verrou, mc-rs lisait une chute de 120 blocs et tuait le joueur. La hauteur des yeux passe de 1,621 (PMMP) à
+  1,62 (BDS).
+- Point de réapparition : `/spawnpoint @s 0 200 0` donne chez BDS un `Respawn` en (0,5 ; 201,62 ; 0,5),
+  centre du bloc et hauteur des yeux ; mc-rs gardait (0 ; 200 ; 0). Les deux `Respawn` portent
+  l'identifiant 0 chez BDS.
+- Connexion : BDS envoie après le registre des horloges `SetDifficulty`, `SetCommandsEnabled` et
+  `GameRulesChanged` (toutes les règles), puis `SetHealth` juste avant `PlayStatus(PlayerSpawn)`. mc-rs ne les
+  envoyait pas. Il calculait aussi les capacités de connexion avant de savoir que le joueur était opérateur
+  (`CommandPermissions` 0 et `PlayerPermissions` 1, contre 1 et 2 chez BDS).
 - `/kill` sur un joueur : BDS diffuse `death.attack.generic` (Text de type 2, paramètre : le nom), puis
   l'animation de mort et `Respawn`. mc-rs téléportait le joueur au spawn avec « You died! ».
 - `/give` : avec 5 diamants en poche, 70 de plus donnent chez BDS une pile de 64 et une de 11. mc-rs
@@ -204,4 +215,639 @@ de `scenario()`, à sortir en fonction avant de l'appeler depuis `parity_bot.go`
 ## État
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
+
+**54 harnais, 27 réussis, 27 échoués.**
+
+### Suite `connexion`
+
+Séquence de connexion et paquets de départ, monde neuf en survie. Fichier : `harnesses/01-connexion.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `paquets-de-connexion` | réseau | **échoué** | ordre des paquets (42 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack) (38 écarts) |
+| `startgame` | réseau | **échoué** | StartGame : [0].DayCycleLockTime : BDS = 113, mc-rs = 0 (12 écarts) |
+| `item-registry` | réseau | **échoué** | ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat" (4631 écarts) |
+| `creative-content` | objets | **échoué** | CreativeContent : [0].Groups[5].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]" (103 écarts) |
+| `crafting-data` | objets | **échoué** | CraftingData : [0].ShapedRecipes[0].UUID : BDS = "1a94cc79-bc87-4387-8a65-7176a0f05f98", mc-rs = "f1b2b1de-ee92-4314-877f-7e611bc92fdd" (16617 écarts) |
+| `biome-definitions` | génération | **échoué** | BiomeDefinitionList : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (2 écarts) |
+| `commandes-disponibles` | commandes | **échoué** | AvailableCommands : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs (6 écarts) |
+| `attributs-initiaux` | réseau | **échoué** | UpdateAttributes : [0].Attributes : 57 élément(s) chez BDS, 17 chez mc-rs (87 écarts) |
+| `capacites` | réseau | **échoué** | UpdateAbilities : [0].AbilityData.CommandPermissions : BDS = 1, mc-rs = 0 (4 écarts) |
+| `liste-des-joueurs` | réseau | **échoué** | PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1 (5 écarts) |
+| `inventaire-initial` | réseau | **échoué** | InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs (19 écarts) |
+| `metadonnees-joueur` | entités | réussi |  |
+| `reglages-initiaux` | réseau | **échoué** | SetDifficulty : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts) |
+
+### Suite `chunks`
+
+Contenu des chunks autour de (0, 0) : blocs, surface et biomes, graine 4817747595384169343, générateur « noise » de mc-rs. Fichier : `harnesses/02-chunks.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `surface` | génération | **échoué** | surface [-16 -64 -16] → [31 319 31] : [1] : BDS = "-16 -15 : y = 68 minecraft:grass_block", mc-rs = "-16 -15 : y = 69 minecraft:short_grass" (1624 écarts) |
+| `colonne-0-0` | génération | **échoué** | blocs [0 -64 0] → [15 319 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]" (9811 écarts) |
+| `biomes` | génération | réussi |  |
+| `bedrock` | génération | **échoué** | blocs [0 -64 0] → [15 -60 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]" (658 écarts) |
+
+### Suite `commandes`
+
+Commandes courantes lancées par le joueur (opérateur) : réponse au joueur et effet envoyé au client. Plateforme de pierre en y = 199 autour de (0, 0). Fichier : `harnesses/03-commandes.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `time-set` | commandes | réussi |  |
+| `time-add` | commandes | réussi |  |
+| `time-query` | commandes | réussi |  |
+| `time-invalide` | commandes | réussi |  |
+| `weather-rain` | commandes | réussi |  |
+| `weather-thunder` | commandes | réussi |  |
+| `weather-clear` | commandes | réussi |  |
+| `gamemode-creative` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":1} (4 écarts) |
+| `gamemode-survival` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":0} (4 écarts) |
+| `give` | commandes | réussi |  |
+| `give-empile` | commandes | réussi |  |
+| `clear` | commandes | réussi |  |
+| `tp` | commandes | **échoué** | MovePlayer : (liste) : 1 élément(s) chez BDS, 4 chez mc-rs (7 écarts) |
+| `setblock` | commandes | réussi |  |
+| `fill` | commandes | réussi |  |
+| `summon` | commandes | réussi |  |
+| `kill` | commandes | réussi |  |
+| `effect` | commandes | réussi |  |
+| `effect-clear` | commandes | **échoué** | Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.effect.success.removed.all", mc-rs = "Unknown effect: clear" (7 écarts) |
+| `gamerule` | commandes | réussi |  |
+| `gamerule-query` | commandes | réussi |  |
+| `difficulty` | commandes | réussi |  |
+| `xp` | commandes | réussi |  |
+| `xp-niveaux` | commandes | réussi |  |
+| `commande-inconnue` | commandes | réussi |  |
+
+### Suite `blocs`
+
+Pose et cassage de blocs par le joueur en survie, sur une plateforme de pierre en y = 199. Fichier : `harnesses/04-blocs.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `pose-terre` | blocs | **échoué** | UpdateBlock : (liste) : 8 élément(s) chez BDS, 1 chez mc-rs (8 écarts) |
+| `casse-terre-main-nue` | blocs | **échoué** | UpdateBlock : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `casse-pierre-pioche` | blocs | **échoué** | inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)" (2 écarts) |
+| `casse-pierre-main-nue` | blocs | réussi |  |
+| `casse-creatif` | blocs | réussi |  |
+
+### Suite `joueur`
+
+Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une plateforme en y = 199. Fichier : `harnesses/06-joueur.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `attributs-au-repos` | réseau | réussi |  |
+| `faim-effet` | joueur | réussi |  |
+| `degats` | joueur | **échoué** | CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (6 écarts) |
+| `mort` | joueur | **échoué** | Respawn : [0].EntityRuntimeID : BDS = 0, mc-rs = "$self" (4 écarts) |
+| `reapparition` | joueur | **échoué** | Respawn : [0].EntityRuntimeID : BDS = 0, mc-rs = "$self" (12 écarts) |
+
+### Suite `mobs`
+
+Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitude, loin du terrain. Fichier : `harnesses/07-mobs.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs (20 écarts) |
+| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 8.39/s par entité (881 paquets, 5 entités), mc-rs 0.64/s (54 paquets, 4 entités) |
+
+### Détail des écarts
+
+#### `connexion/paquets-de-connexion`
+
+Ordre des paquets de mise en place envoyés de la connexion au spawn (sans chunks ni entités).
+
+```text
+ordre des paquets (42 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack)
+ordre des paquets (42 types suivis) : absent de mc-rs : PlayerList (après LevelEventGeneric)
+ordre des paquets (42 types suivis) : absent de mc-rs : SetSpawnPosition (après ItemRegistry)
+ordre des paquets (42 types suivis) : absent de mc-rs : SetDifficulty (après SyncWorldClocks)
+ordre des paquets (42 types suivis) : absent de mc-rs : SetCommandsEnabled (après SetDifficulty)
+ordre des paquets (42 types suivis) : absent de mc-rs : UpdateAdventureSettings (après SetCommandsEnabled)
+ordre des paquets (42 types suivis) : absent de mc-rs : UpdateAbilities (après UpdateAdventureSettings)
+ordre des paquets (42 types suivis) : absent de mc-rs : GameRulesChanged (après UpdateAbilities)
+ordre des paquets (42 types suivis) : absent de mc-rs : PlayerList (après GameRulesChanged)
+ordre des paquets (42 types suivis) : absent de mc-rs : UpdateAbilities (après PlayerList)
+ordre des paquets (42 types suivis) : absent de mc-rs : BiomeDefinitionList (après UpdateAbilities)
+ordre des paquets (42 types suivis) : absent de mc-rs : PlayerFog (après AvailableActorIdentifiers)
+ordre des paquets (42 types suivis) : absent de mc-rs : CameraPresets (après PlayerFog)
+ordre des paquets (42 types suivis) : absent de mc-rs : CameraAimAssistPresets (après CameraPresets)
+ordre des paquets (42 types suivis) : absent de mc-rs : CameraSpline (après CameraAimAssistPresets)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : AvailableCommands (après UpdateAttributes)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : UpdateAbilities (après UpdateAttributes)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : UpdateAdventureSettings (après UpdateAttributes)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : InventoryContent (après UpdateAttributes)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : InventoryContent (après UpdateAttributes)
+ordre des paquets (42 types suivis) : absent de mc-rs : CreativeContent (après UpdateAttributes)
+ordre des paquets (42 types suivis) : absent de mc-rs : TrimData (après CreativeContent)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : MobEquipment (après InventoryContent)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : CreativeContent (après InventoryContent)
+ordre des paquets (42 types suivis) : en trop chez mc-rs : TrimData (après InventoryContent)
+… 13 écart(s) de plus
+```
+
+#### `connexion/startgame`
+
+Champs de StartGame, hors identifiants et graines propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.
+
+```text
+StartGame : [0].DayCycleLockTime : BDS = 113, mc-rs = 0
+StartGame : [0].LimitedWorldDepth : BDS = 16, mc-rs = 0
+StartGame : [0].LimitedWorldWidth : BDS = 16, mc-rs = 0
+StartGame : [0].MSAGamerTagsOnly : BDS = true, mc-rs = false
+StartGame : [0].NewNether : BDS = false, mc-rs = true
+StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4
+StartGame : [0].PlayerGameMode : BDS = 5, mc-rs = 0
+StartGame : [0].PlayerPermissions : BDS = 2, mc-rs = 1
+StartGame : [0].ServerAuthoritativeInventory : BDS = true, mc-rs = false
+StartGame : [0].UserDefinedBiomeName : BDS = "minecraft:plains", mc-rs = ""
+StartGame : [0].WorldSeed : BDS = 4817747595384169343, mc-rs = 0
+StartGame : [0].XBLBroadcastMode : BDS = 0, mc-rs = 4
+```
+
+#### `connexion/item-registry`
+
+Liste des items (ItemRegistry).
+
+```text
+ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat"
+ItemRegistry : [0].Items[0].RuntimeID : BDS = -1220, mc-rs = 382
+ItemRegistry : [0].Items[1].Name : BDS = "minecraft:bow", mc-rs = "minecraft:acacia_button"
+ItemRegistry : [0].Items[1].RuntimeID : BDS = 302, mc-rs = -140
+ItemRegistry : [0].Items[2].Name : BDS = "minecraft:brain_coral_fan", mc-rs = "minecraft:acacia_chest_boat"
+ItemRegistry : [0].Items[2].RuntimeID : BDS = -840, mc-rs = 657
+ItemRegistry : [0].Items[3].Data.compound.components : absent chez mc-rs, BDS = {"compound":{"minecraft:food":{"compound":{"can_always_eat":{"byte":0},"cooldown_time":{"int":0},"cooldown_type":{"string":""},"nutrition":{"int":5},"on_use_action":{"int":-1},"on_use_range":{"list":[… (401 car.)
+ItemRegistry : [0].Items[3].Name : BDS = "minecraft:cooked_cod", mc-rs = "minecraft:acacia_door"
+ItemRegistry : [0].Items[3].RuntimeID : BDS = 268, mc-rs = 566
+ItemRegistry : [0].Items[3].Version : BDS = 0, mc-rs = 2
+ItemRegistry : [0].Items[4].Name : BDS = "minecraft:pink_cushion", mc-rs = "minecraft:acacia_double_slab"
+ItemRegistry : [0].Items[4].RuntimeID : BDS = 786, mc-rs = -812
+ItemRegistry : [0].Items[5].Name : BDS = "minecraft:purpur_block", mc-rs = "minecraft:acacia_fence"
+ItemRegistry : [0].Items[5].RuntimeID : BDS = 201, mc-rs = -575
+ItemRegistry : [0].Items[6].Name : BDS = "minecraft:waxed_exposed_copper_bulb", mc-rs = "minecraft:acacia_fence_gate"
+ItemRegistry : [0].Items[6].RuntimeID : BDS = -781, mc-rs = 187
+ItemRegistry : [0].Items[7].Name : BDS = "minecraft:enderman_spawn_egg", mc-rs = "minecraft:acacia_hanging_sign"
+ItemRegistry : [0].Items[7].RuntimeID : BDS = 446, mc-rs = -504
+ItemRegistry : [0].Items[8].Name : BDS = "minecraft:air", mc-rs = "minecraft:acacia_leaves"
+ItemRegistry : [0].Items[8].RuntimeID : BDS = -158, mc-rs = 161
+ItemRegistry : [0].Items[9].ComponentBased : BDS = true, mc-rs = false
+ItemRegistry : [0].Items[9].Name : BDS = "minecraft:music_disc_ward", mc-rs = "minecraft:acacia_log"
+ItemRegistry : [0].Items[9].RuntimeID : BDS = 553, mc-rs = 162
+ItemRegistry : [0].Items[10].ComponentBased : BDS = true, mc-rs = false
+ItemRegistry : [0].Items[10].Data.compound.components : absent chez mc-rs, BDS = {"compound":{"item_properties":{"compound":{"allow_off_hand":{"byte":0},"can_destroy_in_creative":{"byte":1},"creative_category":{"int":3},"creative_group":{"string":""},"damage":{"int":5},"enchantabl… (3344 car.)
+… 4606 écart(s) de plus
+```
+
+#### `connexion/creative-content`
+
+Inventaire créatif : groupes et entrées.
+
+```text
+CreativeContent : [0].Groups[5].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Groups[35].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wheat[growth=0]"
+CreativeContent : [0].Groups[82].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:bed[direction=0,head_piece_bit=0,occupied_bit=0]"
+CreativeContent : [0].Groups[92].Icon.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Groups[101].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:oak_hanging_sign[attached_bit=0,facing_direction=0,ground_sign_direction=0,hanging=0]"
+CreativeContent : [0].Items[170].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[171].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:spruce_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[172].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:birch_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[173].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:jungle_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[174].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:acacia_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[175].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:dark_oak_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[176].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:mangrove_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[177].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:poplar_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[178].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:cherry_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[179].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:pale_oak_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[180].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:bamboo_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[181].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:iron_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[182].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:crimson_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[183].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:warped_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[184].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[185].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:exposed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[186].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:weathered_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[187].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:oxidized_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[188].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:waxed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+CreativeContent : [0].Items[189].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:waxed_exposed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
+… 78 écart(s) de plus
+```
+
+#### `connexion/crafting-data`
+
+Recettes (CraftingData).
+
+```text
+CraftingData : [0].ShapedRecipes[0].UUID : BDS = "1a94cc79-bc87-4387-8a65-7176a0f05f98", mc-rs = "f1b2b1de-ee92-4314-877f-7e611bc92fdd"
+CraftingData : [0].ShapedRecipes[0].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[1].UUID : BDS = "5f384b44-5eca-47ac-bd1d-98d5dae97675", mc-rs = "94456353-9de5-407a-a49f-bc49c72c6b93"
+CraftingData : [0].ShapedRecipes[1].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[2].UUID : BDS = "4eb4d801-acee-47b5-8ded-05a452d5d91f", mc-rs = "3b09dbc8-d081-4084-b9e4-142a67be3bf1"
+CraftingData : [0].ShapedRecipes[2].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[3].UUID : BDS = "d5717f6d-b6d7-40cf-9c6a-e7e45145d81e", mc-rs = "783b7f30-51c7-4bd5-a2c1-254ffbe78a47"
+CraftingData : [0].ShapedRecipes[3].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[4].UUID : BDS = "d2ea9978-971e-418a-b069-3327c807aa9c", mc-rs = "fbe5cb3e-4695-4440-a895-7ca97fcd9681"
+CraftingData : [0].ShapedRecipes[4].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[5].UUID : BDS = "53cc9ac1-94b5-4ee4-85f9-ada9e0be23cb", mc-rs = "ea5ce2c1-ce9a-44be-8fbf-ab2451e053e8"
+CraftingData : [0].ShapedRecipes[5].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[6].UUID : BDS = "24bd060e-c3bf-4382-ab70-c31f044cf5e9", mc-rs = "4ff8fd64-aceb-4974-a777-088dc68031cc"
+CraftingData : [0].ShapedRecipes[6].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[7].UUID : BDS = "6b1864c4-e35a-4e8a-9315-318ec652cb65", mc-rs = "d0fc7398-7bea-46f8-a1dc-81f7053c1783"
+CraftingData : [0].ShapedRecipes[7].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[8].UUID : BDS = "0e4e8c77-c71f-4f4a-bcf1-5d3ee4dbc5ab", mc-rs = "11cf02a1-1f67-47aa-9ff3-4dcf9696ffc3"
+CraftingData : [0].ShapedRecipes[8].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[9].UUID : BDS = "51f22d35-4b6d-4760-9d9c-9c9f76809904", mc-rs = "20ac30f9-fc21-44be-815e-621fe79b10bf"
+CraftingData : [0].ShapedRecipes[9].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[10].UUID : BDS = "0fce49c1-5d95-4fca-8918-fe7bf99f285f", mc-rs = "f9681961-2546-40a1-a334-21262d499a12"
+CraftingData : [0].ShapedRecipes[10].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[11].UUID : BDS = "4f00b62e-ba18-4655-89c1-84ace669deb1", mc-rs = "d705f7bf-d417-4ffa-a416-ee06c0e9a400"
+CraftingData : [0].ShapedRecipes[11].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
+CraftingData : [0].ShapedRecipes[12].UUID : BDS = "bad0358d-a41d-4c10-9a87-dc10bb7e5ebd", mc-rs = "c8b50a39-8cab-4d1a-ab2c-8a2dbeae427a"
+… 16592 écart(s) de plus
+```
+
+#### `connexion/biome-definitions`
+
+Définitions des biomes (BiomeDefinitionList).
+
+```text
+BiomeDefinitionList : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+BiomeDefinitionList : [0] : seulement chez BDS : {"BiomeDefinitions":[{"BiomeID":-1,"ChunkGeneration":{"set":false,"val":{"CappedSurface":{"set":false,"val":{"BeachBlock":{"set":false,"val":0},"CeilingBlocks":[],"FloorBlocks":[],"FoundationBlock":{"… (279374 car.)
+```
+
+#### `connexion/commandes-disponibles`
+
+Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.
+
+```text
+AvailableCommands : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
+AvailableCommands : [0].Commands : 82 élément(s) chez BDS, 0 chez mc-rs
+AvailableCommands : [0].Commands[0] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.aimassist.description","Flags":0,"Name":"aimassist","Overloads":[{},{}],"PermissionLevel":1}
+AvailableCommands : [0].Commands[1] : seulement chez BDS : {"AliasesOffset":253,"ChainedSubcommandOffsets":[],"Description":"commands.allowlist.description","Flags":0,"Name":"allowlist","Overloads":[{}],"PermissionLevel":4}
+AvailableCommands : [0].Commands[2] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.camera.description","Flags":0,"Name":"camera","Overloads":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}… (285 car.)
+AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11099 car.)
+```
+
+#### `connexion/attributs-initiaux`
+
+Attributs du joueur envoyés à la connexion.
+
+```text
+UpdateAttributes : [0].Attributes : 57 élément(s) chez BDS, 17 chez mc-rs
+UpdateAttributes : [0].Attributes[0].AttributeValue.Name : BDS = "minecraft:health", mc-rs = "minecraft:player.hunger"
+UpdateAttributes : [0].Attributes[1].AttributeValue.Max : BDS = 16, mc-rs = 20
+UpdateAttributes : [0].Attributes[1].AttributeValue.Name : BDS = "minecraft:absorption", mc-rs = "minecraft:player.saturation"
+UpdateAttributes : [0].Attributes[1].AttributeValue.Value : BDS = 0, mc-rs = 5
+UpdateAttributes : [0].Attributes[1].Default : BDS = 0, mc-rs = 5
+UpdateAttributes : [0].Attributes[1].DefaultMax : BDS = 16, mc-rs = 20
+UpdateAttributes : [0].Attributes[2].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 20
+UpdateAttributes : [0].Attributes[2].AttributeValue.Name : BDS = "minecraft:movement", mc-rs = "minecraft:player.exhaustion"
+UpdateAttributes : [0].Attributes[2].AttributeValue.Value : BDS = 0.10000000149011612, mc-rs = 0
+UpdateAttributes : [0].Attributes[2].Default : BDS = 0.10000000149011612, mc-rs = 0
+UpdateAttributes : [0].Attributes[2].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 20
+UpdateAttributes : [0].Attributes[3].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 24791
+UpdateAttributes : [0].Attributes[3].AttributeValue.Name : BDS = "minecraft:underwater_movement", mc-rs = "minecraft:player.level"
+UpdateAttributes : [0].Attributes[3].AttributeValue.Value : BDS = 0.019999999552965164, mc-rs = 0
+UpdateAttributes : [0].Attributes[3].Default : BDS = 0.019999999552965164, mc-rs = 0
+UpdateAttributes : [0].Attributes[3].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 24791
+UpdateAttributes : [0].Attributes[4].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 1
+UpdateAttributes : [0].Attributes[4].AttributeValue.Name : BDS = "minecraft:lava_movement", mc-rs = "minecraft:player.experience"
+UpdateAttributes : [0].Attributes[4].AttributeValue.Value : BDS = 0.019999999552965164, mc-rs = 0
+UpdateAttributes : [0].Attributes[4].Default : BDS = 0.019999999552965164, mc-rs = 0
+UpdateAttributes : [0].Attributes[4].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 1
+UpdateAttributes : [0].Attributes[5].AttributeValue.Max : BDS = 1024, mc-rs = 20
+UpdateAttributes : [0].Attributes[5].AttributeValue.Min : BDS = -1024, mc-rs = 0
+UpdateAttributes : [0].Attributes[5].AttributeValue.Name : BDS = "minecraft:luck", mc-rs = "minecraft:health"
+… 62 écart(s) de plus
+```
+
+#### `connexion/capacites`
+
+Capacités du joueur (UpdateAbilities) et réglages d'aventure.
+
+```text
+UpdateAbilities : [0].AbilityData.CommandPermissions : BDS = 1, mc-rs = 0
+UpdateAbilities : [0].AbilityData.Layers[0].Values : BDS = 255, mc-rs = 63
+UpdateAbilities : [0].AbilityData.PlayerPermissions : BDS = 2, mc-rs = 1
+UpdateAdventureSettings : [0].ShowNameTags : BDS = false, mc-rs = true
+```
+
+#### `connexion/liste-des-joueurs`
+
+Entrée du joueur dans PlayerList (skin exclue).
+
+```text
+PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1
+PlayerList : [0].Entries[0].PlayFabID : BDS = "$playfab", mc-rs = "ef2d73cc4b624a33"
+PlayerList : [0].Entries[0].PlayerColour.B : BDS = 237, mc-rs = 255
+PlayerList : [0].Entries[0].PlayerColour.G : BDS = 237, mc-rs = 255
+PlayerList : [0].Entries[0].PlayerColour.R : BDS = 237, mc-rs = 255
+```
+
+#### `connexion/inventaire-initial`
+
+Contenu des fenêtres envoyé à la connexion.
+
+```text
+InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs
+InventoryContent : [0].Container.ContainerID : BDS = 0, mc-rs = 1
+InventoryContent : [0].Content : 57 élément(s) chez BDS, 36 chez mc-rs
+InventoryContent : [0].Content[36] : seulement chez BDS : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [0].Content[37] : seulement chez BDS : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [0].Content[38] : seulement chez BDS : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [0].WindowID : BDS = 124, mc-rs = 0
+InventoryContent : [1].Container.ContainerID : BDS = 0, mc-rs = 1
+InventoryContent : [2].Container.ContainerID : BDS = 0, mc-rs = 1
+InventoryContent : [2].Content : 5 élément(s) chez BDS, 4 chez mc-rs
+InventoryContent : [2].Content[4] : seulement chez BDS : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [3].Container.ContainerID : BDS = 0, mc-rs = 1
+InventoryContent : [3].Content : 1 élément(s) chez BDS, 4 chez mc-rs
+InventoryContent : [3].Content[1] : seulement chez mc-rs : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [3].Content[2] : seulement chez mc-rs : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [3].Content[3] : seulement chez mc-rs : {"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue":0,"NetworkID":0},"NBTData":{"compound":{}}},"StackNetworkID":0}
+InventoryContent : [3].WindowID : BDS = 119, mc-rs = 120
+InventoryContent : [4] : seulement chez mc-rs : {"Container":{"ContainerID":1,"DynamicContainerID":{"set":false,"val":0}},"Content":[{"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue… (477 car.)
+InventoryContent : [5] : seulement chez mc-rs : {"Container":{"ContainerID":1,"DynamicContainerID":{"set":false,"val":0}},"Content":[{"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue… (477 car.)
+```
+
+#### `connexion/reglages-initiaux`
+
+Difficulté, commandes, rayon de chunks, santé, statut de spawn.
+
+```text
+SetDifficulty : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+SetDifficulty : [0] : seulement chez BDS : {"Difficulty":2}
+SetCommandsEnabled : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+SetCommandsEnabled : [0] : seulement chez BDS : {"Enabled":true}
+SetHealth : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+SetHealth : [0] : seulement chez BDS : {"Health":20}
+GameRulesChanged : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+GameRulesChanged : [0] : seulement chez BDS : {"GameRules":[{"CanBeModifiedByPlayer":true,"Name":"commandBlockOutput","Value":true},{"CanBeModifiedByPlayer":true,"Name":"doDayLightCycle","Value":true},{"CanBeModifiedByPlayer":true,"Name":"doEntit… (2694 car.)
+```
+
+#### `chunks/surface`
+
+Premier bloc non vide de chaque colonne des chunks -1 à 1 (48 × 48 colonnes, de y = 319 à -64).
+
+```text
+surface [-16 -64 -16] → [31 319 31] : [1] : BDS = "-16 -15 : y = 68 minecraft:grass_block", mc-rs = "-16 -15 : y = 69 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [2] : BDS = "-16 -14 : y = 68 minecraft:grass_block", mc-rs = "-16 -14 : y = 69 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [4] : BDS = "-16 -12 : y = 69 minecraft:short_grass", mc-rs = "-16 -12 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [5] : BDS = "-16 -11 : y = 69 minecraft:short_grass", mc-rs = "-16 -11 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [8] : BDS = "-16 -8 : y = 69 minecraft:short_grass", mc-rs = "-16 -8 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [9] : BDS = "-16 -7 : y = 69 minecraft:short_grass", mc-rs = "-16 -7 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [10] : BDS = "-16 -6 : y = 69 minecraft:short_grass", mc-rs = "-16 -6 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [14] : BDS = "-16 -2 : y = 69 minecraft:short_grass", mc-rs = "-16 -2 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [15] : BDS = "-16 -1 : y = 69 minecraft:short_grass", mc-rs = "-16 -1 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [16] : BDS = "-16 0 : y = 69 minecraft:short_grass", mc-rs = "-16 0 : y = 68 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [18] : BDS = "-16 2 : y = 66 minecraft:stone", mc-rs = "-16 2 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [19] : BDS = "-16 3 : y = 65 minecraft:stone", mc-rs = "-16 3 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [20] : BDS = "-16 4 : y = 65 minecraft:stone", mc-rs = "-16 4 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [21] : BDS = "-16 5 : y = 65 minecraft:stone", mc-rs = "-16 5 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [22] : BDS = "-16 6 : y = 65 minecraft:stone", mc-rs = "-16 6 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [23] : BDS = "-16 7 : y = 66 minecraft:dirt", mc-rs = "-16 7 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [24] : BDS = "-16 8 : y = 69 minecraft:short_grass", mc-rs = "-16 8 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [25] : BDS = "-16 9 : y = 69 minecraft:short_grass", mc-rs = "-16 9 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [26] : BDS = "-16 10 : y = 69 minecraft:short_grass", mc-rs = "-16 10 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [27] : BDS = "-16 11 : y = 69 minecraft:grass_block", mc-rs = "-16 11 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [28] : BDS = "-16 12 : y = 69 minecraft:grass_block", mc-rs = "-16 12 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [29] : BDS = "-16 13 : y = 69 minecraft:grass_block", mc-rs = "-16 13 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [30] : BDS = "-16 14 : y = 70 minecraft:short_grass", mc-rs = "-16 14 : y = 69 minecraft:grass_block"
+surface [-16 -64 -16] → [31 319 31] : [31] : BDS = "-16 15 : y = 69 minecraft:grass_block", mc-rs = "-16 15 : y = 70 minecraft:short_grass"
+surface [-16 -64 -16] → [31 319 31] : [34] : BDS = "-16 18 : y = 69 minecraft:grass_block", mc-rs = "-16 18 : y = 70 minecraft:short_grass"
+… 1599 écart(s) de plus
+```
+
+#### `chunks/colonne-0-0`
+
+Tous les blocs du chunk (0, 0), de y = -64 à 319.
+
+```text
+blocs [0 -64 0] → [15 319 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [5] : BDS = "0 -59 0 minecraft:lava[liquid_depth=0]", mc-rs = "0 -59 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [6] : BDS = "0 -58 0 minecraft:lava[liquid_depth=0]", mc-rs = "0 -58 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [7] : BDS = "0 -57 0 minecraft:lava[liquid_depth=0]", mc-rs = "0 -57 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [8] : BDS = "0 -56 0 minecraft:lava[liquid_depth=0]", mc-rs = "0 -56 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [61] : BDS = "0 -3 0 minecraft:sulfur", mc-rs = "0 -3 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [62] : BDS = "0 -2 0 minecraft:sulfur", mc-rs = "0 -2 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [63] : BDS = "0 -1 0 minecraft:sulfur", mc-rs = "0 -1 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [64] : BDS = "0 0 0 minecraft:sulfur", mc-rs = "0 0 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [65] : BDS = "0 1 0 minecraft:sulfur", mc-rs = "0 1 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [66] : BDS = "0 2 0 minecraft:sulfur", mc-rs = "0 2 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [67] : BDS = "0 3 0 minecraft:sulfur", mc-rs = "0 3 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [68] : BDS = "0 4 0 minecraft:sulfur", mc-rs = "0 4 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [69] : BDS = "0 5 0 minecraft:cinnabar", mc-rs = "0 5 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [70] : BDS = "0 6 0 minecraft:cinnabar", mc-rs = "0 6 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [71] : BDS = "0 7 0 minecraft:cinnabar", mc-rs = "0 7 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [72] : BDS = "0 8 0 minecraft:cinnabar", mc-rs = "0 8 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [73] : BDS = "0 9 0 minecraft:cinnabar", mc-rs = "0 9 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [74] : BDS = "0 10 0 minecraft:cinnabar", mc-rs = "0 10 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [75] : BDS = "0 11 0 minecraft:cinnabar", mc-rs = "0 11 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [98] : BDS = "0 34 0 minecraft:diorite", mc-rs = "0 34 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [99] : BDS = "0 35 0 minecraft:diorite", mc-rs = "0 35 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [100] : BDS = "0 36 0 minecraft:diorite", mc-rs = "0 36 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [101] : BDS = "0 37 0 minecraft:diorite", mc-rs = "0 37 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [102] : BDS = "0 38 0 minecraft:diorite", mc-rs = "0 38 0 minecraft:stone"
+… 9786 écart(s) de plus
+```
+
+#### `chunks/bedrock`
+
+Couche de bedrock du chunk (0, 0), de y = -64 à -60.
+
+```text
+blocs [0 -64 0] → [15 -60 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [6] : BDS = "0 -63 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [7] : BDS = "0 -62 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [8] : BDS = "0 -61 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [9] : BDS = "0 -60 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [11] : BDS = "0 -63 2 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 2 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [12] : BDS = "0 -62 2 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 2 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [16] : BDS = "0 -63 3 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 3 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [21] : BDS = "0 -63 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 4 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [22] : BDS = "0 -62 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 4 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [23] : BDS = "0 -61 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 4 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [24] : BDS = "0 -60 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 4 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [26] : BDS = "0 -63 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 5 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [27] : BDS = "0 -62 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 5 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [28] : BDS = "0 -61 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 5 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [29] : BDS = "0 -60 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 5 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [31] : BDS = "0 -63 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 6 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [32] : BDS = "0 -62 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 6 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [33] : BDS = "0 -61 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 6 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [34] : BDS = "0 -60 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 6 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [36] : BDS = "0 -63 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 7 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [37] : BDS = "0 -62 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 7 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [38] : BDS = "0 -61 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 7 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [39] : BDS = "0 -60 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 7 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 -60 15] : [41] : BDS = "0 -63 8 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 8 minecraft:deepslate[pillar_axis=\"y\"]"
+… 633 écart(s) de plus
+```
+
+#### `commandes/gamemode-creative`
+
+Écart connu : Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.
+
+```text
+SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":1}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":1,"PlayerUniqueID":"$self","Tick":0}
+UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":28159,"VerticalFlySpeed":1,"WalkSpeed":0.100000001490116… (228 car.)
+```
+
+#### `commandes/gamemode-survival`
+
+Écart connu : Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.
+
+```text
+SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":0}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":0,"PlayerUniqueID":"$self","Tick":0}
+UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":255,"VerticalFlySpeed":1,"WalkSpeed":0.10000000149011612… (226 car.)
+```
+
+#### `commandes/tp`
+
+```text
+MovePlayer : (liste) : 1 élément(s) chez BDS, 4 chez mc-rs
+MovePlayer : [1] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":1,"OnGround":false,"Pitch":0,"Position":[2.5,76.12100219726562,2.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":false,"val":{"TeleportCause":0,"Telepo… (232 car.)
+MovePlayer : [2] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":1,"OnGround":false,"Pitch":0,"Position":[2.5,77.62100219726562,2.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":false,"val":{"TeleportCause":0,"Telepo… (232 car.)
+MovePlayer : [3] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":1,"OnGround":false,"Pitch":0,"Position":[2.5,79.12100219726562,2.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":false,"val":{"TeleportCause":0,"Telepo… (232 car.)
+position : [0].x : BDS = 2.5, mc-rs = 0.5
+position : [0].y : BDS = 201.62, mc-rs = 71.621
+position : [0].z : BDS = 2.5, mc-rs = 0.5
+```
+
+#### `commandes/effect-clear`
+
+Écart connu : Joueur (effets) : mc-rs n'a pas de liste des effets actifs du joueur (EffectManager existe mais n'est branché nulle part), donc ni « /effect clear » ni MobEffect de retrait.
+
+```text
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.effect.success.removed.all", mc-rs = "Unknown effect: clear"
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 élément(s) chez BDS, 0 chez mc-rs
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = true, mc-rs = false
+CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 1, mc-rs = 0
+MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+MobEffect : [0] : seulement chez BDS : {"Ambient":false,"Amplifier":1,"Duration":600,"EffectType":1,"EntityRuntimeID":"$self","Operation":3,"Particles":true}
+```
+
+#### `blocs/pose-terre`
+
+Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).
+
+```text
+UpdateBlock : (liste) : 8 élément(s) chez BDS, 1 chez mc-rs
+UpdateBlock : [0].NewBlockRuntimeID : BDS = "minecraft:air", mc-rs = "minecraft:dirt"
+UpdateBlock : [0].Position[1] : BDS = 198, mc-rs = 200
+UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,201,0]}
+blocs [2 200 0] → [2 200 0] : [0] : BDS = "2 200 0 minecraft:air", mc-rs = "2 200 0 minecraft:dirt"
+inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
+```
+
+#### `blocs/casse-terre-main-nue`
+
+La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé.
+
+```text
+UpdateBlock : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+UpdateBlock : [0] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:dirt","Position":[-56,56,29]}
+blocs [2 200 0] → [2 200 0] : [0] : BDS = "2 200 0 minecraft:air", mc-rs = "2 200 0 minecraft:dirt"
+inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
+```
+
+#### `blocs/casse-pierre-pioche`
+
+Pierre cassée avec une pioche en fer : drop de pierre taillée (cobblestone).
+
+```text
+inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
+inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:0])", mc-rs = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1"
+```
+
+#### `joueur/degats`
+
+/damage de 5 points : santé et paquets de dégâts.
+
+```text
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP."
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 élément(s) chez BDS, 0 chez mc-rs
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
+CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = false, mc-rs = true
+CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 0, mc-rs = 1
+attributs : [0].Value : BDS = 20, mc-rs = 15
+```
+
+#### `joueur/mort`
+
+/kill du joueur : message de mort, paquets de mort.
+
+```text
+Respawn : [0].EntityRuntimeID : BDS = 0, mc-rs = "$self"
+Respawn : [0].Position[0] : BDS = 0.5, mc-rs = 0
+Respawn : [0].Position[1] : BDS = 201.62001037597656, mc-rs = 200
+Respawn : [0].Position[2] : BDS = 0.5, mc-rs = 0
+```
+
+#### `joueur/reapparition`
+
+Le client demande à réapparaître : position, santé et attributs remis à neuf.
+
+```text
+Respawn : [0].EntityRuntimeID : BDS = 0, mc-rs = "$self"
+Respawn : [0].State : BDS = 0, mc-rs = 1
+Respawn : [1].EntityRuntimeID : BDS = 0, mc-rs = "$self"
+Respawn : [1].Position[0] : BDS = 0.5, mc-rs = 0
+Respawn : [1].Position[1] : BDS = 201.62001037597656, mc-rs = 200
+Respawn : [1].Position[2] : BDS = 0.5, mc-rs = 0
+MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+MovePlayer : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":1,"OnGround":true,"Pitch":0,"Position":[0,200,0],"RiddenEntityRuntimeID":0,"TeleportData":{"set":false,"val":{"TeleportCause":0,"TeleportSourceEntityType"… (213 car.)
+attributs : [6].Value : BDS = 0, mc-rs = 20
+position : [0].x : BDS = 0.5, mc-rs = 0
+position : [0].y : BDS = 201.62, mc-rs = 200
+position : [0].z : BDS = 0.5, mc-rs = 0
+```
+
+#### `mobs/apparition-cochon`
+
+Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).
+
+Écart connu : Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob.
+
+```text
+AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [0].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
+AddActor : [0].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
+AddActor : [0].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
+AddActor : [1].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [1].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
+AddActor : [1].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
+AddActor : [1].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
+AddActor : [2].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [2].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
+AddActor : [2].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
+AddActor : [2].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
+AddActor : [3].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [3].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
+AddActor : [3].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
+AddActor : [3].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
+AddActor : [4].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [4].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
+AddActor : [4].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
+AddActor : [4].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
+```
+
+#### `mobs/cochons-errants`
+
+Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.
+
+Écart connu : Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).
+
+```text
+fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 8.39/s par entité (881 paquets, 5 entités), mc-rs 0.64/s (54 paquets, 4 entités)
+```
+
 <!-- parity:fin -->
