@@ -472,7 +472,10 @@ pub fn apply_effect(
             amount: 1.0,
             fatal_poison: false,
         }),
-        EffectKind::Hunger => out.push(EffectAction::Exhaust(0.1 * level)),
+        // PMMP `HungerEffect` épuise de 0,1 × niveau par tick ; BDS 1.26.66.1 de 0,005 × niveau
+        // (`/effect @s hunger 4 99` : +0,5 par tick, faim de 20 à 15 et saturation de 5 à 0 en 4 s,
+        // harnais `joueur/faim-effet` de dev-docs/38-PARITE-BDS.md).
+        EffectKind::Hunger => out.push(EffectAction::Exhaust(0.005 * level)),
         EffectKind::Saturation => out.push(EffectAction::Feed {
             food: level,
             saturation: level * 2.0,
@@ -536,6 +539,17 @@ mod tests {
         // Durées 100, 75, 50, 25 (0 n'est jamais atteinte avant l'expiration).
         assert_eq!(heals, 4);
         assert!(!mgr.has(EffectKind::Regeneration));
+    }
+
+    #[test]
+    fn hunger_exhausts_like_bds() {
+        // BDS 1.26.66.1, `/effect @s hunger 4 99` : +0,5 d'épuisement par tick du joueur.
+        let mut mgr = EffectManager::new();
+        mgr.add(EffectInstance::new(EffectKind::Hunger, 80, 99));
+        let actions = mgr.tick(20.0, 20.0);
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, EffectAction::Exhaust(e) if (e - 0.5).abs() < 1e-6)));
     }
 
     #[test]

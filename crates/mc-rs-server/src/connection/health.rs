@@ -356,7 +356,10 @@ impl Connection {
                 self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
             }
             if self.is_alive() {
-                self.broadcast_actor_event(actor_event::HURT_ANIMATION, 0);
+                self.broadcast_actor_event(
+                    actor_event::HURT_ANIMATION,
+                    source.cause.actor_damage_cause(),
+                );
             }
         }
 
@@ -1067,15 +1070,22 @@ impl Connection {
             }
             EffectAction::Removed(effect) => {
                 self.effect_side_effects(&effect, false);
+                // PMMP (`MobEffectPacket::remove`) met tout à zéro ; BDS 1.26.66.1 garde l'amplificateur,
+                // les particules et la durée restante (574 ticks pour un /effect clear une seconde après
+                // un effet de 30 s, 0 à l'expiration).
                 let pkt = MobEffect {
                     actor_runtime_id: self.entity_runtime_id,
                     event_id: MobEffect::EVENT_REMOVE,
                     effect_id: i32::from(effect.kind.id()),
-                    amplifier: 0,
-                    particles: false,
-                    duration_ticks: 0,
+                    amplifier: i32::from(effect.amplifier),
+                    particles: effect.visible,
+                    duration_ticks: if effect.is_infinite() {
+                        -1
+                    } else {
+                        effect.duration_ticks.max(0)
+                    },
                     tick: 0,
-                    ambient: false,
+                    ambient: effect.ambient,
                 };
                 self.player
                     .out

@@ -41,6 +41,33 @@ pub enum DamageCause {
     Freezing,
 }
 
+impl DamageCause {
+    /// Valeur de `SharedTypes::Legacy::ActorDamageCause` (schéma Mojang), que BDS 1.26.66.1 met dans la
+    /// donnée de l'ActorEvent de coup : 14 pour le poison, -1 pour `/damage` sans cause.
+    pub fn actor_damage_cause(self) -> i32 {
+        match self {
+            Self::Contact => 1,
+            Self::EntityAttack => 2,
+            Self::Projectile => 3,
+            Self::Suffocation => 4,
+            Self::Fall => 5,
+            Self::Fire => 6,
+            Self::FireTick => 7,
+            Self::Lava => 8,
+            Self::Drowning => 9,
+            Self::BlockExplosion => 10,
+            Self::EntityExplosion => 11,
+            Self::Void => 12,
+            Self::Suicide => 13,
+            Self::Magic => 14,
+            Self::Starvation => 16,
+            Self::FallingBlock => 19,
+            Self::Freezing => 27,
+            Self::Custom => -1,
+        }
+    }
+}
+
 /// Port de `EntityDeathEvent.php`. Porte les drops et XP drop.
 pub struct EntityDeathEvent {
     pub entity_id: u64,
@@ -89,3 +116,15 @@ pub struct EntityMotionEvent {
 }
 impl Event for EntityMotionEvent {}
 cancellable_event!(EntityMotionEvent);
+
+#[cfg(test)]
+mod tests {
+    use super::DamageCause;
+
+    #[test]
+    fn actor_damage_cause_matches_bds() {
+        // Donnée de l'ActorEvent de coup relevée sur BDS 1.26.66.1 : poison (magie) et `/damage`.
+        assert_eq!(DamageCause::Magic.actor_damage_cause(), 14);
+        assert_eq!(DamageCause::Custom.actor_damage_cause(), -1);
+    }
+}

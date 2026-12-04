@@ -92,11 +92,14 @@ impl Connection {
         self.teleport_with_cause(position, true, MovePlayer::TELEPORT_CAUSE_UNKNOWN, 0)
     }
 
-    /// Téléportation par `/tp`, relevée sur BDS 1.26.66.1 : position des yeux, `OnGround` faux, cause
-    /// « commande » (3), type d'acteur source 1. `feet` est la position des pieds donnée à la commande.
+    /// Téléportation par `/tp`, relevée sur BDS 1.26.66.1 : position des yeux, cause « commande » (3), type
+    /// d'acteur source 1. `OnGround` est l'état du joueur avant le saut, comme PMMP
+    /// (`NetworkSession::syncMovement`) et BDS (vrai pour un joueur debout sur la plateforme). `feet` est la
+    /// position des pieds donnée à la commande.
     pub fn teleport_by_command(&mut self, feet: [f32; 3]) -> Vec<Vec<u8>> {
         let eye = [feet[0], feet[1] + super::spawn::PLAYER_EYE_HEIGHT, feet[2]];
-        self.teleport_with_cause(eye, false, MovePlayer::TELEPORT_CAUSE_COMMAND, 1)
+        let on_ground = self.on_ground;
+        self.teleport_with_cause(eye, on_ground, MovePlayer::TELEPORT_CAUSE_COMMAND, 1)
     }
 
     fn teleport_with_cause(
