@@ -3,6 +3,7 @@ package main
 import (
 	"encoding"
 	"encoding/base64"
+	"fmt"
 	"reflect"
 	"sort"
 )
@@ -93,7 +94,10 @@ func toKey(v reflect.Value) string {
 	if s, ok := t.(string); ok {
 		return s
 	}
-	return reflect.ValueOf(t).String()
+	// Clé numérique (métadonnées d'entité, indexées par uint32) : sa valeur en
+	// texte. `reflect.Value.String()` renvoyait « <uint64 Value> » pour toutes,
+	// et les clés d'une même map s'écrasaient dans un ordre aléatoire.
+	return fmt.Sprint(t)
 }
 
 // nbtCompound convertit un compound NBT gophertunnel en clés triées et valeurs typées.
