@@ -1,4 +1,4 @@
-//! Récepteurs : lampe de redstone, et front de puissance des récepteurs sans propriété « alimenté » (portes,
+//! Récepteurs : lampe de redstone, ampoule de cuivre, et front de puissance des récepteurs sans propriété « alimenté » (portes,
 //! trappes et portillons de `families::openable`, bloc de notes de `families::note`).
 
 use super::{is_powered, power_edge};
@@ -39,6 +39,50 @@ impl Behavior for Lamp {
                 w.set(pos, off);
             }
         }
+    }
+}
+
+// ------------------------------------------------------------------------------------- Ampoule de cuivre
+
+/// Ampoule de cuivre (`copper_bulb` et ses variantes oxydées ou cirées) : chaque front montant de puissance
+/// inverse `lit` ; `powered_bit` retient l'entrée pour ne basculer qu'une fois (Allay
+/// `BlockCopperBulbBaseComponentImpl`, vanilla `CopperBulbBlock::checkAndFlip`). Un comparateur lit 15 quand
+/// elle est allumée.
+pub struct CopperBulb;
+
+pub fn is_copper_bulb(short: &str) -> bool {
+    short.ends_with("copper_bulb")
+}
+
+pub fn copper_bulb_lit(id: u32) -> bool {
+    state::get_bool(id, "lit").unwrap_or(false)
+}
+
+impl Behavior for CopperBulb {
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        self.on_nearby_block_change(w, pos, id);
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        let powered = is_powered(w, pos);
+        if powered == state::get_bool(id, "powered_bit").unwrap_or(false) {
+            return;
+        }
+        let mut next = id;
+        if powered {
+            let lit = !copper_bulb_lit(id);
+            next = state::with_bool(next, "lit", lit).unwrap_or(next);
+            next = state::with_bool(next, "powered_bit", true).unwrap_or(next);
+            let sound = if lit {
+                "block.copper_bulb.turn_on"
+            } else {
+                "block.copper_bulb.turn_off"
+            };
+            w.world_block_sound(sound, pos, next);
+        } else {
+            next = state::with_bool(next, "powered_bit", false).unwrap_or(next);
+        }
+        w.set(pos, next);
     }
 }
 
@@ -111,5 +155,34 @@ mod tests {
             .entities
             .iter()
             .any(|e| matches!(e, crate::block::world::EntityRequest::PrimedTnt { .. })));
+    }
+
+    #[test]
+    fn copper_bulb_toggles_on_each_rising_edge() {
+        let mut cache = flat_cache("copper_bulb");
+        let y = ground(&mut cache);
+        cache.set_block(0, y, 0, BLOCKS.get("minecraft:copper_bulb"));
+        run(&mut cache, 1);
+        let lit = |cache: &crate::world::chunk_cache::ChunkCache| {
+            copper_bulb_lit(block(cache, [0, y, 0]))
+        };
+        assert!(!lit(&cache));
+        cache.set_block(1, y, 0, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 1);
+        assert!(lit(&cache));
+        // L'entrée tenue ne rebascule pas ; la perte de puissance garde la lumière.
+        run(&mut cache, 5);
+        assert!(lit(&cache));
+        cache.set_block(1, y, 0, BLOCKS.air);
+        run(&mut cache, 1);
+        assert!(lit(&cache));
+        cache.set_block(1, y, 0, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 1);
+        assert!(!lit(&cache));
+        let w = BlockWorld::new(&mut cache);
+        assert_eq!(
+            crate::block::redstone::sources::comparator_value(&w, [0, y, 0], w.get([0, y, 0])),
+            Some(0)
+        );
     }
 }

@@ -28,7 +28,10 @@ const MAX_NEIGHBOUR_UPDATES_PER_TICK: usize = 65_536;
 #[derive(Default)]
 pub struct BlockUpdates {
     pub tick: u64,
-    queue: BinaryHeap<Reverse<(u64, [i32; 3])>>,
+    /// Échéance, rang d'insertion, position : deux mises à jour du même tick passent dans l'ordre où elles ont
+    /// été programmées, comme vanilla (horloge de deux observateurs : 6 ticks sur BDS).
+    queue: BinaryHeap<Reverse<(u64, u64, [i32; 3])>>,
+    scheduled: u64,
     due: HashMap<[i32; 3], u64>,
     neighbours: VecDeque<[i32; 3]>,
     /// Par chunk et par sous-chunk : contient-il un bloc à ticks aléatoires (0 inconnu, 1 non, 2 oui) ? Évite
@@ -56,7 +59,8 @@ impl BlockUpdates {
             return;
         }
         self.due.insert(pos, at);
-        self.queue.push(Reverse((at, pos)));
+        self.scheduled += 1;
+        self.queue.push(Reverse((at, self.scheduled, pos)));
     }
 
     /// Retire la mise à jour programmée d'une position (bloc déplacé ou remplacé).
@@ -130,7 +134,7 @@ fn scheduled_updates(cache: &mut ChunkCache) {
     let now = cache.block_updates.tick;
     loop {
         let updates = &mut cache.block_updates;
-        let Some(&Reverse((at, pos))) = updates.queue.peek() else {
+        let Some(&Reverse((at, _, pos))) = updates.queue.peek() else {
             break;
         };
         if at > now {
@@ -151,6 +155,18 @@ fn scheduled_updates(cache: &mut ChunkCache) {
         } else {
             behavior::on_scheduled_update(&mut world, pos, id);
         }
+        // Les observateurs voient le changement tout de suite, avant la mise à jour programmée suivante (Allay :
+        // pendant `setBlockState`).
+        state_changes(cache);
+    }
+}
+
+/// Changements d'état relevés par `ChunkCache::set_block` : observateurs, sources éteintes, block entities.
+fn state_changes(cache: &mut ChunkCache) {
+    for (pos, old) in std::mem::take(&mut cache.block_updates.state_changes) {
+        let mut world = BlockWorld::new(cache);
+        crate::block::redstone::on_state_change(&mut world, pos, old);
+        crate::block::container::on_state_change(&mut world, pos, old);
     }
 }
 
@@ -159,11 +175,7 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     let mut queued: HashSet<[i32; 3]> = cache.block_updates.neighbours.iter().copied().collect();
     let mut processed = 0;
     loop {
-        for (pos, old) in std::mem::take(&mut cache.block_updates.state_changes) {
-            let mut world = BlockWorld::new(cache);
-            crate::block::redstone::on_state_change(&mut world, pos, old);
-            crate::block::container::on_state_change(&mut world, pos, old);
-        }
+        state_changes(cache);
         for changed in cache.take_changes() {
             for d in NEIGHBOURHOOD {
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];

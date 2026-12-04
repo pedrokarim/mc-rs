@@ -20,6 +20,7 @@ static TARGET: sources::Target = sources::Target;
 static DAYLIGHT: sources::DaylightDetector = sources::DaylightDetector;
 static PRESSURE_PLATE: sources::PressurePlate = sources::PressurePlate;
 static LAMP: consumers::Lamp = consumers::Lamp;
+static COPPER_BULB: consumers::CopperBulb = consumers::CopperBulb;
 static RAIL: rail::Rail = rail::Rail;
 static TRIPWIRE: tripwire::Tripwire = tripwire::Tripwire;
 static TRIPWIRE_HOOK: tripwire::TripwireHook = tripwire::TripwireHook;
@@ -51,6 +52,7 @@ pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
         "lectern" => &LECTERN,
         "piston_arm_collision" | "sticky_piston_arm_collision" => &PISTON_ARM,
         s if s.ends_with("pressure_plate") => &PRESSURE_PLATE,
+        s if consumers::is_copper_bulb(s) => &COPPER_BULB,
         _ => return None,
     })
 }

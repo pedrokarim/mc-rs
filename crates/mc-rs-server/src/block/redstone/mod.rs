@@ -75,13 +75,18 @@ static CONDUCTORS: LazyLock<Vec<bool>> = LazyLock::new(|| {
                 && !NON_CONDUCTORS.contains(&short)
                 && !short.ends_with("copper_bulb"))
                 || short.ends_with("shulker_box")
-                || short == "mangrove_roots"
+                || CONDUCTORS_WITHOUT_FULL_COLLISION.contains(&short)
         })
         .collect()
 });
 
-/// Blocs pleins et solides pour BDS qui ne conduisent pas la redstone (avec les ampoules de cuivre). Les boîtes
-/// de Shulker et les racines de palétuvier conduisent sans être solides. Relevé sur BDS 1.26.66.1 pour les
+/// Blocs dont la collision n'est pas un cube plein et qui conduisent pourtant, relevés sur BDS 1.26.66.1 (lampe
+/// allumée derrière eux par un répéteur, scénario `redstone_bds2`) : sable des âmes, boue, bloc de miel, racines
+/// de palétuvier. Les boîtes de Shulker conduisent aussi.
+const CONDUCTORS_WITHOUT_FULL_COLLISION: &[&str] =
+    &["soul_sand", "mud", "honey_block", "mangrove_roots"];
+
+/// Blocs pleins et solides pour BDS qui ne conduisent pas la redstone (avec les ampoules de cuivre). Relevé sur BDS 1.26.66.1 pour les
 /// 703 blocs à collision pleine : bloc de redstone, répéteur tourné vers le bloc testé, lampe derrière lui.
 const NON_CONDUCTORS: &[&str] = &[
     "redstone_block",
@@ -256,4 +261,102 @@ pub fn power_edge(w: &mut BlockWorld, pos: [i32; 3], powered: bool) -> Option<bo
         state.powered.remove(&pos);
     }
     Some(powered)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_conductor;
+    use crate::block::state;
+    use crate::block::testing::{flat_cache, ground, run};
+    use crate::world::block_registry::BLOCKS;
+
+    /// Lampe allumée ou non derrière le bloc, sur BDS 1.26.66.1 (scénario `redstone_bds2`, où les noms
+    /// `spawner`, `cobweb` et `dirt_path` n'ont rien posé).
+    #[test]
+    fn conductors_match_bds() {
+        let observed = [
+            ("stone", true),
+            ("glass", false),
+            ("glowstone", false),
+            ("sea_lantern", false),
+            ("slime", true),
+            ("honey_block", true),
+            ("target", true),
+            ("observer", false),
+            ("ice", false),
+            ("packed_ice", true),
+            ("oak_leaves", false),
+            ("soul_sand", true),
+            ("mud", true),
+            ("chest", false),
+            ("furnace", true),
+            ("dispenser", true),
+            ("bookshelf", true),
+            ("jukebox", false),
+            ("noteblock", true),
+            ("pumpkin", true),
+            ("barrier", true),
+            ("beacon", false),
+            ("redstone_lamp", true),
+            ("snow", true),
+            ("oak_stairs", false),
+            ("smooth_stone_slab", false),
+            ("hopper", false),
+            ("scaffolding", false),
+            ("farmland", false),
+            ("copper_bulb", false),
+            ("lectern", false),
+            ("white_shulker_box", true),
+            ("piston", false),
+            ("sticky_piston", false),
+            ("command_block", true),
+            ("structure_block", false),
+            ("bedrock", true),
+            ("obsidian", true),
+            ("leaf_litter", false),
+            ("oak_log", true),
+            ("crafter", true),
+            ("barrel", true),
+        ];
+        for (name, conducts) in observed {
+            let id = BLOCKS.get(&format!("minecraft:{name}"));
+            assert_ne!(id, BLOCKS.air, "{name}");
+            assert_eq!(is_conductor(id), conducts, "{name}");
+        }
+    }
+
+    /// Coût d'un tick de jeu sous 25 horloges d'observateurs qui alimentent chacune 15 fils et une lampe (le
+    /// scénario `tps` joué contre le serveur). `cargo test -p mc-rs-server --release redstone_clock_cost --
+    /// --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn redstone_clock_cost() {
+        let mut cache = flat_cache("clock_cost");
+        let y = ground(&mut cache);
+        let facing = |name| {
+            state::with_str(
+                BLOCKS.get("minecraft:observer"),
+                "minecraft:facing_direction",
+                name,
+            )
+            .unwrap()
+        };
+        for i in 0..25 {
+            let z = -30 + 2 * i;
+            for x in 2..17 {
+                cache.set_block(x, y, z, BLOCKS.get("minecraft:redstone_wire"));
+            }
+            cache.set_block(17, y, z, BLOCKS.get("minecraft:redstone_lamp"));
+            cache.set_block(1, y, z, facing("west"));
+        }
+        run(&mut cache, 2);
+        for i in 0..25 {
+            cache.set_block(0, y, -30 + 2 * i, facing("east"));
+        }
+        run(&mut cache, 20);
+        let start = std::time::Instant::now();
+        run(&mut cache, 1200);
+        let per_tick = start.elapsed() / 1200;
+        println!("25 horloges : {per_tick:?} par tick de jeu");
+    }
 }

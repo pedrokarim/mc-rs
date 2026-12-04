@@ -373,6 +373,15 @@ impl<'a> BlockWorld<'a> {
         self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
+    /// Son « monde » qui porte l'état du bloc (`extra_data`), au coin du bloc : relevé sur BDS 1.26.66.1 pour
+    /// l'ampoule de cuivre.
+    pub fn world_block_sound(&mut self, sound: &'static str, pos: [i32; 3], id: u32) {
+        let mut event =
+            LevelSoundEvent::world_sound(sound, [pos[0] as f32, pos[1] as f32, pos[2] as f32]);
+        event.extra_data = id as i32;
+        self.packet(packet_id::LEVEL_SOUND_EVENT, event.encode());
+    }
+
     /// Son sans entité avec une donnée (`extra_data`), comme PMMP `LevelSoundEventPacket::nonActorSound`.
     pub fn sound_with_data(&mut self, sound: &'static str, position: [f32; 3], data: i32) {
         let payload = LevelSoundEvent::block_sound(sound, position, data).encode();

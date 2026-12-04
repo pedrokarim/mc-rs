@@ -96,6 +96,9 @@ impl Behavior for Observer {
             Self::set_powered(w, pos, id, false);
         } else {
             Self::set_powered(w, pos, id, true);
+            // Allay : l'observateur voisin voit le changement pendant `setBlockState`, avant que la fin de
+            // l'impulsion soit programmée ; il passe donc avant elle au même tick (horloge de 6 ticks sur BDS).
+            on_observed_change(w, pos);
             w.schedule(pos, PULSE);
         }
     }
@@ -140,5 +143,33 @@ mod tests {
         );
         run(&mut cache, 2);
         assert!(!powered(block(&cache, [1, y, 0])));
+    }
+
+    #[test]
+    fn two_facing_observers_make_a_six_tick_clock() {
+        // Relevé sur BDS 1.26.66.1 : chaque observateur s'allume toutes les 6 ticks de jeu, 2 ticks après l'autre.
+        let mut cache = flat_cache("observer_clock");
+        let y = ground(&mut cache);
+        let east = state::with_str(BLOCKS.get("minecraft:observer"), FACING, "east").unwrap();
+        let west = state::with_str(BLOCKS.get("minecraft:observer"), FACING, "west").unwrap();
+        cache.set_block(1, y, 0, west);
+        run(&mut cache, 1);
+        cache.set_block(0, y, 0, east);
+        let mut lit = Vec::new();
+        for tick in 0..40 {
+            run(&mut cache, 1);
+            if powered(block(&cache, [0, y, 0])) {
+                lit.push(tick);
+            }
+        }
+        let starts: Vec<i32> = lit
+            .iter()
+            .zip(std::iter::once(&-10).chain(lit.iter()))
+            .filter(|(t, prev)| **t != **prev + 1)
+            .map(|(t, _)| *t)
+            .collect();
+        let periods: Vec<i32> = starts.windows(2).map(|p| p[1] - p[0]).collect();
+        assert!(periods.len() >= 4, "{starts:?}");
+        assert!(periods.iter().all(|&p| p == 6), "{starts:?}");
     }
 }
