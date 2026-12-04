@@ -1,0 +1,315 @@
+{
+  "suite": "survie-outils",
+  "description": "Partie de survie, premier chapitre : bûches cassées à la main, planches, établi, bâtons, pioche en bois, pierre, pioche en pierre, minerais de fer et de charbon, four, cuisson, pioche en fer. Le joueur reste en (0,5 ; 200 ; 0,5) sur une plateforme de pierre en y = 199 ; les blocs à casser sont posés au-dessus de sa tête (colonne x = 0, z = 0, y = 202 à 205) : leurs objets lui tombent dessus et sont ramassés sans qu'il bouge. Les bûches, la pierre et les minerais sont mis en place par commande, cassés à la main.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 205 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/fill 0 202 0 0 204 0 oak_log"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "buche-main-nue",
+      "domain": "survie",
+      "description": "Trois bûches de chêne cassées à la main (3 s chacune), objets lâchés puis ramassés.",
+      "steps": [
+        {"hotbar": 0},
+        {"break": [0, 202, 0], "face": 0, "ticks": 64},
+        {"break": [0, 203, 0], "face": 0, "ticks": 64},
+        {"break": [0, 204, 0], "face": 0, "ticks": 64},
+        {"wait": "2s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"blocks": {"from": [0, 202, 0], "to": [0, 204, 0]}},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "planches",
+      "domain": "artisanat",
+      "description": "Les trois bûches dans la grille 2 × 2 de l'inventaire : 12 planches, rangées dans la barre (emplacement 1), trois fabrications d'une bûche comme les clics du joueur sur le résultat.",
+      "steps": [
+        {"open_inventory": true},
+        {"stack": [{"type": "place", "count": 3, "src": [28, 0], "dst": [13, 28]}]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:oak_planks", "times": 1},
+          {"type": "craft_results", "result": "minecraft:oak_planks", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:oak_planks", "times": 1},
+          {"type": "craft_results", "result": "minecraft:oak_planks", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:oak_planks", "times": 1},
+          {"type": "craft_results", "result": "minecraft:oak_planks", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "etabli-et-batons",
+      "domain": "artisanat",
+      "description": "Établi (4 planches) dans l'emplacement 2, puis 8 bâtons (4 planches) dans l'emplacement 3, inventaire refermé.",
+      "steps": [
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 28]},
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 29]},
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 30]},
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 31]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:WorkBench_recipeId", "times": 1},
+          {"type": "craft_results", "result": "minecraft:crafting_table", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 29]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "consume", "count": 1, "src": [13, 31]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 2]}
+        ]},
+        {"stack": [
+          {"type": "place", "count": 2, "src": [28, 1], "dst": [13, 28]},
+          {"type": "place", "count": 2, "src": [28, 1], "dst": [13, 30]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:stick", "times": 1},
+          {"type": "craft_results", "result": "minecraft:stick", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 3]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:stick", "times": 1},
+          {"type": "craft_results", "result": "minecraft:stick", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 3]}
+        ]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pose-etabli",
+      "domain": "survie",
+      "description": "Établi posé sur la plateforme en (-1, 200, 0), puis ouvert d'un clic.",
+      "steps": [
+        {"hotbar": 2},
+        {"place": [-1, 199, 0], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"use": [-1, 200, 0], "face": 1}
+      ],
+      "compare": [
+        {"blocks": {"from": [-1, 200, 0], "to": [-1, 200, 0]}},
+        {"packets": ["ContainerOpen"], "fields": ["ContainerType", "ContainerPosition"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pioche-en-bois",
+      "domain": "artisanat",
+      "description": "Pioche en bois dans la grille 3 × 3 de l'établi (3 planches, 2 bâtons), rangée dans l'emplacement 4.",
+      "steps": [
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 32]},
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 33]},
+          {"type": "place", "count": 1, "src": [28, 1], "dst": [13, 34]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 36]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 39]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:wooden_pickaxe", "times": 1},
+          {"type": "craft_results", "result": "minecraft:wooden_pickaxe", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 32]},
+          {"type": "consume", "count": 1, "src": [13, 33]},
+          {"type": "consume", "count": 1, "src": [13, 34]},
+          {"type": "consume", "count": 1, "src": [13, 36]},
+          {"type": "consume", "count": 1, "src": [13, 39]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 4]}
+        ]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pierre",
+      "domain": "survie",
+      "description": "Trois blocs de pierre minés à la pioche en bois : pierre taillée ramassée, pioche usée de 3.",
+      "steps": [
+        {"hotbar": 4},
+        {"command": "/fill 0 202 0 0 204 0 stone"},
+        {"break": [0, 202, 0], "face": 0, "ticks": 26},
+        {"break": [0, 203, 0], "face": 0, "ticks": 26},
+        {"break": [0, 204, 0], "face": 0, "ticks": 26},
+        {"wait": "2s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"blocks": {"from": [0, 202, 0], "to": [0, 204, 0]}},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pioche-en-pierre",
+      "domain": "artisanat",
+      "description": "Pioche en pierre à l'établi (3 pierres taillées, 2 bâtons), rangée dans l'emplacement 5.",
+      "steps": [
+        {"hotbar": 8},
+        {"use": [-1, 200, 0], "face": 1},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 32]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 33]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 34]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 36]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 39]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:stone_pickaxe", "times": 1},
+          {"type": "craft_results", "result": "minecraft:stone_pickaxe", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 32]},
+          {"type": "consume", "count": 1, "src": [13, 33]},
+          {"type": "consume", "count": 1, "src": [13, 34]},
+          {"type": "consume", "count": 1, "src": [13, 36]},
+          {"type": "consume", "count": 1, "src": [13, 39]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 5]}
+        ]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "minerais",
+      "domain": "survie",
+      "description": "Trois minerais de fer et un de charbon minés à la pioche en pierre : fer brut et charbon ramassés, XP du charbon.",
+      "steps": [
+        {"hotbar": 5},
+        {"command": "/fill 0 202 0 0 204 0 iron_ore"},
+        {"command": "/setblock 0 205 0 coal_ore"},
+        {"break": [0, 202, 0], "face": 0, "ticks": 30},
+        {"break": [0, 203, 0], "face": 0, "ticks": 30},
+        {"break": [0, 204, 0], "face": 0, "ticks": 30},
+        {"break": [0, 205, 0], "face": 0, "ticks": 30},
+        {"wait": "3s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"blocks": {"from": [0, 202, 0], "to": [0, 205, 0]}},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"inventory": true},
+        {"attributes": ["minecraft:player.experience", "minecraft:player.level"]}
+      ]
+    },
+    {
+      "name": "four",
+      "domain": "postes",
+      "description": "Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), fer brut et charbon dedans, trois lingots repris après cuisson.",
+      "steps": [
+        {"command": "/give @s cobblestone 8"},
+        {"hotbar": 8},
+        {"use": [-1, 200, 0], "face": 1},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 32]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 33]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 34]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 35]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 37]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 38]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 39]},
+          {"type": "place", "count": 1, "src": [28, 6], "dst": [13, 40]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:furnace", "times": 1},
+          {"type": "craft_results", "result": "minecraft:furnace", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 32]},
+          {"type": "consume", "count": 1, "src": [13, 33]},
+          {"type": "consume", "count": 1, "src": [13, 34]},
+          {"type": "consume", "count": 1, "src": [13, 35]},
+          {"type": "consume", "count": 1, "src": [13, 37]},
+          {"type": "consume", "count": 1, "src": [13, 38]},
+          {"type": "consume", "count": 1, "src": [13, 39]},
+          {"type": "consume", "count": 1, "src": [13, 40]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 7]}
+        ]},
+        {"close": true},
+        {"hotbar": 7},
+        {"place": [1, 199, 0], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"use": [1, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 3, "src": [28, 0], "dst": [25, 0]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 2], "dst": [24, 1]}]},
+        {"wait": "32s"},
+        {"stack": [{"type": "take", "count": 3, "src": [26, 2], "dst": [29, 9]}]},
+        {"close": true}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"blocks": {"from": [1, 200, 0], "to": [1, 200, 0]}},
+        {"inventory": true},
+        {"attributes": ["minecraft:player.experience", "minecraft:player.level"]}
+      ]
+    },
+    {
+      "name": "pioche-en-fer",
+      "domain": "artisanat",
+      "description": "Pioche en fer à l'établi (3 lingots, 2 bâtons), rangée dans l'emplacement 10 de l'inventaire.",
+      "steps": [
+        {"use": [-1, 200, 0], "face": 1},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [29, 9], "dst": [13, 32]},
+          {"type": "place", "count": 1, "src": [29, 9], "dst": [13, 33]},
+          {"type": "place", "count": 1, "src": [29, 9], "dst": [13, 34]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 36]},
+          {"type": "place", "count": 1, "src": [28, 3], "dst": [13, 39]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:iron_pickaxe", "times": 1},
+          {"type": "craft_results", "result": "minecraft:iron_pickaxe", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 32]},
+          {"type": "consume", "count": 1, "src": [13, 33]},
+          {"type": "consume", "count": 1, "src": [13, 34]},
+          {"type": "consume", "count": 1, "src": [13, 36]},
+          {"type": "consume", "count": 1, "src": [13, 39]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [29, 10]}
+        ]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

@@ -206,7 +206,12 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 		return fail("mc-rs : " + mcrsErr.Error())
 	}
 
-	ref := playTarget(cfg, s, "bds", bds, "nethernet", fmt.Sprintf("http://127.0.0.1:%d", cfg.bds.port), cfg.bdsHashes, out, "")
+	bdsNetwork, bdsAddr := "nethernet", fmt.Sprintf("http://127.0.0.1:%d", cfg.bds.port)
+	if s.World.Transport == "raknet" {
+		// Second joueur hors ligne (parity_survival.go) : BDS n'accepte que des comptes Xbox en NetherNet.
+		bdsNetwork, bdsAddr = "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.bds.port)
+	}
+	ref := playTarget(cfg, s, "bds", bds, bdsNetwork, bdsAddr, cfg.bdsHashes, out, "")
 	mine := playTarget(cfg, s, "mcrs", mcrs, "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port), false, out, ref.opName())
 
 	var results []harnessResult
@@ -282,6 +287,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 	if c.Names {
 		return prefix(diffSequence(a, b))
 	}
+	if c.Order == "set" {
+		return prefix(diffSet(a, b))
+	}
 	var diffs []string
 	diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())
 	return prefix(diffs)
@@ -300,17 +308,32 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 	if opName != "" {
 		server.console(fmt.Sprintf("op %q", opName), 3*time.Second)
 	}
+	// Les commandes de console en tête de la mise en place partent avant la connexion : une règle comme
+	// randomTickSpeed 0 vaut alors dès les premiers chunks chargés autour du joueur (sans quoi l'herbe
+	// gagne la terre à nu pendant la connexion, différemment d'un lancement à l'autre).
+	setup := s.Setup
+	for len(setup) > 0 && setup[0].Console != "" {
+		if server.console(setup[0].Console, 3*time.Second) == "" {
+			log.Printf("[%s] mise en place : console %q : aucune sortie en 3 s", target, setup[0].Console)
+		}
+		setup = setup[1:]
+	}
 	b, err := dialBot(target, network, addr, cfg.token, hashes)
 	if err != nil {
 		run.err = err.Error()
 		return run
 	}
 	run.norm = newNormalizer(b, cfg.palette)
+	b.mu.Lock()
+	b.palette = cfg.palette
+	b.mu.Unlock()
 	log.Printf("[%s] en jeu", target)
 	time.Sleep(3 * time.Second)
+	b.endLogin()
 	run.loginEnd = b.ms()
 
-	for i, st := range s.Setup {
+	for i, st := range setup {
+		i += len(s.Setup) - len(setup)
 		if inc := playStep(b, server, st, uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/setup/%d", s.Suite, i)))); inc != "" {
 			log.Printf("[%s] mise en place : %s", target, inc)
 		}
@@ -406,12 +429,42 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		b.selectHotbar(*st.Hotbar)
 	case st.Respawn:
 		b.requestRespawn()
+	case st.Fall:
+		return b.fall()
+	case st.Eat:
+		return b.eat()
+	case st.Attack != "":
+		return b.attackEntity(st.Attack)
+	case st.Reconnect != "":
+		d, err := time.ParseDuration(st.Reconnect)
+		if err != nil {
+			return "pause de reconnexion invalide : " + st.Reconnect
+		}
+		return b.redial(d)
+	case st.Restart:
+		return restartServer(b, server)
+	case st.Player2 != nil:
+		second, inc := b.secondPlayer()
+		if inc != "" {
+			return inc
+		}
+		return playStep(second, server, *st.Player2, id)
+	case st.Chat != "":
+		b.chat(st.Chat)
 	case st.Stack != nil:
 		if !b.stackRequest(st.Stack) {
 			return "demande de pile sans réponse en 3 s"
 		}
 	case st.Close:
 		b.closeWindow()
+	case st.Look != nil:
+		b.look(st.Look[0], st.Look[1])
+	case st.UseAir:
+		return b.useItemInAir()
+	case st.Release:
+		b.releaseItem()
+	case st.OpenInventory:
+		return b.openInventory()
 	case st.CrafterSlot != nil:
 		b.toggleCrafterSlot(*st.CrafterSlot)
 	default:

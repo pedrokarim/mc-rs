@@ -1,0 +1,110 @@
+{
+  "suite": "survie-sauvegarde",
+  "description": "Partie de survie, sixième chapitre : état du joueur et du monde conservé à la déconnexion puis à l'arrêt du serveur. Avant de partir, le joueur a un inventaire et une armure, 7 points de dégâts, de la faim, 5 niveaux d'XP, l'effet Vitesse, un point de réapparition en (3, 200, 3), un coffre rempli et un bloc posé.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 205 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/setblock -2 200 0 chest"},
+    {"command": "/give @s iron_pickaxe"},
+    {"command": "/give @s cobblestone 20"},
+    {"command": "/give @s bread 3"},
+    {"command": "/give @s diamond 7"},
+    {"command": "/give @s iron_helmet"},
+    {"command": "/give @s oak_planks 4"},
+    {"hotbar": 8},
+    {"use": [-2, 200, 0], "face": 1},
+    {"stack": [{"type": "place", "count": 7, "src": [28, 3], "dst": [7, 0]}]},
+    {"stack": [{"type": "place", "count": 10, "src": [28, 1], "dst": [7, 13]}]},
+    {"close": true},
+    {"open_inventory": true},
+    {"stack": [{"type": "place", "count": 1, "src": [28, 4], "dst": [6, 0]}]},
+    {"close": true},
+    {"hotbar": 5},
+    {"place": [2, 199, -2], "face": 1},
+    {"hotbar": 0},
+    {"command": "/spawnpoint @s 3 200 3"},
+    {"command": "/xp 5L @s"},
+    {"command": "/effect @s speed 600 1"},
+    {"command": "/effect @s hunger 2 49"},
+    {"wait": "3s"},
+    {"command": "/damage @s 7"},
+    {"command": "/tp @s 1.5 200 -0.5"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "avant-depart",
+      "domain": "sauvegarde",
+      "description": "État de référence juste avant la déconnexion.",
+      "steps": [{"wait": "500ms"}],
+      "compare": [
+        {"inventory": true},
+        {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
+        {"position": true}
+      ]
+    },
+    {
+      "name": "reconnexion",
+      "domain": "sauvegarde",
+      "description": "Déconnexion, 2 s, reconnexion : inventaire, armure, santé, faim, XP, effet et position retrouvés.",
+      "steps": [{"reconnect": "2s"}, {"wait": "2s"}],
+      "compare": [
+        {"inventory": true},
+        {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier", "Operation"]},
+        {"position": true}
+      ]
+    },
+    {
+      "name": "coffre-apres-reconnexion",
+      "domain": "sauvegarde",
+      "description": "Coffre rouvert : 7 diamants et 10 pierres taillées.",
+      "steps": [{"hotbar": 8}, {"use": [-2, 200, 0], "face": 1}, {"close": true}],
+      "compare": [
+        {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "fields": ["Content.*.Stack.ItemType.NetworkID", "Content.*.Stack.Count"]},
+        {"blocks": {"from": [2, 200, -2], "to": [2, 200, -2]}}
+      ]
+    },
+    {
+      "name": "redemarrage",
+      "domain": "sauvegarde",
+      "description": "Arrêt du serveur par sa console (sauvegarde), relance sur le même monde, reconnexion : même état.",
+      "steps": [{"restart": true}, {"wait": "2s"}],
+      "compare": [
+        {"inventory": true},
+        {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier", "Operation"]},
+        {"position": true}
+      ]
+    },
+    {
+      "name": "coffre-apres-redemarrage",
+      "domain": "sauvegarde",
+      "description": "Coffre rouvert après le redémarrage, bloc posé toujours là.",
+      "steps": [{"hotbar": 8}, {"use": [-2, 200, 0], "face": 1}, {"close": true}],
+      "compare": [
+        {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "fields": ["Content.*.Stack.ItemType.NetworkID", "Content.*.Stack.Count"]},
+        {"blocks": {"from": [2, 200, -2], "to": [2, 200, -2]}}
+      ]
+    },
+    {
+      "name": "point-de-reapparition",
+      "domain": "sauvegarde",
+      "description": "Mort après le redémarrage : réapparition au point fixé avant (3, 200, 3).",
+      "steps": [{"command": "/kill @s"}, {"wait": "2s"}, {"respawn": true}, {"wait": "3s"}],
+      "compare": [
+        {"packets": ["Respawn"], "fields": ["State", "Position"]},
+        {"position": true}
+      ]
+    }
+  ]
+}

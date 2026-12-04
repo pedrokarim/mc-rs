@@ -6,6 +6,7 @@
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
     {"console": "gamerule doMobSpawning false"},
+    {"command": "/setblock 0 201 -9 grass_block"},
     {"command": "/tp @s 0.5 202 -8.5"},
     {"wait_chunks": 2},
     {"command": "/fill -6 199 -6 6 199 6 grass_block"},

@@ -1,0 +1,63 @@
+{
+  "suite": "objets-au-sol",
+  "description": "Objets au sol en survie, sur une plateforme de pierre en y = 199 : objet jeté, drop d'un bloc cassé, ramassage.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/kill @e[type=item]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s dirt 4"},
+    {"command": "/setblock 1 200 0 dirt"},
+    {"hotbar": 0},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "jeter-objet",
+      "domain": "objets",
+      "description": "Un bloc de terre tenu est jeté (action Drop d'une demande de pile) : objet au sol créé devant le joueur.",
+      "settle": "1s",
+      "steps": [{"stack": [{"type": "drop", "count": 1, "src": [28, 0]}]}],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"label": "AddItemActor, objet", "packets": ["AddItemActor"], "fields": ["Item.Stack", "FromFishing"]},
+        {"label": "AddItemActor, position", "packets": ["AddItemActor"], "fields": ["Position"], "tolerance": 0.3},
+        {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "ramasser-objet-jete",
+      "domain": "objets",
+      "description": "Une fois le délai de ramassage écoulé (2 s), le joueur va sur l'objet jeté, retombé à 3 blocs devant lui, et le ramasse.",
+      "settle": "1s",
+      "steps": [{"wait": "2s"}, {"command": "/tp @s 0.5 200 3"}],
+      "compare": [
+        {"packets": ["TakeItemActor"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "drop-du-bloc-casse",
+      "domain": "objets",
+      "description": "La terre en (1, 200, 0) est cassée à la main : l'objet qui en tombe, puis son ramassage par le joueur, placé ensuite à l'emplacement du bloc cassé pour que l'objet soit à sa portée où qu'il tombe. BDS fait apparaître l'objet en un point tiré au hasard dans le bloc, PMMP et mc-rs en son centre : la position est comparée à 0,5 près. La vitesse horizontale est tirée entre -0,1 et 0,1 des deux côtés, donc comparée à 0,2 près ; la montée vaut 0,2.",
+      "settle": "2s",
+      "steps": [{"command": "/tp @s 0.5 200 0.5"}, {"hotbar": 1}, {"break": [1, 200, 0], "face": 4, "ticks": 20}, {"wait": "1s"}, {"command": "/tp @s 1.5 200 0.5"}],
+      "compare": [
+        {"label": "AddItemActor, objet", "packets": ["AddItemActor"], "fields": ["Item.Stack", "FromFishing"]},
+        {"label": "AddItemActor, position", "packets": ["AddItemActor"], "fields": ["Position"], "tolerance": 0.5},
+        {"label": "AddItemActor, montée", "packets": ["AddItemActor"], "fields": ["Velocity.1"], "tolerance": 0.001},
+        {"label": "AddItemActor, vitesse horizontale", "packets": ["AddItemActor"], "fields": ["Velocity.0", "Velocity.2"], "tolerance": 0.2},
+        {"packets": ["TakeItemActor"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

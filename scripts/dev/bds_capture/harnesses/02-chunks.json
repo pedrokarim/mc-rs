@@ -13,7 +13,7 @@
     {
       "name": "surface",
       "domain": "génération",
-      "known": "Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes. La surface de mc-rs change aussi d'un lancement à l'autre sur quelques colonnes (herbe ou terre en (-16, 7), en bordure de chunk), cause non identifiée : ordre de génération des chunks ou ticks aléatoires avant la mise en place.",
+      "known": "Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes.",
       "description": "Premier bloc non vide de chaque colonne des chunks -1 à 1 (48 × 48 colonnes, de y = 319 à -64).",
       "compare": [{"surface": {"from": [-16, -64, -16], "to": [31, 319, 31]}}]
     },

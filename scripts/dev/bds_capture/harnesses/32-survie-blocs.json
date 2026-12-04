@@ -1,0 +1,217 @@
+{
+  "suite": "survie-blocs",
+  "description": "Partie de survie, troisième chapitre : coffre, porte, torche, lit (nuit sautée, point de réapparition), seaux d'eau et de lave, culture du blé, pêche. Plateforme de pierre en y = 198 et 199, inventaire gardé à la mort (la mort et les objets lâchés sont dans `survie-vie`) ; sources d'eau en (-4, 199, -4) et (4, 199, 0), source de lave en (-4, 199, 4), terre à labourer en (2, 199, 0) et (3, 199, 0).",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule keepInventory true"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 198 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 205 6 air"},
+    {"command": "/fill 2 199 0 3 199 0 dirt"},
+    {"command": "/setblock 4 199 0 water"},
+    {"command": "/setblock -4 199 -4 water"},
+    {"command": "/setblock -4 199 4 lava"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 1000"},
+    {"command": "/setworldspawn 0 200 0"},
+    {"command": "/spawnpoint @s 0 200 0"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s chest"},
+    {"command": "/give @s cobblestone 5"},
+    {"command": "/give @s wooden_door"},
+    {"command": "/give @s torch 4"},
+    {"command": "/give @s bed"},
+    {"command": "/give @s bucket"},
+    {"command": "/give @s wooden_hoe"},
+    {"command": "/give @s wheat_seeds 4"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "coffre",
+      "domain": "survie",
+      "description": "Coffre posé en (-2, 200, 0), ouvert, 5 pierres taillées rangées dedans, refermé.",
+      "steps": [
+        {"hotbar": 0},
+        {"place": [-2, 199, 0], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"use": [-2, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 5, "src": [28, 1], "dst": [7, 0]}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["UpdateBlock"], "within": {"from": [-2, 200, 0], "to": [-2, 200, 0]}, "fields": ["Position", "NewBlockRuntimeID"]},
+        {"packets": ["ContainerOpen"], "fields": ["ContainerType", "ContainerPosition"]},
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "porte",
+      "domain": "survie",
+      "description": "Porte en bois posée en (0, 200, -2), ouverte puis refermée d'un clic.",
+      "steps": [
+        {"hotbar": 2},
+        {"place": [0, 199, -2], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"use": [0, 200, -2], "face": 3},
+        {"wait": "500ms"},
+        {"use": [0, 200, -2], "face": 3}
+      ],
+      "compare": [
+        {"blocks": {"from": [0, 200, -2], "to": [0, 201, -2]}},
+        {"packets": ["UpdateBlock"], "within": {"from": [0, 200, -2], "to": [0, 201, -2]}, "fields": ["Position", "NewBlockRuntimeID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "torche",
+      "domain": "survie",
+      "description": "Torche posée sur le sol en (0, 200, 2).",
+      "steps": [
+        {"hotbar": 3},
+        {"place": [0, 199, 2], "face": 1}
+      ],
+      "compare": [
+        {"blocks": {"from": [0, 200, 2], "to": [0, 200, 2]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "lit-et-nuit",
+      "domain": "survie",
+      "description": "Lit posé en (-2, 200, 2), nuit (/time set 13000, cycle du jour actif), joueur placé à un bloc du lit puis couché : nuit sautée, point de réapparition au lit.",
+      "steps": [
+        {"hotbar": 4},
+        {"place": [-2, 199, 2], "face": 1},
+        {"wait": "500ms"},
+        {"console": "gamerule doDaylightCycle true"},
+        {"command": "/time set 13000"},
+        {"command": "/tp @s -1.5 200 2.5"},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"use": [-2, 200, 2], "face": 1},
+        {"wait": "8s"},
+        {"console": "gamerule doDaylightCycle false"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"blocks": {"from": [-3, 200, 1], "to": [-1, 200, 3]}},
+        {"packets": ["SetSpawnPosition"], "fields": ["SpawnType", "Position", "Dimension"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0"], "order": "last"},
+        {"packets": ["Text"], "fields": ["TextType", "Message", "Parameters"]}
+      ]
+    },
+    {
+      "name": "reapparition-au-lit",
+      "domain": "survie",
+      "description": "Mort puis réapparition : le joueur revient à côté du lit.",
+      "steps": [
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"packets": ["Respawn"], "fields": ["State", "Position"]},
+        {"position": true}
+      ]
+    },
+    {
+      "name": "seau-d-eau",
+      "domain": "survie",
+      "description": "Seau rempli à la source en (-4, 199, -4), eau versée en (-4, 200, -2) puis reprise.",
+      "steps": [
+        {"command": "/tp @s -3.5 200 -2.5"},
+        {"wait": "1s"},
+        {"hotbar": 5},
+        {"use": [-4, 199, -4], "face": 1},
+        {"wait": "500ms"},
+        {"use": [-4, 199, -1], "face": 1},
+        {"wait": "500ms"},
+        {"use": [-4, 200, -1], "face": 1},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-4, 199, -4], "to": [-4, 200, -1]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "seau-de-lave",
+      "domain": "survie",
+      "description": "Seau rempli à la source de lave en (-4, 199, 4), lave versée en (-6, 200, 6).",
+      "steps": [
+        {"command": "/tp @s -4.5 200 2.5"},
+        {"wait": "1s"},
+        {"hotbar": 5},
+        {"use": [-4, 199, 4], "face": 1},
+        {"wait": "500ms"},
+        {"use": [-6, 199, 6], "face": 1},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-4, 199, 4], "to": [-4, 199, 4]}},
+        {"blocks": {"from": [-6, 200, 6], "to": [-6, 200, 6]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "culture",
+      "domain": "survie",
+      "description": "Terre labourée à la houe en (2, 199, 0), graines semées, poudre d'os donnée par /give, quatre doses de poudre d'os (blé mûr), récolte à la main.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/give @s bone_meal 8"},
+        {"wait": "1s"},
+        {"hotbar": 6},
+        {"use": [2, 199, 0], "face": 1},
+        {"wait": "300ms"},
+        {"hotbar": 7},
+        {"use": [2, 199, 0], "face": 1},
+        {"wait": "300ms"},
+        {"hotbar": 0},
+        {"use": [2, 200, 0], "face": 1},
+        {"use": [2, 200, 0], "face": 1},
+        {"use": [2, 200, 0], "face": 1},
+        {"use": [2, 200, 0], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 8},
+        {"break": [2, 200, 0], "face": 1, "ticks": 1},
+        {"wait": "2s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["UpdateBlock"], "within": {"from": [2, 199, 0], "to": [2, 200, 0]}, "fields": ["NewBlockRuntimeID"], "order": "set"},
+        {"blocks": {"from": [2, 199, 0], "to": [2, 200, 0]}},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID"], "order": "set"}
+      ]
+    },
+    {
+      "name": "peche",
+      "domain": "survie",
+      "description": "Canne à pêche lancée vers la source en (4, 199, 0), puis ramenée : flotteur ajouté puis retiré.",
+      "steps": [
+        {"command": "/give @s fishing_rod"},
+        {"wait": "500ms"},
+        {"hotbar": 1},
+        {"look": [25, -90]},
+        {"use_air": true},
+        {"wait": "3s"},
+        {"use_air": true},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"packets": ["RemoveActor"], "order": "count"}
+      ]
+    }
+  ]
+}

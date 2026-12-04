@@ -1,0 +1,48 @@
+{
+  "suite": "fleches",
+  "description": "Tir à l'arc en survie, sur une plateforme de pierre en y = 199 : flèche tirée vers le bas, sa chute et son ramassage.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/clear @s"},
+    {"command": "/give @s bow"},
+    {"command": "/give @s arrow 4"},
+    {"hotbar": 0},
+    {"look": [30, 0]},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "tir-arc",
+      "domain": "entites",
+      "description": "L'arc est tendu 1 s puis relâché, le regard 30° sous l'horizon vers +z : la flèche part et se plante dans la pierre.",
+      "known": "Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP.",
+      "settle": "3s",
+      "steps": [{"use_air": true}, {"wait": "1s"}, {"release": true}],
+      "compare": [
+        {"label": "AddActor de la flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
+        {"label": "AddActor, position", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Position"], "tolerance": 0.3},
+        {"label": "AddActor, vitesse", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity"], "tolerance": 0.2},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "EntityType"], "order": "any"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "ramasser-fleche",
+      "domain": "entites",
+      "description": "Le joueur va sur la flèche plantée et la ramasse.",
+      "settle": "2s",
+      "steps": [{"command": "/tp @s 0.5 200 3"}],
+      "compare": [
+        {"packets": ["TakeItemActor"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"maps"
 	"math"
 	"net"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 	"golang.org/x/oauth2"
 )
@@ -39,6 +41,9 @@ type botSession struct {
 	remote  string
 
 	world *worldModel
+	// palette : lecture des blocs du monde, pour savoir si le joueur tient sur un bloc (drapeau
+	// VerticalCollision du PlayerAuthInput). Posée par playTarget.
+	palette *blockPalette
 
 	selfRuntime uint64
 	selfUnique  int64
@@ -51,18 +56,29 @@ type botSession struct {
 	pitch   float32
 	tick    uint64
 	actions []protocol.PlayerBlockAction
-	inv     map[[2]uint32]protocol.ItemInstance
-	held    int
-	attrs   map[string]protocol.Attribute
-	health  int32
-	dead    bool
+	// useAir : clic dans le vide à joindre au prochain PlayerAuthInput (arc, objet à consommer).
+	useAir *protocol.UseItemTransactionData
+	inv    map[[2]uint32]protocol.ItemInstance
+	held   int
+	attrs  map[string]protocol.Attribute
+	health int32
+	dead   bool
 	// teleportAck : MovePlayer reçu, à acquitter par InputFlagHandledTeleport au PlayerAuthInput suivant.
 	// Tant qu'il ne l'est pas, BDS ignore les actions du joueur (même règle que scenario.go).
 	teleportAck bool
 	// respawnReady : Respawn « prêt à réapparaître » (état 1) reçu du serveur.
 	respawnReady bool
-	itemNames    map[int32]string
-	recipes      map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
+	// respawnRequested : Respawn « prêt côté client » (état 2) envoyé, en attente de l'état 1.
+	respawnRequested bool
+	// loggingIn : fenêtre de connexion, close par endLogin. Le bot y répond seul à l'état 0, comme le
+	// vrai client à la connexion ; après, l'état 0 vient d'une mort et attend le bouton (requestRespawn).
+	loggingIn bool
+	itemNames map[int32]string
+	recipes   map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
+	// stackResponses : contenu des réponses de pile, par identifiant de demande.
+	stackResponses map[int32]protocol.ItemStackResponse
+	// itemBlocks : bloc d'un objet d'après l'inventaire créatif, pour les objets créés par une recette.
+	itemBlocks map[int32]int32
 
 	responses chan bool // réponse reçue : true pour CommandOutput, false pour Text
 	closed    chan struct{}
@@ -80,17 +96,22 @@ type botSession struct {
 	// enchantOptions : identifiants réseau des options du dernier PlayerEnchantOptions, désignées dans un
 	// harnais par l'action craft_recipe et son champ trade (rang de l'option).
 	enchantOptions []int32
+	// surv : état des étapes de survie (parity_survival.go).
+	surv survivalState
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
 
 // dialBot se connecte, fait le spawn et lance la lecture et l'envoi des PlayerAuthInput.
-func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) (*botSession, error) {
+// offlineName : connexion hors ligne sous ce nom, sans compte Xbox (second joueur, parity_survival.go).
+func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, offlineName ...string) (*botSession, error) {
 	b := &botSession{
 		target: target, hashes: hashes, start: time.Now(), world: newWorldModel(),
 		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
 		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
 		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
+		stackResponses: map[int32]protocol.ItemStackResponse{}, itemBlocks: map[int32]int32{},
+		loggingIn: true,
 	}
 	dialer := minecraft.Dialer{
 		TokenSource: src,
@@ -102,6 +123,9 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) 
 			})
 			b.recMu.Unlock()
 		},
+	}
+	if len(offlineName) > 0 {
+		dialer.IdentityData = login.IdentityData{DisplayName: offlineName[0]}
 	}
 	var err error
 	// La connexion NetherNet expire parfois : trois essais (comme `drops`).
@@ -137,12 +161,31 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) 
 	for _, e := range gd.Items {
 		b.itemNames[int32(e.RuntimeID)] = e.Name
 	}
+	b.surv.network, b.surv.addr, b.surv.token = network, addr, src
 	go b.readLoop()
 	go b.tickLoop()
 	return b, nil
 }
 
+// standing : un bloc non vide sous les pieds (appelé sous b.mu).
+func (b *botSession) standing() bool {
+	if b.palette == nil {
+		return false
+	}
+	feet := b.pos.Sub(mgl32.Vec3{0, 1.62, 0})
+	id, ok := b.world.block(int32(math.Floor(float64(feet.X()))), int32(math.Floor(float64(feet.Y())-0.01)), int32(math.Floor(float64(feet.Z()))))
+	return ok && b.palette.blockState(id, b.hashes) != "minecraft:air"
+}
+
+// endLogin ferme la fenêtre de connexion : un Respawn à l'état 0 reçu ensuite vient d'une mort.
+func (b *botSession) endLogin() {
+	b.mu.Lock()
+	b.loggingIn = false
+	b.mu.Unlock()
+}
+
 func (b *botSession) close() {
+	b.closeSecond()
 	select {
 	case <-b.closed:
 	default:
@@ -181,6 +224,7 @@ func (b *botSession) readLoop() {
 }
 
 func (b *botSession) handle(pk packet.Packet) {
+	b.trackEntities(pk)
 	switch p := pk.(type) {
 	case *packet.LevelChunk:
 		if p.Dimension != 0 {
@@ -232,11 +276,43 @@ func (b *botSession) handle(pk packet.Packet) {
 		if p.EntityRuntimeID == b.selfRuntime || p.EntityRuntimeID == 0 {
 			b.mu.Lock()
 			b.pos = p.Position
-			if p.State == packet.RespawnStateReadyToSpawn {
-				b.respawnReady = true
+			answer := false
+			switch p.State {
+			case packet.RespawnStateReadyToSpawn:
+				b.respawnReady, b.respawnRequested = true, false
+			case packet.RespawnStateSearchingForSpawn:
+				// À la connexion, le vrai client répond « prêt » à l'annonce du serveur, sans quoi BDS
+				// garde le joueur en attente de réapparition (block_session.go).
+				answer = b.loggingIn && !b.respawnRequested
+				if answer {
+					b.respawnRequested = true
+				}
 			}
 			b.mu.Unlock()
+			if answer {
+				b.conn.WritePacket(&packet.Respawn{Position: p.Position, State: packet.RespawnStateClientReadyToSpawn, EntityRuntimeID: b.selfRuntime})
+			}
 		}
+	case *packet.CorrectPlayerMovePrediction:
+		// BDS calcule la position lui-même et corrige le client qui s'en écarte : les entrées suivantes
+		// partent de la position corrigée.
+		if p.PredictionType == packet.PredictionTypePlayer {
+			b.mu.Lock()
+			b.pos = p.Position
+			b.mu.Unlock()
+		}
+	case *packet.InventoryTransaction:
+		// BDS annonce les objets de /give et ceux ramassés par une transaction, pas par InventorySlot.
+		b.mu.Lock()
+		for _, a := range p.Actions {
+			if window, ok := a.WindowID.Value(); a.SourceType == protocol.InventoryActionSourceContainer && ok {
+				b.inv[[2]uint32{uint32(window), a.InventorySlot}] = a.NewItem
+				// Objets ramassés aussi : sans le nouvel identifiant de pile, BDS refuse la demande suivante
+				// sur cette case (FailedToValidateSrcSlot).
+				b.noteStack(uint32(window), a.InventorySlot, a.NewItem.StackNetworkID)
+			}
+		}
+		b.mu.Unlock()
 	case *packet.InventoryContent:
 		b.mu.Lock()
 		for i, it := range p.Content {
@@ -270,6 +346,7 @@ func (b *botSession) handle(pk packet.Packet) {
 	case *packet.ItemStackResponse:
 		b.mu.Lock()
 		for _, r := range p.Responses {
+			b.stackResponses[r.RequestID] = r
 			for _, c := range r.ContainerInfo {
 				for _, sl := range c.SlotInfo {
 					b.stacks[[2]byte{c.Container.ContainerID, sl.Slot}] = sl.StackNetworkID
@@ -297,6 +374,14 @@ func (b *botSession) handle(pk packet.Packet) {
 	case *packet.SetHealth:
 		b.mu.Lock()
 		b.health = p.Health
+		b.mu.Unlock()
+	case *packet.CreativeContent:
+		b.mu.Lock()
+		for _, it := range p.Items {
+			if _, ok := b.itemBlocks[it.Item.NetworkID]; !ok {
+				b.itemBlocks[it.Item.NetworkID] = it.Item.BlockRuntimeID
+			}
+		}
 		b.mu.Unlock()
 	case *packet.CraftingData:
 		b.mu.Lock()
@@ -330,53 +415,76 @@ func (b *botSession) handle(pk packet.Packet) {
 	}
 }
 
-// tickLoop envoie un PlayerAuthInput toutes les 50 ms, comme le vrai client.
+// tickLoop envoie un PlayerAuthInput par tick de 50 ms, comme le vrai client. BDS fait vivre le joueur
+// (effets, faim, chute) au rythme de ces paquets : quand la machine est chargée et que le minuteur saute
+// des tops, les ticks en retard partent d'un coup pour garder 20 paquets par seconde en moyenne.
 func (b *botSession) tickLoop() {
 	t := time.NewTicker(50 * time.Millisecond)
 	defer t.Stop()
+	start := time.Now()
+	var sent uint64
 	for {
 		select {
 		case <-b.closed:
 			return
 		case <-t.C:
 		}
-		b.mu.Lock()
-		flags := protocol.NewInputFlags(packet.InputFlagCount)
-		pk := &packet.PlayerAuthInput{
-			Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, InteractPitch: b.pitch, InteractYaw: b.yaw, Position: b.pos,
-			InputMode: packet.InputModeMouse, PlayMode: packet.PlayModeNormal, InteractionModel: 1,
-			Tick: b.tick,
-		}
-		yaw, pitch := float64(b.yaw)*math.Pi/180, float64(b.pitch)*math.Pi/180
-		pk.CameraOrientation = mgl32.Vec3{
-			float32(-math.Sin(yaw) * math.Cos(pitch)), float32(-math.Sin(pitch)), float32(math.Cos(yaw) * math.Cos(pitch)),
-		}
-		if b.teleportAck {
-			flags.Set(packet.InputFlagHandledTeleport)
-			b.teleportAck = false
-		}
-		if len(b.actions) > 0 {
-			flags.Set(packet.InputFlagPerformBlockActions)
-			pk.BlockActions = protocol.Option(b.actions)
-			b.actions = nil
-		}
-		if b.interaction != nil {
-			flags.Set(packet.InputFlagPerformItemInteraction)
-			pk.ItemInteractionData = protocol.Option(*b.interaction)
-			b.interaction = nil
-		}
-		if b.request != nil {
-			flags.Set(packet.InputFlagPerformItemStackRequest)
-			pk.ItemStackRequest = protocol.Option(*b.request)
-			b.request = nil
-		}
-		pk.InputData = flags
-		b.tick++
-		b.mu.Unlock()
-		if err := b.conn.WritePacket(pk); err != nil {
-			return
+		for due := uint64(time.Since(start) / (50 * time.Millisecond)); sent < due; sent++ {
+			if !b.sendInput() {
+				return
+			}
 		}
 	}
+}
+
+// sendInput envoie le PlayerAuthInput du tick courant ; faux si la connexion est fermée.
+func (b *botSession) sendInput() bool {
+	b.mu.Lock()
+	b.fallTick()
+	flags := protocol.NewInputFlags(packet.InputFlagCount)
+	pk := &packet.PlayerAuthInput{
+		Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, InteractPitch: b.pitch, InteractYaw: b.yaw, Position: b.pos,
+		InputMode: packet.InputModeMouse, PlayMode: packet.PlayModeNormal, InteractionModel: 1,
+		Tick: b.tick,
+	}
+	yaw, pitch := float64(b.yaw)*math.Pi/180, float64(b.pitch)*math.Pi/180
+	pk.CameraOrientation = mgl32.Vec3{
+		float32(-math.Sin(yaw) * math.Cos(pitch)), float32(-math.Sin(pitch)), float32(math.Cos(yaw) * math.Cos(pitch)),
+	}
+	if b.teleportAck {
+		flags.Set(packet.InputFlagHandledTeleport)
+		b.teleportAck = false
+	}
+	if b.standing() {
+		// Le vrai client signale ainsi le contact avec le sol ; mc-rs en tire OnGround, BDS le calcule.
+		flags.Set(packet.InputFlagVerticalCollision)
+	}
+	if len(b.actions) > 0 {
+		flags.Set(packet.InputFlagPerformBlockActions)
+		pk.BlockActions = protocol.Option(b.actions)
+		b.actions = nil
+	}
+	if b.interaction != nil {
+		flags.Set(packet.InputFlagPerformItemInteraction)
+		pk.ItemInteractionData = protocol.Option(*b.interaction)
+		b.interaction = nil
+	}
+	if b.request != nil {
+		flags.Set(packet.InputFlagPerformItemStackRequest)
+		pk.ItemStackRequest = protocol.Option(*b.request)
+		b.request = nil
+	}
+	if b.useAir != nil {
+		// Comme le client : l'interaction part dans le PlayerAuthInput, avec le début d'usage de l'objet.
+		flags.Set(packet.InputFlagPerformItemInteraction)
+		flags.Set(packet.InputFlagStartUsingItem)
+		pk.ItemInteractionData = protocol.Option(*b.useAir)
+		b.useAir = nil
+	}
+	pk.InputData = flags
+	b.tick++
+	b.mu.Unlock()
+	return b.conn.WritePacket(pk) == nil
 }
 
 // queueActions ajoute des actions de bloc au prochain PlayerAuthInput et attend qu'il soit parti. Au-delà
@@ -442,6 +550,7 @@ func (b *botSession) command(line string, id uuid.UUID) string {
 // StopBreak (séquence du vrai client en cassage autoritatif serveur).
 func (b *botSession) breakBlock(pos protocol.BlockPos, face int32, ticks int) {
 	b.lookAt(faceCenter(pos, face))
+	b.announceHeld()
 	b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionStartBreak, BlockPos: pos, Face: face})
 	for range ticks {
 		b.queueActions(protocol.PlayerBlockAction{Action: protocol.PlayerActionCrackBreak, BlockPos: pos, Face: face})
@@ -457,16 +566,69 @@ func (b *botSession) heldItem() protocol.ItemInstance {
 	return b.inv[[2]uint32{0, uint32(b.held)}]
 }
 
+// look oriente le regard (degrés ; tangage positif vers le bas).
+func (b *botSession) look(pitch, yaw float32) {
+	b.mu.Lock()
+	b.pitch, b.yaw = pitch, yaw
+	b.mu.Unlock()
+}
+
+// useItemInAir clique dans le vide avec l'objet tenu (début de tension d'un arc) et attend que le
+// PlayerAuthInput qui le porte soit parti.
+func (b *botSession) useItemInAir() string {
+	b.announceHeld()
+	held := b.heldItem()
+	b.mu.Lock()
+	b.useAir = &protocol.UseItemTransactionData{
+		ActionType: protocol.UseItemActionClickAir, TriggerType: protocol.TriggerTypePlayerInput,
+		HotBarSlot: int32(b.held), HeldItem: held, Position: b.pos,
+		BlockFace: -1, ClientPrediction: protocol.ClientPredictionSuccess,
+	}
+	b.mu.Unlock()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+		b.mu.Lock()
+		sent := b.useAir == nil
+		b.mu.Unlock()
+		if sent {
+			return ""
+		}
+	}
+	return "clic dans le vide jamais envoyé"
+}
+
+// releaseItem relâche l'objet en usage (tir de l'arc ; ReleaseItem, comme le client).
+func (b *botSession) releaseItem() {
+	held := b.heldItem()
+	b.mu.Lock()
+	data := &protocol.ReleaseItemTransactionData{
+		ActionType: protocol.ReleaseItemActionRelease, HotBarSlot: int32(b.held), HeldItem: held, HeadPosition: b.pos,
+	}
+	b.mu.Unlock()
+	b.conn.WritePacket(&packet.InventoryTransaction{TransactionData: data})
+}
+
 // selectHotbar change le slot tenu (MobEquipment, comme le client).
 func (b *botSession) selectHotbar(slot int) {
 	b.mu.Lock()
 	b.held = slot
+	b.mu.Unlock()
+	b.announceHeld()
+}
+
+// announceHeld annonce l'objet tenu d'après le dernier inventaire reçu (MobEquipment), comme le client
+// avant un clic : BDS compare l'objet de la transaction à celui qu'il croit en main (block_session.go).
+func (b *botSession) announceHeld() {
+	b.mu.Lock()
+	slot := b.held
 	item := b.inv[[2]uint32{0, uint32(slot)}]
 	b.mu.Unlock()
 	b.conn.WritePacket(&packet.MobEquipment{
 		EntityRuntimeID: b.selfRuntime, NewItem: item, InventorySlot: byte(slot), HotBarSlot: byte(slot),
 		WindowID: protocol.WindowIDInventory,
 	})
+	time.Sleep(100 * time.Millisecond)
 }
 
 // faceCenter : centre de la face d'un bloc, en coordonnées du monde (faces 0 à 5 : bas, haut, nord, sud,
@@ -494,6 +656,7 @@ func (b *botSession) lookAt(target mgl32.Vec3) {
 // placeBlock clique sur la face d'un bloc avec l'item tenu (InventoryTransaction UseItem, ClickBlock).
 func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
 	b.lookAt(faceCenter(pos, face))
+	b.announceHeld()
 	held := b.heldItem()
 	b.mu.Lock()
 	playerPos := b.pos
@@ -520,7 +683,7 @@ func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
 // PlayerAction Respawn. BDS ignore le PlayerAction reçu avant d'avoir envoyé cet état 1.
 func (b *botSession) requestRespawn() {
 	b.mu.Lock()
-	b.respawnReady = false
+	b.respawnReady, b.respawnRequested = false, true
 	b.mu.Unlock()
 	b.conn.WritePacket(&packet.Respawn{State: packet.RespawnStateClientReadyToSpawn, EntityRuntimeID: b.selfRuntime})
 	deadline := time.Now().Add(10 * time.Second)
@@ -623,16 +786,125 @@ func (b *botSession) stackRequest(actions []stackAction) bool {
 	}
 	req := buildStackRequest(id, actions, stackOf, b.enchantOptions, recipeOf)
 	b.request = &req
+	// Comme le client, le bot applique ses gestes dès l'envoi ; les InventorySlot du serveur passent ensuite
+	// par-dessus, et un refus rend l'inventaire d'avant.
+	before := maps.Clone(b.inv)
+	b.predictStacks(actions)
 	b.mu.Unlock()
 	deadline := time.After(3 * time.Second)
 	for {
 		select {
 		case got := <-b.stackReplies:
 			if got == id {
+				b.mu.Lock()
+				if resp := b.stackResponses[id]; resp.Status == protocol.ItemStackResponseStatusOK {
+					b.applyStackResponse(resp)
+				} else {
+					b.inv = before
+				}
+				b.mu.Unlock()
 				return true
 			}
 		case <-deadline:
 			return false
+		}
+	}
+}
+
+// openInventory ouvre l'inventaire comme la touche du client (Interact « ouvrir l'inventaire ») et attend le
+// ContainerOpen du serveur. BDS refuse les demandes de pile sur l'inventaire tant qu'il n'est pas ouvert.
+func (b *botSession) openInventory() string {
+	b.conn.WritePacket(&packet.Interact{ActionType: packet.InteractActionOpenInventory, TargetEntityRuntimeID: b.selfRuntime})
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		b.mu.Lock()
+		open := b.window != nil
+		b.mu.Unlock()
+		if open {
+			return ""
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return "inventaire : aucun ContainerOpen en 3 s"
+}
+
+// stackSlot : emplacement du modèle d'inventaire pour un conteneur de demande de pile. Barre (28),
+// inventaire (29) et inventaire combiné (12) sont la fenêtre 0 ; les autres (grille, objet créé) gardent
+// leur numéro décalé de 1000, hors des fenêtres comparées.
+func stackSlot(container, slot byte) [2]uint32 {
+	switch container {
+	case protocol.ContainerHotBar, protocol.ContainerInventory, protocol.ContainerCombinedHotBarAndInventory:
+		return [2]uint32{protocol.WindowIDInventory, uint32(slot)}
+	}
+	return [2]uint32{1000 + uint32(container), uint32(slot)}
+}
+
+// predictStacks applique au modèle d'inventaire les gestes d'une demande, comme le client qui les prédit
+// (BDS ne renvoie ensuite que les quantités, dans la réponse). Appelé sous b.mu.
+func (b *botSession) predictStacks(actions []stackAction) {
+	byName := map[string]int32{}
+	for id, name := range b.itemNames {
+		byName[name] = id
+	}
+	created := stackSlot(protocol.ContainerCreatedOutput, 50)
+	for _, a := range actions {
+		switch a.Type {
+		case "place", "take":
+			src, dst := stackSlot(a.Src[0], a.Src[1]), stackSlot(a.Dst[0], a.Dst[1])
+			moved := b.inv[src]
+			if moved.Stack.NetworkID == 0 {
+				continue
+			}
+			left := moved
+			left.Stack.Count -= uint16(a.Count)
+			if left.Stack.Count == 0 {
+				left = protocol.ItemInstance{}
+			}
+			b.inv[src] = left
+			to := b.inv[dst]
+			if to.Stack.NetworkID == 0 {
+				to = moved
+				to.Stack.Count = 0
+			}
+			to.Stack.Count += uint16(a.Count)
+			b.inv[dst] = to
+		case "consume", "drop":
+			src := stackSlot(a.Src[0], a.Src[1])
+			it := b.inv[src]
+			if it.Stack.Count <= uint16(a.Count) {
+				it = protocol.ItemInstance{}
+			} else {
+				it.Stack.Count -= uint16(a.Count)
+			}
+			b.inv[src] = it
+		case "craft_results":
+			id, ok := byName[a.Result]
+			if !ok {
+				continue
+			}
+			var it protocol.ItemInstance
+			it.Stack.NetworkID = id
+			it.Stack.BlockRuntimeID = b.itemBlocks[id]
+			it.Stack.Count = uint16(a.Count)
+			b.inv[created] = it
+		}
+	}
+}
+
+// applyStackResponse reporte au modèle d'inventaire les quantités et identifiants de pile d'une réponse
+// acceptée. Appelé sous b.mu.
+func (b *botSession) applyStackResponse(resp protocol.ItemStackResponse) {
+	for _, c := range resp.ContainerInfo {
+		for _, sl := range c.SlotInfo {
+			k := stackSlot(c.Container.ContainerID, sl.Slot)
+			it := b.inv[k]
+			if sl.Count == 0 {
+				it = protocol.ItemInstance{}
+			} else {
+				it.Stack.Count = uint16(sl.Count)
+			}
+			it.StackNetworkID = sl.StackNetworkID
+			b.inv[k] = it
 		}
 	}
 }
@@ -646,6 +918,17 @@ func (b *botSession) closeWindow() {
 		return
 	}
 	b.conn.WritePacket(&packet.ContainerClose{WindowID: w.WindowID, ContainerType: w.ContainerType})
+	// Attend la confirmation du serveur (3 s au plus), pour qu'elle tombe dans la fenêtre du harnais.
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		b.mu.Lock()
+		open := b.window != nil
+		b.mu.Unlock()
+		if !open {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 }
 
 // toggleCrafterSlot : case d'un crafteur activée ou désactivée depuis sa fenêtre ([x, y, z, case, 1 désactive]).

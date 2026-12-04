@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -24,11 +25,13 @@ type normalizer struct {
 	identity    string
 	hashes      bool
 	palette     *blockPalette
+	// bot : identifiants du joueur des sessions précédentes (reconnexion, parity_survival.go).
+	bot *botSession
 }
 
 func newNormalizer(b *botSession, pal *blockPalette) *normalizer {
 	return &normalizer{selfRuntime: b.selfRuntime, selfUnique: b.selfUnique, name: b.name, xuid: b.xuid,
-		identity: b.identity, hashes: b.hashes, palette: pal}
+		identity: b.identity, hashes: b.hashes, palette: pal, bot: b}
 }
 
 // Clés dont la valeur est un identifiant d'entité.
@@ -54,7 +57,7 @@ func (n *normalizer) value(key string, v any) any {
 			if x == 0 {
 				return int64(0)
 			}
-			if x == n.selfUnique || uint64(x) == n.selfRuntime {
+			if x == n.selfUnique || uint64(x) == n.selfRuntime || n.bot.isFormerSelf(uint64(x), x) {
 				return "$self"
 			}
 			return "$entity"
@@ -62,7 +65,7 @@ func (n *normalizer) value(key string, v any) any {
 			if x == 0 {
 				return int64(0)
 			}
-			if x == n.selfRuntime || int64(x) == n.selfUnique {
+			if x == n.selfRuntime || int64(x) == n.selfUnique || n.bot.isFormerSelf(x, int64(x)) {
 				return "$self"
 			}
 			return "$entity"
@@ -162,9 +165,33 @@ func keepPaths(v any, paths [][]string) any {
 	m, ok := v.(map[string]any)
 	if !ok {
 		if l, ok := v.([]any); ok {
+			// Dans une liste, le segment `*` (ou l'indice) désigne l'élément et est consommé ici ; un autre
+			// segment traverse la liste et s'applique à chaque élément.
 			out := make([]any, len(l))
 			for i, e := range l {
-				out[i] = keepPaths(e, paths)
+				var sub [][]string
+				whole := false
+				for _, p := range paths {
+					_, numeric := strconv.Atoi(p[0])
+					switch {
+					case p[0] != "*" && p[0] != strconv.Itoa(i):
+						if numeric != nil {
+							sub = append(sub, p)
+						}
+					case len(p) == 1:
+						whole = true
+					default:
+						sub = append(sub, p[1:])
+					}
+				}
+				switch {
+				case whole:
+					out[i] = e
+				case len(sub) > 0:
+					out[i] = keepPaths(e, sub)
+				default:
+					out[i] = map[string]any{}
+				}
 			}
 			return out
 		}
@@ -241,8 +268,16 @@ func decodeRecords(records []record) []decodedPacket {
 func actorsOfType(pks []decodedPacket, actorType string) map[uint64]bool {
 	ids := map[uint64]bool{}
 	for _, p := range pks {
-		if a, ok := p.raw.(*packet.AddActor); ok && a.EntityType == actorType {
-			ids[a.EntityRuntimeID] = true
+		switch a := p.raw.(type) {
+		case *packet.AddActor:
+			if a.EntityType == actorType {
+				ids[a.EntityRuntimeID] = true
+			}
+		case *packet.AddItemActor:
+			// Les objets au sol arrivent par AddItemActor, sans type : `minecraft:item` les désigne.
+			if actorType == "minecraft:item" {
+				ids[a.EntityRuntimeID] = true
+			}
 		}
 	}
 	return ids
@@ -299,16 +334,23 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			items = append(items, p.name)
 			continue
 		}
-		for _, ig := range c.Ignore {
-			dropPath(t, pathParts(ig))
+		elems := []any{t}
+		if c.Each != "" {
+			l, _ := lookup(t, pathParts(c.Each))
+			elems, _ = l.([]any)
 		}
-		if len(keep) > 0 {
-			t = keepPaths(t, keep)
+		for _, e := range elems {
+			for _, ig := range c.Ignore {
+				dropPath(e, pathParts(ig))
+			}
+			if len(keep) > 0 {
+				e = keepPaths(e, keep)
+			}
+			if len(c.Packets) > 1 {
+				e = map[string]any{p.name: e}
+			}
+			items = append(items, e)
 		}
-		if len(c.Packets) > 1 {
-			t = map[string]any{p.name: t}
-		}
-		items = append(items, t)
 	}
 	switch c.Order {
 	case "any":
@@ -516,6 +558,32 @@ func short(v any) string {
 		return string(r[:200]) + fmt.Sprintf("… (%d car.)", len(r))
 	}
 	return s
+}
+
+// diffSet compare deux ensembles de valeurs distinctes : chaque valeur d'un seul côté est signalée.
+func diffSet(a, b []any) []string {
+	inB := map[string]bool{}
+	for _, v := range b {
+		inB[canonical(v)] = true
+	}
+	inA := map[string]bool{}
+	var out []string
+	for _, v := range a {
+		k := canonical(v)
+		inA[k] = true
+		if !inB[k] {
+			out = append(out, "seulement chez BDS : "+short(v))
+		}
+	}
+	for _, v := range b {
+		if !inA[canonical(v)] {
+			out = append(out, "seulement chez mc-rs : "+short(v))
+		}
+	}
+	if len(a) != len(b) && len(out) > 0 {
+		out = append([]string{fmt.Sprintf("%d valeur(s) chez BDS, %d chez mc-rs", len(a), len(b))}, out...)
+	}
+	return out
 }
 
 // diffSequence compare deux suites de noms par plus longue sous-suite commune : chaque nom manquant ou en

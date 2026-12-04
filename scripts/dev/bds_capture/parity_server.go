@@ -23,6 +23,8 @@ type worldConfig struct {
 	Generator  string `json:"generator"`
 	Gamemode   string `json:"gamemode"`
 	Difficulty string `json:"difficulty"`
+	// Transport de BDS : nethernet (défaut) ou raknet, qui accepte un second joueur hors ligne.
+	Transport string `json:"transport"`
 }
 
 func (w worldConfig) withDefaults() worldConfig {
@@ -43,11 +45,14 @@ func (w worldConfig) withDefaults() worldConfig {
 
 // serverProc : processus d'un serveur et sa console.
 type serverProc struct {
-	name  string
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
-	ready chan struct{}
-	done  chan struct{}
+	name string
+	cmd  *exec.Cmd
+	// Paramètres du lancement, repris par relaunch (redémarrage sur le même monde, parity_survival.go).
+	exe, dir, logPath, readyLine string
+	env                          []string
+	stdin                        io.WriteCloser
+	ready                        chan struct{}
+	done                         chan struct{}
 
 	mu    sync.Mutex
 	lines []string
@@ -59,28 +64,40 @@ var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 // startProc lance exe dans dir et recopie sa sortie dans logPath ; ready se ferme à la première ligne qui
 // contient readyLine.
 func startProc(name, exe, dir, logPath, readyLine string, env []string) (*serverProc, error) {
-	cmd := exec.Command(exe)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
+	p := &serverProc{name: name, exe: exe, dir: dir, logPath: logPath, readyLine: readyLine, env: env,
+		wake: make(chan struct{}, 1)}
+	if err := p.launch(os.O_CREATE | os.O_WRONLY | os.O_TRUNC); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// launch démarre le processus ; logFlags dit si le journal repart de zéro ou se prolonge (relaunch).
+func (p *serverProc) launch(logFlags int) error {
+	cmd := exec.Command(p.exe)
+	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), p.env...)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	cmd.Stderr = cmd.Stdout
-	logFile, err := os.Create(logPath)
+	logFile, err := os.OpenFile(p.logPath, logFlags, 0o644)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := cmd.Start(); err != nil {
 		logFile.Close()
-		return nil, err
+		return err
 	}
-	p := &serverProc{name: name, cmd: cmd, stdin: stdin, ready: make(chan struct{}), done: make(chan struct{}),
-		wake: make(chan struct{}, 1)}
+	ready, done := make(chan struct{}), make(chan struct{})
+	p.mu.Lock()
+	p.cmd, p.stdin, p.ready, p.done = cmd, stdin, ready, done
+	p.mu.Unlock()
 	go func() {
 		defer logFile.Close()
 		once := sync.Once{}
@@ -89,8 +106,8 @@ func startProc(name, exe, dir, logPath, readyLine string, env []string) (*server
 		for scanner.Scan() {
 			line := ansiRe.ReplaceAllString(scanner.Text(), "")
 			fmt.Fprintln(logFile, line)
-			if strings.Contains(line, readyLine) {
-				once.Do(func() { close(p.ready) })
+			if strings.Contains(line, p.readyLine) {
+				once.Do(func() { close(ready) })
 			}
 			p.mu.Lock()
 			p.lines = append(p.lines, line)
@@ -103,9 +120,9 @@ func startProc(name, exe, dir, logPath, readyLine string, env []string) (*server
 	}()
 	go func() {
 		cmd.Wait()
-		close(p.done)
+		close(done)
 	}()
-	return p, nil
+	return nil
 }
 
 func (p *serverProc) waitReady(timeout time.Duration) error {
@@ -199,6 +216,10 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 		"enable-lan-visibility":                "false",
 		"player-idle-timeout":                  "0",
 		"content-log-console-output-enabled":   "false",
+		"transport":                            "nethernet",
+	}
+	if w.Transport == "raknet" {
+		values["transport"] = "raknet"
 	}
 	if w.Generator == "flat" {
 		values["level-type"] = "FLAT"

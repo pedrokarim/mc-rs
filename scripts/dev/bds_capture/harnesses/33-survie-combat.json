@@ -1,0 +1,121 @@
+{
+  "suite": "survie-combat",
+  "description": "Partie de survie, quatrième chapitre : armure de fer enfilée, épée de fer, zombie puis squelette invoqués à quelques blocs du joueur. Dégâts infligés et reçus, recul, mort du mob, objets et XP lâchés. L'IA des mobs (agent mobs) décide de leurs déplacements : seuls les effets des coups sont comparés.",
+  "world": {"difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 205 8 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 6000"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s iron_sword"},
+    {"command": "/give @s iron_chestplate"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "armure",
+      "domain": "combat",
+      "description": "Plastron de fer passé de la barre (emplacement 1) à la case de torse de l'armure, inventaire ouvert puis refermé.",
+      "steps": [
+        {"open_inventory": true},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 1], "dst": [6, 1]}]},
+        {"close": true},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "each": "Attributes", "fields": ["Name", "Value"], "order": "set"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "coups-sur-zombie",
+      "domain": "combat",
+      "description": "Zombie invoqué en (3,5 ; 200 ; 0,5), frappé six fois à l'épée de fer (7 points par coup, 20 PV, armure naturelle de 2) : dégâts, recul, mort, objets et XP lâchés.",
+      "steps": [
+        {"hotbar": 0},
+        {"command": "/summon zombie 3.5 200 0.5"},
+        {"wait": "500ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:zombie"},
+        {"wait": "2s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"packets": ["SetActorMotion"], "actor_type": "minecraft:zombie", "order": "count"},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID"], "order": "set"},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "zombie-attaque",
+      "domain": "combat",
+      "description": "Zombies restants tués, puis un zombie invoqué contre le joueur pendant 4 s : coups reçus, réduits par le plastron (3 points à la difficulté normale, 2,28 avec 6 points d'armure).",
+      "steps": [
+        {"command": "/kill @e[type=zombie]"},
+        {"wait": "1s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/summon zombie 1.5 200 0.5"},
+        {"wait": "4s"},
+        {"command": "/kill @e[type=zombie]"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"attributes": ["minecraft:health"], "tolerance": 3}
+      ]
+    },
+    {
+      "name": "squelette",
+      "domain": "combat",
+      "description": "Squelette invoqué en (4,5 ; 200 ; 0,5), frappé quatre fois à l'épée : mort, os et flèches lâchés, XP.",
+      "steps": [
+        {"command": "/kill @e[type=item]"},
+        {"command": "/kill @e[type=xp_orb]"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/summon skeleton 2.5 200 0.5"},
+        {"wait": "500ms"},
+        {"attack": "minecraft:skeleton"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:skeleton"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:skeleton"},
+        {"wait": "600ms"},
+        {"attack": "minecraft:skeleton"},
+        {"wait": "2s"}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:skeleton", "fields": ["EventType"]},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID"], "order": "set"},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "usure-epee",
+      "domain": "combat",
+      "description": "Épée et plastron après les combats : usure (Damage) de chacun.",
+      "steps": [{"wait": "500ms"}],
+      "compare": [{"inventory": true}]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "suite": "survie-deux-joueurs",
+  "description": "Partie de survie, septième chapitre : un second joueur (« Survivant2 », hors ligne) rejoint la partie. Les deux joueurs se voient, discutent, se frappent et échangent un objet lâché. BDS passe par RakNet, seul transport où il accepte un joueur sans compte Xbox ; seuls les paquets reçus par le premier joueur sont comparés.",
+  "world": {"transport": "raknet", "difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 205 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/setworldspawn 2 200 0"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s iron_sword"},
+    {"command": "/give @s bread 5"},
+    {"hotbar": 0},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "arrivee",
+      "domain": "joueurs",
+      "description": "Le second joueur se connecte : liste des joueurs et apparition de son personnage chez le premier.",
+      "steps": [{"player2": {"wait": "1s"}}, {"console": "tp Survivant2 2.5 200 0.5"}, {"wait": "2s"}],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["PlayerList"], "each": "Entries", "fields": ["Username"], "order": "set"},
+        {"packets": ["AddPlayer"], "fields": ["Username", "GameType"]},
+        {"packets": ["Text"], "fields": ["TextType", "Message", "Parameters"]}
+      ]
+    },
+    {
+      "name": "chat",
+      "domain": "joueurs",
+      "description": "Le second joueur écrit « bonjour », le premier répond « salut ».",
+      "steps": [{"player2": {"chat": "bonjour"}}, {"wait": "1s"}, {"chat": "salut"}, {"wait": "1s"}],
+      "compare": [
+        {"packets": ["Text"], "fields": ["TextType", "SourceName", "Message"]}
+      ]
+    },
+    {
+      "name": "deplacement",
+      "domain": "joueurs",
+      "description": "Le second joueur est déplacé (console) d'un bloc : le premier le voit bouger.",
+      "steps": [{"console": "tp Survivant2 1.5 200 0.5"}, {"wait": "2s"}],
+      "compare": [
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$entity"}, "fields": ["Position"], "order": "last"}
+      ]
+    },
+    {
+      "name": "coup-d-epee",
+      "domain": "joueurs",
+      "description": "Le premier joueur frappe le second à l'épée de fer : animation de dégâts et recul du second vus par le premier.",
+      "steps": [{"attack": "minecraft:player"}, {"wait": "1s"}],
+      "compare": [
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$entity"}, "fields": ["EventType"]},
+        {"packets": ["SetActorMotion"], "where": {"EntityRuntimeID": "$entity"}, "order": "count"}
+      ]
+    },
+    {
+      "name": "coup-de-poing",
+      "domain": "joueurs",
+      "description": "Le second joueur frappe le premier à mains nues : 1 point de dégâts, animation et recul.",
+      "steps": [{"player2": {"attack": "minecraft:player"}}, {"wait": "1s"}],
+      "compare": [
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"attributes": ["minecraft:health"]}
+      ]
+    },
+    {
+      "name": "echange",
+      "domain": "joueurs",
+      "description": "Le premier joueur lâche deux pains (touche de lâcher, inventaire ouvert) vers le second, qui les ramasse.",
+      "steps": [
+        {"look": [10, -90]},
+        {"open_inventory": true},
+        {"stack": [{"type": "drop", "count": 2, "src": [28, 1]}]},
+        {"close": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count"]},
+        {"packets": ["TakeItemActor"], "fields": ["TakerEntityRuntimeID"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

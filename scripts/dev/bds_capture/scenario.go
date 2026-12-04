@@ -661,6 +661,9 @@ func buildStackRequest(id int32, actions []stackAction, stackOf func(container, 
 			req.Actions = append(req.Actions, &protocol.CraftLoomRecipeStackRequestAction{Pattern: a.Text, TimesCrafted: a.Times})
 		case "beacon_payment":
 			req.Actions = append(req.Actions, &protocol.BeaconPaymentStackRequestAction{PrimaryEffect: a.Primary, SecondaryEffect: a.Secondary})
+		case "drop":
+			// Objet jeté au sol (touche de lâcher, ou glissé hors de l'écran d'inventaire).
+			req.Actions = append(req.Actions, &protocol.DropStackRequestAction{Count: a.Count, Source: slot(a.Src)})
 		case "destroy":
 			act := &protocol.DestroyStackRequestAction{}
 			act.Count, act.Source = a.Count, slot(a.Src)

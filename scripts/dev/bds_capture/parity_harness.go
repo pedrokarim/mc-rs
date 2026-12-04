@@ -58,13 +58,30 @@ type step struct {
 	Hotbar *int `json:"hotbar"`
 	// Respawn après la mort.
 	Respawn bool `json:"respawn"`
+	// Étapes de survie (parity_survival.go) : chute jusqu'au sol, repas de l'objet tenu, attaque de l'entité
+	// la plus proche d'un type, reconnexion après une pause (durée Go), redémarrage du serveur sur le même monde.
+	Fall      bool   `json:"fall"`
+	Eat       bool   `json:"eat"`
+	Attack    string `json:"attack"`
+	Reconnect string `json:"reconnect"`
+	Restart   bool   `json:"restart"`
+	// Étape jouée par un second joueur hors ligne (connecté à sa première étape), et message de chat.
+	Player2 *step  `json:"player2"`
+	Chat    string `json:"chat"`
 	// Demande de pile (ItemStackRequest) jointe au PlayerAuthInput suivant, actions de scenario.go
 	// (place, take, craft_recipe, craft_optional…) ; attend la réponse du serveur.
 	Stack []stackAction `json:"stack"`
-	// Ferme la fenêtre ouverte (ContainerClose du client).
+	// Ferme la fenêtre ouverte (ContainerClose du client) et attend la confirmation du serveur.
 	Close bool `json:"close"`
+	// Ouvre l'inventaire (Interact, attente du ContainerOpen).
+	OpenInventory bool `json:"open_inventory"`
 	// Case d'un crafteur activée ou désactivée : [x, y, z, case, 1 pour désactiver].
 	CrafterSlot *[5]int32 `json:"crafter_slot"`
+	// Regard [tangage, lacet] en degrés, tangage positif vers le bas.
+	Look *[2]float32 `json:"look"`
+	// Clic dans le vide avec l'objet tenu (PlayerAuthInput), puis relâchement (ReleaseItem) : tir à l'arc.
+	UseAir  bool `json:"use_air"`
+	Release bool `json:"release"`
 }
 
 func (s step) String() string {
@@ -87,10 +104,32 @@ func (s step) String() string {
 		return fmt.Sprintf("slot %d", *s.Hotbar)
 	case s.Respawn:
 		return "réapparition"
+	case s.Fall:
+		return "chute"
+	case s.Eat:
+		return "repas"
+	case s.Attack != "":
+		return "attaque " + s.Attack
+	case s.Reconnect != "":
+		return "reconnexion après " + s.Reconnect
+	case s.Restart:
+		return "redémarrage du serveur"
+	case s.Player2 != nil:
+		return "second joueur : " + s.Player2.String()
+	case s.Chat != "":
+		return "chat : " + s.Chat
 	case s.Stack != nil:
 		return fmt.Sprintf("demande de pile (%d action(s))", len(s.Stack))
 	case s.Close:
 		return "fermeture de la fenêtre"
+	case s.Look != nil:
+		return fmt.Sprintf("regard %v", *s.Look)
+	case s.UseAir:
+		return "clic dans le vide"
+	case s.Release:
+		return "relâchement de l'objet"
+	case s.OpenInventory:
+		return "ouverture de l'inventaire"
 	case s.CrafterSlot != nil:
 		return fmt.Sprintf("case du crafteur %v", *s.CrafterSlot)
 	}
@@ -116,9 +155,13 @@ type compareSpec struct {
 	// sequence (défaut) : même suite ; any : même multiensemble ; first, last : un seul paquet ; count :
 	// nombre de paquets ; set : valeurs distinctes.
 	Order string `json:"order"`
+	// Chemin d'une liste du paquet dont chaque élément devient une valeur comparée (`Commands`), avec Fields
+	// et Ignore appliqués à l'élément.
+	Each string `json:"each"`
 	// Noms des paquets seulement (ordre d'envoi, contenu ignoré).
 	Names bool `json:"names"`
-	// Paquets d'entités de ce type seulement (`minecraft:pig`), d'après les AddActor reçus.
+	// Paquets d'entités de ce type seulement (`minecraft:pig`), d'après les AddActor reçus ;
+	// `minecraft:item` désigne les objets au sol (AddItemActor).
 	ActorType string `json:"actor_type"`
 	// harness (défaut) : paquets du harnais ; login : de la connexion au premier harnais.
 	Window string `json:"window"`

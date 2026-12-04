@@ -1,0 +1,89 @@
+{
+  "suite": "survie-nether",
+  "description": "Partie de survie, cinquième chapitre : portail du Nether en obsidienne (cadre de 4 × 5 dans le plan z = 2, base posée à la main, le reste par /fill), allumé au briquet, traversé dans les deux sens. Le relief du Nether diffère entre les serveurs : seuls les changements de dimension et l'état du joueur sont comparés.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 206 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s obsidian 2"},
+    {"command": "/give @s flint_and_steel"},
+    {"command": "/give @s cobblestone 16"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "cadre",
+      "domain": "dimensions",
+      "description": "Deux blocs d'obsidienne posés à la main en (0, 200, 2) et (1, 200, 2), le reste du cadre par /fill.",
+      "steps": [
+        {"hotbar": 0},
+        {"place": [0, 199, 2], "face": 1},
+        {"wait": "300ms"},
+        {"place": [1, 199, 2], "face": 1},
+        {"wait": "300ms"},
+        {"command": "/fill -1 201 2 -1 203 2 obsidian"},
+        {"command": "/fill 2 201 2 2 203 2 obsidian"},
+        {"command": "/fill 0 204 2 1 204 2 obsidian"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-1, 200, 2], "to": [2, 204, 2]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "allumage",
+      "domain": "dimensions",
+      "description": "Briquet sur le dessus de l'obsidienne en (0, 200, 2) : feu, puis portail dans les six cases du cadre ; briquet usé de 1.",
+      "steps": [
+        {"hotbar": 1},
+        {"use": [0, 200, 2], "face": 1},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-1, 200, 2], "to": [2, 204, 2]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "vers-le-nether",
+      "domain": "dimensions",
+      "description": "Joueur placé dans le portail pendant 8 s : passage au Nether (ChangeDimension), santé et inventaire intacts.",
+      "steps": [
+        {"command": "/tp @s 0.5 201 2.5"},
+        {"wait": "8s"}
+      ],
+      "settle": "3s",
+      "compare": [
+        {"packets": ["ChangeDimension"], "fields": ["Dimension"]},
+        {"packets": ["PlayStatus"]},
+        {"attributes": ["minecraft:health"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "retour",
+      "domain": "dimensions",
+      "description": "Sortie du portail d’arrivée (deux blocs vers le sud, perpendiculairement à son plan, celui du portail de départ), retour dedans, 8 s : passage à l'Overworld.",
+      "steps": [
+        {"command": "/tp @s ~ ~ ~2"},
+        {"wait": "3s"},
+        {"command": "/tp @s ~ ~ ~-2"},
+        {"wait": "8s"}
+      ],
+      "settle": "3s",
+      "compare": [
+        {"packets": ["ChangeDimension"], "fields": ["Dimension"]},
+        {"attributes": ["minecraft:health"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

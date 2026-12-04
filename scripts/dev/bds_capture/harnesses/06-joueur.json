@@ -6,9 +6,9 @@
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
     {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
     {"command": "/tp @s 0.5 200 0.5"},
     {"wait_chunks": 2},
-    {"command": "/fill -6 199 -6 6 199 6 stone"},
     {"command": "/setworldspawn 0 200 0"},
     {"command": "/spawnpoint @s 0 200 0"},
     {"command": "/kill @e[type=!player]"},
@@ -25,7 +25,6 @@
     {
       "name": "faim-effet",
       "domain": "joueur",
-      "known": "Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect).",
       "description": "Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.",
       "steps": [{"command": "/effect @s hunger 4 99"}, {"wait": "5s"}],
       "compare": [
@@ -36,7 +35,6 @@
     {
       "name": "degats",
       "domain": "joueur",
-      "known": "Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs.",
       "description": "/damage de 5 points : santé et paquets de dégâts.",
       "steps": [{"command": "/damage @s 5"}, {"wait": "1s"}],
       "compare": [

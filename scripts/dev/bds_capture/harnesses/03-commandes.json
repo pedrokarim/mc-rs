@@ -5,9 +5,9 @@
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
     {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
     {"command": "/tp @s 0.5 200 0.5"},
     {"wait_chunks": 2},
-    {"command": "/fill -6 199 -6 6 199 6 stone"},
     {"command": "/kill @e[type=!player]"},
     {"wait": "1s"},
     {"command": "/kill @e[type=item]"}
@@ -93,7 +93,11 @@
       "name": "clear",
       "domain": "commandes",
       "steps": [{"command": "/clear @s"}],
-      "compare": [{"packets": ["CommandOutput", "Text"]}, {"inventory": true}]
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"label": "synchronisation de l'inventaire", "packets": ["InventorySlot", "InventoryContent"], "names": true},
+        {"inventory": true}
+      ]
     },
     {
       "name": "tp",
@@ -151,11 +155,11 @@
     {
       "name": "effect-clear",
       "domain": "commandes",
-      "known": "Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot.",
       "steps": [{"command": "/effect @s clear"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["MobEffect"], "ignore": ["Tick"]}
+        {"packets": ["MobEffect"], "ignore": ["Tick", "Duration"]},
+        {"label": "MobEffect, durée restante", "packets": ["MobEffect"], "fields": ["Duration"], "tolerance": 10}
       ]
     },
     {

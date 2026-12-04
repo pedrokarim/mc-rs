@@ -1,0 +1,75 @@
+{
+  "suite": "inventaire",
+  "description": "Gestes dans l'inventaire et artisanat dans la grille 2 × 2, par demandes de pile (ItemStackRequest) comme le client.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/clear @s"},
+    {"command": "/give @s oak_log 2"},
+    {"command": "/give @s dirt 16"},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "ouvrir-inventaire",
+      "domain": "objets",
+      "description": "Touche d'inventaire : Interact « ouvrir l'inventaire », réponse ContainerOpen du serveur.",
+      "steps": [{"open_inventory": true}],
+      "compare": [{"packets": ["ContainerOpen"]}],
+      "known": "Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv)."
+    },
+    {
+      "name": "deplacer-pile",
+      "domain": "objets",
+      "description": "Les 16 blocs de terre de la barre (emplacement 1) passent dans l'inventaire (emplacement 9).",
+      "steps": [{"stack": [{"type": "place", "count": 16, "src": [28, 1], "dst": [29, 9]}]}],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "partager-pile",
+      "domain": "objets",
+      "description": "6 des 16 blocs de terre passent de l'emplacement 9 à l'emplacement 10.",
+      "steps": [{"stack": [{"type": "place", "count": 6, "src": [29, 9], "dst": [29, 10]}]}],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "planches",
+      "domain": "artisanat",
+      "description": "Une bûche de chêne posée dans la grille 2 × 2 donne 4 planches, rangées dans la barre (emplacement 2).",
+      "steps": [
+        {"stack": [{"type": "place", "count": 1, "src": [28, 0], "dst": [13, 28]}]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:oak_planks", "times": 1},
+          {"type": "craft_results", "result": "minecraft:oak_planks", "count": 4, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "place", "count": 4, "src": [60, 50], "stack": -1, "dst": [28, 2]}
+        ]}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "fermer-inventaire",
+      "domain": "objets",
+      "description": "Fermeture de l'inventaire par le client (ContainerClose), réponse du serveur.",
+      "steps": [{"close": true}],
+      "compare": [{"packets": ["ContainerClose"]}],
+      "known": "Inventaire : BDS confirme la fermeture avec le type de conteneur « aucun » (-9) ; mc-rs renvoie le type de la fenêtre fermée (-1, inventaire), comme PMMP (InventoryManager::onClientRemoveWindow)."
+    }
+  ]
+}
