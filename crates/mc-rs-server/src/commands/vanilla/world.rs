@@ -2,7 +2,6 @@
 //! événements de mobs.
 
 use mc_rs_command::{ArgValue, ParsedCommand};
-use mc_rs_proto::packets::packet_id;
 
 use super::{notify, Env};
 use crate::commands::context::CommandCx;
@@ -140,42 +139,13 @@ pub fn time(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 
 // --- Météo ---
 
-/// LevelEvent (gophertunnel `LevelEventStartRaining` 3001… `StopThunderstorm` 3004).
-mod weather_event {
-    pub const START_RAIN: i32 = 3001;
-    pub const START_THUNDER: i32 = 3002;
-    pub const STOP_RAIN: i32 = 3003;
-    pub const STOP_THUNDER: i32 = 3004;
-    /// Intensité envoyée par BDS au début d'une pluie.
-    pub const FULL: i32 = 65_535;
-}
-
-fn level_event(env: &mut Env<'_>, event: i32, data: i32) {
-    let payload = crate::world::tick::encode_level_event(event, [0.0; 3], data);
-    env.rt.broadcast_packet(packet_id::LEVEL_EVENT, &payload);
-}
-
-/// Passe à la météo voulue et envoie les LevelEvent qui changent : début de pluie et d'orage, ou fin
-/// de ce qui tombait.
+/// Passe à la météo voulue ; `set_weather` diffuse les LevelEvent de début et de fin de pluie et
+/// d'orage relevés sur BDS (`WorldState::set_weather`).
 fn apply_weather(env: &mut Env<'_>, rain: bool, thunder: bool, duration_ticks: Option<i32>) {
-    let (was_raining, was_thundering) = {
-        let state = env.rt.world_state();
-        (state.is_raining, state.is_thundering)
-    };
     env.rt.set_weather(rain, thunder);
     if let Some(ticks) = duration_ticks.filter(|t| *t > 0) {
         // `weather_duration` est compté en ticks du serveur (5 par tick de jeu).
         env.rt.world_state().weather_duration = ticks.saturating_mul(5);
-    }
-    if rain {
-        level_event(env, weather_event::START_RAIN, weather_event::FULL);
-    } else if was_raining {
-        level_event(env, weather_event::STOP_RAIN, 0);
-    }
-    if thunder {
-        level_event(env, weather_event::START_THUNDER, weather_event::FULL);
-    } else if was_thundering {
-        level_event(env, weather_event::STOP_THUNDER, 0);
     }
 }
 
@@ -216,14 +186,7 @@ pub fn toggledownfall(env: &mut Env<'_>, cx: &mut CommandCx, _parsed: &ParsedCom
         let state = env.rt.world_state();
         state.is_raining || state.rain_level > 0.0
     };
-    if raining {
-        env.rt.set_weather(false, false);
-        level_event(env, weather_event::STOP_RAIN, 0);
-        level_event(env, weather_event::STOP_THUNDER, 0);
-    } else {
-        env.rt.set_weather(true, false);
-        level_event(env, weather_event::START_RAIN, weather_event::FULL);
-    }
+    env.rt.set_weather(!raining, false);
     cx.out.success("commands.downfall.success", Vec::new());
     cx.out.count(1);
 }

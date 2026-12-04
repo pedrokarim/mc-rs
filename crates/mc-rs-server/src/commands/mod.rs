@@ -133,7 +133,7 @@ pub fn dispatch_command_line(
     engine::run_line(command_system, &mut runtime, &mut cx, trimmed);
     runtime.deliver_output(source, request, cx.out);
     runtime.flush_world_changes();
-    runtime.rcon_output
+    std::mem::take(&mut runtime.rcon_output)
 }
 
 /// Un tick de jeu des commandes : avance l'horloge de `/schedule`, lance les fonctions de `tick.json`

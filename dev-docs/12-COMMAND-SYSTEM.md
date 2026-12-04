@@ -101,6 +101,9 @@ nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est 
 
 Quelques comportements de BDS repris tels quels :
 
+- les blocs changés par une commande partent après sa réponse, comme chez BDS (CommandOutput puis
+  UpdateBlock) ; `/time` diffuse l'état de l'horloge par SyncWorldClocks et `/weather` les
+  LevelEvent de pluie et d'orage de `WorldState::set_weather` ;
 - `/execute facing <x y z>` vise le centre du bloc pour des x et z entiers, comme `/tp` ;
   `/controlscheme` n'accepte que `locked_player_relative_strafe` hors de la caméra libre ;
 - `/execute` suit la syntaxe actuelle : `as`, `at`, `in`, `positioned` (position ou `as`), `rotated`

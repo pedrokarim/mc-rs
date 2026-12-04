@@ -34,6 +34,15 @@ pub struct ExecutionContext<'a> {
     /// y poussent leur message au lieu d'utiliser le réseau quand
     /// `source == CommandSource::Rcon`. Vide pour les autres sources.
     pub rcon_output: Vec<String>,
+    /// Blocs changés par la commande (`set_blocks`), envoyés après sa réponse : BDS envoie le
+    /// CommandOutput puis l'UpdateBlock, diffusé en fin de tick (relevé, suite blocknames).
+    pending_block_updates: Vec<(u32, Vec<u8>)>,
+}
+
+impl Drop for ExecutionContext<'_> {
+    fn drop(&mut self) {
+        self.flush_block_updates();
+    }
 }
 
 impl ExecutionContext<'_> {
@@ -68,6 +77,14 @@ impl ExecutionContext<'_> {
             chunk_cache,
             should_stop,
             rcon_output: Vec::new(),
+            pending_block_updates: Vec::new(),
+        }
+    }
+
+    /// Diffuse les changements de blocs mis de côté par `set_blocks`.
+    pub fn flush_block_updates(&mut self) {
+        for (id, payload) in std::mem::take(&mut self.pending_block_updates) {
+            self.broadcast_compressed(id, &payload);
         }
     }
 
@@ -140,6 +157,7 @@ impl ExecutionContext<'_> {
 
     /// Diffuse les changements du tableau des scores et le sauvegarde.
     pub fn flush_world_changes(&mut self) {
+        self.flush_block_updates();
         for packet in self.server_state.scoreboard.take_packets() {
             self.broadcast_compressed(packet.id, &packet.payload);
         }
@@ -1286,6 +1304,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .collect();
         let source = self.source;
         self.deliver_output(source, None, cx.out);
+        self.flush_block_updates();
         if errors.is_empty() {
             Ok(())
         } else {
@@ -2200,9 +2219,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 payloads.push((packet_id::UPDATE_BLOCK, packet.encode()));
             }
         }
-        for (id, payload) in payloads {
-            self.broadcast_compressed(id, &payload);
-        }
+        self.pending_block_updates.extend(payloads);
         changed.len() as u32
     }
 
