@@ -260,8 +260,11 @@ pub fn on_scheduled_update(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     }
 }
 
+/// PMMP `Block::onInteract`, puis, si le bloc n'a rien fait, les outils qui transforment des blocs sans
+/// comportement propre (hache, cire, cisailles : `families::tools`).
 pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut InteractContext) -> bool {
     of(id).is_some_and(|b| b.on_interact(w, pos, id, ctx))
+        || families::tools::on_interact(w, pos, id, ctx)
 }
 
 /// Comportement par défaut d'une pose, utilisé par les blocs sans comportement.

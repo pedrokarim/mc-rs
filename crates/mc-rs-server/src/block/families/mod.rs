@@ -7,6 +7,7 @@ pub mod openable;
 pub mod oriented;
 pub mod plants;
 pub mod switches;
+pub mod tools;
 pub mod ui;
 
 use super::behavior::{Behavior, PlaceContext};
