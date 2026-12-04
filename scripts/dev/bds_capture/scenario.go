@@ -73,13 +73,23 @@ type stackAction struct {
 	Src    []byte `json:"src"`
 	Dst    []byte `json:"dst"`
 	Recipe uint32 `json:"recipe"`
-	Trade  *int   `json:"trade"`
-	Times  byte   `json:"times"`
-	Stack  *int32 `json:"stack"`
+	// Trade : rang d'une offre reçue, remplace Recipe dans craft_recipe : échange du dernier UpdateTrade
+	// (scénario) ou option du dernier PlayerEnchantOptions (banc de parité).
+	Trade *int   `json:"trade"`
+	Times byte   `json:"times"`
+	Stack *int32 `json:"stack"`
+	// DstStack : identifiant de pile attendu dans la destination, quand elle a changé plus tôt dans la même
+	// demande (0 : case vidée par un consume, comme la table d'enchantement).
+	DstStack *int32 `json:"dst_stack"`
 	// Result : objet attendu pour craft_results (BDS exige au moins un élément).
 	Result string `json:"result"`
+	// RecipeName : recette désignée par son nom (CraftingData), traduite en identifiant réseau par le serveur
+	// joué (banc de parité) ; remplace Recipe.
+	RecipeName string `json:"recipe_name"`
 	// Text : nom saisi (craft_optional, enclume) ou motif (craft_loom).
 	Text string `json:"text"`
+	// Cost : coût de réparation envoyé avec craft_grindstone.
+	Cost int32 `json:"cost"`
 	// Primary, Secondary : effets payés à la balise (beacon_payment).
 	Primary   int32 `json:"primary"`
 	Secondary int32 `json:"secondary"`
@@ -467,69 +477,8 @@ func scenario(args []string) {
 				st.requestID = 1
 			}
 			st.requestID -= 2
-			req := protocol.ItemStackRequest{RequestID: st.requestID}
-			slot := func(sl []byte) protocol.StackRequestSlotInfo {
-				return protocol.StackRequestSlotInfo{Container: protocol.FullContainerName{ContainerID: sl[0]}, Slot: sl[1], StackNetworkID: st.stacks[[2]byte{sl[0], sl[1]}]}
-			}
-			for _, a := range step.Stack {
-				switch a.Type {
-				case "place", "take":
-					src := slot(a.Src)
-					if a.Stack != nil {
-						src.StackNetworkID = *a.Stack
-						// -1 : l'objet créé par cette même demande, désigné par l'identifiant de la demande.
-						if *a.Stack == -1 {
-							src.StackNetworkID = st.requestID
-						}
-					}
-					if a.Type == "place" {
-						act := &protocol.PlaceStackRequestAction{}
-						act.Count, act.Source, act.Destination = a.Count, src, slot(a.Dst)
-						req.Actions = append(req.Actions, act)
-					} else {
-						act := &protocol.TakeStackRequestAction{}
-						act.Count, act.Source, act.Destination = a.Count, src, slot(a.Dst)
-						req.Actions = append(req.Actions, act)
-					}
-				case "consume":
-					act := &protocol.ConsumeStackRequestAction{}
-					act.Count, act.Source = a.Count, slot(a.Src)
-					req.Actions = append(req.Actions, act)
-				case "craft_recipe":
-					id := a.Recipe
-					if a.Trade != nil && *a.Trade < len(st.offers) {
-						id = uint32(st.offers[*a.Trade])
-					}
-					req.Actions = append(req.Actions, &protocol.CraftRecipeStackRequestAction{RecipeNetworkID: id, NumberOfCrafts: a.Times})
-				case "craft_optional":
-					// Enclume, table de cartographie : nom saisi dans la liste des textes de la demande.
-					index := int32(-1)
-					if a.Text != "" {
-						index = int32(len(req.FilterStrings))
-						req.FilterStrings = append(req.FilterStrings, a.Text)
-						req.FilterCause = protocol.FilterCauseAnvilText
-					}
-					req.Actions = append(req.Actions, &protocol.CraftRecipeOptionalStackRequestAction{RecipeNetworkID: a.Recipe, FilterStringIndex: index})
-				case "craft_grindstone":
-					req.Actions = append(req.Actions, &protocol.CraftGrindstoneRecipeStackRequestAction{RecipeNetworkID: a.Recipe, NumberOfCrafts: a.Times})
-				case "craft_loom":
-					req.Actions = append(req.Actions, &protocol.CraftLoomRecipeStackRequestAction{Pattern: a.Text, TimesCrafted: a.Times})
-				case "beacon_payment":
-					req.Actions = append(req.Actions, &protocol.BeaconPaymentStackRequestAction{PrimaryEffect: a.Primary, SecondaryEffect: a.Secondary})
-				case "destroy":
-					act := &protocol.DestroyStackRequestAction{}
-					act.Count, act.Source = a.Count, slot(a.Src)
-					req.Actions = append(req.Actions, act)
-				case "craft_results":
-					act := &protocol.CraftResultsDeprecatedStackRequestAction{TimesCrafted: a.Times}
-					if a.Result != "" {
-						act.ResultItems = []protocol.StackRequestItem{{Identifier: a.Result, Count: uint16(a.Count)}}
-					}
-					req.Actions = append(req.Actions, act)
-				default:
-					log.Printf("action de pile inconnue : %s", a.Type)
-				}
-			}
+			stackOf := func(container, slot byte) int32 { return st.stacks[[2]byte{container, slot}] }
+			req := buildStackRequest(st.requestID, step.Stack, stackOf, st.offers, nil)
 			st.request = &req
 			st.mu.Unlock()
 			log.Printf("demande de pile %d : %d action(s)", req.RequestID, len(req.Actions))
@@ -633,4 +582,84 @@ func startServer(exe, dir, logPath string) (*bds, error) {
 		return strings.Contains(line, "Server started.") || strings.Contains(line, "waiting for connections")
 	})
 	return b, err
+}
+
+// buildStackRequest compose une demande de pile (ItemStackRequest) à partir des actions d'un scénario ou d'un
+// harnais. stackOf donne l'identifiant de pile connu d'un emplacement (conteneur, case) ; offers les offres du
+// dernier UpdateTrade (craft_recipe avec trade).
+func buildStackRequest(id int32, actions []stackAction, stackOf func(container, slot byte) int32, offers []int32, recipeOf func(name string) uint32) protocol.ItemStackRequest {
+	req := protocol.ItemStackRequest{RequestID: id}
+	recipeID := func(a stackAction) uint32 {
+		if a.RecipeName != "" && recipeOf != nil {
+			return recipeOf(a.RecipeName)
+		}
+		return a.Recipe
+	}
+	slot := func(sl []byte) protocol.StackRequestSlotInfo {
+		return protocol.StackRequestSlotInfo{Container: protocol.FullContainerName{ContainerID: sl[0]}, Slot: sl[1], StackNetworkID: stackOf(sl[0], sl[1])}
+	}
+	for _, a := range actions {
+		switch a.Type {
+		case "place", "take":
+			src := slot(a.Src)
+			if a.Stack != nil {
+				src.StackNetworkID = *a.Stack
+				// -1 : l'objet créé par cette même demande, désigné par l'identifiant de la demande.
+				if *a.Stack == -1 {
+					src.StackNetworkID = id
+				}
+			}
+			dst := slot(a.Dst)
+			if a.DstStack != nil {
+				dst.StackNetworkID = *a.DstStack
+			}
+			if a.Type == "place" {
+				act := &protocol.PlaceStackRequestAction{}
+				act.Count, act.Source, act.Destination = a.Count, src, dst
+				req.Actions = append(req.Actions, act)
+			} else {
+				act := &protocol.TakeStackRequestAction{}
+				act.Count, act.Source, act.Destination = a.Count, src, dst
+				req.Actions = append(req.Actions, act)
+			}
+		case "consume":
+			act := &protocol.ConsumeStackRequestAction{}
+			act.Count, act.Source = a.Count, slot(a.Src)
+			req.Actions = append(req.Actions, act)
+		case "craft_recipe":
+			recipe := recipeID(a)
+			if a.Trade != nil && *a.Trade < len(offers) {
+				recipe = uint32(offers[*a.Trade])
+			}
+			req.Actions = append(req.Actions, &protocol.CraftRecipeStackRequestAction{RecipeNetworkID: recipe, NumberOfCrafts: a.Times})
+		case "craft_optional":
+			// Enclume, table de cartographie : nom saisi dans la liste des textes de la demande.
+			index := int32(-1)
+			if a.Text != "" {
+				index = int32(len(req.FilterStrings))
+				req.FilterStrings = append(req.FilterStrings, a.Text)
+				req.FilterCause = protocol.FilterCauseAnvilText
+			}
+			req.Actions = append(req.Actions, &protocol.CraftRecipeOptionalStackRequestAction{RecipeNetworkID: recipeID(a), FilterStringIndex: index})
+		case "craft_grindstone":
+			req.Actions = append(req.Actions, &protocol.CraftGrindstoneRecipeStackRequestAction{RecipeNetworkID: recipeID(a), NumberOfCrafts: a.Times, Cost: a.Cost})
+		case "craft_loom":
+			req.Actions = append(req.Actions, &protocol.CraftLoomRecipeStackRequestAction{Pattern: a.Text, TimesCrafted: a.Times})
+		case "beacon_payment":
+			req.Actions = append(req.Actions, &protocol.BeaconPaymentStackRequestAction{PrimaryEffect: a.Primary, SecondaryEffect: a.Secondary})
+		case "destroy":
+			act := &protocol.DestroyStackRequestAction{}
+			act.Count, act.Source = a.Count, slot(a.Src)
+			req.Actions = append(req.Actions, act)
+		case "craft_results":
+			act := &protocol.CraftResultsDeprecatedStackRequestAction{TimesCrafted: a.Times}
+			if a.Result != "" {
+				act.ResultItems = []protocol.StackRequestItem{{Identifier: a.Result, Count: uint16(a.Count)}}
+			}
+			req.Actions = append(req.Actions, act)
+		default:
+			log.Printf("action de pile inconnue : %s", a.Type)
+		}
+	}
+	return req
 }

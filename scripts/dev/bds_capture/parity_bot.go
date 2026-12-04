@@ -66,6 +66,20 @@ type botSession struct {
 
 	responses chan bool // réponse reçue : true pour CommandOutput, false pour Text
 	closed    chan struct{}
+
+	// Demandes de pile : identifiants connus par (conteneur, case), fenêtre ouverte et contenu reçu pour elle,
+	// demande en attente du prochain PlayerAuthInput, réponses reçues (identifiant de demande).
+	stacks       map[[2]byte]int32
+	window       *packet.ContainerOpen
+	windowStacks map[byte]int32
+	requestID    int32
+	request      *protocol.ItemStackRequest
+	stackReplies chan int32
+	// interaction : clic sur un bloc à joindre au prochain PlayerAuthInput.
+	interaction *protocol.UseItemTransactionData
+	// enchantOptions : identifiants réseau des options du dernier PlayerEnchantOptions, désignées dans un
+	// harnais par l'action craft_recipe et son champ trade (rang de l'option).
+	enchantOptions []int32
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -76,6 +90,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) 
 		target: target, hashes: hashes, start: time.Now(), world: newWorldModel(),
 		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
 		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
+		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
 	}
 	dialer := minecraft.Dialer{
 		TokenSource: src,
@@ -108,6 +123,10 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool) 
 		b.conn.Close()
 		return nil, fmt.Errorf("spawn : %w", err)
 	}
+	// Fin de l'écran de chargement, comme le vrai client (voir scenario.go) : tant que BDS croit le joueur en
+	// chargement, il ignore ses clics sur les blocs et ses demandes de pile.
+	b.conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeStart})
+	b.conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeEnd})
 	gd := b.conn.GameData()
 	b.selfRuntime, b.selfUnique = gd.EntityRuntimeID, gd.EntityUniqueID
 	b.pos = gd.PlayerPosition
@@ -222,12 +241,48 @@ func (b *botSession) handle(pk packet.Packet) {
 		b.mu.Lock()
 		for i, it := range p.Content {
 			b.inv[[2]uint32{p.WindowID, uint32(i)}] = it
+			b.noteStack(p.WindowID, uint32(i), it.StackNetworkID)
 		}
 		b.mu.Unlock()
 	case *packet.InventorySlot:
 		b.mu.Lock()
 		b.inv[[2]uint32{p.WindowID, p.Slot}] = p.NewItem
+		b.noteStack(p.WindowID, p.Slot, p.NewItem.StackNetworkID)
 		b.mu.Unlock()
+	case *packet.ContainerOpen:
+		b.mu.Lock()
+		b.window = p
+		b.windowStacks = map[byte]int32{}
+		b.mu.Unlock()
+	case *packet.ContainerClose:
+		b.mu.Lock()
+		if b.window != nil && b.window.WindowID == p.WindowID {
+			b.window = nil
+		}
+		b.mu.Unlock()
+	case *packet.PlayerEnchantOptions:
+		b.mu.Lock()
+		b.enchantOptions = b.enchantOptions[:0]
+		for _, o := range p.Options {
+			b.enchantOptions = append(b.enchantOptions, int32(o.RecipeNetworkID))
+		}
+		b.mu.Unlock()
+	case *packet.ItemStackResponse:
+		b.mu.Lock()
+		for _, r := range p.Responses {
+			for _, c := range r.ContainerInfo {
+				for _, sl := range c.SlotInfo {
+					b.stacks[[2]byte{c.Container.ContainerID, sl.Slot}] = sl.StackNetworkID
+				}
+			}
+		}
+		b.mu.Unlock()
+		for _, r := range p.Responses {
+			select {
+			case b.stackReplies <- r.RequestID:
+			default:
+			}
+		}
 	case *packet.UpdateAttributes:
 		if p.EntityRuntimeID == b.selfRuntime {
 			b.mu.Lock()
@@ -250,6 +305,16 @@ func (b *botSession) handle(pk packet.Packet) {
 		}
 		for _, r := range p.ShapelessRecipes {
 			b.recipes[r.RecipeID] = r.RecipeNetworkID
+		}
+		for _, r := range p.SmithingTransformRecipes {
+			b.recipes[r.RecipeID] = r.RecipeNetworkID
+		}
+		for _, r := range p.SmithingTrimRecipes {
+			b.recipes[r.RecipeID] = r.RecipeNetworkID
+		}
+		// Recettes multiples (sans nom) : désignées par leur UUID, en minuscules.
+		for _, r := range p.MultiRecipes {
+			b.recipes[r.UUID.String()] = r.RecipeNetworkID
 		}
 		b.mu.Unlock()
 	case *packet.CommandOutput:
@@ -294,6 +359,16 @@ func (b *botSession) tickLoop() {
 			flags.Set(packet.InputFlagPerformBlockActions)
 			pk.BlockActions = protocol.Option(b.actions)
 			b.actions = nil
+		}
+		if b.interaction != nil {
+			flags.Set(packet.InputFlagPerformItemInteraction)
+			pk.ItemInteractionData = protocol.Option(*b.interaction)
+			b.interaction = nil
+		}
+		if b.request != nil {
+			flags.Set(packet.InputFlagPerformItemStackRequest)
+			pk.ItemStackRequest = protocol.Option(*b.request)
+			b.request = nil
 		}
 		pk.InputData = flags
 		b.tick++
@@ -506,4 +581,109 @@ func (b *botSession) itemText(it protocol.ItemInstance, pal *blockPalette) strin
 		s += " (" + strings.Join(extra, ", ") + ")"
 	}
 	return s
+}
+
+// noteStack retient l'identifiant de pile d'une case reçue : inventaire (sous ses noms de barre, d'inventaire et
+// combiné, comme scenario.go) ou fenêtre ouverte. Appelé sous b.mu.
+func (b *botSession) noteStack(window, slot uint32, id int32) {
+	switch {
+	case window == protocol.WindowIDInventory:
+		if slot < 9 {
+			b.stacks[[2]byte{protocol.ContainerHotBar, byte(slot)}] = id
+		} else {
+			b.stacks[[2]byte{protocol.ContainerInventory, byte(slot)}] = id
+		}
+		b.stacks[[2]byte{protocol.ContainerCombinedHotBarAndInventory, byte(slot)}] = id
+	case b.window != nil && window == uint32(b.window.WindowID):
+		b.windowStacks[byte(slot)] = id
+	}
+}
+
+// stackRequest envoie une demande de pile avec le prochain PlayerAuthInput (identifiants -1, -3, -5… comme le
+// client) et attend sa réponse 3 s. Une case sans identifiant connu prend celui reçu pour la fenêtre ouverte.
+func (b *botSession) stackRequest(actions []stackAction) bool {
+	b.mu.Lock()
+	if b.requestID == 0 {
+		b.requestID = 1
+	}
+	b.requestID -= 2
+	id := b.requestID
+	stackOf := func(container, slot byte) int32 {
+		if v, ok := b.stacks[[2]byte{container, slot}]; ok {
+			return v
+		}
+		return b.windowStacks[slot]
+	}
+	recipeOf := func(name string) uint32 {
+		if v, ok := b.recipes[name]; ok {
+			return v
+		}
+		log.Printf("[%s] recette inconnue : %s", b.target, name)
+		return 0
+	}
+	req := buildStackRequest(id, actions, stackOf, b.enchantOptions, recipeOf)
+	b.request = &req
+	b.mu.Unlock()
+	deadline := time.After(3 * time.Second)
+	for {
+		select {
+		case got := <-b.stackReplies:
+			if got == id {
+				return true
+			}
+		case <-deadline:
+			return false
+		}
+	}
+}
+
+// closeWindow ferme la fenêtre ouverte comme le client (ContainerClose, fermeture côté client).
+func (b *botSession) closeWindow() {
+	b.mu.Lock()
+	w := b.window
+	b.mu.Unlock()
+	if w == nil {
+		return
+	}
+	b.conn.WritePacket(&packet.ContainerClose{WindowID: w.WindowID, ContainerType: w.ContainerType})
+}
+
+// toggleCrafterSlot : case d'un crafteur activée ou désactivée depuis sa fenêtre ([x, y, z, case, 1 désactive]).
+func (b *botSession) toggleCrafterSlot(c [5]int32) {
+	b.conn.WritePacket(&packet.PlayerToggleCrafterSlotRequest{PosX: c[0], PosY: c[1], PosZ: c[2], Slot: byte(c[3]), Disabled: c[4] != 0})
+}
+
+// useBlock clique l'item tenu sur la face d'un bloc par le PlayerAuthInput suivant (ItemInteractionData) et
+// attend qu'il soit parti, comme queueActions.
+func (b *botSession) useBlock(pos protocol.BlockPos, face int32) {
+	b.lookAt(faceCenter(pos, face))
+	// Le regard part d'abord dans quelques PlayerAuthInput : BDS vérifie le clic d'après la rotation déjà reçue.
+	time.Sleep(150 * time.Millisecond)
+	held := b.heldItem()
+	clicked, _ := b.world.block(pos[0], pos[1], pos[2])
+	b.mu.Lock()
+	b.interaction = &protocol.UseItemTransactionData{
+		ActionType:       protocol.UseItemActionClickBlock,
+		TriggerType:      protocol.TriggerTypePlayerInput,
+		BlockPosition:    pos,
+		BlockFace:        face,
+		HotBarSlot:       int32(b.held),
+		HeldItem:         held,
+		Position:         b.pos,
+		ClickedPosition:  faceCenter(pos, face).Sub(mgl32.Vec3{float32(pos[0]), float32(pos[1]), float32(pos[2])}),
+		BlockRuntimeID:   clicked,
+		ClientPrediction: protocol.ClientPredictionSuccess,
+	}
+	b.mu.Unlock()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+		b.mu.Lock()
+		sent := b.interaction == nil
+		b.mu.Unlock()
+		if sent {
+			return
+		}
+	}
+	log.Printf("[%s] clic jamais envoyé, connexion perdue ?", b.target)
 }

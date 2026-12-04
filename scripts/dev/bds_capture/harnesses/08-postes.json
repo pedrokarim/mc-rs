@@ -1,0 +1,345 @@
+{
+  "suite": "postes",
+  "description": "Postes de travail et conteneurs ouverts par le joueur en survie, sur une plateforme de pierre en y = 199 posée avant la téléportation (BDS fait tomber le joueur, mc-rs non). Le bâton de la case 8 reste en main pour tous les clics : le bot ne suit pas les objets déplacés par ses demandes de pile, et BDS refuse un clic dont l'objet tenu ne correspond pas.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill 3 199 -5 5 199 -3 iron_block"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/clear @s"},
+    {"command": "/setblock 2 200 0 chest"},
+    {"command": "/setblock -2 200 0 crafter"},
+    {"command": "/setblock 0 200 2 anvil"},
+    {"command": "/setblock 0 200 -2 enchanting_table"},
+    {"command": "/setblock -2 200 -2 grindstone"},
+    {"command": "/setblock 2 200 2 stonecutter_block"},
+    {"command": "/setblock -2 200 2 loom"},
+    {"command": "/setblock 2 200 -2 furnace"},
+    {"command": "/setblock -3 200 0 smithing_table"},
+    {"command": "/setblock 4 200 -4 beacon"},
+    {"command": "/setblock -3 200 2 barrel"},
+    {"command": "/setblock 3 200 -1 ender_chest"},
+    {"command": "/setblock -3 200 -2 red_shulker_box"},
+    {"command": "/give @s dirt 16"},
+    {"command": "/give @s iron_sword"},
+    {"command": "/give @s iron_pickaxe"},
+    {"command": "/give @s lapis_lazuli 3"},
+    {"command": "/give @s stone 4"},
+    {"command": "/give @s banner"},
+    {"command": "/give @s red_dye"},
+    {"command": "/give @s iron_ingot"},
+    {"command": "/give @s stick"},
+    {"command": "/give @s diamond_sword"},
+    {"command": "/give @s netherite_ingot"},
+    {"command": "/give @s netherite_upgrade_smithing_template"},
+    {"command": "/give @s raw_iron"},
+    {"command": "/give @s coal"},
+    {"command": "/xp 10L @s"},
+    {"hotbar": 8},
+    {"wait": "5s"}
+  ],
+  "harnesses": [
+    {
+      "name": "coffre-ouvre",
+      "domain": "postes",
+      "description": "Clic sur le coffre en (2, 200, 0) : fenêtre, contenu, couvercle et son. Le nom de conteneur des InventoryContent (Container) n'est pas comparé : 0 chez BDS, numéro de fenêtre chez PMMP et mc-rs ; l'ExtraData du son porte l'état du coffre (hash chez BDS, indice chez mc-rs).",
+      "steps": [
+        {"use": [2, 200, 0], "face": 1}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"]}
+      ]
+    },
+    {
+      "name": "coffre-depose",
+      "domain": "postes",
+      "description": "Quatre blocs de terre posés de la barre d'outils dans la première case du coffre.",
+      "steps": [
+        {"stack": [{"type": "place", "count": 4, "src": [28, 0], "dst": [7, 0]}]}
+      ],
+      "compare": [
+        {"packets": ["ItemStackResponse"]}
+      ]
+    },
+    {
+      "name": "coffre-ferme",
+      "domain": "postes",
+      "description": "Fermeture de la fenêtre du coffre par le joueur.",
+      "steps": [
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerClose"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"]}
+      ]
+    },
+    {
+      "name": "crafteur-ouvre",
+      "domain": "postes",
+      "description": "Clic sur le crafteur en (-2, 200, 0). Container non comparé (voir coffre-ouvre).",
+      "steps": [
+        {"use": [-2, 200, 0], "face": 1}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 3}, "order": "set", "ignore": ["Container"]}
+      ]
+    },
+    {
+      "name": "crafteur-case",
+      "domain": "postes",
+      "description": "Première case du crafteur désactivée depuis sa fenêtre : NBT du bloc renvoyée (BDS n'envoie que les champs du crafteur, mc-rs toute la NBT de la block entity comme PMMP), sans son.",
+      "steps": [
+        {"crafter_slot": [-2, 200, 0, 0, 1]}
+      ],
+      "compare": [
+        {"packets": ["BlockActorData"], "fields": ["Position", "NBTData.compound.crafting_ticks_remaining", "NBTData.compound.disabled_slots"]},
+        {"packets": ["LevelSoundEvent", "ContainerSetData"]}
+      ]
+    },
+    {
+      "name": "crafteur-ferme",
+      "domain": "postes",
+      "description": "Fermeture de la fenêtre du crafteur.",
+      "steps": [
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerClose"]}
+      ]
+    },
+    {
+      "name": "enclume-renomme",
+      "domain": "postes",
+      "description": "Épée en fer posée dans l'enclume puis renommée « Lame » : coût en niveaux, son et objet rendu.",
+      "settle": "2s",
+      "steps": [
+        {"use": [0, 200, 2], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 1], "dst": [0, 1]}]},
+        {"stack": [{"type": "craft_optional", "recipe": 0, "text": "Lame"}, {"type": "consume", "count": 1, "src": [0, 1]}, {"type": "take", "count": 1, "src": [60, 50], "dst": [28, 1], "stack": -1}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["LevelEvent"]},
+        {"packets": ["ContainerClose"]},
+        {"attributes": ["minecraft:player.level"]}
+      ]
+    },
+    {
+      "name": "enchantement",
+      "domain": "postes",
+      "description": "Pioche en fer et trois lapis posés sur la table d'enchantement (sans bibliothèque), première option choisie : options proposées, lapis et niveau dépensés, pioche reprise. Seul le masque de l'objet (Slot) des options est comparé : coûts, noms et enchantements viennent de la graine de chaque serveur.",
+      "steps": [
+        {"use": [0, 200, -2], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 2], "dst": [22, 14]}]},
+        {"stack": [{"type": "place", "count": 3, "src": [28, 3], "dst": [23, 15]}]},
+        {"wait": "500ms"},
+        {"stack": [{"type": "craft_recipe", "trade": 0, "times": 1}, {"type": "consume", "count": 1, "src": [22, 14]}, {"type": "consume", "count": 1, "src": [23, 15]}, {"type": "place", "count": 1, "src": [60, 50], "dst": [22, 14], "stack": -1, "dst_stack": 0}]},
+        {"stack": [{"type": "take", "count": 1, "src": [22, 14], "dst": [28, 2]}]},
+        {"stack": [{"type": "take", "count": 2, "src": [23, 15], "dst": [28, 3]}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["PlayerEnchantOptions"], "fields": ["Options.Enchantments.Slot"]},
+        {"packets": ["ItemStackResponse"]},
+        {"attributes": ["minecraft:player.level"]}
+      ],
+      "settle": "2s"
+    },
+    {
+      "name": "meule",
+      "domain": "postes",
+      "description": "La pioche enchantée passe à la meule : enchantements retirés et orbes d'expérience.",
+      "steps": [
+        {"use": [-2, 200, -2], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 2], "dst": [50, 16]}]},
+        {"stack": [{"type": "craft_grindstone", "recipe_name": "00000000-0000-0000-0000-000000000001", "times": 1}, {"type": "consume", "count": 1, "src": [50, 16]}, {"type": "take", "count": 1, "src": [60, 50], "dst": [28, 2], "stack": -1}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "count"}
+      ],
+      "settle": "2s",
+      "known": "Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 2, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée par /enchant. La demande du vrai client reste à relever."
+    },
+    {
+      "name": "tailleur",
+      "domain": "postes",
+      "description": "Quatre blocs de pierre au tailleur de pierre, recette des dalles de pierre.",
+      "steps": [
+        {"use": [2, 200, 2], "face": 1},
+        {"stack": [{"type": "place", "count": 4, "src": [28, 4], "dst": [53, 3]}]},
+        {"stack": [{"type": "craft_recipe", "recipe_name": "minecraft:stonecutter_double_stone_slab", "times": 1}, {"type": "consume", "count": 1, "src": [53, 3]}, {"type": "take", "count": 2, "src": [60, 50], "dst": [29, 14], "stack": -1}]},
+        {"stack": [{"type": "take", "count": 3, "src": [53, 3], "dst": [28, 4]}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]}
+      ]
+    },
+    {
+      "name": "metier",
+      "domain": "postes",
+      "description": "Bannière et teinture rouge au métier à tisser, motif de bordure.",
+      "steps": [
+        {"use": [-2, 200, 2], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 5], "dst": [41, 9]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 6], "dst": [42, 10]}]},
+        {"stack": [{"type": "craft_loom", "text": "bo", "times": 1}, {"type": "consume", "count": 1, "src": [41, 9]}, {"type": "consume", "count": 1, "src": [42, 10]}, {"type": "take", "count": 1, "src": [60, 50], "dst": [28, 5], "stack": -1}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]}
+      ]
+    },
+    {
+      "name": "forge",
+      "domain": "postes",
+      "description": "Épée en diamant, lingot de netherite et modèle d'amélioration à la table de forgeron.",
+      "steps": [
+        {"use": [-3, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [29, 9], "dst": [3, 51]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [29, 10], "dst": [4, 52]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [29, 11], "dst": [61, 53]}]},
+        {"stack": [{"type": "craft_recipe", "recipe_name": "minecraft:smithing_netherite_sword", "times": 1}, {"type": "consume", "count": 1, "src": [3, 51]}, {"type": "consume", "count": 1, "src": [4, 52]}, {"type": "consume", "count": 1, "src": [61, 53]}, {"type": "take", "count": 1, "src": [60, 50], "dst": [29, 9], "stack": -1}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]}
+      ]
+    },
+    {
+      "name": "four",
+      "domain": "postes",
+      "description": "Fer brut et charbon dans le four, cuisson attendue, lingot repris.",
+      "steps": [
+        {"use": [2, 200, -2], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [29, 12], "dst": [25, 0]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [29, 13], "dst": [24, 1]}]},
+        {"wait": "11s"},
+        {"stack": [{"type": "take", "count": 1, "src": [26, 2], "dst": [29, 12]}]},
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["ContainerSetData"], "order": "set", "fields": ["Property"]}
+      ],
+      "settle": "2s"
+    },
+    {
+      "name": "balise",
+      "domain": "postes",
+      "description": "Lingot de fer payé à la balise sur sa pyramide de fer, effet Vitesse. BDS n'envoie pas de BlockActorData au joueur qui paie (mc-rs l'envoie, comme PMMP, aux joueurs qui voient le bloc) ; l'effet n'est comparé qu'à sa première impulsion, dont l'heure dépend du cycle de 80 ticks de chaque serveur.",
+      "steps": [
+        {"use": [4, 200, -4], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 7], "dst": [8, 27]}]},
+        {"stack": [{"type": "beacon_payment", "primary": 1, "secondary": 0}, {"type": "destroy", "count": 1, "src": [8, 27]}]},
+        {"close": true},
+        {"wait": "5s"}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier"], "order": "first"}
+      ]
+    },
+    {
+      "name": "tonneau-ouvre",
+      "domain": "postes",
+      "description": "Clic sur le tonneau en (-3, 200, 2) : fenêtre, contenu, animation et son. Container et ExtraData non comparés (voir coffre-ouvre). Sons limités au bloc : le four allumé du harnais four crépite au hasard.",
+      "steps": [
+        {"use": [-3, 200, 2], "face": 1}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 12}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}}
+      ]
+    },
+    {
+      "name": "tonneau-ferme",
+      "domain": "postes",
+      "description": "Fermeture de la fenêtre (le tonneau).",
+      "steps": [
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerClose"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}}
+      ]
+    },
+    {
+      "name": "ender-ouvre",
+      "domain": "postes",
+      "description": "Clic sur le coffre de l'Ender en (3, 200, -1) : fenêtre, contenu, animation et son. Container et ExtraData non comparés (voir coffre-ouvre). Sons limités au bloc : le four allumé du harnais four crépite au hasard.",
+      "steps": [
+        {"use": [3, 200, -1], "face": 1}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 13}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}}
+      ]
+    },
+    {
+      "name": "ender-ferme",
+      "domain": "postes",
+      "description": "Fermeture de la fenêtre (le coffre de l'Ender).",
+      "steps": [
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerClose"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}}
+      ]
+    },
+    {
+      "name": "shulker-ouvre",
+      "domain": "postes",
+      "description": "Clic sur la boîte de Shulker rouge en (-3, 200, -2) : fenêtre, contenu, animation et son. Container et ExtraData non comparés (voir coffre-ouvre). Sons limités au bloc : le four allumé du harnais four crépite au hasard.",
+      "steps": [
+        {"use": [-3, 200, -2], "face": 1}
+      ],
+      "compare": [
+        {"packets": ["ContainerOpen"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 14}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}}
+      ]
+    },
+    {
+      "name": "shulker-ferme",
+      "domain": "postes",
+      "description": "Fermeture de la fenêtre (la boîte de Shulker rouge).",
+      "steps": [
+        {"close": true}
+      ],
+      "compare": [
+        {"packets": ["ContainerClose"]},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
+        {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}}
+      ]
+    }
+  ]
+}

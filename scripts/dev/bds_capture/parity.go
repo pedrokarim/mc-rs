@@ -399,10 +399,21 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 	case st.Place != nil:
 		p := *st.Place
 		b.placeBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face)
+	case st.Use != nil:
+		p := *st.Use
+		b.useBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face)
 	case st.Hotbar != nil:
 		b.selectHotbar(*st.Hotbar)
 	case st.Respawn:
 		b.requestRespawn()
+	case st.Stack != nil:
+		if !b.stackRequest(st.Stack) {
+			return "demande de pile sans réponse en 3 s"
+		}
+	case st.Close:
+		b.closeWindow()
+	case st.CrafterSlot != nil:
+		b.toggleCrafterSlot(*st.CrafterSlot)
 	default:
 		return "étape vide"
 	}

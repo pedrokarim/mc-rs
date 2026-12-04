@@ -47,14 +47,24 @@ type step struct {
 	WaitChunks *int32 `json:"wait_chunks"`
 	// Cassage du bloc en (x, y, z) sur la face Face, en maintenant Ticks ticks (0 en créatif).
 	Break *[3]int32 `json:"break"`
-	// Clic de l'item tenu sur la face Face du bloc en (x, y, z).
+	// Clic de l'item tenu sur la face Face du bloc en (x, y, z), en InventoryTransaction.
 	Place *[3]int32 `json:"place"`
+	// Même clic joint au PlayerAuthInput (ItemInteractionData), comme le client en mode serveur autoritaire :
+	// BDS n'ouvre un conteneur que par cette voie.
+	Use   *[3]int32 `json:"use"`
 	Face  int32     `json:"face"`
 	Ticks int       `json:"ticks"`
 	// Slot de barre tenu (0 à 8).
 	Hotbar *int `json:"hotbar"`
 	// Respawn après la mort.
 	Respawn bool `json:"respawn"`
+	// Demande de pile (ItemStackRequest) jointe au PlayerAuthInput suivant, actions de scenario.go
+	// (place, take, craft_recipe, craft_optional…) ; attend la réponse du serveur.
+	Stack []stackAction `json:"stack"`
+	// Ferme la fenêtre ouverte (ContainerClose du client).
+	Close bool `json:"close"`
+	// Case d'un crafteur activée ou désactivée : [x, y, z, case, 1 pour désactiver].
+	CrafterSlot *[5]int32 `json:"crafter_slot"`
 }
 
 func (s step) String() string {
@@ -71,10 +81,18 @@ func (s step) String() string {
 		return fmt.Sprintf("cassage %v", *s.Break)
 	case s.Place != nil:
 		return fmt.Sprintf("pose %v", *s.Place)
+	case s.Use != nil:
+		return fmt.Sprintf("clic %v", *s.Use)
 	case s.Hotbar != nil:
 		return fmt.Sprintf("slot %d", *s.Hotbar)
 	case s.Respawn:
 		return "réapparition"
+	case s.Stack != nil:
+		return fmt.Sprintf("demande de pile (%d action(s))", len(s.Stack))
+	case s.Close:
+		return "fermeture de la fenêtre"
+	case s.CrafterSlot != nil:
+		return fmt.Sprintf("case du crafteur %v", *s.CrafterSlot)
 	}
 	return "étape vide"
 }
