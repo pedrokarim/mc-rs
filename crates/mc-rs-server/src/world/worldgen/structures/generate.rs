@@ -86,6 +86,18 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     for (sx, sz) in starts_near(&probe, seed, GridStructure::BuriedTreasure, cx, cz, 0) {
         super::buried_treasure::build(&mut canvas, &seeds, sx, sz);
     }
+    let ruins = starts_near(
+        &probe,
+        seed,
+        GridStructure::OceanRuins,
+        cx,
+        cz,
+        super::ocean_ruin::REACH,
+    );
+    super::ocean_ruin::build(&mut canvas, &probe, &seeds, &ruins);
+    let reach = super::outpost::REACH;
+    let outposts = starts_near(&probe, seed, GridStructure::PillagerOutpost, cx, cz, reach);
+    super::outpost::build(&mut canvas, &seeds, &outposts);
     canvas.finish_shapes();
     canvas.block_entities
 }

@@ -56,11 +56,7 @@ impl Spread {
 
     /// Chunk candidat de la région `(rx, rz)`.
     pub fn candidate(&self, seed: u64, rx: i32, rz: i32) -> (i32, i32) {
-        let mixed = (rx as i64)
-            .wrapping_mul(341_873_128_712)
-            .wrapping_add((rz as i64).wrapping_mul(132_897_987_541))
-            .wrapping_add(seed as i64)
-            .wrapping_add(self.salt as i64);
+        let mixed = self.region_seed(seed, rx, rz);
         let gap = self.spacing - self.separation;
         if self.java {
             let mut rng = JavaRandom::new(mixed as u64);
@@ -68,7 +64,33 @@ impl Spread {
             let oz = rng.next_int(gap);
             return (rx * self.spacing + ox, rz * self.spacing + oz);
         }
-        let mut rng = BedrockRandom::new(mixed as u32);
+        self.bedrock_candidate(mixed as u32, rx, rz).0
+    }
+
+    /// Candidat de la région `(rx, rz)` d'une répartition tirée par le MT19937 de Bedrock, avec le générateur
+    /// après ses tirages : BDS passe ce générateur à la structure qui a fait le test (le départ d'une ruine
+    /// sous-marine est tiré dans celui du dernier test de monument, voir `ocean_ruin`).
+    pub fn bedrock_candidate_random(
+        &self,
+        seed: u64,
+        rx: i32,
+        rz: i32,
+    ) -> ((i32, i32), BedrockRandom) {
+        self.bedrock_candidate(self.region_seed(seed, rx, rz) as u32, rx, rz)
+    }
+
+    /// Graine de la région `(rx, rz)`.
+    fn region_seed(&self, seed: u64, rx: i32, rz: i32) -> i64 {
+        (rx as i64)
+            .wrapping_mul(341_873_128_712)
+            .wrapping_add((rz as i64).wrapping_mul(132_897_987_541))
+            .wrapping_add(seed as i64)
+            .wrapping_add(self.salt as i64)
+    }
+
+    fn bedrock_candidate(&self, mixed: u32, rx: i32, rz: i32) -> ((i32, i32), BedrockRandom) {
+        let gap = self.spacing - self.separation;
+        let mut rng = BedrockRandom::new(mixed);
         let mut offset = || {
             if self.triangular {
                 (rng.next_int(gap) + rng.next_int(gap)) / 2
@@ -78,7 +100,7 @@ impl Spread {
         };
         let ox = offset();
         let oz = offset();
-        (rx * self.spacing + ox, rz * self.spacing + oz)
+        ((rx * self.spacing + ox, rz * self.spacing + oz), rng)
     }
 
     /// Région qui contient le chunk `c` (division arrondie vers le bas).

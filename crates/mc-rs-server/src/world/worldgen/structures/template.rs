@@ -154,6 +154,9 @@ pub struct Jigsaw {
 pub struct DataMarker {
     pub pos: (i32, i32, i32),
     pub metadata: String,
+    /// Nombre de [`TemplateBlock`] qui le précèdent dans le fichier : BDS garde le bloc de structure dans la
+    /// liste des blocs du gabarit, et le test d'intégrité tire aussi pour lui.
+    pub block_index: usize,
 }
 
 #[derive(Debug)]
@@ -359,6 +362,7 @@ fn parse(bytes: &[u8]) -> Option<Template> {
                 markers.push(DataMarker {
                     pos,
                     metadata: meta.to_string(),
+                    block_index: blocks.len(),
                 });
             }
             continue;

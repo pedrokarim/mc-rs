@@ -7,6 +7,8 @@ pub(crate) mod generate;
 mod igloo;
 mod jungle_temple;
 pub mod mineshaft;
+mod ocean_ruin;
+mod outpost;
 mod piece;
 pub(crate) mod place;
 pub mod placement;

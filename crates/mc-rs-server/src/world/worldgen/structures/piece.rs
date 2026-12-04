@@ -280,7 +280,7 @@ fn mossy_cobblestone() -> u32 {
     BLOCKS.get("minecraft:mossy_cobblestone")
 }
 
-fn is_liquid(id: u32) -> bool {
+pub(super) fn is_liquid(id: u32) -> bool {
     matches!(
         BLOCKS.name_for(id),
         Some(
