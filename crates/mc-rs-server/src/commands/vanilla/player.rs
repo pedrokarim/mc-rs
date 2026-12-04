@@ -289,14 +289,18 @@ pub fn enchant(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         let mut extra =
             crate::item_extra_data::ItemExtraData::parse(&held.extra_data).unwrap_or_default();
         let existing = extra.enchantments();
-        // BDS répond `cantEnchant` à un enchantement incompatible avec un autre déjà posé, comme à un
-        // item qui ne l'accepte pas.
-        let conflict = existing.iter().any(|(id, _)| {
+        // BDS répond `cantEnchant` à un enchantement incompatible avec un autre déjà posé, et au même
+        // enchantement déjà posé à un niveau égal ou supérieur (relevés du 4 décembre) ; un niveau
+        // plus haut remplace l'ancien.
+        let refused = existing.iter().any(|(id, current)| {
+            if i32::from(*id) == info.id {
+                return i32::from(*current) >= level;
+            }
             names::enchant_by_id(i32::from(*id)).is_some_and(|(other, _)| {
                 other != enchant_name && info.conflicts.iter().any(|c| c == other)
             })
         });
-        if conflict {
+        if refused {
             cx.out.error("commands.enchant.cantEnchant", vec![name]);
             continue;
         }

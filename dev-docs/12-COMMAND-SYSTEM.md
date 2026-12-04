@@ -76,7 +76,9 @@ La console et RCON rendent les mêmes réponses avec les textes anglais de BDS
 reçoit plus que les réponses en erreur.
 
 Une origine (`ExecOrigin`) porte l'exécutant, sa position, sa rotation, sa dimension, l'ancrage
-(pieds ou yeux), l'initiateur et le niveau de permission. `/execute` et `/function` en dérivent de
+(pieds ou yeux), l'initiateur et le niveau de permission. La position d'un joueur est celle de ses
+pieds : le serveur garde celle des yeux, `feet_of_eyes` retire 1,62 et arrondit à 4 décimales comme
+PMMP, si bien que `~` et les sélecteurs partent des pieds, comme sur BDS. `/execute` et `/function` en dérivent de
 nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est bornée
 (`MAX_COMMAND_DEPTH`).
 
@@ -95,7 +97,7 @@ nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est 
 | `execute` | execute |
 | `functions` | function, schedule, tickingarea, scriptevent |
 | `presentation` | camera, camerashake, fog, hud, playanimation, controlscheme, aimassist, dialogue, music, playsound, stopsound, particle, sendshowstoreoffer |
-| `server` | stop, save, reload, reloadconfig, setmaxplayers, allowlist (whitelist), permission (ops), transfer, changesetting, wsserver (connect) |
+| `server` | stop, save, reload, reloadconfig, setmaxplayers, allowlist (whitelist), permission (ops), transfer, changesetting, wsserver (connect), packstack |
 
 Quelques comportements de BDS repris tels quels :
 
@@ -108,7 +110,19 @@ Quelques comportements de BDS repris tels quels :
   casse ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
   (`UpdateSubChunkBlocks`). `/clone` gère `filtered` et `force` et refuse le chevauchement sans
   `force` ;
-- `/damage` applique la cause demandée (`entity_attack`, `fall`, `fire`…) et son agresseur ;
+- `/damage` et `/kill` passent par `Connection::attack`, comme les autres dégâts du joueur :
+  cause demandée, agresseur, armure, effets, temps d'invulnérabilité ; `/kill` inflige 1000 de dégâts
+  `SUICIDE` comme PMMP ;
+- `/effect` passe par les effets du joueur (`Connection::add_effect`), avec les 38 effets de BDS ;
+  les identifiants 31 à 38 viennent de Nukkit et des relevés de BDS ;
+- `/enchant` répond `cantEnchant` à un item qui n'accepte pas l'enchantement, à un enchantement
+  incompatible avec un autre déjà posé, et au même enchantement déjà posé à un niveau égal ou
+  supérieur ; un niveau plus haut remplace l'ancien. Catégories d'items et incompatibilités sont
+  relevées sur BDS (`names3`) ;
+- `/replaceitem` et `/give` répondent `commands.give.item.notFound` à un item du catalogue que le
+  registre de mc-rs ne connaît pas ;
+- `/packstack` liste les packs de comportement (`server`) ou de ressources (`client`) en texte brut,
+  une réussite par pack, « No packs found » sinon ;
 - `/spreadplayers` reprend l'algorithme du jeu (positions sûres, distance minimale, hauteur
   maximale) et répond `failure.players` quand il ne trouve pas de place ;
 - `/summon` crée le mob avec la vie de sa définition vanilla (`data/entities.json`, tirée dans ses
@@ -140,7 +154,7 @@ Quelques comportements de BDS repris tels quels :
 |---|---|---|
 | `data/bds_available_commands.json` | catalogue des commandes | `scripts/dev/bds_commands.py <capture>` |
 | `data/command_strings_en_us.json` | textes anglais des réponses `commands.*` | `scripts/dev/bds_commands.py --lang <en_US.lang>` |
-| `data/command_names.json` | nom anglais des items, traduction des blocs, effets, enchantements | `scripts/dev/bds_command_names.py` (suites `names` et `names2` jouées sur BDS) |
+| `data/command_names.json` | nom anglais des items, traduction des blocs, effets, enchantements | `scripts/dev/bds_command_names.py` (suites `names`, `names2` et `names3` jouées sur BDS) |
 | `data/entity_events.json`, `data/fog_ids.json` | événements des entités, brouillards vanilla | `scripts/extract_command_data.py` (bedrock-samples) |
 
 Les formats des paquets envoyés par les commandes de présentation (`CameraInstruction`,
@@ -164,7 +178,7 @@ six préréglages de BDS.
 Chaque limite porte un commentaire `shortcut:` dans le code ; `git grep -n 'shortcut:'
 crates/mc-rs-server/src/commands` les liste.
 
-- Commandes sans gestionnaire (`commands.generic.notimplemented`) : `place`, `packstack`, `script`,
+- Commandes sans gestionnaire (`commands.generic.notimplemented`) : `place`, `script`,
   `serveridentity`, `editor-allowlist`, `reloadpacketlimitconfig`, et `gametest`, écarté.
 - `/summon` ne crée que des mobs : bateaux, wagonnets, TNT, supports d'armure, éclairs et projectiles
   répondent `commands.summon.failed`.
@@ -174,7 +188,8 @@ crates/mc-rs-server/src/commands` les liste.
   `hasitem`.
 - `/structure` n'enregistre pas les entités, ne tourne pas les états des blocs (direction, axe) et ne
   pose pas la seconde couche (eau des blocs immergés).
-- `/camera … play_spline` répond `camera.invalid` (les courbes des packs ne sont pas chargées) ;
+- `/camera … play_spline` répond `camera.invalid` (les courbes des packs ne sont pas chargées) quand
+  la caméra du joueur est libre, `wrongTargetCamera` sinon, comme BDS ;
   `/camera … facing <entité>` vise ses pieds ; `/dialogue` ne connaît pas les scènes des packs. Le
   serveur n'envoie pas `CameraAimAssistPresets` au spawn.
 - `/playsound` reprend la portée d'écoute de Java (16 blocs, multipliée par le volume au-delà de 1).

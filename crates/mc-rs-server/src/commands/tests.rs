@@ -106,6 +106,78 @@ fn clear_counts_then_removes() {
 }
 
 #[test]
+fn enchant_follows_bds_levels_and_conflicts() {
+    let (system, mut rt) = setup();
+    rt.run(
+        &system,
+        "replaceitem entity Steve slot.weapon.mainhand 0 diamond_sword",
+    );
+    let mut answers = Vec::new();
+    for line in [
+        "enchant Steve sharpness 2",
+        "enchant Steve sharpness 2",
+        "enchant Steve sharpness 3",
+        "enchant Steve sharpness 1",
+        "enchant Steve smite 1",
+        "enchant Steve power 1",
+    ] {
+        answers.push(first(&rt.run(&system, line)).message.clone());
+    }
+    // Relevé BDS (suite names3, harnais levels) : un niveau égal ou plus bas est refusé.
+    assert_eq!(
+        answers,
+        [
+            "commands.enchant.success",
+            "commands.enchant.cantEnchant",
+            "commands.enchant.success",
+            "commands.enchant.cantEnchant",
+            "commands.enchant.cantEnchant",
+            "commands.enchant.cantEnchant",
+        ]
+    );
+    let held = rt.player("Steve").inventory[rt.player("Steve").held_slot].clone();
+    let extra = crate::item_extra_data::ItemExtraData::parse(&held.extra_data).unwrap();
+    assert_eq!(extra.enchantments(), vec![(9, 3)]);
+    let out = rt.run(&system, "enchant Steve sharpness 6");
+    assert_eq!(
+        keys(&out),
+        [
+            "commands.generic.num.tooBig",
+            "commands.enchant.invalidLevel"
+        ]
+    );
+    assert_eq!(out.lines[1].params, ["%enchantment.damage.all", "6"]);
+}
+
+#[test]
+fn effect_adds_and_clears_through_the_player_effects() {
+    let (system, mut rt) = setup();
+    let out = rt.run(&system, "effect Steve speed 10 1");
+    assert_eq!(first(&out).message, "commands.effect.success");
+    assert_eq!(
+        first(&out).params,
+        ["%potion.moveSpeed", "1", "Steve", "10"]
+    );
+    // Identifiant 38, absent de PMMP, relevé sur BDS.
+    let out = rt.run(&system, "effect Steve freezing infinite");
+    assert_eq!(first(&out).message, "commands.effect.success.infinite");
+    let kinds: Vec<u8> = rt
+        .player("Steve")
+        .effects
+        .all()
+        .iter()
+        .map(|e| e.kind.id())
+        .collect();
+    assert_eq!(kinds, [1, 38]);
+    let out = rt.run(&system, "effect Steve speed 0");
+    assert_eq!(first(&out).message, "commands.effect.success.removed");
+    let out = rt.run(&system, "effect Steve clear");
+    assert_eq!(first(&out).message, "commands.effect.success.removed.all");
+    let out = rt.run(&system, "effect Steve clear");
+    assert_eq!(first(&out).message, "commands.effect.failure.notActive.all");
+}
+
+#[test]
 fn replaceitem_uses_vanilla_slots() {
     let (system, mut rt) = setup();
     // BDS : `commands.replaceitem.success.entity` [emplacement, indice, joueur, nombre, nom].

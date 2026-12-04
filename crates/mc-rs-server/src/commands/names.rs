@@ -1,6 +1,7 @@
 //! Noms et identifiants relevés sur BDS 1.26.66.1 (`data/command_names.json`, produit par
-//! `scripts/dev/bds_commands.py names`) : nom anglais des items (`/give`), clé des blocs
-//! (`/testforblock`), effets et enchantements (identifiant, clé, niveau maximal, items acceptés).
+//! `scripts/dev/bds_command_names.py`) : nom anglais des items (`/give`), clé des blocs
+//! (`/testforblock`), effets et enchantements (identifiant, clé, niveau maximal, items acceptés,
+//! enchantements incompatibles).
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
