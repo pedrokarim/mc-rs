@@ -10,8 +10,6 @@ pub mod advancements;
 pub mod adventure_mode;
 pub mod ai;
 #[allow(dead_code)]
-pub mod allay;
-#[allow(dead_code)]
 pub mod amethyst;
 #[allow(dead_code)]
 pub mod amethyst_resonance;
@@ -19,8 +17,6 @@ pub mod amethyst_resonance;
 pub mod ancient_debris;
 #[allow(dead_code)]
 pub mod animation_defs;
-#[allow(dead_code)]
-pub mod armadillo;
 #[allow(dead_code)]
 pub mod armor;
 #[allow(dead_code)]
@@ -34,8 +30,6 @@ pub mod arrow_entity;
 pub mod async_task_pool;
 #[allow(dead_code)]
 pub mod attribute;
-#[allow(dead_code)]
-pub mod axolotl;
 #[allow(dead_code)]
 pub mod azalea;
 #[allow(dead_code)]
@@ -60,8 +54,6 @@ pub mod bds_packets;
 #[allow(dead_code)]
 pub mod bed_color;
 #[allow(dead_code)]
-pub mod bee;
-#[allow(dead_code)]
 pub mod beehive;
 #[allow(dead_code)]
 pub mod binary_stream;
@@ -72,8 +64,6 @@ pub mod biome_spawning;
 #[allow(dead_code)]
 pub mod biomes_registry;
 pub mod biomes_vanilla;
-#[allow(dead_code)]
-pub mod blaze;
 #[allow(dead_code)]
 pub mod blaze_loot;
 pub mod block;
@@ -88,8 +78,6 @@ pub mod block_comparison;
 pub mod block_entities;
 pub mod block_liquid;
 #[allow(dead_code)]
-pub mod bogged;
-#[allow(dead_code)]
 pub mod book;
 #[allow(dead_code)]
 pub mod boss;
@@ -97,8 +85,6 @@ pub mod boss;
 pub mod boss_bar;
 #[allow(dead_code)]
 pub mod bounding_box;
-#[allow(dead_code)]
-pub mod breeze;
 #[allow(dead_code)]
 pub mod breeze_rod;
 #[allow(dead_code)]
@@ -114,10 +100,6 @@ pub mod candle;
 #[allow(dead_code)]
 pub mod carrot_on_stick;
 #[allow(dead_code)]
-pub mod cat;
-#[allow(dead_code)]
-pub mod cat_gift;
-#[allow(dead_code)]
 pub mod cauldron;
 #[allow(dead_code)]
 pub mod cave_vines;
@@ -129,8 +111,6 @@ pub mod chat_filter;
 pub mod chatchannels;
 #[allow(dead_code)]
 pub mod cherry_grove;
-#[allow(dead_code)]
-pub mod chicken;
 #[allow(dead_code)]
 pub mod chiseled_bookshelf;
 #[allow(dead_code)]
@@ -170,18 +150,12 @@ pub mod copper_oxidation;
 #[allow(dead_code)]
 pub mod coral;
 #[allow(dead_code)]
-pub mod cow;
-#[allow(dead_code)]
 pub mod crafting;
 #[allow(dead_code)]
 pub mod crash_report;
-#[allow(dead_code)]
-pub mod creaking;
 pub mod creative_content;
 #[allow(dead_code)]
 pub mod creative_inventory;
-#[allow(dead_code)]
-pub mod creeper;
 #[allow(dead_code)]
 pub mod crossbow;
 #[allow(dead_code)]
@@ -197,8 +171,6 @@ pub mod difficulty;
 #[allow(dead_code)]
 pub mod dimensions;
 #[allow(dead_code)]
-pub mod dolphin;
-#[allow(dead_code)]
 pub mod dragon_egg;
 #[allow(dead_code)]
 pub mod dragon_fight;
@@ -213,8 +185,6 @@ pub mod drop_reasons;
 pub mod drop_xp;
 #[allow(dead_code)]
 pub mod dropping_items;
-#[allow(dead_code)]
-pub mod drowned;
 #[allow(dead_code)]
 pub mod durability;
 #[allow(dead_code)]
@@ -244,27 +214,16 @@ pub mod end_portal;
 #[allow(dead_code)]
 pub mod ender_dragon;
 #[allow(dead_code)]
-pub mod enderman;
-#[allow(dead_code)]
-pub mod endermite;
 pub mod entities_vanilla;
 #[allow(dead_code)]
 mod entity;
 pub mod entity_culling;
 #[allow(dead_code)]
-pub mod entity_drops;
-#[allow(dead_code)]
 pub mod entity_ids;
 mod entity_interact;
 pub mod entity_moves;
 #[allow(dead_code)]
-pub mod entity_persistence;
-#[allow(dead_code)]
-pub mod entity_tick;
-#[allow(dead_code)]
 pub mod event;
-#[allow(dead_code)]
-pub mod experience_orb;
 #[allow(dead_code)]
 pub mod explosion;
 #[allow(dead_code)]
@@ -280,39 +239,19 @@ pub mod form_api;
 #[allow(dead_code)]
 pub mod fortune;
 #[allow(dead_code)]
-pub mod fox;
-#[allow(dead_code)]
 pub mod freezing;
-#[allow(dead_code)]
-pub mod frog;
-#[allow(dead_code)]
-pub mod frog_spawn;
 #[allow(dead_code)]
 pub mod game_rules;
 #[allow(dead_code)]
 pub mod gamemode;
 #[allow(dead_code)]
-pub mod ghast;
-#[allow(dead_code)]
 pub mod glow_berry;
-#[allow(dead_code)]
-pub mod glow_squid;
-#[allow(dead_code)]
-pub mod goat;
-#[allow(dead_code)]
-pub mod guardian;
-#[allow(dead_code)]
-pub mod happy_ghast;
 #[allow(dead_code)]
 pub mod heavy_core;
 #[allow(dead_code)]
 pub mod held_item;
 #[allow(dead_code)]
-pub mod hoglin;
-#[allow(dead_code)]
 pub mod honey_block;
-#[allow(dead_code)]
-pub mod husk;
 #[allow(dead_code)]
 pub mod inventory;
 #[allow(dead_code)]
@@ -352,8 +291,6 @@ pub mod lightning;
 pub mod liquid_flow;
 pub mod liquids;
 #[allow(dead_code)]
-pub mod llama;
-#[allow(dead_code)]
 pub mod locale_messages;
 #[allow(dead_code)]
 pub mod lodestone;
@@ -367,8 +304,6 @@ pub mod lush_caves;
 pub mod mace;
 #[allow(dead_code)]
 pub mod magma_block;
-#[allow(dead_code)]
-pub mod magma_cube;
 #[allow(dead_code)]
 pub mod mangrove_swamp;
 #[allow(dead_code)]
@@ -392,13 +327,7 @@ pub mod mob_spawner;
 #[allow(dead_code)]
 pub mod mob_xp;
 #[allow(dead_code)]
-pub mod mooshroom;
-#[allow(dead_code)]
 pub mod moss;
-#[allow(dead_code)]
-pub mod motion;
-#[allow(dead_code)]
-pub mod movement_calc;
 #[allow(dead_code)]
 pub mod movement_control;
 #[allow(dead_code)]
@@ -422,8 +351,6 @@ pub mod night_time;
 #[allow(dead_code)]
 pub mod obsidian_pillar;
 #[allow(dead_code)]
-pub mod ocelot;
-#[allow(dead_code)]
 pub mod ominous_item;
 #[allow(dead_code)]
 pub mod ops_list;
@@ -438,31 +365,13 @@ pub mod painting;
 #[allow(dead_code)]
 pub mod pale_garden;
 #[allow(dead_code)]
-pub mod panda;
-#[allow(dead_code)]
-pub mod parrot;
-#[allow(dead_code)]
 pub mod particles_registry;
 #[allow(dead_code)]
 pub mod passive_entities;
 #[allow(dead_code)]
-pub mod pathfinder;
-#[allow(dead_code)]
-pub mod patrol;
-#[allow(dead_code)]
 pub mod permissions;
 #[allow(dead_code)]
-pub mod phantom;
-#[allow(dead_code)]
-pub mod pig;
-#[allow(dead_code)]
-pub mod piglin;
-#[allow(dead_code)]
 pub mod piglin_bartering;
-#[allow(dead_code)]
-pub mod piglin_brute;
-#[allow(dead_code)]
-pub mod pillager;
 #[allow(dead_code)]
 pub mod ping_system;
 #[allow(dead_code)]
@@ -485,8 +394,6 @@ mod plugin;
 #[allow(dead_code)]
 pub mod pointed_dripstone;
 #[allow(dead_code)]
-pub mod polar_bear;
-#[allow(dead_code)]
 pub mod position;
 #[allow(dead_code)]
 pub mod potion_container;
@@ -498,11 +405,7 @@ pub mod projectile;
 #[allow(dead_code)]
 pub mod query_protocol;
 #[allow(dead_code)]
-pub mod rabbit;
-#[allow(dead_code)]
 pub mod raid;
-#[allow(dead_code)]
-pub mod ravager;
 #[allow(dead_code)]
 pub mod raytrace;
 #[allow(dead_code)]
@@ -519,8 +422,6 @@ pub mod respawn_anchor;
 pub mod respawn_system;
 #[allow(dead_code)]
 pub mod rotation;
-#[allow(dead_code)]
-pub mod saddles;
 #[allow(dead_code)]
 pub mod scaffolding;
 #[allow(dead_code)]
@@ -542,15 +443,11 @@ pub mod server_settings;
 #[allow(dead_code)]
 mod server_state;
 #[allow(dead_code)]
-pub mod sheep;
-#[allow(dead_code)]
 pub mod sheep_color;
 #[allow(dead_code)]
 pub mod shield;
 #[allow(dead_code)]
 pub mod shield_decoration;
-#[allow(dead_code)]
-pub mod shulker;
 #[allow(dead_code)]
 pub mod sign_editor;
 pub mod sign_storage;
@@ -559,23 +456,15 @@ pub mod sign_text;
 #[allow(dead_code)]
 pub mod signals;
 #[allow(dead_code)]
-pub mod silverfish;
-#[allow(dead_code)]
-pub mod skeleton;
-#[allow(dead_code)]
 pub mod skins;
 #[allow(dead_code)]
 pub mod skull;
 #[allow(dead_code)]
 pub mod sleep;
 #[allow(dead_code)]
-pub mod slime;
-#[allow(dead_code)]
 pub mod slime_block;
 #[allow(dead_code)]
 pub mod smoke_pillar;
-#[allow(dead_code)]
-pub mod sniffer;
 #[allow(dead_code)]
 pub mod soul_speed;
 #[allow(dead_code)]
@@ -596,13 +485,9 @@ pub mod spawner;
 #[allow(dead_code)]
 pub mod spectator_mode;
 #[allow(dead_code)]
-pub mod spider;
-#[allow(dead_code)]
 pub mod splash_damage;
 #[allow(dead_code)]
 pub mod spore_blossom;
-#[allow(dead_code)]
-pub mod squid;
 #[allow(dead_code)]
 pub mod stack_sizes;
 pub mod station;
@@ -616,8 +501,6 @@ pub mod suspicious_sand;
 pub mod swift_sneak;
 #[allow(dead_code)]
 pub mod tab_list;
-#[allow(dead_code)]
-pub mod tadpole;
 #[allow(dead_code)]
 pub mod text_colors;
 pub mod tick_clock;
@@ -634,15 +517,7 @@ pub mod transfer;
 pub mod trap_chest_loot;
 #[allow(dead_code)]
 pub mod trial_loot;
-#[allow(dead_code)]
-pub mod trial_spawner;
 pub mod trim_data;
-#[allow(dead_code)]
-pub mod tropical_fish;
-#[allow(dead_code)]
-pub mod turtle;
-#[allow(dead_code)]
-pub mod turtle_egg;
 #[allow(dead_code)]
 pub mod uuid_utils;
 #[allow(dead_code)]
@@ -652,17 +527,11 @@ pub mod vault;
 #[allow(dead_code)]
 pub mod vector_math;
 #[allow(dead_code)]
-pub mod velocity_broadcast;
-#[allow(dead_code)]
-pub mod vex;
-#[allow(dead_code)]
 pub mod villager_gossip;
 #[allow(dead_code)]
 pub mod villages;
 #[allow(dead_code)]
 pub mod visuals;
-#[allow(dead_code)]
-pub mod warden;
 #[allow(dead_code)]
 pub mod watchdog;
 pub mod water_physics;
@@ -679,13 +548,7 @@ pub mod whitelist;
 #[allow(dead_code)]
 pub mod wind_charge;
 #[allow(dead_code)]
-pub mod witch;
-#[allow(dead_code)]
-pub mod wither;
-#[allow(dead_code)]
 pub mod wither_skeleton_loot;
-#[allow(dead_code)]
-pub mod wolf;
 #[allow(dead_code)]
 pub mod wolf_armor;
 #[allow(dead_code)]
@@ -707,12 +570,6 @@ pub mod written_book;
 pub mod xp;
 #[allow(dead_code)]
 pub mod xp_sharing;
-#[allow(dead_code)]
-pub mod zoglin;
-#[allow(dead_code)]
-pub mod zombie;
-#[allow(dead_code)]
-pub mod zombified_piglin;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
