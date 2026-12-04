@@ -155,6 +155,32 @@ pub enum StackRequestAction {
     /// Résultats de craft annoncés par le client, sans usage côté serveur
     /// (PMMP `DeprecatedCraftingResultsStackRequestAction` : « no obvious use »).
     CraftResultsDeprecated,
+    /// Paiement de la balise : effets choisis (identifiants d'effet, 0 pour aucun).
+    /// gophertunnel `BeaconPaymentStackRequestAction`.
+    BeaconPayment {
+        primary: i32,
+        secondary: i32,
+    },
+    /// Recette à entrée de texte : enclume (renommage), table de cartographie.
+    /// `filter_string_index` désigne la chaîne de `ItemStackRequest::filter_strings`
+    /// (-1 sans texte). gophertunnel `CraftRecipeOptionalStackRequestAction`.
+    CraftRecipeOptional {
+        recipe_id: u32,
+        filter_string_index: i32,
+    },
+    /// Meule : coût annoncé par le client (expérience rendue).
+    /// gophertunnel `CraftGrindstoneRecipeStackRequestAction`.
+    CraftGrindstone {
+        recipe_id: i32,
+        times: u8,
+        cost: i32,
+    },
+    /// Métier à tisser : motif de bannière choisi.
+    /// gophertunnel `CraftLoomRecipeStackRequestAction`.
+    CraftLoom {
+        pattern: String,
+        times: u8,
+    },
     /// Actions décodées mais non gérées (identifiant legacy de l'action).
     Unknown(u8),
 }
@@ -207,6 +233,9 @@ fn stack_request_action_from_variant(variant: u32) -> Result<u8, ProtoReadError>
 pub struct ItemStackRequest {
     pub request_id: i32,
     pub actions: Vec<StackRequestAction>,
+    /// Textes saisis par le joueur (nom donné à l'enclume…), désignés par
+    /// `CraftRecipeOptional::filter_string_index`.
+    pub filter_strings: Vec<String>,
 }
 
 /// Player movement and input.
@@ -683,11 +712,10 @@ fn decode_stack_request_action(
             results_slot: reader.read_u8()?,
         },
         id::LAB_TABLE_COMBINE => StackRequestAction::Unknown(action_id),
-        id::BEACON_PAYMENT => {
-            let _primary_effect = reader.read_var_i32()?;
-            let _secondary_effect = reader.read_var_i32()?;
-            StackRequestAction::Unknown(action_id)
-        }
+        id::BEACON_PAYMENT => StackRequestAction::BeaconPayment {
+            primary: reader.read_var_i32()?,
+            secondary: reader.read_var_i32()?,
+        },
         id::MINE_BLOCK => StackRequestAction::MineBlock {
             hotbar_slot: reader.read_var_i32()?,
             predicted_durability: reader.read_var_i32()?,
@@ -713,22 +741,19 @@ fn decode_stack_request_action(
                 creative_item_network_id,
             }
         }
-        id::CRAFT_RECIPE_OPTIONAL => {
-            let _recipe_id = reader.read_var_u32()?;
-            let _filter_string_index = reader.read_i32_le()?;
-            StackRequestAction::Unknown(action_id)
-        }
-        id::CRAFT_GRINDSTONE => {
-            let _recipe_net_id = reader.read_i32_le()?;
-            let _repetitions = reader.read_u8()?;
-            let _cost = reader.read_var_i32()?;
-            StackRequestAction::Unknown(action_id)
-        }
-        id::CRAFT_LOOM => {
-            let _pattern = reader.read_string()?;
-            let _repetitions = reader.read_u8()?;
-            StackRequestAction::Unknown(action_id)
-        }
+        id::CRAFT_RECIPE_OPTIONAL => StackRequestAction::CraftRecipeOptional {
+            recipe_id: reader.read_var_u32()?,
+            filter_string_index: reader.read_i32_le()?,
+        },
+        id::CRAFT_GRINDSTONE => StackRequestAction::CraftGrindstone {
+            recipe_id: reader.read_i32_le()?,
+            times: reader.read_u8()?,
+            cost: reader.read_var_i32()?,
+        },
+        id::CRAFT_LOOM => StackRequestAction::CraftLoom {
+            pattern: reader.read_string()?,
+            times: reader.read_u8()?,
+        },
         // Action réservée (2225) : identifiant (chaîne) puis nombre de
         // fabrications (u8). Schéma `ItemStackRequestReservedAction.json`,
         // gophertunnel `CraftReservedStackRequestAction`. Sans comportement
@@ -763,14 +788,16 @@ fn decode_item_stack_request(reader: &mut ProtoReader) -> Result<ItemStackReques
     }
 
     let filter_count = read_count(reader, "stack request filter strings", MAX_LIST_LENGTH)?;
+    let mut filter_strings = Vec::with_capacity(filter_count as usize);
     for _ in 0..filter_count {
-        let _s = reader.read_string()?;
+        filter_strings.push(reader.read_string()?);
     }
     let _filter_cause = reader.read_i32_le()?;
 
     Ok(ItemStackRequest {
         request_id,
         actions,
+        filter_strings,
     })
 }
 

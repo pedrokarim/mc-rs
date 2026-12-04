@@ -82,6 +82,13 @@ pub enum EntityRequest {
         position: [f32; 3],
         motion: [f32; 3],
     },
+    /// Effets d'une balise pour les joueurs à moins de `radius` blocs à l'horizontale (dragonfly
+    /// `broadcastBeaconEffects`, toute la hauteur du monde).
+    BeaconEffects {
+        position: [i32; 3],
+        radius: i32,
+        effects: Vec<crate::effects::EffectInstance>,
+    },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.
@@ -442,7 +449,7 @@ impl<'a> BlockWorld<'a> {
             return;
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
-        let drops = if self.rules().do_tile_drops {
+        let mut drops = if self.rules().do_tile_drops {
             crate::block_break::drop_stacks(
                 id,
                 &crate::block_break::HeldTool::hand(),
@@ -451,6 +458,7 @@ impl<'a> BlockWorld<'a> {
         } else {
             Vec::new()
         };
+        crate::station::shulker::fill_drops(self.block_entity(pos), id, &mut drops);
         super::behavior::on_break(self, pos, id);
         for drop in drops {
             self.drop_item(center(pos), drop);

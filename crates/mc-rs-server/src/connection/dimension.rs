@@ -36,6 +36,8 @@ impl Connection {
             return Vec::new();
         }
         let mut responses = Vec::new();
+        // La fenêtre d'un bloc de l'ancienne dimension se ferme.
+        self.close_current_window(&mut responses);
 
         // 1. Bascule le monde courant AVANT de calculer la position d'arrivée.
         self.current_dimension = target_dim;

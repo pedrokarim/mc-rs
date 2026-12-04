@@ -1,6 +1,7 @@
-//! Blocs qui ouvrent une interface ou agissent sur le joueur au clic : coffres, établi, enclumes, table
-//! d'enchantement, fourneau (PMMP `Chest`, `CraftingTable`, `Anvil`, `EnchantingTable`, `Furnace` :
-//! `onInteract` ouvre la fenêtre), et lit (PMMP `Bed` : deux blocs, on s'y couche la nuit).
+//! Blocs qui ouvrent une interface ou agissent sur le joueur au clic : conteneurs (coffres, tonneau, boîtes de
+//! Shulker, coffre de l'Ender, fours, alambic), postes de travail (établi, enclumes, table d'enchantement, meule,
+//! tailleur de pierre, métier à tisser, tables de cartographie et de forgeron, balise), et lit (PMMP `Bed` : deux
+//! blocs, on s'y couche la nuit). Le comportement des fenêtres est dans `crate::station`.
 
 use super::oriented::{self, place_facing_opposite};
 use super::player_facing;
@@ -9,8 +10,9 @@ use crate::block::facing::{self, Facing};
 use crate::block::physics;
 use crate::block::state;
 use crate::block::world::BlockWorld;
+use crate::station::Station;
 
-/// Bloc qui ouvre une interface, orienté vers le joueur à la pose si `facing` le dit.
+/// Bloc qui ouvre une interface, orienté à la pose selon `placement`.
 pub struct Ui {
     ui: UiRequest,
     placement: Placement,
@@ -23,6 +25,8 @@ enum Placement {
     Anvil,
     /// Haut et bas compris (tonneau).
     TowardPlayer,
+    /// Sol, plafond ou mur (meule, dragonfly `Grindstone::UseOnBlock`).
+    Grindstone,
 }
 
 impl Behavior for Ui {
@@ -37,52 +41,95 @@ impl Behavior for Ui {
             Placement::TowardPlayer => {
                 crate::block::redstone::dispenser::place_toward_player(ctx, tx)
             }
+            Placement::Grindstone => {
+                let mut facing = player_facing(ctx).map_or(Facing::North, Facing::opposite);
+                let attachment = match ctx.face {
+                    Facing::Down => "hanging",
+                    Facing::Up => "standing",
+                    side => {
+                        facing = side;
+                        "side"
+                    }
+                };
+                let id = oriented::write_horizontal(ctx.block, facing)
+                    .and_then(|id| state::with_str(id, "attachment", attachment))
+                    .unwrap_or(ctx.block);
+                tx.add(ctx.replace_pos, id);
+                true
+            }
+        }
+    }
+
+    /// Coffres : appariement avec un coffre voisin (PMMP `Chest::onPostPlace`).
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if matches!(state::short_name(id), "chest" | "trapped_chest") {
+            crate::station::chest::pair_on_place(w, pos, id);
+        } else if crate::block::container::kind_of(id).is_some() {
+            crate::block::container::inventory_mut(w, pos);
         }
     }
 
     fn on_interact(
         &self,
-        _w: &mut BlockWorld,
-        _pos: [i32; 3],
+        w: &mut BlockWorld,
+        pos: [i32; 3],
         _id: u32,
         ctx: &mut InteractContext,
     ) -> bool {
+        if matches!(self.ui, UiRequest::Container | UiRequest::EnderChest)
+            && !crate::station::chest::can_open(w, pos)
+        {
+            return true;
+        }
         ctx.ui = Some(self.ui);
         true
     }
 
-    /// PMMP `Anvil` utilise `FallableTrait`.
+    /// PMMP `Anvil` utilise `FallableTrait` ; la meule sans appui tombe en objet (dragonfly `NeighbourUpdateTick`).
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-        if matches!(self.placement, Placement::Anvil) {
-            super::gravity::start_falling(w, pos, id);
+        match self.placement {
+            Placement::Anvil => super::gravity::start_falling(w, pos, id),
+            Placement::Grindstone => {
+                let support = match state::get_str(id, "attachment") {
+                    Some("hanging") => Facing::Up,
+                    Some("standing") | None => Facing::Down,
+                    _ => oriented::read_horizontal(id).map_or(Facing::Down, Facing::opposite),
+                };
+                let below = w.get(support.side(pos));
+                if physics::support(below, support.opposite()) == physics::Support::NONE {
+                    w.break_naturally(pos);
+                }
+            }
+            _ => {}
         }
     }
 }
 
-static CHEST: Ui = Ui {
-    ui: UiRequest::Chest,
-    placement: Placement::FacesOpposite,
-};
-static CRAFTING_TABLE: Ui = Ui {
-    ui: UiRequest::CraftingTable,
-    placement: Placement::Plain,
-};
-static ANVIL: Ui = Ui {
-    ui: UiRequest::Anvil,
-    placement: Placement::Anvil,
-};
-static ENCHANTING: Ui = Ui {
-    ui: UiRequest::Enchanting,
-    placement: Placement::Plain,
-};
-static FURNACE: Ui = Ui {
-    ui: UiRequest::Furnace,
-    placement: Placement::FacesOpposite,
-};
-static BARREL: Ui = Ui {
-    ui: UiRequest::Chest,
-    placement: Placement::TowardPlayer,
-};
+const fn ui(ui: UiRequest, placement: Placement) -> Ui {
+    Ui { ui, placement }
+}
+
+static CHEST: Ui = ui(UiRequest::Container, Placement::FacesOpposite);
+static BARREL: Ui = ui(UiRequest::Container, Placement::TowardPlayer);
+static SHULKER_BOX: Ui = ui(UiRequest::Container, Placement::Plain);
+static ENDER_CHEST: Ui = ui(UiRequest::EnderChest, Placement::FacesOpposite);
+static FURNACE: Ui = ui(UiRequest::Container, Placement::FacesOpposite);
+static BREWING_STAND: Ui = ui(UiRequest::Container, Placement::Plain);
+static CRAFTING_TABLE: Ui = ui(UiRequest::Station(Station::Workbench), Placement::Plain);
+static ANVIL: Ui = ui(UiRequest::Station(Station::Anvil), Placement::Anvil);
+static ENCHANTING: Ui = ui(UiRequest::Station(Station::Enchanting), Placement::Plain);
+static GRINDSTONE: Ui = ui(
+    UiRequest::Station(Station::Grindstone),
+    Placement::Grindstone,
+);
+static STONECUTTER: Ui = ui(
+    UiRequest::Station(Station::Stonecutter),
+    Placement::FacesOpposite,
+);
+static LOOM: Ui = ui(UiRequest::Station(Station::Loom), Placement::FacesOpposite);
+static CARTOGRAPHY: Ui = ui(UiRequest::Station(Station::Cartography), Placement::Plain);
+static SMITHING: Ui = ui(UiRequest::Station(Station::Smithing), Placement::Plain);
+static BEACON: Ui = ui(UiRequest::Station(Station::Beacon), Placement::Plain);
 static BED: Bed = Bed;
 
 pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
@@ -90,10 +137,22 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
         // Le coffre piégé est dans `redstone::sources::TrappedChest`, qui reprend ce comportement.
         "chest" => &CHEST,
         "barrel" => &BARREL,
+        s if s.ends_with("shulker_box") => &SHULKER_BOX,
+        "ender_chest" => &ENDER_CHEST,
+        "furnace" | "lit_furnace" | "blast_furnace" | "lit_blast_furnace" | "smoker"
+        | "lit_smoker" => &FURNACE,
+        "brewing_stand" => &BREWING_STAND,
         "crafting_table" => &CRAFTING_TABLE,
         "anvil" | "chipped_anvil" | "damaged_anvil" => &ANVIL,
         "enchanting_table" => &ENCHANTING,
-        "furnace" | "lit_furnace" => &FURNACE,
+        "grindstone" => &GRINDSTONE,
+        "stonecutter_block" => &STONECUTTER,
+        "loom" => &LOOM,
+        "cartography_table" => &CARTOGRAPHY,
+        "smithing_table" => &SMITHING,
+        "beacon" => &BEACON,
+        "campfire" | "soul_campfire" => &crate::station::campfire::CAMPFIRE,
+        "crafter" => &crate::station::crafter::CRAFTER,
         "bed" => &BED,
         _ => return None,
     })

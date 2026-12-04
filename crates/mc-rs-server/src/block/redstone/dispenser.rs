@@ -79,7 +79,7 @@ impl Behavior for Dispenser {
         _id: u32,
         ctx: &mut InteractContext,
     ) -> bool {
-        ctx.ui = Some(UiRequest::Chest);
+        ctx.ui = Some(UiRequest::Container);
         true
     }
 
@@ -234,18 +234,14 @@ fn default_dispense(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &Item
 /// Allay `DropperDispenseBehavior` : dans le conteneur d'en face (par la face qui regarde le dropper), sinon lancé.
 fn drop_into(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemStack) -> Outcome {
     let target = face.side(pos);
-    if let Some(kind) = container::kind_of(w.get(target)) {
+    if container::kind_of(w.get(target)).is_some() {
         let one = ItemStack {
             count: 1,
             ..item.clone()
         };
-        let allowed = container::insert_slots(kind, face == Facing::Down);
-        if let Some(slots) = container::inventory_mut(w, target) {
-            if container::can_insert(slots, allowed.clone(), &one) {
-                container::insert(slots, allowed, one);
-                w.update_around(target);
-                return Some(None);
-            }
+        if container::give(w, target, face == Facing::Down, one) {
+            w.update_around(target);
+            return Some(None);
         }
     }
     throw(w, pos, face, item);

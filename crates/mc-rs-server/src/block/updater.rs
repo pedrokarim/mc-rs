@@ -98,6 +98,9 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     crate::block::redstone::tick(cache, players);
     neighbour_updates(cache);
     random_ticks(cache, players);
+    // Fours, alambics, balises (PMMP `World::tick` : `Tile::onUpdate` après les blocs).
+    crate::station::tick(cache, players);
+    neighbour_updates(cache);
     // PMMP `World::doTick` : la lumière se propage en fin de tick.
     cache.execute_light_updates();
 }

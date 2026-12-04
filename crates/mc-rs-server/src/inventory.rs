@@ -147,20 +147,22 @@ pub fn item_to_block(item_id: i32) -> Option<u32> {
 /// Mirrors PMMP split across PlayerInventory, ArmorInventory, PlayerOffHandInventory,
 /// PlayerCursorInventory and PlayerCraftingInventory. Bundled here because Rust lacks
 /// `spl_object_id` — InventoryManager identifies them via `InvKey` instead.
+#[derive(Clone)]
 pub struct PlayerInventory {
     pub slots: Vec<ItemStackWrapper>, // 36 slots (hotbar 0-8, main 9-35)
     pub armor: Vec<ItemStackWrapper>, // 4 slots
     pub offhand: ItemStackWrapper,
-    pub cursor: ItemStackWrapper,              // 1 slot (UI slot 0)
-    pub craft_grid: [ItemStackWrapper; 4],     // 2x2 (UI slots 28..32)
-    pub craft_grid_3x3: [ItemStackWrapper; 9], // 3x3 (UI slots 32..40)
-    pub craft_result: ItemStackWrapper,        // (UI slot 50)
-    pub anvil_input: ItemStackWrapper,         // UI slot 1
-    pub anvil_material: ItemStackWrapper,      // UI slot 2
-    pub enchant_input: ItemStackWrapper,       // UI slot 14
-    pub enchant_material: ItemStackWrapper,    // UI slot 15
-    /// Cases du conteneur ouvert (27 au plus), recopiées dans son block entity par main.rs.
-    pub block_container: Vec<ItemStackWrapper>,
+    pub cursor: ItemStackWrapper,          // 1 slot (UI slot 0)
+    pub craft_grid: [ItemStackWrapper; 4], // 2x2 (UI slots 28..32)
+    /// Cases de la fenêtre ouverte adossée à un bloc ou au coffre de l'Ender (`InvKey::Window`) : copie tenue à
+    /// jour avec le block entity par `connection::windows`.
+    pub window: Vec<ItemStackWrapper>,
+    /// Cases temporaires du poste ouvert (`InvKey::Station` : établi, enclume, table d'enchantement…).
+    pub station: Vec<ItemStackWrapper>,
+    /// Coffre de l'Ender du joueur (27 cases), sauvegardé avec lui.
+    pub ender_chest: Vec<ItemStack>,
+    /// Graine des options de la table d'enchantement (PMMP `Human::$xpSeed`), 0 tant qu'elle n'est pas tirée.
+    pub enchantment_seed: i32,
     /// Deux emplacements d'entrée de l'écran de commerce (UI 4 et 5).
     pub trade_input: [ItemStackWrapper; 2],
     pub held_slot: u8, // 0-8 hotbar index
@@ -186,13 +188,10 @@ impl PlayerInventory {
                 ItemStackWrapper::air(),
                 ItemStackWrapper::air(),
             ],
-            craft_grid_3x3: std::array::from_fn(|_| ItemStackWrapper::air()),
-            craft_result: ItemStackWrapper::air(),
-            anvil_input: ItemStackWrapper::air(),
-            anvil_material: ItemStackWrapper::air(),
-            enchant_input: ItemStackWrapper::air(),
-            enchant_material: ItemStackWrapper::air(),
-            block_container: vec![ItemStackWrapper::air(); 27],
+            window: Vec::new(),
+            station: Vec::new(),
+            ender_chest: vec![ItemStack::AIR; crate::station::chest::ENDER_CHEST_SIZE],
+            enchantment_seed: 0,
             trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: 0,
             next_stack_id: 1,
@@ -227,13 +226,10 @@ impl PlayerInventory {
                 ItemStackWrapper::air(),
                 ItemStackWrapper::air(),
             ],
-            craft_grid_3x3: std::array::from_fn(|_| ItemStackWrapper::air()),
-            craft_result: ItemStackWrapper::air(),
-            anvil_input: ItemStackWrapper::air(),
-            anvil_material: ItemStackWrapper::air(),
-            enchant_input: ItemStackWrapper::air(),
-            enchant_material: ItemStackWrapper::air(),
-            block_container: vec![ItemStackWrapper::air(); 27],
+            window: Vec::new(),
+            station: Vec::new(),
+            ender_chest: vec![ItemStack::AIR; crate::station::chest::ENDER_CHEST_SIZE],
+            enchantment_seed: 0,
             trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: held_slot.min(8),
             next_stack_id: max_stack_id.max(0) + 1,
@@ -261,13 +257,8 @@ impl PlayerInventory {
             InvKey::Armor => self.armor.get_mut(core_slot),
             InvKey::Cursor => (core_slot == 0).then_some(&mut self.cursor),
             InvKey::Craft2x2 => self.craft_grid.get_mut(core_slot),
-            InvKey::Craft3x3 => self.craft_grid_3x3.get_mut(core_slot),
-            InvKey::CraftResult => (core_slot == 0).then_some(&mut self.craft_result),
-            InvKey::AnvilInput => (core_slot == 0).then_some(&mut self.anvil_input),
-            InvKey::AnvilMaterial => (core_slot == 0).then_some(&mut self.anvil_material),
-            InvKey::EnchantInput => (core_slot == 0).then_some(&mut self.enchant_input),
-            InvKey::EnchantMaterial => (core_slot == 0).then_some(&mut self.enchant_material),
-            InvKey::BlockContainer => self.block_container.get_mut(core_slot),
+            InvKey::Window => self.window.get_mut(core_slot),
+            InvKey::Station => self.station.get_mut(core_slot),
             InvKey::TradeInput => self.trade_input.get_mut(core_slot),
         }
     }
@@ -284,18 +275,13 @@ impl PlayerInventory {
             InvKey::Armor => self.armor.get(core_slot),
             InvKey::Cursor => (core_slot == 0).then_some(&self.cursor),
             InvKey::Craft2x2 => self.craft_grid.get(core_slot),
-            InvKey::Craft3x3 => self.craft_grid_3x3.get(core_slot),
-            InvKey::CraftResult => (core_slot == 0).then_some(&self.craft_result),
-            InvKey::AnvilInput => (core_slot == 0).then_some(&self.anvil_input),
-            InvKey::AnvilMaterial => (core_slot == 0).then_some(&self.anvil_material),
-            InvKey::EnchantInput => (core_slot == 0).then_some(&self.enchant_input),
-            InvKey::EnchantMaterial => (core_slot == 0).then_some(&self.enchant_material),
-            InvKey::BlockContainer => self.block_container.get(core_slot),
+            InvKey::Window => self.window.get(core_slot),
+            InvKey::Station => self.station.get(core_slot),
             InvKey::TradeInput => self.trade_input.get(core_slot),
         }
     }
 
-    pub fn inventory_size(key: crate::inventory_manager::InvKey) -> usize {
+    pub fn inventory_size(&self, key: crate::inventory_manager::InvKey) -> usize {
         use crate::inventory_manager::InvKey;
         match key {
             InvKey::Main => 36,
@@ -303,11 +289,8 @@ impl PlayerInventory {
             InvKey::Armor => 4,
             InvKey::Cursor => 1,
             InvKey::Craft2x2 => 4,
-            InvKey::Craft3x3 => 9,
-            InvKey::CraftResult => 1,
-            InvKey::AnvilInput | InvKey::AnvilMaterial => 1,
-            InvKey::EnchantInput | InvKey::EnchantMaterial => 1,
-            InvKey::BlockContainer => 27,
+            InvKey::Window => self.window.len(),
+            InvKey::Station => self.station.len(),
             InvKey::TradeInput => 2,
         }
     }
@@ -336,7 +319,6 @@ impl PlayerInventory {
         for s in &mut self.craft_grid {
             *s = ItemStackWrapper::air();
         }
-        self.craft_result = ItemStackWrapper::air();
         self.held_slot = 0;
         self.next_stack_id = 1;
     }

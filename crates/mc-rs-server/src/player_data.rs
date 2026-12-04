@@ -162,6 +162,12 @@ pub struct SavedPlayerInventory {
     pub offhand: SavedItemStackWrapperData,
     #[serde(default)]
     pub held_slot: u8,
+    /// Coffre de l'Ender (27 cases ; absent des sauvegardes antérieures).
+    #[serde(default)]
+    pub ender_chest: Vec<SavedItemStackWrapperData>,
+    /// Graine des options de la table d'enchantement (PMMP `Human::$xpSeed`, tag `XpSeed`) ; 0 : à tirer.
+    #[serde(default)]
+    pub enchantment_seed: i32,
 }
 
 impl Default for SavedPlayerInventory {
@@ -171,6 +177,8 @@ impl Default for SavedPlayerInventory {
             armor: default_armor(),
             offhand: SavedItemStackWrapperData::default(),
             held_slot: 0,
+            ender_chest: Vec::new(),
+            enchantment_seed: 0,
         }
     }
 }
@@ -198,16 +206,31 @@ impl SavedPlayerInventory {
                 .collect(),
             offhand: SavedItemStackWrapperData::from(&inventory.offhand),
             held_slot: inventory.held_slot,
+            ender_chest: inventory
+                .ender_chest
+                .iter()
+                .map(|item| SavedItemStackWrapperData {
+                    stack_id: 0,
+                    item: SavedItemStackData::from(item),
+                })
+                .collect(),
+            enchantment_seed: inventory.enchantment_seed,
         }
     }
 
     pub fn into_runtime(self) -> PlayerInventory {
-        PlayerInventory::from_parts(
+        let mut inventory = PlayerInventory::from_parts(
             self.slots.into_iter().map(ItemStackWrapper::from).collect(),
             self.armor.into_iter().map(ItemStackWrapper::from).collect(),
             self.offhand.into(),
             self.held_slot,
-        )
+        );
+        for (slot, saved) in inventory.ender_chest.iter_mut().zip(self.ender_chest) {
+            let item: ItemStack = saved.item.into();
+            *slot = if item.id == 0 { ItemStack::AIR } else { item };
+        }
+        inventory.enchantment_seed = self.enchantment_seed;
+        inventory
     }
 }
 
@@ -254,6 +277,7 @@ impl PlayerSaveData {
             .iter_mut()
             .chain(inv.armor.iter_mut())
             .chain(std::iter::once(&mut inv.offhand))
+            .chain(inv.ender_chest.iter_mut())
         {
             let item = &mut slot.item;
             (item.id, item.meta) = item_registry::migrate_saved_item(version, item.id, item.meta);

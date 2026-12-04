@@ -56,7 +56,7 @@ impl Behavior for Hopper {
         _id: u32,
         ctx: &mut InteractContext,
     ) -> bool {
-        ctx.ui = Some(UiRequest::Chest);
+        ctx.ui = Some(UiRequest::Container);
         true
     }
 
@@ -163,16 +163,15 @@ fn reset_cooldown(w: &mut BlockWorld, pos: [i32; 3]) {
 /// Allay `tryPushItems` : le premier item qui trouve une place dans le conteneur visé.
 fn push(w: &mut BlockWorld, pos: [i32; 3], face: Facing) -> bool {
     let target = face.side(pos);
-    let Some(kind) = container::kind_of(w.get(target)) else {
+    if container::kind_of(w.get(target)).is_none() {
         return false;
-    };
-    let allowed = container::insert_slots(kind, face == Facing::Down);
+    }
     let slots = container::inventory(w, pos).unwrap_or(&[]).to_vec();
     for (slot, stack) in slots.iter().enumerate() {
         if stack.is_air() || stack.count == 0 {
             continue;
         }
-        if give_one(w, target, allowed.clone(), one(stack)) {
+        if container::give(w, target, face == Facing::Down, one(stack)) {
             take_one(w, pos, slot);
             reset_cooldown(w, target);
             w.update_around(target);

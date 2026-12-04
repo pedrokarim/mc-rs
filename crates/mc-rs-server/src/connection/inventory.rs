@@ -36,30 +36,33 @@ impl Connection {
             request.actions.len()
         );
 
-        // Délégué au manager (port complet ItemStackRequestExecutor + ResponseBuilder).
-        let outcome = self
-            .inventory_manager
-            .process_item_stack_request(&mut self.inventory, request);
+        // Délégué au manager (port complet ItemStackRequestExecutor + ResponseBuilder) ; les postes de travail
+        // reçoivent ce qu'ils savent du joueur, leurs effets sont appliqués ensuite (`connection::windows`).
+        let mut ctx = self.station_context();
+        let outcome = self.inventory_manager.process_item_stack_request(
+            &mut self.inventory,
+            request,
+            &mut ctx,
+        );
 
         // Items à drop physiquement → spawn item entities.
         for dropped in outcome.drops {
-            let dir = direction_vector(self.yaw, self.pitch);
-            let spawn_pos = [
-                self.position[0] + dir[0] * 0.3,
-                self.position[1] + 1.3,
-                self.position[2] + dir[2] * 0.3,
-            ];
             info!(
                 "[{}] Drop via ItemStackRequest: {} x item_id={}",
                 self.addr, dropped.count, dropped.id
             );
-            self.pending_item_spawns
-                .push(PendingItemEntitySpawn::with_throw(dropped, spawn_pos, dir));
+            self.throw_item(dropped);
         }
 
         for (pkt_id, payload) in outcome.packets {
             responses.push(self.encode_compressed_packet(pkt_id, &payload));
         }
+        self.after_item_stack_request(
+            outcome.accepted,
+            outcome.station_touched,
+            ctx.effects,
+            responses,
+        );
     }
 
     pub(super) fn inventory_screen_container_name(&self) -> FullContainerName {
@@ -427,10 +430,10 @@ impl Connection {
         let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
         self.inventory_manager
             .on_client_remove_window(raw_window_id, &mut out);
-        // Conteneur de bloc (fenêtre 50, ouverte par la boucle principale) : fermé, `block::container::close`.
-        if self.open_chest_pos.is_some() && (raw_window_id == 50 || raw_window_id as i8 == -1) {
-            self.inventory_manager.deassociate_block_container();
-        }
+        // Fenêtre de bloc fermée (cases du poste rendues, spectateurs), puis ouverture différée.
+        self.finish_closed_windows();
+        self.inventory_manager
+            .run_pending_open(&self.inventory, &mut out);
         // Écran de commerce : entrées rendues, fin de session traitée par `entity_interact`.
         if self.inventory_manager.trade.window_id == Some(raw_window_id)
             || raw_window_id as i8 == -1
@@ -514,6 +517,9 @@ impl Connection {
             self.update_blocking_flag();
             self.tick_gliding();
         }
+
+        // Fenêtre de bloc ouverte : cases et valeurs recopiées depuis le bloc.
+        out.extend(self.tick_window());
 
         // Drain désync → UpdateAttributesPacket si non-vide.
         let desync = self.attributes.drain_desync();

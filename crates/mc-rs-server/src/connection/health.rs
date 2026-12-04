@@ -597,6 +597,7 @@ impl Connection {
     fn on_death(&mut self) {
         let mut out = Vec::new();
         self.inventory_manager.on_current_window_remove(&mut out);
+        self.finish_closed_windows();
         self.player.out.to_self.extend(out);
 
         let feet = self.feet_position();

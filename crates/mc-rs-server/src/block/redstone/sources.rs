@@ -147,6 +147,10 @@ impl Behavior for TrappedChest {
         chest().place(w, ctx, tx)
     }
 
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        chest().on_post_place(w, pos, id)
+    }
+
     fn on_interact(
         &self,
         w: &mut BlockWorld,

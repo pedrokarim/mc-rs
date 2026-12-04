@@ -51,33 +51,60 @@ pub mod ui_slot {
     pub const CURSOR: u32 = 0;
     // CRAFTING2X2_INPUT = [28 => 0, 29 => 1, 30 => 2, 31 => 3]
     pub const CRAFTING2X2_INPUT_START: u32 = 28;
-    // CRAFTING3X3_INPUT = [32..40] → core 0..8 (PMMP UIInventorySlotOffset)
-    pub const CRAFTING3X3_INPUT_START: u32 = 32;
-    pub const CRAFTING_RESULT: u32 = 50;
-    // ANVIL : input=1, material=2, result_preview=3
-    pub const ANVIL_INPUT: u32 = 1;
-    pub const ANVIL_MATERIAL: u32 = 2;
-    pub const ANVIL_RESULT_PREVIEW: u32 = 3;
-    // ENCHANTING : input=14, material=15
-    pub const ENCHANTING_INPUT: u32 = 14;
-    pub const ENCHANTING_MATERIAL: u32 = 15;
+    /// `CREATED_ITEM_OUTPUT` : objet fabriqué en attente d'être pris.
+    pub const CREATED_ITEM_OUTPUT: u8 = 50;
     // TRADE2_INGREDIENT = [4 => 0, 5 => 1] (PMMP UIInventorySlotOffset)
     pub const TRADE2_INGREDIENT_START: u32 = 4;
 }
 
-// `vendor/.../ContainerUIIds.php` — IDs envoyés par le client dans
-// `ItemStackRequestSlotInfo.containerName.containerId`.
+/// `ContainerUIIds` (schéma Mojang `ContainerEnumName.json`, PMMP `ContainerUIIds`) : identifiants envoyés par le
+/// client dans `ItemStackRequestSlotInfo.containerName.containerId`.
 pub mod ui_id {
+    pub const ANVIL_INPUT: u8 = 0;
+    pub const ANVIL_MATERIAL: u8 = 1;
+    pub const SMITHING_TABLE_INPUT: u8 = 3;
+    pub const SMITHING_TABLE_MATERIAL: u8 = 4;
     pub const ARMOR: u8 = 6;
+    pub const LEVEL_ENTITY: u8 = 7;
+    pub const BEACON_PAYMENT: u8 = 8;
+    pub const BREWING_STAND_INPUT: u8 = 9;
+    pub const BREWING_STAND_RESULT: u8 = 10;
+    pub const BREWING_STAND_FUEL: u8 = 11;
     pub const COMBINED_HOTBAR_AND_INVENTORY: u8 = 12;
+    pub const CRAFTING_INPUT: u8 = 13;
+    pub const ENCHANTING_INPUT: u8 = 22;
+    pub const ENCHANTING_MATERIAL: u8 = 23;
+    pub const FURNACE_FUEL: u8 = 24;
+    pub const FURNACE_INGREDIENT: u8 = 25;
+    pub const FURNACE_RESULT: u8 = 26;
+    pub const HORSE_EQUIP: u8 = 27;
     pub const HOTBAR: u8 = 28;
     pub const INVENTORY: u8 = 29;
+    pub const SHULKER_BOX: u8 = 30;
+    pub const TRADE_INGREDIENT1: u8 = 31;
+    pub const TRADE_INGREDIENT2: u8 = 32;
     pub const OFFHAND: u8 = 34;
-    pub const CURSOR: u8 = 59;
-    pub const CRAFTING_INPUT: u8 = 13;
-    pub const CREATED_OUTPUT: u8 = 60;
+    pub const COMPOUND_CREATOR_INPUT: u8 = 35;
+    pub const MATERIAL_REDUCER_INPUT: u8 = 38;
+    pub const MATERIAL_REDUCER_OUTPUT: u8 = 39;
+    pub const LAB_TABLE_INPUT: u8 = 40;
+    pub const LOOM_INPUT: u8 = 41;
+    pub const LOOM_DYE: u8 = 42;
+    pub const LOOM_MATERIAL: u8 = 43;
+    pub const BLAST_FURNACE_INGREDIENT: u8 = 45;
+    pub const SMOKER_INGREDIENT: u8 = 46;
     pub const TRADE2_INGREDIENT1: u8 = 47;
     pub const TRADE2_INGREDIENT2: u8 = 48;
+    pub const GRINDSTONE_INPUT: u8 = 50;
+    pub const GRINDSTONE_ADDITIONAL: u8 = 51;
+    pub const STONECUTTER_INPUT: u8 = 53;
+    pub const CARTOGRAPHY_INPUT: u8 = 55;
+    pub const CARTOGRAPHY_ADDITIONAL: u8 = 56;
+    pub const BARREL: u8 = 58;
+    pub const CURSOR: u8 = 59;
+    pub const CREATED_OUTPUT: u8 = 60;
+    pub const SMITHING_TABLE_TEMPLATE: u8 = 61;
+    pub const CRAFTER: u8 = 62;
 }
 
 // ── Types internes ───────────────────────────────────────────────────────────
@@ -90,21 +117,10 @@ pub enum InvKey {
     Armor,
     Cursor,
     Craft2x2,
-    /// Crafting table 3x3 (slots UI 32..40 → core 0..8). Registré dynamiquement
-    /// quand le joueur ouvre une crafting_table, désinscrit au close.
-    Craft3x3,
-    CraftResult,
-    /// Anvil input slot.
-    AnvilInput,
-    /// Anvil material slot.
-    AnvilMaterial,
-    /// Enchanting table input.
-    EnchantInput,
-    /// Enchanting table lapis.
-    EnchantMaterial,
-    /// Block container généric (chest courant ouvert par le joueur).
-    /// La position du bloc est tracké séparément dans `Connection`.
-    BlockContainer,
+    /// Fenêtre ouverte adossée à un bloc (coffre, four…) ou au coffre de l'Ender : `PlayerInventory::window`.
+    Window,
+    /// Cases temporaires du poste ouvert (établi, enclume…), branchées sur la fenêtre UI : `PlayerInventory::station`.
+    Station,
     /// Entrées de l'écran de commerce (UI 4 et 5, conteneurs 47 et 48).
     TradeInput,
 }
@@ -141,21 +157,45 @@ pub struct InventoryManager {
     pub current_item_stack_request_id: Option<i32>,
 
     pub pending_close_window_id: Option<u8>,
-    /// Simplification du `Closure`-based deferred call PMMP : on ne supporte
-    /// pour l'instant qu'un seul type de deferred (ouverture main inv).
-    pub pending_open_main_inventory: Option<i64>,
+    /// Ouverture différée jusqu'à l'accusé de fermeture de la fenêtre précédente (PMMP
+    /// `pendingOpenWindowCallback`).
+    pub pending_open: Option<PendingOpen>,
+    /// Fenêtre de bloc ou de poste ouverte (PMMP `Player::$currentWindow`).
+    pub window: Option<crate::station::OpenWindow>,
 
     pub client_selected_hotbar_slot: i32,
     pub full_sync_requested: bool,
-    /// Item créé par un CraftCreative, en attente qu'un Place action depuis
-    /// le container CREATED_OUTPUT (60) slot 50 le déplace dans un vrai slot.
-    /// PMMP `ItemStackRequestExecutor::nextCreatedItem`.
-    pub pending_creative_item: Option<ItemStack>,
     /// Écran de commerce ouvert (`entity_interact::trading`).
     pub trade: crate::entity_interact::trading::TradeState,
-    /// Cases du conteneur ouvert modifiées depuis le dernier passage de main.rs, qui les recopie dans son
-    /// block entity (`block::container::set_slot`).
-    pub pending_block_container_writes: Vec<(usize, ItemStack)>,
+    /// Cases de la fenêtre ouverte modifiées par le joueur, à recopier dans leur block entity ou dans le coffre
+    /// de l'Ender (`connection::windows`).
+    pub pending_window_writes: Vec<(usize, ItemStack)>,
+    /// Options proposées par la table d'enchantement ouverte (PMMP `enchantingTableOptions`).
+    pub enchant_offer: crate::station::enchanting::Offer,
+    /// Prochain identifiant réseau d'option d'enchantement (PMMP `nextEnchantingTableOptionId`).
+    pub next_enchanting_option_id: u32,
+    /// Fenêtres fermées dont la fermeture reste à faire côté monde (cases du poste rendues, spectateurs, animation) :
+    /// `connection::windows`.
+    pub closed_windows: Vec<crate::station::OpenWindow>,
+    /// Dernières valeurs de `ContainerSetData` envoyées pour la fenêtre ouverte (four, alambic).
+    pub window_data_sent: Vec<(i32, i32)>,
+    /// Cases désactivées du crafteur ouvert (bit par case), recopiées du bloc à chaque tick.
+    pub crafter_disabled: u16,
+}
+
+/// Ouverture en attente de l'accusé de fermeture de la fenêtre précédente.
+#[derive(Debug, Clone)]
+pub enum PendingOpen {
+    /// Inventaire du joueur (touche E), identifiant d'entité du joueur.
+    MainInventory(i64),
+    Window(crate::station::OpenWindow),
+}
+
+/// Fenêtre que le client vient de fermer (`on_client_remove_window`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClosedWindow {
+    MainInventory,
+    Window(crate::station::OpenWindow),
 }
 
 impl InventoryManager {
@@ -169,12 +209,17 @@ impl InventoryManager {
             next_item_stack_id: 1,
             current_item_stack_request_id: None,
             pending_close_window_id: None,
-            pending_open_main_inventory: None,
+            pending_open: None,
+            window: None,
             client_selected_hotbar_slot: -1,
             full_sync_requested: false,
-            pending_creative_item: None,
             trade: Default::default(),
-            pending_block_container_writes: Vec::new(),
+            pending_window_writes: Vec::new(),
+            enchant_offer: Default::default(),
+            next_enchanting_option_id: 100_000,
+            closed_windows: Vec::new(),
+            window_data_sent: Vec::new(),
+            crafter_disabled: 0,
         };
         // PMMP `__construct` :
         //   add(INVENTORY, main); add(OFFHAND, offhand); add(ARMOR, armor);
@@ -189,25 +234,6 @@ impl InventoryManager {
                 .map(|i| (ui_slot::CRAFTING2X2_INPUT_START + i, i as usize))
                 .collect(),
             InvKey::Craft2x2,
-        );
-        // Crafting table 3x3 — toujours enregistré, le client active via
-        // ContainerOpen WORKBENCH (window_type=1).
-        mgr.add_complex(
-            (0..9)
-                .map(|i| (ui_slot::CRAFTING3X3_INPUT_START + i, i as usize))
-                .collect(),
-            InvKey::Craft3x3,
-        );
-        // CraftResult : slot UI 50 (core slot 0).
-        mgr.add_complex(vec![(ui_slot::CRAFTING_RESULT, 0)], InvKey::CraftResult);
-        // Anvil + Enchanting table : registered en permanence, activés via
-        // ContainerOpen ANVIL (5) / ENCHANTMENT (3).
-        mgr.add_complex(vec![(ui_slot::ANVIL_INPUT, 0)], InvKey::AnvilInput);
-        mgr.add_complex(vec![(ui_slot::ANVIL_MATERIAL, 0)], InvKey::AnvilMaterial);
-        mgr.add_complex(vec![(ui_slot::ENCHANTING_INPUT, 0)], InvKey::EnchantInput);
-        mgr.add_complex(
-            vec![(ui_slot::ENCHANTING_MATERIAL, 0)],
-            InvKey::EnchantMaterial,
         );
         mgr.add_complex(
             (0..2)
@@ -231,21 +257,6 @@ impl InventoryManager {
     fn add(&mut self, id: u8, key: InvKey) {
         self.inventories.entry(key).or_default();
         self.associate_id_with_key(id, key);
-    }
-
-    /// Public API : associer un windowId à InvKey::BlockContainer (pour
-    /// chest, double-chest etc.). Crée l'entry vide si nécessaire. Le
-    /// container_id côté client sera ce `window_id`.
-    pub fn associate_block_container(&mut self, window_id: u8) {
-        self.inventories.entry(InvKey::BlockContainer).or_default();
-        self.associate_id_with_key(window_id, InvKey::BlockContainer);
-    }
-
-    /// Désassocie le BlockContainer (à appeler au close de la fenêtre).
-    pub fn deassociate_block_container(&mut self) {
-        self.network_id_to_key
-            .retain(|_, k| *k != InvKey::BlockContainer);
-        self.inventories.remove(&InvKey::BlockContainer);
     }
 
     fn add_complex(&mut self, slot_map_pairs: Vec<(u32, usize)>, key: InvKey) {
@@ -362,7 +373,7 @@ impl InventoryManager {
 
     /// Équivalent de `syncContents()` — envoie le contenu complet d'un inventaire.
     pub fn sync_contents(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
-        let size = PlayerInventory::inventory_size(key);
+        let size = inv.inventory_size(key);
 
         // Reset predictions & pending_syncs AVANT de re-tracker (PMMP le fait aussi).
         if let Some(e) = self.inventories.get_mut(&key) {
@@ -447,7 +458,7 @@ impl InventoryManager {
     /// complet sur le windowId associé (0, 119 ou 120).
     #[allow(dead_code)]
     fn sync_contents_non_ui(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
-        let size = PlayerInventory::inventory_size(key);
+        let size = inv.inventory_size(key);
         if let Some(e) = self.inventories.get_mut(&key) {
             e.predictions.clear();
             e.pending_syncs.clear();
@@ -521,7 +532,7 @@ impl InventoryManager {
     pub fn on_client_open_main_inventory(&mut self, player_entity_id: i64, out: &mut PacketOut) {
         self.on_current_window_remove(out);
         if self.pending_close_window_id.is_some() {
-            self.pending_open_main_inventory = Some(player_entity_id);
+            self.pending_open = Some(PendingOpen::MainInventory(player_entity_id));
             return;
         }
         self.do_open_main_inventory(player_entity_id, out);
@@ -545,6 +556,81 @@ impl InventoryManager {
         ));
     }
 
+    /// PMMP `onCurrentWindowChange` : ferme la fenêtre courante, puis ouvre `window` (tout de suite, ou après
+    /// l'accusé de fermeture du client). Les cases (`PlayerInventory::window` ou `station`) sont déjà remplies.
+    pub fn on_current_window_change(
+        &mut self,
+        inv: &PlayerInventory,
+        window: crate::station::OpenWindow,
+        out: &mut PacketOut,
+    ) {
+        self.on_current_window_remove(out);
+        if self.pending_close_window_id.is_some() {
+            self.pending_open = Some(PendingOpen::Window(window));
+            return;
+        }
+        self.do_open_window(inv, window, out);
+    }
+
+    /// PMMP `onCurrentWindowChange`, partie différée : numéro de fenêtre, cases branchées (sur la fenêtre UI pour
+    /// un poste, `addComplexDynamic`), `ContainerOpen` (`ContainerOpenPacket::blockInv`), puis contenu.
+    fn do_open_window(
+        &mut self,
+        inv: &PlayerInventory,
+        mut window: crate::station::OpenWindow,
+        out: &mut PacketOut,
+    ) {
+        let key = match window.station() {
+            Some(station) => {
+                self.add_complex(station.slot_map().to_vec(), InvKey::Station);
+                InvKey::Station
+            }
+            None => {
+                self.inventories.insert(InvKey::Window, InvEntry::default());
+                InvKey::Window
+            }
+        };
+        let window_id = self.get_new_window_id();
+        self.associate_id_with_key(window_id, key);
+        window.window_id = window_id;
+        let window_type = window.window_type();
+        out.push((
+            packet_id::CONTAINER_OPEN,
+            ContainerOpen {
+                window_id,
+                window_type,
+                position: window.pos,
+                actor_unique_id: -1,
+            }
+            .encode(),
+        ));
+        self.current_window_type = window_type as i8;
+        self.window = Some(window);
+        self.sync_contents(inv, key, out);
+    }
+
+    /// PMMP `remove($id)` : la fenêtre n'est plus suivie ; un poste perd ses cases de la fenêtre UI.
+    fn remove_window_id(&mut self, id: u8) {
+        let Some(key) = self.network_id_to_key.remove(&id) else {
+            return;
+        };
+        if self.network_id_to_key.values().any(|k| *k == key)
+            || matches!(
+                key,
+                InvKey::Main
+                    | InvKey::Offhand
+                    | InvKey::Armor
+                    | InvKey::Cursor
+                    | InvKey::Craft2x2
+                    | InvKey::TradeInput
+            )
+        {
+            return;
+        }
+        self.inventories.remove(&key);
+        self.complex_slot_to_key.retain(|_, k| *k != key);
+    }
+
     /// `onCurrentWindowRemove()` — le serveur ferme la fenêtre courante.
     /// Si une fenêtre dynamique était ouverte, émet ContainerClose server-initiated
     /// et passe en attente du ack client.
@@ -556,24 +642,10 @@ impl InventoryManager {
         if (container_ids::FIRST..=container_ids::LAST).contains(&id)
             && self.network_id_to_key.contains_key(&id)
         {
-            // remove
-            if let Some(key) = self.network_id_to_key.remove(&id) {
-                // Si l'inventaire n'a plus aucun windowId associé, le retirer du tracking.
-                // Mais main/offhand/armor/cursor/craft sont permanents — on NE les retire pas.
-                let still_referenced = self.network_id_to_key.values().any(|k| *k == key);
-                if !still_referenced
-                    && !matches!(
-                        key,
-                        InvKey::Main
-                            | InvKey::Offhand
-                            | InvKey::Armor
-                            | InvKey::Cursor
-                            | InvKey::Craft2x2
-                    )
-                {
-                    self.inventories.remove(&key);
-                }
-            }
+            self.remove_window_id(id);
+            self.closed_windows.extend(self.window.take());
+            self.enchant_offer = Default::default();
+            self.window_data_sent.clear();
             out.push((
                 packet_id::CONTAINER_CLOSE,
                 ContainerClose {
@@ -587,8 +659,14 @@ impl InventoryManager {
         }
     }
 
-    /// `onClientRemoveWindow()` — le client a fermé une fenêtre (ou ACK une fermeture serveur).
-    pub fn on_client_remove_window(&mut self, raw_id: u8, out: &mut PacketOut) {
+    /// `onClientRemoveWindow()` — le client a fermé une fenêtre (ou ACK une fermeture serveur). Rend la fenêtre
+    /// fermée à la demande du client (PMMP y appelle `Player::removeCurrentWindow`) ; une ouverture différée part
+    /// ensuite (`pending_open` exécuté par l'appelant via [`Self::run_pending_open`]).
+    pub fn on_client_remove_window(
+        &mut self,
+        raw_id: u8,
+        out: &mut PacketOut,
+    ) -> Option<ClosedWindow> {
         // HACK PMMP (1.21.100+): le client envoie parfois -1 (0xFF) pour rejeter l'ouverture
         // d'une fenêtre. Dans ce cas on considère que c'est `lastInventoryNetworkId`.
         let id = if raw_id as i8 == container_ids::NONE {
@@ -597,11 +675,23 @@ impl InventoryManager {
             raw_id
         };
 
+        let mut closed = None;
         if id == self.last_inventory_network_id
             && self.network_id_to_key.contains_key(&id)
             && Some(id) != self.pending_close_window_id
         {
-            self.network_id_to_key.remove(&id);
+            let key = self.network_id_to_key.get(&id).copied();
+            self.remove_window_id(id);
+            closed = match (key, self.window.take()) {
+                (Some(InvKey::Main), _) => Some(ClosedWindow::MainInventory),
+                (_, Some(window)) => {
+                    self.closed_windows.push(window.clone());
+                    Some(ClosedWindow::Window(window))
+                }
+                _ => None,
+            };
+            self.enchant_offer = Default::default();
+            self.window_data_sent.clear();
         }
 
         // Toujours renvoyer un ContainerClose (echo, server=false).
@@ -617,12 +707,46 @@ impl InventoryManager {
 
         if self.pending_close_window_id == Some(id) {
             self.pending_close_window_id = None;
-            // PMMP InventoryManager.php:445-451 : exécuter le callback différé
-            // d'ouverture s'il y en a un en attente.
-            if let Some(player_entity_id) = self.pending_open_main_inventory.take() {
-                self.do_open_main_inventory(player_entity_id, out);
-            }
         }
+        closed
+    }
+
+    /// Ouverture différée (PMMP `pendingOpenWindowCallback`) : à appeler après `on_client_remove_window`, une fois
+    /// la fenêtre fermée vidée (cases du poste rendues).
+    pub fn run_pending_open(&mut self, inv: &PlayerInventory, out: &mut PacketOut) {
+        if self.pending_close_window_id.is_some() {
+            return;
+        }
+        match self.pending_open.take() {
+            Some(PendingOpen::MainInventory(player_entity_id)) => {
+                self.do_open_main_inventory(player_entity_id, out)
+            }
+            Some(PendingOpen::Window(window)) => self.do_open_window(inv, window, out),
+            None => {}
+        }
+    }
+
+    /// Envoie les options de la table d'enchantement (PMMP `syncEnchantingTableOptions`) : chaque option reçoit un
+    /// identifiant réseau, que le client renvoie dans son `CraftRecipe`.
+    pub fn sync_enchanting_options(
+        &mut self,
+        options: Vec<crate::station::enchanting::EnchantingOption>,
+        out: &mut PacketOut,
+    ) {
+        let mut ids = Vec::with_capacity(options.len());
+        for _ in &options {
+            ids.push(self.next_enchanting_option_id);
+            self.next_enchanting_option_id += 1;
+        }
+        out.push((
+            packet_id::PLAYER_ENCHANT_OPTIONS,
+            crate::station::enchanting::options_packet(&options, &ids).encode(),
+        ));
+        self.enchant_offer = crate::station::enchanting::Offer {
+            options,
+            ids,
+            input: None,
+        };
     }
 
     pub fn set_current_item_stack_request_id(&mut self, id: Option<i32>) {
@@ -657,18 +781,27 @@ impl InventoryManager {
             slot.item = new_item.clone();
             // Le stack_id réel sera réécrit par on_slot_change/track_item_stack.
         }
-        // Cases du conteneur ouvert, recopiées dans son block entity par main.rs.
-        if key == InvKey::BlockContainer {
-            self.pending_block_container_writes
+        // Cases de la fenêtre ouverte, recopiées dans leur block entity par `connection::windows`.
+        if key == InvKey::Window {
+            self.pending_window_writes
                 .push((core_slot, new_item.clone()));
         }
         self.on_slot_change(inv, key, core_slot, new_item, new_air);
     }
 
-    /// Drain les changements pendants de BlockContainer (chest opened).
-    /// main.rs appelle ça à chaque tick pour sync chest_manager.
-    pub fn drain_block_container_writes(&mut self) -> Vec<(usize, ItemStack)> {
-        std::mem::take(&mut self.pending_block_container_writes)
+    /// Une case de la fenêtre ouverte a changé côté bloc (entonnoir, four) : recopiée chez le joueur sans être
+    /// réécrite dans le bloc.
+    pub fn mirror_window_slot(&mut self, inv: &mut PlayerInventory, slot: usize, item: ItemStack) {
+        let new_air = item.is_air();
+        if let Some(target) = inv.slot_mut(InvKey::Window, slot) {
+            target.item = item.clone();
+        }
+        self.on_slot_change(inv, InvKey::Window, slot, item, new_air);
+    }
+
+    /// Cases de la fenêtre ouverte changées depuis le dernier appel.
+    pub fn drain_window_writes(&mut self) -> Vec<(usize, ItemStack)> {
+        std::mem::take(&mut self.pending_window_writes)
     }
 
     /// Prédit un changement client. Quand `set_slot` arrive ensuite avec le
@@ -857,39 +990,45 @@ impl InventoryManager {
         if item.is_air() || item.count == 0 {
             return false;
         }
-        let max_stack = 64u16;
+        self.add_item_or_rest(inv, item).is_none()
+    }
 
-        // 1) Stack sur slot existant compatible.
-        for i in 0..36 {
-            let slot = &inv.slots[i];
-            if !slot.item.is_air()
-                && slot.item.id == item.id
-                && slot.item.meta == item.meta
-                && slot.item.block_runtime_id == item.block_runtime_id
-                && slot.item.count < max_stack
-            {
-                let space = max_stack - slot.item.count;
-                let add = item.count.min(space);
-                let mut new_item = slot.item.clone();
-                new_item.count += add;
-                self.set_slot(inv, InvKey::Main, i, new_item);
-                if add >= item.count {
-                    return true;
+    /// PMMP `Inventory::addItem` : complète les piles du même objet, puis remplit les cases vides ; rend ce qui n'a
+    /// pas trouvé de place.
+    pub fn add_item_or_rest(
+        &mut self,
+        inv: &mut PlayerInventory,
+        mut item: ItemStack,
+    ) -> Option<ItemStack> {
+        if item.is_air() || item.count == 0 {
+            return None;
+        }
+        let max_stack = crate::block::container::max_stack(&item);
+        for pass in 0..2 {
+            for i in 0..36 {
+                let slot = &inv.slots[i].item;
+                let fits = if pass == 0 {
+                    !slot.is_air()
+                        && crate::block::container::same_item(slot, &item)
+                        && slot.count < max_stack
+                } else {
+                    slot.is_air()
+                };
+                if !fits {
+                    continue;
                 }
-                // Reste à placer : tronque puis cherche slot vide.
-                let mut remaining = item.clone();
-                remaining.count -= add;
-                return self.add_item_to_main(inv, remaining);
+                let existing = if slot.is_air() { 0 } else { slot.count };
+                let add = item.count.min(max_stack - existing);
+                let mut placed = item.clone();
+                placed.count = existing + add;
+                self.set_slot(inv, InvKey::Main, i, placed);
+                item.count -= add;
+                if item.count == 0 {
+                    return None;
+                }
             }
         }
-        // 2) Premier slot vide.
-        for i in 0..36 {
-            if inv.slots[i].item.is_air() {
-                self.set_slot(inv, InvKey::Main, i, item);
-                return true;
-            }
-        }
-        false
+        Some(item)
     }
 
     /// Localise un couple (windowId, netSlot) dans un (key, coreSlot) logique.
@@ -930,23 +1069,62 @@ fn item_stack_equals(a: &ItemStack, b: &ItemStack) -> bool {
 // ────────────────────────────────────────────────────────────────────────────
 
 /// Port de `ItemStackContainerIdTranslator::translate()`.
-/// (containerInterfaceId, currentWindowId, slotId) → (windowId, slotId).
+/// (containerInterfaceId, currentWindowId, slotId) → (windowId, slotId). Les aperçus de résultat ne sont jamais
+/// modifiés par le client : refusés.
 fn translate_container_ui(
     interface_id: u8,
-    _current_window_id: u8,
+    current_window_id: u8,
     slot_id: u8,
 ) -> Option<(u8, u32)> {
+    use ui_id::*;
     Some(match interface_id {
-        ui_id::ARMOR => (container_ids::ARMOR, slot_id as u32),
-        ui_id::HOTBAR | ui_id::INVENTORY | ui_id::COMBINED_HOTBAR_AND_INVENTORY => {
+        ARMOR => (container_ids::ARMOR, slot_id as u32),
+        HOTBAR | INVENTORY | COMBINED_HOTBAR_AND_INVENTORY => {
             (container_ids::INVENTORY, slot_id as u32)
         }
         // PMMP HACK : le client envoie un mauvais slotId pour offhand → on force 0.
-        ui_id::OFFHAND => (container_ids::OFFHAND, 0),
-        ui_id::CURSOR
-        | ui_id::CRAFTING_INPUT
-        | ui_id::TRADE2_INGREDIENT1
-        | ui_id::TRADE2_INGREDIENT2 => (container_ids::UI, slot_id as u32),
+        OFFHAND => (container_ids::OFFHAND, 0),
+        ANVIL_INPUT
+        | ANVIL_MATERIAL
+        | BEACON_PAYMENT
+        | CARTOGRAPHY_ADDITIONAL
+        | CARTOGRAPHY_INPUT
+        | COMPOUND_CREATOR_INPUT
+        | CRAFTING_INPUT
+        | CREATED_OUTPUT
+        | CURSOR
+        | ENCHANTING_INPUT
+        | ENCHANTING_MATERIAL
+        | GRINDSTONE_ADDITIONAL
+        | GRINDSTONE_INPUT
+        | LAB_TABLE_INPUT
+        | LOOM_DYE
+        | LOOM_INPUT
+        | LOOM_MATERIAL
+        | MATERIAL_REDUCER_INPUT
+        | MATERIAL_REDUCER_OUTPUT
+        | SMITHING_TABLE_INPUT
+        | SMITHING_TABLE_MATERIAL
+        | SMITHING_TABLE_TEMPLATE
+        | STONECUTTER_INPUT
+        | TRADE2_INGREDIENT1
+        | TRADE2_INGREDIENT2
+        | TRADE_INGREDIENT1
+        | TRADE_INGREDIENT2 => (container_ids::UI, slot_id as u32),
+        // Le crafteur (absent de PMMP) est un conteneur de bloc comme les autres.
+        BARREL
+        | BLAST_FURNACE_INGREDIENT
+        | BREWING_STAND_FUEL
+        | BREWING_STAND_INPUT
+        | BREWING_STAND_RESULT
+        | FURNACE_FUEL
+        | FURNACE_INGREDIENT
+        | FURNACE_RESULT
+        | HORSE_EQUIP
+        | LEVEL_ENTITY
+        | SHULKER_BOX
+        | SMOKER_INGREDIENT
+        | CRAFTER => (current_window_id, slot_id as u32),
         _ => return None,
     })
 }
@@ -956,62 +1134,115 @@ fn translate_container_ui(
 pub struct ProcessOutcome {
     pub packets: PacketOut,
     pub drops: Vec<ItemStack>,
+    /// La demande a été acceptée (les effets du poste sont à appliquer).
+    pub accepted: bool,
+    /// Cases du poste touchées (pour recalculer les options de la table d'enchantement).
+    pub station_touched: bool,
+}
+
+/// Objet fabriqué en attente d'être pris (PMMP `nextCreatedItem`, `createdItemFromCreativeInventory`,
+/// `createdItemsTakenCount`).
+struct CreatedItem {
+    item: ItemStack,
+    creative: bool,
+    taken: u16,
+}
+
+/// État d'une demande en cours de traitement.
+struct Executor {
+    touched: Vec<(u8, u8)>,
+    touched_logical: Vec<(InvKey, usize)>,
+    created: Option<CreatedItem>,
+    drops: Vec<ItemStack>,
+    /// Une recette de poste (enclume, meule…) a été faite : les `Consume` du client ne retirent rien, le poste a
+    /// déjà pris ses entrées (dragonfly `handleCraftRecipeOptional`, etc.).
+    station_craft: bool,
+    /// Recette d'établi ou de grille 2x2 en cours (PMMP `CraftingTransaction`).
+    crafting: bool,
+}
+
+impl Executor {
+    fn record(&mut self, info: &SlotInfo, key: InvKey, core: usize) {
+        if !self
+            .touched
+            .iter()
+            .any(|(c, s)| *c == info.container_id && *s == info.slot_id)
+        {
+            self.touched.push((info.container_id, info.slot_id));
+        }
+        if !self.touched_logical.contains(&(key, core)) {
+            self.touched_logical.push((key, core));
+        }
+    }
+
+    /// PMMP `setNextCreatedItem` : l'objet précédent doit avoir été pris en entier (sauf en créatif).
+    fn set_next_created(&mut self, item: Option<ItemStack>, creative: bool) -> Result<(), String> {
+        if let Some(prev) = &self.created {
+            if !prev.creative && prev.taken < prev.item.count {
+                return Err("Not all of the previous created item was taken".into());
+            }
+        }
+        self.created = item
+            .filter(|i| !i.is_air() && i.count > 0)
+            .map(|item| CreatedItem {
+                item,
+                creative,
+                taken: 0,
+            });
+        Ok(())
+    }
+
+    /// PMMP `takeCreatedItem`.
+    fn take_created(&mut self, count: u16) -> Result<ItemStack, String> {
+        if count < 1 {
+            return Err("Cannot take less than 1 created item".into());
+        }
+        let created = self
+            .created
+            .as_mut()
+            .ok_or("No created item is waiting to be taken")?;
+        if !created.creative && count > created.item.count - created.taken {
+            return Err(format!(
+                "Not enough created items available to be taken (have {}, tried to take {count})",
+                created.item.count - created.taken
+            ));
+        }
+        created.taken += count;
+        let mut taken = created.item.clone();
+        taken.count = count;
+        if !created.creative && created.taken >= created.item.count {
+            self.created = None;
+        }
+        Ok(taken)
+    }
 }
 
 impl InventoryManager {
-    /// Exposé publiquement pour permettre aux callers (block-break, pickup) de
-    /// regénérer un stackId frais et garder le tracking cohérent.
-    /// Match la grille de crafting actuelle (Craft3x3 si window=workbench,
-    /// sinon Craft2x2) contre RECIPE_DB. Retourne le premier ItemStack
-    /// output qui match, ou None si pas de match.
-    fn try_match_recipe(&self, inv: &PlayerInventory) -> Option<ItemStack> {
-        let db = crate::crafting::RECIPE_DB.get()?;
-        // 3x3 d'abord (crafting table). Sinon 2x2 (player UI).
-        let grid_3x3: Vec<ItemStack> = inv.craft_grid_3x3.iter().map(|w| w.item.clone()).collect();
-        if grid_3x3.iter().any(|s| !s.is_air()) {
-            if let Some(out) = db.match_crafting(&grid_3x3, 3) {
-                if let Some(item) = out.first() {
-                    return Some(item.clone());
-                }
-            }
-        }
-        // 2x2
-        let grid_2x2: Vec<ItemStack> = inv.craft_grid.iter().map(|w| w.item.clone()).collect();
-        if grid_2x2.iter().any(|s| !s.is_air()) {
-            if let Some(out) = db.match_crafting(&grid_2x2, 2) {
-                if let Some(item) = out.first() {
-                    return Some(item.clone());
-                }
-            }
-        }
-        None
-    }
-
     /// Recette d'établi désignée par le client (`CraftRecipe`), vérifiée
-    /// contre la grille. Refusée si l'identifiant est inconnu, si la recette
-    /// n'est pas une recette d'établi (four, tailleur de pierre…), ou si c'est
-    /// une recette à données : son résultat doit reprendre le NBT de l'entrée
-    /// (contenu d'une boîte de Shulker…), ce que le serveur ne sait pas faire.
+    /// contre la grille : celle de l'établi ouvert, sinon la grille 2x2. Refusée si l'identifiant est inconnu, si
+    /// la recette n'est pas une recette d'établi (four, tailleur de pierre…), ou si c'est une recette à données :
+    /// son résultat doit reprendre le NBT de l'entrée (contenu d'une boîte de Shulker…), ce que le serveur ne sait
+    /// pas faire.
     fn match_recipe_by_net_id(&self, inv: &PlayerInventory, net_id: u32) -> Option<ItemStack> {
         use crate::crafting::{CraftingRecipeRef, CRAFTING_TABLE};
         let db = crate::crafting::RECIPE_DB.get()?;
-        let grids: [(Vec<ItemStack>, usize); 2] = [
-            (
-                inv.craft_grid_3x3.iter().map(|w| w.item.clone()).collect(),
-                3,
-            ),
-            (inv.craft_grid.iter().map(|w| w.item.clone()).collect(), 2),
-        ];
-        let filled = grids.iter().filter(|(g, _)| g.iter().any(|s| !s.is_air()));
+        let workbench = self.window.as_ref().and_then(|w| w.station())
+            == Some(crate::station::Station::Workbench);
+        let (grid, size): (Vec<ItemStack>, usize) = if workbench {
+            (inv.station.iter().map(|w| w.item.clone()).collect(), 3)
+        } else {
+            (inv.craft_grid.iter().map(|w| w.item.clone()).collect(), 2)
+        };
+        if grid.iter().all(|s| s.is_air()) {
+            return None;
+        }
         let output = match db.recipe_by_net_id(net_id)? {
-            CraftingRecipeRef::Shaped(r) if r.info.block == CRAFTING_TABLE => filled
-                .clone()
-                .any(|(g, size)| r.matches(g, *size))
-                .then_some(&r.output)?,
-            CraftingRecipeRef::Shapeless(r) if r.info.block == CRAFTING_TABLE => filled
-                .clone()
-                .any(|(g, _)| r.matches(g))
-                .then_some(&r.output)?,
+            CraftingRecipeRef::Shaped(r) if r.info.block == CRAFTING_TABLE => {
+                r.matches(&grid, size).then_some(&r.output)?
+            }
+            CraftingRecipeRef::Shapeless(r) if r.info.block == CRAFTING_TABLE => {
+                r.matches(&grid).then_some(&r.output)?
+            }
             _ => return None,
         };
         output.first().cloned()
@@ -1023,358 +1254,78 @@ impl InventoryManager {
 
     /// Port de `ItemStackRequestExecutor::generateInventoryTransaction()` +
     /// `ItemStackResponseBuilder::build()`. Applique chaque action sur
-    /// `inv`, re-track les slots modifiés avec un stackId frais associé au
-    /// `request.request_id`, génère les packets de sync (slot par slot), et
-    /// retourne aussi la liste des items à drop physiquement dans le monde.
+    /// `inv` ; une action refusée annule toute la demande (inventaire remis dans son état d'avant, comme PMMP qui
+    /// n'exécute la transaction qu'une fois toutes les actions validées). Les recettes des postes passent par
+    /// `station::craft`, qui consigne ses effets (niveaux dépensés, enclume usée…) dans `ctx`.
     pub fn process_item_stack_request(
         &mut self,
         inv: &mut PlayerInventory,
         request: &ItemStackRequest,
+        ctx: &mut crate::station::CraftContext,
     ) -> ProcessOutcome {
         self.set_current_item_stack_request_id(Some(request.request_id));
+        let snapshot = inv.clone();
+        let mut ex = Executor {
+            touched: Vec::new(),
+            touched_logical: Vec::new(),
+            created: None,
+            drops: Vec::new(),
+            station_craft: false,
+            crafting: false,
+        };
+
+        let mut result = Ok(());
+        for (index, action) in request.actions.iter().enumerate() {
+            if let Err(e) = self.process_action(inv, request, action, &mut ex, ctx) {
+                result = Err(format!("action {index} : {e}"));
+                break;
+            }
+        }
+        if result.is_ok() {
+            result = ex.set_next_created(None, false);
+        }
+
         let mut outcome = ProcessOutcome {
             packets: Vec::new(),
             drops: Vec::new(),
-        };
-
-        // Slots touchés (déduplication par (interface_id, slot_id)) — sert à
-        // construire la réponse client. PMMP `requestSlotInfos`.
-        let mut touched: Vec<(u8, u8)> = Vec::new();
-        let mut touched_logical: Vec<(InvKey, usize)> = Vec::new();
-        let mut had_error = false;
-
-        let record = |touched: &mut Vec<(u8, u8)>,
-                      touched_logical: &mut Vec<(InvKey, usize)>,
-                      info: &SlotInfo,
-                      key: InvKey,
-                      core: usize| {
-            if !touched
+            accepted: result.is_ok(),
+            station_touched: ex
+                .touched_logical
                 .iter()
-                .any(|(c, s)| *c == info.container_id && *s == info.slot_id)
-            {
-                touched.push((info.container_id, info.slot_id));
-            }
-            if !touched_logical.iter().any(|(k, s)| *k == key && *s == core) {
-                touched_logical.push((key, core));
-            }
+                .any(|(k, _)| *k == InvKey::Station),
         };
-
-        for action in &request.actions {
-            match action {
-                StackRequestAction::Take {
-                    count,
-                    source,
-                    destination,
-                }
-                | StackRequestAction::Place {
-                    count,
-                    source,
-                    destination,
-                } => {
-                    // Cas créatif : source = CREATED_OUTPUT (60) → on utilise
-                    // pending_creative_item stocké par CraftCreative.
-                    if source.container_id == ui_id::CREATED_OUTPUT {
-                        if let Some(creative_item) = self.pending_creative_item.clone() {
-                            let dst = match self.resolve_slot_info(destination) {
-                                Some(v) => v,
-                                None => {
-                                    had_error = true;
-                                    continue;
-                                }
-                            };
-                            record(
-                                &mut touched,
-                                &mut touched_logical,
-                                destination,
-                                dst.0,
-                                dst.1,
-                            );
-                            // Pose l'item (count demandé) ; sur une pile du même objet, il
-                            // s'y ajoute (deuxième échange ou fabrication au même endroit).
-                            let current = inv
-                                .slot_ref(dst.0, dst.1)
-                                .map(|w| w.item.clone())
-                                .unwrap_or(ItemStack::AIR);
-                            let same = !current.is_air()
-                                && current.id == creative_item.id
-                                && current.meta == creative_item.meta
-                                && current.block_runtime_id == creative_item.block_runtime_id;
-                            if !current.is_air() && !same {
-                                had_error = true;
-                                continue;
-                            }
-                            let mut item = creative_item.clone();
-                            let base = if same { current.count } else { 0 };
-                            item.count = (base + *count as u16).min(64);
-                            self.set_slot(inv, dst.0, dst.1, item);
-                            tracing::debug!(
-                                "Creative pick: placed item_id={} count={} in slot {:?}/{}",
-                                creative_item.id,
-                                count,
-                                dst.0,
-                                dst.1
-                            );
-                            continue;
-                        } else {
-                            // CraftCreative jamais reçu avant ce Place → no-op.
-                            had_error = true;
-                            continue;
-                        }
-                    }
-
-                    let src = match self.resolve_slot_info(source) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    let dst = match self.resolve_slot_info(destination) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    record(&mut touched, &mut touched_logical, source, src.0, src.1);
-                    record(
-                        &mut touched,
-                        &mut touched_logical,
-                        destination,
-                        dst.0,
-                        dst.1,
-                    );
-
-                    if !self.transfer_items(inv, src, dst, *count as u16) {
-                        had_error = true;
-                    }
-                }
-                StackRequestAction::Swap {
-                    source,
-                    destination,
-                    ..
-                } => {
-                    let src = match self.resolve_slot_info(source) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    let dst = match self.resolve_slot_info(destination) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    record(&mut touched, &mut touched_logical, source, src.0, src.1);
-                    record(
-                        &mut touched,
-                        &mut touched_logical,
-                        destination,
-                        dst.0,
-                        dst.1,
-                    );
-                    self.swap_items(inv, src, dst);
-                }
-                StackRequestAction::Drop { count, source } => {
-                    let src = match self.resolve_slot_info(source) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    record(&mut touched, &mut touched_logical, source, src.0, src.1);
-                    if let Some(removed) = self.remove_items(inv, src, *count as u16) {
-                        outcome.drops.push(removed);
-                    } else {
-                        had_error = true;
-                    }
-                }
-                StackRequestAction::Destroy { count, source } => {
-                    let src = match self.resolve_slot_info(source) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    record(&mut touched, &mut touched_logical, source, src.0, src.1);
-                    let _ = self.remove_items(inv, src, *count as u16);
-                }
-                StackRequestAction::MineBlock {
-                    hotbar_slot,
-                    predicted_durability,
-                    network_stack_id: _,
-                } => {
-                    // Port direct de PMMP `ItemStackRequestExecutor.php:370-379`
-                    // (MineBlockStackRequestAction) : on lit la durabilité que
-                    // le client a PRÉDITE après usage, on la valide dans la
-                    // plage [0, maxDurability], et on l'applique au held item
-                    // côté serveur. Sans ça, l'item serveur reste à neuf →
-                    // l'ItemStackResponse renvoie un état non-muté → le client
-                    // revert sa prédiction (« snap-back » : durabilité qui ne
-                    // descend pas, items qui « pompent »). On utilise le même
-                    // mécanisme add_predicted_slot_change → set_slot qu'à
-                    // ailleurs (l.654 / l.625) pour que la prédiction matche
-                    // sans déclencher de full resync.
-                    let info = SlotInfo {
-                        container_id: ui_id::HOTBAR,
-                        slot_id: *hotbar_slot as u8,
-                        stack_id: 0,
-                    };
-                    if let Some(target) = self.resolve_slot_info(&info) {
-                        let (key, core_slot) = target;
-                        let current = inv.slot_ref(key, core_slot).map(|w| w.item.clone());
-                        if let Some(item) = current {
-                            if let Some(max) = crate::durability::max_durability(&item) {
-                                let max = max as i32;
-                                let pred = *predicted_durability;
-                                if pred >= 0 && pred <= max {
-                                    let mut new_item = item.clone();
-                                    // L'usure vit dans la NBT `Damage` (voir `durability.rs`).
-                                    crate::durability::set_damage(&mut new_item, pred as u32);
-                                    // PMMP `addPredictedSlotChange` AVANT
-                                    // l'écriture pour que `on_slot_change`
-                                    // détecte la prédiction et n'émette pas
-                                    // de pending_sync (équivalent du flux
-                                    // PMMP qui suit la prédiction client).
-                                    self.add_predicted_slot_change(
-                                        key,
-                                        core_slot,
-                                        new_item.clone(),
-                                    );
-                                    self.set_slot(inv, key, core_slot, new_item);
-                                }
-                            }
-                        }
-                        record(&mut touched, &mut touched_logical, &info, key, core_slot);
-                    }
-                }
-                StackRequestAction::CraftCreative {
-                    creative_item_network_id,
-                } => {
-                    // L'identifiant envoyé est celui de l'entrée de
-                    // CreativeContent (indice + 1, comme BDS), pas un ID
-                    // d'item : plusieurs entrées partagent un même item
-                    // (variantes de meta, livres enchantés…).
-                    if let Some(stack) = crate::creative_content::item_stack_by_entry_id(
-                        *creative_item_network_id,
-                        64,
-                    ) {
-                        tracing::debug!(
-                            "CraftCreative: pending entry={} item={} meta={} stack=64",
-                            creative_item_network_id,
-                            stack.id,
-                            stack.meta
-                        );
-                        self.pending_creative_item = Some(stack);
-                    } else {
-                        tracing::debug!(
-                            "CraftCreative: unknown creative_item_network_id={}",
-                            creative_item_network_id
-                        );
-                        had_error = true;
-                    }
-                }
-                StackRequestAction::CraftRecipe { recipe_id, times }
-                | StackRequestAction::CraftRecipeAuto { recipe_id, times } => {
-                    // Échange avec un villageois : l'offre est vérifiée contre les entrées.
-                    let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
-                    if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
-                        match result {
-                            Ok(item) => self.pending_creative_item = Some(item),
-                            Err(()) => had_error = true,
-                        }
-                        continue;
-                    }
-                    // Recette désignée par son identifiant réseau (PMMP
-                    // `ItemStackRequestExecutor`), vérifiée contre la grille
-                    // 3x3 (Craft3x3) ou 2x2 (Craft2x2 si crafting depuis
-                    // l'inventaire).
-                    let result = self.match_recipe_by_net_id(inv, *recipe_id);
-                    if let Some(output) = result {
-                        // Stocke comme pending_creative_item (le client va
-                        // ensuite faire un Place depuis CREATED_OUTPUT).
-                        // Le times multiplie la quantité.
-                        let final_count =
-                            (output.count as u32 * (*times as u32).max(1)).min(64) as u16;
-                        let mut item = output.clone();
-                        item.count = final_count;
-                        self.pending_creative_item = Some(item);
-                        tracing::debug!(
-                            "CraftRecipe: matched recipe_id={} times={} → output_id={}",
-                            recipe_id,
-                            times,
-                            output.id
-                        );
-                    } else {
-                        tracing::debug!(
-                            "CraftRecipe: no matching recipe for grid (recipe_id={})",
-                            recipe_id
-                        );
-                        had_error = true;
-                    }
-                }
-                StackRequestAction::Consume { count, source } => {
-                    // PMMP `CraftingConsumeInputStackRequestAction` : retire
-                    // l'ingrédient du slot source ; l'équilibre du craft est
-                    // vérifié par le matching de recette (CraftRecipe).
-                    let src = match self.resolve_slot_info(source) {
-                        Some(v) => v,
-                        None => {
-                            had_error = true;
-                            continue;
-                        }
-                    };
-                    record(&mut touched, &mut touched_logical, source, src.0, src.1);
-                    if self.remove_items(inv, src, *count as u16).is_none() {
-                        had_error = true;
-                    }
-                }
-                StackRequestAction::Create { .. } => {
-                    // PMMP `CraftingCreateSpecificResultStackRequestAction` :
-                    // choisit le résultat d'une recette à sorties multiples.
-                    // Nos recettes n'ont qu'un résultat, déjà posé par
-                    // CraftRecipe dans `pending_creative_item`.
-                }
-                StackRequestAction::CraftResultsDeprecated => {
-                    // PMMP : « no obvious use », le serveur ne fait pas
-                    // confiance aux résultats annoncés par le client.
-                }
-                StackRequestAction::Unknown(code) => {
-                    // PMMP throw `ItemStackRequestProcessException`. Côté Rust,
-                    // on garde la session vivante mais on demande un full
-                    // resync au prochain flush, sinon on accumule de la
-                    // désynchro qui finit par crasher le client.
-                    tracing::debug!(
-                        "ItemStackRequest: action type {} non gérée — request_sync_all queued",
-                        code
-                    );
-                    self.full_sync_requested = true;
-                    had_error = true;
-                }
-            }
+        if let Err(e) = result {
+            tracing::debug!("ItemStackRequest {} refusée : {e}", request.request_id);
+            *inv = snapshot;
+            ctx.effects = Default::default();
+            outcome.station_touched = false;
+            outcome.packets.push((
+                packet_id::ITEM_STACK_RESPONSE,
+                ItemStackResponse::error(request.request_id).encode(),
+            ));
+            self.set_current_item_stack_request_id(None);
+            return outcome;
         }
+        outcome.drops = std::mem::take(&mut ex.drops);
 
         // Re-track les slots modifiés (assigne de nouveaux stackIds liés à ce
         // requestId) avant de construire la réponse, comme PMMP fait via le
         // listener `onSlotChange` qui passe par `trackItemStack`.
-        for (key, core) in &touched_logical {
+        for (key, core) in &ex.touched_logical {
             let item_air = inv
                 .slot_ref(*key, *core)
                 .map(|w| w.item.is_air())
                 .unwrap_or(true);
             let info = self.track_item_stack(*key, *core, item_air, Some(request.request_id));
-            // Sync wire-side : envoie le slot avec son nouveau stackId.
             if let Some(wrapper) = inv.slot_ref(*key, *core).cloned() {
+                if *key == InvKey::Window {
+                    self.pending_window_writes
+                        .push((*core, wrapper.item.clone()));
+                }
                 let new_wrapper = ItemStackWrapper {
                     stack_id: info.stack_id,
                     item: wrapper.item,
                 };
-                // Met à jour l'inventaire pour refléter le stackId tracké.
                 if let Some(slot) = inv.slot_mut(*key, *core) {
                     slot.stack_id = info.stack_id;
                 }
@@ -1382,18 +1333,260 @@ impl InventoryManager {
             }
         }
 
-        // Construction de la réponse.
-        let response = if had_error {
-            ItemStackResponse::error(request.request_id)
-        } else {
-            self.build_response(inv, request.request_id, &touched)
-        };
+        let response = self.build_response(inv, request.request_id, &ex.touched);
         outcome
             .packets
             .push((packet_id::ITEM_STACK_RESPONSE, response.encode()));
-
         self.set_current_item_stack_request_id(None);
         outcome
+    }
+
+    fn process_action(
+        &mut self,
+        inv: &mut PlayerInventory,
+        request: &ItemStackRequest,
+        action: &StackRequestAction,
+        ex: &mut Executor,
+        ctx: &mut crate::station::CraftContext,
+    ) -> Result<(), String> {
+        use crate::station::CraftAction;
+        match action {
+            StackRequestAction::Take {
+                count,
+                source,
+                destination,
+            }
+            | StackRequestAction::Place {
+                count,
+                source,
+                destination,
+            } => {
+                let removed = self.remove_from_slot(inv, source, *count as u16, ex)?;
+                self.add_to_slot(inv, destination, removed, *count as u16, ex)
+            }
+            StackRequestAction::Swap {
+                source,
+                destination,
+            } => {
+                let a = self.slot_for(source)?;
+                let b = self.slot_for(destination)?;
+                ex.record(source, a.0, a.1);
+                ex.record(destination, b.0, b.1);
+                let item_of = |(k, c): (InvKey, usize)| {
+                    inv.slot_ref(k, c)
+                        .map(|w| w.item.clone())
+                        .unwrap_or(ItemStack::AIR)
+                };
+                self.check_window_accepts(a.0, a.1, &item_of(b))?;
+                self.check_window_accepts(b.0, b.1, &item_of(a))?;
+                self.swap_items(inv, a, b);
+                Ok(())
+            }
+            StackRequestAction::Drop { count, source } => {
+                let dropped = self.remove_from_slot(inv, source, *count as u16, ex)?;
+                ex.drops.push(dropped);
+                Ok(())
+            }
+            StackRequestAction::Destroy { count, source } => {
+                // Paiement de la balise : déjà retiré par le poste (dragonfly `ignoreDestroy`).
+                if ex.station_craft {
+                    let (key, core) = self.slot_for(source)?;
+                    ex.record(source, key, core);
+                    return Ok(());
+                }
+                self.remove_from_slot(inv, source, *count as u16, ex)?;
+                Ok(())
+            }
+            StackRequestAction::MineBlock {
+                hotbar_slot,
+                predicted_durability,
+                network_stack_id: _,
+            } => {
+                // PMMP `ItemStackRequestExecutor` (MineBlockStackRequestAction) : la durabilité prédite par le
+                // client, dans [0, maxDurability], est appliquée à l'item tenu ; la prédiction enregistrée évite un
+                // renvoi du slot (sinon « snap-back » de la durabilité).
+                let info = SlotInfo {
+                    container_id: ui_id::HOTBAR,
+                    slot_id: *hotbar_slot as u8,
+                    stack_id: 0,
+                };
+                if let Some((key, core_slot)) = self.resolve_slot_info(&info) {
+                    if let Some(item) = inv.slot_ref(key, core_slot).map(|w| w.item.clone()) {
+                        if let Some(max) = crate::durability::max_durability(&item) {
+                            let pred = *predicted_durability;
+                            if pred >= 0 && pred <= max as i32 {
+                                let mut new_item = item.clone();
+                                crate::durability::set_damage(&mut new_item, pred as u32);
+                                self.add_predicted_slot_change(key, core_slot, new_item.clone());
+                                self.set_slot(inv, key, core_slot, new_item);
+                            }
+                        }
+                    }
+                    ex.record(&info, key, core_slot);
+                }
+                Ok(())
+            }
+            StackRequestAction::CraftCreative {
+                creative_item_network_id,
+            } => {
+                // L'identifiant envoyé est celui de l'entrée de CreativeContent (indice + 1, comme BDS), pas un ID
+                // d'item : plusieurs entrées partagent un même item (variantes de meta, livres enchantés…).
+                let stack =
+                    crate::creative_content::item_stack_by_entry_id(*creative_item_network_id, 64)
+                        .ok_or_else(|| {
+                            format!("No such creative item index: {creative_item_network_id}")
+                        })?;
+                ex.set_next_created(Some(stack), true)
+            }
+            StackRequestAction::CraftRecipe { recipe_id, times }
+            | StackRequestAction::CraftRecipeAuto { recipe_id, times } => {
+                // Échange avec un villageois : l'offre est vérifiée contre les entrées.
+                let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
+                if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
+                    let item = result.map_err(|()| "trade refused".to_string())?;
+                    return ex.set_next_created(Some(item), false);
+                }
+                // Postes : table d'enchantement (option choisie), tailleur de pierre, table de forgeron.
+                if let Ok(station) = self.open_station() {
+                    if station != crate::station::Station::Workbench {
+                        let craft = CraftAction::Recipe {
+                            id: *recipe_id,
+                            times: *times,
+                        };
+                        return self.station_craft(inv, station, craft, ex, ctx);
+                    }
+                }
+                // PMMP `beginCrafting` : recette désignée par son identifiant réseau, vérifiée contre la grille.
+                if *times < 1 {
+                    return Err("Cannot craft a recipe less than 1 time".into());
+                }
+                let output = self
+                    .match_recipe_by_net_id(inv, *recipe_id)
+                    .ok_or_else(|| format!("no matching crafting recipe {recipe_id}"))?;
+                let mut item = output.clone();
+                item.count = output.count * (*times as u16);
+                ex.crafting = true;
+                ex.set_next_created(Some(item), false)
+            }
+            StackRequestAction::CraftRecipeOptional {
+                recipe_id,
+                filter_string_index,
+            } => {
+                let station = self.open_station()?;
+                let text = usize::try_from(*filter_string_index)
+                    .ok()
+                    .and_then(|i| request.filter_strings.get(i))
+                    .map(String::as_str);
+                let craft = CraftAction::Optional {
+                    id: *recipe_id,
+                    text,
+                };
+                self.station_craft(inv, station, craft, ex, ctx)
+            }
+            StackRequestAction::CraftGrindstone { .. } => {
+                let station = self.open_station()?;
+                self.station_craft(inv, station, CraftAction::Grindstone, ex, ctx)
+            }
+            StackRequestAction::CraftLoom { pattern, times } => {
+                let station = self.open_station()?;
+                let craft = CraftAction::Loom {
+                    pattern,
+                    times: *times,
+                };
+                self.station_craft(inv, station, craft, ex, ctx)
+            }
+            StackRequestAction::BeaconPayment { primary, secondary } => {
+                let station = self.open_station()?;
+                let craft = CraftAction::BeaconPayment {
+                    primary: *primary,
+                    secondary: *secondary,
+                };
+                self.station_craft(inv, station, craft, ex, ctx)
+            }
+            StackRequestAction::Consume { count, source } => {
+                // PMMP `CraftingConsumeInputStackRequestAction` : retire l'ingrédient (l'équilibre est vérifié par
+                // la recette). Après une recette de poste, les entrées sont déjà prises : la case est seulement
+                // reprise dans la réponse.
+                if ex.station_craft {
+                    let (key, core) = self.slot_for(source)?;
+                    ex.record(source, key, core);
+                    return Ok(());
+                }
+                if !ex.crafting {
+                    return Err(
+                        "Expected CraftRecipe or CraftRecipeAuto action to precede this action"
+                            .into(),
+                    );
+                }
+                self.remove_from_slot(inv, source, *count as u16, ex)?;
+                Ok(())
+            }
+            StackRequestAction::Create { .. } => {
+                // PMMP `CraftingCreateSpecificResultStackRequestAction` : choisit le résultat d'une recette à
+                // sorties multiples. Nos recettes n'ont qu'un résultat, déjà posé par CraftRecipe.
+                Ok(())
+            }
+            StackRequestAction::CraftResultsDeprecated => {
+                // PMMP : « no obvious use », le serveur ne fait pas confiance aux résultats annoncés par le client.
+                Ok(())
+            }
+            StackRequestAction::Unknown(code) => {
+                Err(format!("Unhandled item stack request action {code}"))
+            }
+        }
+    }
+
+    /// Recette d'un poste : résultat posé dans la sortie, entrées retirées de ses cases.
+    fn station_craft(
+        &mut self,
+        inv: &mut PlayerInventory,
+        station: crate::station::Station,
+        action: crate::station::CraftAction,
+        ex: &mut Executor,
+        ctx: &mut crate::station::CraftContext,
+    ) -> Result<(), String> {
+        let slots: Vec<ItemStack> = inv.station.iter().map(|w| w.item.clone()).collect();
+        let craft = crate::station::craft(station, action, &slots, &self.enchant_offer, ctx)?;
+        for (slot, count) in craft.consume {
+            let current = inv
+                .slot_ref(InvKey::Station, slot)
+                .map(|w| w.item.clone())
+                .unwrap_or(ItemStack::AIR);
+            if current.is_air() || current.count < count {
+                return Err(format!("station slot {slot} has fewer than {count} items"));
+            }
+            let mut rest = current;
+            rest.count -= count;
+            if let Some(s) = inv.slot_mut(InvKey::Station, slot) {
+                s.item = if rest.count == 0 {
+                    ItemStack::AIR
+                } else {
+                    rest
+                };
+            }
+            let net = station
+                .slot_map()
+                .iter()
+                .find(|(_, core)| *core == slot)
+                .map(|(net, _)| *net as u8)
+                .unwrap_or(0);
+            let info = SlotInfo {
+                container_id: station_container_id(station, slot),
+                slot_id: net,
+                stack_id: 0,
+            };
+            ex.record(&info, InvKey::Station, slot);
+        }
+        ex.station_craft = true;
+        ex.set_next_created(Some(craft.output), false)
+    }
+
+    /// Poste ouvert, pour une action qui n'a de sens que dans un poste.
+    fn open_station(&self) -> Result<crate::station::Station, String> {
+        self.window
+            .as_ref()
+            .and_then(|w| w.station())
+            .ok_or_else(|| "no station open".to_string())
     }
 
     fn resolve_slot_info(&self, info: &SlotInfo) -> Option<(InvKey, usize)> {
@@ -1402,7 +1595,102 @@ impl InventoryManager {
             self.last_inventory_network_id,
             info.slot_id,
         )?;
-        self.locate_window_and_slot(window_id, net_slot)
+        let (key, core) = self.locate_window_and_slot(window_id, net_slot)?;
+        // PMMP `slotExists`.
+        (core < self.slot_count(key)).then_some((key, core))
+    }
+
+    fn slot_count(&self, key: InvKey) -> usize {
+        match key {
+            InvKey::Main => 36,
+            InvKey::Offhand | InvKey::Cursor => 1,
+            InvKey::Armor | InvKey::Craft2x2 => 4,
+            InvKey::TradeInput => 2,
+            InvKey::Window | InvKey::Station => self
+                .window
+                .as_ref()
+                .map_or(0, crate::station::OpenWindow::size),
+        }
+    }
+
+    /// PMMP `getBuilderInventoryAndSlot`.
+    fn slot_for(&self, info: &SlotInfo) -> Result<(InvKey, usize), String> {
+        self.resolve_slot_info(info).ok_or_else(|| {
+            format!(
+                "No open inventory matches container UI ID: {}, slot ID: {}",
+                info.container_id, info.slot_id
+            )
+        })
+    }
+
+    /// PMMP `removeItemFromSlot` : la sortie des fabrications (`CREATED_OUTPUT`, case 50) rend l'objet créé.
+    fn remove_from_slot(
+        &mut self,
+        inv: &mut PlayerInventory,
+        info: &SlotInfo,
+        count: u16,
+        ex: &mut Executor,
+    ) -> Result<ItemStack, String> {
+        if info.container_id == ui_id::CREATED_OUTPUT
+            && info.slot_id == ui_slot::CREATED_ITEM_OUTPUT
+        {
+            return ex.take_created(count);
+        }
+        let (key, core) = self.slot_for(info)?;
+        ex.record(info, key, core);
+        if count < 1 {
+            return Err("Cannot take less than 1 items from a stack".into());
+        }
+        let slot = inv.slot_mut(key, core).ok_or("no such slot")?;
+        if slot.item.is_air() || slot.item.count < count {
+            return Err(format!(
+                "Cannot take {count} items from a stack of {}",
+                slot.item.count
+            ));
+        }
+        let mut removed = slot.item.clone();
+        removed.count = count;
+        if slot.item.count == count {
+            *slot = ItemStackWrapper::air();
+        } else {
+            slot.item.count -= count;
+        }
+        Ok(removed)
+    }
+
+    /// PMMP `addItemToSlot` : case vide, ou même objet (dans la limite de sa pile, comme dragonfly).
+    fn add_to_slot(
+        &mut self,
+        inv: &mut PlayerInventory,
+        info: &SlotInfo,
+        item: ItemStack,
+        count: u16,
+        ex: &mut Executor,
+    ) -> Result<(), String> {
+        let (key, core) = self.slot_for(info)?;
+        ex.record(info, key, core);
+        if count < 1 {
+            return Err("Cannot add less than 1 items to a stack".into());
+        }
+        self.check_window_accepts(key, core, &item)?;
+        let slot = inv.slot_mut(key, core).ok_or("no such slot")?;
+        let existing = if slot.item.is_air() {
+            0
+        } else {
+            slot.item.count
+        };
+        if existing > 0 && !crate::block::container::same_item(&slot.item, &item) {
+            return Err(
+                "Can only add items to an empty slot, or a slot containing the same item".into(),
+            );
+        }
+        if existing + count > crate::block::container::max_stack(&item) {
+            return Err("stack would exceed its maximum size".into());
+        }
+        let mut new_item = item;
+        new_item.count = existing + count;
+        slot.item = new_item;
+        Ok(())
     }
 
     fn emit_slot_sync(
@@ -1435,6 +1723,7 @@ impl InventoryManager {
         }
     }
 
+    /// PMMP `ItemStackResponseBuilder::build` : nom personnalisé et usure de chaque case reprise.
     fn build_response(
         &self,
         inv: &PlayerInventory,
@@ -1458,14 +1747,17 @@ impl InventoryManager {
                 continue;
             };
             let stack_id = self.stack_id_of(key, core_slot);
+            let custom_name =
+                crate::station::item_nbt::custom_name(&wrapper.item).unwrap_or_default();
             let resp_slot = ItemStackResponseSlot {
                 slot: *slot_id,
                 hotbar_slot: *slot_id,
                 count: wrapper.item.count as u8,
                 stack_id,
-                custom_name: String::new(),
-                filtered_custom_name: None,
-                durability_correction: 0,
+                filtered_custom_name: (!custom_name.is_empty()).then(|| custom_name.clone()),
+                custom_name,
+                durability_correction: crate::durability::max_durability(&wrapper.item)
+                    .map_or(0, |_| crate::durability::damage_of(&wrapper.item) as i32),
             };
             if let Some(c) = by_container
                 .iter_mut()
@@ -1482,74 +1774,35 @@ impl InventoryManager {
         ItemStackResponse::ok(request_id, by_container)
     }
 
-    /// Décrémente `count` d'un slot logique. Retourne le stack retiré, ou None
-    /// si insuffisant / vide.
-    fn remove_items(
+    /// Une boîte de Shulker refuse une autre boîte (PMMP `ShulkerBoxInventory::canAddItem`), une case désactivée
+    /// du crafteur reste vide.
+    fn check_window_accepts(
         &self,
-        inv: &mut PlayerInventory,
-        target: (InvKey, usize),
-        count: u16,
-    ) -> Option<ItemStack> {
-        let (key, core) = target;
-        let slot = inv.slot_mut(key, core)?;
-        if slot.item.is_air() || slot.item.count < count || count == 0 {
-            return None;
-        }
-        let mut removed = slot.item.clone();
-        removed.count = count;
-        if slot.item.count == count {
-            *slot = ItemStackWrapper::air();
-        } else {
-            slot.item.count -= count;
-        }
-        Some(removed)
-    }
-
-    /// Ajoute `count` items dans `target`. Le slot doit être vide ou contenir
-    /// le même item (mêmes id+meta+block_runtime_id). Retourne true si ok.
-    fn add_items(
-        &self,
-        inv: &mut PlayerInventory,
-        target: (InvKey, usize),
+        key: InvKey,
+        core: usize,
         item: &ItemStack,
-        count: u16,
-    ) -> bool {
-        let (key, core) = target;
-        let Some(slot) = inv.slot_mut(key, core) else {
-            return false;
+    ) -> Result<(), String> {
+        if key != InvKey::Window || item.is_air() {
+            return Ok(());
+        }
+        let Some(crate::station::WindowSource::Block { kind, .. }) =
+            self.window.as_ref().map(|w| &w.source)
+        else {
+            return Ok(());
         };
-        if slot.item.is_air() {
-            let mut new_item = item.clone();
-            new_item.count = count;
-            slot.item = new_item;
-            return true;
+        match kind {
+            crate::block_entities::BlockEntityKind::ShulkerBox
+                if !crate::station::shulker::accepts(item) =>
+            {
+                Err("a shulker box cannot hold another shulker box".into())
+            }
+            crate::block_entities::BlockEntityKind::Crafter
+                if core < 16 && self.crafter_disabled & (1 << core) != 0 =>
+            {
+                Err("crafter slot is disabled".into())
+            }
+            _ => Ok(()),
         }
-        if slot.item.id == item.id
-            && slot.item.meta == item.meta
-            && slot.item.block_runtime_id == item.block_runtime_id
-        {
-            slot.item.count = slot.item.count.saturating_add(count);
-            return true;
-        }
-        false
-    }
-
-    fn transfer_items(
-        &self,
-        inv: &mut PlayerInventory,
-        src: (InvKey, usize),
-        dst: (InvKey, usize),
-        count: u16,
-    ) -> bool {
-        let Some(removed) = self.remove_items(inv, src, count) else {
-            return false;
-        };
-        if !self.add_items(inv, dst, &removed, count) {
-            // rollback
-            let _ = self.add_items(inv, src, &removed, count);
-            return false;
-        }
-        true
     }
 
     fn swap_items(&self, inv: &mut PlayerInventory, a: (InvKey, usize), b: (InvKey, usize)) {
@@ -1567,6 +1820,30 @@ impl InventoryManager {
         if let Some(s) = inv.slot_mut(b.0, b.1) {
             *s = item_a;
         }
+    }
+}
+
+/// Identifiant de conteneur (`ContainerUIIds`) d'une case de poste, pour la réponse.
+fn station_container_id(station: crate::station::Station, slot: usize) -> u8 {
+    use crate::station::Station;
+    match (station, slot) {
+        (Station::Anvil, 0) => ui_id::ANVIL_INPUT,
+        (Station::Anvil, _) => ui_id::ANVIL_MATERIAL,
+        (Station::Enchanting, 0) => ui_id::ENCHANTING_INPUT,
+        (Station::Enchanting, _) => ui_id::ENCHANTING_MATERIAL,
+        (Station::Grindstone, 0) => ui_id::GRINDSTONE_INPUT,
+        (Station::Grindstone, _) => ui_id::GRINDSTONE_ADDITIONAL,
+        (Station::Stonecutter, _) => ui_id::STONECUTTER_INPUT,
+        (Station::Loom, 0) => ui_id::LOOM_INPUT,
+        (Station::Loom, 1) => ui_id::LOOM_DYE,
+        (Station::Loom, _) => ui_id::LOOM_MATERIAL,
+        (Station::Cartography, 0) => ui_id::CARTOGRAPHY_INPUT,
+        (Station::Cartography, _) => ui_id::CARTOGRAPHY_ADDITIONAL,
+        (Station::Smithing, 0) => ui_id::SMITHING_TABLE_INPUT,
+        (Station::Smithing, 1) => ui_id::SMITHING_TABLE_MATERIAL,
+        (Station::Smithing, _) => ui_id::SMITHING_TABLE_TEMPLATE,
+        (Station::Beacon, _) => ui_id::BEACON_PAYMENT,
+        (Station::Workbench, _) => ui_id::CRAFTING_INPUT,
     }
 }
 
@@ -1670,6 +1947,9 @@ mod tests {
             "should emit ContainerClose for previous window"
         );
         assert_eq!(open_count_2, 0, "second open is deferred until close ack");
-        assert!(mgr.pending_open_main_inventory.is_some());
+        assert!(matches!(
+            mgr.pending_open,
+            Some(PendingOpen::MainInventory(_))
+        ));
     }
 }

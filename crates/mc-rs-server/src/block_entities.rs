@@ -47,6 +47,8 @@ pub enum BlockEntityKind {
     Bell,
     /// Comparateur : signal de sortie (`OutputSignal`).
     Comparator,
+    /// Crafteur : grille de 3 x 3 (`Items`).
+    Crafter,
 }
 
 impl BlockEntityKind {
@@ -87,6 +89,7 @@ impl BlockEntityKind {
             Self::Cauldron => "Cauldron",
             Self::Bell => "Bell",
             Self::Comparator => "Comparator",
+            Self::Crafter => "Crafter",
         }
     }
 
@@ -99,7 +102,9 @@ impl BlockEntityKind {
             Self::Furnace | Self::BlastFurnace | Self::Smoker => Some(3), // input, fuel, output
             Self::Hopper => Some(5),
             Self::Dispenser | Self::Dropper => Some(9),
-            Self::BrewingStand => Some(5), // 3 potions + fuel + ingredient
+            Self::BrewingStand => Some(5), // ingrédient, 3 fioles, poudre de blaze
+            Self::Campfire => Some(4),
+            Self::Crafter => Some(9),
             _ => None,
         }
     }
@@ -116,10 +121,8 @@ pub struct BlockEntity {
     pub sign_text: Option<[String; 4]>,
     /// Custom name (pour chest / furnace avec renaming anvil).
     pub custom_name: Option<String>,
-    /// Smelt progress ticks (pour furnaces). 0..200.
-    pub cook_time: u16,
-    /// Burn time remaining ticks (pour furnaces).
-    pub burn_time: u16,
+    /// Fours, alambic, feu de camp, balise, coffre double, crafteur (`station::BlockData`).
+    pub data: crate::station::BlockData,
     /// Musique disc (pour jukebox) — network ID de l'item record en cours.
     pub record_item_id: Option<i32>,
     /// Pour MobSpawner : identifiant de l'entité à faire apparaître
@@ -148,8 +151,7 @@ impl BlockEntity {
             items,
             sign_text: None,
             custom_name: None,
-            cook_time: 0,
-            burn_time: 0,
+            data: Default::default(),
             record_item_id: None,
             spawn_entity: None,
             note: 0,
@@ -175,8 +177,7 @@ impl BlockEntity {
             items: vec![],
             sign_text: Some([String::new(), String::new(), String::new(), String::new()]),
             custom_name: None,
-            cook_time: 0,
-            burn_time: 0,
+            data: Default::default(),
             record_item_id: None,
             spawn_entity: None,
             note: 0,
@@ -258,6 +259,8 @@ impl BlockEntity {
                     crate::block::redstone::piston::write_moving(moving, &mut c);
                 }
             }
+            // Feu de camp : `Item1` à `Item4` (PMMP `tile\Campfire`).
+            BlockEntityKind::Campfire => {}
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
                 let items: Vec<NbtTag> = self
@@ -277,6 +280,7 @@ impl BlockEntity {
             }
             _ => {}
         }
+        crate::station::write_nbt(self, &mut c);
         c
     }
 
@@ -328,6 +332,7 @@ impl BlockEntity {
             }
             _ => {}
         }
+        crate::station::read_nbt(&mut be, c);
         // Inventaire (coffres…) : reconstruit les items depuis la liste `Items`.
         if let Some(NbtTag::List(items)) = c.get("Items") {
             for tag in items {
@@ -347,7 +352,7 @@ impl BlockEntity {
 /// Compound NBT d'un item d'inventaire (réf PMMP `Item::nbtSerialize`) : `Slot` (Byte),
 /// `Name` (string vanilla), `Count` (Byte), `Damage` (Short). `None` si l'id réseau
 /// n'a pas de nom connu.
-fn item_compound(item: &ItemStack, slot: u8) -> Option<NbtCompound> {
+pub fn item_compound(item: &ItemStack, slot: u8) -> Option<NbtCompound> {
     let name = crate::item_registry::item_name_by_id(item.id)?;
     let mut c = NbtCompound::new();
     c.insert("Slot".into(), NbtTag::Byte(slot as i8));
@@ -362,7 +367,7 @@ fn item_compound(item: &ItemStack, slot: u8) -> Option<NbtCompound> {
 
 /// Reconstruit un `ItemStack` depuis un compound item NBT (`Name`/`Count`/`Damage`).
 /// Renvoie `(slot, item)`.
-fn item_from_compound(c: &NbtCompound) -> Option<(usize, ItemStack)> {
+pub fn item_from_compound(c: &NbtCompound) -> Option<(usize, ItemStack)> {
     let name = match c.get("Name") {
         Some(NbtTag::String(s)) => s.as_str(),
         _ => return None,
@@ -388,13 +393,21 @@ fn item_from_compound(c: &NbtCompound) -> Option<(usize, ItemStack)> {
     Some((slot, item))
 }
 
-/// Identifiant string vanilla -> `BlockEntityKind` (sous-ensemble utile à la gen).
+/// Identifiant string vanilla -> `BlockEntityKind`.
 fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
     Some(match id {
         "Chest" => BlockEntityKind::Chest,
         "TrappedChest" => BlockEntityKind::TrappedChest,
         "MobSpawner" => BlockEntityKind::MobSpawner,
         "Furnace" => BlockEntityKind::Furnace,
+        "BlastFurnace" => BlockEntityKind::BlastFurnace,
+        "Smoker" => BlockEntityKind::Smoker,
+        "BrewingStand" => BlockEntityKind::BrewingStand,
+        "EnchantTable" => BlockEntityKind::EnchantingTable,
+        "ShulkerBox" => BlockEntityKind::ShulkerBox,
+        "Campfire" => BlockEntityKind::Campfire,
+        "Beacon" => BlockEntityKind::Beacon,
+        "Crafter" => BlockEntityKind::Crafter,
         "Sign" => BlockEntityKind::Sign,
         "EnderChest" => BlockEntityKind::EnderChest,
         "Barrel" => BlockEntityKind::Barrel,

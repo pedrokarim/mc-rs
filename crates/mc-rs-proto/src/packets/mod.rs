@@ -6,6 +6,7 @@ pub mod entity;
 pub mod forms;
 pub mod login;
 pub mod player;
+pub mod station;
 pub mod world;
 
 /// Packet IDs for Minecraft Bedrock protocol version 924.
@@ -83,6 +84,10 @@ pub mod packet_id {
     pub const ANIMATE: u32 = 0x2C;
     pub const CONTAINER_OPEN: u32 = 0x2E;
     pub const CONTAINER_CLOSE: u32 = 0x2F;
+    pub const CONTAINER_SET_DATA: u32 = 0x33;
+    pub const BLOCK_EVENT: u32 = 0x1A;
+    pub const PLAYER_ENCHANT_OPTIONS: u32 = 0x92;
+    pub const PLAYER_TOGGLE_CRAFTER_SLOT_REQUEST: u32 = 0x132;
     pub const ITEM_STACK_RESPONSE: u32 = 0x94;
     pub const SERVERBOUND_LOADING_SCREEN: u32 = 0x138;
     // Visuels

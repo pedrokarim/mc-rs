@@ -458,6 +458,7 @@ fn register_cooking(mgr: &mut CraftingManager, r: &ShapelessRecipe, summary: &mu
         "furnace" => mgr.furnace.push(recipe),
         "blast_furnace" => mgr.blast_furnace.push(recipe),
         "smoker" => mgr.smoker.push(recipe),
+        "campfire" | "soul_campfire" => mgr.campfire.push(recipe),
         _ => return,
     }
     summary.furnace += 1;

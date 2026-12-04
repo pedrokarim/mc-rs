@@ -84,11 +84,13 @@ pub enum ItemChange {
 /// Interface à ouvrir côté joueur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UiRequest {
-    Chest,
-    CraftingTable,
-    Anvil,
-    Enchanting,
-    Furnace,
+    /// Inventaire du bloc, gardé dans sa block entity (coffre simple ou double, tonneau, boîte de Shulker,
+    /// entonnoir, distributeur, dropper, fours, alambic, crafteur).
+    Container,
+    /// Coffre de l'Ender : inventaire propre au joueur.
+    EnderChest,
+    /// Poste aux cases temporaires (établi, enclume, table d'enchantement, meule…).
+    Station(crate::station::Station),
     /// Livre d'un pupitre (`ContainerOpen` de type `LECTERN`, sans fenêtre côté serveur).
     Lectern,
 }
@@ -247,13 +249,21 @@ pub fn can_be_replaced(id: u32) -> bool {
     }
 }
 
-pub fn on_break(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-    // PMMP `Container::onBreak` (`ContainerTrait`) : le contenu tombe avec le bloc.
-    if super::container::kind_of(id).is_some() {
+/// PMMP `Tile::onBlockDestroyed` (`ContainerTrait::onBlockDestroyedHook`) : le contenu d'un conteneur tombe avec
+/// le bloc, sauf celui d'une boîte de Shulker, qui part dans l'objet lâché (`tile\ShulkerBox`) ; l'autre moitié
+/// d'un coffre double redevient simple (`tile\Chest::onBlockDestroyedHook`).
+pub fn on_tile_destroyed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    crate::station::chest::unpair(w, pos);
+    let kind = super::container::kind_of(id);
+    if kind.is_some() && kind != Some(crate::block_entities::BlockEntityKind::ShulkerBox) {
         for item in super::container::take_all(w, pos) {
             w.drop_item(super::world::center(pos), item);
         }
     }
+}
+
+pub fn on_break(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    on_tile_destroyed(w, pos, id);
     match of(id) {
         Some(b) => b.on_break(w, pos, id),
         None => w.remove(pos),

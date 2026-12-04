@@ -500,11 +500,16 @@ impl Connection {
             return false;
         }
 
-        let drops = if finite_resources {
+        let mut drops = if finite_resources {
             block_break::drop_stacks(target, &tool, &mut rand::thread_rng())
         } else {
             Vec::new()
         };
+        // Boîte de Shulker : son contenu part dans l'objet lâché.
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            let w = crate::block::world::BlockWorld::new(&mut cache);
+            crate::station::shulker::fill_drops(w.block_entity(pos), target, &mut drops);
+        }
         let xp = if finite_resources {
             profile.xp_drop(&tool, &mut rand::thread_rng())
         } else {
@@ -550,12 +555,6 @@ impl Connection {
                 finite_resources,
                 tool.silk_touch,
             );
-        }
-        if crate::furnace::FurnaceKind::from_block_id(target).is_some() {
-            self.pending_furnace_events
-                .push(super::PendingFurnaceEvent::Unregister {
-                    pos: (pos[0], pos[1], pos[2]),
-                });
         }
 
         // `Item::onDestroyBlock` : usure de l'outil.

@@ -589,6 +589,8 @@ struct Loot {
     weight: f32,
     count: u16,
     wear: Option<(f32, f32)>,
+    /// Niveaux de la fonction `enchant_with_levels` (trésors).
+    enchant: Option<i32>,
 }
 
 const fn loot(name: &'static str, category: Category, weight: f32) -> Loot {
@@ -598,14 +600,15 @@ const fn loot(name: &'static str, category: Category, weight: f32) -> Loot {
         weight,
         count: 1,
         wear: None,
+        enchant: None,
     }
 }
 
-/// Table d'Allay. Les trésors y reçoivent des enchantements (`FishingEnchantmentHelper`, niveaux 22 à 30, 30
-/// pour le livre).
-// shortcut: trésors sans enchantement et livre ordinaire à la place du livre enchanté (table de Mojang
-// `fishing/treasure.json` : un livre et `enchant_with_levels`), à reprendre avec l'algorithme de la table
-// d'enchantement
+/// Niveaux des trésors enchantés (BDS `loot_tables/gameplay/fishing/treasure.json` : `enchant_with_levels`,
+/// 30 niveaux, enchantements de trésor permis).
+const TREASURE_LEVELS: Option<i32> = Some(30);
+
+/// Table d'Allay ; l'arc, la canne et le livre des trésors sont enchantés comme dans la table de BDS.
 const LOOT: &[Loot] = &[
     loot("minecraft:cod", Category::Fish, 0.60),
     loot("minecraft:salmon", Category::Fish, 0.25),
@@ -613,11 +616,16 @@ const LOOT: &[Loot] = &[
     loot("minecraft:pufferfish", Category::Fish, 0.13),
     Loot {
         wear: Some((0.0, 0.25)),
+        enchant: TREASURE_LEVELS,
         ..loot("minecraft:bow", Category::Treasure, 5.0)
     },
-    loot("minecraft:book", Category::Treasure, 6.0),
+    Loot {
+        enchant: TREASURE_LEVELS,
+        ..loot("minecraft:book", Category::Treasure, 6.0)
+    },
     Loot {
         wear: Some((0.0, 0.25)),
+        enchant: TREASURE_LEVELS,
         ..loot("minecraft:fishing_rod", Category::Treasure, 5.0)
     },
     loot("minecraft:name_tag", Category::Treasure, 5.0),
@@ -686,6 +694,9 @@ pub fn fishing_loot(luck: u8, lure: u8, open_water: bool, rng: &mut impl Rng) ->
         let max = crate::durability::max_durability(&item).unwrap_or(0) as f32;
         let damage = (max * (low + rng.gen::<f32>() * (high - low))) as u32;
         crate::durability::apply_damage(&mut item, damage);
+    }
+    if let Some(levels) = entry.enchant {
+        item = crate::station::enchanting::enchant_with_levels(&item, levels, true, rng);
     }
     item
 }

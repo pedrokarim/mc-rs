@@ -37,11 +37,15 @@ import (
 //	                                          suivant (PerformItemInteraction, StartUsingItem), comme le client
 //	{"release": true}                         relâchement de l'objet en usage (arc, trident ; ReleaseItem)
 //	{"consume": true}                         fin de consommation (ReleaseItem, action consume)
+//	{"toggle_crafter": [dx, dy, dz, 4, 1]}    case 4 du crafteur décalé des pieds du bot désactivée (1) ou
+//	                                          activée (0) : PlayerToggleCrafterSlotRequest
 //	{"stack_request": [{"type": "place", "count": 10, "src": [28, 0], "dst": [47, 4]}]}
 //	                                          ItemStackRequest dans le PlayerAuthInput suivant ; actions place,
 //	                                          take, consume (src), craft_recipe (recipe, ou trade = indice de l'offre
 //	                                          reçue par UpdateTrade), craft_results ; identifiants de pile repris de
-//	                                          l'inventaire et des réponses du serveur
+//	                                          l'inventaire et des réponses du serveur ; postes : craft_optional
+//	                                          (recipe, text), craft_grindstone (recipe), craft_loom (text = motif,
+//	                                          times), beacon_payment (primary, secondary), destroy (src)
 type scenarioStep struct {
 	Cmd      string          `json:"cmd,omitempty"`
 	Wait     float64         `json:"wait,omitempty"`
@@ -60,6 +64,7 @@ type scenarioStep struct {
 	Consume  bool            `json:"consume,omitempty"`
 	UseBlock []int32         `json:"use_block,omitempty"`
 	Action   *int32          `json:"player_action,omitempty"`
+	Crafter  []int32         `json:"toggle_crafter,omitempty"`
 }
 
 type stackAction struct {
@@ -73,6 +78,11 @@ type stackAction struct {
 	Stack  *int32 `json:"stack"`
 	// Result : objet attendu pour craft_results (BDS exige au moins un élément).
 	Result string `json:"result"`
+	// Text : nom saisi (craft_optional, enclume) ou motif (craft_loom).
+	Text string `json:"text"`
+	// Primary, Secondary : effets payés à la balise (beacon_payment).
+	Primary   int32 `json:"primary"`
+	Secondary int32 `json:"secondary"`
 }
 
 type scenarioAction struct {
@@ -491,6 +501,25 @@ func scenario(args []string) {
 						id = uint32(st.offers[*a.Trade])
 					}
 					req.Actions = append(req.Actions, &protocol.CraftRecipeStackRequestAction{RecipeNetworkID: id, NumberOfCrafts: a.Times})
+				case "craft_optional":
+					// Enclume, table de cartographie : nom saisi dans la liste des textes de la demande.
+					index := int32(-1)
+					if a.Text != "" {
+						index = int32(len(req.FilterStrings))
+						req.FilterStrings = append(req.FilterStrings, a.Text)
+						req.FilterCause = protocol.FilterCauseAnvilText
+					}
+					req.Actions = append(req.Actions, &protocol.CraftRecipeOptionalStackRequestAction{RecipeNetworkID: a.Recipe, FilterStringIndex: index})
+				case "craft_grindstone":
+					req.Actions = append(req.Actions, &protocol.CraftGrindstoneRecipeStackRequestAction{RecipeNetworkID: a.Recipe, NumberOfCrafts: a.Times})
+				case "craft_loom":
+					req.Actions = append(req.Actions, &protocol.CraftLoomRecipeStackRequestAction{Pattern: a.Text, TimesCrafted: a.Times})
+				case "beacon_payment":
+					req.Actions = append(req.Actions, &protocol.BeaconPaymentStackRequestAction{PrimaryEffect: a.Primary, SecondaryEffect: a.Secondary})
+				case "destroy":
+					act := &protocol.DestroyStackRequestAction{}
+					act.Count, act.Source = a.Count, slot(a.Src)
+					req.Actions = append(req.Actions, act)
 				case "craft_results":
 					act := &protocol.CraftResultsDeprecatedStackRequestAction{TimesCrafted: a.Times}
 					if a.Result != "" {
@@ -534,6 +563,18 @@ func scenario(args []string) {
 			st.mu.Unlock()
 		case step.Action != nil:
 			_ = conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: conn.GameData().EntityRuntimeID, ActionType: *step.Action})
+		case len(step.Crafter) == 5:
+			// Case d'un crafteur décalé de (dx, dy, dz) depuis les pieds du bot : case, 1 pour la désactiver.
+			st.mu.Lock()
+			feet := st.position.Sub(mgl32.Vec3{0, 1.62, 0})
+			st.mu.Unlock()
+			_ = conn.WritePacket(&packet.PlayerToggleCrafterSlotRequest{
+				PosX:     int32(math.Floor(float64(feet[0]))) + step.Crafter[0],
+				PosY:     int32(math.Floor(float64(feet[1]))) + step.Crafter[1],
+				PosZ:     int32(math.Floor(float64(feet[2]))) + step.Crafter[2],
+				Slot:     byte(step.Crafter[3]),
+				Disabled: step.Crafter[4] != 0,
+			})
 		case step.Release || step.Consume:
 			action := int32(protocol.ReleaseItemActionRelease)
 			if step.Consume {

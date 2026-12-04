@@ -365,17 +365,15 @@ fn fill_chest_loot(chest: &mut BlockEntity, wx: i32, wz: i32) {
     use rand::{RngCore, SeedableRng};
     let seed = mix(((wx as u64) << 32) ^ (wz as u64 & 0xFFFF_FFFF) ^ 0x00C0_FFE5);
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-    let drops = crate::loot_table::roll_chest_loot_with("minecraft:nether_bridge", &mut rng);
+    // Objets complets : les fonctions d'enchantement de la table sont appliquées.
+    let drops = crate::loot_table::roll_chest_items_with("minecraft:nether_bridge", &mut rng);
     let slots = chest.items.len().max(1);
-    for (name, count) in drops {
-        let Some(id) = crate::item_registry::network_id(&name) else {
-            continue;
-        };
+    for item in drops {
         // Place dans un slot libre (quelques essais pour éviter les collisions).
         for _ in 0..8 {
             let s = (rng.next_u32() as usize) % slots;
             if chest.items[s].is_air() {
-                chest.items[s] = mc_rs_proto::packets::player::ItemStack::new(id, count as u16, 0);
+                chest.items[s] = item;
                 break;
             }
         }

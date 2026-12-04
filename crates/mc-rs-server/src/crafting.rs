@@ -20,6 +20,16 @@ use crate::item_registry;
 
 pub static RECIPE_DB: OnceLock<CraftingManager> = OnceLock::new();
 
+/// Charge les recettes de BDS dans `RECIPE_DB` pour les tests (une fois par processus).
+#[cfg(test)]
+pub fn init_for_tests() {
+    RECIPE_DB.get_or_init(|| {
+        let mut manager = CraftingManager::default();
+        crate::recipes_bds::register_all(&mut manager);
+        manager
+    });
+}
+
 /// Payload encodé du paquet `CraftingData` (S→C), construit une seule fois au
 /// boot après `recipes_bds::register_all`. Envoyé tel quel à chaque PreSpawn
 /// (cf. `connection/spawn.rs`).
@@ -337,6 +347,8 @@ pub struct CraftingManager {
     pub furnace: Vec<FurnaceRecipe>,
     pub blast_furnace: Vec<FurnaceRecipe>,
     pub smoker: Vec<FurnaceRecipe>,
+    /// Feu de camp et feu de camp des âmes (mêmes recettes chez BDS).
+    pub campfire: Vec<FurnaceRecipe>,
     /// Prochain identifiant réseau libre pour une recette sans origine BDS.
     next_net_id: u32,
 }
@@ -427,6 +439,10 @@ impl CraftingManager {
 
     pub fn match_smoker(&self, stack: &ItemStack) -> Option<&FurnaceRecipe> {
         self.smoker.iter().find(|r| r.matches(stack))
+    }
+
+    pub fn match_campfire(&self, stack: &ItemStack) -> Option<&FurnaceRecipe> {
+        self.campfire.iter().find(|r| r.matches(stack))
     }
 
     /// Encode le payload complet du paquet `CraftingData` (S→C), format 2193

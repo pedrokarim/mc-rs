@@ -20,10 +20,6 @@ pub mod ancient_debris;
 #[allow(dead_code)]
 pub mod animation_defs;
 #[allow(dead_code)]
-pub mod anvil;
-#[allow(dead_code)]
-pub mod anvil_damage;
-#[allow(dead_code)]
 pub mod armadillo;
 #[allow(dead_code)]
 pub mod armor;
@@ -57,16 +53,10 @@ pub mod banner_color;
 #[allow(dead_code)]
 pub mod banner_pattern;
 #[allow(dead_code)]
-pub mod barrel;
-#[allow(dead_code)]
 pub mod bastion_remnant;
 #[allow(dead_code)]
 pub mod bat;
 pub mod bds_packets;
-#[allow(dead_code)]
-pub mod beacon;
-#[allow(dead_code)]
-pub mod beacon_effects;
 #[allow(dead_code)]
 pub mod bed_color;
 #[allow(dead_code)]
@@ -96,8 +86,6 @@ pub mod block_break;
 pub mod block_comparison;
 #[allow(dead_code)]
 pub mod block_entities;
-#[allow(dead_code)]
-pub mod block_entities_map;
 pub mod block_liquid;
 #[allow(dead_code)]
 pub mod bogged;
@@ -122,15 +110,9 @@ pub mod bucket;
 #[allow(dead_code)]
 pub mod bundle;
 #[allow(dead_code)]
-pub mod campfire;
-#[allow(dead_code)]
-pub mod campfire_recipes;
-#[allow(dead_code)]
 pub mod candle;
 #[allow(dead_code)]
 pub mod carrot_on_stick;
-#[allow(dead_code)]
-pub mod cartography;
 #[allow(dead_code)]
 pub mod cat;
 #[allow(dead_code)]
@@ -194,10 +176,6 @@ mod connection;
 #[allow(dead_code)]
 pub mod console_commands;
 #[allow(dead_code)]
-pub mod container_behaviors;
-#[allow(dead_code)]
-pub mod container_types;
-#[allow(dead_code)]
 pub mod copper_oxidation;
 #[allow(dead_code)]
 pub mod coral;
@@ -205,8 +183,6 @@ pub mod coral;
 pub mod cow;
 #[allow(dead_code)]
 pub mod crafting;
-#[allow(dead_code)]
-pub mod crafting_recipes;
 #[allow(dead_code)]
 pub mod crash_report;
 #[allow(dead_code)]
@@ -268,10 +244,6 @@ pub mod effects;
 #[allow(dead_code)]
 pub mod emotes;
 #[allow(dead_code)]
-pub mod enchant_table;
-#[allow(dead_code)]
-pub mod enchanted_books;
-#[allow(dead_code)]
 pub mod enchantments;
 #[allow(dead_code)]
 pub mod end_city;
@@ -285,8 +257,6 @@ pub mod end_gateway;
 pub mod end_islands;
 #[allow(dead_code)]
 pub mod end_portal;
-#[allow(dead_code)]
-pub mod ender_chest;
 #[allow(dead_code)]
 pub mod ender_dragon;
 #[allow(dead_code)]
@@ -335,12 +305,6 @@ pub mod frog;
 #[allow(dead_code)]
 pub mod frog_spawn;
 #[allow(dead_code)]
-pub mod furnace;
-#[allow(dead_code)]
-pub mod furnace_fuel;
-#[allow(dead_code)]
-pub mod furnace_recipes;
-#[allow(dead_code)]
 pub mod game_rules;
 #[allow(dead_code)]
 pub mod gamemode;
@@ -352,8 +316,6 @@ pub mod glow_berry;
 pub mod glow_squid;
 #[allow(dead_code)]
 pub mod goat;
-#[allow(dead_code)]
-pub mod grindstone;
 #[allow(dead_code)]
 pub mod guardian;
 #[allow(dead_code)]
@@ -371,10 +333,6 @@ pub mod husk;
 #[allow(dead_code)]
 pub mod inventory;
 #[allow(dead_code)]
-pub mod inventory_2x2;
-#[allow(dead_code)]
-pub mod inventory_drag;
-#[allow(dead_code)]
 pub mod inventory_manager;
 #[allow(dead_code)]
 pub mod item_attributes;
@@ -388,8 +346,6 @@ mod item_migration_data;
 #[allow(dead_code)]
 pub mod item_properties;
 mod item_registry;
-#[allow(dead_code)]
-pub mod item_stack_merge;
 #[allow(dead_code)]
 pub mod item_tags;
 mod item_upgrade;
@@ -420,14 +376,8 @@ pub mod locale_messages;
 pub mod lodestone;
 pub mod logging;
 #[allow(dead_code)]
-pub mod loom;
-#[allow(dead_code)]
-pub mod loot_chest;
-#[allow(dead_code)]
 pub mod loot_context;
 pub mod loot_table;
-#[allow(dead_code)]
-pub mod loot_tables;
 #[allow(dead_code)]
 pub mod lush_caves;
 #[allow(dead_code)]
@@ -564,8 +514,6 @@ pub mod position;
 #[allow(dead_code)]
 pub mod potion_container;
 #[allow(dead_code)]
-pub mod potions_brewing;
-#[allow(dead_code)]
 pub mod powder_snow_bucket;
 #[allow(dead_code)]
 pub mod powdered_snow;
@@ -629,8 +577,6 @@ pub mod shield_decoration;
 #[allow(dead_code)]
 pub mod shulker;
 #[allow(dead_code)]
-pub mod shulker_box;
-#[allow(dead_code)]
 pub mod sidebar;
 #[allow(dead_code)]
 pub mod sign_editor;
@@ -656,13 +602,7 @@ pub mod slime_block;
 #[allow(dead_code)]
 pub mod slime_spawning;
 #[allow(dead_code)]
-pub mod smithing;
-#[allow(dead_code)]
-pub mod smithing_template;
-#[allow(dead_code)]
 pub mod smoke_pillar;
-#[allow(dead_code)]
-pub mod smoker;
 #[allow(dead_code)]
 pub mod sniffer;
 #[allow(dead_code)]
@@ -696,10 +636,9 @@ pub mod spore_blossom;
 pub mod squid;
 #[allow(dead_code)]
 pub mod stack_sizes;
+pub mod station;
 #[allow(dead_code)]
 pub mod statistics;
-#[allow(dead_code)]
-pub mod stonecutter;
 #[allow(dead_code)]
 pub mod stray_loot;
 #[allow(dead_code)]
@@ -735,8 +674,6 @@ pub mod trial_loot;
 #[allow(dead_code)]
 pub mod trial_spawner;
 pub mod trim_data;
-#[allow(dead_code)]
-pub mod trim_patterns;
 #[allow(dead_code)]
 pub mod tropical_fish;
 #[allow(dead_code)]
@@ -788,10 +725,6 @@ pub mod wither_skeleton_loot;
 pub mod wolf;
 #[allow(dead_code)]
 pub mod wolf_armor;
-#[allow(dead_code)]
-pub mod workbench;
-#[allow(dead_code)]
-pub mod workstations;
 #[allow(dead_code)]
 mod world;
 #[allow(dead_code)]
@@ -941,7 +874,6 @@ async fn main() {
     let mut mob_entities = MobEntityManager::new();
     let mut mob_movement_sync = crate::entity_movement_sync::EntityMovementSync::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
-    let mut furnace_manager = crate::furnace::FurnaceManager::new();
     // Combat de l'ender dragon (DIM-J) : spawn/crystals/invulnérabilité/mort.
     let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::new();
     let mut sign_manager = crate::sign_storage::SignManager::new();
@@ -1340,7 +1272,6 @@ async fn main() {
                     &chunk_cache,
                     &mut should_stop,
                     &event_manager,
-                    &mut furnace_manager,
                     &mut dragon_fight,
                 );
                 drop(_phase);
@@ -1585,12 +1516,6 @@ async fn main() {
                 drop(phase);
                 let phase = crate::timings::phase("containers");
 
-                // Furnace tick (20 TPS, partagé — une seule passe par game tick
-                // quel que soit le nombre de joueurs). Les furnaces enregistrés
-                // burn leur fuel + cook leur input. Les résultats (completed /
-                // xp_to_give) sont loggés pour l'instant ; la vraie notif UI au
-                // joueur ayant la fenêtre ouverte sera branchée quand la UI
-                // furnace complète sera implémentée.
                 // Process pending BlockActorData updates (sign edit / etc.) :
                 //   - Décode NBT, persiste dans SignManager
                 //   - Broadcast aux autres joueurs en réémettant le packet.
@@ -1631,128 +1556,6 @@ async fn main() {
                     }
                 }
 
-                // Process pending block UI opens (crafting table, anvil,
-                // enchanting table, furnace). Envoie ContainerOpen avec le
-                // window_type approprié.
-                for (addr, conn) in connections.iter_mut() {
-                    let Some(ui_open) = conn.pending_block_ui_open.take() else {
-                        continue;
-                    };
-                    let (window_type, pos) = match ui_open {
-                        crate::connection::PendingBlockUiOpen::CraftingTable { pos } => {
-                            (1i8, pos)
-                        }
-                        crate::connection::PendingBlockUiOpen::Anvil { pos } => (5i8, pos),
-                        crate::connection::PendingBlockUiOpen::Enchanting { pos } => (3i8, pos),
-                        crate::connection::PendingBlockUiOpen::Furnace { pos } => (2i8, pos),
-                    };
-                    let window_id: u8 = 60 + (window_type as u8 & 0x0F);
-                    let open_pkt = mc_rs_proto::packets::world::ContainerOpen {
-                        window_id,
-                        window_type: window_type as u8,
-                        position: [pos.0, pos.1, pos.2],
-                        actor_unique_id: -1,
-                    };
-                    let bytes = conn.encode_compressed_packet(
-                        packet_id::CONTAINER_OPEN,
-                        &open_pkt.encode(),
-                    );
-                    let prepared = conn.prepare_for_send(bytes);
-                    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
-                    tracing::info!(
-                        "[{}] Opened block UI type={} at {:?}",
-                        addr, window_type, pos
-                    );
-                }
-
-                // Process pending chest opens (broadcast ContainerOpen +
-                // InventoryContent pour les 27 slots du chest cliqué).
-                for (addr, conn) in connections.iter_mut() {
-                    let Some((cx, cy, cz)) = conn.pending_chest_open.take() else {
-                        continue;
-                    };
-                    let pos = (cx, cy, cz);
-                    // Contenu gardé dans le block entity du conteneur (butin d'un coffre de structure compris).
-                    let opened = worlds
-                        .arc(conn.current_dimension)
-                        .lock()
-                        .ok()
-                        .and_then(|mut cache| crate::block::container::open(&mut cache, [cx, cy, cz]));
-                    let Some((window_type, slots)) = opened else {
-                        continue;
-                    };
-                    // Window ID dynamique (1-100 plage block container).
-                    let window_id: u8 = 50;
-                    // Register BlockContainer dans l'InventoryManager du joueur :
-                    // associe windowId=50 → InvKey::BlockContainer pour que
-                    // les ItemStackRequest soient routés correctement.
-                    conn.inventory_manager.associate_block_container(window_id);
-                    conn.inventory_manager.current_window_type = window_type as i8;
-                    // Copie du contenu pour les transactions du joueur ; les cases au-delà de la taille du
-                    // conteneur (entonnoir 5, distributeur 9) restent vides.
-                    for (i, dest) in conn.inventory.block_container.iter_mut().enumerate() {
-                        let src = slots.get(i).cloned().unwrap_or(mc_rs_proto::packets::player::ItemStack::AIR);
-                        *dest = mc_rs_proto::packets::player::ItemStackWrapper::legacy(src);
-                    }
-                    conn.open_chest_pos = Some(pos);
-                    let open_pkt = mc_rs_proto::packets::world::ContainerOpen {
-                        window_id,
-                        window_type,
-                        position: [cx, cy, cz],
-                        actor_unique_id: -1,
-                    };
-                    let open_bytes = conn
-                        .encode_compressed_packet(packet_id::CONTAINER_OPEN, &open_pkt.encode());
-                    let prepared = conn.prepare_for_send(open_bytes);
-                    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
-                    // InventoryContent : 27 slots du chest.
-                    let items: Vec<_> = slots
-                        .iter()
-                        .cloned()
-                        .map(mc_rs_proto::packets::player::ItemStackWrapper::legacy)
-                        .collect();
-                    let content = mc_rs_proto::packets::player::InventoryContent::encode_items(
-                        window_id as u32,
-                        &items,
-                        &mc_rs_proto::packets::player::FullContainerName::new(0),
-                    );
-                    let bytes =
-                        conn.encode_compressed_packet(packet_id::INVENTORY_CONTENT, &content);
-                    let prepared = conn.prepare_for_send(bytes);
-                    raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
-                    tracing::info!(
-                        "[{}] Opened container at ({},{},{}) — window_type={}, slots={}",
-                        addr,
-                        cx,
-                        cy,
-                        cz,
-                        window_type,
-                        slots.len()
-                    );
-                }
-
-                // Cases changées par le joueur (`InvKey::BlockContainer`) recopiées dans le block entity du
-                // conteneur ouvert ; fenêtre fermée : le joueur ne le regarde plus (coffre piégé).
-                for conn in connections.values_mut() {
-                    let Some(pos) = conn.open_chest_pos else {
-                        continue;
-                    };
-                    let writes = conn.inventory_manager.drain_block_container_writes();
-                    let closed = conn.inventory_manager.locate_window_and_slot(50, 0).is_none();
-                    if let Ok(mut cache) = worlds.arc(conn.current_dimension).lock() {
-                        let at = [pos.0, pos.1, pos.2];
-                        for (slot, item) in writes {
-                            crate::block::container::set_slot(&mut cache, at, slot, item);
-                        }
-                        if closed {
-                            crate::block::container::close(&mut cache, at);
-                        }
-                    }
-                    if closed {
-                        conn.open_chest_pos = None;
-                    }
-                }
-
                 drop(phase);
                 // Tick Lua plugin scheduler chaque server tick (100 TPS).
                 let phase = crate::timings::phase("plugins");
@@ -1763,16 +1566,6 @@ async fn main() {
 
                 let phase = crate::timings::phase("spawning");
                 if world_gametick_fired {
-                    let results = furnace_manager.tick_all(&crafting_manager);
-                    for ((x, y, z), r) in results {
-                        if r.completed {
-                            tracing::debug!(
-                                "Furnace at ({x}, {y}, {z}) finished cooking (+{:.1} xp)",
-                                r.xp_to_give
-                            );
-                        }
-                    }
-
                     // Spawner naturel mob — utilise spawn_rules_vanilla.
                     // Tick par dimension active : chaque monde spawne ses propres mobs
                     // (overworld toujours + toute dimension où se trouve un joueur).
@@ -2522,7 +2315,6 @@ async fn main() {
                     &chunk_cache,
                     &mut should_stop,
                     &event_manager,
-                    &mut furnace_manager,
                     &mut dragon_fight,
                 );
 
@@ -2704,6 +2496,15 @@ fn send_block_effects(
                 }
                 EntityRequest::Arrow { position, motion } => {
                     arrow_manager.spawn_in(out.dimension, position, per_server_tick(motion), 2.0);
+                }
+                EntityRequest::BeaconEffects {
+                    position,
+                    radius,
+                    effects,
+                } => {
+                    for conn in connections.values_mut() {
+                        conn.receive_beacon_effects(out.dimension, position, radius, &effects);
+                    }
                 }
                 request => {
                     let spawned = block_entities.spawn(out.dimension, request);
@@ -3381,7 +3182,6 @@ fn process_peer_events(
     chunk_cache: &std::sync::Arc<std::sync::Mutex<ChunkCache>>,
     should_stop: &mut bool,
     event_manager: &Arc<std::sync::Mutex<crate::event::EventManager>>,
-    furnace_manager: &mut crate::furnace::FurnaceManager,
     dragon_fight: &mut crate::dragon_fight_manager::DragonFightManager,
 ) {
     let addrs: Vec<SocketAddr> = peers.keys().copied().collect();
@@ -3417,7 +3217,6 @@ fn process_peer_events(
                         item_spawns,
                         xp_drops,
                         pending_entity_attacks,
-                        pending_furnace_events,
                     ) = {
                         let Some(conn) = connections.get_mut(&addr) else {
                             continue;
@@ -3464,7 +3263,6 @@ fn process_peer_events(
                         let item_spawns = std::mem::take(&mut conn.pending_item_spawns);
                         let xp_drops = std::mem::take(&mut conn.pending_xp_drops);
                         let pending_entity_attacks = conn.take_pending_entity_attacks();
-                        let pending_furnace_events = conn.take_pending_furnace_events();
 
                         (
                             responses,
@@ -3475,7 +3273,6 @@ fn process_peer_events(
                             item_spawns,
                             xp_drops,
                             pending_entity_attacks,
-                            pending_furnace_events,
                         )
                     };
                     // Borrow of conn dropped here
@@ -3744,27 +3541,6 @@ fn process_peer_events(
                         }
                     }
 
-                    // Apply furnace register/unregister events queued par Connection
-                    // lors des place/break de blocs furnace/blast_furnace/smoker.
-                    for ev in pending_furnace_events {
-                        match ev {
-                            crate::connection::PendingFurnaceEvent::Register { pos, kind } => {
-                                furnace_manager.register(pos, kind);
-                                tracing::info!(
-                                    "[{}] Furnace registered at {:?} kind={:?}",
-                                    addr,
-                                    pos,
-                                    kind
-                                );
-                            }
-                            crate::connection::PendingFurnaceEvent::Unregister { pos } => {
-                                if furnace_manager.unregister(pos).is_some() {
-                                    tracing::info!("[{}] Furnace unregistered at {:?}", addr, pos);
-                                }
-                            }
-                        }
-                    }
-
                     for attack in pending_entity_attacks {
                         const ACTION_ATTACK: u32 = 1;
                         if attack.action_type != ACTION_ATTACK {
@@ -3867,8 +3643,10 @@ fn process_peer_events(
                     );
                     // Save player data before removing
                     if let Some(conn) = connections.get_mut(&addr) {
-                        // `Player::onPostDisconnect` : le lit est libéré.
+                        // `Player::onPostDisconnect` : le lit est libéré, la fenêtre fermée (cases d'un poste
+                        // rendues avant la sauvegarde).
                         conn.stop_sleep();
+                        conn.close_current_window(&mut Vec::new());
                         if let Some(ref xuid) = conn.xuid {
                             let save_data = conn.save_data();
                             if let Err(e) = player_data::save_player(
@@ -3933,6 +3711,7 @@ fn process_peer_events(
             }
             if let Some(conn) = connections.get_mut(&addr) {
                 conn.stop_sleep();
+                conn.close_current_window(&mut Vec::new());
             }
             connections.remove(&addr);
             peers.remove(&addr);

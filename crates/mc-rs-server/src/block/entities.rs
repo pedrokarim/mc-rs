@@ -322,10 +322,11 @@ impl BlockEntities {
                 });
                 vec![add]
             }
-            // Items et flèches : gérés par la boucle principale avec ses propres entités.
+            // Items, flèches et effets de balise : gérés par la boucle principale (entités et joueurs).
             EntityRequest::TakeItem { .. }
             | EntityRequest::ThrowItem { .. }
-            | EntityRequest::Arrow { .. } => Vec::new(),
+            | EntityRequest::Arrow { .. }
+            | EntityRequest::BeaconEffects { .. } => Vec::new(),
         };
         Broadcast { dimension, packets }
     }
@@ -487,12 +488,15 @@ fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Optio
             continue;
         }
         if w.rules().do_tile_drops && rand::random::<f32>() < chance {
-            let drops =
+            let mut drops =
                 crate::block_break::drop_stacks(id, &HeldTool::hand(), &mut rand::thread_rng());
+            crate::station::shulker::fill_drops(w.block_entity(pos), id, &mut drops);
             for drop in drops {
                 w.drop_item(center(pos), drop);
             }
         }
+        // PMMP `Explosion::explodeB` : `Tile::onBlockDestroyed` avant que le bloc parte.
+        crate::block::behavior::on_tile_destroyed(w, pos, id);
         w.set(pos, BLOCKS.air);
     }
     Some(Hit {

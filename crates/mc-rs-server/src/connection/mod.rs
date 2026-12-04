@@ -19,6 +19,7 @@ mod menu_forge;
 mod movement;
 mod spawn;
 pub(crate) use spawn::PLAYER_EYE_HEIGHT;
+mod windows;
 
 use std::collections::{HashSet, VecDeque};
 use std::net::SocketAddr;
@@ -105,20 +106,6 @@ pub struct PendingEntityAttack {
     pub action_type: u32,
 }
 
-/// Event poussé par Connection quand un bloc de type furnace est placé ou
-/// cassé ; main.rs consomme ces events pour register/unregister dans le
-/// FurnaceManager server-wide.
-#[derive(Debug, Clone)]
-pub enum PendingFurnaceEvent {
-    Register {
-        pos: (i32, i32, i32),
-        kind: crate::furnace::FurnaceKind,
-    },
-    Unregister {
-        pos: (i32, i32, i32),
-    },
-}
-
 /// BlockActorData reçu du client (sign edit, item_frame, etc.). main.rs
 /// décide quoi faire selon le type de bloc à `position` (sign → SignManager,
 /// item_frame → ItemFrameManager, etc.).
@@ -126,16 +113,6 @@ pub enum PendingFurnaceEvent {
 pub struct PendingBlockActorUpdate {
     pub position: (i32, i32, i32),
     pub nbt: Vec<u8>,
-}
-
-/// Right-click sur un bloc qui ouvre une UI (crafting table, anvil, etc.).
-/// main.rs envoie ContainerOpen avec window_type approprié.
-#[derive(Debug, Clone)]
-pub enum PendingBlockUiOpen {
-    CraftingTable { pos: (i32, i32, i32) },
-    Anvil { pos: (i32, i32, i32) },
-    Enchanting { pos: (i32, i32, i32) },
-    Furnace { pos: (i32, i32, i32) },
 }
 
 /// Manages a single client connection's protocol state machine.
@@ -203,13 +180,6 @@ pub struct Connection {
     pub pending_entity_attacks: Vec<PendingEntityAttack>,
     /// Montures, survol et clics sur les entités, commerce (`entity_interact`).
     pub entity_link: crate::entity_interact::PlayerLink,
-    pub pending_furnace_events: Vec<PendingFurnaceEvent>,
-    /// Conteneur cliqué (coffre, tonneau, entonnoir, distributeur, dropper), ouvert par main.rs
-    /// (`block::container::open`).
-    pub pending_chest_open: Option<(i32, i32, i32)>,
-    pub pending_block_ui_open: Option<PendingBlockUiOpen>,
-    /// Position du conteneur ouvert par ce joueur, dont main.rs recopie les cases changées.
-    pub open_chest_pos: Option<(i32, i32, i32)>,
     /// BlockActorData (sign edit, item_frame, etc.) reçu du client. main.rs
     /// décode + persiste dans SignManager + broadcast.
     pub pending_block_actor_updates: Vec<PendingBlockActorUpdate>,
@@ -346,10 +316,6 @@ impl Connection {
             pending_xp_drops: Vec::new(),
             pending_entity_attacks: Vec::new(),
             entity_link: Default::default(),
-            pending_furnace_events: Vec::new(),
-            pending_chest_open: None,
-            pending_block_ui_open: None,
-            open_chest_pos: None,
             pending_block_actor_updates: Vec::new(),
             inventory,
             inventory_manager: InventoryManager::new(),
@@ -538,6 +504,9 @@ impl Connection {
             (ConnectionState::InGame, packet_id::BLOCK_ACTOR_DATA) => {
                 self.handle_block_actor_data(reader)
             }
+            (ConnectionState::InGame, packet_id::PLAYER_TOGGLE_CRAFTER_SLOT_REQUEST) => {
+                self.handle_toggle_crafter_slot(reader)
+            }
             (ConnectionState::InGame, packet_id::LECTERN_UPDATE) => {
                 if let (Ok(update), Ok(mut cache)) = (
                     mc_rs_proto::packets::world::LecternUpdate::decode(reader),
@@ -602,10 +571,6 @@ impl Connection {
 
     pub fn take_pending_console_commands(&mut self) -> Vec<String> {
         std::mem::take(&mut self.pending_console_commands)
-    }
-
-    pub fn take_pending_furnace_events(&mut self) -> Vec<PendingFurnaceEvent> {
-        std::mem::take(&mut self.pending_furnace_events)
     }
 
     /// Monde de la dimension du joueur (villageois et wagonnets qui lisent les blocs).

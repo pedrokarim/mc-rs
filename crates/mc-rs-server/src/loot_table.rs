@@ -72,6 +72,9 @@ struct RawFunction {
     data: Option<IntOrRange>,
     #[serde(default)]
     values: Option<serde_json::Value>,
+    /// `enchant_with_levels`, `enchant_randomly` : enchantements de trésor permis.
+    #[serde(default)]
+    treasure: Option<bool>,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -201,8 +204,8 @@ fn apply_functions<R: Rng>(
                     count = ((count as i32) + bonus).max(0) as u32;
                 }
             }
-            // Non-supportées : furnace_smelt, enchant_random_gear,
-            // enchant_with_levels, specific_enchants, random_aux_value,
+            // Enchantements : `apply_item_function` (butin en objets complets). Non-supportées :
+            // furnace_smelt, enchant_random_gear, specific_enchants, random_aux_value,
             // set_data, set_damage, set_banner_details, set_potion,
             // set_ominous_bottle_amplifier, set_data_from_color_index,
             // minecraft:set_*. On garde l'item + count tels quels.
@@ -296,6 +299,56 @@ pub fn roll_chest_loot(chest_name: &str) -> LootDrops {
 /// Comme [`roll_chest_loot`] mais avec un RNG fourni → permet un tirage **déterministe**
 /// (ex. butin de structure seedé par la position + la graine du monde).
 pub fn roll_chest_loot_with<R: Rng>(chest_name: &str, rng: &mut R) -> LootDrops {
+    roll_chest_entries(chest_name, rng)
+        .into_iter()
+        .filter_map(|(entry, count)| Some((entry.name.clone()?, count)))
+        .collect()
+}
+
+/// Butin d'un coffre en objets complets : les fonctions qui changent l'objet lui-même (`enchant_with_levels`,
+/// `enchant_randomly`) sont appliquées, ce que la liste (nom, nombre) de [`roll_chest_loot_with`] ne garde pas.
+pub fn roll_chest_items_with<R: Rng>(
+    chest_name: &str,
+    rng: &mut R,
+) -> Vec<mc_rs_proto::packets::player::ItemStack> {
+    let mut items = Vec::new();
+    for (entry, count) in roll_chest_entries(chest_name, rng) {
+        let Some(name) = entry.name.as_deref() else {
+            continue;
+        };
+        let Some(mut item) =
+            crate::block::world::item_stack(name, count.min(u16::MAX as u32) as u16)
+        else {
+            continue;
+        };
+        for f in &entry.functions {
+            item = apply_item_function(f, item, rng);
+        }
+        items.push(item);
+    }
+    items
+}
+
+/// Fonction de butin qui modifie l'objet (enchantements, algorithme de la table d'enchantement,
+/// `station::enchanting`). Les autres fonctions laissent l'objet tel quel.
+fn apply_item_function<R: Rng>(
+    f: &RawFunction,
+    item: mc_rs_proto::packets::player::ItemStack,
+    rng: &mut R,
+) -> mc_rs_proto::packets::player::ItemStack {
+    let treasure = f.treasure.unwrap_or(false);
+    match f.function.trim_start_matches("minecraft:") {
+        "enchant_with_levels" => {
+            let levels = f.levels.as_ref().map_or(0, |l| l.roll(rng));
+            crate::station::enchanting::enchant_with_levels(&item, levels, treasure, rng)
+        }
+        "enchant_randomly" => crate::station::enchanting::enchant_randomly(&item, treasure, rng),
+        _ => item,
+    }
+}
+
+/// Tirage des entrées d'une table de coffre, avec leur nombre.
+fn roll_chest_entries<R: Rng>(chest_name: &str, rng: &mut R) -> Vec<(&'static RawEntry, u32)> {
     let Some(table) = CHEST_LOOT.get(chest_name) else {
         return Vec::new();
     };
@@ -304,7 +357,7 @@ pub fn roll_chest_loot_with<R: Rng>(chest_name: &str, rng: &mut R) -> LootDrops 
         killed_by_player: true, // coffres : conditions joueur toujours true
         ..Default::default()
     };
-    let mut drops: LootDrops = Vec::new();
+    let mut drops = Vec::new();
     for pool in &table.pools {
         let mut pool_ok = true;
         for c in &pool.conditions {
@@ -336,7 +389,7 @@ pub fn roll_chest_loot_with<R: Rng>(chest_name: &str, rng: &mut R) -> LootDrops 
             if final_count == 0 {
                 continue;
             }
-            drops.push((name.to_string(), final_count));
+            drops.push((entry, final_count));
         }
     }
     drops
@@ -424,6 +477,25 @@ pub fn total_table_count() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chest_books_get_enchanted() {
+        // Butin d'une mine abandonnée : le livre (`enchant_randomly`) sort enchanté.
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        let mut books = 0;
+        for _ in 0..300 {
+            for item in roll_chest_items_with("minecraft:abandoned_mineshaft", &mut rng) {
+                let name = crate::item_registry::item_name_by_id(item.id).unwrap_or("");
+                if name == "minecraft:enchanted_book" || name == "minecraft:book" {
+                    assert_eq!(name, "minecraft:enchanted_book");
+                    assert!(crate::enchantments::has_enchantments(&item));
+                    books += 1;
+                }
+            }
+        }
+        assert!(books > 0);
+    }
 
     #[test]
     fn zombie_has_loot_table() {

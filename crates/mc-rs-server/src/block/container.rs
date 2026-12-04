@@ -22,6 +22,7 @@ pub fn kind_of(id: u32) -> Option<BlockEntityKind> {
         "blast_furnace" | "lit_blast_furnace" => BlockEntityKind::BlastFurnace,
         "smoker" | "lit_smoker" => BlockEntityKind::Smoker,
         "brewing_stand" => BlockEntityKind::BrewingStand,
+        "crafter" => BlockEntityKind::Crafter,
         s if s.ends_with("shulker_box") => BlockEntityKind::ShulkerBox,
         _ => return None,
     })
@@ -72,18 +73,27 @@ pub fn inventory<'w>(w: &'w BlockWorld, pos: [i32; 3]) -> Option<&'w [ItemStack]
 }
 
 /// Vanilla `AbstractContainerMenu::getRedstoneSignalFromContainer` : remplissage moyen des cases ramené à 14,
-/// plus 1 dès qu'un item est présent.
-// shortcut: un coffre double est lu moitié par moitié (mc-rs n'apparie pas encore les coffres), à reprendre avec l'appariement `pairx`/`pairz`
+/// plus 1 dès qu'un item est présent. Un coffre double est lu en entier (54 cases), le crafteur compte ses cases
+/// pleines ou désactivées (`CrafterBlockEntity::getRedstoneSignal`).
 pub fn comparator_level(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
     let kind = kind_of(id)?;
-    let slots = inventory(w, pos).unwrap_or(&[]);
-    let count = size(kind);
+    if kind == BlockEntityKind::Crafter {
+        return Some(crate::station::crafter::comparator_level(w, pos));
+    }
+    let parts = crate::station::chest::parts(w, pos);
+    let mut slots = Vec::new();
+    for part in &parts {
+        let mut inv = inventory(w, *part).unwrap_or(&[]).to_vec();
+        inv.resize(size(kind), ItemStack::AIR);
+        slots.extend(inv);
+    }
+    let count = size(kind) * parts.len();
     if count == 0 {
         return Some(0);
     }
     let mut fill = 0.0f32;
     let mut any = false;
-    for item in slots {
+    for item in &slots {
         if item.is_air() || item.count == 0 {
             continue;
         }
@@ -181,6 +191,29 @@ pub fn extract_slots(kind: BlockEntityKind) -> std::ops::Range<usize> {
     }
 }
 
+/// Verse une pièce dans le conteneur en `target` par un entonnoir, un dropper ou un crafteur (`from_above` : par
+/// le dessus). `false` s'il n'y a pas de place. Les cases suivent `insert_slots`, le crafteur ses propres règles et
+/// une boîte de Shulker refuse une autre boîte.
+pub fn give(w: &mut BlockWorld, target: [i32; 3], from_above: bool, item: ItemStack) -> bool {
+    let Some(kind) = kind_of(w.get(target)) else {
+        return false;
+    };
+    match kind {
+        BlockEntityKind::Crafter => return crate::station::crafter::give(w, target, item),
+        BlockEntityKind::ShulkerBox if !crate::station::shulker::accepts(&item) => return false,
+        _ => {}
+    }
+    let allowed = insert_slots(kind, from_above);
+    let Some(slots) = inventory_mut(w, target) else {
+        return false;
+    };
+    if !can_insert(slots, allowed.clone(), &item) {
+        return false;
+    }
+    insert(slots, allowed, item);
+    true
+}
+
 /// Items d'un conteneur cassé, à lâcher (vanilla `Containers::dropContents`).
 pub fn take_all(w: &mut BlockWorld, pos: [i32; 3]) -> Vec<ItemStack> {
     let Some(be) = w.block_entity_mut(pos) else {
@@ -190,38 +223,6 @@ pub fn take_all(w: &mut BlockWorld, pos: [i32; 3]) -> Vec<ItemStack> {
         .into_iter()
         .filter(|item| !item.is_air() && item.count > 0)
         .collect()
-}
-
-/// Type de fenêtre (`ContainerOpen`) de l'inventaire d'un conteneur, comme PMMP `WindowTypes` : 0 coffre,
-/// 6 distributeur, 7 dropper, 8 entonnoir. `None` pour les blocs dont l'interface est ouverte ailleurs (fourneaux).
-pub fn window_type(kind: BlockEntityKind) -> Option<u8> {
-    Some(match kind {
-        BlockEntityKind::Chest
-        | BlockEntityKind::TrappedChest
-        | BlockEntityKind::Barrel
-        | BlockEntityKind::ShulkerBox => 0,
-        BlockEntityKind::Dispenser => 6,
-        BlockEntityKind::Dropper => 7,
-        BlockEntityKind::Hopper => 8,
-        _ => return None,
-    })
-}
-
-/// Un joueur ouvre le conteneur en `pos` : type de fenêtre et contenu (le butin d'un coffre de structure est
-/// déjà dans son block entity). Le joueur compte parmi ceux qui le regardent (coffre piégé).
-pub fn open(cache: &mut ChunkCache, pos: [i32; 3]) -> Option<(u8, Vec<ItemStack>)> {
-    let mut w = BlockWorld::new(cache);
-    let kind = kind_of(w.get(pos))?;
-    let window = window_type(kind)?;
-    let slots = inventory_mut(&mut w, pos)?.clone();
-    change_viewers(&mut w, pos, 1);
-    Some((window, slots))
-}
-
-/// Le joueur a fermé la fenêtre du conteneur en `pos`.
-pub fn close(cache: &mut ChunkCache, pos: [i32; 3]) {
-    let mut w = BlockWorld::new(cache);
-    change_viewers(&mut w, pos, -1);
 }
 
 /// Un joueur a changé une case du conteneur en `pos` (fenêtre ouverte).
@@ -274,9 +275,12 @@ pub fn viewers(w: &mut BlockWorld, pos: [i32; 3]) -> u32 {
     w.redstone().viewers.get(&pos).copied().unwrap_or(0)
 }
 
-fn change_viewers(w: &mut BlockWorld, pos: [i32; 3], delta: i32) {
+/// Un joueur de plus (`delta` 1) ou de moins (-1) regarde le bloc en `pos` (conteneur ou coffre de l'Ender) ;
+/// rend le nombre d'avant (animation au premier et au dernier, PMMP `AnimatedBlockInventoryTrait`).
+pub fn change_viewers(w: &mut BlockWorld, pos: [i32; 3], delta: i32) -> u32 {
     let viewers = &mut w.redstone().viewers;
-    let count = viewers.get(&pos).copied().unwrap_or(0) as i32 + delta;
+    let before = viewers.get(&pos).copied().unwrap_or(0);
+    let count = before as i32 + delta;
     if count > 0 {
         viewers.insert(pos, count as u32);
     } else {
@@ -285,6 +289,7 @@ fn change_viewers(w: &mut BlockWorld, pos: [i32; 3], delta: i32) {
     if state::short_name(w.get(pos)) == "trapped_chest" {
         w.notify_redstone(pos);
     }
+    before
 }
 
 #[cfg(test)]

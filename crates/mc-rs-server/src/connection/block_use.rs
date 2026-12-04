@@ -137,20 +137,13 @@ impl Connection {
                 return;
             };
             let mut world = BlockWorld::new(&mut cache);
-            interact::apply_placement(&mut world, &tx, block)
+            let placed = interact::apply_placement(&mut world, &tx, block);
+            crate::station::on_placed(&mut world, main.0, &item, ctx.face);
+            placed
         };
         // `Item::pop` : survie et aventure.
         if self.gamemode != 1 {
             self.remove_held_items(1);
-        }
-        for &(pos, id) in &placed.blocks {
-            if let Some(kind) = crate::furnace::FurnaceKind::from_block_id(id) {
-                self.pending_furnace_events
-                    .push(super::PendingFurnaceEvent::Register {
-                        pos: (pos[0], pos[1], pos[2]),
-                        kind,
-                    });
-            }
         }
         // Citrouille sur un corps de neige ou de fer : golem (`entity_interact::golems`).
         let golem = self.chunk_cache.lock().ok().and_then(|mut cache| {
@@ -197,24 +190,9 @@ impl Connection {
         ctx: InteractContext,
         responses: &mut Vec<Vec<u8>>,
     ) {
-        let (bx, by, bz) = (pos[0], pos[1], pos[2]);
         match ctx.ui {
-            Some(UiRequest::Chest) => self.pending_chest_open = Some((bx, by, bz)),
-            Some(UiRequest::CraftingTable) => {
-                self.pending_block_ui_open =
-                    Some(super::PendingBlockUiOpen::CraftingTable { pos: (bx, by, bz) })
-            }
-            Some(UiRequest::Anvil) => {
-                self.pending_block_ui_open =
-                    Some(super::PendingBlockUiOpen::Anvil { pos: (bx, by, bz) })
-            }
-            Some(UiRequest::Enchanting) => {
-                self.pending_block_ui_open =
-                    Some(super::PendingBlockUiOpen::Enchanting { pos: (bx, by, bz) })
-            }
-            Some(UiRequest::Furnace) => {
-                self.pending_block_ui_open =
-                    Some(super::PendingBlockUiOpen::Furnace { pos: (bx, by, bz) })
+            Some(ui @ (UiRequest::Container | UiRequest::EnderChest | UiRequest::Station(_))) => {
+                self.open_block_window(ui, pos, responses)
             }
             // Allay `encodeLectern` : fenêtre -1, type `WindowTypes::LECTERN` (25).
             Some(UiRequest::Lectern) => {
