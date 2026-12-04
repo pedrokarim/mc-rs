@@ -22,6 +22,8 @@ bds-capture decode -in <préfixe>_s2c.bin -direction s2c -out <préfixe>_s2c.jso
 bds-capture drops -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 -plan <plan.json> -out <relevé.jsonl>
 bds-capture scenario -exe <chemin>/bedrock_server.exe -network nethernet -addr http://127.0.0.1:19170 -script <scénario.json> -out <préfixe>
 bds-capture scenario -network raknet -addr 127.0.0.1:19143 -offline -script <scénario.json> -out <préfixe>
+bds-capture blocks -addr 127.0.0.1:19141 -name blockbot -out blocks.jsonl -growth 15s
+bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 -out blocks.jsonl
 ```
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`
@@ -61,6 +63,17 @@ bds-capture scenario -network raknet -addr 127.0.0.1:19143 -offline -script <sc�
   n'envoie pas les items au bot ; au début, un chunk peut manquer tant que le bot ne l'a pas reçu. D'où un
   **étalonnage** au démarrage : terre cassée à la main sur toute la grille, répété jusqu'à ce que chaque case
   reçoive son item.
+- `blocks` joue le scénario du système de blocs  porte posée, ouverte et refermée, bouton enfoncé, blé semé
+  sur de la terre labourée qui pousse sous `randomTickSpeed` 1000 pendant `-growth`, sable qui tombe, bloc de
+  notes sur de l'or, part de gâteau, TNT allumée au briquet. Sortie  une ligne JSON par `UpdateBlock`,
+  `UpdateSubChunkBlocks`, `LevelSoundEvent` et `AddActor`, avec l'étape et l'heure  vérification par
+  `scripts/dev/check_block_scenario.py`. Le bot envoie un PlayerAuthInput à 20 par seconde, tourne la tête vers
+  chaque point cliqué et tient l'objet du clic (`MobEquipment`, `HeldItem`), comme le vrai client. Contre mc-rs
+  (RakNet, hors ligne), le joueur doit être opérateur. Avec `-bds`, l'outil lance BDS sur une copie du dossier
+  (il y crée son monde  `allow-cheats=true`, un port libre), passe les commandes par la console et aplanit le
+  terrain autour du joueur. **Limite**  BDS 1.26.66.1 refuse tous les clics du bot (blocs renvoyés tels quels,
+  inventaire renvoyé), par InventoryTransaction comme par PlayerAuthInput, et la cause n'est pas trouvée  seules
+  les étapes menées par commandes (sable) se comparent pour l'instant.
 - La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
   exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. Le jeton est enregistré dans
   `%APPDATA%\mc-rs\bds-capture-token.json`, hors du dépôt.
