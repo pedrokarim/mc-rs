@@ -167,19 +167,17 @@ pub(crate) fn fill_loot(be: &mut BlockEntity, table: &str, seed: u32) {
         format!("minecraft:{name}")
     };
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed as u64);
-    let drops = crate::loot_table::roll_chest_loot_with(&name, &mut rng);
+    // Objets complets : enchant_with_levels et enchant_randomly de la table appliqués (livres, armes, armures).
+    let drops = crate::loot_table::roll_chest_items_with(&name, &mut rng);
     let slots = be.items.len();
     if slots == 0 {
         return;
     }
-    for (item, count) in drops {
-        let Some(id) = crate::item_registry::network_id(&item) else {
-            continue;
-        };
+    for item in drops {
         for _ in 0..8 {
             let s = (rng.next_u32() as usize) % slots;
             if be.items[s].is_air() {
-                be.items[s] = mc_rs_proto::packets::player::ItemStack::new(id, count as u16, 0);
+                be.items[s] = item;
                 break;
             }
         }
@@ -189,6 +187,26 @@ pub(crate) fn fill_loot(be: &mut BlockEntity, table: &str, seed: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Les fonctions d'objet de la table passent dans le coffre : le livre d'une mine abandonnée sort enchanté.
+    #[test]
+    fn chest_loot_keeps_enchantments() {
+        use crate::block_entities::BlockEntityKind;
+        let mut books = 0;
+        for seed in 0..300 {
+            let mut be = BlockEntity::new(BlockEntityKind::Chest, [0, 64, 0]);
+            fill_loot(&mut be, "loot_tables/chests/abandoned_mineshaft.json", seed);
+            for item in be.items.iter().filter(|i| !i.is_air()) {
+                if crate::item_registry::item_name_by_id(item.id)
+                    == Some("minecraft:enchanted_book")
+                {
+                    assert!(crate::enchantments::has_enchantments(item));
+                    books += 1;
+                }
+            }
+        }
+        assert!(books > 0);
+    }
 
     #[test]
     fn wood_swap_keeps_states() {

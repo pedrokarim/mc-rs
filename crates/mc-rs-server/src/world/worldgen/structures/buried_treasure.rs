@@ -92,7 +92,10 @@ mod tests {
         let y = (-64..320)
             .find(|&y| crate::block::state::name(cache.get_block(x, y, z)) == "minecraft:chest")
             .expect("coffre au centre du chunk");
-        let (_, items) = crate::block::container::open(&mut cache, [x, y, z]).expect("conteneur");
+        let w = crate::block::world::BlockWorld::new(&mut cache);
+        let items = crate::block::container::inventory(&w, [x, y, z])
+            .expect("conteneur")
+            .to_vec();
         assert!(items.iter().any(|i| !i.is_air()), "coffre vide");
         let _ = std::fs::remove_dir_all(&dir);
     }

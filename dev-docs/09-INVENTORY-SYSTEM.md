@@ -165,8 +165,9 @@ dans `station::write_nbt` et sont relus par `station::read_nbt`. Les mêmes cham
 
 `enchanting::enchant_with_levels` reprend le tirage de la table pour un nombre de niveaux donné ;
 `enchanting::enchant_randomly` choisit un enchantement applicable au hasard. Les fonctions de butin
-`enchant_with_levels` et `enchant_randomly` des tables de BDS les appliquent aux coffres de structure (forteresse du
-Nether), et les trésors de pêche (arc, canne, livre) sont enchantés à 30 niveaux avec les enchantements de trésor,
+`enchant_with_levels` et `enchant_randomly` des tables de BDS les appliquent aux coffres des structures générées
+(forteresse du Nether, puis `worldgen::structures::place::fill_loot` pour les donjons, épaves, igloos et les autres
+structures de l'overworld), et les trésors de pêche (arc, canne, livre) sont enchantés à 30 niveaux avec les enchantements de trésor,
 comme la table `fishing/treasure.json` de BDS.
 
 ## Vérification
