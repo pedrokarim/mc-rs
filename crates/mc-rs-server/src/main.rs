@@ -59,8 +59,6 @@ pub mod bad_omen;
 #[allow(dead_code)]
 pub mod badlands_biome;
 #[allow(dead_code)]
-pub mod bamboo;
-#[allow(dead_code)]
 pub mod bamboo_jungle;
 #[allow(dead_code)]
 pub mod banner;
@@ -189,11 +187,7 @@ pub mod chunk_serializer_formats;
 #[allow(dead_code)]
 pub mod chunk_ticket;
 #[allow(dead_code)]
-pub mod chunk_ticking;
-#[allow(dead_code)]
 pub mod climb;
-#[allow(dead_code)]
-pub mod cocoa_beans;
 #[allow(dead_code)]
 pub mod combat;
 #[allow(dead_code)]
@@ -251,8 +245,6 @@ pub mod creative_content;
 pub mod creative_inventory;
 #[allow(dead_code)]
 pub mod creeper;
-#[allow(dead_code)]
-pub mod crop_growth;
 #[allow(dead_code)]
 pub mod crossbow;
 #[allow(dead_code)]
@@ -370,12 +362,6 @@ pub mod experience_orb;
 #[allow(dead_code)]
 pub mod explosion;
 #[allow(dead_code)]
-pub mod falling_block;
-#[allow(dead_code)]
-pub mod fire_mechanics;
-#[allow(dead_code)]
-pub mod fire_spread;
-#[allow(dead_code)]
 pub mod fireball;
 #[allow(dead_code)]
 pub mod firework;
@@ -446,8 +432,6 @@ pub mod hunger;
 #[allow(dead_code)]
 pub mod husk;
 #[allow(dead_code)]
-pub mod ice_melt;
-#[allow(dead_code)]
 pub mod igloo;
 #[allow(dead_code)]
 pub mod inventory;
@@ -486,15 +470,11 @@ pub mod jungle_temple;
 #[allow(dead_code)]
 pub mod keepalive;
 #[allow(dead_code)]
-pub mod kelp;
-#[allow(dead_code)]
 pub mod kick_disconnect;
 #[allow(dead_code)]
 pub mod ladder;
 #[allow(dead_code)]
 pub mod language;
-#[allow(dead_code)]
-pub mod leaves_decay;
 #[allow(dead_code)]
 pub mod lectern;
 #[allow(dead_code)]
@@ -591,8 +571,6 @@ pub mod netherite_scrap;
 #[allow(dead_code)]
 pub mod night_time;
 #[allow(dead_code)]
-pub mod noteblock;
-#[allow(dead_code)]
 pub mod observer;
 #[allow(dead_code)]
 pub mod obsidian_pillar;
@@ -651,8 +629,6 @@ pub mod piston;
 #[allow(dead_code)]
 pub mod pitcher_plant;
 #[allow(dead_code)]
-pub mod plant_growth;
-#[allow(dead_code)]
 pub mod player_abilities;
 #[allow(dead_code)]
 pub mod player_data;
@@ -691,8 +667,6 @@ pub mod raid;
 #[allow(dead_code)]
 pub mod rail;
 #[allow(dead_code)]
-pub mod random_tick;
-#[allow(dead_code)]
 pub mod ravager;
 #[allow(dead_code)]
 pub mod raytrace;
@@ -724,8 +698,6 @@ pub mod rotation;
 pub mod ruined_portal;
 #[allow(dead_code)]
 pub mod saddles;
-#[allow(dead_code)]
-pub mod sapling_growth;
 #[allow(dead_code)]
 pub mod scaffolding;
 #[allow(dead_code)]
@@ -800,11 +772,7 @@ pub mod smoker;
 #[allow(dead_code)]
 pub mod sniffer;
 #[allow(dead_code)]
-pub mod snow_layer;
-#[allow(dead_code)]
 pub mod snowball;
-#[allow(dead_code)]
-pub mod soul_fire;
 #[allow(dead_code)]
 pub mod soul_speed;
 #[allow(dead_code)]
@@ -855,8 +823,6 @@ pub mod structures;
 #[allow(dead_code)]
 pub mod suffocation;
 #[allow(dead_code)]
-pub mod sugar_cane;
-#[allow(dead_code)]
 pub mod survival;
 #[allow(dead_code)]
 pub mod suspicious_sand;
@@ -877,15 +843,9 @@ pub mod text_colors;
 #[allow(dead_code)]
 pub mod thrown_potion;
 #[allow(dead_code)]
-pub mod tick_speed;
-#[allow(dead_code)]
 pub mod timings;
 #[allow(dead_code)]
 pub mod title_packet;
-#[allow(dead_code)]
-pub mod tnt;
-#[allow(dead_code)]
-pub mod tnt_primed_source;
 #[allow(dead_code)]
 pub mod torch;
 #[allow(dead_code)]
@@ -933,8 +893,6 @@ pub mod village_structures;
 pub mod villager_gossip;
 #[allow(dead_code)]
 pub mod villages;
-#[allow(dead_code)]
-pub mod vine;
 #[allow(dead_code)]
 pub mod visuals;
 #[allow(dead_code)]
