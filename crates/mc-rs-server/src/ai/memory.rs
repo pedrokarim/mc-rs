@@ -24,6 +24,9 @@ pub struct Memory {
     pub move_target: Option<[f64; 3]>,
     /// Cible de regard (yaw/pitch) — alimente le `LookController`.
     pub look_target: Option<[f64; 3]>,
+    /// Point regardé au repos (`look_at_player`, `random_look_around`), quand aucun comportement ne pose
+    /// de `look_target`.
+    pub idle_look: Option<[f64; 3]>,
     /// Partenaire en amour le plus proche (`minecraft:behavior.breed`), posé par le
     /// manager avant le tick d'IA.
     pub mate_target: Option<[f64; 3]>,

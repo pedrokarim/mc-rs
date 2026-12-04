@@ -384,6 +384,121 @@ impl Executor for BowAttackExecutor {
 // Errance aléatoire — port `FlatRandomRoamExecutor`
 // ---------------------------------------------------------------------------
 
+/// Regard au repos : `minecraft:behavior.look_at_player` puis `minecraft:behavior.random_look_around`.
+/// Comportement « core » : il tourne en même temps que la marche et le combat, comme les buts de regard
+/// de vanilla, et n'écrit que `Memory::idle_look`, que le `LookController` ne suit qu'en l'absence de
+/// `look_target`.
+///
+/// Paramètres lus dans la définition vanilla de l'espèce (`mob_definitions`), valeurs par défaut du
+/// schéma Mojang (`minecraft_behavior.look_at_player.json`) : chance de 0,02 par tick, joueur à moins de
+/// `look_distance` (8), regard tenu `look_time` (2 à 4 s). Pour `random_look_around`, chance de 0,02 et
+/// durée de 2 à 4 s (documentation de bedrock-samples ; le schéma donne 20 à 40 sans unité, et les
+/// regards d'une vache de BDS tiennent environ 2 s).
+pub struct IdleLookExecutor {
+    look_at_player: Option<LookParams>,
+    random_look_around: Option<LookParams>,
+    current: Option<(IdleTarget, u32)>,
+}
+
+/// Paramètres d'un comportement de regard.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LookParams {
+    pub probability: f32,
+    pub distance: f32,
+    /// Durée en ticks de jeu (minimum, maximum).
+    pub ticks: (u32, u32),
+}
+
+#[derive(Clone, Copy)]
+enum IdleTarget {
+    Player(u64),
+    /// Point fixe : direction tirée au hasard, à hauteur des yeux.
+    Point([f64; 3]),
+}
+
+impl IdleLookExecutor {
+    pub fn new(look_at_player: Option<LookParams>, random_look_around: Option<LookParams>) -> Self {
+        Self {
+            look_at_player,
+            random_look_around,
+            current: None,
+        }
+    }
+
+    fn start<R: Rng>(&mut self, rng: &mut R, ctx: &ExecCtx) {
+        let eye = |p: [f32; 3]| [p[0] as f64, p[1] as f64 + 1.62, p[2] as f64];
+        let pos = ctx.base.position;
+        if let Some(params) = self.look_at_player {
+            if rng.gen::<f32>() < params.probability {
+                let nearest = ctx
+                    .players
+                    .iter()
+                    .filter(|p| p.alive && p.gamemode != 3)
+                    .map(|p| {
+                        let d2: f32 = (0..3).map(|i| (p.position[i] - pos[i]).powi(2)).sum();
+                        (p, d2)
+                    })
+                    .filter(|(_, d2)| *d2 <= params.distance * params.distance)
+                    .min_by(|a, b| a.1.total_cmp(&b.1));
+                if let Some((player, _)) = nearest {
+                    let ticks = rng.gen_range(params.ticks.0..=params.ticks.1);
+                    self.current = Some((IdleTarget::Player(player.runtime_id), ticks));
+                    return;
+                }
+            }
+        }
+        if let Some(params) = self.random_look_around {
+            if rng.gen::<f32>() < params.probability {
+                let angle = rng.gen_range(0.0..std::f64::consts::TAU);
+                let at = eye(pos);
+                let point = [at[0] + angle.cos(), at[1], at[2] + angle.sin()];
+                let ticks = rng.gen_range(params.ticks.0..=params.ticks.1);
+                self.current = Some((IdleTarget::Point(point), ticks));
+            }
+        }
+    }
+}
+
+impl Executor for IdleLookExecutor {
+    fn execute(&mut self, ctx: &mut ExecCtx) -> bool {
+        if let Some((target, ticks)) = self.current {
+            let point = match target {
+                IdleTarget::Player(id) => ctx
+                    .players
+                    .iter()
+                    .find(|p| p.runtime_id == id && p.alive && p.gamemode != 3)
+                    .filter(|p| {
+                        let d2: f32 = (0..3)
+                            .map(|i| (p.position[i] - ctx.base.position[i]).powi(2))
+                            .sum();
+                        let max = self.look_at_player.map_or(0.0, |l| l.distance);
+                        d2 <= max * max
+                    })
+                    .map(|p| {
+                        [
+                            p.position[0] as f64,
+                            p.position[1] as f64 + 1.62,
+                            p.position[2] as f64,
+                        ]
+                    }),
+                IdleTarget::Point(point) => Some(point),
+            };
+            match point {
+                Some(point) if ticks > 0 => {
+                    self.current = Some((target, ticks - 1));
+                    ctx.memory.idle_look = Some(point);
+                    return true;
+                }
+                _ => self.current = None,
+            }
+        }
+        ctx.memory.idle_look = None;
+        let mut rng = rand::thread_rng();
+        self.start(&mut rng, ctx);
+        true
+    }
+}
+
 pub struct FlatRandomRoamExecutor {
     speed: f32,
     max_roam_range: i32,
@@ -404,9 +519,8 @@ impl FlatRandomRoamExecutor {
     }
 
     /// Choisit une nouvelle destination aléatoire et déclenche **un** calcul de
-    /// route ; le mob marchera tout le chemin (pas de re-tirage par tick). On
-    /// fixe aussi le regard sur la destination pour que le corps s'oriente vers
-    /// la marche (sinon il glisse de côté). Port `findNewTarget` d'Allay.
+    /// route ; le mob marchera tout le chemin (pas de re-tirage par tick). Le corps
+    /// suit la route (`LookController`), la tête le rattrape. Port `findNewTarget` d'Allay.
     fn find_new_target(&mut self, base: &EntityBase, memory: &mut Memory) {
         let mut rng = rand::thread_rng();
         let dx = rng.gen_range(-self.max_roam_range..=self.max_roam_range) as f64;
@@ -417,7 +531,6 @@ impl FlatRandomRoamExecutor {
             base.position[2] as f64 + dz,
         ];
         memory.move_target = Some(target);
-        memory.look_target = Some(target);
         memory.route_update_required = true;
         self.has_target = true;
         self.stuck_tick = 0;
@@ -1271,6 +1384,62 @@ mod tests {
         }
     }
 
+    /// `look_at_player` : un joueur à portée est regardé pendant `look_time`, puis le regard se libère ;
+    /// hors de portée, rien.
+    #[test]
+    fn idle_look_follows_a_near_player_for_its_look_time() {
+        let params = LookParams {
+            probability: 1.0,
+            distance: 6.0,
+            ticks: (3, 3),
+        };
+        let mut exec = IdleLookExecutor::new(Some(params), None);
+        let mut base = zombie_base([0.0, 64.0, 0.0]);
+        let mut memory = Memory::new(0.25);
+        let mut effects = Vec::new();
+        let mut players = vec![PlayerSnapshot {
+            runtime_id: 4,
+            position: [3.0, 64.0, 0.0],
+            gamemode: 1,
+            alive: true,
+            held_item: 0,
+            look_dir: [0.0, 0.0, 1.0],
+        }];
+        let mut looks = Vec::new();
+        for _ in 0..6 {
+            let mut ctx = ExecCtx {
+                base: &mut base,
+                kind: MobKind::Cow,
+                memory: &mut memory,
+                players: &players,
+                effects: &mut effects,
+            };
+            assert!(exec.execute(&mut ctx));
+            looks.push(memory.idle_look);
+        }
+        // Tick 1 : choix du joueur ; ticks 2 à 4 : regard (à hauteur des yeux) ; tick 5 : fin, nouveau
+        // choix ; tick 6 : regard.
+        assert_eq!(looks[0], None);
+        assert_eq!(looks[1], Some([3.0, 64.0 + 1.62, 0.0]));
+        assert!(looks[1..4].iter().all(|l| l.is_some()));
+        assert_eq!(looks[4], None);
+        assert!(looks[5].is_some());
+
+        players[0].position = [10.0, 64.0, 0.0];
+        let mut exec = IdleLookExecutor::new(Some(params), None);
+        for _ in 0..3 {
+            let mut ctx = ExecCtx {
+                base: &mut base,
+                kind: MobKind::Cow,
+                memory: &mut memory,
+                players: &players,
+                effects: &mut effects,
+            };
+            exec.execute(&mut ctx);
+            assert_eq!(memory.idle_look, None, "joueur à 10 blocs, portée 6");
+        }
+    }
+
     #[test]
     fn melee_stops_without_target() {
         let mut exec = MeleeAttackExecutor::new(0.23, 16.0, 2.0, 5);
@@ -1363,7 +1532,7 @@ mod tests {
         );
 
         // Le gate 1/ROAM_INTERVAL finit par engager une balade (P(jamais sur
-        // 20000 ticks) ≈ (1-1/600)^20000 = e^-33, négligeable).
+        // 20000 ticks) ≈ (1-1/120)^20000, négligeable).
         let players: Vec<PlayerSnapshot> = Vec::new();
         let mut effects = Vec::new();
         let mut picked = false;
@@ -1385,11 +1554,8 @@ mod tests {
             picked,
             "le roam finit par choisir une destination après le gate d'intervalle"
         );
-        // Quand il choisit, il regarde sa destination (corps aligné sur la marche).
-        assert_eq!(
-            memory.move_target, memory.look_target,
-            "le regard suit la destination d'errance"
-        );
+        // Le regard reste libre : le corps suit la route, la tête le rattrape (LookController).
+        assert_eq!(memory.look_target, None);
     }
 
     #[test]

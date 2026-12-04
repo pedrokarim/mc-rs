@@ -163,12 +163,27 @@ impl Controller for LookController {
         }
 
         if self.look_at_target {
+            let eye = y + eye_height(ctx.kind) as f64;
             if let Some(target) = ctx.memory.look_target {
-                let eye = y + eye_height(ctx.kind) as f64;
                 let (tx, ty, tz) = (target[0] - x, target[1] - eye, target[2] - z);
                 pitch = pitch_from_vector(tx, ty, tz);
                 head_yaw = yaw_from_vector(tx, tz);
                 body_yaw = head_yaw;
+            } else {
+                // Regard au repos, ou retour de la tête vers le corps : au plus HEAD_TURN_SPEED degrés par
+                // tick, jamais plus de MAX_HEAD_OFFSET degrés du corps.
+                let (wanted, wanted_pitch) = match ctx.memory.idle_look {
+                    Some(point) => {
+                        let (tx, ty, tz) = (point[0] - x, point[1] - eye, point[2] - z);
+                        (yaw_from_vector(tx, tz), pitch_from_vector(tx, ty, tz))
+                    }
+                    None => (body_yaw, 0.0),
+                };
+                head_yaw = approach_angle(head_yaw, wanted, HEAD_TURN_SPEED);
+                let offset =
+                    wrap_degrees(head_yaw - body_yaw).clamp(-MAX_HEAD_OFFSET, MAX_HEAD_OFFSET);
+                head_yaw = (body_yaw + offset).rem_euclid(360.0);
+                pitch = wanted_pitch;
             }
         }
 
@@ -177,6 +192,29 @@ impl Controller for LookController {
         ctx.base.head_yaw = head_yaw as f32;
         ctx.base.pitch = pitch as f32;
     }
+}
+
+/// Vitesse de rotation de la tête, en degrés par tick de jeu. Relevé sur BDS 1.26.66.1 : la tête d'une
+/// vache au repos revient vers son corps par pas de 9,8 à 9,9 degrés (octets d'angle).
+const HEAD_TURN_SPEED: f64 = 10.0;
+/// Écart maximal entre la tête et le corps. Relevé sur BDS : 74,5 degrés au plus (corps à 324,8, tête à
+/// 250,3) sur 30 s d'une vache au repos.
+const MAX_HEAD_OFFSET: f64 = 75.0;
+
+/// Angle ramené dans ]-180, 180].
+fn wrap_degrees(angle: f64) -> f64 {
+    let a = angle.rem_euclid(360.0);
+    if a > 180.0 {
+        a - 360.0
+    } else {
+        a
+    }
+}
+
+/// `from` tourné vers `to` d'au plus `step` degrés, par le plus court chemin.
+fn approach_angle(from: f64, to: f64, step: f64) -> f64 {
+    let delta = wrap_degrees(to - from).clamp(-step, step);
+    (from + delta).rem_euclid(360.0)
 }
 
 /// Hauteur des yeux approximative d'un mob (≈ 0.9 × hauteur de hitbox).
@@ -188,6 +226,14 @@ fn eye_height(kind: crate::mob_entities::MobKind) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn head_turns_by_steps_through_the_short_way() {
+        // 350° vers 20° : on passe par 0, pas par 180.
+        assert!((approach_angle(350.0, 20.0, HEAD_TURN_SPEED) - 0.0).abs() < 1e-9);
+        assert!((approach_angle(0.0, 5.0, HEAD_TURN_SPEED) - 5.0).abs() < 1e-9);
+        assert!((wrap_degrees(-250.0) - 110.0).abs() < 1e-9);
+    }
 
     #[test]
     fn yaw_faces_positive_z_as_zero() {

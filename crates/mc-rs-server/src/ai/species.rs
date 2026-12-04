@@ -6,7 +6,8 @@ use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
     BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
     FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
-    GuardianLaserExecutor, MeleeAttackExecutor, PanicFleeExecutor, TemptExecutor,
+    GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicFleeExecutor,
+    TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
 use super::{BehaviorGroup, Controller, Sensor};
@@ -34,16 +35,54 @@ const ROAM_RANGE: i32 = 10;
 fn beh_speed(kind: MobKind, behaviors: &[&str]) -> f32 {
     kind.movement_speed() * crate::mob_definitions::speed_multiplier(kind.actor_type(), behaviors)
 }
+
+/// Regard au repos de l'espèce (`look_at_player`, `random_look_around` de sa définition vanilla), en
+/// comportement « core ». Aucun si la définition n'en déclare pas.
+fn idle_look(kind: MobKind) -> Vec<Behavior> {
+    let Some(definition) = crate::mob_definitions::get(kind.actor_type()) else {
+        return vec![];
+    };
+    let params = |name: &str, distance: f32| {
+        let b = definition.behaviors.get(name)?;
+        let num = |key: &str, default: f64| b.get(key).and_then(|v| v.as_f64()).unwrap_or(default);
+        let (lo, hi) = b
+            .get("look_time")
+            .map(|t| {
+                (
+                    t.get("min").and_then(|v| v.as_f64()).unwrap_or(2.0),
+                    t.get("max").and_then(|v| v.as_f64()).unwrap_or(4.0),
+                )
+            })
+            .unwrap_or((2.0, 4.0));
+        Some(LookParams {
+            probability: num("probability", 0.02) as f32,
+            distance: num("look_distance", f64::from(distance)) as f32,
+            ticks: ((lo * 20.0) as u32, (hi * 20.0).max(lo * 20.0) as u32),
+        })
+    };
+    let look_at_player = params("look_at_player", 8.0);
+    let random_look_around = params("random_look_around", 0.0);
+    if look_at_player.is_none() && random_look_around.is_none() {
+        return vec![];
+    }
+    vec![Behavior::new(
+        Box::new(AlwaysEvaluator),
+        Box::new(IdleLookExecutor::new(look_at_player, random_look_around)),
+        0,
+        1,
+    )]
+}
+
 /// Rayon d'errance des volants (blocs).
 const FLY_ROAM_RANGE: i32 = 10;
 /// Boules de feu : vitesse en blocs par tick serveur (les projectiles avancent au tick serveur,
 /// 0,8 bloc par tick de jeu × 0,2) et cooldown en ticks de jeu.
 const FIREBALL_SPEED: f32 = 0.8 * 0.2;
 const FIREBALL_COOLDOWN: u32 = 40;
-/// Guardian : distance de tir et durée de charge du rayon (game-ticks → serveur).
+/// Guardian : distance de tir et durée de charge du rayon, en ticks de jeu.
 const GUARDIAN_HOLD_RANGE: f64 = 10.0;
 const GUARDIAN_CHARGE_TICKS: u32 = 60;
-/// Creeper : portée d'amorçage et durée de fuse (~1.5 s : 30 game-ticks → serveur, vanilla).
+/// Creeper : portée d'amorçage et durée de la mèche (1,5 s, 30 ticks de jeu).
 const CREEPER_IGNITE_RANGE: f64 = 3.0;
 const CREEPER_FUSE_TICKS: u32 = 30;
 /// Skeleton (arc) : on recule sous `MIN`, on s'approche au-delà de `SHOOT`,
@@ -102,7 +141,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 MELEE_COOLDOWN,
             )));
             BehaviorGroup::new(
-                vec![],
+                idle_look(kind),
                 vec![combat, roam()],
                 sensors,
                 standard_controllers(),
@@ -142,7 +181,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 ))),
             };
             BehaviorGroup::new(
-                vec![],
+                idle_look(kind),
                 vec![combat, roam()],
                 sensors,
                 standard_controllers(),
@@ -157,7 +196,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 CREEPER_FUSE_TICKS,
             )));
             BehaviorGroup::new(
-                vec![],
+                idle_look(kind),
                 vec![combat, roam()],
                 sensors,
                 standard_controllers(),
@@ -181,7 +220,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 1,
             );
             BehaviorGroup::new(
-                vec![],
+                idle_look(kind),
                 vec![retaliate, roam()],
                 sensors,
                 standard_controllers(),
@@ -273,7 +312,13 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 ));
             }
             normal.push(roam());
-            BehaviorGroup::new(vec![], normal, sensors, standard_controllers(), true)
+            BehaviorGroup::new(
+                idle_look(kind),
+                normal,
+                sensors,
+                standard_controllers(),
+                true,
+            )
         }
         AiProfile::FlyingMelee => {
             // Vol + fonce sur le joueur (frappe au contact), sinon erre en vol.
@@ -306,7 +351,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 MELEE_COOLDOWN,
             )));
             BehaviorGroup::new(
-                vec![],
+                idle_look(kind),
                 vec![combat, roam()],
                 sensors,
                 standard_controllers(),
