@@ -952,7 +952,7 @@ mod tests {
 
     #[test]
     fn generated_terrain_is_lit_from_above() {
-        let (count, payload) =
+        let (count, payload, _) =
             crate::world::worldgen::noise_chunk::generate_noise_chunk(3, -2, 1234);
         let (subs, _) =
             crate::world::chunk_serializer::parse_chunk_payload(&payload, count, BLOCKS.air);
