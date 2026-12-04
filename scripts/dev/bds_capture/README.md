@@ -86,7 +86,10 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
   `{"use_on": "minecraft:cow"}` et `{"attack": "minecraft:cow"}` (clic droit ou gauche sur l'entité la plus proche de
   ce type : le bot se tourne vers elle, la survole, puis envoie la transaction), `{"interact": {"type": "minecraft:boat",
   "action": 3}}` (paquet Interact), `{"move": [dx, dy, dz]}`, `{"input": {"move": [x, z], "flags": [45], "seconds": 2}}`
-  (entrées de PlayerAuthInput) et `{"vehicle": "minecraft:boat"}` (véhicule prédit par le client, `""` pour l'effacer).
+  (entrées de PlayerAuthInput), `{"vehicle": "minecraft:boat"}` (véhicule prédit par le client, `""` pour l'effacer),
+  `{"look": [tangage, lacet]}` (regard, en degrés), `{"use_air": true}` (clic dans le vide avec l'objet tenu, joint au
+  PlayerAuthInput suivant comme le fait le client), `{"release": true}` et `{"consume": true}` (ReleaseItem : arc,
+  trident, fin d'un repas).
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.

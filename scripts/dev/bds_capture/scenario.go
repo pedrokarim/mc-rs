@@ -31,6 +31,11 @@ import (
 //	{"move": [dx, dy, dz]}                    déplace la position envoyée dans PlayerAuthInput
 //	{"input": {"move": [x, z], "flags": [45], "seconds": 1}}   entrées de mouvement pendant une durée
 //	{"vehicle": "minecraft:boat"}             le véhicule prédit (ClientPredictedVehicle), "" pour aucun
+//	{"look": [tangage, lacet]}                oriente le regard envoyé dans PlayerAuthInput (degrés)
+//	{"use_air": true}                         clic dans le vide avec l'objet tenu, dans le PlayerAuthInput
+//	                                          suivant (PerformItemInteraction, StartUsingItem), comme le client
+//	{"release": true}                         relâchement de l'objet en usage (arc, trident ; ReleaseItem)
+//	{"consume": true}                         fin de consommation (ReleaseItem, action consume)
 //	{"stack_request": [{"type": "place", "count": 10, "src": [28, 0], "dst": [47, 4]}]}
 //	                                          ItemStackRequest dans le PlayerAuthInput suivant ; actions place,
 //	                                          take, consume (src), craft_recipe (recipe, ou trade = indice de l'offre
@@ -48,6 +53,10 @@ type scenarioStep struct {
 	Input    *scenarioInput  `json:"input,omitempty"`
 	Vehicle  *string         `json:"vehicle,omitempty"`
 	Stack    []stackAction   `json:"stack_request,omitempty"`
+	Look     []float32       `json:"look,omitempty"`
+	UseAir   bool            `json:"use_air,omitempty"`
+	Release  bool            `json:"release,omitempty"`
+	Consume  bool            `json:"consume,omitempty"`
 }
 
 type stackAction struct {
@@ -96,6 +105,8 @@ type scenarioState struct {
 	offers    []int32
 	request   *protocol.ItemStackRequest
 	requestID int32
+	// useAir : clic dans le vide à joindre au PlayerAuthInput suivant.
+	useAir *protocol.UseItemTransactionData
 }
 
 type trackedEntity struct {
@@ -320,6 +331,12 @@ func scenario(args []string) {
 				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...), packet.InputFlagPerformItemStackRequest))
 				st.request = nil
 			}
+			if st.useAir != nil {
+				pk.ItemInteractionData = protocol.Option(*st.useAir)
+				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...),
+					packet.InputFlagPerformItemInteraction, packet.InputFlagStartUsingItem))
+				st.useAir = nil
+			}
 			if st.vehicle != 0 {
 				pk.VehicleRotation = protocol.Option(mgl32.Vec2{0, st.yaw})
 				pk.ClientPredictedVehicle = protocol.Option(st.vehicle)
@@ -467,6 +484,29 @@ func scenario(args []string) {
 			st.request = &req
 			st.mu.Unlock()
 			log.Printf("demande de pile %d : %d action(s)", req.RequestID, len(req.Actions))
+		case step.Look != nil:
+			st.mu.Lock()
+			st.pitch, st.yaw = step.Look[0], step.Look[1]
+			st.mu.Unlock()
+		case step.UseAir:
+			st.mu.Lock()
+			st.useAir = &protocol.UseItemTransactionData{
+				ActionType: protocol.UseItemActionClickAir, TriggerType: protocol.TriggerTypePlayerInput,
+				HotBarSlot: int32(st.held), HeldItem: st.inventory[uint32(st.held)], Position: st.position,
+				BlockFace: -1, ClientPrediction: protocol.ClientPredictionSuccess,
+			}
+			st.mu.Unlock()
+		case step.Release || step.Consume:
+			action := int32(protocol.ReleaseItemActionRelease)
+			if step.Consume {
+				action = protocol.ReleaseItemActionConsume
+			}
+			st.mu.Lock()
+			data := &protocol.ReleaseItemTransactionData{
+				ActionType: action, HotBarSlot: int32(st.held), HeldItem: st.inventory[uint32(st.held)], HeadPosition: st.position,
+			}
+			st.mu.Unlock()
+			_ = conn.WritePacket(&packet.InventoryTransaction{TransactionData: data})
 		case step.Vehicle != nil:
 			st.mu.Lock()
 			st.vehicle = 0
