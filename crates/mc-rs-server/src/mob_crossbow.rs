@@ -118,16 +118,21 @@ fn is_loaded(equipment: &Equipment) -> bool {
     })
 }
 
-/// `chargedItem` au format de BDS pour un mob : nom, nombre, méta, `WasPickedUp`.
+/// Flèche chargée (`chargedItem`) au format de BDS 1.26.66.1, pour un mob (`special.json`) comme
+/// pour un joueur (`pcrossbow.json`) : nombre, méta, nom, `WasPickedUp`.
+pub fn charged_arrow() -> NbtTag {
+    let mut arrow = NbtCompound::new();
+    arrow.insert("Count".into(), NbtTag::Byte(1));
+    arrow.insert("Damage".into(), NbtTag::Short(0));
+    arrow.insert("Name".into(), NbtTag::String("minecraft:arrow".into()));
+    arrow.insert("WasPickedUp".into(), NbtTag::Byte(0));
+    NbtTag::Compound(arrow)
+}
+
 fn set_loaded(item: &mut mc_rs_proto::packets::player::ItemStack, loaded: bool) {
     crate::item_extra_data::edit_nbt(item, |nbt| {
         if loaded {
-            let mut arrow = NbtCompound::new();
-            arrow.insert("Count".into(), NbtTag::Byte(1));
-            arrow.insert("Damage".into(), NbtTag::Short(0));
-            arrow.insert("Name".into(), NbtTag::String("minecraft:arrow".into()));
-            arrow.insert("WasPickedUp".into(), NbtTag::Byte(0));
-            nbt.insert(CHARGED_ITEM.into(), NbtTag::Compound(arrow));
+            nbt.insert(CHARGED_ITEM.into(), charged_arrow());
         } else {
             nbt.remove(CHARGED_ITEM);
         }

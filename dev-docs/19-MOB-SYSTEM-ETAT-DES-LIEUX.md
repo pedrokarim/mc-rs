@@ -72,11 +72,15 @@ bedrock-samples.
 - Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
   le tuent, pour une raison qui reste à trouver.
 
-- Flèche du squelette : chez BDS, elle retire 6 à 7 points en normal (`difficulty_randomization` de
-  `minecraft:mob_arrow`, formule inconnue), chez mc-rs 4 comme celle du pillard.
+- Flèche du squelette à arc simple (`skeldmg.json`, 20 tirs) : 4 points en facile, 3 ou 4 en normal, 4 ou 5
+  en difficile chez BDS (`difficulty_randomization` de `minecraft:mob_arrow`, loi non établie) ; mc-rs
+  calcule les dégâts d'après la vitesse de la flèche, 4 à cette distance. Les 6 à 7 points relevés plus tôt
+  venaient d'un arc enchanté (Puissance II) : mc-rs applique maintenant les enchantements de l'arc tenu
+  par le mob, mais ne tire pas encore l'équipement enchanté au hasard.
 - Potion de la sorcière : BDS lève le tir de 3 à 19° selon la distance, mc-rs vise droit en compensant la chute.
-  Le poison d'une potion jetable dure 900 ticks chez BDS, 675 chez mc-rs (trois quarts, règle de PMMP), et
-  la couleur de l'éclaboussure (LevelEvent 2002) diffère : couleurs d'effets de Java dans mc-rs.
+  Le poison d'une potion jetable dure 900 ticks et l'éclaboussure (LevelEvent 2002) prend les couleurs
+  d'effets de Bedrock, comme chez BDS (corrigé : mc-rs appliquait les trois quarts de PMMP et les couleurs
+  de Java).
 - Slime : chez BDS, les coups suivent ses sauts (0,5 à 1,3 s d'écart) ; chez mc-rs, un coup par seconde.
 - Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition, chez mc-rs
   tout de suite. Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
@@ -108,13 +112,12 @@ bedrock-samples.
   `mount_pathing`.
 - Collision entre entités, hitbox en plusieurs parties (dragon, wither), portes dans la recherche de route.
 - Œufs d'apparition sur une cage à monstres.
-- Peintures, équipement du porte-armure, inventaire des chevaux et des lamas, bateau mené par le serveur
-  (07-ENTITY-SYSTEM).
+- Inventaire des chevaux et des lamas, bateau mené par le serveur (07-ENTITY-SYSTEM).
 
 ## Code dormant
 
 Les 72 squelettes de mobs déclarés dans `main.rs` sans être appelés (un fichier par mob, ancienne orbe
 d'expérience, ancien A\*, calculs de mouvement, frai de grenouille, trial spawner…) ont été supprimés le
 2026-12-05, comme `mob_ai.rs` (ancien registre des mobs, doublon de `MobKind`) et `boss.rs` qui en
-dépendait. Restent dormants, portés de PMMP et gardés pour le chantier des entités : `painting.rs`,
-`armor_stand.rs`, `sheep_color.rs`.
+dépendait. Les peintures (`painting.rs`) et le porte-armure sont branchés depuis, mesurés contre BDS
+(07-ENTITY-SYSTEM).

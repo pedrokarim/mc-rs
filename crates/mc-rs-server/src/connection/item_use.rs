@@ -24,7 +24,6 @@ use crate::player::items::{
 };
 use crate::player::WorldRequest;
 use crate::projectile::{self, Pickup, Projectile, ProjectileKind};
-use mc_rs_nbt::{NbtCompound, NbtTag};
 
 const ARROW: &str = "minecraft:arrow";
 const CROSSBOW: &str = "minecraft:crossbow";
@@ -615,17 +614,7 @@ impl Connection {
         if infinity {
             arrow.pickup = Pickup::Creative;
         }
-        let punch = enchantment_level(item, EnchantmentKind::Punch);
-        if punch > 0 {
-            arrow.punch = f64::from(punch);
-        }
-        let power = enchantment_level(item, EnchantmentKind::Power);
-        if power > 0 {
-            arrow.damage += (f64::from(power) + 1.0) / 2.0;
-        }
-        if enchantment_level(item, EnchantmentKind::Flame) > 0 {
-            arrow.set_on_fire(arrow.fire_ticks / 20 + 100);
-        }
+        arrow.apply_bow(item);
         self.player.launched.push(arrow);
         // BDS 1.26.66.1 (`fleches/tir-arc`) : `bow` sans type à 0,9 bloc au-dessus des pieds, puis
         // `disappeared` au type de la flèche à 0,9 bloc au-dessus des yeux. PMMP jouait `bow` aux pieds.
@@ -826,13 +815,8 @@ impl Connection {
                 self.remove_one_arrow(source);
             }
         }
-        // Format de dragonfly (`WriteNBT(…, true)`) : nom, méta, nombre.
-        let mut charged = NbtCompound::new();
-        charged.insert("Name".into(), NbtTag::String(ARROW.into()));
-        charged.insert("Damage".into(), NbtTag::Short(0));
-        charged.insert("Count".into(), NbtTag::Byte(1));
         crate::item_extra_data::edit_nbt(&mut item, |nbt| {
-            nbt.insert(CHARGED_ITEM.into(), NbtTag::Compound(charged));
+            nbt.insert(CHARGED_ITEM.into(), crate::mob_crossbow::charged_arrow());
         });
         self.set_held_item(item);
         let payload = combat_packets::encode_actor_event(

@@ -92,10 +92,10 @@ impl Equipment {
         out
     }
 
-    /// Paquets envoyés à la mort d'un mob : ce qu'il porte encore, une fois lâchés les objets de
-    /// [`Equipment::drop_on_death`]. BDS renvoie les deux mains (la seconde même vide) et l'armure :
-    /// l'arc d'un squelette tué par `/kill` reste, l'objet du renard part.
-    pub fn death_packets(&self, runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
+    /// Tout l'équipement : les deux mains (la seconde même vide) et l'armure. BDS les envoie à la
+    /// mort d'un mob, une fois lâchés les objets de [`Equipment::drop_on_death`] (l'arc d'un squelette
+    /// tué par `/kill` reste, l'objet du renard part), et à chaque pièce posée sur un porte-armure.
+    pub fn all_packets(&self, runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
         vec![
             (
                 packet_id::MOB_EQUIPMENT,
@@ -414,7 +414,7 @@ mod tests {
     fn packets_like_bds() {
         let e = Equipment::default();
         assert!(e.show_packets(5).is_empty());
-        let death = e.death_packets(5);
+        let death = e.all_packets(5);
         assert_eq!(death.len(), 3);
         // Autre main : emplacement 1, fenêtre 119 (trois derniers octets).
         let off = &death[1].1;

@@ -441,6 +441,25 @@ impl Projectile {
         Aabb::of_entity(self.position, width, height)
     }
 
+    /// Enchantements de l'arc qui tire la flèche (PMMP `Bow::onReleaseUsing`) : Frappe, Puissance
+    /// (+ (niveau + 1) / 2 aux dégâts de base), Flamme. Joueur et mobs : sur BDS 1.26.66.1, un squelette
+    /// à l'arc Puissance II retire 6 et 7 points en normal, un arc nu 3 ou 4 (`ranged.json`, `skeldmg.json`).
+    pub fn apply_bow(&mut self, bow: &ItemStack) {
+        use crate::enchantments::EnchantmentKind;
+        use crate::item_extra_data::enchantment_level;
+        let punch = enchantment_level(bow, EnchantmentKind::Punch);
+        if punch > 0 {
+            self.punch = f64::from(punch);
+        }
+        let power = enchantment_level(bow, EnchantmentKind::Power);
+        if power > 0 {
+            self.damage += (f64::from(power) + 1.0) / 2.0;
+        }
+        if enchantment_level(bow, EnchantmentKind::Flame) > 0 {
+            self.set_on_fire(self.fire_ticks / 20 + 100);
+        }
+    }
+
     /// `Entity::setOnFire`.
     pub fn set_on_fire(&mut self, seconds: i32) {
         let ticks = seconds * 20;
@@ -1701,13 +1720,14 @@ fn apply(world: &mut World, event: Event) {
                 })
                 .collect();
             for (runtime_id, is_player, multiplier) in hit {
-                // Effets durables au trois quarts, réduits avec la distance ; moins d'une seconde : rien.
+                // Effets durables réduits avec la distance ; moins d'une seconde : rien. PMMP les
+                // réduit encore au trois quarts, pas BDS 1.26.66.1 : la potion de poison d'une sorcière
+                // donne au joueur touché ses 900 ticks (`special.json`).
                 let scaled = effects.iter().filter_map(|effect| {
                     if effect.kind.is_instant() {
                         return Some(effect.clone());
                     }
-                    let duration =
-                        (f64::from(effect.duration_ticks) * 0.75 * multiplier).round() as i32;
+                    let duration = (f64::from(effect.duration_ticks) * multiplier).round() as i32;
                     (duration >= 20).then(|| {
                         let mut effect = effect.clone();
                         effect.duration_ticks = duration;
@@ -2074,9 +2094,14 @@ mod tests {
     fn splash_color_mixes_levels() {
         use crate::effects::{EffectInstance, EffectKind};
         assert_eq!(mix_effect_colors(&[]), None);
+        // Couleurs de BDS 1.26.66.1 (`special.json`) : potions jetables de poison et de dégâts.
+        let poison = mix_effect_colors(&[EffectInstance::new(EffectKind::Poison, 900, 0)]);
+        assert_eq!(poison.map(|c| c as i32), Some(-7888029));
+        let harming = mix_effect_colors(&[EffectInstance::new(EffectKind::InstantDamage, 1, 0)]);
+        assert_eq!(harming.map(|c| c as i32), Some(-5675670));
         // Une seule couleur : elle-même, opaque.
         let c = mix_effect_colors(&[EffectInstance::new(EffectKind::Speed, 100, 0)]).unwrap();
-        assert_eq!(c, 0xFF7C_AFC6);
+        assert_eq!(c, 0xFF33_EBFF);
         // Niveau II compte deux fois.
         let c = mix_effect_colors(&[
             EffectInstance::new(EffectKind::Speed, 100, 1),
@@ -2086,7 +2111,7 @@ mod tests {
         let expect = |a: u32, b: u32| (2 * a + b) / 3;
         assert_eq!(
             c,
-            0xFF00_0000 | expect(124, 78) << 16 | expect(175, 147) << 8 | expect(198, 49)
+            0xFF00_0000 | expect(51, 135) << 16 | expect(235, 163) << 8 | expect(255, 99)
         );
     }
 

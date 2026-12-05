@@ -2493,7 +2493,7 @@ impl MobEntityManager {
             packets.extend(
                 equipment_left
                     .unwrap_or_default()
-                    .death_packets(runtime_entity_id),
+                    .all_packets(runtime_entity_id),
             );
             packets.push((
                 mc_rs_proto::packets::packet_id::UPDATE_ATTRIBUTES,
@@ -3577,24 +3577,32 @@ mod tests {
         let id = e.base.entity_runtime_id;
 
         // Un saut > 3 blocs en un seul tick ne peut venir que de la téléportation
-        // (l'errance déplace < 1 bloc/tick).
+        // (l'errance déplace < 1 bloc/tick). Le délai d'invulnérabilité est levé avant chaque coup,
+        // qui demande donc une téléportation. Sur ce plateau, une destination tirée est valable dès qu'elle tombe au
+        // niveau du plateau ou au-dessus (17 chances sur 33), donc les 64 essais d'un coup échouent
+        // avec une probabilité sous 1e-18 ; le saut retenu tombe à moins de 3 blocs dans 2,6 % des
+        // cas (disque de rayon 3 dans un carré de 33). Huit coups ratent tous avec une probabilité
+        // sous 3e-13 : le test ne dépend plus du tirage.
         let mut prev = e.base.position;
         let mut teleported = false;
-        for _ in 0..8 {
+        'hits: for _ in 0..8 {
+            mobs.end_attack_cooldown(id);
             let _ = mobs.apply_attack(id, 1.0, None, DamageCause::EntityAttack); // PV 40 → survit
-            let _ = mobs.tick(&mut cache, &[], false);
-            let p = mobs
-                .all()
-                .find(|m| m.base.entity_runtime_id == id)
-                .unwrap()
-                .base
-                .position;
-            let d = ((p[0] - prev[0]).powi(2) + (p[2] - prev[2]).powi(2)).sqrt();
-            if d > 3.0 {
-                teleported = true;
-                break;
+            for _ in 0..5 {
+                let _ = mobs.tick(&mut cache, &[], false);
+                let p = mobs
+                    .all()
+                    .find(|m| m.base.entity_runtime_id == id)
+                    .unwrap()
+                    .base
+                    .position;
+                let d = ((p[0] - prev[0]).powi(2) + (p[2] - prev[2]).powi(2)).sqrt();
+                if d > 3.0 {
+                    teleported = true;
+                    break 'hits;
+                }
+                prev = p;
             }
-            prev = p;
         }
         assert!(teleported, "l'enderman blessé doit se téléporter");
         let _ = std::fs::remove_dir_all(&dir);

@@ -203,40 +203,42 @@ impl EffectKind {
         matches!(self, Self::InstantHealth | Self::InstantDamage)
     }
 
-    /// Retourne la couleur RGB de l'effet (utile pour les particules).
-    /// PMMP `Effect::getColor()`.
+    /// Couleur RGB de l'effet (bulles, potions) : celles de dragonfly (`entity/effect/*.go`), qui sont
+    /// celles de Bedrock (BDS 1.26.66.1 : potion jetable de poison 87A363, de dégâts A9656A) ; PMMP
+    /// (`Effect::getColor`) garde les anciennes couleurs de Java, gardées ici pour le mauvais présage
+    /// et le héros du village, absents de dragonfly.
     pub fn color(&self) -> (u8, u8, u8) {
         match self {
-            Self::Speed => (124, 175, 198),
-            Self::Slowness => (90, 108, 129),
+            Self::Speed => (51, 235, 255),
+            Self::Slowness => (139, 175, 224),
             Self::Haste => (217, 192, 67),
             Self::MiningFatigue => (74, 66, 23),
-            Self::Strength => (147, 36, 36),
+            Self::Strength => (255, 199, 0),
             Self::InstantHealth => (248, 36, 35),
-            Self::InstantDamage => (67, 10, 9),
-            Self::JumpBoost => (34, 255, 76),
+            Self::InstantDamage => (169, 101, 106),
+            Self::JumpBoost => (253, 255, 132),
             Self::Nausea => (85, 29, 74),
             Self::Regeneration => (205, 92, 171),
-            Self::Resistance => (153, 69, 58),
-            Self::FireResistance => (228, 154, 58),
-            Self::WaterBreathing => (46, 82, 153),
-            Self::Invisibility => (127, 131, 146),
+            Self::Resistance => (145, 70, 240),
+            Self::FireResistance => (255, 153, 0),
+            Self::WaterBreathing => (152, 218, 192),
+            Self::Invisibility => (246, 246, 246),
             Self::Blindness => (31, 31, 35),
-            Self::NightVision => (31, 31, 161),
-            Self::Hunger => (88, 118, 53),
+            Self::NightVision => (194, 255, 102),
+            Self::Hunger => (88, 118, 83),
             Self::Weakness => (72, 77, 72),
-            Self::Poison => (78, 147, 49),
-            Self::Wither => (53, 42, 39),
+            Self::Poison => (135, 163, 99),
+            Self::Wither => (115, 97, 86),
             Self::HealthBoost => (248, 125, 35),
-            Self::Absorption => (36, 107, 251),
-            Self::Saturation => (255, 0, 255),
+            Self::Absorption => (37, 82, 165),
+            Self::Saturation => (248, 36, 35),
             Self::Levitation => (206, 255, 255),
             Self::FatalPoison => (78, 147, 49),
-            Self::ConduitPower => (29, 192, 213),
-            Self::SlowFalling => (240, 240, 240),
+            Self::ConduitPower => (29, 194, 209),
+            Self::SlowFalling => (243, 207, 185),
             Self::BadOmen => (116, 129, 61),
             Self::HeroOfTheVillage => (68, 255, 68),
-            Self::Darkness => (41, 39, 35),
+            Self::Darkness => (41, 39, 33),
             // shortcut: couleurs absentes de PMMP et de Nukkit (qui met 0), à reprendre quand une
             // potion de mc-rs portera l'un de ces effets.
             Self::TrialOmen

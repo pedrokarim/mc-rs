@@ -44,14 +44,20 @@ pub fn launch(
             from,
             velocity,
         } => {
-            let arrow = Projectile::from_mob(
+            let mut arrow = Projectile::from_mob(
                 ProjectileKind::Arrow,
                 from,
                 velocity,
                 shooter_runtime_id,
                 dimension,
             );
-            // shortcut: le squelette de BDS retire 6 à 7 points en normal (`difficulty_randomization` de `minecraft:mob_arrow`, formule inconnue), ici ceux du pillard (4) ; à relever sur BDS en plusieurs difficultés.
+            if let Some(bow) = mobs
+                .get(shooter_runtime_id)
+                .and_then(|m| m.equipment.mainhand.as_ref())
+            {
+                arrow.apply_bow(bow);
+            }
+            // shortcut: dégâts de la flèche fixés par la vitesse (4 à 8 blocs) ; BDS donne 4 en facile, 3 ou 4 en normal, 4 ou 5 en difficile (`difficulty_randomization` de `minecraft:mob_arrow`, 20 tirs relevés), loi à établir sur plus de tirs.
             projectiles.launch(arrow);
             mobs.get(shooter_runtime_id)
                 .map(|shooter| {
