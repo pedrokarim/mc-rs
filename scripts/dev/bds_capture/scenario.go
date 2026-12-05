@@ -65,9 +65,11 @@ type scenarioStep struct {
 	Release  bool            `json:"release,omitempty"`
 	Consume  bool            `json:"consume,omitempty"`
 	UseBlock []int32         `json:"use_block,omitempty"`
-	Action   *int32          `json:"player_action,omitempty"`
-	Crafter  []int32         `json:"toggle_crafter,omitempty"`
-	Credits  bool            `json:"credits_end,omitempty"`
+	// BlockRID : identifiant réseau du bloc cliqué par use_block, que BDS compare au sien avant d'accepter le clic.
+	BlockRID uint32  `json:"block_rid,omitempty"`
+	Action   *int32  `json:"player_action,omitempty"`
+	Crafter  []int32 `json:"toggle_crafter,omitempty"`
+	Credits  bool    `json:"credits_end,omitempty"`
 }
 
 type stackAction struct {
@@ -527,7 +529,7 @@ func scenario(args []string) {
 				ActionType: protocol.UseItemActionClickBlock, TriggerType: protocol.TriggerTypePlayerInput,
 				BlockPosition: pos, BlockFace: step.UseBlock[3], HotBarSlot: int32(st.held),
 				HeldItem: st.inventory[uint32(st.held)], Position: st.position, ClickedPosition: mgl32.Vec3{0.5, 0.5, 0.5},
-				ClientPrediction: protocol.ClientPredictionSuccess,
+				ClientPrediction: protocol.ClientPredictionSuccess, BlockRuntimeID: step.BlockRID,
 			}
 			st.mu.Unlock()
 		case step.Action != nil:
