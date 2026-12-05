@@ -87,7 +87,7 @@ impl Outbox {
 /// État de jeu d'un joueur.
 #[derive(Debug)]
 pub struct PlayerState {
-    /// Santé exacte (`Entity::$health`) ; l'attribut envoyé au client en est l'arrondi supérieur.
+    /// Santé exacte (`Entity::$health`), envoyée telle quelle au client comme chez BDS.
     pub health: f32,
     /// Ticks depuis la mort (`Living::$deadTicks`).
     pub dead_ticks: i32,

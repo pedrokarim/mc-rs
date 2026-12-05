@@ -163,8 +163,9 @@ impl Connection {
 
     // ── Santé ──────────────────────────────────────────────────────────────
 
-    /// `Entity::setHealth` puis `Living::setHealth` : à zéro le joueur meurt, l'attribut reçoit
-    /// l'arrondi supérieur, et revenir à la vie joue l'animation de réapparition.
+    /// `Entity::setHealth` puis `Living::setHealth` : à zéro le joueur meurt, et revenir à la vie joue
+    /// l'animation de réapparition. L'attribut reçoit la santé exacte, comme chez BDS 1.26.66.1 (14,112 après
+    /// des dégâts réduits par l'armure, `survie-sauvegarde`) ; PMMP en envoie l'arrondi supérieur.
     pub fn set_health(&mut self, amount: f32) {
         if amount == self.player.health {
             return;
@@ -179,7 +180,7 @@ impl Connection {
         } else {
             self.player.health = self.max_health();
         }
-        let shown = self.player.health.ceil();
+        let shown = self.player.health;
         self.attributes
             .must_get_mut(ids::HEALTH)
             .set_value(shown, true);
@@ -247,11 +248,13 @@ impl Connection {
     /// Ce que `applyDamageModifiers` lit sur le joueur pour cette cause.
     fn defense_state(&self, cause: DamageCause) -> DefenseState {
         let mut armor_points = 0;
+        let mut armor_toughness = 0;
         let mut pieces = Vec::new();
         for slot in &self.inventory.armor {
             if let Some(info) = crate::armor::armor_info(slot.item.id) {
                 if !slot.item.is_air() {
                     armor_points += info.defense_points;
+                    armor_toughness += info.toughness;
                     pieces.push(armor_piece_enchantments(&slot.item));
                 }
             }
@@ -267,6 +270,7 @@ impl Connection {
                 None
             },
             armor_points,
+            armor_toughness,
             resistance_level: self.player.effects.level(EffectKind::Resistance),
             armor_epf: damage::armor_epf(&pieces, cause),
             absorption: self.absorption(),
@@ -777,6 +781,11 @@ impl Connection {
 
         self.clear_effects();
         self.set_health(self.max_health());
+        // Le maximum de la saturation suit la faim depuis le dernier repas (`add_saturation`) ; il revient à
+        // celui de la faim, comme les attributs recréés de PMMP.
+        // shortcut: maximum de saturation après la mort non mesuré sur BDS, à relever si un harnais le compare
+        let max_food = self.attributes.must_get(ids::HUNGER).max_value;
+        self.attributes.must_get_mut(ids::SATURATION).max_value = max_food;
         for (id, attribute) in self.attributes.attrs.iter_mut() {
             if id != ids::EXPERIENCE && id != ids::EXPERIENCE_LEVEL {
                 attribute.reset_to_default();
@@ -785,7 +794,7 @@ impl Connection {
         }
         self.attributes
             .must_get_mut(ids::HEALTH)
-            .set_value(self.player.health.ceil(), true);
+            .set_value(self.player.health, true);
 
         // spawnToAll : les autres joueurs l'avaient retiré après l'animation de mort ; ils le retrouvent, avec
         // son équipement, au prochain tick de jeu (`player/presence.rs`).
@@ -978,7 +987,7 @@ impl Connection {
     pub(super) fn restore_saved_health(&mut self, health: f32, food: f32) {
         let max = self.max_health();
         self.player.health = if health > 0.0 { health.min(max) } else { max };
-        let shown = self.player.health.ceil();
+        let shown = self.player.health;
         self.attributes
             .must_get_mut(ids::HEALTH)
             .set_value(shown, true);

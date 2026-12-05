@@ -290,6 +290,8 @@ pub struct DefenseState {
     /// Base du dernier coup encaissé (`lastDamageCause`), si `attackTime > 0`.
     pub last_damage_base_in_cooldown: Option<f32>,
     pub armor_points: u32,
+    /// Robustesse totale des pièces portées (2 par pièce de diamant, 3 par pièce de netherite).
+    pub armor_toughness: u32,
     /// Niveau de Résistance (0 = absent).
     pub resistance_level: u32,
     /// EPF total des pièces portées pour cette cause.
@@ -316,8 +318,14 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
         source.set_modifier(DamageModifier::PreviousDamageCooldown, -last_base);
     }
     if source.can_be_reduced_by_armor() {
-        let v = -source.final_damage() * target.armor_points as f32 * 0.04;
-        source.set_modifier(DamageModifier::Armor, v);
+        // Java `CombatRules::getDamageAfterAbsorb`, que suit BDS 1.26.66.1 : 7 points de /damage avec un casque de
+        // fer (2 points d'armure) en perdent 0,112, 3 points de zombie avec un plastron de fer (6) en perdent 0,54
+        // (santé relevée dans `survie-sauvegarde` et `survie-combat`). PMMP retire 4 % par point d'armure.
+        let damage = source.final_damage();
+        let armor = target.armor_points as f32;
+        let toughness = target.armor_toughness as f32;
+        let points = (armor - damage / (2.0 + toughness / 4.0)).clamp(armor * 0.2, 20.0);
+        source.set_modifier(DamageModifier::Armor, -damage * points / 25.0);
     }
     let cause = source.cause;
     if target.resistance_level > 0 && cause != DamageCause::Void && cause != DamageCause::Suicide {
@@ -478,13 +486,25 @@ mod tests {
     }
 
     #[test]
-    fn full_diamond_armor_reduces_by_80_percent() {
-        // PMMP : -final × 20 × 0.04.
+    fn armor_absorbs_like_java_and_bds() {
+        // Relevés de BDS : casque de fer (2) contre 7 points, plastron de fer (6) contre 3 points.
+        for (armor, damage, expected) in [(2, 7.0, 6.888), (6, 3.0, 2.46)] {
+            let mut s = DamageSource::new(DamageCause::EntityAttack, damage);
+            let mut d = defense();
+            d.armor_points = armor;
+            apply_damage_modifiers(&mut s, &d, MAX_ROLL);
+            assert!(
+                (s.final_damage() - expected).abs() < 1e-4,
+                "{armor} contre {damage}"
+            );
+        }
+        // Diamant complet (20, robustesse 8) contre 10 : 20 - 10 / 4 = 17,5 points, 70 % retirés.
         let mut s = DamageSource::new(DamageCause::EntityAttack, 10.0);
         let mut d = defense();
         d.armor_points = 20;
+        d.armor_toughness = 8;
         apply_damage_modifiers(&mut s, &d, MAX_ROLL);
-        assert!((s.final_damage() - 2.0).abs() < 1e-5);
+        assert!((s.final_damage() - 3.0).abs() < 1e-5);
     }
 
     #[test]

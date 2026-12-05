@@ -1109,14 +1109,18 @@ impl Connection {
             }
         }
         if consumable.is_some() && self.player.item_use_duration() % 4 == 0 {
-            // `ConsumingItemAnimation` : identifiant réseau en haut, méta en bas.
+            // `ConsumingItemAnimation` : identifiant réseau en haut, méta en bas. PMMP l'envoie aussi au joueur ;
+            // BDS 1.26.66.1 ne le lui envoie pas (`survie-vie/faim-et-repas`).
             let data = (held.id << 16) | (held.meta as i32 & 0xffff);
             let payload = combat_packets::encode_actor_event(
                 self.entity_runtime_id,
                 actor_event::EATING_ITEM,
                 data,
             );
-            self.player.out.to_all(packet_id::ACTOR_EVENT, payload);
+            self.player
+                .out
+                .to_viewers
+                .push((packet_id::ACTOR_EVENT, payload));
         }
     }
 }

@@ -315,12 +315,18 @@ impl HungerManager {
     }
 
     /// `HungerManager::addSaturation` (bornée par la faim, `fit`).
+    ///
+    /// BDS 1.26.66.1 annonce cette borne : après un repas, le maximum de l'attribut (Max et DefaultMax) vaut la
+    /// faim (18 après une miche de pain à 13, `survie-vie/faim-et-repas`). La faim qui baisse ne le change pas.
     pub fn add_saturation(&self, attrs: &mut AttributeMap, amount: f32) {
         let sat = attrs.must_get(ids::SATURATION).current_value;
         let food = attrs.must_get(ids::HUNGER).current_value;
-        attrs
-            .must_get_mut(ids::SATURATION)
-            .set_value((sat + amount).min(food), true);
+        let attr = attrs.must_get_mut(ids::SATURATION);
+        if (attr.max_value - food).abs() > f32::EPSILON {
+            attr.max_value = food;
+            attr.desynchronized = true;
+        }
+        attr.set_value((sat + amount).min(food), true);
     }
 
     /// `HungerManager::exhaust` : chaque tranche de 4.0 retire 1 de saturation, sinon 1 de faim.
@@ -541,6 +547,19 @@ mod tests {
         }
         assert_eq!(attrs.must_get(ids::SATURATION).current_value, 0.0);
         assert!(attrs.must_get(ids::HUNGER).current_value < 20.0);
+    }
+
+    /// BDS : après un repas, le maximum de la saturation vaut la faim (miche de pain mangée à 13 de faim).
+    #[test]
+    fn eating_caps_saturation_maximum_at_food() {
+        let mut mgr = HungerManager::new();
+        let mut attrs = AttributeMap::default_for_player();
+        mgr.set_food(&mut attrs, 13.0);
+        attrs.must_get_mut(ids::SATURATION).set_value(0.0, true);
+        mgr.add_food(&mut attrs, 5.0);
+        mgr.add_saturation(&mut attrs, 6.0);
+        let sat = attrs.must_get(ids::SATURATION);
+        assert_eq!((sat.current_value, sat.max_value), (6.0, 18.0));
     }
 
     #[test]
