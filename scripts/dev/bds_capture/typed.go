@@ -51,7 +51,17 @@ func typedTree(v reflect.Value) any {
 		}
 		out := make(map[string]any, v.Len())
 		iter := v.MapRange()
+		// Métadonnées d'entité : map indexée par uint32.
+		meta := typedMetadata && v.Type().Key().Kind() == reflect.Uint32
 		for iter.Next() {
+			if meta {
+				e := iter.Value()
+				for e.Kind() == reflect.Interface {
+					e = e.Elem()
+				}
+				out[toKey(iter.Key())] = map[string]any{"t": e.Type().String(), "v": typedTree(e)}
+				continue
+			}
 			out[toKey(iter.Key())] = typedTree(iter.Value())
 		}
 		return out
@@ -85,6 +95,10 @@ func typedTree(v reflect.Value) any {
 		return v.Type().String()
 	}
 }
+
+// typedMetadata : `decode -metatypes`, chaque métadonnée d'entité porte son type Go (uint8 pour un octet,
+// int16, int32, int64, float32, string, map pour un compound, protocol.BlockPos, mgl32.Vec3).
+var typedMetadata bool
 
 func toKey(v reflect.Value) string {
 	if v.Kind() == reflect.String {

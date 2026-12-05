@@ -34,7 +34,9 @@ func decode(args []string) {
 	ids := fs.String("ids", "", "identifiants à décoder, séparés par des virgules (vide : tous)")
 	out := fs.String("out", "", "fichier JSON Lines produit (vide : sortie standard)")
 	typed := fs.Bool("typed", false, "NBT typé et champs non exportés (contenu des optionnels), voir typed.go")
+	metaTypes := fs.Bool("metatypes", false, "avec -typed : type Go de chaque métadonnée d'entité ({\"t\": \"int32\", \"v\": 0})")
 	fs.Parse(args)
+	typedMetadata = *metaTypes
 	if *in == "" {
 		log.Fatal("-in est requis")
 	}
