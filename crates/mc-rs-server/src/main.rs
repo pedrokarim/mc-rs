@@ -93,6 +93,7 @@ pub mod mob_network;
 pub mod mob_physics;
 #[allow(dead_code)]
 pub mod mob_spawner;
+pub mod mob_water;
 #[allow(dead_code)]
 pub mod mob_xp;
 #[allow(dead_code)]
@@ -128,6 +129,7 @@ pub mod sign_storage;
 pub mod skins;
 #[allow(dead_code)]
 pub mod sleep;
+pub mod spawn_egg_list;
 pub mod spawn_rules_vanilla;
 #[allow(dead_code)]
 pub mod stack_sizes;
@@ -1680,35 +1682,8 @@ async fn main() {
                 }
                 let phase = crate::timings::phase("mob_sounds_bosses");
 
-                // Sons d'ambiance des mobs (grognements/meuglements) : faible
-                // probabilité par mob et par tick → ~1 son toutes les ~12 s/mob.
-                let ambient_sounds: Vec<(i32, Vec<u8>)> = {
-                    let mut rng = rand::thread_rng();
-                    mob_entities
-                        .all()
-                        .filter(|_| rand::Rng::gen_bool(&mut rng, 0.004))
-                        .map(|m| {
-                            let sound = mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
-                                mc_rs_proto::packets::world::LevelSoundEvent::AMBIENT,
-                                m.kind.sound_position(m.base.position),
-                                m.kind.actor_type(),
-                                m.base.entity_unique_id,
-                                false,
-                            )
-                            .encode();
-                            (m.base.dimension, sound)
-                        })
-                        .collect()
-                };
-                for (dimension, sound) in ambient_sounds {
-                    broadcast_packet_dim(
-                        &mut connections,
-                        &mut raknet,
-                        dimension,
-                        packet_id::LEVEL_SOUND_EVENT,
-                        &sound,
-                    );
-                }
+                // Pas de son d'ambiance envoyé par le serveur : chez BDS 1.26.66.1 (33 captures), le client le
+                // joue seul d'après les métadonnées 108 à 110 de l'AddActor.
 
                 // Barres de boss : SHOW (porte la santé) aux joueurs de la dimension de chaque boss vivant,
                 // HIDE à ceux qui la voyaient et ne sont plus avec lui (boss disparu ou joueur parti).
@@ -3137,6 +3112,11 @@ fn process_peer_events(
                         }
                     }
 
+                    // BDS 1.26.66.1 renvoie tout l'inventaire (fenêtres 0, 120, 124 et 119) au tick qui suit
+                    // chaque coup porté, poing compris, touché ou non, usure de l'arme comprise
+                    // (`armor_window.json`, `armor.json`). PMMP ne le fait pas.
+                    let resync_inventory =
+                        pending_entity_attacks.iter().any(|a| a.action_type == 1);
                     for attack in pending_entity_attacks {
                         const ACTION_ATTACK: u32 = 1;
                         if attack.action_type != ACTION_ATTACK {
@@ -3212,6 +3192,11 @@ fn process_peer_events(
                             mob_entities,
                         }
                         .player_attack_entity(addr, attack.target_runtime_id);
+                    }
+                    if resync_inventory {
+                        if let Some(conn) = connections.get_mut(&addr) {
+                            conn.inventory_manager.request_sync_all();
+                        }
                     }
 
                     // Clics droits, survol, montures, poses d'objets, commerce.

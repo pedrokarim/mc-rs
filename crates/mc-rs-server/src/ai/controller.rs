@@ -59,7 +59,7 @@ const ARRIVAL_SLOWDOWN_DIST: f64 = 0.5;
 impl Controller for WalkController {
     fn control(&mut self, ctx: &mut ControlCtx) {
         ctx.memory.walk = None;
-        ctx.memory.jump = false;
+        ctx.memory.jump = std::mem::take(&mut ctx.memory.leap);
         let Some(end) = ctx.memory.move_dir_end else {
             return;
         };
@@ -82,7 +82,11 @@ impl Controller for WalkController {
         });
         let (width, _) = ctx.kind.size();
         let dy = end[1] - base.position[1] as f64;
-        if base.on_ground && dy > crate::mob_physics::STEP_HEIGHT && h2 < f64::from(width).max(1.0)
+        // L'araignée de BDS ne saute pas devant un mur : elle y monte dès le contact (`mob_entities`).
+        if base.on_ground
+            && !ctx.kind.can_climb()
+            && dy > crate::mob_physics::STEP_HEIGHT
+            && h2 < f64::from(width).max(1.0)
         {
             ctx.memory.jump = true;
         }

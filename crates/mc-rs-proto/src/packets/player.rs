@@ -2071,6 +2071,8 @@ pub mod entity_flags {
     pub const CAN_SHOW_NAMETAG: i64 = 1 << 14; // PMMP = 14 (was wrongly at bit 5!)
     pub const NO_AI: i64 = 1 << 16; // aka IMMOBILE — disables client physics
     pub const SILENT: i64 = 1 << 17; // no footstep/ambient sounds
+    /// Araignée qui grimpe à un mur (relevé sur BDS 1.26.66.1 : levé au contact du mur, baissé au sommet).
+    pub const WALLCLIMBING: i64 = 1 << 18;
     pub const CAN_CLIMB: i64 = 1 << 19;
     pub const CAN_FLY: i64 = 1 << 21;
     pub const BREATHING: i64 = 1 << 35; // NOT in water

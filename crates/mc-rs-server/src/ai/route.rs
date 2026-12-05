@@ -7,15 +7,15 @@
 //! et consistante pour un déplacement 8-directionnel). Si la cible exacte est
 //! inatteignable, renvoie un chemin partiel vers le nœud le plus proche.
 //!
-//! Le critère « walkable » est fourni par l'appelant via un prédicat
-//! `walkable(x, y, z)` (le mob peut se tenir debout, pieds en `y`) — ce qui rend
-//! le finder testable sans `ChunkCache` réel. `super::route::walkable_ground`
-//! construit ce prédicat depuis le `ChunkCache` (sol solide + pieds/tête libres).
+//! L'appelant fournit un prédicat `solid(x, y, z)` (bloc qui porte un mob) — ce qui rend le finder
+//! testable sans `ChunkCache` réel ; `super::route::solid_block` le construit depuis le `ChunkCache`.
+//! Un mob tient debout en `y` sur un sol solide, pieds et tête libres. Un grimpeur
+//! (`navigation.climb`) peut aussi passer au sommet d'une colonne voisine pleine.
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
-use crate::mob_entities::is_supporting_block;
+use crate::projectile::ray::collision_boxes;
 use crate::world::chunk_cache::ChunkCache;
 
 /// `sqrt(2) - 1`, coût diagonal supplémentaire de l'heuristique octile.
@@ -36,6 +36,10 @@ const FLAT_NEIGHBORS: [(i32, i32); 8] = [
 /// Paramètres par défaut (port `FlatAStarRouteFinder` : 100 nœuds, chute 3).
 pub const DEFAULT_MAX_EXPANDED: usize = 100;
 pub const DEFAULT_MAX_FALL: i32 = 3;
+/// Montée d'un nœud au suivant : une marche, ou le haut d'un mur pour un grimpeur (`navigation.climb`).
+pub const DEFAULT_MAX_RISE: i32 = 1;
+// shortcut: hauteur de mur gravie bornée à 16 blocs par nœud (BDS : mur de 6 blocs gravi), à relever avec un mur plus haut.
+pub const CLIMB_MAX_RISE: i32 = 16;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 struct Pos {
@@ -82,23 +86,37 @@ fn step_cost(a: Pos, b: Pos) -> f64 {
     (dx * dx + dy * dy + dz * dz).sqrt()
 }
 
-/// Y praticable le plus proche en `(x, z)` autour de `cy` : descend de +1 à
-/// `-max_fall`. Renvoie `Some(ny)` au premier niveau walkable.
+/// Un mob tient-il debout en `(x, y, z)` : sol solide, pieds et tête libres.
+fn standable<F: FnMut(i32, i32, i32) -> bool>(x: i32, y: i32, z: i32, solid: &mut F) -> bool {
+    solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)
+}
+
+/// Y praticable le plus proche en `(x, z)` autour de `cy` : descend de +1 à `-max_fall`. Pour un
+/// grimpeur (`max_rise` > 1), sinon, le sommet de la colonne voisine quand elle est pleine depuis le
+/// niveau des pieds jusqu'à `+max_rise` (mur gravi). Renvoie `Some(ny)` au premier niveau praticable.
 fn walkable_y<F: FnMut(i32, i32, i32) -> bool>(
     x: i32,
     cy: i32,
     z: i32,
     max_fall: i32,
-    walkable: &mut F,
+    max_rise: i32,
+    solid: &mut F,
 ) -> Option<i32> {
     let mut dy = 1;
     while dy >= -max_fall {
-        if walkable(x, cy + dy, z) {
+        if standable(x, cy + dy, z, solid) {
             return Some(cy + dy);
         }
         dy -= 1;
     }
-    None
+    if max_rise <= 1 {
+        return None;
+    }
+    let mut top = cy;
+    while top <= cy + max_rise && solid(x, top, z) {
+        top += 1;
+    }
+    (top > cy + 1 && top <= cy + max_rise && standable(x, top, z, solid)).then_some(top)
 }
 
 /// A\* sol. `start`/`target` en coordonnées monde ; renvoie la liste des
@@ -109,7 +127,8 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
     target: [f64; 3],
     max_expanded: usize,
     max_fall: i32,
-    mut walkable: F,
+    max_rise: i32,
+    mut solid: F,
 ) -> Vec<[f64; 3]> {
     let start_pos = Pos {
         x: start[0].floor() as i32,
@@ -142,7 +161,7 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
         if closed.contains(&current) {
             continue;
         }
-        if is_close_enough(current, goal, max_fall) {
+        if is_close_enough(current, goal, DEFAULT_MAX_FALL) {
             return reconstruct(&came_from, current, start_pos);
         }
         closed.insert(current);
@@ -170,7 +189,8 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
                     current.y,
                     current.z,
                     max_fall,
-                    &mut walkable,
+                    max_rise,
+                    &mut solid,
                 )
                 .is_some();
                 let card_z = walkable_y(
@@ -178,7 +198,8 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
                     current.y,
                     current.z + dz,
                     max_fall,
-                    &mut walkable,
+                    max_rise,
+                    &mut solid,
                 )
                 .is_some();
                 if !card_x && !card_z {
@@ -186,7 +207,7 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
                 }
             }
 
-            let Some(ny) = walkable_y(nx, current.y, nz, max_fall, &mut walkable) else {
+            let Some(ny) = walkable_y(nx, current.y, nz, max_fall, max_rise, &mut solid) else {
                 continue;
             };
             let neighbor = Pos {
@@ -243,32 +264,19 @@ fn reconstruct(came_from: &HashMap<Pos, Pos>, end: Pos, start: Pos) -> Vec<[f64;
         .collect()
 }
 
-/// Construit le prédicat « walkable » depuis le `ChunkCache` : le mob peut se
-/// tenir debout (pieds en `y`) si le bloc en `y-1` est un support solide et que
-/// les blocs en `y` (pieds) et `y+1` (tête) sont franchissables. Port simplifié
-/// de `WalkingPosEvaluator` (sol solide + AABB libre ; lave/eau exclues via
-/// `is_supporting_block`).
-pub fn walkable_ground(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
-    if !is_supporting_block(cache.get_block(x, y - 1, z)) {
-        return false; // pas de sol solide en dessous
-    }
-    // Pieds + tête doivent être franchissables (non solides).
-    !is_supporting_block(cache.get_block(x, y, z))
-        && !is_supporting_block(cache.get_block(x, y + 1, z))
+/// Bloc qui porte un mob (sol, mur), pour [`find_ground_path`] : un bloc qui a une boîte de collision. Une
+/// toile, une fleur ou de l'eau se traversent.
+pub fn solid_block(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
+    !collision_boxes(cache.get_block(x, y, z)).is_empty()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Monde de test : ensemble de blocs solides ; walkable = sol solide +
-    /// pieds/tête libres.
+    /// Monde de test : ensemble de blocs solides.
     fn make_walkable(solids: HashSet<(i32, i32, i32)>) -> impl Fn(i32, i32, i32) -> bool {
-        move |x, y, z| {
-            solids.contains(&(x, y - 1, z))
-                && !solids.contains(&(x, y, z))
-                && !solids.contains(&(x, y + 1, z))
-        }
+        move |x, y, z| solids.contains(&(x, y, z))
     }
 
     /// Plan plein à `y = ground_y` sur `[-r, r]²`.
@@ -285,7 +293,7 @@ mod tests {
     #[test]
     fn straight_line_on_flat_ground() {
         let walkable = make_walkable(flat(63, 10));
-        let path = find_ground_path([0.5, 64.0, 0.5], [4.0, 64.0, 0.0], 200, 3, walkable);
+        let path = find_ground_path([0.5, 64.0, 0.5], [4.0, 64.0, 0.0], 200, 3, 1, walkable);
         assert!(!path.is_empty(), "un chemin doit exister sur terrain plat");
         // Dernier waypoint proche de la cible en X.
         let last = *path.last().unwrap();
@@ -301,7 +309,7 @@ mod tests {
         let mut solids = flat(63, 6);
         solids.insert((2, 64, 0)); // bloc surélevé : crée une marche
         let walkable = make_walkable(solids);
-        let path = find_ground_path([0.5, 64.0, 0.5], [4.0, 64.0, 0.0], 300, 3, walkable);
+        let path = find_ground_path([0.5, 64.0, 0.5], [4.0, 64.0, 0.0], 300, 3, 1, walkable);
         assert!(!path.is_empty(), "doit franchir la marche d'1 bloc");
     }
 
@@ -315,7 +323,7 @@ mod tests {
             }
         }
         let walkable = make_walkable(solids);
-        let path = find_ground_path([0.5, 64.0, 0.5], [3.0, 64.0, 0.0], 500, 3, walkable);
+        let path = find_ground_path([0.5, 64.0, 0.5], [3.0, 64.0, 0.0], 500, 3, 1, walkable);
         assert!(!path.is_empty(), "un détour autour du mur doit exister");
         // Aucun waypoint ne traverse la colonne du mur en x=1, z in -1..=1.
         for wp in &path {
@@ -325,6 +333,44 @@ mod tests {
                 "waypoint {wp:?} traverse le mur"
             );
         }
+    }
+
+    #[test]
+    fn climber_crosses_a_wall_by_its_top() {
+        // Mur de 6 blocs de haut sur toute la largeur en x = 2, sol plein de part et d'autre.
+        let mut solids = flat(63, 10);
+        for z in -10..=10 {
+            for y in 64..70 {
+                solids.insert((2, y, z));
+            }
+        }
+        let walker = find_ground_path(
+            [0.5, 64.0, 0.5],
+            [4.0, 64.0, 0.0],
+            300,
+            3,
+            DEFAULT_MAX_RISE,
+            make_walkable(solids.clone()),
+        );
+        assert!(
+            walker.iter().all(|wp| wp[0] < 2.0),
+            "un marcheur ne passe pas le mur : {walker:?}"
+        );
+        let climber = find_ground_path(
+            [0.5, 64.0, 0.5],
+            [4.0, 64.0, 0.0],
+            300,
+            CLIMB_MAX_RISE,
+            CLIMB_MAX_RISE,
+            make_walkable(solids),
+        );
+        assert!(
+            climber.iter().any(|wp| wp[0] as i32 == 2 && wp[1] == 70.0),
+            "le grimpeur passe par le sommet du mur : {climber:?}"
+        );
+        assert!(climber
+            .last()
+            .is_some_and(|wp| wp[0] >= 3.0 && wp[1] == 64.0));
     }
 
     #[test]
@@ -338,7 +384,7 @@ mod tests {
             }
         }
         let walkable = make_walkable(solids);
-        let path = find_ground_path([0.5, 64.0, 0.5], [5.0, 64.0, 5.0], 200, 3, walkable);
+        let path = find_ground_path([0.5, 64.0, 0.5], [5.0, 64.0, 5.0], 200, 3, 1, walkable);
         assert!(path.is_empty(), "aucun mouvement possible → chemin vide");
     }
 }

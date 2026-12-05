@@ -100,9 +100,42 @@ pub struct Definition {
     #[serde(default)]
     pub behaviors: HashMap<String, serde_json::Value>,
     pub baby: Option<BabyDefinition>,
+    /// Composants `minecraft:navigation.*` déclarés (`walk`, `climb`…) et leurs réglages.
+    #[serde(default)]
+    pub navigation: HashMap<String, serde_json::Value>,
+    /// Comportements ajoutés à la prise de cible (`minecraft:on_target_acquired` : `melee_box_attack` et
+    /// `leap_at_target` de l'araignée).
+    #[serde(default)]
+    pub target_behaviors: HashMap<String, serde_json::Value>,
+    /// Luminosité (`is_brightness`) sous laquelle le mob cherche une cible, au-dessus de laquelle il reste
+    /// neutre (araignées : 0,49).
+    pub hostile_below_brightness: Option<f32>,
+    /// Respiration (`minecraft:breathable`), absente pour les mobs qui ne respirent pas.
+    pub breathable: Option<Breathable>,
+}
+
+/// Composant `minecraft:breathable`.
+#[derive(Debug, Deserialize)]
+pub struct Breathable {
+    /// Réserve d'air, en secondes (15 par défaut).
+    #[serde(default = "default_air_supply")]
+    pub total_supply: f32,
+    #[serde(default)]
+    pub breathes_water: bool,
+}
+
+fn default_air_supply() -> f32 {
+    15.0
 }
 
 impl Definition {
+    /// Réglages du comportement `name`, déclaré d'emblée ou ajouté à la prise de cible.
+    pub fn behavior(&self, name: &str) -> Option<&serde_json::Value> {
+        self.behaviors
+            .get(name)
+            .or_else(|| self.target_behaviors.get(name))
+    }
+
     /// `speed_multiplier` du comportement `name` (`random_stroll`, `panic`…), s'il est déclaré.
     pub fn speed_multiplier(&self, name: &str) -> Option<f32> {
         self.behaviors

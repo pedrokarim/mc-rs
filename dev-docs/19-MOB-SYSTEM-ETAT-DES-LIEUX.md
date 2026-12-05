@@ -42,13 +42,22 @@ bedrock-samples.
 | Armure naturelle | 2 pour le zombie, le husk, le noyé, le zombie villageois et le piglin zombifié, 3 par taille pour le cube de magma, 0 pour les autres espèces frappées | `mob_entities.rs` |
 | Feu transmis par un zombie qui brûle | aucun en facile ; 2 s à chaque coup en normal et en difficile | `mob_entities.rs`, `main.rs` |
 | Hauteur des sons d'un mob | 0,85 fois sa hauteur | `mob_entities.rs` |
+| Apparition par `/summon` et par un œuf | ActorEvent 67 au joueur (origine 2 ou 1), AddActor, son « spawn » ; œuf : centre du bloc voisin de la face, regard au hasard, consommé en survie seulement | `mob_network.rs`, `entity_interact/eggs.rs` |
+| Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
+| Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible | `mob_entities.rs`, `ai/` |
+| Coup porté par le joueur | tout l'inventaire renvoyé au tick suivant, usure de l'arme comprise, comme BDS (format de l'inventaire initial) | `main.rs` |
+| Fuite | immobile 25 ticks après le coup, puis une course vers un point à moins de 5 blocs | `ai/executor.rs` |
+| Nourriture tenue | drapeau TEMPTED, arrêt à 1,5 bloc entre les boîtes (vache arrêtée à 1,82 bloc du joueur, comme chez BDS) | `ai/executor.rs` |
+| Reproduction | naissance 60 ticks après le repas du second parent, au centre du bloc d'un parent, orbes d'expérience sur lui | `mob_entities.rs` |
+| Sons d'ambiance | aucun envoyé par le serveur, le client les joue d'après les métadonnées 108 à 110 | `main.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
 
-- Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client) ;
-  BDS envoie BREATHING dans un SetActorData qui suit l'AddActor.
+- Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
+- Sans collision entre entités, l'araignée qui poursuit le joueur finit sur lui ; celle de BDS reste à
+  distance.
 - Aucun animal n'apparaît la nuit : ceux de BDS apparaissent autour d'une mare de lave près du point
   d'apparition, que le générateur de mc-rs ne pose pas.
 - Sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup ; BDS applique le
@@ -58,8 +67,9 @@ bedrock-samples.
 
 ## Présent dans le code, non mesuré
 
-- Nage et physique dans l'eau, mobs volants, glace et blocs collants, mobs plus larges qu'un bloc.
-- Comportements : fuite (`panic`), nourriture tenue (`tempt`), reproduction (`breed`), tir des autres
+- Mobs volants, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+  l'eau.
+- Comportements : tir des autres
   espèces qui ont `ranged_attack` (sorcière, vagabond, pillard…), lu dans leur définition comme pour le
   squelette, coups au corps à corps des autres espèces, comportements
   des volants, creaking, dragon, gardien.
@@ -74,11 +84,11 @@ bedrock-samples.
 - Slimes et phantoms naturels (chunks à slime et insomnie non portés), baisse de la lumière par la pluie,
   huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
 - Effets de statut sur les mobs : la guérison du villageois zombie (faiblesse puis pomme d'or) en dépend.
-- Composants vanilla courants sans équivalent : `float`, `follow_parent`, `avoid_mob_type`,
-  `nearest_attackable_target` hors joueurs, `pickup_items`, `equip_item`, `leap_at_target`, `flee_sun`,
-  `stomp_turtle_egg`, `mount_pathing`.
-- Collision entre entités, hitbox en plusieurs parties (dragon, wither), portes et escalade dans la recherche de
-  route.
+- Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type`,
+  `nearest_attackable_target` hors joueurs, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
+  `mount_pathing`.
+- Collision entre entités, hitbox en plusieurs parties (dragon, wither), portes dans la recherche de route.
+- Œufs d'apparition sur une cage à monstres.
 - Peintures, équipement du porte-armure, inventaire des chevaux et des lamas, bateau mené par le serveur
   (07-ENTITY-SYSTEM).
 

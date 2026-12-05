@@ -131,46 +131,66 @@ fn block_boxes(cache: &mut ChunkCache, area: &Aabb) -> Vec<Aabb> {
     out
 }
 
+/// Chevauchement toléré entre une boîte et un bloc qu'elle touche. Les positions des entités sont gardées en
+/// `f32` : une araignée arrêtée contre un mur en x = -190 repart avec un bord à -189,999997, dans le mur, et
+/// le mur cessait de compter pour elle (elle le traversait au tick suivant). Le bloc compte encore tant que le
+/// chevauchement reste sous ce seuil, et la boîte en ressort ; sur les autres axes, un chevauchement aussi
+/// faible ne compte pas comme un contact.
+// shortcut: seuil qui couvre l'arrondi des f32 jusqu'à 16 000 blocs de l'origine, à retirer quand les positions passeront en f64.
+const CONTACT_EPSILON: f64 = 1e-3;
+
 fn x_offset(block: &Aabb, moving: &Aabb, mut dx: f64) -> f64 {
-    if moving.max[1] <= block.min[1] || moving.min[1] >= block.max[1] {
+    if moving.max[1] <= block.min[1] + CONTACT_EPSILON
+        || moving.min[1] >= block.max[1] - CONTACT_EPSILON
+    {
         return dx;
     }
-    if moving.max[2] <= block.min[2] || moving.min[2] >= block.max[2] {
+    if moving.max[2] <= block.min[2] + CONTACT_EPSILON
+        || moving.min[2] >= block.max[2] - CONTACT_EPSILON
+    {
         return dx;
     }
-    if dx > 0.0 && moving.max[0] <= block.min[0] {
+    if dx > 0.0 && moving.max[0] <= block.min[0] + CONTACT_EPSILON {
         dx = dx.min(block.min[0] - moving.max[0]);
-    } else if dx < 0.0 && moving.min[0] >= block.max[0] {
+    } else if dx < 0.0 && moving.min[0] >= block.max[0] - CONTACT_EPSILON {
         dx = dx.max(block.max[0] - moving.min[0]);
     }
     dx
 }
 
 fn y_offset(block: &Aabb, moving: &Aabb, mut dy: f64) -> f64 {
-    if moving.max[0] <= block.min[0] || moving.min[0] >= block.max[0] {
+    if moving.max[0] <= block.min[0] + CONTACT_EPSILON
+        || moving.min[0] >= block.max[0] - CONTACT_EPSILON
+    {
         return dy;
     }
-    if moving.max[2] <= block.min[2] || moving.min[2] >= block.max[2] {
+    if moving.max[2] <= block.min[2] + CONTACT_EPSILON
+        || moving.min[2] >= block.max[2] - CONTACT_EPSILON
+    {
         return dy;
     }
-    if dy > 0.0 && moving.max[1] <= block.min[1] {
+    if dy > 0.0 && moving.max[1] <= block.min[1] + CONTACT_EPSILON {
         dy = dy.min(block.min[1] - moving.max[1]);
-    } else if dy < 0.0 && moving.min[1] >= block.max[1] {
+    } else if dy < 0.0 && moving.min[1] >= block.max[1] - CONTACT_EPSILON {
         dy = dy.max(block.max[1] - moving.min[1]);
     }
     dy
 }
 
 fn z_offset(block: &Aabb, moving: &Aabb, mut dz: f64) -> f64 {
-    if moving.max[0] <= block.min[0] || moving.min[0] >= block.max[0] {
+    if moving.max[0] <= block.min[0] + CONTACT_EPSILON
+        || moving.min[0] >= block.max[0] - CONTACT_EPSILON
+    {
         return dz;
     }
-    if moving.max[1] <= block.min[1] || moving.min[1] >= block.max[1] {
+    if moving.max[1] <= block.min[1] + CONTACT_EPSILON
+        || moving.min[1] >= block.max[1] - CONTACT_EPSILON
+    {
         return dz;
     }
-    if dz > 0.0 && moving.max[2] <= block.min[2] {
+    if dz > 0.0 && moving.max[2] <= block.min[2] + CONTACT_EPSILON {
         dz = dz.min(block.min[2] - moving.max[2]);
-    } else if dz < 0.0 && moving.min[2] >= block.max[2] {
+    } else if dz < 0.0 && moving.min[2] >= block.max[2] - CONTACT_EPSILON {
         dz = dz.max(block.max[2] - moving.min[2]);
     }
     dz
@@ -407,5 +427,21 @@ mod tests {
         let mut v = [0.0, -0.0784, 0.0];
         knockback(&mut v, 1.0, 0.0, 0.4, 0.0);
         assert_eq!(v, [0.4, 0.4, 0.0]);
+    }
+    #[test]
+    fn wall_still_blocks_a_box_rounded_into_it() {
+        let dir = std::env::temp_dir().join(format!("mc-rs-wall-f32-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cache = ChunkCache::new(&dir, 1, "flat");
+        for y in 64..70 {
+            cache.set_block(-190, y, 0, BLOCKS.stone);
+        }
+        // Bord de l'araignée (1,4 de large) arrondi en f32 : -190,7 + 0,7 dépasse -190 de 3 millionièmes.
+        let feet = [f64::from(-190.7_f32), 64.5, 0.5];
+        assert!(feet[0] + 0.7 > -190.0);
+        let outcome = move_with_collisions(&mut cache, feet, 1.4, 0.9, false, [0.05, 0.0, 0.0]);
+        assert!(outcome.horizontal_collision);
+        assert!(outcome.position[0] + 0.7 <= -190.0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

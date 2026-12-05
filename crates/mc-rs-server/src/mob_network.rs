@@ -24,7 +24,35 @@ use mc_rs_raknet::RakNetServer;
 use crate::connection::Connection;
 use crate::entity::EntityBase;
 use crate::entity_culling::{classify_transition, VisibilityTransition};
-use crate::mob_entities::MobEntityManager;
+use crate::mob_entities::{MobEntity, MobEntityManager};
+
+/// Mob qui vient d'apparaître (`/summon`, œuf d'apparition) : joueurs de sa dimension qui l'ont à portée,
+/// qui le comptent désormais parmi leurs entités visibles, et paquets à leur envoyer dans l'ordre de BDS :
+/// AddActor, son « spawn », puis attributs et équipement.
+pub fn announce_spawn(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    mob: &MobEntity,
+) -> (Vec<SocketAddr>, Vec<(u32, Vec<u8>)>) {
+    let unique_id = mob.base.entity_unique_id;
+    let targets = connections
+        .iter_mut()
+        .filter(|(_, conn)| {
+            conn.is_in_game()
+                && conn.current_dimension == mob.base.dimension
+                && crate::entity_culling::is_within_view_for(conn, mob.base.position)
+        })
+        .map(|(addr, conn)| {
+            conn.visible_entities.insert(unique_id);
+            *addr
+        })
+        .collect();
+    let mut packets = vec![
+        (packet_id::ADD_ACTOR, mob.add_actor_packet()),
+        (packet_id::LEVEL_SOUND_EVENT, mob.spawn_sound_packet()),
+    ];
+    packets.extend(mob.show_packets());
+    (targets, packets)
+}
 
 /// Écart de position sous lequel une composante n'est pas renvoyée.
 const POSITION_EPSILON: f32 = 1.0e-4;

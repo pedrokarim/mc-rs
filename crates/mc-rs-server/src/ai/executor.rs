@@ -25,15 +25,6 @@ fn player_pos(players: &[super::PlayerSnapshot], runtime_id: u64) -> Option<[f32
         .map(|p| p.position)
 }
 
-/// Le mob est-il blessé (HP courant < HP max) ?
-fn is_injured(base: &EntityBase) -> bool {
-    base.attributes
-        .iter()
-        .find(|a| a.name == "minecraft:health")
-        .map(|a| a.current < a.max)
-        .unwrap_or(false)
-}
-
 /// Distance² 3D entre deux positions.
 fn dist_sq(a: [f32; 3], b: [f32; 3]) -> f64 {
     let dx = (a[0] - b[0]) as f64;
@@ -56,7 +47,19 @@ pub struct MeleeAttackExecutor {
     cooldown: u32,
     attack_tick: u32,
     last_target_block: Option<[i32; 3]>,
+    /// Bondit sur la cible proche (`minecraft:behavior.leap_at_target`).
+    leap: bool,
 }
+
+/// Distance horizontale de centre à centre sous laquelle l'araignée bondit (BDS 1.26.66.1,
+/// `spider_web.json` et `spider_web2.json`, joueur tenu en place par une toile : aucun bond au-delà de 1,9 bloc
+/// sur 160 ticks au sol entre 1,9 et 3 blocs ; 56 bonds sur 185 ticks entre 1,0 et 1,3).
+const LEAP_DISTANCE: f32 = 1.3;
+/// Distance sous laquelle elle ne bondit plus (même relevé : aucun bond sur 89 ticks sous 0,5 bloc).
+const LEAP_MIN_DISTANCE: f32 = 0.5;
+/// Chance de bondir à chaque tick au sol sous [`LEAP_DISTANCE`] (même relevé : 0,30).
+// shortcut: déclencheur du bond approché par une distance et une chance mesurées (BDS bondit aussi, plus rarement, entre 0,5 et 0,9 bloc et entre 1,3 et 1,9), à reprendre si un relevé isole la règle exacte.
+const LEAP_CHANCE: f64 = 0.3;
 
 /// Demi-largeur et hauteur de la boîte d'un joueur.
 pub(super) const PLAYER_HALF_WIDTH: f32 = 0.3;
@@ -83,7 +86,16 @@ impl MeleeAttackExecutor {
             cooldown,
             attack_tick: 0,
             last_target_block: None,
+            leap: false,
         }
+    }
+
+    /// Bondit sur la cible proche (`leap_at_target`). Le bond relevé sur BDS est un saut ordinaire
+    /// (0,42 bloc par tick vers le haut, comme `jump.static`, pas le `yd` de 0,4 de la définition) pendant
+    /// que la marche continue.
+    pub fn with_leap(mut self) -> Self {
+        self.leap = true;
+        self
     }
 
     /// Frappe dans une boîte (`melee_box_attack`) plutôt que dans une sphère.
@@ -129,6 +141,19 @@ impl Executor for MeleeAttackExecutor {
         if self.last_target_block != Some(tblock) {
             ctx.memory.route_update_required = true;
             self.last_target_block = Some(tblock);
+        }
+
+        if self.leap && ctx.base.on_ground {
+            let (dx, dz) = (
+                tpos[0] - ctx.base.position[0],
+                tpos[2] - ctx.base.position[2],
+            );
+            let d2 = dx * dx + dz * dz;
+            if (LEAP_MIN_DISTANCE * LEAP_MIN_DISTANCE..=LEAP_DISTANCE * LEAP_DISTANCE).contains(&d2)
+                && rand::thread_rng().gen_bool(LEAP_CHANCE)
+            {
+                ctx.memory.leap = true;
+            }
         }
 
         // Frappe si à portée et cooldown écoulé.
@@ -725,60 +750,107 @@ impl Executor for FlatRandomRoamExecutor {
 }
 
 // ---------------------------------------------------------------------------
-// Panique / fuite (mobs passifs blessés)
+// Panique : fuite après un coup (mobs passifs)
 // ---------------------------------------------------------------------------
 
-/// Le mob fuit en ligne droite à l'opposé du joueur le plus proche tant qu'il
-/// est blessé. Inspiré du `PanicBehavior` vanilla (simplifié).
-pub struct PanicFleeExecutor {
+/// Fuite après un coup (`minecraft:behavior.panic`), relevée sur BDS 1.26.66.1 (`panic.json` : vache,
+/// cochon, poule et mouton frappés une fois au poing) : après le recul, le mob reste immobile, puis part
+/// 25 ticks après le coup vers un point tiré au hasard à moins de 5 blocs, dans n'importe quelle direction,
+/// à la vitesse de son `panic` (vache 0,21 bloc par tick, poule 0,30), et s'arrête en y arrivant : une seule
+/// course de 2 à 5 blocs, puis l'errance reprend. Un nouveau coup relance l'attente.
+pub struct PanicExecutor {
     speed: f32,
-    flee_distance: f64,
+    stuck_tick: u32,
+    best_dist_sq: f64,
 }
 
-impl PanicFleeExecutor {
-    pub fn new(speed: f32, flee_distance: f64) -> Self {
+/// Délai entre le coup et le départ de la fuite (BDS : 1,26 s pour les quatre espèces).
+pub const PANIC_DELAY_TICKS: u32 = 25;
+/// Portée horizontale du point de fuite. BDS : courses de 2,2 à 4,9 blocs sur quatre relevés.
+const PANIC_RANGE: i32 = 5;
+
+impl PanicExecutor {
+    pub fn new(speed: f32) -> Self {
         Self {
             speed,
-            flee_distance,
+            stuck_tick: 0,
+            best_dist_sq: f64::MAX,
         }
     }
 
-    /// Vrai si le mob est blessé ET un joueur est proche (évaluateur de la fuite).
-    pub fn should_flee(
+    /// Vrai entre un coup et la fin de la course qu'il déclenche.
+    pub fn should_panic(
         memory: &Memory,
-        base: &EntityBase,
+        _base: &EntityBase,
         _players: &[super::PlayerSnapshot],
     ) -> bool {
-        memory.nearest_player.is_some() && is_injured(base)
+        memory.panic.is_some()
+    }
+
+    fn pick_destination(&mut self, ctx: &mut ExecCtx) {
+        let mut rng = rand::thread_rng();
+        let (dx, dz) = loop {
+            let d = (
+                rng.gen_range(-PANIC_RANGE..=PANIC_RANGE),
+                rng.gen_range(-PANIC_RANGE..=PANIC_RANGE),
+            );
+            if d != (0, 0) && d.0 * d.0 + d.1 * d.1 <= PANIC_RANGE * PANIC_RANGE {
+                break d;
+            }
+        };
+        ctx.memory.move_target = Some([
+            ctx.base.position[0] as f64 + f64::from(dx),
+            ctx.base.position[1] as f64,
+            ctx.base.position[2] as f64 + f64::from(dz),
+        ]);
+        ctx.memory.route_update_required = true;
+        self.stuck_tick = 0;
+        self.best_dist_sq = f64::MAX;
     }
 }
 
-impl Executor for PanicFleeExecutor {
+impl Executor for PanicExecutor {
     fn on_start(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
         memory.movement_speed = self.speed;
+        memory.move_target = None;
+        memory.clear_move_direction();
     }
 
     fn execute(&mut self, ctx: &mut ExecCtx) -> bool {
-        let Some(target_id) = ctx.memory.target() else {
+        let Some(delay) = ctx.memory.panic else {
             return false;
         };
-        let Some(tpos) = player_pos(ctx.players, target_id) else {
-            return false;
-        };
-        if !is_injured(ctx.base) {
-            return false; // plus blessé → arrête de paniquer
+        if delay > 0 {
+            // Immobile jusqu'au départ.
+            ctx.memory.panic = Some(delay - 1);
+            ctx.memory.move_target = None;
+            ctx.memory.clear_move_direction();
+            if delay == 1 {
+                self.pick_destination(ctx);
+            }
+            return true;
         }
-
-        // Direction opposée au joueur, normalisée.
-        let dx = (ctx.base.position[0] - tpos[0]) as f64;
-        let dz = (ctx.base.position[2] - tpos[2]) as f64;
-        let len = (dx * dx + dz * dz).sqrt().max(0.001);
-        let flee = [
-            ctx.base.position[0] as f64 + dx / len * self.flee_distance,
-            ctx.base.position[1] as f64,
-            ctx.base.position[2] as f64 + dz / len * self.flee_distance,
-        ];
-        ctx.memory.chase(flee);
+        let Some(target) = ctx.memory.move_target else {
+            ctx.memory.panic = None;
+            return false;
+        };
+        let dx = target[0] - ctx.base.position[0] as f64;
+        let dz = target[2] - ctx.base.position[2] as f64;
+        let d2 = dx * dx + dz * dz;
+        if d2 < TARGET_REACHED_DIST_SQ {
+            ctx.memory.panic = None;
+            return false;
+        }
+        if d2 + 0.0625 < self.best_dist_sq {
+            self.best_dist_sq = d2;
+            self.stuck_tick = 0;
+        } else {
+            self.stuck_tick += 1;
+            if self.stuck_tick >= MAX_STUCK_TICKS {
+                ctx.memory.panic = None;
+                return false;
+            }
+        }
         true
     }
 
@@ -798,14 +870,16 @@ pub struct TemptExecutor {
     speed: f32,
     food_ids: Vec<i32>,
     range_sq: f64,
+    stop_distance: f64,
 }
 
 impl TemptExecutor {
-    pub fn new(speed: f32, food_ids: Vec<i32>, range: f64) -> Self {
+    pub fn new(speed: f32, food_ids: Vec<i32>, range: f64, stop_distance: f64) -> Self {
         Self {
             speed,
             food_ids,
             range_sq: range * range,
+            stop_distance,
         }
     }
 
@@ -837,13 +911,29 @@ impl Executor for TemptExecutor {
         else {
             return false;
         };
-        ctx.memory
-            .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
+        ctx.memory.tempted = true;
         ctx.memory.look_target = Some([tpos[0] as f64, (tpos[1] + 1.62) as f64, tpos[2] as f64]);
+        // BDS 1.26.66.1 (`breed.json`) : la vache cesse de marcher quand l'écart entre sa boîte et celle du
+        // joueur (demi-largeurs 0,45 et 0,3) tombe sous `stop_distance` (1,5 par défaut), à 2,07 blocs de
+        // centre à centre, puis glisse jusqu'à 1,82.
+        let dx = f64::from(tpos[0] - ctx.base.position[0]);
+        let dz = f64::from(tpos[2] - ctx.base.position[2]);
+        let gap = (dx * dx + dz * dz).sqrt()
+            - f64::from(ctx.kind.size().0) / 2.0
+            - f64::from(PLAYER_HALF_WIDTH);
+        if gap <= self.stop_distance {
+            ctx.memory.move_target = None;
+            ctx.memory.move_target_block = None;
+            ctx.memory.clear_move_direction();
+        } else {
+            ctx.memory
+                .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
+        }
         true
     }
 
     fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.tempted = false;
         memory.move_target = None;
         memory.look_target = None;
         memory.clear_move_direction();
@@ -1563,6 +1653,43 @@ mod tests {
         }
     }
 
+    /// Fuite après un coup : immobile 25 ticks, puis une course vers un point à moins de 5 blocs, finie à
+    /// l'arrivée.
+    #[test]
+    fn panic_waits_then_runs_once_within_five_blocks() {
+        let mut exec = PanicExecutor::new(0.3);
+        let mut base = zombie_base([0.5, 64.0, 0.5]);
+        let mut memory = Memory::new(0.25);
+        memory.panic = Some(PANIC_DELAY_TICKS);
+        let mut effects = Vec::new();
+        exec.on_start(&mut memory, &mut base);
+        for tick in 1..=PANIC_DELAY_TICKS {
+            let mut ctx = ExecCtx {
+                base: &mut base,
+                kind: MobKind::Cow,
+                memory: &mut memory,
+                players: &[],
+                effects: &mut effects,
+            };
+            assert!(exec.execute(&mut ctx));
+            assert_eq!(memory.move_target.is_some(), tick == PANIC_DELAY_TICKS);
+        }
+        let target = memory.move_target.unwrap();
+        let (dx, dz) = (target[0] - 0.5, target[2] - 0.5);
+        assert!(dx * dx + dz * dz <= 25.0 && (dx, dz) != (0.0, 0.0));
+        // Arrivée : la panique s'arrête.
+        base.position = [target[0] as f32, 64.0, target[2] as f32];
+        let mut ctx = ExecCtx {
+            base: &mut base,
+            kind: MobKind::Cow,
+            memory: &mut memory,
+            players: &[],
+            effects: &mut effects,
+        };
+        assert!(!exec.execute(&mut ctx));
+        assert_eq!(memory.panic, None);
+    }
+
     /// `look_at_player` : un joueur à portée est regardé pendant `look_time`, puis le regard se libère ;
     /// hors de portée, rien.
     #[test]
@@ -1859,7 +1986,7 @@ mod tests {
     #[test]
     fn tempt_follows_player_holding_food() {
         let wheat = crate::item_registry::network_id("minecraft:wheat").expect("wheat existe");
-        let mut exec = TemptExecutor::new(0.2, vec![wheat], 10.0);
+        let mut exec = TemptExecutor::new(0.2, vec![wheat], 10.0, 1.5);
         let mut base = zombie_base([0.0, 64.0, 0.0]);
         let mut memory = Memory::new(0.2);
         let mut effects = Vec::new();
@@ -1890,6 +2017,21 @@ mod tests {
             memory.move_target.is_some(),
             "cible de déplacement posée vers le joueur"
         );
+        assert!(memory.tempted);
+
+        // À 2 blocs de centre à centre (écart de boîtes 1,25 sous 1,5), la vache s'arrête.
+        base.position = [2.0, 64.0, 0.0];
+        {
+            let mut ctx = ExecCtx {
+                base: &mut base,
+                kind: MobKind::Cow,
+                memory: &mut memory,
+                players: &holding,
+                effects: &mut effects,
+            };
+            assert!(exec.execute(&mut ctx));
+        }
+        assert!(memory.move_target.is_none());
 
         // Joueur sans nourriture → le tempt s'arrête.
         let empty = vec![PlayerSnapshot {

@@ -1254,6 +1254,28 @@ impl MobKind {
         matches!(self, Self::Wither | Self::EnderDragon)
     }
 
+    /// Nage vers la surface dans l'eau (`minecraft:behavior.float`).
+    pub fn floats(self) -> bool {
+        crate::mob_definitions::get(self.actor_type())
+            .is_some_and(|d| d.behaviors.contains_key("float"))
+    }
+
+    /// Respiration du mob (`minecraft:breathable`), `None` s'il ne respire pas.
+    pub fn breathable(self) -> Option<&'static crate::mob_definitions::Breathable> {
+        crate::mob_definitions::get(self.actor_type()).and_then(|d| d.breathable.as_ref())
+    }
+
+    /// Luminosité sous laquelle le mob cherche une cible (araignées : 0,49), `None` s'il est toujours hostile.
+    pub fn hostile_below_brightness(self) -> Option<f32> {
+        crate::mob_definitions::get(self.actor_type()).and_then(|d| d.hostile_below_brightness)
+    }
+
+    /// Grimpe aux murs (`minecraft:navigation.climb` : araignée, araignée des cavernes).
+    pub fn can_climb(self) -> bool {
+        crate::mob_definitions::get(self.actor_type())
+            .is_some_and(|d| d.navigation.contains_key("climb"))
+    }
+
     /// Le mob peut-il disparaître loin des joueurs ? Oui si sa définition vanilla porte
     /// `minecraft:despawn` (vache, mouton, cochon, lama… comme les monstres : sur BDS 1.26.66.1,
     /// `mobs_spawn.json`, 28 des 38 animaux apparus en 20 minutes ont été retirés sans `/kill`) ;
@@ -1459,10 +1481,14 @@ pub struct MobEntity {
     fire_tick: u32,
     /// Distance de chute accumulée (dégâts de chute à l'atterrissage).
     fall_distance: f32,
+    /// Réserve d'air en ticks (`mob_water::breathe`).
+    air: i16,
     /// Ticks restants en « mode amour » (reproduction) ; 0 = pas en amour.
     pub(crate) in_love: u32,
     /// Ticks restants avant de pouvoir se reproduire à nouveau.
     pub(crate) breed_cooldown: u32,
+    /// Ticks passés en amour avec un partenaire dans les 8 blocs (`behavior.breed`).
+    mate_ticks: u32,
     /// Le mob est un bébé.
     pub(crate) baby: bool,
     /// Ticks écoulés depuis la naissance (croissance bébé → adulte).
@@ -1515,7 +1541,9 @@ impl MobEntity {
             net: crate::mob_network::NetState::default(),
             fire_tick: 0,
             fall_distance: 0.0,
+            air: crate::mob_water::max_air(kind),
             in_love: 0,
+            mate_ticks: 0,
             breed_cooldown: 0,
             baby: false,
             baby_age: 0,
@@ -1529,6 +1557,12 @@ impl MobEntity {
         if kind.is_slime() {
             mob.apply_slime_size(2); // taille moyenne par défaut (/summon)
         }
+        // BDS envoie l'AddActor sans BREATHING et lève le drapeau dans un SetActorData au premier tick, hors de
+        // l'eau (`mob_water::breathe`).
+        if kind.breathable().is_some() {
+            use mc_rs_proto::packets::player::entity_flags;
+            mob.base.set_entity_flag(entity_flags::BREATHING, false);
+        }
         if kind.is_flying() {
             // Pas de gravité côté client (le mob plane).
             use mc_rs_proto::packets::player::entity_flags;
@@ -1536,6 +1570,59 @@ impl MobEntity {
         }
         mob.roll_properties(&[]);
         mob
+    }
+
+    /// ActorEvent 67 (`ENTITY_SPAWN`, PMMP `ActorEvent.php`) que BDS 1.26.66.1 envoie au joueur à l'origine
+    /// d'une apparition, sur lui-même et avant l'AddActor : identifiant numérique du type dans les 16 bits du
+    /// haut, l'origine dans ceux du bas (relevé : 0x200002 pour un zombie invoqué, 0x200001 pour un zombie
+    /// sorti d'un œuf).
+    pub fn entity_spawn_event(
+        &self,
+        player_runtime_id: u64,
+        origin: SpawnOrigin,
+    ) -> Option<Vec<u8>> {
+        let numeric = crate::mob_definitions::numeric_id(self.kind.actor_type())?;
+        Some(crate::combat_packets::encode_actor_event(
+            player_runtime_id,
+            ENTITY_SPAWN_EVENT,
+            (numeric << 16) | origin as i32,
+        ))
+    }
+
+    /// Vie maximale de la définition vanilla, tirée dans ses bornes (chevaux, ânes…) ; les slimes gardent
+    /// celle de leur taille. Seule la vie change : vitesses, absorption et autres attributs restent.
+    pub fn roll_health(&mut self) {
+        if self.kind.is_slime() {
+            return;
+        }
+        let Some((min, max)) = crate::entities_vanilla::health_range(self.kind.actor_type()) else {
+            return;
+        };
+        let health = if max > min {
+            (min + rand::random::<f32>() * (max - min)).round()
+        } else {
+            min
+        };
+        for attribute in &mut self.base.attributes {
+            if attribute.name == "minecraft:health" {
+                attribute.current = health;
+                attribute.max = health;
+            }
+        }
+    }
+
+    /// Son « spawn » joué par BDS 1.26.66.1 juste après l'AddActor d'un mob invoqué ou sorti d'un œuf
+    /// (`mobs_summon.json`, `egg.json`), à 0,85 fois sa hauteur.
+    // shortcut: BDS place le son des quadrupèdes à la tête, jusqu'à 0,76 bloc devant le centre (vache), non reproduit ; à reprendre si un écart de son est relevé.
+    pub fn spawn_sound_packet(&self) -> Vec<u8> {
+        mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+            mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
+            self.kind.sound_position(self.base.position),
+            self.kind.actor_type(),
+            self.base.entity_unique_id,
+            self.baby,
+        )
+        .encode()
     }
 
     /// Mob qui apparaît dans le monde (apparition naturelle, `/summon`) : propriétés d'entité et
@@ -1733,6 +1820,19 @@ fn should_despawn<R: rand::Rng>(no_action_ticks: &mut u32, nearest_sq: f64, rng:
     *no_action_ticks >= DESPAWN_INACTIVITY_TICKS && rng.gen_range(0..DESPAWN_RANDOM_CHANCE) == 0
 }
 
+/// `ActorEvent::ENTITY_SPAWN` (PMMP `ActorEvent.php`).
+const ENTITY_SPAWN_EVENT: u32 = 67;
+
+/// Origine d'une apparition, dans les 16 bits du bas de l'ActorEvent `ENTITY_SPAWN`.
+#[derive(Debug, Clone, Copy)]
+pub enum SpawnOrigin {
+    SpawnEgg = 1,
+    Summon = 2,
+}
+
+/// Vitesse de montée d'une araignée contre un mur, en blocs par tick de jeu (BDS 1.26.66.1).
+const CLIMB_SPEED: f32 = 0.2;
+
 /// Hauteur de chute (blocs) sans dégât ; au-delà : 1 dégât par bloc supplémentaire.
 const FALL_DAMAGE_THRESHOLD: f32 = 3.0;
 /// Reproduction : durée du mode amour (~30 s), cooldown après reproduction
@@ -1741,6 +1841,10 @@ pub(crate) const LOVE_TICKS: u32 = 600;
 const BREED_COOLDOWN: u32 = 6000;
 pub(crate) const BABY_GROW_TICKS: u32 = 24000;
 const BREED_RANGE_SQ: f64 = 9.0;
+/// Délai entre le début de la recherche du partenaire et la naissance. BDS 1.26.66.1 (`breed.json`,
+/// `breed2.json`) : le petit naît 2,95 à 3,00 s après le repas du second parent (vaches et moutons), si
+/// les parents sont alors à moins de 3 blocs ; c'est le `loveTime` de 60 ticks de Java `BreedGoal`.
+const BREED_DELAY_TICKS: u32 = 60;
 /// Rayon où un animal en amour cherche son partenaire (Java `BreedGoal`, 8 blocs).
 const MATE_SEARCH_RANGE_SQ: f32 = 64.0;
 
@@ -1806,6 +1910,29 @@ fn sync_fuse(base: &mut crate::entity::EntityBase, fuse: Option<u32>) -> Option<
         (true, _) => Some(base.metadata_delta_packet(&[0, FUSE_LENGTH_KEY])),
         (false, true) => Some(base.metadata_delta_packet(&[FUSE_LENGTH_KEY])),
     }
+}
+
+/// Clé de métadonnée de la cible du mob (PMMP `EntityMetadataProperties::TARGET_EID`), identifiant unique de
+/// la cible ou 0.
+const TARGET_KEY: u32 = 6;
+
+/// Recopie la cible de l'araignée dans ses métadonnées. Relevé sur BDS 1.26.66.1 (`spider_web.json`) : la clé 6
+/// prend l'identifiant unique du joueur au tick de la prise de cible, le drapeau ANGRY se lève au tick suivant.
+/// Pour un joueur de mc-rs, l'identifiant unique est son runtime id.
+fn sync_target(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Option<Vec<u8>> {
+    use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
+    let wanted = MetadataValue::Long(target.map_or(0, |t| t as i64));
+    let held = base
+        .metadata
+        .iter()
+        .any(|(k, _, v)| *k == TARGET_KEY && *v == wanted);
+    if !held {
+        base.set_metadata(TARGET_KEY, 7, wanted);
+        return Some(base.metadata_delta_packet(&[TARGET_KEY]));
+    }
+    // shortcut: drapeau ANGRY baissé dès que la cible est perdue (BDS le garde au moins 30 s pendant le combat, sa fin n'est pas relevée), à reprendre avec un joueur qui fuit l'araignée.
+    base.set_entity_flag(entity_flags::ANGRY, target.is_some())
+        .then(|| base.metadata_delta_packet(&[0]))
 }
 
 /// Ticks de jeu entre la mort d'un mob et son RemoveActor. Relevé sur BDS 1.26.66.1 : 1,06 s pour un
@@ -2072,10 +2199,12 @@ impl MobEntityManager {
         // colère retombe. Rend les neutres (loup, golem…) et les hostiles frappés
         // en douce réactifs. `self.entities` et `self.ai` sont des champs disjoints.
         if new_health > 0.0 {
-            if let Some(attacker) = attacker_runtime_id {
-                if let Some(ai) = self.ai.get_mut(&entity_runtime_id) {
+            if let Some(ai) = self.ai.get_mut(&entity_runtime_id) {
+                if let Some(attacker) = attacker_runtime_id {
                     ai.memory.set_aggro(attacker, AGGRO_TICKS);
                 }
+                // Fuite des passifs (`ai::executor::PanicExecutor`), quelle que soit la cause du coup.
+                ai.memory.panic = Some(crate::ai::executor::PANIC_DELAY_TICKS);
             }
         }
 
@@ -2245,6 +2374,10 @@ impl MobEntityManager {
                 } else {
                     None
                 };
+                entity.mate_ticks = match ai.memory.mate_target {
+                    Some(_) => entity.mate_ticks + 1,
+                    None => 0,
+                };
             }
 
             // Ne ticke que les mobs de la dimension de ce cache (refactor entités
@@ -2361,6 +2494,20 @@ impl MobEntityManager {
                 if let Some(update) = sync_fuse(&mut entity.base, ai.memory.fuse) {
                     metadata_updates.push((entity.base.entity_unique_id, update));
                 }
+                if entity.base.set_entity_flag(
+                    mc_rs_proto::packets::player::entity_flags::TEMPTED,
+                    ai.memory.tempted,
+                ) {
+                    metadata_updates.push((
+                        entity.base.entity_unique_id,
+                        entity.base.metadata_delta_packet(&[0]),
+                    ));
+                }
+                if entity.kind.hostile_below_brightness().is_some() {
+                    if let Some(update) = sync_target(&mut entity.base, ai.memory.target()) {
+                        metadata_updates.push((entity.base.entity_unique_id, update));
+                    }
+                }
                 // Son de la mèche, deux ticks après l'amorçage comme chez BDS.
                 if ai.memory.fuse == Some(FUSE_SOUND_AT) {
                     sounds.push((
@@ -2419,17 +2566,42 @@ impl MobEntityManager {
                 continue;
             }
 
+            // --- Respiration : réserve d'air sous l'eau, noyade à 0 (`mob_water`) ---
+            let (breath_update, drowning) = crate::mob_water::breathe(
+                &mut entity.base,
+                &mut entity.air,
+                entity.kind,
+                height,
+                chunk_cache,
+            );
+            if let Some(update) = breath_update {
+                metadata_updates.push((entity.base.entity_unique_id, update));
+            }
+            if drowning {
+                damage_requests.push((
+                    entity_id,
+                    crate::mob_water::DROWNING_DAMAGE,
+                    DamageCause::Drowning,
+                ));
+            }
+
             let feet_in_water = in_water(chunk_cache, entity.base.position);
-            if feet_in_water {
-                // shortcut: physique de l'eau de Java (accélération 0,02, frottement 0,8, flottaison
-                // 0,04), non relevée sur BDS ; à mesurer avec une vache poussée dans l'eau.
+            let depth = crate::mob_water::water_depth(chunk_cache, entity.base.position);
+            if crate::mob_water::carried_by_water(depth) {
+                // Vertical relevé sur BDS (`mob_water`) : déplacement de 0,8 fois le précédent, plus 0,02 en
+                // nageant vers le haut, moins 0,02 sinon. Horizontal : à vitesse établie, le zombie qui marche
+                // au fond fait 0,0226 bloc par tick, la valeur de la formule de Java (0,098 × 0,23).
+                // shortcut: tick d'entrée dans l'eau (BDS : moyenne des formules de l'air et de l'eau) et montée linéaire de la marche au fond non reproduits, à reprendre avec une vache qui tombe dans l'eau.
                 let mut velocity = entity.base.velocity;
                 if let Some(w) = walk {
                     let accel = 0.98 * w.speed * 0.02;
                     velocity[0] += w.dir_x * accel;
                     velocity[2] += w.dir_z * accel;
                 }
-                velocity[1] += 0.04;
+                velocity[1] = crate::mob_water::vertical_step(
+                    velocity[1],
+                    crate::mob_water::swims_up(entity.kind, depth),
+                );
                 let outcome = crate::mob_physics::move_with_collisions(
                     chunk_cache,
                     entity.base.position.map(f64::from),
@@ -2442,7 +2614,11 @@ impl MobEntityManager {
                 entity.base.on_ground = outcome.on_ground;
                 entity.base.velocity = [
                     velocity[0] * 0.8,
-                    (velocity[1] * 0.8 - 0.02).min(0.06),
+                    if outcome.vertical_collision {
+                        0.0
+                    } else {
+                        velocity[1]
+                    },
                     velocity[2] * 0.8,
                 ];
                 entity.motion.walk_speed = 0.0;
@@ -2460,6 +2636,24 @@ impl MobEntityManager {
                     walk,
                     jump,
                 );
+                // Araignée contre un mur : elle monte de 0,2 bloc par tick tant que le mur l'arrête, drapeau
+                // WALLCLIMBING levé (BDS 1.26.66.1, `spider.json` : mur de 6 blocs gravi en 30 ticks).
+                if entity.kind.can_climb() {
+                    let climbing = entity.motion.horizontal_collision;
+                    if climbing {
+                        entity.base.velocity[1] = CLIMB_SPEED;
+                    }
+                    use mc_rs_proto::packets::player::entity_flags;
+                    if entity
+                        .base
+                        .set_entity_flag(entity_flags::WALLCLIMBING, climbing)
+                    {
+                        metadata_updates.push((
+                            entity.base.entity_unique_id,
+                            entity.base.metadata_delta_packet(&[0]),
+                        ));
+                    }
+                }
                 // Poule : chute ralentie (BDS : -0,114 bloc par tick au plus).
                 if entity.kind == MobKind::Chicken
                     && !entity.base.on_ground
@@ -2578,18 +2772,31 @@ impl MobEntityManager {
     /// Apparie deux adultes en mode amour, de même espèce, à portée → un bébé
     /// naît entre eux ; les deux parents passent en cooldown. Une paire/tick.
     fn try_breed(&mut self) {
-        let lovers: Vec<(u64, MobKind, [f32; 3])> = self
+        let lovers: Vec<(u64, MobKind, [f32; 3], u32)> = self
             .entities
             .values()
             .filter(|e| e.in_love > 0 && !e.baby && e.breed_cooldown == 0)
-            .map(|e| (e.base.entity_runtime_id, e.kind, e.base.position))
+            .map(|e| {
+                (
+                    e.base.entity_runtime_id,
+                    e.kind,
+                    e.base.position,
+                    e.mate_ticks,
+                )
+            })
             .collect();
 
         for i in 0..lovers.len() {
             for j in (i + 1)..lovers.len() {
-                let (id_a, kind_a, pos_a) = lovers[i];
-                let (id_b, kind_b, pos_b) = lovers[j];
-                if kind_a != kind_b {
+                // Le parent dont l'attente est finie fait naître le petit chez lui.
+                let (first, second) = if lovers[i].3 >= lovers[j].3 {
+                    (lovers[i], lovers[j])
+                } else {
+                    (lovers[j], lovers[i])
+                };
+                let (id_a, kind_a, pos_a, ticks_a) = first;
+                let (id_b, kind_b, pos_b, _) = second;
+                if kind_a != kind_b || ticks_a < BREED_DELAY_TICKS {
                     continue;
                 }
                 let dx = (pos_a[0] - pos_b[0]) as f64;
@@ -2597,7 +2804,7 @@ impl MobEntityManager {
                 if dx * dx + dz * dz > BREED_RANGE_SQ {
                     continue;
                 }
-                // Naissance au milieu des parents ; reset amour + cooldown.
+                // Fin de l'amour et attente avant la prochaine reproduction.
                 for id in [id_a, id_b] {
                     if let Some(e) = self.entities.get_mut(&id) {
                         e.in_love = 0;
@@ -2608,12 +2815,10 @@ impl MobEntityManager {
                         );
                     }
                 }
-                let mid = [
-                    (pos_a[0] + pos_b[0]) * 0.5,
-                    (pos_a[1] + pos_b[1]) * 0.5,
-                    (pos_a[2] + pos_b[2]) * 0.5,
-                ];
-                let mut baby = MobEntity::spawn_baby(kind_a, mid);
+                // BDS : le petit apparaît au centre du bloc du parent qui le fait naître (trois relevés), et
+                // l'expérience sur ce parent.
+                let birthplace = pos_a.map(|v| v.floor() + 0.5);
+                let mut baby = MobEntity::spawn_baby(kind_a, birthplace);
                 crate::entity_interact::animals::inherit_from_parents(
                     &mut baby,
                     self.entities.get(&id_a),
@@ -2989,10 +3194,23 @@ mod tests {
             "vache B nourrie"
         );
 
+        // Le petit naît 60 ticks après le début de la recherche du partenaire, comme chez BDS.
         let before = mobs.all().count();
+        for _ in 1..super::BREED_DELAY_TICKS {
+            let _ = mobs.tick(&mut cache, &[], false);
+        }
+        assert_eq!(mobs.all().count(), before, "pas encore de petit");
         let _ = mobs.tick(&mut cache, &[], false);
         assert_eq!(mobs.all().count(), before + 1, "un bébé doit naître");
-        assert!(mobs.all().any(|e| e.baby), "le nouveau-né est un bébé");
+        let baby = mobs
+            .all()
+            .find(|e| e.baby)
+            .expect("le nouveau-né est un bébé");
+        assert_eq!(
+            baby.base.position[0].fract(),
+            0.5,
+            "au centre du bloc d'un parent"
+        );
 
         // Nourrir un mob non reproductible (zombie) échoue.
         let z = mobs.spawn(MobKind::Zombie, [50.0, 64.0, 50.0]);
@@ -3393,6 +3611,28 @@ mod tests {
     }
 
     /// Armure naturelle relevée sur BDS (`armor.json`).
+    #[test]
+    fn spider_target_sets_key_then_angry_flag() {
+        use super::{sync_target, MobEntity};
+        use mc_rs_proto::packets::player::entity_flags;
+        let mut base = MobEntity::spawn(MobKind::Spider, [0.0, 0.0, 0.0]).base;
+        assert!(sync_target(&mut base, Some(7)).is_some());
+        assert!(!base.has_entity_flag(entity_flags::ANGRY));
+        assert!(sync_target(&mut base, Some(7)).is_some());
+        assert!(base.has_entity_flag(entity_flags::ANGRY));
+        assert!(sync_target(&mut base, Some(7)).is_none());
+    }
+
+    #[test]
+    fn spiders_are_neutral_in_light_and_climb() {
+        for kind in [MobKind::Spider, MobKind::CaveSpider] {
+            assert_eq!(kind.hostile_below_brightness(), Some(0.49));
+            assert!(kind.can_climb());
+        }
+        assert!(!MobKind::Zombie.can_climb());
+        assert_eq!(MobKind::Zombie.hostile_below_brightness(), None);
+    }
+
     #[test]
     fn natural_armor_matches_bds() {
         use super::natural_armor;

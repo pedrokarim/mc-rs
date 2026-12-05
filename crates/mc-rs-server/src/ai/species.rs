@@ -6,7 +6,7 @@ use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
     BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
     FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
-    GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicFleeExecutor,
+    GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
     RangedSpec, TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
@@ -93,8 +93,12 @@ fn melee(kind: MobKind) -> MeleeAttackExecutor {
         kind.attack_range(),
         MELEE_COOLDOWN,
     );
-    let box_attack = crate::mob_definitions::get(kind.actor_type())
-        .and_then(|d| d.behaviors.get("melee_box_attack"));
+    let definition = crate::mob_definitions::get(kind.actor_type());
+    let exec = match definition.and_then(|d| d.behavior("leap_at_target")) {
+        Some(_) => exec.with_leap(),
+        None => exec,
+    };
+    let box_attack = definition.and_then(|d| d.behavior("melee_box_attack"));
     match box_attack {
         Some(b) => {
             let reach = b
@@ -106,6 +110,15 @@ fn melee(kind: MobKind) -> MeleeAttackExecutor {
         }
         None => exec,
     }
+}
+
+/// Paramètre numérique d'un comportement de la définition vanilla de l'espèce.
+fn behavior_number(kind: MobKind, behavior: &str, key: &str) -> Option<f64> {
+    crate::mob_definitions::get(kind.actor_type())?
+        .behaviors
+        .get(behavior)?
+        .get(key)?
+        .as_f64()
 }
 
 fn beh_speed(kind: MobKind, behaviors: &[&str]) -> f32 {
@@ -189,7 +202,6 @@ fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
     )
 }
 
-/// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
 /// Distances d'amorçage et d'extinction de la mèche, de centre à centre. Celles de `swell` (2,5 et 6
 /// pour le creeper) se comptent entre les bords des deux boîtes : sur BDS 1.26.66.1
 /// (`creeper_dist.json`, creeper immobilisé, joueur téléporté par paliers de 5 cm), l'amorçage part à
@@ -205,14 +217,15 @@ fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
     Some((start + edges, stop + edges))
 }
 
+/// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
     let speed = kind.movement_speed();
-    let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(NearestPlayerSensor::new(
-        kind.sight_range(),
-        0.0,
-        scan_interval(kind),
-    ))];
+    let mut sensor = NearestPlayerSensor::new(kind.sight_range(), 0.0, scan_interval(kind));
+    if let Some(limit) = kind.hostile_below_brightness() {
+        sensor = sensor.with_brightness_limit(limit);
+    }
+    let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(sensor)];
     let roam = || -> Behavior {
         Behavior::new(
             Box::new(AlwaysEvaluator),
@@ -360,10 +373,10 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             BehaviorGroup::new(vec![], normal, sensors, controllers, false)
         }
         AiProfile::Passive => {
-            // Fuit si blessé (prio haute), suit la nourriture (tempt), sinon erre.
+            // Fuit après un coup (prio haute), suit la nourriture (tempt), sinon erre.
             let mut normal = vec![Behavior::new(
-                Box::new(FnEvaluator(PanicFleeExecutor::should_flee)),
-                Box::new(PanicFleeExecutor::new(beh_speed(kind, &["panic"]), 8.0)),
+                Box::new(FnEvaluator(PanicExecutor::should_panic)),
+                Box::new(PanicExecutor::new(beh_speed(kind, &["panic"]))),
                 PRIO_PANIC,
                 1,
             )];
@@ -399,6 +412,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                         beh_speed(kind, &["tempt"]),
                         food_ids,
                         TEMPT_RANGE,
+                        behavior_number(kind, "tempt", "stop_distance").unwrap_or(1.5),
                     )),
                     PRIO_TEMPT,
                     1,

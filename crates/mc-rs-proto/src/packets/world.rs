@@ -1300,6 +1300,8 @@ impl LevelSoundEvent {
     pub const EXPLODE: &'static str = "explode";
     /// Mèche du creeper (relevé sur BDS 1.26.66.1 ; PMMP `LevelSoundEvent::FUSE`).
     pub const FUSE: &'static str = "fuse";
+    /// Apparition d'un mob (`/summon`, œuf d'apparition), relevé sur BDS 1.26.66.1.
+    pub const SPAWN: &'static str = "spawn";
     pub const SHOOT: &'static str = "shoot";
     /// Feu éteint (gophertunnel `SoundEventExtinguishFire`).
     pub const EXTINGUISH_FIRE: &'static str = "extinguish.fire";

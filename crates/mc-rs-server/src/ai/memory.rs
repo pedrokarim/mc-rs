@@ -12,6 +12,8 @@ pub struct Memory {
     /// Runtime id du joueur le plus proche (sortie de `NearestPlayerSensor`).
     /// Équivalent `MemoryTypes.NEAREST_PLAYER`.
     pub nearest_player: Option<u64>,
+    /// Ticks depuis lesquels `nearest_player` n'est plus en vue.
+    pub target_unseen_ticks: u32,
     /// Cible de riposte : joueur ayant frappé le mob (`minecraft:behavior.hurt_by_target`).
     /// Prioritaire sur `nearest_player` et **ne requiert pas de ligne de vue** —
     /// le mob traque son agresseur même frappé en douce / de dos. Décrémenté par
@@ -19,6 +21,12 @@ pub struct Memory {
     pub aggro_target: Option<u64>,
     /// Ticks de colère restants ; à 0 → `aggro_target` s'efface.
     pub aggro_ticks: u32,
+    /// Fuite déclenchée par un coup (`minecraft:behavior.panic`) : ticks avant le départ, puis 0 pendant la
+    /// course ; `None` hors panique.
+    pub panic: Option<u32>,
+    /// Attiré par la nourriture tenue d'un joueur (`minecraft:behavior.tempt`), recopié dans le drapeau
+    /// TEMPTED.
+    pub tempted: bool,
     /// Cible de déplacement absolue (centre de bloc monde) — alimente le
     /// RouteFinder. Équivalent `MemoryTypes.MOVE_TARGET`.
     pub move_target: Option<[f64; 3]>,
@@ -56,6 +64,8 @@ pub struct Memory {
     pub walk: Option<crate::mob_physics::WalkIntent>,
     /// Saut demandé pour ce tick.
     pub jump: bool,
+    /// Bond vers la cible demandé par le combat (`leap_at_target`), repris en saut par le `WalkController`.
+    pub leap: bool,
     /// Mèche du creeper : ticks restants avant l'explosion, `None` hors amorçage. Recopié par
     /// `mob_entities` dans les métadonnées (drapeau IGNITED, clé 55).
     pub fuse: Option<u32>,

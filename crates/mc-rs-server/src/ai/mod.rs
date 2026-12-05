@@ -213,7 +213,7 @@ impl BehaviorGroup {
         self.evaluate_core(memory, base, players);
         self.evaluate_normal(memory, base, players);
         self.execute_running(base, kind, memory, players, effects);
-        self.update_route(memory, base, chunk_cache);
+        self.update_route(memory, base, kind, chunk_cache);
         self.apply_controllers(base, kind, memory, chunk_cache);
     }
 
@@ -356,6 +356,7 @@ impl BehaviorGroup {
         &mut self,
         memory: &mut Memory,
         base: &mut EntityBase,
+        kind: MobKind,
         chunk_cache: &mut ChunkCache,
     ) {
         if !self.route_enabled {
@@ -380,12 +381,19 @@ impl BehaviorGroup {
         if memory.route_update_required || !memory.has_next_node() {
             memory.route_update_required = false;
             let start = base.position;
+            // Un grimpeur monte un mur et redescend de l'autre côté (chute libre, le mur ne le retient pas).
+            let (max_fall, max_rise) = if kind.can_climb() {
+                (route::CLIMB_MAX_RISE, route::CLIMB_MAX_RISE)
+            } else {
+                (route::DEFAULT_MAX_FALL, route::DEFAULT_MAX_RISE)
+            };
             let route = route::find_ground_path(
                 start,
                 move_target,
                 route::DEFAULT_MAX_EXPANDED,
-                route::DEFAULT_MAX_FALL,
-                |x, y, z| route::walkable_ground(chunk_cache, x, y, z),
+                max_fall,
+                max_rise,
+                |x, y, z| route::solid_block(chunk_cache, x, y, z),
             );
             memory.route = route;
             memory.node_index = 0;

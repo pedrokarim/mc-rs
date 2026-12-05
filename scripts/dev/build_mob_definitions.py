@@ -66,6 +66,24 @@ def merged(ent, groups):
     return comps
 
 
+def target_groups(ent, comps):
+    """Groupes ajoutés quand le mob prend une cible (`minecraft:on_target_acquired`) : `spider_angry`."""
+    event = (comps.get("minecraft:on_target_acquired") or {}).get("event")
+    node = (ent.get("events") or {}).get(event) or {}
+    steps = [node] + [step for step in node.get("sequence", []) if "filters" not in step]
+    return [g for step in steps for g in step.get("add", {}).get("component_groups", [])]
+
+
+def brightness_limit(comps):
+    """Seuil de `is_brightness` sous lequel le mob devient hostile (`environment_sensor` de l'araignée)."""
+    triggers = (comps.get("minecraft:environment_sensor") or {}).get("triggers")
+    for trigger in triggers if isinstance(triggers, list) else [triggers] if triggers else []:
+        f = trigger.get("filters") or {}
+        if f.get("test") == "is_brightness" and f.get("operator") == "<":
+            return f.get("value")
+    return None
+
+
 def first_value(comp):
     if comp is None:
         return None
@@ -236,6 +254,8 @@ def main():
         for k, v in comps.items():
             if k.startswith("minecraft:behavior."):
                 behaviors[k[len("minecraft:behavior."):]] = v
+        target_comps = merged({"components": {}, "component_groups": ent.get("component_groups", {})}, target_groups(ent, comps))
+        target_behaviors = {k[len("minecraft:behavior."):]: v for k, v in target_comps.items() if k.startswith("minecraft:behavior.")}
         nav = {k[len("minecraft:navigation."):]: v for k, v in comps.items() if k.startswith("minecraft:navigation.")}
         movement_type = [k[len("minecraft:movement."):] for k in comps if k.startswith("minecraft:movement.")]
         entry = {
@@ -265,6 +285,11 @@ def main():
                 for d in (comps.get("minecraft:equipment") or {}).get("slot_drop_chance", [])
             ],
             "behaviors": behaviors,
+            # Comportements ajoutés à la prise de cible (araignée : `melee_box_attack`, `leap_at_target`).
+            "target_behaviors": target_behaviors,
+            "hostile_below_brightness": brightness_limit(comps),
+            # Respiration (`minecraft:breathable`) : réserve d'air en secondes, respire dans l'eau ou non.
+            "breathable": comps.get("minecraft:breathable"),
         }
         if baby:
             entry["baby"] = {

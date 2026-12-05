@@ -110,6 +110,12 @@ impl Connection {
             self.entity_link.requests.push(request);
             return;
         }
+        if let Some(request) =
+            crate::entity_interact::eggs::request(clicked, interaction.face, item.id, slot)
+        {
+            self.entity_link.requests.push(request);
+            return;
+        }
 
         // 3. Pose.
         let Some(block) = interact::block_for_item(&item_name) else {

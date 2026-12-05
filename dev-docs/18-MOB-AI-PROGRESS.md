@@ -117,16 +117,32 @@ Relevés hors de la suite, sur BDS puis sur mc-rs : feu transmis par un zombie 
 chaque coup en normal et en difficile), armure naturelle de 75 espèces, distances d'amorçage du creeper
 (3,10 et 6,6 blocs de centre à centre). Détail dans 18-MOB-AI, section « Combat ».
 
+BDS renvoie tout l'inventaire du joueur au tick qui suit chacun de ses coups ; mc-rs aussi depuis le
+2026-12-05.
+
+### Vague 2
+
+Mesuré sur BDS, porté, puis rejoué sur mc-rs avec le même scénario (détail dans 18-MOB-AI) :
+
+- araignée : montée des murs, neutre de jour, prise de cible (clé 6 puis ANGRY), cible gardée 3 s, saut sur
+  la cible ;
+- eau : nage vers le haut, chute dans l'eau, réserve d'air et noyade (mort en 15,0 s des deux côtés) ;
+- œufs d'apparition, et son « spawn » après l'AddActor d'un mob invoqué ;
+- fuite après un coup, nourriture tenue (drapeau TEMPTED, distance d'arrêt), reproduction (délai de
+  60 ticks, place du petit) ;
+- sons d'ambiance : le serveur n'en envoie plus, le client les joue lui-même comme avec BDS.
+
 ## Reste à faire
 
 Écarts mesurés :
 
 - mare de lave et animaux de nuit (générateur de terrain) ;
 - point de feu pris par le joueur au tick de chaque coup d'un zombie en feu (ordre de la boucle principale) ;
-- drapeaux NO_AI et BREATHING de l'AddActor.
+- drapeau NO_AI de l'AddActor ;
+- collision entre entités (araignée et zombie qui finissent sur le joueur).
 
-Non mesuré, à relever sur BDS avant d'y toucher : nage et physique dans l'eau, mobs volants, durée des pauses
-de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette,
+Non mesuré, à relever sur BDS avant d'y toucher : entrée dans l'eau, mobs volants, durée des pauses
+de l'errance, tir des espèces autres que le squelette,
 coups des espèces autres que le zombie, flèches et boules de feu (encore au tick serveur), traction de la
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 

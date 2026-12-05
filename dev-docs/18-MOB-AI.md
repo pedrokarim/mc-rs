@@ -87,8 +87,30 @@ Trajectoire du recul, tick par tick (décalage horizontal, décalage vertical) 
 (+0,60 ; +0,71), (+0,79 ; +0,94), (+0,97 ; +1,09), (+1,12 ; +1,15), (+1,26 ; +1,14)… ; mc-rs (+0,40 ; +0,40),
 (+0,62 ; +0,71), (+0,82 ; +0,94), (+1,00 ; +1,09), (+1,16 ; +1,15), (+1,31 ; +1,14)…
 
-Non mesuré : nage et physique dans l'eau (constantes de Java gardées), mobs volants (vitesse posée
-directement), glace et blocs collants, mobs plus larges qu'un bloc.
+Non mesuré : mobs volants (vitesse posée directement), glace et blocs collants, mobs plus larges qu'un bloc.
+
+## Eau (`mob_water.rs`)
+
+Relevé sur BDS avec `swim.json` (vache lâchée au fond d'un bassin de trois blocs, zombie lâché à la surface,
+vache sous un plafond) et `drown.json` (vache et cochon enfermés sous deux blocs d'eau) :
+
+| Grandeur | BDS 1.26.66.1 | mc-rs |
+|---|---|---|
+| Déplacement vertical d'un tick | 0,8 fois le précédent, + 0,02 en nageant vers le haut, − 0,02 sinon : vache +0,020, +0,036, +0,049 ; zombie −0,020, −0,036, −0,049 | même formule |
+| Vitesse limite | 0,1 bloc par tick vers le haut et vers le bas | idem |
+| Nage vers le haut | mobs qui déclarent `minecraft:behavior.float` (vache, cochon, creeper, poule, araignée, mouton, loup, villageois…), pieds à plus de 0,4 bloc sous le haut de l'eau, 164 ticks sur 196 | idem, tirage à 0,8 par tick |
+| Eau qui porte sans faire nager | pieds entre 0,35 et 0,4 bloc sous la surface ; au-dessus de 0,34, physique de l'air | idem |
+| Marche au fond | zombie : 0,0226 bloc par tick à vitesse établie (0,098 × vitesse) | même formule |
+| Réserve d'air | métadonnée 7 (`AIR`), 300 au départ, −1 par tick quand les yeux (0,85 de la hauteur) sont dans l'eau | idem |
+| Noyade | à 0 : 2 points (ActorEvent 2, donnée 9) toutes les 10 ticks ; vache et cochon morts au cinquième, 15,0 s après leur arrivée sous l'eau (mc-rs : 15,0 s) | idem |
+| Tête hors de l'eau | réserve à 300 et drapeau BREATHING levé dans le même SetActorData | idem |
+| AddActor | BREATHING baissé ; levé dans un SetActorData au premier tick si la tête est à l'air | idem |
+
+Les zombies et les squelettes ne nagent pas et ne se noient pas (`breathes_water` de leur
+`minecraft:breathable`). Restent : les ticks d'entrée dans l'eau, où BDS fait la moyenne des formules de
+l'air et de l'eau, la montée de la marche au fond jusqu'à sa vitesse établie, les poissons hors de l'eau, et
+l'ordre des paquets de la noyade (BDS : ActorEvent puis réserve d'air, santé au tick suivant ; mc-rs : réserve d'air puis
+ActorEvent, santé au même tick).
 
 ## Envoi du mouvement (`mob_network.rs`)
 
@@ -123,8 +145,19 @@ mc-rs), dans l'ordre où BDS les envoie :
   `minecraft:equipment` de la définition (`mob_equipment.rs`). En Normal, BDS arme 13 zombies sur 284 et
   équipe d'armure 130 mobs sur 1 166 ; le facteur de difficulté régionale (0,75) est réglé sur ces taux.
 
-Restent le drapeau NO_AI, que mc-rs garde et que BDS n'envoie pas (seul le vrai client dirait s'il gêne), et
-BREATHING, que BDS envoie dans un SetActorData qui suit. Le saut de la tête après un silence, signalé par
+Un mob invoqué ou sorti d'un œuf est suivi, juste après l'AddActor, d'un son « spawn » à 0,85 fois sa
+hauteur (BDS le place à la tête des quadrupèdes, jusqu'à 0,76 bloc devant le centre pour la vache ; mc-rs au
+centre), et le joueur à l'origine de l'apparition reçoit avant l'AddActor un ActorEvent 67 (`ENTITY_SPAWN`)
+qui porte l'identifiant numérique du type et l'origine : 2 pour `/summon`, 1 pour un œuf.
+
+Œufs d'apparition (`entity_interact/eggs.rs`, `egg.json` : œufs de vache et de zombie posés sur le sol) : le
+mob apparaît au centre du bloc voisin de la face cliquée, regard tiré au hasard, tangage nul, avec
+l'équipement et les propriétés d'un mob invoqué ; l'œuf est consommé en survie et reste en créatif. Le nom
+donné à l'œuf à l'enclume passe au mob. Œufs sur une cage à monstres non traités.
+
+Aucun son d'ambiance ne part du serveur : sur 33 captures de BDS, le client joue seul le meuglement ou le grognement, d'après les métadonnées 108 à 110 de l'AddActor (intervalle et nom du son). mc-rs en envoyait un toutes les 2,5 s environ par mob, en plus de ceux du client. BDS envoie en revanche « ambient.in.water » pour un animal dans l'eau, que mc-rs n'envoie pas.
+
+Reste le drapeau NO_AI, que mc-rs garde et que BDS n'envoie pas (seul le vrai client dirait s'il gêne). Le saut de la tête après un silence, signalé par
 l'audit, n'a pas demandé de seuil d'envoi des angles à la relecture des captures.
 
 ## Regard au repos (`ai/executor.rs`, `ai/controller.rs`)
@@ -269,6 +302,12 @@ dernier (2 s). Un zombie qui ne brûle pas n'allume rien. Le husk, le noyé et l
 même `can_spread_on_fire` et suivent la même règle, sans mesure. mc-rs donne la même chose sur le même
 scénario (aucun feu en facile, feu au premier coup en normal et en difficile).
 
+Coups portés par le joueur (`armor.json`, `armor_window.json`) : au tick qui suit chaque coup, poing compris
+et même sur un mob déjà mort, BDS renvoie tout l'inventaire du joueur (fenêtres 0, 120, 124 et 119), usure
+de l'arme comprise. mc-rs le renvoie aussi, une fois le coup appliqué (rejoué : l'épée y passe de 0 à 1, puis
+2 et 3 d'usure), dans le format de l'inventaire initial (voir 38-PARITE-BDS, harnais `inventaire-initial`).
+Sans le vrai client, rien ne dit si ce renvoi lui sert.
+
 Écarts qui restent : sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup,
 que BDS absorbe dans le délai d'invulnérabilité (BDS applique le coup avant le tick de feu du joueur, mc-rs
 l'inverse : ordre de la boucle principale) ; le drapeau ONFIRE du zombie de BDS retombe et se relève toutes les
@@ -310,14 +349,71 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | zombie : poursuite, portée en boîte et cadence (voir « Combat ») ; autres espèces non |
 | `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite, mèche et distances (voir « Combat ») |
 | `BowAttackExecutor` | `ranged_attack` | Bow | squelette (voir « Combat ») ; autres espèces non |
-| `PanicFleeExecutor` | `panic` | Passive | non |
-| `TemptExecutor` | `tempt` | Passive | non |
-| `BreedExecutor` | `breed` | Passive | non |
+| `PanicExecutor` | `panic` | Passive | oui, voir « Fuite, nourriture et reproduction » |
+| `TemptExecutor` | `tempt` | Passive | vache, même section |
+| `BreedExecutor` | `breed` | Passive | vache et mouton, même section |
 | `FlyRoamExecutor`, `FlyShootExecutor`, `FlyAttackExecutor` | `float_wander`, tirs de ghast et blaze, phantom et vex | Flying… | non |
 | `CreakingExecutor` | creaking | Creaking | non |
 | `DragonExecutor` | ender dragon | Dragon | non |
 | `GuardianLaserExecutor` | `guardian_attack` | GuardianLaser | non |
 
-Composants vanilla courants sans équivalent : `float` (49 entités, la flottaison est en physique), `nearest_attackable_target` hors joueurs, `avoid_mob_type`,
-`follow_parent`, `pickup_items`, `equip_item`, `leap_at_target`, `flee_sun`, `stomp_turtle_egg`,
-`mount_pathing`.
+Composants vanilla courants sans équivalent : `nearest_attackable_target` hors joueurs, `avoid_mob_type`,
+`follow_parent`, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`, `mount_pathing`. `float` est
+lu par la physique de l'eau (voir « Eau »), `leap_at_target` par `MeleeAttackExecutor` (voir « Araignée »).
+
+## Araignée
+
+Relevé sur BDS avec `spider.json` et ses variantes (araignée invoquée de nuit devant un mur de six blocs, sur
+le plat, de jour, puis contre un joueur retenu par une toile d'araignée pour mesurer le saut) :
+
+- elle monte un mur de 0,2 bloc par tick dès le contact, sans sauter, drapeau WALLCLIMBING (bit 18) levé au
+  contact et baissé en haut. mc-rs : même montée, même drapeau, vérifiés avec le même scénario ; la recherche
+  de route de l'araignée passe par le haut des murs (`CLIMB_MAX_RISE`, 16 blocs) ;
+- de jour (luminosité au-dessus de 0,49, `environment_sensor` de sa définition), elle ne cherche pas de
+  cible et ne riposte qu'une fois frappée ; de nuit, elle cible le joueur : métadonnée 6 (`TARGET_EID`)
+  à l'identifiant du joueur, drapeau ANGRY au tick suivant, cible remise à 0 à sa mort. mc-rs envoie la même
+  suite (vérifié de jour et de nuit) ;
+- une cible hors de vue est gardée 3 s (`must_see_forget_duration` par défaut) ; une toile ne cache pas le
+  joueur ;
+- saut sur la cible (`leap_at_target`) : un saut ordinaire (0,42), la marche continue ; environ 0,3 par
+  tick entre 1,0 et 1,3 bloc de centre à centre (56 sauts sur 185 ticks), 0,09 entre 0,5 et 0,9, aucun
+  au-delà de 1,9 (160 ticks) ni sous 0,5 (89 ticks). mc-rs tire 0,3 par tick entre 0,5 et 1,3 bloc ;
+- coups entre 1,8 et 2,5 blocs, la boîte de `melee_box_attack` (demi-largeur 0,7, portée 0,8, plus le
+  joueur).
+
+Écart qui reste : sans collision entre entités, l'araignée de mc-rs finit sur le joueur (0,03 bloc de
+centre à centre), celle de BDS reste entre 0,6 et 2,5 blocs.
+
+Une boîte de collision arrêtée contre un mur loin de l'origine (x = −190) tombe, une fois arrondie en f32,
+3 µm dans le mur, et la collision l'ignorait : l'araignée traversait. Les tests de contact de
+`mob_physics.rs` tolèrent maintenant 0,001 bloc.
+
+## Fuite, nourriture et reproduction
+
+Fuite (`panic.json` : vache, cochon, poule et mouton frappés une fois au poing) : après le recul, l'animal
+reste immobile puis part 1,2 à 1,3 s après le coup vers un point tiré au hasard, dans n'importe quelle
+direction, et s'arrête en y arrivant ; une seule course de 2,2 à 4,9 blocs, puis l'errance reprend. La
+vitesse est celle de son `panic` (vache 0,21 bloc par tick, poule 0,30). mc-rs fuyait le joueur tant que
+l'animal était blessé ; `PanicExecutor` attend 25 ticks et court vers un point à moins de 5 blocs, et le
+même scénario rejoué sur mc-rs donne des départs à 1,3 s et des courses de 4,6 à 5,5 blocs.
+
+Nourriture tenue (`breed.json`) : le drapeau TEMPTED (bit 6) est levé tant qu'un joueur proche tient la
+nourriture, dès l'AddActor chez BDS, au premier tick chez mc-rs, et baissé quand le joueur s'éloigne de
+30 blocs. La vache marche vers le joueur à 0,21 bloc par tick et cesse de marcher quand l'écart entre sa
+boîte et celle du joueur passe sous `stop_distance` (1,5 par défaut), puis glisse : elle s'arrête à 1,82
+bloc du joueur, de centre à centre, sur les deux serveurs.
+
+Reproduction (`breed.json`, `breed2.json` : deux vaches, puis deux moutons placés hors de l'axe) :
+
+- le repas donne l'ActorEvent 57 (donnée : identifiant réseau du blé décalé de 16 bits), le drapeau
+  INLOVE (bit 7) et des cœurs (ActorEvent 21) toutes les 0,8 s ; c'était déjà le cas dans mc-rs ;
+- les deux parents marchent l'un vers l'autre jusqu'au contact ; le petit naît 2,95 à 3,00 s après le repas
+  du second parent, si les parents sont alors à moins de 3 blocs : le `loveTime` de 60 ticks de Java.
+  mc-rs le faisait naître dès que les parents passaient sous 3 blocs ; il attend maintenant 60 ticks (2,96
+  et 3,00 s rejoués sur mc-rs) ;
+- le petit apparaît au centre du bloc d'un des deux parents, hauteur comprise (pieds à y + 0,5), avec le
+  drapeau BABY, suivi de 1 à 7 points d'expérience en orbes sur ce même parent et du son « born ». mc-rs
+  le plaçait au milieu des parents.
+
+Écart qui reste : le son « born » de BDS n'est pas à la position du petit (0,4 bloc à côté, 0,55 plus
+haut) ; mc-rs l'envoie à la position du petit.

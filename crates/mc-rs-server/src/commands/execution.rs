@@ -2,9 +2,6 @@
 
 use super::*;
 
-/// `ActorEvent::ENTITY_SPAWN` (PMMP `ActorEvent.php`).
-const ENTITY_SPAWN_EVENT: u32 = 67;
-
 /// Position cible (position des yeux) lors d'un changement de dimension.
 /// OW↔Nether applique le ratio 1:8 (cf. `dimensions::nether_portal_coordinate`) ;
 /// vers l'End → plateforme. Y choisis pour atterrir sur le sol placeholder (DIM-D) ;
@@ -1836,23 +1833,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
             entity.spawned_in_world(tags, self.current_difficulty());
         }
-        // Vie maximale de la définition vanilla (tirée dans ses bornes pour les chevaux, ânes…) ;
-        // celle des slimes suit leur taille.
-        let health_range = crate::entities_vanilla::health_range(entity_type);
-        if let Some((min, max)) = health_range.filter(|_| !kind.is_slime()) {
-            let health = if max > min {
-                (min + rand::random::<f32>() * (max - min)).round()
-            } else {
-                min
-            };
-            // Seule la vie change : les autres attributs (vitesses, absorption…) restent ceux du mob.
-            for attribute in &mut entity.base.attributes {
-                if attribute.name == "minecraft:health" {
-                    attribute.current = health;
-                    attribute.max = health;
-                }
-            }
-        }
+        entity.roll_health();
         entity.base.yaw = rotation[0];
         entity.base.head_yaw = rotation[0];
         entity.base.body_yaw = rotation[0];
@@ -1865,41 +1846,18 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             stored.base = entity.base.clone();
             stored.equipment = entity.equipment.clone();
         }
-        let add_bytes = entity.add_actor_packet();
-        let entity_uid = entity.base.entity_unique_id;
-        let targets: Vec<SocketAddr> = self
-            .connections
-            .iter_mut()
-            .filter_map(|(addr, conn)| {
-                if !conn.is_in_game() || conn.current_dimension != dimension {
-                    return None;
-                }
-                if !crate::entity_culling::is_within_view_for(conn, position) {
-                    return None;
-                }
-                conn.visible_entities.insert(entity_uid);
-                Some(*addr)
-            })
-            .collect();
-        let show = entity.show_packets();
-        // BDS 1.26.66.1 envoie au joueur qui invoque un ActorEvent 67 (`ENTITY_SPAWN`) sur lui-même,
-        // avant l'AddActor : identifiant numérique du type dans les 16 bits du haut, 2 dans ceux du
-        // bas (relevé : 0x200002 pour un zombie, 0x220002 pour un squelette).
+        let (targets, packets) = crate::mob_network::announce_spawn(self.connections, &entity);
         if let Some(addr) = self.source_addr() {
-            let numeric = crate::mob_definitions::numeric_id(entity_type);
             let player = self.connections.get(&addr).map(|c| c.entity_runtime_id);
-            if let (Some(numeric), Some(player)) = (numeric, player) {
-                let event = crate::combat_packets::encode_actor_event(
-                    player,
-                    ENTITY_SPAWN_EVENT,
-                    (numeric << 16) | 2,
-                );
+            let event = player.and_then(|p| {
+                entity.entity_spawn_event(p, crate::mob_entities::SpawnOrigin::Summon)
+            });
+            if let Some(event) = event {
                 self.send_compressed(addr, packet_id::ACTOR_EVENT, &event);
             }
         }
         for addr in targets {
-            self.send_compressed(addr, packet_id::ADD_ACTOR, &add_bytes);
-            for (id, bytes) in &show {
+            for (id, bytes) in &packets {
                 self.send_compressed(addr, *id, bytes);
             }
         }

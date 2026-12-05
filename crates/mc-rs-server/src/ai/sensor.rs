@@ -4,11 +4,11 @@
 use super::memory::Memory;
 use super::{PlayerSnapshot, Sensor};
 use crate::entity::EntityBase;
-use crate::mob_entities::is_supporting_block;
+use crate::projectile::ray::collision_boxes;
 use crate::world::chunk_cache::ChunkCache;
 
 /// Ligne de vue dégagée entre deux points (raycast voxel pas à pas) ?
-/// Aucun bloc solide ne doit obstruer le segment.
+/// Aucun bloc qui a une boîte de collision ne doit obstruer le segment (une toile ou une fleur laissent voir).
 fn line_of_sight(cache: &mut ChunkCache, from: [f32; 3], to: [f32; 3]) -> bool {
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
@@ -21,7 +21,7 @@ fn line_of_sight(cache: &mut ChunkCache, from: [f32; 3], to: [f32; 3]) -> bool {
         let x = (from[0] + d[0] * t).floor() as i32;
         let y = (from[1] + d[1] * t).floor() as i32;
         let z = (from[2] + d[2] * t).floor() as i32;
-        if is_supporting_block(cache.get_block(x, y, z)) {
+        if !collision_boxes(cache.get_block(x, y, z)).is_empty() {
             return false;
         }
     }
@@ -39,6 +39,8 @@ pub struct NearestPlayerSensor {
     range_sq: f64,
     min_range_sq: f64,
     period: u32,
+    /// Luminosité (0 à 1) à partir de laquelle le mob ne prend plus de nouvelle cible (araignée neutre le jour).
+    brightness_limit: Option<f32>,
 }
 
 impl NearestPlayerSensor {
@@ -47,7 +49,15 @@ impl NearestPlayerSensor {
             range_sq: range * range,
             min_range_sq: min_range * min_range,
             period: period.max(1),
+            brightness_limit: None,
         }
+    }
+
+    /// Ne prend une nouvelle cible que sous la luminosité `limit` (`environment_sensor` de l'araignée :
+    /// hostile sous 0,49, neutre au-dessus). Une cible déjà prise est gardée.
+    pub fn with_brightness_limit(mut self, limit: f32) -> Self {
+        self.brightness_limit = Some(limit);
+        self
     }
 
     /// Raccourci : portée `range`, sans distance minimale, échantillonné chaque tick.
@@ -55,6 +65,52 @@ impl NearestPlayerSensor {
         Self::new(range, 0.0, 1)
     }
 }
+
+impl NearestPlayerSensor {
+    /// Distance² au joueur s'il est une cible valide à portée.
+    fn in_range(&self, pos: [f32; 3], player: &PlayerSnapshot) -> Option<f64> {
+        if !player.is_attackable() {
+            return None;
+        }
+        let dx = (player.position[0] - pos[0]) as f64;
+        let dy = (player.position[1] - pos[1]) as f64;
+        let dz = (player.position[2] - pos[2]) as f64;
+        let dist_sq = dx * dx + dy * dy + dz * dz;
+        (dist_sq >= self.min_range_sq && dist_sq <= self.range_sq).then_some(dist_sq)
+    }
+
+    /// La luminosité au bloc des pieds interdit-elle de prendre une cible ?
+    fn too_bright(&self, pos: [f32; 3], chunk_cache: &ChunkCache) -> bool {
+        // Araignée au jour (relevé sur BDS 1.26.66.1, `spider.json`) : à 4 blocs du joueur, aucune attaque en
+        // 15 s ; la nuit, cible prise 1,4 s après l'apparition.
+        // shortcut: luminosité lue comme la lumière la plus forte du bloc des pieds sur 15, et colère gardée tant que la cible reste valide (BDS : `minecraft:angry` de 10 ± 3 s), à reprendre en relevant l'araignée à la lumière d'une torche et au lever du jour.
+        self.brightness_limit.is_some_and(|limit| {
+            let reduction = chunk_cache.block_updates.rules.sky_light_reduction;
+            let light = chunk_cache.full_light_at(
+                pos[0].floor() as i32,
+                pos[1].floor() as i32,
+                pos[2].floor() as i32,
+                reduction,
+            );
+            f32::from(light) / 15.0 >= limit
+        })
+    }
+}
+
+/// Ligne de vue des yeux du mob (≈ mi-hauteur) à ceux du joueur.
+fn sees(cache: &mut ChunkCache, pos: [f32; 3], player: &PlayerSnapshot) -> bool {
+    let eye = [pos[0], pos[1] + 1.4, pos[2]];
+    let target_eye = [
+        player.position[0],
+        player.position[1] + 1.62,
+        player.position[2],
+    ];
+    line_of_sight(cache, eye, target_eye)
+}
+
+/// Ticks de jeu pendant lesquels une cible hors de vue reste tenue (`must_see_forget_duration` de
+/// `nearest_attackable_target`, 3 s par défaut dans la documentation des entités).
+const FORGET_TICKS: u32 = 60;
 
 impl Sensor for NearestPlayerSensor {
     fn sense(
@@ -65,39 +121,37 @@ impl Sensor for NearestPlayerSensor {
         chunk_cache: &mut ChunkCache,
     ) {
         let pos = base.position;
-        // Yeux du mob (≈ mi-hauteur) pour le raycast de ligne de vue.
-        let eye = [pos[0], pos[1] + 1.4, pos[2]];
-        let mut nearest: Option<u64> = None;
-        let mut nearest_dist_sq = f64::MAX;
-
-        for player in players {
-            if !player.is_attackable() {
-                continue;
+        // Cible tenue : gardée tant qu'elle reste valide et à portée, et qu'elle n'est pas restée hors de vue plus
+        // de `FORGET_TICKS` (Bedrock ne change pas de cible sans `reselect_targets`, faux par défaut).
+        let held = memory
+            .nearest_player
+            .and_then(|id| players.iter().find(|p| p.runtime_id == id))
+            .filter(|p| self.in_range(pos, p).is_some());
+        if let Some(player) = held {
+            if sees(chunk_cache, pos, player) {
+                memory.target_unseen_ticks = 0;
+                return;
             }
-            let dx = (player.position[0] - pos[0]) as f64;
-            let dy = (player.position[1] - pos[1]) as f64;
-            let dz = (player.position[2] - pos[2]) as f64;
-            let dist_sq = dx * dx + dy * dy + dz * dz;
-            if dist_sq < self.min_range_sq || dist_sq > self.range_sq {
-                continue;
+            memory.target_unseen_ticks += self.period;
+            if memory.target_unseen_ticks < FORGET_TICKS {
+                return;
             }
-            if dist_sq >= nearest_dist_sq {
-                continue;
-            }
-            // Ne cible que si la ligne de vue vers les yeux du joueur est dégagée.
-            let target_eye = [
-                player.position[0],
-                player.position[1] + 1.62,
-                player.position[2],
-            ];
-            if !line_of_sight(chunk_cache, eye, target_eye) {
-                continue;
-            }
-            nearest_dist_sq = dist_sq;
-            nearest = Some(player.runtime_id);
         }
-
-        memory.nearest_player = nearest;
+        memory.target_unseen_ticks = 0;
+        memory.nearest_player = None;
+        if self.too_bright(pos, chunk_cache) {
+            return;
+        }
+        let mut nearest_dist_sq = f64::MAX;
+        for player in players {
+            let Some(dist_sq) = self.in_range(pos, player) else {
+                continue;
+            };
+            if dist_sq < nearest_dist_sq && sees(chunk_cache, pos, player) {
+                nearest_dist_sq = dist_sq;
+                memory.nearest_player = Some(player.runtime_id);
+            }
+        }
     }
 
     fn period(&self) -> u32 {
@@ -178,6 +232,44 @@ mod tests {
             memory.nearest_player, None,
             "mur → pas de ligne de vue → pas de cible"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn held_target_survives_three_seconds_out_of_sight() {
+        let mut sensor = NearestPlayerSensor::with_range(16.0);
+        let mut memory = Memory {
+            nearest_player: Some(1),
+            ..Memory::default()
+        };
+        let base = base_at([0.0, 64.0, 0.0]);
+        let players = vec![player(1, [6.0, 64.0, 0.0], 0)];
+        let (mut cache, dir) = temp_cache("sensor-forget");
+        for y in 64..=66 {
+            cache.set_block(3, y, 0, BLOCKS.stone);
+        }
+        for _ in 0..FORGET_TICKS - 1 {
+            sensor.sense(&mut memory, &base, &players, &mut cache);
+            assert_eq!(memory.nearest_player, Some(1));
+        }
+        sensor.sense(&mut memory, &base, &players, &mut cache);
+        assert_eq!(memory.nearest_player, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cobweb_does_not_block_sight() {
+        let mut sensor = NearestPlayerSensor::with_range(16.0);
+        let mut memory = Memory::default();
+        let base = base_at([0.0, 64.0, 0.0]);
+        let players = vec![player(1, [6.0, 64.0, 0.0], 0)];
+        let (mut cache, dir) = temp_cache("sensor-web");
+        let web = BLOCKS.get("minecraft:web");
+        for y in 64..=66 {
+            cache.set_block(3, y, 0, web);
+        }
+        sensor.sense(&mut memory, &base, &players, &mut cache);
+        assert_eq!(memory.nearest_player, Some(1));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

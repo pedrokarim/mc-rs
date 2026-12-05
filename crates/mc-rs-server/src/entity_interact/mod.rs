@@ -10,6 +10,7 @@
 //! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3 et 1.26.66.1).
 
 pub mod animals;
+pub mod eggs;
 pub mod golems;
 pub mod objects;
 pub mod plan;
@@ -45,6 +46,12 @@ pub enum PlayerRequest {
         item: &'static str,
         position: [f32; 3],
         yaw: f32,
+        slot: usize,
+    },
+    /// Mob sorti d'un œuf d'apparition posé sur un bloc.
+    SpawnEgg {
+        kind: crate::mob_entities::MobKind,
+        position: [f32; 3],
         slot: usize,
     },
     /// Golem construit (blocs déjà retirés par la pose).
@@ -365,6 +372,11 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
                 yaw,
                 slot,
             } => objects::place(ctx, addr, item, position, yaw, slot),
+            PlayerRequest::SpawnEgg {
+                kind,
+                position,
+                slot,
+            } => eggs::spawn(ctx, addr, kind, position, slot),
             PlayerRequest::SpawnGolem { kind, position } => {
                 golems::spawn(ctx, addr, kind, position)
             }
