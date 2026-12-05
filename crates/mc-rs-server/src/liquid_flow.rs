@@ -256,10 +256,19 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
     }
 
     let below = [x, y - 1, z];
-    flow_into_block(w, pos, below, this, this.decay, true);
+    let flowed_down = flow_into_block(w, below, this, this.decay, true);
 
-    let below_open = get(w, below).is_some_and(can_be_flowed_into);
-    if this.is_source() || !below_open {
+    // Java `FlowingFluid::spread`, que suit BDS 1.26.66.1 : un liquide qui a pu couler vers le bas ne s'étale pas
+    // (sauf entouré d'au moins trois sources) ; une source de lave versée au-dessus du vide tombe d'abord, et ne
+    // s'étale qu'une fois la colonne en place (banc de parité, `survie-liquides/pierre`). PMMP étale toujours une
+    // source.
+    let spread = if flowed_down {
+        adjacent_source_count(w, pos, kind) >= 3
+    } else {
+        let below_open = get(w, below).is_some_and(can_be_flowed_into);
+        this.is_source() || !below_open
+    };
+    if spread {
         let adjacent_decay = if this.falling {
             1 // un liquide qui tombe se comporte comme une source
         } else {
@@ -267,14 +276,7 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
         };
         if adjacent_decay <= MAX_DECAY {
             for face in optimal_flow_directions(w, pos, multiplier) {
-                flow_into_block(
-                    w,
-                    pos,
-                    add(pos, HORIZONTAL[face]),
-                    this,
-                    adjacent_decay,
-                    false,
-                );
+                flow_into_block(w, add(pos, HORIZONTAL[face]), this, adjacent_decay, false);
             }
         }
     }
@@ -282,26 +284,26 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
     check_for_harden(w, pos, this);
 }
 
-/// PMMP `Liquid::flowIntoBlock` (et `Lava::flowIntoBlock` : la lave change l'eau en pierre).
+/// PMMP `Liquid::flowIntoBlock` (et `Lava::flowIntoBlock` : la lave change l'eau en pierre, grésillement au
+/// bloc d'eau) ; vrai si le bloc visé a changé.
 fn flow_into_block(
     w: &mut BlockWorld,
-    from: [i32; 3],
     target: [i32; 3],
     this: Liquid,
     decay: u8,
     falling: bool,
-) {
+) -> bool {
     let Some(id) = get(w, target) else {
-        return;
+        return false;
     };
     let target_liquid = Liquid::from_id(id);
     if this.kind == Kind::Lava && target_liquid.is_some_and(|l| l.kind == Kind::Water) {
         w.set(target, BLOCKS.stone);
-        fizz(w, from);
-        return;
+        fizz(w, target);
+        return true;
     }
     if !can_flow_into(w, target) || target_liquid.is_some() {
-        return;
+        return false;
     }
     // Bloc `POPPED` : cassé avec ses drops (PMMP `World::useBreakOn` sans joueur), `BROKEN` : détruit.
     if id != BLOCKS.air && block_liquid::liquid_reaction(id) == LiquidReaction::Popped {
@@ -314,6 +316,19 @@ fn flow_into_block(
         }
     }
     w.set(target, Liquid::new(this.kind, decay, falling).id());
+    true
+}
+
+/// Java `FlowingFluid::sourceNeighborCount` : sources du même liquide sur les quatre côtés.
+fn adjacent_source_count(w: &BlockWorld, pos: [i32; 3], kind: Kind) -> usize {
+    HORIZONTAL
+        .iter()
+        .filter(|&&d| {
+            get(w, add(pos, d))
+                .and_then(Liquid::from_id)
+                .is_some_and(|l| l.kind == kind && l.is_source())
+        })
+        .count()
 }
 
 /// PMMP `Lava::checkForHarden` (l'eau ne durcit pas) : la lave au contact de l'eau devient obsidienne
@@ -532,6 +547,26 @@ mod tests {
             BLOCKS.air,
             "l'eau ne part pas à l'opposé du trou"
         );
+    }
+
+    /// Source de lave au-dessus du vide : elle tombe d'abord, sans s'étaler (Java, BDS), puis s'étale une fois la
+    /// colonne en place ; la lave qui tombe dans l'eau en fait de la pierre.
+    #[test]
+    fn lava_source_falls_before_spreading() {
+        let mut cache = flat_cache("lava-fall");
+        let y = ground(&mut cache);
+        cache.set_block(0, y - 1, 0, IDS.water);
+        cache.set_block(0, y + 1, 0, IDS.lava);
+        run(&mut cache, 31);
+        assert!(Liquid::from_id(cache.get_block(0, y, 0)).is_some_and(|l| l.falling));
+        assert_eq!(
+            cache.get_block(1, y + 1, 0),
+            BLOCKS.air,
+            "pas encore étalée"
+        );
+        run(&mut cache, 30);
+        assert_eq!(cache.get_block(0, y - 1, 0), BLOCKS.stone);
+        assert!(Liquid::from_id(cache.get_block(1, y + 1, 0)).is_some());
     }
 
     /// Une source de lave touchée par l'eau devient de l'obsidienne.
