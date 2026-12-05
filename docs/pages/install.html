@@ -82,10 +82,9 @@ binaire publié : on part du dépôt.</p>
 
 <figure class="code">
 <figcaption class="code__head"><span title="Terminal">Terminal</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
-<pre><code>
-git clone https://github.com/pedrokarim/mc-rs.git
+<pre><code>git clone https://github.com/pedrokarim/mc-rs.git
 cd mc-rs
-cargo build --release</code></pre>
+cargo build --release</code></pre>
 </figure>
 
 <p>Le binaire est <code>target/release/mc-rs-server</code> (<code>mc-rs-server.exe</code> sous Windows). Le
@@ -98,10 +97,9 @@ la base du panneau web. Dans le dépôt, ce dossier est <code>run/</code>, ignor
 
 <figure class="code">
 <figcaption class="code__head"><span title="Terminal">Terminal</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
-<pre><code>
-mkdir -p run
+<pre><code>mkdir -p run
 cd run
-RUST_LOG=info ../target/release/mc-rs-server</code></pre>
+RUST_LOG=info ../target/release/mc-rs-server</code></pre>
 </figure>
 
 <p>Au premier lancement, le serveur écrit un <code>server.toml</code> commenté avec les valeurs par défaut,
@@ -110,8 +108,7 @@ prend environ deux secondes :</p>
 
 <figure class="code">
 <figcaption class="code__head"><span title="Sortie du serveur">Sortie du serveur</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
-<pre><code>
-INFO mc_rs_server: MC-RS Server starting...
+<pre><code>INFO mc_rs_server: MC-RS Server starting...
 INFO mc_rs_server::config: Config loaded from server.toml
   Server: MC-RS Server:<span class="tok-n">19132</span> (max <span class="tok-n">20</span> players)
   World: <span class="tok-s">"world"</span> (normal, seed=…)
@@ -119,7 +116,7 @@ INFO mc_rs_server: Loaded <span class="tok-n">2</span> resource pack(s)
 INFO mc_rs_raknet::server: RakNet server listening on 0.0.0.0:<span class="tok-n">19132</span>
 INFO mc_rs_server::nethernet: NetherNet : signalisation HTTP sur le port TCP <span class="tok-n">19132</span>, UDP éphémère ; empreinte de la clé d'opérateur (SHA-256) 7A:5D:…
 INFO mc_rs_server: Loaded BDS 1.26.66.1 recipes: <span class="tok-n">1219</span> shaped + <span class="tok-n">2068</span> shapeless …
-INFO mc_rs_server::world::chunk_workers: <span class="tok-n">4</span> workers de chargement et de génération des chunks</code></pre>
+INFO mc_rs_server::world::chunk_workers: <span class="tok-n">4</span> workers de chargement et de génération des chunks</code></pre>
 </figure>
 
 <div class="callout" role="note">
@@ -137,15 +134,14 @@ serveur les serve, pointez <code>run/server.toml</code> vers eux :</p>
 
 <figure class="code">
 <figcaption class="code__head"><span title="run/server.toml">run/server.toml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
-<pre><code>
-<span class="tok-k">[plugins]</span>
+<pre><code><span class="tok-k">[plugins]</span>
 directory = <span class="tok-s">"../plugins"</span>
 
 <span class="tok-k">[resource_pack]</span>
 directory = <span class="tok-s">"../resource_packs"</span>
 
 <span class="tok-k">[menu_forge]</span>
-directory = <span class="tok-s">"../menu_forge/export"</span></code></pre>
+directory = <span class="tok-s">"../menu_forge/export"</span></code></pre>
 </figure>
 
 <h2 id="se-connecter">Se connecter</h2>

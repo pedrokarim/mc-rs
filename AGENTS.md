@@ -168,8 +168,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).
   Combat comme BDS : armure des mobs, 10 ticks d'invulnérabilité avec recul, séquence de mort et orbe d'XP,
-  zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper. Restent la plupart
-  des comportements (araignée, nage, reproduction, enderman, chevaux…) : [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
+  zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper, sorcière, pillard,
+  araignée, slime, enderman, eau, reproduction, inventaire des montures. Restent la collision entre entités, les
+  villageois et les volants : [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
   [`dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 
 ### Bugs connus

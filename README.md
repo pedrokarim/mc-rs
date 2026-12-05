@@ -33,7 +33,7 @@ plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur in
 - Plugins Lua 5.4, packs de ressources servis par le serveur, menus Menu Forge.
 - Panneau d'administration web, RCON, Query.
 
-Ce qui manque encore (règles de jeu, réglages lus mais pas appliqués, comportements des mobs) :
+Ce qui manque encore (règles de jeu, réglages lus mais pas appliqués, collision entre entités, villageois) :
 [feuille de route](https://pedrokarim.github.io/mc-rs/pages/roadmap.html).
 
 ## Démarrer
