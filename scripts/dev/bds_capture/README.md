@@ -101,7 +101,8 @@ bds-capture parity [-only <suite>[/<harnais>],…]
   Étapes : `{"cmd": "summon cow 6 -60 0"}`, `{"wait": 2}` (secondes), `{"mark": "étiquette"}` (heure écrite dans
   `<préfixe>_marks.txt`, pour regrouper les paquets par étape), `{"hold": 0}` (emplacement de la barre),
   `{"use_on": "minecraft:cow"}` et `{"attack": "minecraft:cow"}` (clic droit ou gauche sur l'entité la plus proche de
-  ce type : le bot se tourne vers elle, la survole, puis envoie la transaction), `{"interact": {"type": "minecraft:boat",
+  ce type, peintures comprises : le bot se tourne vers elle, la survole, puis envoie la transaction ; `"click_y": 1.7`
+  clique à cette hauteur au-dessus de ses pieds, en coordonnées du monde comme les lit BDS), `{"interact": {"type": "minecraft:boat",
   "action": 3}}` (paquet Interact), `{"move": [dx, dy, dz]}`, `{"input": {"move": [x, z], "flags": [45], "seconds": 2}}`
   (entrées de PlayerAuthInput), `{"vehicle": "minecraft:boat"}` (véhicule prédit par le client, `""` pour l'effacer),
   `{"look": [tangage, lacet]}` (regard, en degrés), `{"use_air": true}` (clic dans le vide avec l'objet tenu, joint au

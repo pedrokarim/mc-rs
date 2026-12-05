@@ -49,11 +49,15 @@ import (
 //	                                          (recipe, text), craft_grindstone (recipe), craft_loom (text = motif,
 //	                                          times), beacon_payment (primary, secondary), destroy (src)
 type scenarioStep struct {
-	Cmd      string          `json:"cmd,omitempty"`
-	Wait     float64         `json:"wait,omitempty"`
-	Mark     string          `json:"mark,omitempty"`
-	Hold     *int            `json:"hold,omitempty"`
-	UseOn    string          `json:"use_on,omitempty"`
+	Cmd   string  `json:"cmd,omitempty"`
+	Wait  float64 `json:"wait,omitempty"`
+	Mark  string  `json:"mark,omitempty"`
+	Hold  *int    `json:"hold,omitempty"`
+	UseOn string  `json:"use_on,omitempty"`
+	// ClickY : hauteur du clic de use_on au-dessus des pieds de l'entité (porte-armure : l'emplacement visé dépend de
+	// cette hauteur), envoyée en coordonnées du monde : BDS 1.26.66.1 lit ClickedPosition ainsi (un clic relatif
+	// { 0, y, 0 } lui fait toujours viser la tête). Absent : position de l'entité + 0,5.
+	ClickY   *float32        `json:"click_y,omitempty"`
 	Attack   string          `json:"attack,omitempty"`
 	Interact *scenarioAction `json:"interact,omitempty"`
 	Move     []float32       `json:"move,omitempty"`
@@ -276,6 +280,9 @@ func scenario(args []string) {
 			switch p := pk.(type) {
 			case *packet.AddActor:
 				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.EntityUniqueID, kind: p.EntityType, position: p.Position}
+			case *packet.AddPainting:
+				// Les peintures ont leur propre paquet d'apparition.
+				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.EntityUniqueID, kind: "minecraft:painting", position: p.Position}
 			case *packet.AddPlayer:
 				// Un autre joueur, visé par "minecraft:player" dans use_on et attack.
 				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.AbilityData.EntityUniqueID, kind: "minecraft:player", position: p.Position}
@@ -421,7 +428,7 @@ func scenario(args []string) {
 			Version:       "latest",
 		})
 	}
-	useOn := func(kind string, action uint32) {
+	useOn := func(kind string, action uint32, clickY *float32) {
 		st.mu.Lock()
 		rid, e, ok := st.nearest(kind)
 		held := st.inventory[uint32(st.held)]
@@ -444,9 +451,13 @@ func scenario(args []string) {
 		_ = conn.WritePacket(&packet.Interact{ActionType: packet.InteractActionMouseOverEntity, TargetEntityRuntimeID: rid, Position: protocol.Option(mgl32.Vec3{0, 0.5, 0})})
 		time.Sleep(100 * time.Millisecond)
 		log.Printf("clic (%d) sur %s rid=%d uid=%d à %v", action, kind, rid, e.uniqueID, e.position)
+		clicked := e.position.Add(mgl32.Vec3{0, 0.5, 0})
+		if clickY != nil {
+			clicked = e.position.Add(mgl32.Vec3{0, *clickY, 0})
+		}
 		_ = conn.WritePacket(&packet.InventoryTransaction{TransactionData: &protocol.UseItemOnEntityTransactionData{
 			TargetEntityRuntimeID: rid, ActionType: int32(action), HotBarSlot: int32(slot),
-			HeldItem: held, Position: pos, ClickedPosition: e.position.Add(mgl32.Vec3{0, 0.5, 0}),
+			HeldItem: held, Position: pos, ClickedPosition: clicked,
 		}})
 	}
 
@@ -469,9 +480,9 @@ func scenario(args []string) {
 				InventorySlot: byte(*step.Hold), HotBarSlot: byte(*step.Hold), WindowID: protocol.WindowIDInventory,
 			})
 		case step.UseOn != "":
-			useOn(step.UseOn, protocol.UseItemOnEntityActionInteract)
+			useOn(step.UseOn, protocol.UseItemOnEntityActionInteract, step.ClickY)
 		case step.Attack != "":
-			useOn(step.Attack, protocol.UseItemOnEntityActionAttack)
+			useOn(step.Attack, protocol.UseItemOnEntityActionAttack, step.ClickY)
 		case step.Interact != nil:
 			st.mu.Lock()
 			rid, _, _ := st.nearest(step.Interact.Type)
