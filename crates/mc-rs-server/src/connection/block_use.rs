@@ -50,14 +50,28 @@ impl Connection {
         };
 
         // 1. `Block::onInteract`.
-        let outcome = {
+        let (outcome, clicked_id) = {
             let Ok(mut cache) = self.chunk_cache.lock() else {
                 return;
             };
             let mut world = BlockWorld::new(&mut cache);
-            interact::interact(&mut world, &use_ctx)
+            let clicked_id = world.get(clicked);
+            (interact::interact(&mut world, &use_ctx), clicked_id)
         };
         if outcome.handled {
+            // BDS n'envoie pas au joueur la porte qu'il ouvre ou ferme : son client l'a prédite (banc de parité,
+            // `survie-blocs/porte`).
+            // shortcut: seules les portes sont mesurées, à étendre aux trappes et portillons après un relevé sur BDS
+            if crate::block::state::short_name(clicked_id).ends_with("_door") {
+                let top =
+                    crate::block::state::get_bool(clicked_id, "upper_block_bit").unwrap_or(false);
+                let other = [
+                    clicked[0],
+                    clicked[1] + if top { -1 } else { 1 },
+                    clicked[2],
+                ];
+                self.mark_predicted(&[clicked, other]);
+            }
             self.apply_interaction(clicked, outcome.ctx, responses);
             return;
         }
@@ -141,6 +155,12 @@ impl Connection {
             crate::station::on_placed(&mut world, main.0, &item, ctx.face);
             placed
         };
+        // Lit et porte : BDS n'envoie pas au joueur les blocs de la pose (son client l'a prédite), hormis ceux que
+        // renvoie `sync_used_blocks` (`survie-blocs/porte`, `lit-et-nuit`). Les blocs simples lui reviennent.
+        if tx.blocks.len() > 1 {
+            let positions: Vec<[i32; 3]> = tx.blocks.iter().map(|(p, _)| *p).collect();
+            self.mark_predicted(&positions);
+        }
         // `Item::pop` : survie et aventure.
         if self.gamemode != 1 {
             self.remove_held_items(1);
@@ -163,6 +183,17 @@ impl Connection {
             crate::block::state::name(main.1),
             crate::block::state::name(placed.replaced)
         );
+        self.sync_used_blocks(clicked, interaction.face, responses);
+    }
+
+    /// Positions dont ce joueur a prédit le changement : la boucle principale ne lui en renverra pas la mise à jour
+    /// (`block::world::Effects::predicted`).
+    fn mark_predicted(&self, positions: &[[i32; 3]]) {
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            for &p in positions {
+                cache.block_updates.effects.predicted.push((p, self.addr));
+            }
+        }
     }
 
     /// Joueur vu par les comportements de blocs.

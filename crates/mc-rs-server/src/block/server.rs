@@ -136,6 +136,8 @@ pub struct Outgoing {
     pub packets: Vec<(u32, Vec<u8>)>,
     pub drops: Vec<([f32; 3], ItemStack)>,
     pub entities: Vec<EntityRequest>,
+    /// Paquets de `packets` (par indice) à ne pas envoyer à un joueur, dont le client a prédit le changement.
+    pub skip: Vec<(usize, std::net::SocketAddr)>,
 }
 
 /// Vide les effets de chaque dimension. Les blocs changés sont lus dans leur état final (une seule mise à jour
@@ -151,12 +153,16 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
         }
         let effects = cache.block_updates.take_effects();
         let mut packets = Vec::new();
+        let mut skip = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for &pos in &effects.changed {
             if seen.insert(pos) {
                 let runtime_id = cache
                     .peek_block(pos[0], pos[1], pos[2])
                     .unwrap_or(BLOCKS.air);
+                for &(_, addr) in effects.predicted.iter().filter(|(p, _)| *p == pos) {
+                    skip.push((packets.len(), addr));
+                }
                 packets.push(update_block(pos, runtime_id, 0));
             }
         }
@@ -175,6 +181,7 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
             packets,
             drops: effects.drops,
             entities: effects.entities,
+            skip,
         });
     }
     out

@@ -2332,7 +2332,7 @@ fn send_block_effects(
         }
     }
     for out in crate::block::server::drain(worlds) {
-        send_to_dimension(connections, raknet, out.dimension, &out.packets);
+        send_to_dimension_except(connections, raknet, out.dimension, &out.packets, &out.skip);
         for request in out.entities {
             use crate::block::world::EntityRequest;
             // Vitesses des blocs en blocs par tick de jeu, comme celles des objets au sol ; celles des flèches
@@ -2419,6 +2419,28 @@ fn send_to_dimension(
     for (id, payload) in packets {
         for (addr, conn) in connections.iter_mut() {
             if conn.is_in_game() && conn.current_dimension == dimension {
+                let pkt = conn.encode_compressed_packet(*id, payload);
+                let prepared = conn.prepare_for_send(pkt);
+                raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+            }
+        }
+    }
+}
+
+/// `send_to_dimension`, sauf les paquets (par indice) qu'un joueur a prédits (`block::server::Outgoing::skip`).
+fn send_to_dimension_except(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    dimension: i32,
+    packets: &[(u32, Vec<u8>)],
+    skip: &[(usize, SocketAddr)],
+) {
+    for (index, (id, payload)) in packets.iter().enumerate() {
+        for (addr, conn) in connections.iter_mut() {
+            if conn.is_in_game()
+                && conn.current_dimension == dimension
+                && !skip.contains(&(index, *addr))
+            {
                 let pkt = conn.encode_compressed_packet(*id, payload);
                 let prepared = conn.prepare_for_send(pkt);
                 raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);

@@ -103,6 +103,9 @@ pub struct Effects {
     /// Items à faire apparaître (position du centre, pile).
     pub drops: Vec<([f32; 3], ItemStack)>,
     pub entities: Vec<EntityRequest>,
+    /// Changements que le client d'un joueur a prédits : la mise à jour de ces positions ne lui est pas envoyée,
+    /// comme chez BDS (`Connection::mark_predicted`).
+    pub predicted: Vec<([i32; 3], std::net::SocketAddr)>,
 }
 
 impl Effects {
