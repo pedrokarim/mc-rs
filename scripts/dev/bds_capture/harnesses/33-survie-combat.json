@@ -39,7 +39,7 @@
     {
       "name": "coups-sur-zombie",
       "domain": "combat",
-      "known": "Mobs (chantier mobs) : chez mc-rs le zombie perd des points sans coup, meurt avant le sixième coup, et le recul diffère ; chez BDS il survit aux six coups.",
+      "known": "Mobs (chantier mobs) : des deux côtés, le zombie meurt au troisième coup d'épée (armure naturelle de 2, feu du soleil dès l'apparition) ; l'ordre des ActorEvent dépend du moment des coups du bot par rapport au feu, et le bot de mc-rs reçoit les paquets du premier zombie environ 300 ms en retard, derrière des LevelChunk. Le zombie en feu met parfois le joueur en feu chez BDS, pas chez mc-rs.",
       "description": "Zombie invoqué en (3,5 ; 200 ; 0,5), frappé six fois à l'épée de fer (7 points par coup, 20 PV, armure naturelle de 2) : dégâts, recul, mort, objets et XP lâchés.",
       "steps": [
         {"hotbar": 0},
@@ -70,7 +70,7 @@
     {
       "name": "zombie-attaque",
       "domain": "combat",
-      "known": "Mobs (chantier mobs) : coups et animations du zombie différents de BDS.",
+      "known": "Mobs (chantier mobs) : le zombie en feu met parfois le joueur en feu chez BDS, pas chez mc-rs.",
       "description": "Zombies restants tués, puis un zombie invoqué contre le joueur pendant 4 s : coups reçus, réduits par le plastron (3 points à la difficulté normale, 2,28 avec 6 points d'armure).",
       "steps": [
         {"command": "/kill @e[type=zombie]"},
@@ -89,7 +89,7 @@
     {
       "name": "squelette",
       "domain": "combat",
-      "known": "Mobs (chantier mobs) : le squelette de mc-rs ne reçoit pas les coups attendus (aucun ActorEvent).",
+      "known": "Mobs (chantier mobs) : chez BDS, les coups d'épée du bot ne touchent pas le squelette, qui survit et tire ; chez mc-rs ils le tuent. Les deux squelettes marchent vers le joueur puis tirent environ 3 s après leur apparition.",
       "description": "Squelette invoqué en (4,5 ; 200 ; 0,5), frappé quatre fois à l'épée : mort, os et flèches lâchés, XP.",
       "steps": [
         {"command": "/kill @e[type=item]"},
@@ -116,7 +116,7 @@
     {
       "name": "usure-epee",
       "domain": "combat",
-      "known": "Suite des harnais de combat : nombre de coups portés et reçus différent.",
+      "known": "Suite des harnais de combat : chez BDS l'épée ne touche pas le squelette (harnais squelette), d'où une usure plus faible ; plastron et chair putréfiée varient avec le hasard des coups et du butin.",
       "description": "Épée et plastron après les combats : usure (Damage) de chacun.",
       "steps": [{"wait": "500ms"}],
       "compare": [{"inventory": true}]

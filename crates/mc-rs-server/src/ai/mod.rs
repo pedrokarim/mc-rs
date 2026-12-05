@@ -185,7 +185,12 @@ impl BehaviorGroup {
             normal: normal.into_iter().map(BehaviorSlot::new).collect(),
             sensors: sensors
                 .into_iter()
-                .map(|sensor| SensorSlot { sensor, counter: 0 })
+                // Phase tirée au hasard : les mobs ne cherchent pas tous leur cible au même tick, et
+                // un mob qui apparaît attend de 1 à `period` ticks son premier balayage.
+                .map(|sensor| {
+                    let counter = rand::Rng::gen_range(&mut rand::thread_rng(), 0..sensor.period());
+                    SensorSlot { sensor, counter }
+                })
                 .collect(),
             controllers,
             route_enabled,

@@ -21,7 +21,6 @@
       "name": "apparition-cochon",
       "domain": "entités",
       "description": "Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).",
-      "known": "Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob.",
       "steps": [
         {"command": "/summon pig 0.5 200 0.5"},
         {"command": "/summon pig -3.5 200 -3.5"},
@@ -37,7 +36,6 @@
       "name": "cochons-errants",
       "domain": "entités",
       "description": "Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.",
-      "known": "Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).",
       "steps": [{"wait": "20s"}],
       "compare": [
         {"packets": ["MoveActorDelta", "MoveActorAbsolute", "SetActorMotion"], "actor_type": "minecraft:pig", "rate": true, "tolerance": 0.5}

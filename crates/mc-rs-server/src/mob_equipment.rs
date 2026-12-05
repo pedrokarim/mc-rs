@@ -4,8 +4,9 @@
 //! Relevé sur BDS 1.26.66.1 (`mobs_summon.json` et 300 invocations de chaque mob armé) :
 //! - à l'apparition, un MobEquipment par main non vide (emplacement 0, fenêtre 0), puis un
 //!   MobArmourEquipment si une pièce d'armure est portée ; rien pour un mob sans équipement ;
-//! - à la mort, MobEquipment vide pour la main (emplacement 0, fenêtre 0) et pour l'autre main
-//!   (emplacement 1, fenêtre 119), puis MobArmourEquipment vide, même pour un mob sans équipement.
+//! - à la mort, un MobEquipment pour la main (emplacement 0, fenêtre 0) et un pour l'autre main
+//!   (emplacement 1, fenêtre 119), puis MobArmourEquipment, avec ce que le mob porte encore une fois
+//!   ses objets lâchés, même pour un mob sans équipement.
 
 use mc_rs_proto::packets::combat::mob_armor_equipment;
 use mc_rs_proto::packets::packet_id;
@@ -42,6 +43,17 @@ fn hand_packet(runtime_id: u64, item: &Option<ItemStack>, slot: u8, window: u8) 
 }
 
 impl Equipment {
+    /// Points d'armure et robustesse des pièces portées (`armor.rs`).
+    pub fn armor_defense(&self) -> (u32, u32) {
+        self.armor
+            .iter()
+            .flatten()
+            .filter_map(|stack| crate::armor::armor_info(stack.id))
+            .fold((0, 0), |(points, toughness), info| {
+                (points + info.defense_points, toughness + info.toughness)
+            })
+    }
+
     pub fn has_armor(&self) -> bool {
         self.armor.iter().any(Option::is_some)
     }
@@ -75,22 +87,50 @@ impl Equipment {
         out
     }
 
-    /// Paquets envoyés à la mort d'un mob : les deux mains et l'armure vidées.
-    pub fn death_packets(runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
+    /// Paquets envoyés à la mort d'un mob : ce qu'il porte encore, une fois lâchés les objets de
+    /// [`Equipment::drop_on_death`]. BDS renvoie les deux mains (la seconde même vide) et l'armure :
+    /// l'arc d'un squelette tué par `/kill` reste, l'objet du renard part.
+    pub fn death_packets(&self, runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
         vec![
             (
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &None, 0, 0),
+                hand_packet(runtime_id, &self.mainhand, 0, 0),
             ),
             (
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &None, 1, OFFHAND_WINDOW),
+                hand_packet(runtime_id, &self.offhand, 1, OFFHAND_WINDOW),
             ),
             (
                 packet_id::MOB_ARMOR_EQUIPMENT,
-                Equipment::default().armor_packet(runtime_id),
+                self.armor_packet(runtime_id),
             ),
         ]
+    }
+
+    /// Objets lâchés à la mort d'un mob `identifier` : ceux des emplacements que sa définition
+    /// déclare dans `slot_drop_chance` (main du renard, autre main du noyé), retirés de l'équipement.
+    // shortcut: sans `slot_drop_chance`, rien n'est lâché ; BDS lâche parfois une pièce d'armure (casque
+    // d'un zombie tué à l'épée dans survie-combat), chance à relever avant de l'ajouter.
+    pub fn drop_on_death<R: Rng>(&mut self, identifier: &str, rng: &mut R) -> Vec<ItemStack> {
+        let Some(def) = crate::mob_definitions::get(identifier) else {
+            return Vec::new();
+        };
+        let mut dropped = Vec::new();
+        for (slot, chance) in &def.equipment_drops {
+            let item = match slot.as_str() {
+                "slot.weapon.mainhand" => &mut self.mainhand,
+                "slot.weapon.offhand" => &mut self.offhand,
+                "slot.armor.head" => &mut self.armor[0],
+                "slot.armor.chest" => &mut self.armor[1],
+                "slot.armor.legs" => &mut self.armor[2],
+                "slot.armor.feet" => &mut self.armor[3],
+                _ => continue,
+            };
+            if item.is_some() && rng.gen::<f32>() < *chance {
+                dropped.extend(item.take());
+            }
+        }
+        dropped
     }
 
     /// Range un objet tiré : l'armure à sa place (une bannière sur la tête, comme le capitaine
@@ -350,10 +390,26 @@ mod tests {
     }
 
     #[test]
+    fn fox_drops_its_item_and_skeleton_keeps_its_bow() {
+        let mut rng = rand::thread_rng();
+        let mut skeleton = roll("minecraft:skeleton", 2, &mut rng);
+        assert!(skeleton
+            .drop_on_death("minecraft:skeleton", &mut rng)
+            .is_empty());
+        assert!(skeleton.mainhand.is_some());
+        let mut fox = Equipment {
+            mainhand: Some(ItemStack::new(1, 1, 0)),
+            ..Default::default()
+        };
+        assert_eq!(fox.drop_on_death("minecraft:fox", &mut rng).len(), 1);
+        assert!(fox.mainhand.is_none());
+    }
+
+    #[test]
     fn packets_like_bds() {
         let e = Equipment::default();
         assert!(e.show_packets(5).is_empty());
-        let death = Equipment::death_packets(5);
+        let death = e.death_packets(5);
         assert_eq!(death.len(), 3);
         // Autre main : emplacement 1, fenêtre 119 (trois derniers octets).
         let off = &death[1].1;

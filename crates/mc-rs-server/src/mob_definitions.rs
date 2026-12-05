@@ -93,6 +93,10 @@ pub struct Definition {
     /// Table de l'équipement tiré à l'apparition (`minecraft:skeleton_gear`), dans
     /// `data/loot_tables/entities.json`.
     pub equipment: Option<String>,
+    /// Chance de lâcher l'objet d'un emplacement à la mort (`slot_drop_chance`) :
+    /// `[slot.weapon.mainhand, 1.0]`.
+    #[serde(default)]
+    pub equipment_drops: Vec<(String, f32)>,
     #[serde(default)]
     pub behaviors: HashMap<String, serde_json::Value>,
     pub baby: Option<BabyDefinition>,
@@ -134,6 +138,31 @@ pub fn speed_multiplier(identifier: &str, names: &[&str]) -> f32 {
     get(identifier)
         .and_then(|d| names.iter().find_map(|n| d.speed_multiplier(n)))
         .unwrap_or(1.0)
+}
+
+/// Identifiant numérique (`rid`) de chaque entité dans `data/entity_identifiers.nbt`
+/// (AvailableActorIdentifiers) : 32 pour le zombie, 34 pour le squelette.
+static NUMERIC_IDS: LazyLock<HashMap<String, i32>> = LazyLock::new(|| {
+    let mut bytes: &[u8] = include_bytes!("../data/entity_identifiers.nbt");
+    let root = mc_rs_nbt::read_nbt_network(&mut bytes).expect("entity_identifiers.nbt valide");
+    root.compound
+        .get("idlist")
+        .and_then(|list| list.as_list())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|entry| {
+            let entry = entry.as_compound()?;
+            let id = entry.get("id")?.as_string()?.to_owned();
+            match entry.get("rid")? {
+                mc_rs_nbt::NbtTag::Int(rid) => Some((id, *rid)),
+                _ => None,
+            }
+        })
+        .collect()
+});
+
+pub fn numeric_id(identifier: &str) -> Option<i32> {
+    NUMERIC_IDS.get(identifier).copied()
 }
 
 #[cfg(test)]

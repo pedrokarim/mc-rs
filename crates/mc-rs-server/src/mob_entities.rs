@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::event::entity::DamageCause;
 use mc_rs_proto::packets::player::{ItemStack, PlayerAttribute, UpdateAttributes};
 
 use crate::ai::{AiComponent, AiEffect, PlayerSnapshot};
@@ -1431,6 +1432,8 @@ pub struct MobEntity {
     /// dégâts de base de ce coup (`lastDamageCause`).
     attack_time: u32,
     last_damage: f32,
+    /// Le dernier coup a été annulé par le délai d'invulnérabilité : pas de recul.
+    last_hit_cancelled: bool,
     /// Lieu d'apparition, pour un mob du spawner naturel : il compte dans le plafond de surface ou de
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
@@ -1493,6 +1496,7 @@ impl MobEntity {
             no_action_ticks: 0,
             attack_time: 0,
             last_damage: 0.0,
+            last_hit_cancelled: false,
             natural: None,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -1620,8 +1624,11 @@ impl MobEntity {
 
 pub struct DamageResult {
     pub update_attributes_packet: Option<Vec<u8>>,
-    pub remove_packet: Option<Vec<u8>>,
-    /// À la mort, avant le RemoveActor : mains et armure vidées, comme BDS.
+    /// Le mob est mort : son RemoveActor part 20 ticks plus tard (`MobEntityManager::corpses`).
+    pub died: bool,
+    /// Mob encore en vie : ActorEvent HURT à envoyer avant ses PV.
+    pub hurt_packet: Option<Vec<u8>>,
+    /// À la mort, avant le RemoveActor : ActorEvent DEATH, équipement restant, PV à 0.
     pub death_packets: Vec<(u32, Vec<u8>)>,
     pub death_position: Option<[f32; 3]>,
     pub drops: Vec<ItemStack>,
@@ -1632,10 +1639,12 @@ pub struct TickResult {
     pub attack_requests: Vec<AiEffect>,
     /// Mobs hostiles despawnés (trop loin des joueurs) → `main.rs` broadcast Remove.
     pub despawned: Vec<MobEntity>,
+    /// Corps arrivés au bout de l'animation de mort : RemoveActor et XP.
+    pub corpses_removed: Vec<Corpse>,
     /// SetActorData à diffuser (changement de flag, ex ONFIRE) : (unique_id, bytes).
     pub metadata_updates: Vec<(i64, Vec<u8>)>,
     /// Dégâts environnementaux à appliquer (feu, chute) : (runtime_id, montant).
-    pub damage_requests: Vec<(u64, f32)>,
+    pub damage_requests: Vec<(u64, f32, DamageCause)>,
     /// Changements de blocs (mouton qui mange l'herbe) : (position, runtime_id).
     pub block_changes: Vec<([i32; 3], u32)>,
 }
@@ -1649,6 +1658,71 @@ const DESPAWN_RANDOM_CHANCE: u32 = 800;
 const DESPAWN_INACTIVITY_TICKS: u32 = 30 * 20;
 /// Décision de disparition d'un mob naturel à `nearest_sq` (distance au carré) du joueur le plus proche,
 /// après l'incrément du tick de `no_action_ticks` ; remet ce compteur à zéro si un joueur est proche.
+/// Armure naturelle d'un mob, sans équipement.
+// shortcut: seule celle du zombie est relevée (2 points, survie-combat) ; noyé, zombie momifié, zombie
+// villageois, wither et les autres gardent 0 tant qu'un coup mesuré sur BDS ne dit pas leur valeur.
+fn natural_armor(kind: MobKind) -> u32 {
+    match kind {
+        MobKind::Zombie => 2,
+        _ => 0,
+    }
+}
+
+/// Causes que l'armure réduit (`canBeReducedByArmor` de PMMP, `player/damage.rs`).
+fn reduced_by_armor(cause: DamageCause) -> bool {
+    !matches!(
+        cause,
+        DamageCause::FireTick
+            | DamageCause::Suffocation
+            | DamageCause::Drowning
+            | DamageCause::Starvation
+            | DamageCause::Fall
+            | DamageCause::Void
+            | DamageCause::Magic
+            | DamageCause::Suicide
+            | DamageCause::Freezing
+    )
+}
+
+/// Dégâts après l'armure d'un mob. Relevé sur BDS 1.26.66.1 (suite survie-combat, épée de fer à 7) :
+/// un zombie nu (armure naturelle 2) perd 6,888 PV, un zombie en casque, plastron et jambières de
+/// mailles (13 points) en perd 4,34. Les deux suivent la formule de Java,
+/// `d × (1 − min(20, max(a / 5, a − d / (2 + t / 4))) / 25)`, et pas les 4 % par point de PMMP.
+fn armor_reduction(damage: f32, armor: f32, toughness: f32) -> f32 {
+    if armor <= 0.0 {
+        return damage;
+    }
+    let effective = (armor / 5.0)
+        .max(armor - damage / (2.0 + toughness / 4.0))
+        .min(20.0);
+    damage * (1.0 - effective / 25.0)
+}
+
+/// Indice d'une cause de dégâts dans l'énumération `ActorDamageCause` de Mojang
+/// (`SharedTypes__Legacy__ActorDamageCause.json`), donnée de l'ActorEvent HURT.
+pub fn actor_damage_cause(cause: DamageCause) -> i32 {
+    match cause {
+        DamageCause::Custom => 0,
+        DamageCause::Contact => 1,
+        DamageCause::EntityAttack => 2,
+        DamageCause::Projectile => 3,
+        DamageCause::Suffocation => 4,
+        DamageCause::Fall => 5,
+        DamageCause::Fire => 6,
+        DamageCause::FireTick => 7,
+        DamageCause::Lava => 8,
+        DamageCause::Drowning => 9,
+        DamageCause::BlockExplosion => 10,
+        DamageCause::EntityExplosion => 11,
+        DamageCause::Void => 12,
+        DamageCause::Suicide => 13,
+        DamageCause::Magic => 14,
+        DamageCause::Starvation => 16,
+        DamageCause::FallingBlock => 19,
+        DamageCause::Freezing => 27,
+    }
+}
+
 /// Délai d'invulnérabilité après un coup, en ticks de jeu (`EntityDamageEvent::getAttackCooldown` de
 /// PMMP : 10).
 const ATTACK_COOLDOWN_TICKS: u32 = 10;
@@ -1732,6 +1806,24 @@ pub struct MobEntityManager {
     /// Composant IA par mob (runtime id) — stocké en parallèle pour garder
     /// `MobEntity` `Clone` (les behaviors sont des trait objects non-clonables).
     ai: HashMap<u64, AiComponent>,
+    /// Mobs morts dont le corps reste affiché le temps de l'animation de mort.
+    corpses: Vec<Corpse>,
+}
+
+/// Ticks de jeu entre la mort d'un mob et son RemoveActor. Relevé sur BDS 1.26.66.1 : 1,06 s pour un
+/// zombie tué à l'épée (survie-combat), 1,07 s pour un squelette tué par `/kill` (mobs_summon.json).
+/// Les objets tombent à la mort, l'XP au retrait du corps.
+const CORPSE_TICKS: u32 = 20;
+
+/// Corps d'un mob mort, retiré au bout de [`CORPSE_TICKS`].
+pub struct Corpse {
+    pub unique: i64,
+    pub dimension: i32,
+    /// RemoveActor à envoyer.
+    pub remove: Vec<u8>,
+    ticks: u32,
+    /// Orbe d'XP à faire apparaître au retrait : position et quantité.
+    pub xp: Option<([f32; 3], u32)>,
 }
 
 impl Default for MobEntityManager {
@@ -1749,6 +1841,14 @@ impl MobEntityManager {
             mob_loot: true,
             mob_griefing: true,
             ai: HashMap::new(),
+            corpses: Vec::new(),
+        }
+    }
+
+    /// XP que lâchera le corps du mob `unique` à son retrait.
+    pub fn set_corpse_xp(&mut self, unique: i64, position: [f32; 3], xp: u32) {
+        if let Some(corpse) = self.corpses.iter_mut().find(|c| c.unique == unique) {
+            corpse.xp = Some((position, xp));
         }
     }
 
@@ -1882,11 +1982,13 @@ impl MobEntityManager {
         }
     }
 
-    /// Recul d'un mob frappé. Comme `Living::attack` de PMMP, seul un coup porté hors du délai
-    /// d'invulnérabilité fait reculer : celui qui vient de le déclencher (`attack_time` encore plein).
+    /// Recul d'un mob frappé, appelé après [`MobEntityManager::apply_attack`]. Tout coup qui porte fait
+    /// reculer, même pendant le délai d'invulnérabilité : relevé sur BDS 1.26.66.1 (survie-combat, coup
+    /// d'épée 4 ticks après une brûlure, recul de 0,8 bloc et saut de 1,1 bloc). PMMP, lui, ne fait
+    /// reculer qu'un coup porté hors délai. Un coup annulé ne fait pas reculer.
     pub fn apply_knockback(&mut self, runtime_id: u64, attacker_pos: [f32; 3], force: f32) {
         if let Some(e) = self.entities.get_mut(&runtime_id) {
-            if e.attack_time != 0 && e.attack_time != ATTACK_COOLDOWN_TICKS {
+            if e.last_hit_cancelled {
                 return;
             }
             let resistance = crate::mob_definitions::get(e.kind.actor_type())
@@ -1903,9 +2005,27 @@ impl MobEntityManager {
         entity_runtime_id: u64,
         damage: f32,
         attacker_runtime_id: Option<u64>,
+        cause: DamageCause,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
-        let damage = cooldown_damage(&mut entity.attack_time, &mut entity.last_damage, damage)?;
+        let damage = if reduced_by_armor(cause) {
+            let (points, toughness) = entity.equipment.armor_defense();
+            armor_reduction(
+                damage,
+                (natural_armor(entity.kind) + points) as f32,
+                toughness as f32,
+            )
+        } else {
+            damage
+        };
+        // `/kill` (`CAUSE_SUICIDE` de PMMP) passe outre le délai d'invulnérabilité.
+        let damage = if cause == DamageCause::Suicide {
+            Some(damage)
+        } else {
+            cooldown_damage(&mut entity.attack_time, &mut entity.last_damage, damage)
+        };
+        entity.last_hit_cancelled = damage.is_none();
+        let damage = damage?;
         entity.no_action_ticks = 0;
         let max_health = entity.kind.max_health();
         let current = entity
@@ -1946,9 +2066,11 @@ impl MobEntityManager {
         let runtime_entity_id = entity.base.entity_runtime_id;
         let actor_type = entity.kind.actor_type();
         let mut slime_split: Option<(MobKind, [f32; 3], u8)> = None;
+        let mut equipment_left = None;
+        let death_dimension = entity.base.dimension;
         let (remove_packet, death_position, drops) = if new_health <= 0.0 {
             self.ai.remove(&runtime_entity_id);
-            let entity = self.entities.remove(&runtime_entity_id)?;
+            let mut entity = self.entities.remove(&runtime_entity_id)?;
             // Split du slime/magma cube : un enfant de taille moitié si > 1.
             if entity.kind.is_slime() && entity.slime_size > 1 {
                 slime_split = Some((entity.kind, entity.base.position, entity.slime_size / 2));
@@ -1956,7 +2078,7 @@ impl MobEntityManager {
             // Loot tables vanilla via bedrock-samples (data-driven). Si la
             // table existe → utilisée ; sinon fallback sur default_loot()
             // hardcodé pour rester rétro-compatible.
-            let drops = if !self.mob_loot {
+            let mut drops = if !self.mob_loot {
                 Vec::new()
             } else if crate::loot_table::has_loot_table(actor_type) {
                 let ctx = crate::loot_table::LootContext {
@@ -1975,6 +2097,13 @@ impl MobEntityManager {
             } else {
                 entity.kind.default_loot()
             };
+            let dropped = entity
+                .equipment
+                .drop_on_death(actor_type, &mut rand::thread_rng());
+            if self.mob_loot {
+                drops.extend(dropped);
+            }
+            equipment_left = Some(entity.equipment.clone());
             (
                 Some(entity.remove_packet()),
                 Some(entity.base.position),
@@ -1991,7 +2120,17 @@ impl MobEntityManager {
             }
         }
 
-        let update_attributes_packet = if remove_packet.is_none() {
+        let died = remove_packet.is_some();
+        if let Some(remove) = remove_packet {
+            self.corpses.push(Corpse {
+                unique: runtime_entity_id as i64,
+                dimension: death_dimension,
+                remove,
+                ticks: CORPSE_TICKS,
+                xp: None,
+            });
+        }
+        let update_attributes_packet = if !died {
             Some(
                 UpdateAttributes {
                     runtime_entity_id,
@@ -2010,15 +2149,49 @@ impl MobEntityManager {
             None
         };
 
-        let death_packets = if remove_packet.is_some() {
-            crate::mob_equipment::Equipment::death_packets(runtime_entity_id)
+        // Relevé sur BDS 1.26.66.1 (suite survie-combat) : un coup qui laisse le mob en vie donne un
+        // ActorEvent HURT dont la donnée est la cause (`ActorDamageCause` : 2 coup, 7 brûlure), puis
+        // ses PV ; à la mort, ActorEvent DEATH, l'équipement qui reste après ce qui est lâché, puis PV
+        // à 0.
+        let (hurt_packet, death_packets) = if died {
+            let mut packets = vec![(
+                mc_rs_proto::packets::packet_id::ACTOR_EVENT,
+                crate::combat_packets::death_animation(runtime_entity_id),
+            )];
+            packets.extend(
+                equipment_left
+                    .unwrap_or_default()
+                    .death_packets(runtime_entity_id),
+            );
+            packets.push((
+                mc_rs_proto::packets::packet_id::UPDATE_ATTRIBUTES,
+                UpdateAttributes {
+                    runtime_entity_id,
+                    attributes: vec![PlayerAttribute {
+                        name: "minecraft:health".to_string(),
+                        min: 0.0,
+                        max: max_health,
+                        current: 0.0,
+                        default: max_health,
+                    }],
+                    tick: 0,
+                }
+                .encode(),
+            ));
+            (None, packets)
         } else {
-            Vec::new()
+            let hurt = crate::combat_packets::encode_actor_event(
+                runtime_entity_id,
+                crate::combat_packets::actor_event::HURT_ANIMATION,
+                actor_damage_cause(cause),
+            );
+            (Some(hurt), Vec::new())
         };
         Some(DamageResult {
+            hurt_packet,
             update_attributes_packet,
             death_packets,
-            remove_packet,
+            died,
             death_position,
             drops,
         })
@@ -2265,7 +2438,7 @@ impl MobEntityManager {
                     if !was_on_ground && entity.fall_distance > FALL_DAMAGE_THRESHOLD {
                         let dmg = (entity.fall_distance - FALL_DAMAGE_THRESHOLD).ceil();
                         if dmg > 0.0 && entity.kind != MobKind::Chicken {
-                            damage_requests.push((entity_id, dmg));
+                            damage_requests.push((entity_id, dmg, DamageCause::Fall));
                         }
                     }
                     entity.fall_distance = 0.0;
@@ -2288,12 +2461,13 @@ impl MobEntityManager {
                     ));
                 }
                 if burning {
-                    entity.fire_tick += 1;
-                    // 1 PV par seconde (20 ticks de jeu).
-                    if entity.fire_tick >= 20 {
-                        entity.fire_tick = 0;
-                        damage_requests.push((entity_id, 1.0)); // 1 HP/s appliqué par main.rs
+                    // 1 PV dès le premier tick au soleil, puis toutes les 20 ticks : sur BDS
+                    // 1.26.66.1, le zombie invoqué en plein jour prend son premier point de feu
+                    // dans le même paquet que son AddActor (survie-combat), puis un par seconde.
+                    if entity.fire_tick.is_multiple_of(20) {
+                        damage_requests.push((entity_id, 1.0, DamageCause::FireTick));
                     }
+                    entity.fire_tick += 1;
                 } else {
                     entity.fire_tick = 0;
                 }
@@ -2340,9 +2514,26 @@ impl MobEntityManager {
         // Reproduction : apparie deux adultes en amour, de même espèce, proches.
         self.try_breed();
 
+        // Corps des mobs morts de cette dimension, retirés à la fin de l'animation de mort.
+        let dimension = chunk_cache.dimension();
+        let mut corpses_removed = Vec::new();
+        let mut i = 0;
+        while i < self.corpses.len() {
+            let corpse = &mut self.corpses[i];
+            if corpse.dimension == dimension {
+                corpse.ticks = corpse.ticks.saturating_sub(1);
+                if corpse.ticks == 0 {
+                    corpses_removed.push(self.corpses.swap_remove(i));
+                    continue;
+                }
+            }
+            i += 1;
+        }
+
         TickResult {
             attack_requests,
             despawned,
+            corpses_removed,
             metadata_updates,
             damage_requests,
             block_changes,
@@ -2469,7 +2660,9 @@ pub(crate) fn is_supporting_block(runtime_id: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supporting_block, should_despawn, MobEntity, MobEntityManager, MobKind};
+    use super::{
+        is_supporting_block, should_despawn, DamageCause, MobEntity, MobEntityManager, MobKind,
+    };
     use crate::item_registry;
     use crate::world::block_registry::BLOCKS;
     use crate::world::chunk_cache::ChunkCache;
@@ -2623,7 +2816,7 @@ mod tests {
         for _ in 0..200 {
             // is_day=false → pas de sun-burning : le seul dégât possible = la chute.
             let r = mobs.tick(&mut cache, &[], false);
-            for (_, dmg) in r.damage_requests {
+            for (_, dmg, _) in r.damage_requests {
                 total_fall_dmg += dmg;
             }
         }
@@ -2666,7 +2859,12 @@ mod tests {
         assert_eq!(pre_attacks, 0, "un neutre n'attaque pas spontanément");
 
         // On le frappe (sans le tuer) → colère contre l'agresseur.
-        mobs.apply_attack(wolf.base.entity_runtime_id, 1.0, Some(attacker_rid));
+        mobs.apply_attack(
+            wolf.base.entity_runtime_id,
+            1.0,
+            Some(attacker_rid),
+            DamageCause::EntityAttack,
+        );
 
         // Il doit désormais riposter : au moins une attaque visant l'agresseur.
         let mut retaliated = false;
@@ -2820,7 +3018,7 @@ mod tests {
         let big = mobs.spawn_slime(MobKind::Slime, [0.0, 64.0, 0.0], 4);
         let id = big.base.entity_runtime_id;
         // Le gros slime (PV 16) meurt → 2 enfants de taille 2.
-        let _ = mobs.apply_attack(id, 100.0, None);
+        let _ = mobs.apply_attack(id, 100.0, None, DamageCause::EntityAttack);
         assert_eq!(mobs.all().count(), 2, "le slime se divise en 2 enfants");
         assert!(
             mobs.all().all(|e| e.slime_size == 2),
@@ -2831,7 +3029,7 @@ mod tests {
         let small = mobs.spawn_slime(MobKind::Slime, [50.0, 64.0, 50.0], 1);
         let sid = small.base.entity_runtime_id;
         let before = mobs.all().count();
-        let _ = mobs.apply_attack(sid, 100.0, None);
+        let _ = mobs.apply_attack(sid, 100.0, None, DamageCause::EntityAttack);
         assert_eq!(
             mobs.all().count(),
             before - 1,
@@ -2857,7 +3055,7 @@ mod tests {
         let mut prev = e.base.position;
         let mut teleported = false;
         for _ in 0..8 {
-            let _ = mobs.apply_attack(id, 1.0, None); // PV 40 → survit
+            let _ = mobs.apply_attack(id, 1.0, None, DamageCause::EntityAttack); // PV 40 → survit
             let _ = mobs.tick(&mut cache, &[], false);
             let p = mobs
                 .all()
@@ -3046,19 +3244,75 @@ mod tests {
         let zombie = mobs.spawn(MobKind::Zombie, [0.5, 70.0, 0.5]);
 
         let first_hit = mobs
-            .apply_attack(zombie.base.entity_runtime_id, 4.0, None)
+            .apply_attack(
+                zombie.base.entity_runtime_id,
+                4.0,
+                None,
+                DamageCause::EntityAttack,
+            )
             .expect("mob should exist");
         assert!(first_hit.update_attributes_packet.is_some());
-        assert!(first_hit.remove_packet.is_none());
+        assert!(!first_hit.died);
 
-        for _ in 0..4 {
+        // Armure naturelle de 2 : 3,936 PV par coup, mort au sixième.
+        for _ in 0..5 {
             mobs.end_attack_cooldown(zombie.base.entity_runtime_id);
-            let _ = mobs.apply_attack(zombie.base.entity_runtime_id, 4.0, None);
+            let _ = mobs.apply_attack(
+                zombie.base.entity_runtime_id,
+                4.0,
+                None,
+                DamageCause::EntityAttack,
+            );
         }
 
         assert!(mobs
             .all()
             .all(|entity| entity.base.entity_runtime_id != zombie.base.entity_runtime_id));
+    }
+
+    #[test]
+    fn struck_zombie_is_knocked_back_while_chasing() {
+        let (mut cache, dir) = temp_cache("mob-knockback-chase");
+        for x in -6..=6 {
+            for z in -6..=6 {
+                cache.set_block(x, 63, z, BLOCKS.stone);
+            }
+        }
+        let mut mobs = MobEntityManager::new();
+        let id = mobs
+            .spawn(MobKind::Zombie, [3.5, 64.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let players = vec![crate::ai::PlayerSnapshot {
+            runtime_id: 77,
+            position: [0.5, 64.0, 0.5],
+            gamemode: 0,
+            alive: true,
+            held_item: 0,
+            look_dir: [1.0, 0.0, 0.0],
+        }];
+        for _ in 0..20 {
+            mobs.tick(&mut cache, &players, true);
+        }
+        let x = |m: &MobEntityManager| m.get(id).map(|e| e.base.position[0]).expect("zombie");
+        let before = x(&mobs);
+        mobs.apply_attack(id, 6.0, Some(77), DamageCause::EntityAttack);
+        mobs.apply_knockback(id, [0.5, 64.0, 0.5], 0.4);
+        let mut far = before;
+        for _ in 0..10 {
+            mobs.tick(&mut cache, &players, true);
+            far = far.max(x(&mobs));
+        }
+        assert!(far > before + 0.3, "recul : {before} -> {far}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn armor_reduction_matches_bds() {
+        // Épée de fer (7) sur un zombie nu, puis en mailles (casque, plastron, jambières).
+        assert!((super::armor_reduction(7.0, 2.0, 0.0) - 6.888).abs() < 1e-3);
+        assert!((super::armor_reduction(7.0, 13.0, 0.0) - 4.34).abs() < 1e-3);
+        assert_eq!(super::armor_reduction(7.0, 0.0, 0.0), 7.0);
     }
 
     #[test]
@@ -3079,22 +3333,30 @@ mod tests {
                 .map(|a| a.current)
                 .expect("zombie")
         };
-        assert!(mobs.apply_attack(id, 7.0, None).is_some());
+        assert!(mobs
+            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .is_some());
         assert_eq!(health(&mobs), 13.0);
         // Un tick plus tard, même coup pendant le délai : annulé, pas de recul.
         if let Some(m) = mobs.entities.get_mut(&id) {
             m.attack_time -= 1;
         }
-        assert!(mobs.apply_attack(id, 7.0, None).is_none());
+        assert!(mobs
+            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .is_none());
         let before = mobs.get(id).map(|m| m.base.velocity).expect("zombie");
         mobs.apply_knockback(id, [3.0, 70.0, 0.5], 0.4);
         assert_eq!(mobs.get(id).map(|m| m.base.velocity), Some(before));
         // Coup plus fort : seule la différence passe.
-        assert!(mobs.apply_attack(id, 9.0, None).is_some());
+        assert!(mobs
+            .apply_attack(id, 9.0, None, DamageCause::Magic)
+            .is_some());
         assert_eq!(health(&mobs), 11.0);
         // Délai écoulé : le coup porte en entier.
         mobs.end_attack_cooldown(id);
-        assert!(mobs.apply_attack(id, 7.0, None).is_some());
+        assert!(mobs
+            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .is_some());
         assert_eq!(health(&mobs), 4.0);
     }
 
@@ -3113,10 +3375,15 @@ mod tests {
             let mut last_result = None;
             for _ in 0..3 {
                 mobs.end_attack_cooldown(cow.base.entity_runtime_id);
-                last_result = mobs.apply_attack(cow.base.entity_runtime_id, 4.0, None);
+                last_result = mobs.apply_attack(
+                    cow.base.entity_runtime_id,
+                    4.0,
+                    None,
+                    DamageCause::EntityAttack,
+                );
             }
             let result = last_result.expect("expected kill result");
-            assert!(result.remove_packet.is_some());
+            assert!(result.died);
             assert_eq!(result.death_position, Some([4.5, 70.0, -2.5]));
             // Si la roll donne au moins 1 drop d'un type vanilla cow → succès.
             if result

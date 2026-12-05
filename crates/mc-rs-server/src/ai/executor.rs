@@ -50,9 +50,27 @@ pub struct MeleeAttackExecutor {
     speed: f32,
     max_sense_range_sq: f64,
     attack_range_sq: f64,
+    /// Boîte d'attaque de `minecraft:behavior.melee_box_attack` : (demi-largeur du mob plus
+    /// `horizontal_reach`, hauteur du mob). `None` : portée sphérique `attack_range_sq`.
+    attack_box: Option<(f32, f32)>,
     cooldown: u32,
     attack_tick: u32,
     last_target_block: Option<[i32; 3]>,
+}
+
+/// Demi-largeur et hauteur de la boîte d'un joueur.
+const PLAYER_HALF_WIDTH: f32 = 0.3;
+const PLAYER_HEIGHT: f32 = 1.8;
+
+/// La boîte d'attaque d'un mob en `mob` (pieds), élargie de `reach` à l'horizontale, touche-t-elle le
+/// joueur dont les pieds sont en `target` ? Relevé sur BDS 1.26.66.1 (survie-combat) : le zombie
+/// (0,6 de large, portée par défaut 0,8) frappe à 1,44 bloc du centre du joueur.
+fn box_touches(mob: [f32; 3], half_reach: f32, height: f32, target: [f32; 3]) -> bool {
+    let limit = half_reach + PLAYER_HALF_WIDTH;
+    (mob[0] - target[0]).abs() <= limit
+        && (mob[2] - target[2]).abs() <= limit
+        && mob[1] <= target[1] + PLAYER_HEIGHT
+        && target[1] <= mob[1] + height
 }
 
 impl MeleeAttackExecutor {
@@ -61,10 +79,17 @@ impl MeleeAttackExecutor {
             speed,
             max_sense_range_sq: max_sense_range * max_sense_range,
             attack_range_sq: attack_range * attack_range,
+            attack_box: None,
             cooldown,
             attack_tick: 0,
             last_target_block: None,
         }
+    }
+
+    /// Frappe dans une boîte (`melee_box_attack`) plutôt que dans une sphère.
+    pub fn with_attack_box(mut self, half_reach: f32, height: f32) -> Self {
+        self.attack_box = Some((half_reach, height));
+        self
     }
 }
 
@@ -107,7 +132,13 @@ impl Executor for MeleeAttackExecutor {
         }
 
         // Frappe si à portée et cooldown écoulé.
-        if d2 <= self.attack_range_sq && self.attack_tick > self.cooldown {
+        let in_reach = match self.attack_box {
+            Some((half_reach, height)) => box_touches(ctx.base.position, half_reach, height, tpos),
+            None => d2 <= self.attack_range_sq,
+        };
+        // `attack_tick` vient d'être incrémenté : `>=` frappe toutes les `cooldown` ticks. Sur BDS
+        // 1.26.66.1, le zombie frappe le joueur toutes les 20 ticks (survie-combat, zombie-attaque).
+        if in_reach && self.attack_tick >= self.cooldown {
             let damage = ctx.kind.attack_damage();
             if damage > 0.0 {
                 ctx.effects.push(AiEffect::Attack {
@@ -233,6 +264,21 @@ pub struct BowAttackExecutor {
     /// `Some(actor_type)` → lance ce projectile (ex potion de sorcière) au lieu
     /// d'une flèche.
     thrown: Option<&'static str>,
+    /// Paramètres de `ranged_attack` ; `None` : ancien tir qui garde ses distances.
+    ranged: Option<RangedSpec>,
+    /// Ticks depuis la prise de cible (mode `ranged_attack`).
+    see_time: u32,
+    /// Ticks avant le prochain tir ; négatif tant que le délai n'est pas tiré (mode `ranged_attack`).
+    attack_time: i32,
+}
+
+/// Paramètres de `minecraft:behavior.ranged_attack`, en ticks de jeu et en blocs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RangedSpec {
+    pub min_ticks: f32,
+    pub max_ticks: f32,
+    pub radius: f32,
+    pub sight_ticks: u32,
 }
 
 impl BowAttackExecutor {
@@ -279,6 +325,93 @@ impl BowAttackExecutor {
             cooldown,
             draw_tick: 0,
             thrown,
+            ranged: None,
+            see_time: 0,
+            attack_time: -1,
+        }
+    }
+}
+
+impl BowAttackExecutor {
+    /// Tir selon `minecraft:behavior.ranged_attack` de la définition (voir [`RangedSpec`]).
+    pub fn with_ranged(mut self, spec: RangedSpec) -> Self {
+        self.ranged = Some(spec);
+        self
+    }
+
+    /// Mode `ranged_attack` de Bedrock, relevé sur BDS 1.26.66.1 (survie-combat, squelette invoqué à
+    /// 2 blocs du joueur) : le squelette marche vers sa cible tant qu'il ne la voit pas depuis
+    /// `target_in_sight_time` (environ 1,1 s de marche relevée), puis s'arrête ; sa première flèche
+    /// part 3,0 s après la prise de cible, la suivante 3,05 s plus tard (`attack_interval` de 3 s).
+    /// Il ne recule pas devant le joueur.
+    fn tick_ranged(&mut self, ctx: &mut ExecCtx, spec: RangedSpec, tpos: [f32; 3], d2: f64) {
+        // shortcut: la cible tenue par le capteur (qui exige la ligne de vue à chaque balayage) vaut
+        // vision ; à affiner quand l'exécuteur aura accès aux blocs.
+        self.see_time += 1;
+        let dist = d2.sqrt() as f32;
+        if dist <= spec.radius && self.see_time >= spec.sight_ticks {
+            ctx.memory.move_target = None;
+            ctx.memory.clear_move_direction();
+        } else {
+            ctx.memory
+                .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
+        }
+        let ratio = dist / spec.radius;
+        self.attack_time -= 1;
+        if self.attack_time == 0 {
+            let f = ratio.clamp(0.1, 1.0);
+            self.attack_time =
+                (f * (spec.max_ticks - spec.min_ticks) + spec.min_ticks).floor() as i32;
+            if dist <= spec.radius {
+                self.shoot(ctx, tpos);
+            }
+        } else if self.attack_time < 0 {
+            let t = ratio.clamp(0.0, 1.0);
+            self.attack_time =
+                (spec.min_ticks + t * (spec.max_ticks - spec.min_ticks)).floor() as i32;
+        }
+    }
+
+    fn shoot(&mut self, ctx: &mut ExecCtx, tpos: [f32; 3]) {
+        let from = [
+            ctx.base.position[0],
+            ctx.base.position[1] + SHOOTER_EYE,
+            ctx.base.position[2],
+        ];
+        let target = [tpos[0], tpos[1] + 1.0, tpos[2]];
+        let dx = target[0] - from[0];
+        let dy = target[1] - from[1];
+        let dz = target[2] - from[2];
+        let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
+        let horiz = (dx * dx + dz * dz).sqrt();
+        // Visée directe + compensation de la chute sur le temps de vol.
+        let flight_ticks = horiz / self.arrow_speed;
+        let vx = dx / dist * self.arrow_speed;
+        let vz = dz / dist * self.arrow_speed;
+        let vy = dy / dist * self.arrow_speed + 0.5 * ARROW_GRAVITY_COMP * flight_ticks;
+        match self.thrown {
+            Some(actor_type) => {
+                // Le bullet du shulker poursuit sa cible (tête chercheuse).
+                let homing_target = if actor_type == "minecraft:shulker_bullet" {
+                    ctx.memory.nearest_player
+                } else {
+                    None
+                };
+                ctx.effects.push(AiEffect::ShootFireball {
+                    shooter_runtime_id: ctx.base.entity_runtime_id,
+                    from,
+                    velocity: [vx, vy, vz],
+                    damage: self.damage,
+                    actor_type,
+                    homing_target,
+                });
+            }
+            None => ctx.effects.push(AiEffect::ShootArrow {
+                shooter_runtime_id: ctx.base.entity_runtime_id,
+                from,
+                velocity: [vx, vy, vz],
+                damage: self.damage,
+            }),
         }
     }
 }
@@ -286,6 +419,8 @@ impl BowAttackExecutor {
 impl Executor for BowAttackExecutor {
     fn on_start(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
         self.draw_tick = 0;
+        self.see_time = 0;
+        self.attack_time = -1;
         memory.movement_speed = self.speed;
     }
 
@@ -302,6 +437,11 @@ impl Executor for BowAttackExecutor {
         }
 
         ctx.memory.look_target = Some([tpos[0] as f64, (tpos[1] + 1.62) as f64, tpos[2] as f64]);
+
+        if let Some(spec) = self.ranged {
+            self.tick_ranged(ctx, spec, tpos, d2);
+            return true;
+        }
 
         if d2 < self.min_range_sq {
             // Trop près : on recule (kite).
@@ -326,46 +466,7 @@ impl Executor for BowAttackExecutor {
             self.draw_tick += 1;
             if self.draw_tick >= self.cooldown {
                 self.draw_tick = 0;
-                let from = [
-                    ctx.base.position[0],
-                    ctx.base.position[1] + SHOOTER_EYE,
-                    ctx.base.position[2],
-                ];
-                let target = [tpos[0], tpos[1] + 1.0, tpos[2]];
-                let dx = target[0] - from[0];
-                let dy = target[1] - from[1];
-                let dz = target[2] - from[2];
-                let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
-                let horiz = (dx * dx + dz * dz).sqrt();
-                // Visée directe + compensation de la chute sur le temps de vol.
-                let flight_ticks = horiz / self.arrow_speed;
-                let vx = dx / dist * self.arrow_speed;
-                let vz = dz / dist * self.arrow_speed;
-                let vy = dy / dist * self.arrow_speed + 0.5 * ARROW_GRAVITY_COMP * flight_ticks;
-                match self.thrown {
-                    Some(actor_type) => {
-                        // Le bullet du shulker poursuit sa cible (tête chercheuse).
-                        let homing_target = if actor_type == "minecraft:shulker_bullet" {
-                            ctx.memory.nearest_player
-                        } else {
-                            None
-                        };
-                        ctx.effects.push(AiEffect::ShootFireball {
-                            shooter_runtime_id: ctx.base.entity_runtime_id,
-                            from,
-                            velocity: [vx, vy, vz],
-                            damage: self.damage,
-                            actor_type,
-                            homing_target,
-                        });
-                    }
-                    None => ctx.effects.push(AiEffect::ShootArrow {
-                        shooter_runtime_id: ctx.base.entity_runtime_id,
-                        from,
-                        velocity: [vx, vy, vz],
-                        damage: self.damage,
-                    }),
-                }
+                self.shoot(ctx, tpos);
             }
         }
 
@@ -1317,6 +1418,15 @@ impl Executor for GuardianLaserExecutor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zombie_box_reaches_like_bds() {
+        // Zombie : demi-largeur 0,3 + portée 0,8, hauteur 1,9 ; BDS frappe à 1,44 bloc.
+        let feet = [0.5, 200.0, 0.5];
+        assert!(box_touches([1.9, 200.0, 0.5], 1.1, 1.9, feet));
+        assert!(!box_touches([2.0, 200.0, 0.5], 1.1, 1.9, feet));
+        assert!(!box_touches([1.0, 202.5, 0.5], 1.1, 1.9, feet));
+    }
     use crate::ai::{ExecCtx, PlayerSnapshot};
     use crate::mob_entities::MobKind;
 
@@ -1330,6 +1440,54 @@ mod tests {
             health_attributes(20.0),
             living_metadata(0.6, 1.9, None),
         )
+    }
+
+    #[test]
+    fn skeleton_walks_in_then_shoots_every_three_seconds() {
+        let spec = RangedSpec {
+            min_ticks: 60.0,
+            max_ticks: 60.0,
+            radius: 15.0,
+            sight_ticks: 20,
+        };
+        let mut exec =
+            BowAttackExecutor::new(0.25, 16.0, 4.0, 12.0, 0.28, 3.0, 30).with_ranged(spec);
+        let mut base = zombie_base([2.5, 64.0, 0.5]);
+        let mut memory = Memory::new(0.25);
+        memory.nearest_player = Some(7);
+        let players = vec![PlayerSnapshot {
+            runtime_id: 7,
+            position: [0.5, 64.0, 0.5],
+            gamemode: 0,
+            alive: true,
+            held_item: 0,
+            look_dir: [0.0, 0.0, 1.0],
+        }];
+        let mut effects = Vec::new();
+        exec.on_start(&mut memory, &mut base);
+        let mut shots = Vec::new();
+        for tick in 1..=130 {
+            let mut ctx = ExecCtx {
+                base: &mut base,
+                kind: MobKind::Skeleton,
+                memory: &mut memory,
+                players: &players,
+                effects: &mut effects,
+            };
+            exec.execute(&mut ctx);
+            // À 2 blocs, il marche vers le joueur au lieu de reculer, puis s'arrête.
+            if tick == 10 {
+                assert!(memory.move_target.is_some(), "marche vers la cible");
+            }
+            if tick == 25 {
+                assert!(memory.move_target.is_none(), "arrêté après 20 ticks de vue");
+            }
+            if !effects.is_empty() {
+                shots.push(tick);
+                effects.clear();
+            }
+        }
+        assert_eq!(shots, vec![61, 121]);
     }
 
     #[test]
@@ -1349,7 +1507,7 @@ mod tests {
         let mut effects = Vec::new();
 
         // Avant la fin du cooldown : pas d'attaque.
-        for _ in 0..5 {
+        for _ in 0..4 {
             let mut ctx = ExecCtx {
                 base: &mut base,
                 kind: MobKind::Zombie,
@@ -1361,7 +1519,7 @@ mod tests {
         }
         assert!(effects.is_empty(), "pas d'attaque avant la fin du cooldown");
 
-        // Tick suivant : attack_tick > cooldown → frappe.
+        // Cinquième tick : le cooldown de 5 ticks est écoulé, le mob frappe.
         let mut ctx = ExecCtx {
             base: &mut base,
             kind: MobKind::Zombie,

@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// `ActorEvent::ENTITY_SPAWN` (PMMP `ActorEvent.php`).
+const ENTITY_SPAWN_EVENT: u32 = 67;
+
 /// Position cible (position des yeux) lors d'un changement de dimension.
 /// OW↔Nether applique le ratio 1:8 (cf. `dimensions::nether_portal_coordinate`) ;
 /// vers l'End → plateforme. Y choisis pour atterrir sur le sol placeholder (DIM-D) ;
@@ -244,7 +247,13 @@ impl ExecutionContext<'_> {
     }
 
     /// Dégâts à un mob : santé, mort, butin (chemin des attaques du joueur, `main.rs`).
-    fn apply_mob_damage(&mut self, runtime_id: u64, damage: f32, attacker: Option<u64>) {
+    fn apply_mob_damage(
+        &mut self,
+        runtime_id: u64,
+        damage: f32,
+        attacker: Option<u64>,
+        cause: crate::event::entity::DamageCause,
+    ) {
         let Some(unique) = self
             .mob_entities
             .get(runtime_id)
@@ -252,24 +261,23 @@ impl ExecutionContext<'_> {
         else {
             return;
         };
-        let Some(result) = self.mob_entities.apply_attack(runtime_id, damage, attacker) else {
+        let Some(result) = self
+            .mob_entities
+            .apply_attack(runtime_id, damage, attacker, cause)
+        else {
             return;
         };
+        if let Some(hurt) = &result.hurt_packet {
+            self.send_to_viewers(unique, packet_id::ACTOR_EVENT, hurt);
+        }
         if let Some(update) = result.update_attributes_packet {
             self.send_to_viewers(unique, packet_id::UPDATE_ATTRIBUTES, &update);
-        }
-        if result.remove_packet.is_none() && damage > 0.0 {
-            let hurt = crate::combat_packets::hurt_animation(runtime_id);
-            self.send_to_viewers(unique, packet_id::ACTOR_EVENT, &hurt);
         }
         for (id, bytes) in &result.death_packets {
             self.send_to_viewers(unique, *id, bytes);
         }
-        if let Some(remove) = result.remove_packet {
-            self.send_to_viewers(unique, packet_id::REMOVE_ACTOR, &remove);
-            for connection in self.connections.values_mut() {
-                connection.visible_entities.remove(&unique);
-            }
+        // Le RemoveActor part à la fin de l'animation de mort (`MobEntityManager::corpses`).
+        if result.died {
             self.server_state.scoreboard.forget_entity(unique);
         }
         if let Some(position) = result.death_position {
@@ -1763,7 +1771,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 .get(entity_id)
                 .map(|m| m.kind.max_health())
                 .unwrap_or(20.0);
-            self.apply_mob_damage(entity_id, max.max(1.0) * 1000.0, None);
+            self.apply_mob_damage(
+                entity_id,
+                max.max(1.0) * 1000.0,
+                None,
+                crate::event::entity::DamageCause::Suicide,
+            );
             return true;
         }
         self.remove_entity(entity_id).is_ok()
@@ -1794,7 +1807,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             return !source.cancelled;
         }
         if self.mob_entities.get(entity_id).is_some() {
-            self.apply_mob_damage(entity_id, amount, damager);
+            let cause = super::vanilla::damage_cause(cause);
+            self.apply_mob_damage(entity_id, amount, damager, cause);
             return true;
         }
         false
@@ -1831,7 +1845,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             } else {
                 min
             };
-            entity.base.attributes = crate::entity::health_attributes(health);
+            // Seule la vie change : les autres attributs (vitesses, absorption…) restent ceux du mob.
+            for attribute in &mut entity.base.attributes {
+                if attribute.name == "minecraft:health" {
+                    attribute.current = health;
+                    attribute.max = health;
+                }
+            }
         }
         entity.base.yaw = rotation[0];
         entity.base.head_yaw = rotation[0];
@@ -1843,6 +1863,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
         if let Some(stored) = self.mob_entities.get_mut(runtime_id) {
             stored.base = entity.base.clone();
+            stored.equipment = entity.equipment.clone();
         }
         let add_bytes = entity.add_actor_packet();
         let entity_uid = entity.base.entity_unique_id;
@@ -1861,6 +1882,21 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             })
             .collect();
         let show = entity.show_packets();
+        // BDS 1.26.66.1 envoie au joueur qui invoque un ActorEvent 67 (`ENTITY_SPAWN`) sur lui-même,
+        // avant l'AddActor : identifiant numérique du type dans les 16 bits du haut, 2 dans ceux du
+        // bas (relevé : 0x200002 pour un zombie, 0x220002 pour un squelette).
+        if let Some(addr) = self.source_addr() {
+            let numeric = crate::mob_definitions::numeric_id(entity_type);
+            let player = self.connections.get(&addr).map(|c| c.entity_runtime_id);
+            if let (Some(numeric), Some(player)) = (numeric, player) {
+                let event = crate::combat_packets::encode_actor_event(
+                    player,
+                    ENTITY_SPAWN_EVENT,
+                    (numeric << 16) | 2,
+                );
+                self.send_compressed(addr, packet_id::ACTOR_EVENT, &event);
+            }
+        }
         for addr in targets {
             self.send_compressed(addr, packet_id::ADD_ACTOR, &add_bytes);
             for (id, bytes) in &show {

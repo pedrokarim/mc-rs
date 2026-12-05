@@ -7,7 +7,7 @@ use super::executor::{
     BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
     FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
     GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicFleeExecutor,
-    TemptExecutor,
+    RangedSpec, TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
 use super::{BehaviorGroup, Controller, Sensor};
@@ -32,6 +32,82 @@ const ROAM_RANGE: i32 = 10;
 /// Vitesse de marche d'un comportement : attribut `minecraft:movement` du mob × `speed_multiplier` du
 /// premier comportement de `behaviors` déclaré dans sa définition vanilla (`mob_definitions`), 1 sinon.
 /// C'est la vitesse `s` de `mob_physics::travel` : le mob croise à `0,98 × s² / 0,454` bloc par tick.
+/// Ticks entre deux recherches de cible : `scan_interval` de `nearest_attackable_target` (10 par
+/// défaut dans la documentation Mojang), chaque tick pour une espèce qui n'en a pas. Sur BDS 1.26.66.1
+/// (survie-combat, trois zombies invoqués à 3 blocs du joueur), le zombie se met en marche de 250 à
+/// 600 ms après son apparition ; chez mc-rs, il partait au tick suivant.
+fn scan_interval(kind: MobKind) -> u32 {
+    crate::mob_definitions::get(kind.actor_type())
+        .and_then(|d| d.behaviors.get("nearest_attackable_target"))
+        .map(|b| {
+            b.get("scan_interval")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(10) as u32
+        })
+        .unwrap_or(1)
+}
+
+/// Paramètres de `minecraft:behavior.ranged_attack` dans la définition de l'espèce. Les définitions
+/// vanilla écrivent l'intervalle de trois façons (`attack_interval` nombre ou `{min, max}`,
+/// `attack_interval_min`/`_max`) et la portée de deux (`attack_range.max`, `attack_radius`).
+fn ranged_spec(kind: MobKind) -> Option<RangedSpec> {
+    let b = crate::mob_definitions::get(kind.actor_type())?
+        .behaviors
+        .get("ranged_attack")?;
+    let num = |v: Option<&serde_json::Value>| v.and_then(|v| v.as_f64()).map(|x| x as f32);
+    let (min_s, max_s) = match b.get("attack_interval") {
+        Some(serde_json::Value::Object(o)) => (num(o.get("min")), num(o.get("max"))),
+        Some(v) => (num(Some(v)), num(Some(v))),
+        None => (
+            num(b.get("attack_interval_min")),
+            num(b.get("attack_interval_max")),
+        ),
+    };
+    let radius = num(b.get("attack_range").and_then(|r| r.get("max")))
+        .or_else(|| num(b.get("attack_radius")))?;
+    // shortcut: valeur par défaut de `target_in_sight_time` prise à 1 s d'après la marche du squelette
+    // relevée sur BDS ; à confirmer sur une espèce qui ne la précise pas, autre que le squelette.
+    let sight = num(b.get("target_in_sight_time")).unwrap_or(1.0);
+    let min_s = min_s.unwrap_or(1.0);
+    Some(RangedSpec {
+        min_ticks: min_s * 20.0,
+        max_ticks: max_s.unwrap_or(min_s) * 20.0,
+        radius,
+        sight_ticks: (sight * 20.0).round() as u32,
+    })
+}
+
+fn with_ranged_spec(kind: MobKind, exec: BowAttackExecutor) -> BowAttackExecutor {
+    match ranged_spec(kind) {
+        Some(spec) => exec.with_ranged(spec),
+        None => exec,
+    }
+}
+
+/// Attaque au corps-à-corps de l'espèce : boîte de `melee_box_attack` si sa définition l'utilise
+/// (`horizontal_reach`, 0,8 par défaut), sinon portée sphérique.
+fn melee(kind: MobKind) -> MeleeAttackExecutor {
+    let exec = MeleeAttackExecutor::new(
+        beh_speed(kind, &["melee_attack", "melee_box_attack"]),
+        kind.sight_range(),
+        kind.attack_range(),
+        MELEE_COOLDOWN,
+    );
+    let box_attack = crate::mob_definitions::get(kind.actor_type())
+        .and_then(|d| d.behaviors.get("melee_box_attack"));
+    match box_attack {
+        Some(b) => {
+            let reach = b
+                .get("horizontal_reach")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.8) as f32;
+            let (width, height) = kind.size();
+            exec.with_attack_box(width / 2.0 + reach, height)
+        }
+        None => exec,
+    }
+}
+
 fn beh_speed(kind: MobKind, behaviors: &[&str]) -> f32 {
     kind.movement_speed() * crate::mob_definitions::speed_multiplier(kind.actor_type(), behaviors)
 }
@@ -117,8 +193,10 @@ fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
     let speed = kind.movement_speed();
-    let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(NearestPlayerSensor::with_range(
+    let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(NearestPlayerSensor::new(
         kind.sight_range(),
+        0.0,
+        scan_interval(kind),
     ))];
     let roam = || -> Behavior {
         Behavior::new(
@@ -134,12 +212,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
 
     match kind.ai_profile() {
         AiProfile::Melee => {
-            let combat = combat_behavior(Box::new(MeleeAttackExecutor::new(
-                beh_speed(kind, &["melee_attack", "melee_box_attack"]),
-                kind.sight_range(),
-                kind.attack_range(),
-                MELEE_COOLDOWN,
-            )));
+            let combat = combat_behavior(Box::new(melee(kind)));
             BehaviorGroup::new(
                 idle_look(kind),
                 vec![combat, roam()],
@@ -159,25 +232,31 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                     } else {
                         6.0
                     };
-                    combat_behavior(Box::new(BowAttackExecutor::with_projectile(
+                    combat_behavior(Box::new(with_ranged_spec(
+                        kind,
+                        BowAttackExecutor::with_projectile(
+                            speed,
+                            kind.sight_range(),
+                            BOW_MIN_RANGE,
+                            BOW_SHOOT_RANGE,
+                            BOW_ARROW_SPEED,
+                            dmg,
+                            BOW_COOLDOWN + 20,
+                            Some(proj),
+                        ),
+                    )))
+                }
+                None => combat_behavior(Box::new(with_ranged_spec(
+                    kind,
+                    BowAttackExecutor::new(
                         speed,
                         kind.sight_range(),
                         BOW_MIN_RANGE,
                         BOW_SHOOT_RANGE,
                         BOW_ARROW_SPEED,
-                        dmg,
-                        BOW_COOLDOWN + 20,
-                        Some(proj),
-                    )))
-                }
-                None => combat_behavior(Box::new(BowAttackExecutor::new(
-                    speed,
-                    kind.sight_range(),
-                    BOW_MIN_RANGE,
-                    BOW_SHOOT_RANGE,
-                    BOW_ARROW_SPEED,
-                    BOW_ARROW_DAMAGE,
-                    BOW_COOLDOWN,
+                        BOW_ARROW_DAMAGE,
+                        BOW_COOLDOWN,
+                    ),
                 ))),
             };
             BehaviorGroup::new(
@@ -210,12 +289,7 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // retombe. (Provocation par groupe/village = follow-up.)
             let retaliate = Behavior::new(
                 Box::new(FnEvaluator(|m, _, _| m.aggro_target.is_some())),
-                Box::new(MeleeAttackExecutor::new(
-                    beh_speed(kind, &["melee_attack", "melee_box_attack"]),
-                    kind.sight_range(),
-                    kind.attack_range(),
-                    MELEE_COOLDOWN,
-                )),
+                Box::new(melee(kind)),
                 PRIO_COMBAT,
                 1,
             );
@@ -386,5 +460,21 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             let controllers: Vec<Box<dyn Controller>> = vec![Box::new(FlyController::new())];
             BehaviorGroup::new(vec![], vec![combat], sensors, controllers, false)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skeleton_ranged_attack_reads_its_definition() {
+        let spec = ranged_spec(MobKind::Skeleton).expect("ranged_attack du squelette");
+        assert_eq!(spec.min_ticks, 60.0);
+        assert_eq!(spec.max_ticks, 60.0);
+        assert_eq!(spec.radius, 15.0);
+        assert_eq!(spec.sight_ticks, 20);
+        let witch = ranged_spec(MobKind::Witch).expect("ranged_attack de la sorcière");
+        assert_eq!((witch.min_ticks, witch.radius), (60.0, 10.0));
     }
 }

@@ -1749,7 +1749,8 @@ async fn main() {
                         .filter(|c| c.is_in_game() && c.current_dimension == tick_dim)
                         .map(|c| crate::ai::PlayerSnapshot {
                             runtime_id: c.entity_runtime_id,
-                            position: c.position,
+                            // Pieds du joueur : l'IA ajoute elle-même la hauteur des yeux.
+                            position: c.feet_position(),
                             gamemode: c.gamemode,
                             alive: c
                                 .attributes
@@ -1797,13 +1798,18 @@ async fn main() {
                                 target_runtime_id,
                                 damage,
                             } => {
-                                // Animation de swing du bras (mêlée uniquement).
-                                let swing = crate::combat_packets::arm_swing(attacker_runtime_id);
+                                // Coup de mêlée : ActorEvent 4 (`ARM_SWING`), comme BDS 1.26.66.1
+                                // (suite survie-combat), et pas un Animate.
+                                let swing = crate::combat_packets::encode_actor_event(
+                                    attacker_runtime_id,
+                                    crate::combat_packets::actor_event::ARM_SWING,
+                                    0,
+                                );
                                 broadcast_packet_dim(
                                     &mut connections,
                                     &mut raknet,
                                     tick_dim,
-                                    packet_id::ANIMATE,
+                                    packet_id::ACTOR_EVENT,
                                     &swing,
                                 );
                                 apply_mob_attack_to_player(
@@ -1882,6 +1888,25 @@ async fn main() {
                             }
                         }
                     }
+                    // Corps des mobs morts, au bout de l'animation de mort : RemoveActor, puis XP.
+                    for corpse in tick_result.corpses_removed {
+                        broadcast_entity_remove_culled(
+                            &mut connections,
+                            &mut raknet,
+                            corpse.unique,
+                            &corpse.remove,
+                        );
+                        if let Some((position, xp)) = corpse.xp {
+                            spawn_and_broadcast_xp_orb(
+                                &mut connections,
+                                &mut raknet,
+                                &mut passive_entities,
+                                corpse.dimension,
+                                position,
+                                xp,
+                            );
+                        }
+                    }
                     // Mobs despawnés (trop loin) → RemoveEntity.
                     for mob in tick_result.despawned {
                         let remove_bytes = mob.remove_packet();
@@ -1905,16 +1930,16 @@ async fn main() {
                     }
                     // Dégâts environnementaux (feu, chute) : mêmes conséquences que PvE.
                     // Pas d'agresseur → aucune colère (`hurt_by_target`).
-                    for (id, amount) in tick_result.damage_requests {
+                    for (id, amount, cause) in tick_result.damage_requests {
                         apply_mob_damage_broadcast(
                             &mut mob_entities,
                             &mut connections,
                             &mut raknet,
                             &mut item_entities,
-                            &mut passive_entities,
                             id,
                             amount,
                             None,
+                            cause,
                         );
                     }
                     // Changements de blocs (mouton qui mange l'herbe) → UpdateBlock.
@@ -2494,6 +2519,23 @@ fn difficulty_damage_multiplier(difficulty_id: i32) -> f32 {
     }
 }
 
+/// Envoie un paquet aux seuls joueurs qui voient l'entité `unique`.
+fn broadcast_entity_packet_culled(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    unique: i64,
+    id: u32,
+    bytes: &[u8],
+) {
+    for (addr, conn) in connections.iter_mut() {
+        if conn.is_in_game() && conn.visible_entities.contains(&unique) {
+            let pkt = conn.encode_compressed_packet(id, bytes);
+            let prep = conn.prepare_for_send(pkt);
+            raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
+        }
+    }
+}
+
 /// Applique des dégâts à un mob (joueur, feu, …) et diffuse les conséquences :
 /// son hurt/death, UpdateAttributes (cullé), RemoveEntity + drops à la mort.
 /// Factorise le chemin PvE et le sun-burning.
@@ -2503,11 +2545,11 @@ fn apply_mob_damage_broadcast(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &mut crate::item_entities::ItemEntityManager,
-    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
     runtime_id: u64,
     damage: f32,
     attacker_runtime_id: Option<u64>,
-) {
+    cause: crate::event::entity::DamageCause,
+) -> bool {
     use mc_rs_proto::packets::world::LevelSoundEvent;
     // Position/type AVANT (le mob peut être retiré s'il meurt) — pour le son.
     let info = mob_entities
@@ -2521,14 +2563,15 @@ fn apply_mob_damage_broadcast(
                 e.base.dimension,
             )
         });
-    let Some(result) = mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id) else {
-        return;
+    let Some(result) = mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id, cause)
+    else {
+        return false;
     };
     let unique = runtime_id as i64;
 
     let dimension = info.map_or(0, |i| i.3);
     if let Some((spos, stype, suid, _)) = info {
-        let sid = if result.remove_packet.is_some() {
+        let sid = if result.died {
             LevelSoundEvent::DEATH
         } else {
             LevelSoundEvent::HURT
@@ -2543,6 +2586,9 @@ fn apply_mob_damage_broadcast(
         );
     }
 
+    if let Some(hurt) = &result.hurt_packet {
+        broadcast_entity_packet_culled(connections, raknet, unique, packet_id::ACTOR_EVENT, hurt);
+    }
     if let Some(update_bytes) = result.update_attributes_packet {
         // Culling : seuls les joueurs qui voient le mob reçoivent ses attributs.
         for (addr, conn) in connections.iter_mut() {
@@ -2556,16 +2602,7 @@ fn apply_mob_damage_broadcast(
     }
 
     for (id, bytes) in &result.death_packets {
-        for (addr, conn) in connections.iter_mut() {
-            if conn.is_in_game() && conn.visible_entities.contains(&unique) {
-                let pkt = conn.encode_compressed_packet(*id, bytes);
-                let prep = conn.prepare_for_send(pkt);
-                raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
-            }
-        }
-    }
-    if let Some(remove_bytes) = result.remove_packet {
-        broadcast_entity_remove_culled(connections, raknet, unique, &remove_bytes);
+        broadcast_entity_packet_culled(connections, raknet, unique, *id, bytes);
     }
 
     if let Some(death_position) = result.death_position {
@@ -2589,19 +2626,14 @@ fn apply_mob_damage_broadcast(
                 } else {
                     min
                 };
+                // L'orbe apparaît au retrait du corps, comme chez BDS.
                 if xp > 0 {
-                    spawn_and_broadcast_xp_orb(
-                        connections,
-                        raknet,
-                        passive_entities,
-                        dimension,
-                        death_position,
-                        xp,
-                    );
+                    mob_entities.set_corpse_xp(unique, death_position, xp);
                 }
             }
         }
     }
+    true
 }
 
 /// Coup d'un mob sur un joueur (mêlée, flèche ou explosion) : `crate::player::world`.

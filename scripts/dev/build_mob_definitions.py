@@ -259,6 +259,11 @@ def main():
             "ambient_sound_interval": comps.get("minecraft:ambient_sound_interval"),
             # Équipement tiré à l'apparition : `loot_tables/entities/skeleton_gear.json` → `minecraft:skeleton_gear`.
             "equipment": table_key((comps.get("minecraft:equipment") or {}).get("table")),
+            # Chance de lâcher l'objet d'un emplacement à la mort (`slot_drop_chance`).
+            "equipment_drops": [
+                [d["slot"], d.get("drop_chance", 0)]
+                for d in (comps.get("minecraft:equipment") or {}).get("slot_drop_chance", [])
+            ],
             "behaviors": behaviors,
         }
         if baby:

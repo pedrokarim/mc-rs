@@ -189,15 +189,17 @@ impl World<'_> {
             return;
         }
         let attacker = source.attacker.as_ref().map(|a| a.runtime_id);
-        crate::apply_mob_damage_broadcast(
+        // Coup annulé par le délai d'invulnérabilité du mob : `source.cancelled`, comme chez PMMP (ni
+        // recul ni usure de l'arme).
+        source.cancelled = !crate::apply_mob_damage_broadcast(
             self.mob_entities,
             self.connections,
             self.raknet,
             self.item_entities,
-            self.passive_entities,
             runtime_id,
             source.final_damage(),
             attacker,
+            source.cause,
         );
     }
 
