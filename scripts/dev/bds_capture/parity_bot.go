@@ -829,12 +829,17 @@ func (b *botSession) openInventory() string {
 }
 
 // stackSlot : emplacement du modèle d'inventaire pour un conteneur de demande de pile. Barre (28),
-// inventaire (29) et inventaire combiné (12) sont la fenêtre 0 ; les autres (grille, objet créé) gardent
-// leur numéro décalé de 1000, hors des fenêtres comparées.
+// inventaire (29) et inventaire combiné (12) sont la fenêtre 0, l'armure (6) la fenêtre 120 et la main
+// secondaire (34) la fenêtre 119 ; les autres (grille, objet créé) gardent leur numéro décalé de 1000,
+// hors des fenêtres comparées.
 func stackSlot(container, slot byte) [2]uint32 {
 	switch container {
 	case protocol.ContainerHotBar, protocol.ContainerInventory, protocol.ContainerCombinedHotBarAndInventory:
 		return [2]uint32{protocol.WindowIDInventory, uint32(slot)}
+	case protocol.ContainerArmor:
+		return [2]uint32{protocol.WindowIDArmour, uint32(slot)}
+	case protocol.ContainerOffhand:
+		return [2]uint32{protocol.WindowIDOffHand, uint32(slot)}
 	}
 	return [2]uint32{1000 + uint32(container), uint32(slot)}
 }
