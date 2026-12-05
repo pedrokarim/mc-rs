@@ -102,6 +102,25 @@
       ]
     },
     {
+      "name": "clear-armure",
+      "domain": "commandes",
+      "description": "Casque et plastron de fer portés (/replaceitem), bouclier en main secondaire et terre dans l'inventaire, puis /clear : chaque case d'armure vidée part seule avant l'inventaire entier, dont le format suit PMMP (voir `clear`).",
+      "steps": [
+        {"command": "/replaceitem entity @s slot.armor.head 0 iron_helmet"},
+        {"command": "/replaceitem entity @s slot.armor.chest 0 iron_chestplate"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 shield"},
+        {"command": "/give @s dirt 5"},
+        {"wait": "500ms"},
+        {"command": "/clear @s"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"label": "cases d'armure renvoyées", "packets": ["InventorySlot"], "where": {"WindowID": 120}, "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
+        {"inventory": true}
+      ]
+    },
+    {
       "name": "tp",
       "domain": "commandes",
       "steps": [{"command": "/tp @s 2.5 200 2.5"}],

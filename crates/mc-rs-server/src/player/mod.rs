@@ -141,9 +141,9 @@ pub struct PlayerState {
     /// L'armure ou l'objet en main a changé : renvoyer l'équipement aux autres joueurs.
     pub armor_dirty: bool,
     pub held_item_dirty: bool,
-    /// Identifiants des pièces portées au dernier tick, pour le son de pose ; `None` avant le premier
-    /// tick en jeu (l'armure chargée à la connexion ne sonne pas).
-    pub worn_armor: Option<[i32; 4]>,
+    /// Identifiants des pièces portées au dernier tick (armure, puis main secondaire), pour le son
+    /// de pose ; `None` avant le premier tick en jeu (l'équipement chargé à la connexion ne sonne pas).
+    pub worn_armor: Option<[i32; 5]>,
     /// Projectiles lancés pendant ce tick, pris par le gestionnaire de projectiles.
     pub launched: Vec<crate::projectile::Projectile>,
     /// Fusées d'artifice lancées pendant ce tick, prises par le gestionnaire de projectiles.

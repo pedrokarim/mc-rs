@@ -1963,6 +1963,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                     stack.id == id && data.is_none_or(|d| d < 0 || stack.meta as i32 == d)
                 })
         };
+        let worn_before: [bool; 4] =
+            std::array::from_fn(|i| !connection.inventory.armor[i].item.is_air());
         let inventory = &mut connection.inventory;
         let mut slots: Vec<&mut mc_rs_proto::packets::player::ItemStackWrapper> =
             inventory.slots.iter_mut().collect();
@@ -1996,7 +1998,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             }
         }
         if removed > 0 && !count_only {
-            for packet in connection.prepared_inventory_sync_packets() {
+            let emptied: Vec<usize> = (0..4)
+                .filter(|&i| worn_before[i] && connection.inventory.armor[i].item.is_air())
+                .collect();
+            for packet in connection.prepared_clear_sync_packets(&emptied) {
                 self.raknet
                     .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
             }

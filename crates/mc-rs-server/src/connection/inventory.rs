@@ -110,6 +110,27 @@ impl Connection {
             .collect()
     }
 
+    /// Synchronisation après `/clear` : chaque case d'armure vidée part d'abord seule (`InventorySlot`,
+    /// fenêtre 120), puis tout l'inventaire. BDS 1.26.66.1 renvoie ainsi le casque et le plastron
+    /// retirés (harnais `commandes/clear-armure`) ; PMMP ne renvoyait que l'inventaire entier.
+    pub fn prepared_clear_sync_packets(&mut self, emptied_armor: &[usize]) -> Vec<Vec<u8>> {
+        let mut responses = Vec::new();
+        for &slot in emptied_armor {
+            for (id, payload) in self.inventory_manager.sync_slot(
+                &self.inventory,
+                crate::inventory_manager::InvKey::Armor,
+                slot,
+            ) {
+                responses.push(self.encode_compressed_packet(id, &payload));
+            }
+        }
+        self.push_inventory_sync(&mut responses);
+        responses
+            .into_iter()
+            .map(|response| self.prepare_for_send(response))
+            .collect()
+    }
+
     #[allow(dead_code)]
     fn push_open_inventory_window_sync(&mut self, responses: &mut Vec<Vec<u8>>) {
         self.push_inventory_sync(responses);

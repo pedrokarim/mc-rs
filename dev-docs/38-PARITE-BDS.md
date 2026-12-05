@@ -436,6 +436,12 @@ d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'ex
   bottes. La même pièce reposée et une case vidée ne sonnent pas (`armure-pose`). Une case d'armure changée
   par le serveur part en un seul `InventorySlot`, sans la case vide que PMMP envoie avant ; `/replaceitem air`
   vide la case.
+- Main secondaire : BDS joue `armor.equip_generic` (0,9 bloc au-dessus des pieds) pour un bouclier posé, rien
+  pour un totem ni pour des flèches, et renvoie la case en un seul `InventoryContent` de la fenêtre 119, sans
+  le contenu vide que PMMP envoie avant (`armure-pose`).
+- `/clear` : BDS renvoie chaque case d'armure vidée par un `InventorySlot` de la fenêtre 120 avant
+  l'inventaire entier (`commandes/clear-armure`) ; mc-rs aussi. Le format de l'inventaire entier reste celui de
+  PMMP (écart connu de `commandes/clear`).
 - Flèches : au tir d'un squelette, BDS joue `disappeared` (type `minecraft:arrow`) à 0,9 bloc au-dessus des
   pieds du tireur, puis `undefined` sans type et `bow` au type du squelette à 0,95 bloc ; à l'arc du joueur,
   `bow` sans type à 0,9 bloc au-dessus des pieds et `disappeared` à 0,9 bloc au-dessus des yeux. Toute flèche

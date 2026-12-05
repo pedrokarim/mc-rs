@@ -1788,18 +1788,25 @@ impl Connection {
     /// avec l'identifiant du joueur, à une hauteur propre à la case : 1,52 au-dessus des pieds pour la
     /// tête, 0,9 pour le torse et les jambes, les pieds pour les bottes (harnais
     /// `survie-combat/armure` et `armure-pose`). La case changée part aussi aux autres joueurs.
+    ///
+    /// En main secondaire, seul le bouclier sonne (`armor.equip_generic` à 0,9) ; le totem et les
+    /// flèches posés au même endroit ne jouent rien (`armure-pose`).
     fn announce_armor_changes(&mut self) {
-        const HEIGHTS: [f32; 4] = [1.52, 0.9, 0.9, 0.0];
-        let worn: [i32; 4] = std::array::from_fn(|i| self.inventory.armor[i].item.id);
+        const HEIGHTS: [f32; 5] = [1.52, 0.9, 0.9, 0.0, 0.9];
+        let worn: [i32; 5] = std::array::from_fn(|i| self.equipped_item(i).id);
         let Some(previous) = self.player.worn_armor.replace(worn) else {
             return;
         };
-        for slot in 0..4 {
+        for slot in 0..5 {
             if worn[slot] == previous[slot] {
                 continue;
             }
-            self.player.armor_dirty = true;
-            let item = self.inventory.armor[slot].item.clone();
+            let item = self.equipped_item(slot).clone();
+            if slot < 4 {
+                self.player.armor_dirty = true;
+            } else if crate::player::items::item_name(&item) != Some("minecraft:shield") {
+                continue;
+            }
             if item.is_air() {
                 continue;
             }
@@ -1814,6 +1821,14 @@ impl Connection {
                 false,
             );
             self.broadcast_sound_all(sound);
+        }
+    }
+
+    /// Les quatre cases d'armure, puis la main secondaire.
+    fn equipped_item(&self, index: usize) -> &ItemStack {
+        match self.inventory.armor.get(index) {
+            Some(slot) => &slot.item,
+            None => &self.inventory.offhand.item,
         }
     }
 

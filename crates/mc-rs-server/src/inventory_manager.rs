@@ -906,6 +906,26 @@ impl InventoryManager {
         out
     }
 
+    /// Une case renvoyée seule, comme `flush_pending_updates` la renverrait.
+    pub fn sync_slot(&self, inv: &PlayerInventory, key: InvKey, core_slot: usize) -> PacketOut {
+        let mut out = PacketOut::new();
+        let stack_id = self
+            .inventories
+            .get(&key)
+            .and_then(|e| e.item_stack_infos.get(&core_slot))
+            .map_or(0, |i| i.stack_id);
+        let wrapper = inv
+            .slot_ref(key, core_slot)
+            .filter(|w| !w.item.is_air())
+            .map(|w| ItemStackWrapper {
+                stack_id,
+                item: w.item.clone(),
+            })
+            .unwrap_or_else(ItemStackWrapper::air);
+        self.emit_slot_sync(key, core_slot, &wrapper, &mut out);
+        out
+    }
+
     pub fn request_sync_all(&mut self) {
         self.full_sync_requested = true;
     }
@@ -1753,12 +1773,17 @@ impl InventoryManager {
             }
         } else if let Some(window_id) = self.window_id_for(key) {
             if key == InvKey::Offhand {
-                // PMMP HACK : pour l'offhand on envoie InventoryContent au lieu de slot.
-                self.send_inventory_content_packets(
-                    window_id as u32,
-                    std::slice::from_ref(wrapper),
-                    out,
-                );
+                // Main secondaire : un seul InventoryContent, sans le contenu vide qui le précède chez
+                // PMMP (BDS 1.26.66.1, `/replaceitem` du bouclier, du totem et des flèches dans
+                // `survie-combat/armure-pose`).
+                out.push((
+                    packet_id::INVENTORY_CONTENT,
+                    InventoryContent::encode_items(
+                        window_id as u32,
+                        std::slice::from_ref(wrapper),
+                        &self.full_container_name(),
+                    ),
+                ));
             } else if key == InvKey::Armor {
                 // Case d'armure changée par le serveur : un seul InventorySlot, sans la case vidée qui
                 // le précède chez PMMP (BDS 1.26.66.1, `/replaceitem` sur les quatre cases dans

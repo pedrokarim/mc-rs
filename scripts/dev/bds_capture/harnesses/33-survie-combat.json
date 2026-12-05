@@ -160,7 +160,7 @@
     {
       "name": "armure-pose",
       "domain": "combat",
-      "description": "Pièces posées par /replaceitem sur les quatre cases d'armure (casque de fer, plastron de diamant, jambières de cuir, bottes d'or), puis le même casque reposé, un casque de diamant à sa place et les cases vidées : sons de pose et cases renvoyées.",
+      "description": "Pièces posées par /replaceitem sur les quatre cases d'armure (casque de fer, plastron de diamant, jambières de cuir, bottes d'or), puis le même casque reposé, un casque de diamant à sa place et les cases vidées, enfin bouclier, totem et flèches en main secondaire : sons de pose et cases renvoyées.",
       "steps": [
         {"command": "/replaceitem entity @s slot.armor.head 0 iron_helmet"},
         {"wait": "500ms"},
@@ -178,11 +178,20 @@
         {"command": "/replaceitem entity @s slot.armor.chest 0 air"},
         {"command": "/replaceitem entity @s slot.armor.legs 0 air"},
         {"command": "/replaceitem entity @s slot.armor.feet 0 air"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 shield"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 totem_of_undying"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 arrow 3"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 air"},
         {"wait": "500ms"}
       ],
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "EntityType", "EntityUniqueID", "Position"]},
         {"label": "cases d'armure renvoyées", "packets": ["InventorySlot"], "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
+        {"label": "main secondaire renvoyée", "packets": ["InventoryContent"], "where": {"WindowID": 119}, "fields": ["Content.*.Stack.ItemType", "Content.*.Stack.Count"]},
         {"packets": ["MobArmourEquipment"]},
         {"inventory": true}
       ]
