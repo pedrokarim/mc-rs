@@ -273,7 +273,11 @@ enum Event {
     /// `EnderPearl::onHit`.
     Teleport { owner: u64, target: Vec3 },
     /// `World::dropExperience`.
-    DropXp { position: [f32; 3], amount: u32 },
+    DropXp {
+        dimension: i32,
+        position: [f32; 3],
+        amount: u32,
+    },
     /// `SplashPotion::onHit` (potion jetable non persistante).
     Splash {
         dimension: i32,
@@ -754,6 +758,7 @@ impl Projectile {
                 self.sound(events, LevelSoundEvent::GLASS);
                 let amount = rand::thread_rng().gen_range(3..=11);
                 events.push(Event::DropXp {
+                    dimension: self.dimension,
                     position: to_f32(self.position),
                     amount,
                 });
@@ -1221,6 +1226,7 @@ impl ProjectileManager {
                     world.connections,
                     world.raknet,
                     world.passive_entities,
+                    dimension,
                     position,
                     amount,
                 );
@@ -1502,11 +1508,16 @@ fn apply(world: &mut World, event: Event) {
             );
             conn.attack(&mut DamageSource::new(DamageCause::Fall, 5.0));
         }
-        Event::DropXp { position, amount } => {
+        Event::DropXp {
+            dimension,
+            position,
+            amount,
+        } => {
             crate::spawn_and_broadcast_xp_orb(
                 world.connections,
                 world.raknet,
                 world.passive_entities,
+                dimension,
                 position,
                 amount,
             );

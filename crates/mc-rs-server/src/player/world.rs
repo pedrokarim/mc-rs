@@ -129,6 +129,7 @@ impl World<'_> {
                     self.connections,
                     self.raknet,
                     self.passive_entities,
+                    dimension,
                     position,
                     amount,
                 );

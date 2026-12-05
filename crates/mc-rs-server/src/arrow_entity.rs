@@ -153,14 +153,17 @@ impl ArrowEntityManager {
         }
     }
 
+    /// Flèche tirée par un mob dans la dimension `dimension`.
     pub fn spawn(
         &mut self,
+        dimension: i32,
         position: [f32; 3],
         velocity: [f32; 3],
         damage: f32,
         shooter_runtime_id: u64,
     ) -> ArrowEntity {
-        let arrow = ArrowEntity::spawn(position, velocity, damage, shooter_runtime_id);
+        let mut arrow = ArrowEntity::spawn(position, velocity, damage, shooter_runtime_id);
+        arrow.base.dimension = dimension;
         self.arrows
             .insert(arrow.base.entity_runtime_id, arrow.clone());
         arrow
@@ -181,8 +184,10 @@ impl ArrowEntityManager {
 
     /// Spawn d'une boule de feu (trajectoire rectiligne, disparaît à l'impact).
     /// `homing_target` = `Some(player)` pour un projectile à tête chercheuse.
+    #[allow(clippy::too_many_arguments)]
     pub fn spawn_fireball(
         &mut self,
+        dimension: i32,
         actor_type: &'static str,
         position: [f32; 3],
         velocity: [f32; 3],
@@ -200,6 +205,7 @@ impl ArrowEntityManager {
             false,
         );
         fb.homing_target = homing_target;
+        fb.base.dimension = dimension;
         self.arrows.insert(fb.base.entity_runtime_id, fb.clone());
         fb
     }
@@ -379,7 +385,7 @@ mod tests {
         let (mut cache, dir) = temp_cache("arrow-hit");
         let mut mgr = ArrowEntityManager::new();
         // Flèche en (0,65,0) filant en +X à 1.5 b/tick ; joueur en x≈3.
-        mgr.spawn([0.0, 65.0, 0.0], [1.5, 0.0, 0.0], 4.0, 999);
+        mgr.spawn(0, [0.0, 65.0, 0.0], [1.5, 0.0, 0.0], 4.0, 999);
         let players = vec![(7u64, [3.0, 64.0, 0.0])]; // centre de masse ~ y65
         let mut hit = false;
         for _ in 0..6 {
@@ -403,6 +409,7 @@ mod tests {
         // il manquerait. Le homing doit l'infléchir jusqu'à toucher.
         // Vélocité en blocs/tick serveur (100 TPS) : ~0.24 comme une vraie bullet.
         let fb = mgr.spawn_fireball(
+            0,
             "minecraft:shulker_bullet",
             [0.0, 65.0, 0.0],
             [0.24, 0.0, 0.0],
@@ -432,7 +439,7 @@ mod tests {
         let (mut cache, dir) = temp_cache("arrow-shooter");
         let mut mgr = ArrowEntityManager::new();
         // Tireur (id 7) à l'origine ; flèche part de l'origine.
-        mgr.spawn([0.0, 65.0, 0.0], [0.1, 0.0, 0.0], 4.0, 7);
+        mgr.spawn(0, [0.0, 65.0, 0.0], [0.1, 0.0, 0.0], 4.0, 7);
         let players = vec![(7u64, [0.0, 64.0, 0.0])];
         let r = mgr.tick(&mut cache, &players);
         assert!(

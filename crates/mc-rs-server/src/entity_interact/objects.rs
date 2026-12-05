@@ -196,7 +196,7 @@ pub fn destroy(ctx: &mut Ctx, target: u64, drop: bool) {
     );
     if drop && ctx.rule("doEntityDrops") {
         if let Some(stack) = item_of(&mob).and_then(|n| super::animals::stack(n, 1)) {
-            ctx.drop_item(mob.base.position, stack);
+            ctx.drop_item(mob.base.dimension, mob.base.position, stack);
         }
     }
 }

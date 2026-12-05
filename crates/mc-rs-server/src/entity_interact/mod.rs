@@ -183,24 +183,26 @@ impl Ctx<'_> {
         self.send_dimension(dim, packet_id::LEVEL_SOUND_EVENT, &bytes);
     }
 
-    /// Objet lâché dans le monde.
-    pub fn drop_item(&mut self, position: [f32; 3], item: ItemStack) {
+    /// Objet lâché dans le monde, dans la dimension `dimension`.
+    pub fn drop_item(&mut self, dimension: i32, position: [f32; 3], item: ItemStack) {
         crate::spawn_and_broadcast_item_entity(
             "entity-interact",
             self.connections,
             self.raknet,
             self.items,
-            crate::item_entities::PendingItemEntitySpawn::with_scatter(item, position),
+            crate::item_entities::PendingItemEntitySpawn::with_scatter(item, position)
+                .with_dimension(dimension),
         );
     }
 
     /// Orbes d'expérience.
-    pub fn drop_xp(&mut self, position: [f32; 3], amount: u32) {
+    pub fn drop_xp(&mut self, dimension: i32, position: [f32; 3], amount: u32) {
         for size in crate::passive_entities::split_into_orb_sizes(amount) {
             crate::spawn_and_broadcast_xp_orb(
                 self.connections,
                 self.raknet,
                 self.passive,
+                dimension,
                 position,
                 size,
             );
@@ -265,8 +267,8 @@ impl Ctx<'_> {
                 .inventory_manager
                 .add_item_to_main(&mut conn.inventory, result.clone())
             {
-                let pos = conn.position;
-                self.drop_item(pos, result);
+                let (dim, pos) = (conn.current_dimension, conn.position);
+                self.drop_item(dim, pos, result);
             }
             return;
         }
@@ -285,8 +287,8 @@ impl Ctx<'_> {
             .inventory_manager
             .add_item_to_main(&mut conn.inventory, result.clone())
         {
-            let pos = conn.position;
-            self.drop_item(pos, result);
+            let (dim, pos) = (conn.current_dimension, conn.position);
+            self.drop_item(dim, pos, result);
         }
     }
 

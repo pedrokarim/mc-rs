@@ -546,10 +546,13 @@ pub fn on_events(ctx: &mut Ctx, addr: SocketAddr, events: Vec<TradeEvent>) {
         match event {
             TradeEvent::Completed { net_id, times } => completed(ctx, addr, net_id, times),
             TradeEvent::Closed { leftovers } => {
-                let pos = ctx.connections.get(&addr).map(|c| c.position);
-                if let Some(pos) = pos {
+                let pos = ctx
+                    .connections
+                    .get(&addr)
+                    .map(|c| (c.current_dimension, c.position));
+                if let Some((dim, pos)) = pos {
                     for item in leftovers {
-                        ctx.drop_item(pos, item);
+                        ctx.drop_item(dim, pos, item);
                     }
                 }
                 end_session(ctx, addr);
@@ -569,7 +572,7 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
     let Some(mob) = ctx.mobs.get_mut(villager) else {
         return;
     };
-    let position = mob.base.position;
+    let (dimension, position) = (mob.base.dimension, mob.base.position);
     let Some(data) = mob.state.villager.as_mut() else {
         return;
     };
@@ -616,7 +619,7 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         if levelled {
             xp += 5;
         }
-        ctx.drop_xp(position, xp);
+        ctx.drop_xp(dimension, position, xp);
     }
     // BDS ne renvoie pas l'écran après un échange (le client compte les usages) ; il faut
     // le renvoyer quand un niveau débloque des offres. L'inventaire suit dans les deux cas.

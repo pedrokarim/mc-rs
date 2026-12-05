@@ -162,6 +162,8 @@ pub struct ExperienceOrbEntity {
     /// Entity runtime ID du joueur qui va ramasser (set quand un joueur est à
     /// portée d'attraction). PMMP `ExperienceOrb::targetPlayerRuntimeId`.
     pub target_player_runtime_id: Option<u64>,
+    /// Dimension de l'orbe : seuls les joueurs de cette dimension l'attirent.
+    pub dimension: i32,
 }
 
 impl ExperienceOrbEntity {
@@ -179,6 +181,7 @@ impl ExperienceOrbEntity {
             xp_value,
             age_ticks: 0,
             target_player_runtime_id: None,
+            dimension: 0,
         }
     }
 
@@ -333,16 +336,17 @@ impl PassiveEntityManager {
     }
 
     /// Tick des orbes d'XP : attraction vers le joueur proche, ramassage,
-    /// expiration. `find_closest(pos)` renvoie `(runtime_id, distance, position)`
-    /// du joueur le plus proche dans le rayon d'attraction (ou `None`).
+    /// expiration. `find_closest(pos, dimension)` renvoie `(runtime_id, distance, position)`
+    /// du joueur le plus proche de la dimension dans le rayon d'attraction (ou `None`).
     pub fn tick_xp_orbs<F>(&mut self, find_closest: F) -> XpOrbTick
     where
-        F: Fn([f32; 3]) -> Option<(u64, f32, [f32; 3])> + Copy,
+        F: Fn([f32; 3], i32) -> Option<(u64, f32, [f32; 3])> + Copy,
     {
         let mut out = XpOrbTick::default();
         let mut to_remove = Vec::new();
         for (rid, orb) in self.xp_orbs.iter_mut() {
-            match orb.tick(find_closest) {
+            let dimension = orb.dimension;
+            match orb.tick(move |pos| find_closest(pos, dimension)) {
                 OrbTickResult::Live => {
                     out.movements.push((
                         orb.entity_unique_id,
@@ -438,7 +442,7 @@ mod tests {
         assert!(!orb.remove_packet().is_empty());
         mgr.spawn_xp_orb(orb);
         // Joueur adjacent → ramassage routé par le manager, orbe retirée.
-        let out = mgr.tick_xp_orbs(|_pos| Some((42u64, 0.5, [0.0, 64.0, 0.0])));
+        let out = mgr.tick_xp_orbs(|_pos, _dim| Some((42u64, 0.5, [0.0, 64.0, 0.0])));
         assert_eq!(out.pickups.len(), 1);
         assert_eq!(out.pickups[0].0, 42, "runtime id du joueur");
         assert_eq!(out.pickups[0].1, 7, "valeur d'XP");

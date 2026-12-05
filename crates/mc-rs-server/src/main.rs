@@ -836,7 +836,8 @@ async fn main() {
     // déplace. Les entités mobiles sont déjà gérées par leur MovementUpdate.
     let mut entity_visibility_scan_counter: u32 = 0;
     // Ids (unique) des boss dont la barre est actuellement affichée (pour HIDE).
-    let mut shown_bosses: std::collections::HashSet<i64> = std::collections::HashSet::new();
+    let mut shown_bosses: std::collections::HashSet<(SocketAddr, i64)> =
+        std::collections::HashSet::new();
     let (console_tx, mut console_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let console_tx_stdin = console_tx.clone();
     tokio::spawn(async move {
@@ -1481,31 +1482,33 @@ async fn main() {
                 drop(phase);
                 crate::watchdog::checkpoint(10); // item_tick
                 let phase = crate::timings::phase("items");
-                let (mut item_tick_result, item_ticked_dim) = if let Ok(mut cache) =
-                    chunk_cache.lock()
-                {
-                    let dim = cache.dimension();
-                    (item_entities.tick(&registry, &mut cache), dim)
-                } else {
-                    (
-                        crate::item_entities::TickResult {
-                            despawned: Vec::new(),
-                            pickup_candidates: Vec::new(),
-                            movement_updates: Vec::new(),
-                        },
-                        0,
-                    )
+                // Items : chaque dimension active contre son propre monde.
+                let mut item_tick_result = crate::item_entities::TickResult {
+                    despawned: Vec::new(),
+                    pickup_candidates: Vec::new(),
+                    movement_updates: Vec::new(),
                 };
-                for update in item_tick_result.movement_updates.drain(..) {
-                    pending_moves.push(crate::entity_moves::PendingMove {
-                        add_packet_id: packet_id::ADD_ITEM_ACTOR,
-                        add_packet: update.add_packet,
-                        move_packet: update.move_packet,
-                        motion_packet: update.motion_packet,
-                        entity_unique_id: update.entity_unique_id,
-                        position: update.entity_position,
-                        dimension: item_ticked_dim,
-                    });
+                for dim in active_dimensions(&connections) {
+                    let Ok(mut cache) = worlds.get(dim).lock() else {
+                        continue;
+                    };
+                    let mut result = item_entities.tick(&registry, &mut cache);
+                    drop(cache);
+                    for update in result.movement_updates.drain(..) {
+                        pending_moves.push(crate::entity_moves::PendingMove {
+                            add_packet_id: packet_id::ADD_ITEM_ACTOR,
+                            add_packet: update.add_packet,
+                            move_packet: update.move_packet,
+                            motion_packet: update.motion_packet,
+                            entity_unique_id: update.entity_unique_id,
+                            position: update.entity_position,
+                            dimension: dim,
+                        });
+                    }
+                    item_tick_result.despawned.append(&mut result.despawned);
+                    item_tick_result
+                        .pickup_candidates
+                        .append(&mut result.pickup_candidates);
                 }
 
                 for entity in item_tick_result.despawned {
@@ -1622,15 +1625,16 @@ async fn main() {
                 // --- Tick des orbes d'XP : attraction vers le joueur proche,
                 // ramassage (→ XP crédité), expiration. Tick serveur (100 TPS). ---
                 {
-                    let orb_players: Vec<(u64, [f32; 3])> = connections
+                    let orb_players: Vec<(u64, i32, [f32; 3])> = connections
                         .values()
                         .filter(|c| c.is_in_game())
-                        .map(|c| (c.entity_runtime_id, c.position))
+                        .map(|c| (c.entity_runtime_id, c.current_dimension, c.position))
                         .collect();
-                    let find_closest = |pos: [f32; 3]| -> Option<(u64, f32, [f32; 3])> {
+                    let find_closest = |pos: [f32; 3], dim: i32| -> Option<(u64, f32, [f32; 3])> {
                         orb_players
                             .iter()
-                            .map(|(rid, ppos)| {
+                            .filter(|(_, pdim, _)| *pdim == dim)
+                            .map(|(rid, _, ppos)| {
                                 let dx = ppos[0] - pos[0];
                                 let dy = ppos[1] - pos[1];
                                 let dz = ppos[2] - pos[2];
@@ -1756,10 +1760,13 @@ async fn main() {
                         })
                         .collect();
                 // IA et physique des mobs au tick de jeu (20 par seconde), comme Bedrock.
+                // Le soleil ne brûle les morts-vivants que dans l'Overworld.
                 let mob_tick_result = match dim_cache_arc.lock() {
-                    Ok(mut cache) if game_tick => {
-                        Some(mob_entities.tick(&mut cache, &player_snapshots, is_day))
-                    }
+                    Ok(mut cache) if game_tick => Some(mob_entities.tick(
+                        &mut cache,
+                        &player_snapshots,
+                        is_day && tick_dim == 0,
+                    )),
                     _ => None,
                 };
                 if let Some(tick_result) = mob_tick_result {
@@ -1781,9 +1788,10 @@ async fn main() {
                             } => {
                                 // Animation de swing du bras (mêlée uniquement).
                                 let swing = crate::combat_packets::arm_swing(attacker_runtime_id);
-                                broadcast_packet_all(
+                                broadcast_packet_dim(
                                     &mut connections,
                                     &mut raknet,
+                                    tick_dim,
                                     packet_id::ANIMATE,
                                     &swing,
                                 );
@@ -1824,7 +1832,7 @@ async fn main() {
                             } => {
                                 // Spawn dans le manager : l'AddActor est broadcast
                                 // par la diffusion de mouvement cullée au tick suivant.
-                                arrow_manager.spawn(from, velocity, damage, shooter_runtime_id);
+                                arrow_manager.spawn(tick_dim, from, velocity, damage, shooter_runtime_id);
                                 // Son de tir à l'arc.
                                 let shoot = mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
                                     mc_rs_proto::packets::world::LevelSoundEvent::SHOOT,
@@ -1834,9 +1842,10 @@ async fn main() {
                                     false,
                                 )
                                 .encode();
-                                broadcast_packet_all(
+                                broadcast_packet_dim(
                                     &mut connections,
                                     &mut raknet,
+                                    tick_dim,
                                     packet_id::LEVEL_SOUND_EVENT,
                                     &shoot,
                                 );
@@ -1850,6 +1859,7 @@ async fn main() {
                                 homing_target,
                             } => {
                                 arrow_manager.spawn_fireball(
+                                    tick_dim,
                                     actor_type,
                                     from,
                                     velocity,
@@ -1904,9 +1914,10 @@ async fn main() {
                             layer: 0,
                         }
                         .encode();
-                        broadcast_packet_all(
+                        broadcast_packet_dim(
                             &mut connections,
                             &mut raknet,
+                            tick_dim,
                             packet_id::UPDATE_BLOCK,
                             &payload,
                         );
@@ -1954,9 +1965,10 @@ async fn main() {
                             hit.from_position,
                         )
                         .encode();
-                        broadcast_packet_all(
+                        broadcast_packet_dim(
                             &mut connections,
                             &mut raknet,
+                            tick_dim,
                             packet_id::LEVEL_SOUND_EVENT,
                             &thud,
                         );
@@ -2006,42 +2018,41 @@ async fn main() {
 
                 // Sons d'ambiance des mobs (grognements/meuglements) : faible
                 // probabilité par mob et par tick → ~1 son toutes les ~12 s/mob.
-                let ambient_sounds: Vec<Vec<u8>> = {
+                let ambient_sounds: Vec<(i32, Vec<u8>)> = {
                     let mut rng = rand::thread_rng();
                     mob_entities
                         .all()
                         .filter(|_| rand::Rng::gen_bool(&mut rng, 0.004))
                         .map(|m| {
-                            mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                            let sound = mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
                                 mc_rs_proto::packets::world::LevelSoundEvent::AMBIENT,
                                 m.base.position,
                                 m.kind.actor_type(),
                                 m.base.entity_unique_id,
                                 false,
                             )
-                            .encode()
+                            .encode();
+                            (m.base.dimension, sound)
                         })
                         .collect()
                 };
-                for sound in ambient_sounds {
-                    broadcast_packet_all(
+                for (dimension, sound) in ambient_sounds {
+                    broadcast_packet_dim(
                         &mut connections,
                         &mut raknet,
+                        dimension,
                         packet_id::LEVEL_SOUND_EVENT,
                         &sound,
                     );
                 }
 
-                // Barres de boss : SHOW (porte la santé) pour chaque boss vivant,
-                // HIDE pour ceux disparus depuis le dernier tick.
+                // Barres de boss : SHOW (porte la santé) aux joueurs de la dimension de chaque boss vivant,
+                // HIDE à ceux qui la voyaient et ne sont plus avec lui (boss disparu ou joueur parti).
                 {
-                    let mut current_bosses: std::collections::HashSet<i64> =
-                        std::collections::HashSet::new();
-                    let boss_bars: Vec<Vec<u8>> = mob_entities
+                    let bosses: Vec<(i64, i32, Vec<u8>)> = mob_entities
                         .all()
                         .filter(|m| m.kind.is_boss())
                         .map(|m| {
-                            current_bosses.insert(m.base.entity_unique_id);
                             let hp = m
                                 .base
                                 .attributes
@@ -2049,33 +2060,40 @@ async fn main() {
                                 .find(|a| a.name == "minecraft:health")
                                 .map(|a| (a.current / a.max.max(1.0)).clamp(0.0, 1.0))
                                 .unwrap_or(1.0);
-                            crate::visuals::boss_show(
+                            let show = crate::visuals::boss_show(
                                 m.base.entity_unique_id,
                                 m.kind.display_name(),
                                 hp,
                                 m.kind.boss_bar_color(),
-                            )
+                            );
+                            (m.base.entity_unique_id, m.base.dimension, show)
                         })
                         .collect();
-                    for bytes in boss_bars {
-                        broadcast_packet_all(
-                            &mut connections,
-                            &mut raknet,
-                            packet_id::BOSS_EVENT,
-                            &bytes,
-                        );
+                    let mut current: std::collections::HashSet<(SocketAddr, i64)> =
+                        std::collections::HashSet::new();
+                    for (addr, conn) in connections.iter_mut() {
+                        if !conn.is_in_game() {
+                            continue;
+                        }
+                        for (uid, dim, show) in &bosses {
+                            if *dim != conn.current_dimension {
+                                continue;
+                            }
+                            current.insert((*addr, *uid));
+                            let pkt = conn.encode_compressed_packet(packet_id::BOSS_EVENT, show);
+                            let prep = conn.prepare_for_send(pkt);
+                            raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, false);
+                        }
                     }
-                    // Boss disparus → HIDE.
-                    for old in shown_bosses.difference(&current_bosses) {
-                        let bytes = crate::visuals::boss_hide(*old);
-                        broadcast_packet_all(
-                            &mut connections,
-                            &mut raknet,
-                            packet_id::BOSS_EVENT,
-                            &bytes,
-                        );
+                    for (addr, uid) in shown_bosses.difference(&current) {
+                        if let Some(conn) = connections.get_mut(addr) {
+                            let bytes = crate::visuals::boss_hide(*uid);
+                            let pkt = conn.encode_compressed_packet(packet_id::BOSS_EVENT, &bytes);
+                            let prep = conn.prepare_for_send(pkt);
+                            raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, false);
+                        }
                     }
-                    shown_bosses = current_bosses;
+                    shown_bosses = current;
                 }
 
                 drop(phase);
@@ -2214,15 +2232,20 @@ fn spawn_and_broadcast_xp_orb(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     passive_entities: &mut crate::passive_entities::PassiveEntityManager,
+    dimension: i32,
     position: [f32; 3],
     xp: u32,
 ) {
     let uid = crate::player_registry::next_entity_id();
-    let orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
+    let mut orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
+    orb.dimension = dimension;
     let add_bytes = orb.add_actor_packet();
     passive_entities.spawn_xp_orb(orb);
     for (addr, conn) in connections.iter_mut() {
-        if !conn.is_in_game() || !entity_culling::is_within_view_for(conn, position) {
+        if !conn.is_in_game()
+            || conn.current_dimension != dimension
+            || !entity_culling::is_within_view_for(conn, position)
+        {
             continue;
         }
         conn.visible_entities.insert(uid);
@@ -2327,7 +2350,7 @@ fn send_block_effects(
                 connections,
                 raknet,
                 item_entities,
-                PendingItemEntitySpawn::with_scatter(drop, center),
+                PendingItemEntitySpawn::with_scatter(drop, center).with_dimension(out.dimension),
             );
         }
     }
@@ -2374,8 +2397,9 @@ fn spawn_and_broadcast_item_entity(
 
     let entity_unique_id = entity.entity_unique_id;
     let entity_position = entity.position;
+    let entity_dimension = entity.dimension;
     for (other_addr, other_conn) in connections.iter_mut() {
-        if !other_conn.is_in_game() {
+        if !other_conn.is_in_game() || other_conn.current_dimension != entity_dimension {
             continue;
         }
         // Culling : on n'envoie l'AddItemActor qu'aux joueurs qui ont l'entité
@@ -2423,6 +2447,23 @@ fn broadcast_packet_all(
     }
 }
 
+/// Diffuse un paquet aux joueurs en jeu d'une dimension (sons, particules, gestes des entités qui y vivent).
+fn broadcast_packet_dim(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    dimension: i32,
+    packet_id: u32,
+    payload: &[u8],
+) {
+    for (addr, conn) in connections.iter_mut() {
+        if conn.is_in_game() && conn.current_dimension == dimension {
+            let pkt = conn.encode_compressed_packet(packet_id, payload);
+            let prep = conn.prepare_for_send(pkt);
+            raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, false);
+        }
+    }
+}
+
 /// Multiplicateur de dégâts des mobs selon la difficulté (approximation fidèle
 /// Bedrock : zombie ~2/3/4). peaceful=0, easy≈0.67, normal=1, hard=1.5.
 fn difficulty_damage_multiplier(difficulty_id: i32) -> f32 {
@@ -2458,6 +2499,7 @@ fn apply_mob_damage_broadcast(
                 e.base.position,
                 e.kind.actor_type(),
                 e.base.entity_unique_id,
+                e.base.dimension,
             )
         });
     let Some(result) = mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id) else {
@@ -2465,14 +2507,21 @@ fn apply_mob_damage_broadcast(
     };
     let unique = runtime_id as i64;
 
-    if let Some((spos, stype, suid)) = info {
+    let dimension = info.map_or(0, |i| i.3);
+    if let Some((spos, stype, suid, _)) = info {
         let sid = if result.remove_packet.is_some() {
             LevelSoundEvent::DEATH
         } else {
             LevelSoundEvent::HURT
         };
         let snd = LevelSoundEvent::actor_sound(sid, spos, stype, suid, false).encode();
-        broadcast_packet_all(connections, raknet, packet_id::LEVEL_SOUND_EVENT, &snd);
+        broadcast_packet_dim(
+            connections,
+            raknet,
+            dimension,
+            packet_id::LEVEL_SOUND_EVENT,
+            &snd,
+        );
     }
 
     if let Some(update_bytes) = result.update_attributes_packet {
@@ -2498,12 +2547,13 @@ fn apply_mob_damage_broadcast(
                 connections,
                 raknet,
                 item_entities,
-                PendingItemEntitySpawn::with_scatter(drop, death_position),
+                PendingItemEntitySpawn::with_scatter(drop, death_position)
+                    .with_dimension(dimension),
             );
         }
         // XP : uniquement si tué par un joueur (pas feu/chute), comme vanilla.
         if attacker_runtime_id.is_some() {
-            if let Some((_, stype, _)) = info {
+            if let Some((_, stype, _, _)) = info {
                 use rand::Rng as _;
                 let (min, max) = crate::mob_xp::mob_xp_drop(stype);
                 let xp = if max > min {
@@ -2516,6 +2566,7 @@ fn apply_mob_damage_broadcast(
                         connections,
                         raknet,
                         passive_entities,
+                        dimension,
                         death_position,
                         xp,
                     );
@@ -2584,9 +2635,22 @@ fn apply_mob_explosion(
         event_data: 0,
     }
     .encode();
-    broadcast_packet_all(connections, raknet, packet_id::LEVEL_EVENT, &particle);
+    let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
+    broadcast_packet_dim(
+        connections,
+        raknet,
+        dimension,
+        packet_id::LEVEL_EVENT,
+        &particle,
+    );
     let boom = LevelSoundEvent::world_sound(LevelSoundEvent::EXPLODE, center).encode();
-    broadcast_packet_all(connections, raknet, packet_id::LEVEL_SOUND_EVENT, &boom);
+    broadcast_packet_dim(
+        connections,
+        raknet,
+        dimension,
+        packet_id::LEVEL_SOUND_EVENT,
+        &boom,
+    );
 
     // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
     // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
@@ -2618,7 +2682,7 @@ fn apply_mob_explosion(
         }
         .encode();
         for (addr, conn) in connections.iter_mut() {
-            if conn.is_in_game() {
+            if conn.is_in_game() && conn.current_dimension == dimension {
                 let pkt = conn.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload);
                 let prep = conn.prepare_for_send(pkt);
                 raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
@@ -2626,10 +2690,10 @@ fn apply_mob_explosion(
         }
     }
 
-    // 3) Dégâts radiaux aux joueurs (knockback depuis le centre de l'explosion).
+    // 3) Dégâts radiaux aux joueurs de la dimension (knockback depuis le centre de l'explosion).
     let targets: Vec<(u64, f32)> = connections
         .values()
-        .filter(|c| c.is_in_game())
+        .filter(|c| c.is_in_game() && c.current_dimension == dimension)
         .filter_map(|c| {
             explosion
                 .entity_damage(c.position)
@@ -3049,8 +3113,18 @@ fn process_peer_events(
                         let broadcasts = conn.take_broadcasts();
                         let pending_commands = conn.take_pending_commands();
                         let pending_console_commands = conn.take_pending_console_commands();
-                        let item_spawns = std::mem::take(&mut conn.pending_item_spawns);
-                        let xp_drops = std::mem::take(&mut conn.pending_xp_drops);
+                        // Objets et orbes nés des actions du joueur : dans SA dimension.
+                        let dim = conn.current_dimension;
+                        let item_spawns: Vec<PendingItemEntitySpawn> =
+                            std::mem::take(&mut conn.pending_item_spawns)
+                                .into_iter()
+                                .map(|s| s.with_dimension(dim))
+                                .collect();
+                        let xp_drops: Vec<(i32, [f32; 3], u32)> =
+                            std::mem::take(&mut conn.pending_xp_drops)
+                                .into_iter()
+                                .map(|(p, xp)| (dim, p, xp))
+                                .collect();
                         let pending_entity_attacks = conn.take_pending_entity_attacks();
 
                         (
@@ -3324,12 +3398,13 @@ fn process_peer_events(
 
                     // XP des blocs cassés : PMMP `World::dropExperience`, une orbe par part de
                     // `ExperienceOrb::splitIntoOrbSizes`.
-                    for (position, xp) in xp_drops {
+                    for (dimension, position, xp) in xp_drops {
                         for size in crate::passive_entities::split_into_orb_sizes(xp) {
                             spawn_and_broadcast_xp_orb(
                                 connections,
                                 raknet,
                                 passive_entities,
+                                dimension,
                                 position,
                                 size,
                             );

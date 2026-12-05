@@ -459,6 +459,9 @@ impl ItemEntityManager {
 
             let mut picked_by = None;
             for player in registry.players.values() {
+                if player.dimension != entity.dimension {
+                    continue;
+                }
                 let dx = player.position[0] - entity.position[0];
                 let dy = (player.position[1] - 1.62) - entity.position[1];
                 let dz = player.position[2] - entity.position[2];

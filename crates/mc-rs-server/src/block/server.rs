@@ -118,6 +118,8 @@ pub fn tick(
             continue;
         };
         cache.block_updates.rules = rules.clone();
+        // Il ne pleut que dans l'Overworld.
+        cache.block_updates.rules.raining &= dim == 0;
         cache.block_updates.redstone.entities = entities
             .iter()
             .filter(|e| e.0 == dim)

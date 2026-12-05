@@ -272,7 +272,12 @@ pub fn on_shear(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(drops) = shear(mob) else {
         return;
     };
-    let (kind, position, yaw) = (mob.kind, mob.base.position, mob.base.yaw);
+    let (kind, position, yaw, dimension) = (
+        mob.kind,
+        mob.base.position,
+        mob.base.yaw,
+        mob.base.dimension,
+    );
     ctx.mob_sound(target, "shear");
     if kind == MobKind::Mooshroom {
         // La meuh-champignon tondue devient une vache.
@@ -292,7 +297,7 @@ pub fn on_shear(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         ctx.sync_mob(target, keys::FLAG_KEYS);
     }
     for item in drops {
-        ctx.drop_item(position, item);
+        ctx.drop_item(dimension, position, item);
     }
     let _ = addr; // shortcut: les cisailles ne s'usent pas, à brancher sur `durability` avec les outils.
 }
@@ -378,13 +383,13 @@ pub fn unleash(ctx: &mut Ctx, target: u64, drop: bool) {
         types::LONG,
         MetadataValue::Long(-1),
     );
-    let position = mob.base.position;
+    let (dimension, position) = (mob.base.dimension, mob.base.position);
     ctx.sync_mob(target, &[keys::FLAGS, keys::LEASH_HOLDER, keys::FLAGS_TWO]);
     ctx.actor_event(target, event::LEASH_DESTROYED, 0);
     ctx.mob_sound(target, "lead.unleash");
     if drop && ctx.rule("doEntityDrops") {
         if let Some(lead) = stack("minecraft:lead", 1) {
-            ctx.drop_item(position, lead);
+            ctx.drop_item(dimension, position, lead);
         }
     }
 }
@@ -433,16 +438,16 @@ pub fn tick(ctx: &mut Ctx, server_tick: u64) {
             .iter()
             .filter_map(|id| ctx.mobs.get(*id))
             .find_map(|m| m.state.love_cause);
-        let position = ctx.mobs.get(a).map(|m| m.base.position);
+        let position = ctx.mobs.get(a).map(|m| (m.base.dimension, m.base.position));
         for parent in [a, b] {
             if let Some(m) = ctx.mobs.get_mut(parent) {
                 m.state.love_cause = None;
             }
             ctx.sync_mob(parent, keys::FLAG_KEYS);
         }
-        if let (Some(_), Some(pos)) = (cause, position) {
+        if let (Some(_), Some((dim, pos))) = (cause, position) {
             let xp = rand::thread_rng().gen_range(1..=7);
-            ctx.drop_xp(pos, xp);
+            ctx.drop_xp(dim, pos, xp);
         }
         ctx.mob_sound(baby, "born");
     }
