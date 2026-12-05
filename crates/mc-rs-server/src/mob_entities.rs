@@ -1427,6 +1427,10 @@ pub struct MobEntity {
     /// disparaît au hasard qu'au-delà de 30 s. Relevé sur BDS 1.26.66.1 (`mobs_spawn.json`) : aucun des
     /// 65 mobs retirés au hasard ne l'a été avant 30 s passées sans interruption à plus de 32 blocs.
     no_action_ticks: u32,
+    /// Délai d'invulnérabilité après un coup (`Living::$attackTime` de PMMP), en ticks de jeu, et
+    /// dégâts de base de ce coup (`lastDamageCause`).
+    attack_time: u32,
+    last_damage: f32,
     /// Lieu d'apparition, pour un mob du spawner naturel : il compte dans le plafond de surface ou de
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
@@ -1487,6 +1491,8 @@ impl MobEntity {
             base,
             kind,
             no_action_ticks: 0,
+            attack_time: 0,
+            last_damage: 0.0,
             natural: None,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -1643,6 +1649,28 @@ const DESPAWN_RANDOM_CHANCE: u32 = 800;
 const DESPAWN_INACTIVITY_TICKS: u32 = 30 * 20;
 /// Décision de disparition d'un mob naturel à `nearest_sq` (distance au carré) du joueur le plus proche,
 /// après l'incrément du tick de `no_action_ticks` ; remet ce compteur à zéro si un joueur est proche.
+/// Délai d'invulnérabilité après un coup, en ticks de jeu (`EntityDamageEvent::getAttackCooldown` de
+/// PMMP : 10).
+const ATTACK_COOLDOWN_TICKS: u32 = 10;
+
+/// Dégâts réellement subis par un mob, d'après `Living::attack` et `applyDamageModifiers` de PMMP :
+/// pendant le délai d'invulnérabilité, un coup qui ne dépasse pas le précédent est annulé (`None`) et
+/// un coup plus fort n'inflige que la différence ; hors délai, le coup porte en entier et relance le
+/// délai.
+fn cooldown_damage(attack_time: &mut u32, last_damage: &mut f32, damage: f32) -> Option<f32> {
+    if *attack_time > 0 {
+        if damage <= *last_damage {
+            return None;
+        }
+        let dealt = damage - *last_damage;
+        *last_damage = damage;
+        return Some(dealt);
+    }
+    *attack_time = ATTACK_COOLDOWN_TICKS;
+    *last_damage = damage;
+    Some(damage)
+}
+
 fn should_despawn<R: rand::Rng>(no_action_ticks: &mut u32, nearest_sq: f64, rng: &mut R) -> bool {
     if nearest_sq > DESPAWN_INSTANT_DIST_SQ {
         return true;
@@ -1846,8 +1874,21 @@ impl MobEntityManager {
 
     /// Recul d'un mob poussé à l'opposé de `attacker_pos` (`mob_physics::knockback`), appliqué par la
     /// physique au tick suivant. Sans effet si le mob n'existe plus.
+    /// Fin du délai d'invulnérabilité, pour les tests qui enchaînent les coups.
+    #[cfg(test)]
+    pub fn end_attack_cooldown(&mut self, runtime_id: u64) {
+        if let Some(e) = self.entities.get_mut(&runtime_id) {
+            e.attack_time = 0;
+        }
+    }
+
+    /// Recul d'un mob frappé. Comme `Living::attack` de PMMP, seul un coup porté hors du délai
+    /// d'invulnérabilité fait reculer : celui qui vient de le déclencher (`attack_time` encore plein).
     pub fn apply_knockback(&mut self, runtime_id: u64, attacker_pos: [f32; 3], force: f32) {
         if let Some(e) = self.entities.get_mut(&runtime_id) {
+            if e.attack_time != 0 && e.attack_time != ATTACK_COOLDOWN_TICKS {
+                return;
+            }
             let resistance = crate::mob_definitions::get(e.kind.actor_type())
                 .and_then(|d| d.knockback_resistance)
                 .unwrap_or(0.0);
@@ -1864,6 +1905,7 @@ impl MobEntityManager {
         attacker_runtime_id: Option<u64>,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
+        let damage = cooldown_damage(&mut entity.attack_time, &mut entity.last_damage, damage)?;
         entity.no_action_ticks = 0;
         let max_health = entity.kind.max_health();
         let current = entity
@@ -2021,6 +2063,8 @@ impl MobEntityManager {
             if entity.base.dimension != chunk_cache.dimension() {
                 continue;
             }
+
+            entity.attack_time = entity.attack_time.saturating_sub(1);
 
             // --- Disparition loin des joueurs (mobs du spawner naturel seulement) ---
             entity.no_action_ticks = entity.no_action_ticks.saturating_add(1);
@@ -3008,12 +3052,50 @@ mod tests {
         assert!(first_hit.remove_packet.is_none());
 
         for _ in 0..4 {
+            mobs.end_attack_cooldown(zombie.base.entity_runtime_id);
             let _ = mobs.apply_attack(zombie.base.entity_runtime_id, 4.0, None);
         }
 
         assert!(mobs
             .all()
             .all(|entity| entity.base.entity_runtime_id != zombie.base.entity_runtime_id));
+    }
+
+    #[test]
+    fn hits_during_the_cooldown_follow_pmmp() {
+        let mut mobs = MobEntityManager::new();
+        let id = mobs
+            .spawn(MobKind::Zombie, [0.5, 70.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let health = |mobs: &MobEntityManager| {
+            mobs.get(id)
+                .and_then(|m| {
+                    m.base
+                        .attributes
+                        .iter()
+                        .find(|a| a.name == "minecraft:health")
+                })
+                .map(|a| a.current)
+                .expect("zombie")
+        };
+        assert!(mobs.apply_attack(id, 7.0, None).is_some());
+        assert_eq!(health(&mobs), 13.0);
+        // Un tick plus tard, même coup pendant le délai : annulé, pas de recul.
+        if let Some(m) = mobs.entities.get_mut(&id) {
+            m.attack_time -= 1;
+        }
+        assert!(mobs.apply_attack(id, 7.0, None).is_none());
+        let before = mobs.get(id).map(|m| m.base.velocity).expect("zombie");
+        mobs.apply_knockback(id, [3.0, 70.0, 0.5], 0.4);
+        assert_eq!(mobs.get(id).map(|m| m.base.velocity), Some(before));
+        // Coup plus fort : seule la différence passe.
+        assert!(mobs.apply_attack(id, 9.0, None).is_some());
+        assert_eq!(health(&mobs), 11.0);
+        // Délai écoulé : le coup porte en entier.
+        mobs.end_attack_cooldown(id);
+        assert!(mobs.apply_attack(id, 7.0, None).is_some());
+        assert_eq!(health(&mobs), 4.0);
     }
 
     #[test]
@@ -3030,6 +3112,7 @@ mod tests {
             let cow = mobs.spawn(MobKind::Cow, [4.5, 70.0, -2.5]);
             let mut last_result = None;
             for _ in 0..3 {
+                mobs.end_attack_cooldown(cow.base.entity_runtime_id);
                 last_result = mobs.apply_attack(cow.base.entity_runtime_id, 4.0, None);
             }
             let result = last_result.expect("expected kill result");
