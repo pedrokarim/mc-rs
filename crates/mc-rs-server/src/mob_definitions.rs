@@ -112,6 +112,9 @@ pub struct Definition {
     pub hostile_below_brightness: Option<f32>,
     /// Respiration (`minecraft:breathable`), absente pour les mobs qui ne respirent pas.
     pub breathable: Option<Breathable>,
+    /// Familles (`minecraft:type_family`).
+    #[serde(default)]
+    pub families: Vec<String>,
 }
 
 /// Composant `minecraft:breathable`.

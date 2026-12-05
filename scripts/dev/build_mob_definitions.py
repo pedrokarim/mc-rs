@@ -290,6 +290,8 @@ def main():
             "hostile_below_brightness": brightness_limit(comps),
             # Respiration (`minecraft:breathable`) : réserve d'air en secondes, respire dans l'eau ou non.
             "breathable": comps.get("minecraft:breathable"),
+            # Familles (`minecraft:type_family`) : `undead` rend insensible au poison et à la régénération.
+            "families": (comps.get("minecraft:type_family") or {}).get("family", []),
         }
         if baby:
             entry["baby"] = {

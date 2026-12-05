@@ -130,7 +130,10 @@ Mesuré sur BDS, porté, puis rejoué sur mc-rs avec le même scénario (détail
 - œufs d'apparition, et son « spawn » après l'AddActor d'un mob invoqué ;
 - fuite après un coup, nourriture tenue (drapeau TEMPTED, distance d'arrêt), reproduction (délai de
   60 ticks, place du petit) ;
-- sons d'ambiance : le serveur n'en envoie plus, le client les joue lui-même comme avec BDS.
+- sons d'ambiance, de coup et de mort : le serveur n'en envoie plus, le client les joue lui-même comme
+  avec BDS ;
+- effets de statut sur les mobs (`/effect`) : métadonnée, vitesse, poison, wither, régénération, effets
+  instantanés et morts-vivants.
 
 ## Reste à faire
 
@@ -147,7 +150,7 @@ coups des espèces autres que le zombie, flèches et boules de feu (encore au ti
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 
 Absent : slimes et phantoms naturels, baisse de lumière par la pluie, huit règles d'apparition sans
-`MobKind`, effets de statut sur les mobs (guérison du villageois zombie), peintures, équipement du
+`MobKind`, guérison du villageois zombie, peintures, équipement du
 porte-armure, inventaire des chevaux et des lamas, bateau mené par le serveur.
 
 ## Historique

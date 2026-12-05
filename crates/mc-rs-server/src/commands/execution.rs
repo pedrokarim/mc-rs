@@ -284,6 +284,25 @@ impl ExecutionContext<'_> {
         }
     }
 
+    /// Suite d'un effet de statut sur un mob (`mob_effects`) : paquets aux joueurs qui le voient, puis coups.
+    fn send_mob_effect_outcome(
+        &mut self,
+        runtime_id: u64,
+        outcome: Option<crate::mob_entities::EffectOutcome>,
+    ) -> bool {
+        let Some(outcome) = outcome else {
+            return false;
+        };
+        let unique = runtime_id as i64;
+        for (id, bytes) in &outcome.packets {
+            self.send_to_viewers(unique, *id, bytes);
+        }
+        for (amount, cause) in outcome.damage {
+            self.apply_mob_damage(runtime_id, amount, None, cause);
+        }
+        true
+    }
+
     fn spawn_world_item_entity(&mut self, spawn: PendingItemEntitySpawn) {
         let entity = self.item_entities.spawn(spawn);
         let add_bytes = entity.add_actor_packet();
@@ -2035,6 +2054,20 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.connections
             .get_mut(&addr)
             .is_some_and(|c| c.add_effect(effect))
+    }
+
+    fn mob_effects(&self, entity_id: u64) -> Vec<crate::effects::EffectInstance> {
+        self.mob_entities.effects_of(entity_id)
+    }
+
+    fn add_mob_effect(&mut self, entity_id: u64, effect: crate::effects::EffectInstance) -> bool {
+        let outcome = self.mob_entities.add_effect(entity_id, effect);
+        self.send_mob_effect_outcome(entity_id, outcome)
+    }
+
+    fn remove_mob_effect(&mut self, entity_id: u64, kind: crate::effects::EffectKind) -> bool {
+        let outcome = self.mob_entities.remove_effect(entity_id, kind);
+        self.send_mob_effect_outcome(entity_id, outcome)
     }
 
     fn remove_player_effect(&mut self, addr: SocketAddr, kind: crate::effects::EffectKind) -> bool {

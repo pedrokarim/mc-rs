@@ -39,6 +39,8 @@ pub enum DamageCause {
     FallingBlock,
     /// Gel dans la neige poudreuse (absent de PMMP ; règle `freezeDamage`).
     Freezing,
+    /// Effet Wither (absent de PMMP, qui compte la Magie) : BDS 1.26.66.1 met 15 dans l'ActorEvent d'un mob.
+    Wither,
 }
 
 impl DamageCause {
@@ -63,6 +65,7 @@ impl DamageCause {
             Self::Starvation => 16,
             Self::FallingBlock => 19,
             Self::Freezing => 27,
+            Self::Wither => 15,
             Self::Custom => -1,
         }
     }
@@ -81,6 +84,7 @@ impl DamageCause {
                 | Self::Magic
                 | Self::Suicide
                 | Self::Freezing
+                | Self::Wither
         )
     }
 }

@@ -18,8 +18,6 @@ pub mod block_break;
 pub mod block_entities;
 pub mod block_liquid;
 #[allow(dead_code)]
-pub mod boss;
-#[allow(dead_code)]
 pub mod brewing;
 #[allow(dead_code)]
 pub mod combat_packets;
@@ -81,9 +79,8 @@ pub mod loot_table;
 mod menu_forge;
 #[allow(dead_code)]
 pub mod mineshaft;
-#[allow(dead_code)]
-pub mod mob_ai;
 pub mod mob_definitions;
+pub mod mob_effects;
 mod mob_entities;
 pub mod mob_equipment;
 #[allow(dead_code)]
@@ -1549,6 +1546,10 @@ async fn main() {
                             &remove_bytes,
                         );
                     }
+                    // Effets de statut des mobs (`mob_effects`) : MobEffect, métadonnées, attributs.
+                    for (unique, id, bytes) in tick_result.viewer_packets {
+                        broadcast_entity_packet_culled(&mut connections, &mut raknet, unique, id, &bytes);
+                    }
                     // Changements de flag (ONFIRE du sun-burning) → SetActorData cullé.
                     for (unique, bytes) in tick_result.metadata_updates {
                         for (addr, conn) in connections.iter_mut() {
@@ -2174,41 +2175,18 @@ fn apply_mob_damage_broadcast(
     attacker_runtime_id: Option<u64>,
     cause: crate::event::entity::DamageCause,
 ) -> bool {
-    use mc_rs_proto::packets::world::LevelSoundEvent;
-    // Position/type AVANT (le mob peut être retiré s'il meurt) — pour le son.
+    // Type et dimension AVANT (le mob peut être retiré s'il meurt). Aucun son de coup ni de mort : sur
+    // toutes les captures de BDS 1.26.66.1 (des milliers de coups), le client les joue d'après l'ActorEvent.
     let info = mob_entities
         .all()
         .find(|e| e.base.entity_runtime_id == runtime_id)
-        .map(|e| {
-            (
-                e.kind.sound_position(e.base.position),
-                e.kind.actor_type(),
-                e.base.entity_unique_id,
-                e.base.dimension,
-            )
-        });
+        .map(|e| (e.kind.actor_type(), e.base.dimension));
     let Some(result) = mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id, cause)
     else {
         return false;
     };
     let unique = runtime_id as i64;
-
-    let dimension = info.map_or(0, |i| i.3);
-    if let Some((spos, stype, suid, _)) = info {
-        let sid = if result.died {
-            LevelSoundEvent::DEATH
-        } else {
-            LevelSoundEvent::HURT
-        };
-        let snd = LevelSoundEvent::actor_sound(sid, spos, stype, suid, false).encode();
-        broadcast_packet_dim(
-            connections,
-            raknet,
-            dimension,
-            packet_id::LEVEL_SOUND_EVENT,
-            &snd,
-        );
-    }
+    let dimension = info.map_or(0, |i| i.1);
 
     if let Some(hurt) = &result.hurt_packet {
         broadcast_entity_packet_culled(connections, raknet, unique, packet_id::ACTOR_EVENT, hurt);
@@ -2242,7 +2220,7 @@ fn apply_mob_damage_broadcast(
         }
         // XP : uniquement si tué par un joueur (pas feu/chute), comme vanilla.
         if attacker_runtime_id.is_some() {
-            if let Some((_, stype, _, _)) = info {
+            if let Some((stype, _)) = info {
                 use rand::Rng as _;
                 let (min, max) = crate::mob_xp::mob_xp_drop(stype);
                 let xp = if max > min {

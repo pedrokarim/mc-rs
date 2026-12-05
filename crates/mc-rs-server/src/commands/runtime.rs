@@ -280,6 +280,18 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     ) -> bool;
     /// Retire un effet ; faux s'il n'était pas actif.
     fn remove_player_effect(&mut self, addr: SocketAddr, kind: crate::effects::EffectKind) -> bool;
+    /// Effets actifs d'un mob (`mob_effects`).
+    fn mob_effects(&self, _entity_id: u64) -> Vec<crate::effects::EffectInstance> {
+        Vec::new()
+    }
+    /// `/effect` sur un mob ; faux si ce n'est pas un mob suivi ou s'il refuse l'effet.
+    fn add_mob_effect(&mut self, _entity_id: u64, _effect: crate::effects::EffectInstance) -> bool {
+        false
+    }
+    /// Retire un effet d'un mob ; faux s'il n'était pas actif.
+    fn remove_mob_effect(&mut self, _entity_id: u64, _kind: crate::effects::EffectKind) -> bool {
+        false
+    }
     /// Ajoute (ou retire) des niveaux d'expérience ; nouveau niveau.
     fn add_player_levels(&mut self, addr: SocketAddr, levels: i32) -> Result<i32, String>;
     /// Fait monter le joueur `rider` sur l'entité `ride` (règles du clic droit : selle, places

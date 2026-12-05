@@ -335,8 +335,13 @@ impl EffectInstance {
 pub enum EffectAction {
     /// Soin magique (Régénération, Soin instantané), `EntityRegainHealthEvent::CAUSE_MAGIC`.
     Heal(f32),
-    /// Dégâts magiques (Poison, Wither, Dégâts instantanés).
-    Damage { amount: f32, fatal_poison: bool },
+    /// Dégâts magiques (Poison, Wither, Dégâts instantanés). `wither` : cause Wither chez BDS (donnée 15
+    /// de l'ActorEvent d'un mob), Magie pour les autres.
+    Damage {
+        amount: f32,
+        fatal_poison: bool,
+        wither: bool,
+    },
     /// Épuisement (Faim).
     Exhaust(f32),
     /// Saturation : nourriture `+niveau`, saturation `+niveau × 2`.
@@ -447,6 +452,18 @@ impl EffectManager {
     }
 }
 
+/// Métadonnée 131 (`VISIBLE_MOB_EFFECTS`) : les 8 premiers effets, 6 bits d'identifiant et 1 bit
+/// « ambiant » chacun (PMMP `Living::onEffectAdded`, BDS 1.26.66.1 : 2 pour Vitesse, 38 pour Poison).
+pub fn pack_visible_effects(effects: impl Iterator<Item = (u8, bool)>) -> i64 {
+    let mut visible: Vec<(u8, bool)> = effects.collect();
+    visible.sort_unstable_by_key(|(id, _)| *id);
+    let mut bits = 0i64;
+    for (id, ambient) in visible.into_iter().take(8) {
+        bits = (bits << 7) | ((i64::from(id) & 0x3f) << 1) | i64::from(ambient);
+    }
+    bits
+}
+
 /// `Effect::applyEffect` des effets qui agissent sur la vie ou la faim. `potency` : facteur des
 /// effets instantanés (potion jetée selon la distance, PMMP `SplashPotion::onHit`).
 pub fn apply_effect(
@@ -463,14 +480,17 @@ pub fn apply_effect(
         EffectKind::Poison if health > 1.0 => out.push(EffectAction::Damage {
             amount: 1.0,
             fatal_poison: false,
+            wither: false,
         }),
         EffectKind::FatalPoison => out.push(EffectAction::Damage {
             amount: 1.0,
             fatal_poison: true,
+            wither: false,
         }),
         EffectKind::Wither => out.push(EffectAction::Damage {
             amount: 1.0,
             fatal_poison: false,
+            wither: true,
         }),
         // PMMP `HungerEffect` épuise de 0,1 × niveau par tick ; BDS 1.26.66.1 de 0,005 × niveau
         // (`/effect @s hunger 4 99` : +0,5 par tick, faim de 20 à 15 et saturation de 5 à 0 en 4 s,
@@ -486,6 +506,7 @@ pub fn apply_effect(
         EffectKind::InstantDamage => out.push(EffectAction::Damage {
             amount: (6u32 << amp) as f32 * potency,
             fatal_poison: false,
+            wither: false,
         }),
         _ => {}
     }
@@ -575,7 +596,8 @@ mod tests {
         let actions = mgr.tick(20.0, 20.0);
         assert!(actions.contains(&EffectAction::Damage {
             amount: 12.0,
-            fatal_poison: false
+            fatal_poison: false,
+            wither: false,
         }));
         assert!(actions
             .iter()

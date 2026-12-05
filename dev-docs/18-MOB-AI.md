@@ -155,6 +155,8 @@ mob apparaît au centre du bloc voisin de la face cliquée, regard tiré au hasa
 l'équipement et les propriétés d'un mob invoqué ; l'œuf est consommé en survie et reste en créatif. Le nom
 donné à l'œuf à l'enclume passe au mob. Œufs sur une cage à monstres non traités.
 
+Aucun son de coup ni de mort ne part du serveur non plus : sur les mêmes captures (des milliers de coups, 154 morts dans `armor.json`), BDS n'envoie ni « hurt » ni « death », le client les joue d'après l'ActorEvent. mc-rs en envoyait un à chaque coup.
+
 Aucun son d'ambiance ne part du serveur : sur 33 captures de BDS, le client joue seul le meuglement ou le grognement, d'après les métadonnées 108 à 110 de l'AddActor (intervalle et nom du son). mc-rs en envoyait un toutes les 2,5 s environ par mob, en plus de ceux du client. BDS envoie en revanche « ambient.in.water » pour un animal dans l'eau, que mc-rs n'envoie pas.
 
 Reste le drapeau NO_AI, que mc-rs garde et que BDS n'envoie pas (seul le vrai client dirait s'il gêne). Le saut de la tête après un silence, signalé par
@@ -387,6 +389,29 @@ centre à centre), celle de BDS reste entre 0,6 et 2,5 blocs.
 Une boîte de collision arrêtée contre un mur loin de l'origine (x = −190) tombe, une fois arrondie en f32,
 3 µm dans le mur, et la collision l'ignorait : l'araignée traversait. Les tests de contact de
 `mob_physics.rs` tolèrent maintenant 0,001 bloc.
+
+## Effets de statut (`mob_effects.rs`)
+
+Relevé avec `effects.json` : une vache puis un zombie reçoivent par `/effect` Vitesse II, Poison, Régénération II,
+Invisibilité, Dégâts et Soin instantanés, Wither.
+
+- Tout effet actif apparaît dans la métadonnée 131 (`VISIBLE_MOB_EFFECTS`, identifiant décalé d'un bit) ;
+  un effet instantané y reste un tick. Invisibilité lève aussi le drapeau INVISIBLE.
+- Seuls Vitesse et Lenteur envoient un MobEffect (ajout, retrait) et un UpdateAttributes de
+  `minecraft:movement` qui porte le modificateur de Java : « MovementSpeed », +0,2 par niveau, ou
+  « MovementSlowdown », −0,15 par niveau, en multiplication du total (vache sous Vitesse II : 0,35). La
+  marche du mob suit le même facteur. Poison, Régénération, Invisibilité et Wither n'envoient que la
+  métadonnée.
+- Poison I : 1 point toutes les 25 ticks, le premier 20 ticks après l'ajout, ActorEvent HURT de cause 14 ;
+  Régénération II : 1 point dès le premier tick puis toutes les 25 ticks, sans ActorEvent ; Wither I : un
+  coup de cause 15 au bout de 20 ticks, armure ignorée (le zombie perd 1 point avec son armure de 2).
+- Dégâts instantanés : 6 points sur la vache. Le zombie, mort-vivant (famille `undead` de sa définition),
+  est soigné par Dégâts instantanés et perd 4 points par Soin instantané, sans ActorEvent ; Poison et
+  Régénération ne lui font rien, pas même la métadonnée.
+
+Le même scénario rejoué sur mc-rs donne les mêmes paquets aux mêmes ticks. Non relevés : les autres
+effets (Lenteur relevée seulement à l'amplificateur 255, dans `breed.json`), l'effet d'une potion jetée
+ou d'une flèche sur un mob, l'envoi des effets à un joueur qui découvre le mob.
 
 ## Fuite, nourriture et reproduction
 

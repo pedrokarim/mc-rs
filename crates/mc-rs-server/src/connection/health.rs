@@ -1102,10 +1102,7 @@ impl Connection {
         use crate::event::entity::RegainReason;
         match action {
             EffectAction::Heal(amount) => self.heal(amount, RegainReason::Magic),
-            EffectAction::Damage {
-                amount,
-                fatal_poison: _,
-            } => {
+            EffectAction::Damage { amount, .. } => {
                 let mut source = DamageSource::new(DamageCause::Magic, amount);
                 self.attack(&mut source);
             }
@@ -1793,19 +1790,14 @@ mod flag {
 /// `Living::syncNetworkData` : les 8 premiers effets visibles (avec bulles), triés par
 /// identifiant, 6 bits d'identifiant et 1 bit « ambiant » chacun.
 fn visible_effects_bits(player: &PlayerState) -> i64 {
-    let mut visible: Vec<(u8, bool)> = player
-        .effects
-        .all()
-        .iter()
-        .filter(|e| e.visible && e.kind.has_bubbles())
-        .map(|e| (e.kind.id(), e.ambient))
-        .collect();
-    visible.sort_unstable_by_key(|(id, _)| *id);
-    let mut bits = 0i64;
-    for (id, ambient) in visible.into_iter().take(8) {
-        bits = (bits << 7) | ((i64::from(id) & 0x3f) << 1) | i64::from(ambient);
-    }
-    bits
+    crate::effects::pack_visible_effects(
+        player
+            .effects
+            .all()
+            .iter()
+            .filter(|e| e.visible && e.kind.has_bubbles())
+            .map(|e| (e.kind.id(), e.ambient)),
+    )
 }
 
 #[cfg(test)]

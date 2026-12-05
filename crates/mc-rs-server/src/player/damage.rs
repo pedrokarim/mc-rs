@@ -447,6 +447,7 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
         }
         DamageCause::Starvation => one("death.attack.starve"),
         DamageCause::Freezing => one("death.attack.freeze"),
+        DamageCause::Wither => one("death.attack.wither"),
         DamageCause::Custom => generic(),
     }
 }

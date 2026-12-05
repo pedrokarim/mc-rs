@@ -1261,6 +1261,13 @@ impl MobKind {
     }
 
     /// Respiration du mob (`minecraft:breathable`), `None` s'il ne respire pas.
+    /// Mob mort-vivant (famille `undead`) : les effets de soin le blessent et inversement, poison et
+    /// régénération sans effet.
+    pub fn is_undead(self) -> bool {
+        crate::mob_definitions::get(self.actor_type())
+            .is_some_and(|d| d.families.iter().any(|f| f == "undead"))
+    }
+
     pub fn breathable(self) -> Option<&'static crate::mob_definitions::Breathable> {
         crate::mob_definitions::get(self.actor_type()).and_then(|d| d.breathable.as_ref())
     }
@@ -1483,6 +1490,8 @@ pub struct MobEntity {
     fall_distance: f32,
     /// Réserve d'air en ticks (`mob_water::breathe`).
     air: i16,
+    /// Effets de statut (`mob_effects`).
+    pub(crate) effects: crate::effects::EffectManager,
     /// Ticks restants en « mode amour » (reproduction) ; 0 = pas en amour.
     pub(crate) in_love: u32,
     /// Ticks restants avant de pouvoir se reproduire à nouveau.
@@ -1509,6 +1518,15 @@ pub struct MobEntity {
 }
 
 impl MobEntity {
+    /// Vie courante (attribut `minecraft:health`).
+    pub fn health(&self) -> f32 {
+        self.base
+            .attributes
+            .iter()
+            .find(|a| a.name == "minecraft:health")
+            .map_or(0.0, |a| a.current)
+    }
+
     pub fn spawn(kind: MobKind, position: [f32; 3]) -> Self {
         let (width, height) = kind.size();
         let mut base = EntityBase::new(
@@ -1542,6 +1560,7 @@ impl MobEntity {
             fire_tick: 0,
             fall_distance: 0.0,
             air: crate::mob_water::max_air(kind),
+            effects: crate::effects::EffectManager::new(),
             in_love: 0,
             mate_ticks: 0,
             breed_cooldown: 0,
@@ -1652,6 +1671,7 @@ impl MobEntity {
                 max: a.max,
                 current: a.current,
                 default: a.current,
+                modifiers: Vec::new(),
             })
             .collect();
         let mut out = vec![(
@@ -1734,6 +1754,13 @@ pub struct DamageResult {
     pub drops: Vec<ItemStack>,
 }
 
+/// Suite d'un effet de statut : paquets pour les joueurs qui voient le mob, coups à porter.
+#[derive(Default)]
+pub struct EffectOutcome {
+    pub packets: Vec<(u32, Vec<u8>)>,
+    pub damage: Vec<(f32, DamageCause)>,
+}
+
 pub struct TickResult {
     /// Attaques mob→joueur à appliquer par `main.rs` (= `syncedActions` Allay).
     pub attack_requests: Vec<AiEffect>,
@@ -1749,6 +1776,8 @@ pub struct TickResult {
     pub damage_requests: Vec<(u64, f32, DamageCause)>,
     /// Changements de blocs (mouton qui mange l'herbe) : (position, runtime_id).
     pub block_changes: Vec<([i32; 3], u32)>,
+    /// Paquets pour les joueurs qui voient le mob (effets de statut) : (unique_id, paquet, octets).
+    pub viewer_packets: Vec<(i64, u32, Vec<u8>)>,
 }
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
@@ -2068,8 +2097,13 @@ impl MobEntityManager {
         self.insert_with_ai(entity);
     }
 
-    /// Soigne un mob (golem de fer réparé) ; renvoie l'UpdateAttributes à diffuser.
+    /// Soigne un mob (golem de fer réparé, effets) ; renvoie l'UpdateAttributes à diffuser.
     pub fn heal(&mut self, runtime_id: u64, amount: f32) -> Option<Vec<u8>> {
+        self.shift_health(runtime_id, amount)
+    }
+
+    /// Ajoute `delta` à la vie, bornée entre 0 et le maximum ; renvoie l'UpdateAttributes si elle change.
+    fn shift_health(&mut self, runtime_id: u64, delta: f32) -> Option<Vec<u8>> {
         let e = self.entities.get_mut(&runtime_id)?;
         let max = e.kind.max_health();
         let attr = e
@@ -2077,10 +2111,18 @@ impl MobEntityManager {
             .attributes
             .iter_mut()
             .find(|a| a.name == "minecraft:health")?;
-        if attr.current >= max {
+        let next = (attr.current + delta).clamp(0.0, max);
+        if next == attr.current {
             return None;
         }
-        attr.current = (attr.current + amount).min(max);
+        attr.current = next;
+        self.health_packet(runtime_id)
+    }
+
+    /// UpdateAttributes de la vie d'un mob.
+    fn health_packet(&self, runtime_id: u64) -> Option<Vec<u8>> {
+        let e = self.entities.get(&runtime_id)?;
+        let max = e.kind.max_health();
         Some(
             UpdateAttributes {
                 runtime_entity_id: runtime_id,
@@ -2088,13 +2130,80 @@ impl MobEntityManager {
                     name: "minecraft:health".to_string(),
                     min: 0.0,
                     max,
-                    current: attr.current,
+                    current: e.health(),
                     default: max,
+                    modifiers: Vec::new(),
                 }],
                 tick: 0,
             }
             .encode(),
         )
+    }
+
+    /// `/effect` sur un mob (`mob_effects::add`). `None` si le mob n'existe pas ou refuse l'effet.
+    pub fn add_effect(
+        &mut self,
+        runtime_id: u64,
+        effect: crate::effects::EffectInstance,
+    ) -> Option<EffectOutcome> {
+        let steps = crate::mob_effects::add(self.entities.get_mut(&runtime_id)?, effect)?;
+        Some(self.resolve_effect_steps(runtime_id, steps))
+    }
+
+    /// Retire un effet d'un mob ; `None` s'il ne l'avait pas.
+    pub fn remove_effect(
+        &mut self,
+        runtime_id: u64,
+        kind: crate::effects::EffectKind,
+    ) -> Option<EffectOutcome> {
+        let steps = crate::mob_effects::remove(self.entities.get_mut(&runtime_id)?, kind)?;
+        Some(self.resolve_effect_steps(runtime_id, steps))
+    }
+
+    /// Effets actifs d'un mob.
+    pub fn effects_of(&self, runtime_id: u64) -> Vec<crate::effects::EffectInstance> {
+        self.entities
+            .get(&runtime_id)
+            .map(|e| e.effects.all().to_vec())
+            .unwrap_or_default()
+    }
+
+    /// Applique soins et pertes de vie silencieuses ; les coups restent à porter par l'appelant
+    /// (`apply_attack`, pour l'ActorEvent, la mort et le butin).
+    fn resolve_effect_steps(
+        &mut self,
+        runtime_id: u64,
+        steps: Vec<crate::mob_effects::Step>,
+    ) -> EffectOutcome {
+        use crate::mob_effects::Step;
+        let mut out = EffectOutcome::default();
+        for step in steps {
+            match step {
+                Step::Packet(id, bytes) => out.packets.push((id, bytes)),
+                Step::Damage(amount, cause) => out.damage.push((amount, cause)),
+                // BDS renvoie la vie même quand le soin ne change rien (zombie plein frappé de Dégâts
+                // instantanés).
+                Step::Heal(amount) => {
+                    if let Some(p) = self
+                        .heal(runtime_id, amount)
+                        .or_else(|| self.health_packet(runtime_id))
+                    {
+                        out.packets
+                            .push((mc_rs_proto::packets::packet_id::UPDATE_ATTRIBUTES, p));
+                    }
+                }
+                Step::Harm(amount) => {
+                    let health = self.get(runtime_id).map_or(0.0, |e| e.health());
+                    if health <= amount {
+                        out.damage.push((amount, DamageCause::Magic));
+                    } else if let Some(p) = self.shift_health(runtime_id, -amount) {
+                        out.packets
+                            .push((mc_rs_proto::packets::packet_id::UPDATE_ATTRIBUTES, p));
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// Fin du délai d'invulnérabilité, pour les tests qui enchaînent les coups.
@@ -2285,6 +2394,7 @@ impl MobEntityManager {
                         max: max_health,
                         current: new_health,
                         default: max_health,
+                        modifiers: Vec::new(),
                     }],
                     tick: 0,
                 }
@@ -2318,6 +2428,7 @@ impl MobEntityManager {
                         max: max_health,
                         current: 0.0,
                         default: max_health,
+                        modifiers: Vec::new(),
                     }],
                     tick: 0,
                 }
@@ -2355,7 +2466,26 @@ impl MobEntityManager {
         let mut metadata_updates = Vec::new();
         let mut damage_requests = Vec::new();
         let mut block_changes = Vec::new();
+        let mut viewer_packets = Vec::new();
         let ids = self.entities.keys().copied().collect::<Vec<_>>();
+        // Effets de statut (`mob_effects`), un tick de jeu pour chaque mob.
+        for id in &ids {
+            let Some(entity) = self.entities.get_mut(id) else {
+                continue;
+            };
+            let unique = entity.base.entity_unique_id;
+            let steps = crate::mob_effects::tick(entity);
+            if steps.is_empty() {
+                continue;
+            }
+            let outcome = self.resolve_effect_steps(*id, steps);
+            for (packet, bytes) in outcome.packets {
+                viewer_packets.push((unique, packet, bytes));
+            }
+            for (amount, cause) in outcome.damage {
+                damage_requests.push((*id, amount, cause));
+            }
+        }
         // Adultes en amour, pour que chacun rejoigne son partenaire (`behavior.breed`).
         let lovers: Vec<(u64, MobKind, [f32; 3])> = self
             .entities
@@ -2527,7 +2657,13 @@ impl MobEntityManager {
             let old_position = entity.base.position;
             let (width, height) = entity.kind.size();
             let (walk, jump) = match self.ai.get(&entity_id) {
-                Some(ai) if ai_enabled => (ai.memory.walk, ai.memory.jump),
+                Some(ai) if ai_enabled => (
+                    ai.memory.walk.map(|mut w| {
+                        w.speed *= crate::mob_effects::speed_factor(entity);
+                        w
+                    }),
+                    ai.memory.jump,
+                ),
                 _ => (None, false),
             };
 
@@ -2766,6 +2902,7 @@ impl MobEntityManager {
             metadata_updates,
             damage_requests,
             block_changes,
+            viewer_packets,
         }
     }
 

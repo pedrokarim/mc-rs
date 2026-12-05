@@ -49,7 +49,8 @@ bedrock-samples.
 | Fuite | immobile 25 ticks après le coup, puis une course vers un point à moins de 5 blocs | `ai/executor.rs` |
 | Nourriture tenue | drapeau TEMPTED, arrêt à 1,5 bloc entre les boîtes (vache arrêtée à 1,82 bloc du joueur, comme chez BDS) | `ai/executor.rs` |
 | Reproduction | naissance 60 ticks après le repas du second parent, au centre du bloc d'un parent, orbes d'expérience sur lui | `mob_entities.rs` |
-| Sons d'ambiance | aucun envoyé par le serveur, le client les joue d'après les métadonnées 108 à 110 | `main.rs` |
+| Sons d'ambiance, de coup et de mort | aucun envoyé par le serveur, le client les joue (métadonnées 108 à 110, ActorEvent) | `main.rs` |
+| Effets de statut | `/effect` sur les mobs : métadonnée 131, MobEffect et modificateur de vitesse pour Vitesse et Lenteur, poison, wither, régénération, effets instantanés inversés pour les morts-vivants | `mob_effects.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
@@ -83,7 +84,8 @@ bedrock-samples.
 
 - Slimes et phantoms naturels (chunks à slime et insomnie non portés), baisse de la lumière par la pluie,
   huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
-- Effets de statut sur les mobs : la guérison du villageois zombie (faiblesse puis pomme d'or) en dépend.
+- Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
+  des mobs.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type`,
   `nearest_attackable_target` hors joueurs, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
   `mount_pathing`.
@@ -96,5 +98,6 @@ bedrock-samples.
 
 Les 72 squelettes de mobs déclarés dans `main.rs` sans être appelés (un fichier par mob, ancienne orbe
 d'expérience, ancien A\*, calculs de mouvement, frai de grenouille, trial spawner…) ont été supprimés le
-2026-12-05. Restent dormants, portés de PMMP et gardés pour le chantier des entités : `painting.rs`,
+2026-12-05, comme `mob_ai.rs` (ancien registre des mobs, doublon de `MobKind`) et `boss.rs` qui en
+dépendait. Restent dormants, portés de PMMP et gardés pour le chantier des entités : `painting.rs`,
 `armor_stand.rs`, `sheep_color.rs`.

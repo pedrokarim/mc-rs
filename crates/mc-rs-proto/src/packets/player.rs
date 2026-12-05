@@ -1870,6 +1870,20 @@ pub struct PlayerAttribute {
     pub max: f32,
     pub current: f32,
     pub default: f32,
+    /// Modificateurs en cours (effets de Vitesse et de Lenteur chez BDS).
+    pub modifiers: Vec<AttributeModifier>,
+}
+
+/// Modificateur d'attribut (schéma Mojang `AttributeModifier`, gophertunnel `protocol.AttributeModifier`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttributeModifier {
+    pub id: String,
+    pub name: String,
+    pub amount: f32,
+    /// `AttributeModifierOperation` : 0 addition, 1 multiplication de la base, 2 multiplication du total.
+    pub operation: i32,
+    pub operand: i32,
+    pub serializable: bool,
 }
 
 pub struct UpdateAttributes {
@@ -1891,7 +1905,15 @@ impl UpdateAttributes {
             w.write_f32_le(attr.max); // default_max
             w.write_f32_le(attr.default);
             w.write_string(&attr.name);
-            w.write_var_u32(0); // modifiers count = 0
+            w.write_var_u32(attr.modifiers.len() as u32);
+            for m in &attr.modifiers {
+                w.write_string(&m.id);
+                w.write_string(&m.name);
+                w.write_f32_le(m.amount);
+                w.write_i32_le(m.operation);
+                w.write_i32_le(m.operand);
+                w.write_bool(m.serializable);
+            }
         }
         w.write_var_u64(self.tick);
         w.into_bytes()
@@ -1908,6 +1930,7 @@ impl UpdateAttributes {
                     max: 20.0,
                     current: 20.0,
                     default: 20.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:player.hunger".to_string(),
@@ -1915,6 +1938,7 @@ impl UpdateAttributes {
                     max: 20.0,
                     current: 20.0,
                     default: 20.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:player.saturation".to_string(),
@@ -1922,6 +1946,7 @@ impl UpdateAttributes {
                     max: 20.0,
                     current: 20.0,
                     default: 20.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:movement".to_string(),
@@ -1929,6 +1954,7 @@ impl UpdateAttributes {
                     max: 3.4028235e38,
                     current: 0.1,
                     default: 0.1,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:attack_damage".to_string(),
@@ -1936,6 +1962,7 @@ impl UpdateAttributes {
                     max: 3.4028235e38,
                     current: 1.0,
                     default: 1.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:absorption".to_string(),
@@ -1943,6 +1970,7 @@ impl UpdateAttributes {
                     max: 3.4028235e38,
                     current: 0.0,
                     default: 0.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:knockback_resistance".to_string(),
@@ -1950,6 +1978,7 @@ impl UpdateAttributes {
                     max: 1.0,
                     current: 0.0,
                     default: 0.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:follow_range".to_string(),
@@ -1957,6 +1986,7 @@ impl UpdateAttributes {
                     max: 2048.0,
                     current: 16.0,
                     default: 16.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:player.level".to_string(),
@@ -1964,6 +1994,7 @@ impl UpdateAttributes {
                     max: 24791.0,
                     current: 0.0,
                     default: 0.0,
+                    modifiers: Vec::new(),
                 },
                 PlayerAttribute {
                     name: "minecraft:player.experience".to_string(),
@@ -1971,6 +2002,7 @@ impl UpdateAttributes {
                     max: 1.0,
                     current: 0.0,
                     default: 0.0,
+                    modifiers: Vec::new(),
                 },
             ],
             tick: 0,
