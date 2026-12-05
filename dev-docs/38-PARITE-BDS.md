@@ -384,6 +384,11 @@ Contraintes de BDS dont les suites tiennent compte :
 - Armure posée : depuis que les demandes de pile acceptées ne renvoient plus d'`InventorySlot` (chantier
   parity), le plastron posé dans la case de torse n'arrivait plus au bot. BDS renvoie cette case, en un seul
   `InventorySlot` de la fenêtre 120.
+- Armure usée : BDS annonce l'usure d'une pièce portée par un `PlayerArmorDamage` (case, puis valeur de
+  `Damage` atteinte : 1, 2, 3, 4 pour quatre coups de zombie sur un plastron neuf) et ne renvoie pas la case ; le
+  client applique l'usure. mc-rs fait de même (agent parity) ; le bris d'une pièce n'est pas relevé.
+- Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
+  niveau relu (5 après `/xp 5L`), et 0 en jeu ; mc-rs aussi (agent parity).
 
 ### Écarts de survie restants
 
@@ -396,10 +401,12 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
   drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
   0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc. `lit-et-nuit` et
   `reapparition-au-lit` échouent quand l'instantané tombe pendant ce mouvement.
-- Casque usé par `/damage` : BDS ne l'envoie pas au joueur, qui ne le retrouve usé qu'à la reconnexion ; mc-rs
-  l'envoie aussitôt (`avant-depart`).
-- Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
-  niveau retrouvé, mc-rs 0 (`reconnexion`, `redemarrage`).
+- Régénération : BDS et mc-rs rendent un point de santé toutes les 4 s, mais pas au même moment. Selon le
+  lancement, `zombie-attaque`, `avant-depart`, `reconnexion` et `redemarrage` échouent d'un point de santé (et
+  de la faim dépensée par ce soin).
+- Armure usée pendant un combat : BDS renvoie le contenu de la fenêtre 120 environ une fois par seconde pendant
+  `coups-sur-zombie` et `squelette`, d'où un plastron à `Damage` 4 dans le modèle du bot ; mc-rs ne le renvoie
+  pas (`usure-epee`).
 - Nether : le monde de BDS diffère de celui de mc-rs autour du portail d'arrivée. Le joueur de BDS y étouffe
   dans un bloc et brûle ; certains lancements, BDS le repousse hors du bloc et le `/tp` de retour le pose à côté
   du portail, sans `ChangeDimension` (`retour`).
