@@ -365,6 +365,9 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         let found = match name {
             "mineshaft" => mineshaft::locate(seed, ox, oz).map(|p| ("mineshaft", p)),
             "stronghold" => stronghold::locate(seed, ox, oz).map(|p| ("stronghold", p)),
+            "fortress" => {
+                crate::world::nether_fortress::locate(seed, ox, oz).map(|p| ("fortress", p))
+            }
             _ => GridStructure::from_locate_name(name)
                 .and_then(|kind| locate(seed, kind, ox, oz).map(|p| (kind.locate_name(), p))),
         };

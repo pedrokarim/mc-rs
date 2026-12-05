@@ -14,7 +14,7 @@ mod piece;
 pub(crate) mod place;
 pub mod placement;
 mod ruined_portal;
-mod shapes;
+pub(crate) mod shapes;
 mod shipwreck;
 pub mod stronghold;
 mod swamp_hut;

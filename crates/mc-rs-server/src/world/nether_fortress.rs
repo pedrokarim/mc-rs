@@ -1,464 +1,796 @@
-//! Forteresse du Nether — **générateur procédural** (aucune référence Bedrock ne
-//! l'implémente : Nukkit/Allay/PMMP n'ont que des blocs/paquets « structure »).
+//! Forteresses du Nether de BDS 1.26.52.3 (Linux) : placement, `/locate structure fortress`, création des
+//! pièces, puis pose dans un chunk ([`super::nether_fortress_pieces`]).
 //!
-//! Modèle : un **plan de cellules** déterministe par région (grille spacing/separation
-//! comme les structures vanilla), assemblé par croissance type BFS depuis une cellule
-//! d'origine. Chaque cellule (8×8) est rendue en nether brick : ponts à rambardes
-//! (`Bridge`), couloirs fermés (`Corridor`), plateforme de spawner de blaze (`Blaze`),
-//! salle de nether wart (`Wart`), coffre (`Chest`). Les cellules adjacentes laissent
-//! une ouverture → couloirs/ponts continus.
+//! Placement (`NetherFortressFeature::isFeatureChunk`, 0x4fd0b70, commun avec les vestiges de bastion) :
+//! grille de régions de 30 chunks, écart 4, sel 30084232, deux tirages `nextInt(26)` d'un MT19937 semé par la
+//! région. Un test de biome suit (0x38 de la source de biomes, liste de la structure) : les forteresses
+//! apparaissent dans les cinq biomes du Nether, il ne refuse rien. Le même générateur tire ensuite
+//! `nextInt(6)` : sous 2, la région porte une forteresse, sinon un bastion. Relevé : les 17 forteresses et les
+//! 34 bastions rendus par `/locate` de BDS autour de la graine de référence.
 //!
-//! Le rendu est **par chunk** : pour chaque chunk on retrouve la forteresse proche
-//! dont des cellules débordent, et on écrit (via `DimGrid::set`, clippé) les blocs qui
-//! tombent dans le chunk. Déterministe et cohérent d'un chunk à l'autre.
+//! Création (0x4e4ffb0) : le générateur du test continue. La pièce de départ (une croisée de ponts de 19 × 10
+//! × 19) prend `nextInt(4)` pour orientation, au coin (16 cx + 2, 64, 16 cz + 2). Chaque pièce ajoute ses
+//! voisines (`generateChildForward/Left/Right`, 0x4e535c0, 0x4e513b0, 0x4e536e0), puis BDS retire au hasard
+//! (`nextInt(taille)`) la prochaine pièce de la liste d'attente, jusqu'à la vider. `generateAndAddPiece`
+//! (0x4e513b0) suit `NetherBridgePieces` de Java 1.12 : poids des ponts (30, 10, 10, 10, 5, 5) et des
+//! couloirs (25, 15, 5, 5, 10, 7, 5), cinq essais au plus, une pièce refusée (hauteur, collision) laisse
+//! essayer les poids suivants, 30 niveaux et 112 blocs du départ au plus. Une différence avec Java : la pièce
+//! de fin posée au-delà des 112 blocs est ajoutée à la forteresse. Enfin la forteresse est montée ou
+//! descendue d'un bloc tiré entre le niveau de la mer + 16 et + 38 (48 et 70).
 //!
-//! Les coffres et le spawner de blaze sont émis comme **block entities** (persistées
-//! en LevelDB + envoyées au client). Les coffres sont **pré-remplis** avec le butin
-//! `nether_bridge` (tirage déterministe, consommé à la 1re ouverture) ; le spawner
-//! **tick** réellement (`mob_spawner::tick_spawners`) et fait apparaître des blazes
-//! quand un joueur est à portée.
+//! Pose (`NetherGenerator::postProcess`, 0x5164a10, puis 0xc970f80) : les structures passent avant la
+//! décoration ; pour chacune, le générateur est resemé par la graine du chunk ([`ChunkSeeds`]), puis chaque
+//! pièce qui touche le chunk y est posée.
 
 use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::sync::{Arc, Mutex};
 
-use super::block_registry::BLOCKS;
 use super::dimension_grid::DimGrid;
 use crate::block_entities::BlockEntity;
+use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
+use crate::world::worldgen::structures::placement::Spread;
 
-const CELL: i32 = 8; // taille d'une cellule de plan (blocs)
-const SPACING: i32 = 27; // chunks entre régions de forteresse
-const SEPARATION: i32 = 4; // marge dans la région
-const MAX_CELLS: usize = 24; // taille max d'une forteresse (cellules)
-const PLAN_RADIUS: i32 = 5; // rayon max du plan (cellules) autour de l'origine
-const BASE_Y: i32 = 64; // niveau du pont (deck à BASE_Y-1, on marche sur BASE_Y)
+/// Grille du complexe du Nether (forteresses et bastions).
+const SPREAD: Spread = Spread {
+    spacing: 30,
+    separation: 4,
+    salt: 30_084_232,
+    triangular: false,
+    java: false,
+};
 
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    Bridge,
-    Corridor,
-    Blaze,
-    Wart,
-    Chest,
+/// Distance au départ, en blocs, au-delà de laquelle une branche se termine.
+const MAX_DISTANCE: i32 = 112;
+/// Rayon en chunks au-delà duquel aucune pièce ne peut tomber (112 blocs plus la plus grande pièce).
+const REACH: i32 = 9;
+/// Anneaux de régions parcourus par `/locate`.
+const LOCATE_MAX_RING: i32 = 8;
+
+/// Boîte d'une pièce, coins compris.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Bounds {
+    pub x0: i32,
+    pub y0: i32,
+    pub z0: i32,
+    pub x1: i32,
+    pub y1: i32,
+    pub z1: i32,
 }
 
-struct FortressBlocks {
-    air: u32,
-    brick: u32,
-    fence: u32,
-    wart: u32,
-    soul_sand: u32,
-    spawner: u32,
-    chest: u32,
-}
-
-static FB: LazyLock<FortressBlocks> = LazyLock::new(|| FortressBlocks {
-    air: BLOCKS.air,
-    brick: BLOCKS.get("minecraft:nether_brick"),
-    fence: BLOCKS.get("minecraft:nether_brick_fence"),
-    wart: BLOCKS.get("minecraft:nether_wart"),
-    soul_sand: BLOCKS.get("minecraft:soul_sand"),
-    spawner: BLOCKS.get("minecraft:mob_spawner"),
-    chest: BLOCKS.get("minecraft:chest"),
-});
-
-/// splitmix64 déterministe.
-fn mix(mut z: u64) -> u64 {
-    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
-}
-
-fn hash3(a: i32, b: i32, seed: u64) -> u64 {
-    mix(seed
-        ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F))
-}
-
-/// RNG splitmix local.
-struct Rng(u64);
-impl Rng {
-    fn next(&mut self) -> u64 {
-        self.0 = mix(self.0);
-        self.0
+impl Bounds {
+    /// `BoundingBox::orientBox` : boîte de `size` décalée de `off` depuis `(x, y, z)` pour l'orientation.
+    fn orient(
+        (x, y, z): (i32, i32, i32),
+        off: (i32, i32, i32),
+        size: (i32, i32, i32),
+        o: u8,
+    ) -> Self {
+        let (ox, oy, oz) = off;
+        let (sx, sy, sz) = size;
+        let (y0, y1) = (y + oy, y + oy + sy - 1);
+        match o {
+            0 => Self {
+                x0: x + ox,
+                y0,
+                z0: z + oz,
+                x1: x + ox + sx - 1,
+                y1,
+                z1: z + oz + sz - 1,
+            },
+            1 => Self {
+                x0: x - sz + 1 + oz,
+                y0,
+                z0: z + ox,
+                x1: x + oz,
+                y1,
+                z1: z + ox + sx - 1,
+            },
+            2 => Self {
+                x0: x + ox,
+                y0,
+                z0: z - sz + 1 + oz,
+                x1: x + ox + sx - 1,
+                y1,
+                z1: z + oz,
+            },
+            _ => Self {
+                x0: x + oz,
+                y0,
+                z0: z + ox,
+                x1: x + oz + sz - 1,
+                y1,
+                z1: z + ox + sx - 1,
+            },
+        }
     }
-    fn range(&mut self, n: i32) -> i32 {
-        (self.next() % n.max(1) as u64) as i32
+
+    fn intersects(&self, o: &Self) -> bool {
+        self.x1 >= o.x0
+            && self.x0 <= o.x1
+            && self.z1 >= o.z0
+            && self.z0 <= o.z1
+            && self.y1 >= o.y0
+            && self.y0 <= o.y1
+    }
+
+    fn encapsulate(&mut self, o: &Self) {
+        self.x0 = self.x0.min(o.x0);
+        self.y0 = self.y0.min(o.y0);
+        self.z0 = self.z0.min(o.z0);
+        self.x1 = self.x1.max(o.x1);
+        self.y1 = self.y1.max(o.y1);
+        self.z1 = self.z1.max(o.z1);
+    }
+
+    fn touches_chunk(&self, cx: i32, cz: i32) -> bool {
+        self.x0 >> 4 <= cx && cx <= self.x1 >> 4 && self.z0 >> 4 <= cz && cz <= self.z1 >> 4
     }
 }
 
-/// Chunk d'origine de la forteresse de la région `(rx, rz)` (déterministe).
-fn fortress_origin_chunk(rx: i32, rz: i32, seed: u64) -> (i32, i32) {
-    let h = hash3(rx, rz, seed ^ 0x_F0E7_7E55);
-    let span = (SPACING - SEPARATION) as u64;
-    let ox = rx * SPACING + (h % span) as i32;
-    let oz = rz * SPACING + ((h >> 21) % span) as i32;
-    (ox, oz)
+/// Type d'une pièce, avec ce que son constructeur tire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// Pièce de départ (`NBStartPiece`) : une croisée de ponts.
+    Start,
+    BridgeStraight,
+    /// Bout de pont effondré ; `seed` vient d'un `nextInt()` à la création.
+    BridgeEndFiller {
+        seed: u32,
+    },
+    BridgeCrossing,
+    RoomCrossing,
+    StairsRoom,
+    MonsterThrone,
+    CastleEntrance,
+    CastleSmallCorridor,
+    CastleSmallCorridorCrossing,
+    /// `chest` : `nextInt(3) == 0` à la création.
+    CastleSmallCorridorRightTurn {
+        chest: bool,
+    },
+    CastleSmallCorridorLeftTurn {
+        chest: bool,
+    },
+    CastleCorridorStairs,
+    CastleCorridorTBalcony,
+    CastleStalkRoom,
 }
 
-/// Construit le plan d'une forteresse (cellules absolues + leur type). L'origine est
-/// la cellule contenant le chunk d'origine.
-fn plan(origin_cx: i32, origin_cz: i32, seed: u64) -> HashMap<(i32, i32), Kind> {
-    let mut cells: HashMap<(i32, i32), Kind> = HashMap::new();
-    let mut order: Vec<(i32, i32)> = Vec::new();
-    let mut rng = Rng(hash3(origin_cx, origin_cz, seed ^ 0x000B_12E5));
-    cells.insert((0, 0), Kind::Bridge);
-    order.push((0, 0));
-    let mut frontier = vec![(0, 0)];
-    const DIRS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+/// Pièce placée : type, boîte, orientation (0 sud, 1 ouest, 2 nord, 3 est), profondeur dans l'arbre.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Piece {
+    pub kind: Kind,
+    pub bounds: Bounds,
+    pub orientation: u8,
+    depth: i32,
+}
 
-    while cells.len() < MAX_CELLS {
-        if frontier.is_empty() {
+/// Pièces tirées par poids. L'ordre est celui des tables de BDS.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WeightKind {
+    BridgeStraight,
+    BridgeCrossing,
+    RoomCrossing,
+    StairsRoom,
+    MonsterThrone,
+    CastleEntrance,
+    CastleSmallCorridor,
+    CastleSmallCorridorCrossing,
+    CastleSmallCorridorRightTurn,
+    CastleSmallCorridorLeftTurn,
+    CastleCorridorStairs,
+    CastleCorridorTBalcony,
+    CastleStalkRoom,
+}
+
+impl WeightKind {
+    /// Décalage et taille de la boîte (`createPiece` de chaque pièce).
+    fn shape(self) -> ((i32, i32, i32), (i32, i32, i32)) {
+        match self {
+            Self::BridgeStraight => ((-1, -3, 0), (5, 10, 19)),
+            Self::BridgeCrossing => ((-8, -3, 0), (19, 10, 19)),
+            Self::RoomCrossing => ((-2, 0, 0), (7, 9, 7)),
+            Self::StairsRoom => ((-2, 0, 0), (7, 11, 7)),
+            Self::MonsterThrone => ((-2, 0, 0), (7, 8, 9)),
+            Self::CastleEntrance | Self::CastleStalkRoom => ((-5, -3, 0), (13, 14, 13)),
+            Self::CastleSmallCorridor
+            | Self::CastleSmallCorridorCrossing
+            | Self::CastleSmallCorridorRightTurn
+            | Self::CastleSmallCorridorLeftTurn => ((-1, 0, 0), (5, 7, 5)),
+            Self::CastleCorridorStairs => ((-1, -7, 0), (5, 14, 10)),
+            Self::CastleCorridorTBalcony => ((-3, 0, 0), (9, 7, 9)),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Weight {
+    kind: WeightKind,
+    weight: i32,
+    placed: i32,
+    max: i32,
+    allow_in_row: bool,
+}
+
+const fn weight(kind: WeightKind, weight: i32, max: i32, allow_in_row: bool) -> Weight {
+    Weight {
+        kind,
+        weight,
+        placed: 0,
+        max,
+        allow_in_row,
+    }
+}
+
+/// Poids des ponts (0x4e4ffb0 : poids, déjà posés, maximum, profondeur minimale nulle, à la suite).
+const BRIDGE_WEIGHTS: [Weight; 6] = [
+    weight(WeightKind::BridgeStraight, 30, 0, true),
+    weight(WeightKind::BridgeCrossing, 10, 4, false),
+    weight(WeightKind::RoomCrossing, 10, 4, false),
+    weight(WeightKind::StairsRoom, 10, 3, false),
+    weight(WeightKind::MonsterThrone, 5, 2, false),
+    weight(WeightKind::CastleEntrance, 5, 1, false),
+];
+
+/// Poids des couloirs du château.
+const CASTLE_WEIGHTS: [Weight; 7] = [
+    weight(WeightKind::CastleSmallCorridor, 25, 0, true),
+    weight(WeightKind::CastleSmallCorridorCrossing, 15, 5, false),
+    weight(WeightKind::CastleSmallCorridorRightTurn, 5, 10, false),
+    weight(WeightKind::CastleSmallCorridorLeftTurn, 5, 10, false),
+    weight(WeightKind::CastleCorridorStairs, 10, 3, true),
+    weight(WeightKind::CastleCorridorTBalcony, 7, 2, false),
+    weight(WeightKind::CastleStalkRoom, 5, 2, false),
+];
+
+/// Forteresse créée : pièces dans l'ordre de création et boîte totale.
+pub(super) struct Fortress {
+    pub pieces: Vec<Piece>,
+    pub bounds: Bounds,
+}
+
+/// Générateur de la région `(rx, rz)` après le test, si elle porte une forteresse, avec son chunk de départ.
+fn start_random(seed: u64, rx: i32, rz: i32) -> Option<((i32, i32), BedrockRandom)> {
+    let ((cx, cz), mut rng) = SPREAD.bedrock_candidate_random(seed, rx, rz);
+    (rng.next_int(6) < 2).then_some(((cx, cz), rng))
+}
+
+/// `/locate structure fortress` : coin nord-ouest du chunk de départ (BDS ne centre pas, contrairement aux
+/// bastions). BDS rend le départ le plus proche en anneaux de chunks (écart maximal sur x ou z avec le chunk
+/// de l'origine) ; à égalité, le plus petit écart en x, puis en z, comme un parcours d'anneau x d'abord.
+/// Relevé : les 49 réponses de BDS depuis le centre des régions -3 à 3.
+pub fn locate(seed: u64, x: i32, z: i32) -> Option<(i32, i32)> {
+    let (ocx, ocz) = (x >> 4, z >> 4);
+    let (orx, orz) = (SPREAD.region_of(ocx), SPREAD.region_of(ocz));
+    // (écart maximal, dx, dz) puis coin du chunk.
+    type Found = ((i32, i32, i32), (i32, i32));
+    let mut best: Option<Found> = None;
+    for ring in 0..=LOCATE_MAX_RING {
+        // Les départs d'un anneau de régions sont à plus de (anneau - 1) × 30 chunks de l'origine.
+        if best.is_some_and(|((d, _, _), _)| d < (ring - 1) * SPREAD.spacing) {
             break;
         }
-        let idx = rng.range(frontier.len() as i32) as usize;
-        let (cx, cz) = frontier[idx];
-        let branches = 1 + rng.range(3); // 1..3
-        let mut grew = false;
-        for _ in 0..branches {
-            let (dx, dz) = DIRS[rng.range(4) as usize];
-            let (nx, nz) = (cx + dx, cz + dz);
-            if nx * nx + nz * nz > PLAN_RADIUS * PLAN_RADIUS || cells.contains_key(&(nx, nz)) {
-                continue;
-            }
-            // Majoritairement ponts/couloirs ; les salles spéciales sont assignées après.
-            let kind = if rng.range(2) == 0 {
-                Kind::Bridge
-            } else {
-                Kind::Corridor
-            };
-            cells.insert((nx, nz), kind);
-            order.push((nx, nz));
-            frontier.push((nx, nz));
-            grew = true;
-            if cells.len() >= MAX_CELLS {
-                break;
+        for rx in orx - ring..=orx + ring {
+            for rz in orz - ring..=orz + ring {
+                if (rx - orx).abs() != ring && (rz - orz).abs() != ring {
+                    continue;
+                }
+                if let Some(((cx, cz), _)) = start_random(seed, rx, rz) {
+                    let (dx, dz) = (cx - ocx, cz - ocz);
+                    let key = (dx.abs().max(dz.abs()), dx, dz);
+                    if best.is_none_or(|(k, _)| key < k) {
+                        best = Some((key, (cx * 16, cz * 16)));
+                    }
+                }
             }
         }
-        if !grew {
-            frontier.swap_remove(idx);
+    }
+    best.map(|(_, found)| found)
+}
+
+/// Construction de l'arbre des pièces.
+struct Builder<'a> {
+    rng: &'a mut BedrockRandom,
+    pieces: Vec<Piece>,
+    pending: Vec<usize>,
+    bridge: Vec<Weight>,
+    castle: Vec<Weight>,
+    last: Option<WeightKind>,
+}
+
+impl Builder<'_> {
+    /// Ajoute les voisines de la pièce `i` (`addChildren` de chaque pièce).
+    fn add_children(&mut self, i: usize) {
+        let p = self.pieces[i];
+        match p.kind {
+            Kind::Start | Kind::BridgeCrossing => {
+                self.forward(&p, 8, 3, false);
+                self.left(&p, 3, 8, false);
+                self.right(&p, 3, 8, false);
+            }
+            Kind::BridgeStraight => self.forward(&p, 1, 3, false),
+            Kind::RoomCrossing => {
+                self.forward(&p, 2, 0, false);
+                self.left(&p, 0, 2, false);
+                self.right(&p, 0, 2, false);
+            }
+            Kind::StairsRoom => self.right(&p, 6, 2, false),
+            Kind::CastleEntrance => self.forward(&p, 5, 3, true),
+            Kind::CastleSmallCorridor | Kind::CastleCorridorStairs => self.forward(&p, 1, 0, true),
+            Kind::CastleSmallCorridorCrossing => {
+                self.forward(&p, 1, 0, true);
+                self.left(&p, 0, 1, true);
+                self.right(&p, 0, 1, true);
+            }
+            Kind::CastleSmallCorridorRightTurn { .. } => self.right(&p, 0, 1, true),
+            Kind::CastleSmallCorridorLeftTurn { .. } => self.left(&p, 0, 1, true),
+            Kind::CastleCorridorTBalcony => {
+                // 0x4e5cf40 : décalage 5 vers l'ouest ou le nord, 1 sinon ; un tirage par côté.
+                let x_off = if matches!(p.orientation, 1 | 2) { 5 } else { 1 };
+                let castle = self.rng.next_int(8) > 0;
+                self.left(&p, 0, x_off, castle);
+                let castle = self.rng.next_int(8) > 0;
+                self.right(&p, 0, x_off, castle);
+            }
+            Kind::CastleStalkRoom => {
+                self.forward(&p, 5, 3, true);
+                self.forward(&p, 5, 11, true);
+            }
+            Kind::MonsterThrone | Kind::BridgeEndFiller { .. } => {}
         }
     }
 
-    // Salles spéciales : la cellule la plus éloignée = blaze, la 2e = wart, une proche = chest.
-    if order.len() >= 4 {
-        let mut by_dist = order.clone();
-        by_dist.sort_by_key(|&(x, z)| -(x * x + z * z));
-        if let Some(&c) = by_dist.first() {
-            cells.insert(c, Kind::Blaze);
+    /// `generateChildForward` (0x4e535c0).
+    fn forward(&mut self, p: &Piece, x_off: i32, y_off: i32, castle: bool) {
+        let b = &p.bounds;
+        let y = b.y0 + y_off;
+        let (x, z) = match p.orientation {
+            0 => (b.x0 + x_off, b.z1 + 1),
+            1 => (b.x0 - 1, b.z0 + x_off),
+            2 => (b.x0 + x_off, b.z0 - 1),
+            _ => (b.x1 + 1, b.z0 + x_off),
+        };
+        self.generate_and_add((x, y, z), p.orientation, p.depth, castle);
+    }
+
+    /// `generateChildLeft` (en ligne dans les `addChildren`).
+    fn left(&mut self, p: &Piece, y_off: i32, x_off: i32, castle: bool) {
+        let b = &p.bounds;
+        let y = b.y0 + y_off;
+        match p.orientation {
+            0 | 2 => self.generate_and_add((b.x0 - 1, y, b.z0 + x_off), 1, p.depth, castle),
+            _ => self.generate_and_add((b.x0 + x_off, y, b.z0 - 1), 2, p.depth, castle),
         }
-        if let Some(&c) = by_dist.get(1) {
-            cells.insert(c, Kind::Wart);
+    }
+
+    /// `generateChildRight` (0x4e536e0).
+    fn right(&mut self, p: &Piece, y_off: i32, x_off: i32, castle: bool) {
+        let b = &p.bounds;
+        let y = b.y0 + y_off;
+        match p.orientation {
+            0 | 2 => self.generate_and_add((b.x1 + 1, y, b.z0 + x_off), 3, p.depth, castle),
+            _ => self.generate_and_add((b.x0 + x_off, y, b.z1 + 1), 0, p.depth, castle),
         }
-        // Coffre : une cellule proche du centre (autre que l'origine).
-        if let Some(&c) =
-            order.get(1 + rng.range((order.len() as i32 - 1).max(1)) as usize % order.len())
+    }
+
+    /// `generateAndAddPiece` (0x4e513b0) : la pièce créée rejoint la forteresse et la liste d'attente.
+    fn generate_and_add(&mut self, pos: (i32, i32, i32), o: u8, depth: i32, castle: bool) {
+        let start = self.pieces[0].bounds;
+        let piece = if (pos.0 - start.x0).abs() <= MAX_DISTANCE
+            && (pos.2 - start.z0).abs() <= MAX_DISTANCE
         {
-            if c != (0, 0) && cells.get(&c) == Some(&Kind::Bridge) {
-                cells.insert(c, Kind::Chest);
-            }
-        }
-    }
-    cells
-}
-
-/// Carve les forteresses qui débordent dans ce chunk. Appelé après la décoration.
-/// Émet dans `bes` les block entities (coffres/spawners) qui tombent dans ce chunk.
-pub fn carve_into_chunk(
-    grid: &mut DimGrid,
-    base_x: i32,
-    base_z: i32,
-    seed: u64,
-    bes: &mut Vec<BlockEntity>,
-) {
-    // Régions candidates : celle du chunk + 8 voisines (une forteresse peut déborder).
-    let crx = base_x.div_euclid(SPACING * 16);
-    let crz = base_z.div_euclid(SPACING * 16);
-    for drx in -1..=1 {
-        for drz in -1..=1 {
-            let (ocx, ocz) = fortress_origin_chunk(crx + drx, crz + drz, seed);
-            let (ox, oz) = (ocx * 16 + 8, ocz * 16 + 8); // centre monde de l'origine
-                                                         // Cull : la forteresse s'étend de ±(PLAN_RADIUS+1)*CELL autour de l'origine.
-            let reach = (PLAN_RADIUS + 1) * CELL;
-            if (base_x - ox).abs() > reach + 16 || (base_z - oz).abs() > reach + 16 {
-                continue;
-            }
-            carve_fortress(grid, base_x, base_z, ox, oz, seed, bes);
-        }
-    }
-}
-
-/// Émet un block entity `be` s'il tombe dans le chunk `[base_x..+16) × [base_z..+16)`.
-fn emit_be(bes: &mut Vec<BlockEntity>, base_x: i32, base_z: i32, be: BlockEntity) {
-    let [x, _, z] = be.position;
-    if (base_x..base_x + 16).contains(&x) && (base_z..base_z + 16).contains(&z) {
-        bes.push(be);
-    }
-}
-
-/// Rend une forteresse (origine monde `ox,oz`) dans le chunk courant.
-#[allow(clippy::too_many_arguments)]
-fn carve_fortress(
-    grid: &mut DimGrid,
-    base_x: i32,
-    base_z: i32,
-    ox: i32,
-    oz: i32,
-    seed: u64,
-    bes: &mut Vec<BlockEntity>,
-) {
-    // Cellule d'origine = celle contenant (ox,oz).
-    let origin_cx = ox.div_euclid(CELL);
-    let origin_cz = oz.div_euclid(CELL);
-    let cells = plan(origin_cx, origin_cz, seed);
-    let occupied = |cx: i32, cz: i32| cells.contains_key(&(origin_cx + cx, origin_cz + cz));
-
-    for (&(rcx, rcz), &kind) in &cells {
-        // Coords monde du coin de la cellule.
-        let wx0 = (origin_cx + rcx) * CELL;
-        let wz0 = (origin_cz + rcz) * CELL;
-        // Cull cellule vs chunk.
-        if wx0 + CELL <= base_x || wx0 >= base_x + 16 || wz0 + CELL <= base_z || wz0 >= base_z + 16
-        {
-            continue;
-        }
-        let conn = [
-            occupied(rcx + 1, rcz), // est  (x+)
-            occupied(rcx - 1, rcz), // ouest(x-)
-            occupied(rcx, rcz + 1), // sud  (z+)
-            occupied(rcx, rcz - 1), // nord (z-)
-        ];
-        render_cell(grid, base_x, base_z, wx0, wz0, kind, conn, bes);
-    }
-}
-
-/// Rend une cellule 8×8 à `(wx0, wz0)`. `conn = [est, ouest, sud, nord]`.
-#[allow(clippy::too_many_arguments)]
-fn render_cell(
-    grid: &mut DimGrid,
-    base_x: i32,
-    base_z: i32,
-    wx0: i32,
-    wz0: i32,
-    kind: Kind,
-    conn: [bool; 4],
-    bes: &mut Vec<BlockEntity>,
-) {
-    let fb = &*FB;
-    let (x1, z1) = (wx0 + CELL - 1, wz0 + CELL - 1); // bord inclus (7)
-    let floor = BASE_Y - 1;
-    let enclosed = !matches!(kind, Kind::Bridge | Kind::Chest);
-    let ceiling = BASE_Y + 3;
-
-    // Sol + piliers + intérieur dégagé.
-    for x in wx0..=x1 {
-        for z in wz0..=z1 {
-            grid.set(x, floor, z, fb.brick);
-            // Dégage l'air au-dessus du sol (sur la hauteur de la pièce).
-            let top = if enclosed { ceiling - 1 } else { BASE_Y + 4 };
-            for y in BASE_Y..=top {
-                grid.set(x, y, z, fb.air);
-            }
-        }
-    }
-    // Piliers de support aux 4 coins (descendent sous le pont).
-    for &(px, pz) in &[(wx0, wz0), (x1, wz0), (wx0, z1), (x1, z1)] {
-        for y in floor - 6..floor {
-            grid.set(px, y, pz, fb.brick);
-        }
-    }
-
-    // Murs / rambardes le long des bords NON connectés.
-    // Bord = est(x==x1), ouest(x==wx0), sud(z==z1), nord(z==wz0).
-    let edge_open = |x: i32, z: i32| -> Option<usize> {
-        if x == x1 {
-            Some(0)
-        } else if x == wx0 {
-            Some(1)
-        } else if z == z1 {
-            Some(2)
-        } else if z == wz0 {
-            Some(3)
+            self.generate_piece(pos, o, depth + 1, castle)
         } else {
-            None
-        }
-    };
-    for x in wx0..=x1 {
-        for z in wz0..=z1 {
-            if let Some(e) = edge_open(x, z) {
-                if conn[e] {
-                    continue; // bord connecté : on laisse l'ouverture
-                }
-                if enclosed {
-                    // Mur plein du sol au plafond.
-                    for y in BASE_Y..=ceiling {
-                        grid.set(x, y, z, fb.brick);
-                    }
-                } else {
-                    // Pont : rambarde de fence (2 de haut) + ligne de brick au sol.
-                    grid.set(x, BASE_Y, z, fb.fence);
-                    grid.set(x, BASE_Y + 1, z, fb.fence);
-                }
-            }
-        }
-    }
-    if enclosed {
-        // Plafond.
-        for x in wx0..=x1 {
-            for z in wz0..=z1 {
-                grid.set(x, ceiling, z, fb.brick);
-            }
+            self.end_filler(pos, o, depth)
+        };
+        if let Some(piece) = piece {
+            self.pieces.push(piece);
+            self.pending.push(self.pieces.len() - 1);
         }
     }
 
-    // Contenu spécifique.
-    let (mx, mz) = (wx0 + CELL / 2, wz0 + CELL / 2); // centre
-    match kind {
-        Kind::Blaze => {
-            // Petite plateforme surélevée + spawner + fence autour.
-            for dx in -1..=1 {
-                for dz in -1..=1 {
-                    grid.set(mx + dx, BASE_Y, mz + dz, fb.brick);
-                }
-            }
-            grid.set(mx, BASE_Y + 1, mz, fb.spawner);
-            for &(dx, dz) in &[(-1, 0), (1, 0), (0, -1), (0, 1)] {
-                grid.set(mx + dx, BASE_Y + 1, mz + dz, fb.fence);
-            }
-            // Block entity du spawner (entité = blaze).
-            emit_be(
-                bes,
-                base_x,
-                base_z,
-                BlockEntity::new_spawner([mx, BASE_Y + 1, mz], "minecraft:blaze"),
-            );
-        }
-        Kind::Wart => {
-            // Rangées de soul sand + nether wart sur le sol.
-            for x in (wx0 + 1)..=(x1 - 1) {
-                for z in (wz0 + 1)..=(z1 - 1) {
-                    if (x + z) % 2 == 0 {
-                        grid.set(x, floor, z, fb.soul_sand);
-                        grid.set(x, BASE_Y, z, fb.wart);
+    /// Tirage pondéré, cinq essais, puis une pièce de fin.
+    fn generate_piece(
+        &mut self,
+        pos: (i32, i32, i32),
+        o: u8,
+        depth: i32,
+        castle: bool,
+    ) -> Option<Piece> {
+        let weights = if castle { &self.castle } else { &self.bridge };
+        let open = weights.iter().any(|w| w.max > 0 && w.placed < w.max);
+        let total: i32 = weights.iter().map(|w| w.weight).sum();
+        let total = if open { total } else { -1 };
+        if total > 0 && depth <= 30 {
+            for _ in 0..5 {
+                let mut k = self.rng.next_int(total);
+                let len = if castle {
+                    self.castle.len()
+                } else {
+                    self.bridge.len()
+                };
+                for i in 0..len {
+                    let w = if castle {
+                        self.castle[i]
+                    } else {
+                        self.bridge[i]
+                    };
+                    k -= w.weight;
+                    if k >= 0 {
+                        continue;
+                    }
+                    if (w.max != 0 && w.placed >= w.max)
+                        || (self.last == Some(w.kind) && !w.allow_in_row)
+                    {
+                        break;
+                    }
+                    if let Some(piece) = self.create(w.kind, pos, o, depth) {
+                        let list = if castle {
+                            &mut self.castle
+                        } else {
+                            &mut self.bridge
+                        };
+                        list[i].placed += 1;
+                        self.last = Some(w.kind);
+                        if list[i].max != 0 && list[i].placed >= list[i].max {
+                            list.remove(i);
+                        }
+                        return Some(piece);
                     }
                 }
             }
         }
-        Kind::Chest => {
-            grid.set(mx, BASE_Y, mz, fb.chest);
-            // Block entity du coffre + butin « nether_bridge » roulé de façon
-            // déterministe (seedé par position).
-            let mut chest = BlockEntity::new(
-                crate::block_entities::BlockEntityKind::Chest,
-                [mx, BASE_Y, mz],
-            );
-            fill_chest_loot(&mut chest, mx, mz);
-            emit_be(bes, base_x, base_z, chest);
+        self.end_filler(pos, o, depth)
+    }
+
+    /// La boîte est-elle acceptable : au-dessus de y = 10 et sans recouvrir une pièce ?
+    fn fits(&self, b: &Bounds) -> bool {
+        b.y0 > 10 && !self.pieces.iter().any(|p| p.bounds.intersects(b))
+    }
+
+    /// `createPiece` d'une pièce tirée ; les tirages du constructeur suivent l'acceptation.
+    fn create(
+        &mut self,
+        kind: WeightKind,
+        pos: (i32, i32, i32),
+        o: u8,
+        depth: i32,
+    ) -> Option<Piece> {
+        let (off, size) = kind.shape();
+        let bounds = Bounds::orient(pos, off, size, o);
+        if !self.fits(&bounds) {
+            return None;
         }
-        _ => {}
+        let kind = match kind {
+            WeightKind::BridgeStraight => Kind::BridgeStraight,
+            WeightKind::BridgeCrossing => Kind::BridgeCrossing,
+            WeightKind::RoomCrossing => Kind::RoomCrossing,
+            WeightKind::StairsRoom => Kind::StairsRoom,
+            WeightKind::MonsterThrone => Kind::MonsterThrone,
+            WeightKind::CastleEntrance => Kind::CastleEntrance,
+            WeightKind::CastleSmallCorridor => Kind::CastleSmallCorridor,
+            WeightKind::CastleSmallCorridorCrossing => Kind::CastleSmallCorridorCrossing,
+            WeightKind::CastleSmallCorridorRightTurn => Kind::CastleSmallCorridorRightTurn {
+                chest: self.rng.next_int(3) == 0,
+            },
+            WeightKind::CastleSmallCorridorLeftTurn => Kind::CastleSmallCorridorLeftTurn {
+                chest: self.rng.next_int(3) == 0,
+            },
+            WeightKind::CastleCorridorStairs => Kind::CastleCorridorStairs,
+            WeightKind::CastleCorridorTBalcony => Kind::CastleCorridorTBalcony,
+            WeightKind::CastleStalkRoom => Kind::CastleStalkRoom,
+        };
+        Some(Piece {
+            kind,
+            bounds,
+            orientation: o,
+            depth,
+        })
+    }
+
+    /// `NBBridgeEndFiller::createPiece` (0x4e51210).
+    fn end_filler(&mut self, pos: (i32, i32, i32), o: u8, depth: i32) -> Option<Piece> {
+        let bounds = Bounds::orient(pos, (-1, -3, 0), (5, 10, 8), o);
+        if !self.fits(&bounds) {
+            return None;
+        }
+        let seed = self.rng.next_int_unbounded() as u32;
+        Some(Piece {
+            kind: Kind::BridgeEndFiller { seed },
+            bounds,
+            orientation: o,
+            depth,
+        })
     }
 }
 
-/// Remplit l'inventaire d'un coffre avec le butin de la table `nether_bridge`,
-/// tiré de façon déterministe (graine = position du coffre) → rejouable.
-fn fill_chest_loot(chest: &mut BlockEntity, wx: i32, wz: i32) {
-    use rand::{RngCore, SeedableRng};
-    let seed = mix(((wx as u64) << 32) ^ (wz as u64 & 0xFFFF_FFFF) ^ 0x00C0_FFE5);
-    let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-    // Objets complets : les fonctions d'enchantement de la table sont appliquées.
-    let drops = crate::loot_table::roll_chest_items_with("minecraft:nether_bridge", &mut rng);
-    let slots = chest.items.len().max(1);
-    for item in drops {
-        // Place dans un slot libre (quelques essais pour éviter les collisions).
-        for _ in 0..8 {
-            let s = (rng.next_u32() as usize) % slots;
-            if chest.items[s].is_air() {
-                chest.items[s] = item;
-                break;
+/// Crée la forteresse du chunk de départ `(cx, cz)` avec le générateur laissé par le test.
+fn create(rng: &mut BedrockRandom, cx: i32, cz: i32) -> Fortress {
+    let orientation = rng.next_int(4) as u8;
+    let (x, z) = (cx * 16 + 2, cz * 16 + 2);
+    let start = Piece {
+        kind: Kind::Start,
+        bounds: Bounds {
+            x0: x,
+            y0: 64,
+            z0: z,
+            x1: x + 18,
+            y1: 73,
+            z1: z + 18,
+        },
+        orientation,
+        depth: 0,
+    };
+    let mut b = Builder {
+        rng,
+        pieces: vec![start],
+        pending: Vec::new(),
+        bridge: BRIDGE_WEIGHTS.to_vec(),
+        castle: CASTLE_WEIGHTS.to_vec(),
+        last: None,
+    };
+    b.add_children(0);
+    while !b.pending.is_empty() {
+        let i = b.rng.next_int(b.pending.len() as i32) as usize;
+        let piece = b.pending.remove(i);
+        b.add_children(piece);
+    }
+    let Builder {
+        rng, mut pieces, ..
+    } = b;
+    let mut bounds = pieces[0].bounds;
+    for p in &pieces[1..] {
+        bounds.encapsulate(&p.bounds);
+    }
+    // Hauteur tirée entre le niveau de la mer du Nether (32) + 16 et + 38.
+    let (low, high) = (48, 70);
+    let range = high - low - (bounds.y1 - bounds.y0);
+    let y = if range > 1 {
+        low + rng.next_int(range)
+    } else {
+        low
+    };
+    let dy = y - bounds.y0;
+    for p in &mut pieces {
+        p.bounds.y0 += dy;
+        p.bounds.y1 += dy;
+    }
+    bounds.y0 += dy;
+    bounds.y1 += dy;
+    Fortress { pieces, bounds }
+}
+
+/// Forteresse du chunk de départ `(cx, cz)` d'une région, gardée en mémoire : chaque chunk de son emprise la
+/// redemande.
+fn fortress(seed: u64, rx: i32, rz: i32) -> Option<Arc<Fortress>> {
+    type Cache = HashMap<(u64, i32, i32), Option<Arc<Fortress>>>;
+    static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
+    let key = (seed, rx, rz);
+    if let Some(found) = CACHE.lock().unwrap().as_ref().and_then(|c| c.get(&key)) {
+        return found.clone();
+    }
+    let built =
+        start_random(seed, rx, rz).map(|((cx, cz), mut rng)| Arc::new(create(&mut rng, cx, cz)));
+    let mut guard = CACHE.lock().unwrap();
+    let cache = guard.get_or_insert_with(HashMap::new);
+    if cache.len() > 256 {
+        cache.clear();
+    }
+    cache.insert(key, built.clone());
+    built
+}
+
+/// Pose dans `grid` (chunk `(cx, cz)`) les pièces des forteresses qui le touchent ; rend leurs coffres et
+/// leurs générateurs de blazes. Appelé avant la décoration, comme chez BDS.
+pub fn place_in_chunk(
+    grid: &mut DimGrid,
+    cx: i32,
+    cz: i32,
+    seed: u64,
+    block_entities: &mut Vec<BlockEntity>,
+) {
+    let mut rng: Option<BedrockRandom> = None;
+    let mut shapes = super::nether_fortress_pieces::Shapes::default();
+    for rx in SPREAD.region_of(cx - REACH)..=SPREAD.region_of(cx + REACH) {
+        for rz in SPREAD.region_of(cz - REACH)..=SPREAD.region_of(cz + REACH) {
+            let Some(fortress) = fortress(seed, rx, rz) else {
+                continue;
+            };
+            if !fortress.bounds.touches_chunk(cx, cz) {
+                continue;
+            }
+            // Un générateur par type de structure, semé par la graine du chunk (0xc970f80).
+            let rng =
+                rng.get_or_insert_with(|| BedrockRandom::new(ChunkSeeds::new(seed).at(cx, cz)));
+            for piece in fortress
+                .pieces
+                .iter()
+                .filter(|p| p.bounds.touches_chunk(cx, cz))
+            {
+                super::nether_fortress_pieces::place(
+                    grid,
+                    cx,
+                    cz,
+                    piece,
+                    rng,
+                    block_entities,
+                    &mut shapes,
+                );
             }
         }
     }
+    shapes.refresh(grid, cx, cz);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::block_registry::BLOCKS;
 
-    /// Le plan d'une forteresse contient plusieurs cellules dont une blaze + une wart.
+    const SEED: u64 = 4_817_747_595_384_169_343;
+
+    /// Chunks de départ rendus par `/locate structure fortress` de BDS 1.26.66.1 sur la graine de référence.
+    const BDS_STARTS: [(i32, i32); 17] = [
+        (-208, -208),
+        (480, 1072),
+        (-608, -400),
+        (816, -320),
+        (-752, 816),
+        (-1120, -576),
+        (-1520, -176),
+        (-1536, -1200),
+        (-1664, 1344),
+        (-384, -1360),
+        (-688, 48),
+        (1088, -912),
+        (1344, 112),
+        (1520, -1120),
+        (2160, 1712),
+        (2272, 384),
+        (640, 1840),
+    ];
+
     #[test]
-    fn plan_has_special_rooms() {
-        let cells = plan(0, 0, 42);
-        assert!(cells.len() >= 4, "forteresse non vide attendue");
-        assert!(
-            cells.values().any(|&k| k == Kind::Blaze),
-            "salle blaze attendue"
-        );
-        assert!(
-            cells.values().any(|&k| k == Kind::Wart),
-            "salle wart attendue"
-        );
+    fn bds_starts_are_fortresses() {
+        for (x, z) in BDS_STARTS {
+            let (cx, cz) = (x >> 4, z >> 4);
+            let (rx, rz) = (SPREAD.region_of(cx), SPREAD.region_of(cz));
+            let found = start_random(SEED, rx, rz).map(|(c, _)| c);
+            assert_eq!(found, Some((cx, cz)), "départ {x}, {z}");
+        }
     }
 
-    /// Un chunk proche de l'origine reçoit bien de la nether brick + un spawner quelque part.
     #[test]
-    fn carve_places_bricks_and_spawner() {
-        let fb = &*FB;
-        let seed = 42u64;
-        // Trouve l'origine de la région (0,0).
-        let (ocx, ocz) = fortress_origin_chunk(0, 0, seed);
-        let mut bricks = 0usize;
-        let mut spawners = 0usize;
-        let mut be_spawners = 0usize;
-        let mut be_chests = 0usize;
-        // Carve une grille de chunks autour de l'origine.
-        for cx in (ocx - 5)..(ocx + 6) {
-            for cz in (ocz - 5)..(ocz + 6) {
-                let (bx, bz) = (cx * 16, cz * 16);
-                let mut grid =
-                    DimGrid::test_floor(bx, bz, 0, 128, BLOCKS.get("minecraft:netherrack"), 80);
+    fn locate_from_origin_matches_bds() {
+        assert_eq!(locate(SEED, 0, 0), Some((-208, -208)));
+    }
+
+    /// Réponses de `/locate structure fortress` de BDS depuis le centre de chaque région `(rx, rz)`, rx et rz de
+    /// -3 à 3 (ligne rx, colonne rz).
+    const BDS_LOCATE: [[(i32, i32); 7]; 7] = [
+        [
+            (-1536, -1200),
+            (-1120, -576),
+            (-1520, -176),
+            (-1520, -176),
+            (-752, 816),
+            (-752, 816),
+            (-1664, 1344),
+        ],
+        [
+            (-384, -1360),
+            (-608, -400),
+            (-608, -400),
+            (-688, 48),
+            (-752, 816),
+            (-752, 816),
+            (-752, 816),
+        ],
+        [
+            (-384, -1360),
+            (-608, -400),
+            (-208, -208),
+            (-688, 48),
+            (-752, 816),
+            (-752, 816),
+            (480, 1072),
+        ],
+        [
+            (-384, -1360),
+            (-208, -208),
+            (-208, -208),
+            (-208, -208),
+            (480, 1072),
+            (480, 1072),
+            (640, 1840),
+        ],
+        [
+            (1088, -912),
+            (1088, -912),
+            (816, -320),
+            (816, -320),
+            (480, 1072),
+            (480, 1072),
+            (640, 1840),
+        ],
+        [
+            (1088, -912),
+            (1088, -912),
+            (1344, 112),
+            (1344, 112),
+            (1344, 112),
+            (640, 1840),
+            (640, 1840),
+        ],
+        [
+            (1520, -1120),
+            (1520, -1120),
+            (1344, 112),
+            (1344, 112),
+            (2272, 384),
+            (2160, 1712),
+            (2160, 1712),
+        ],
+    ];
+
+    #[test]
+    fn locate_matches_bds_from_49_regions() {
+        for (a, row) in BDS_LOCATE.iter().enumerate() {
+            for (b, &expected) in row.iter().enumerate() {
+                let (rx, rz) = (a as i32 - 3, b as i32 - 3);
+                let got = locate(SEED, rx * 480 + 240, rz * 480 + 240);
+                assert_eq!(got, Some(expected), "région {rx}, {rz}");
+            }
+        }
+    }
+
+    #[test]
+    fn orient_box_matches_bds_end_filler() {
+        // Cas de 0x4f51210 pour une pièce de fin de 5 × 10 × 8 décalée de (-1, -3, 0).
+        let at = (100, 60, 200);
+        let b = |o| Bounds::orient(at, (-1, -3, 0), (5, 10, 8), o);
+        assert_eq!((b(0).x0, b(0).x1, b(0).z0, b(0).z1), (99, 103, 200, 207));
+        assert_eq!((b(1).x0, b(1).x1, b(1).z0, b(1).z1), (93, 100, 199, 203));
+        assert_eq!((b(2).x0, b(2).x1, b(2).z0, b(2).z1), (99, 103, 193, 200));
+        assert_eq!((b(3).x0, b(3).x1, b(3).z0, b(3).z1), (100, 107, 199, 203));
+        assert_eq!((b(0).y0, b(0).y1), (57, 66));
+    }
+
+    #[test]
+    fn fortress_is_built_without_overlaps() {
+        let f = fortress(SEED, -1, -1).expect("forteresse de la région (-1, -1)");
+        assert!(f.pieces.len() > 20, "{} pièces", f.pieces.len());
+        assert!((48..=70).contains(&f.bounds.y0));
+        for (i, a) in f.pieces.iter().enumerate() {
+            for b in &f.pieces[i + 1..] {
+                assert!(!a.bounds.intersects(&b.bounds), "{a:?} recouvre {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn fortress_chunks_get_bricks_and_a_blaze_spawner() {
+        let f = fortress(SEED, -1, -1).unwrap();
+        let brick = BLOCKS.get("minecraft:nether_brick");
+        let (mut bricks, mut spawners) = (0, 0);
+        for cx in f.bounds.x0 >> 4..=f.bounds.x1 >> 4 {
+            for cz in f.bounds.z0 >> 4..=f.bounds.z1 >> 4 {
+                let mut grid = DimGrid::new(cx * 16, cz * 16, 0, 128);
                 let mut bes = Vec::new();
-                carve_into_chunk(&mut grid, bx, bz, seed, &mut bes);
-                bricks += grid.count(fb.brick);
-                spawners += grid.count(fb.spawner);
-                be_spawners += bes
+                place_in_chunk(&mut grid, cx, cz, SEED, &mut bes);
+                bricks += grid.count(brick);
+                spawners += bes
                     .iter()
-                    .filter(|b| b.kind == crate::block_entities::BlockEntityKind::MobSpawner)
-                    .count();
-                be_chests += bes
-                    .iter()
-                    .filter(|b| b.kind == crate::block_entities::BlockEntityKind::Chest)
+                    .filter(|b| b.spawn_entity.as_deref() == Some("minecraft:blaze"))
                     .count();
             }
         }
-        assert!(
-            bricks > 100,
-            "nether brick de forteresse attendue (trouvé {bricks})"
-        );
-        assert!(spawners >= 1, "au moins un spawner de blaze attendu");
-        // Les block entities émises doivent correspondre aux blocs posés.
-        assert_eq!(be_spawners, spawners, "1 block entity par spawner");
-        assert!(be_chests >= 1, "au moins un coffre (block entity) attendu");
-    }
-
-    /// Le coffre de forteresse est pré-rempli avec du butin (table nether_bridge).
-    #[test]
-    fn fortress_chest_has_loot() {
-        let mut chest =
-            BlockEntity::new(crate::block_entities::BlockEntityKind::Chest, [10, 64, 20]);
-        fill_chest_loot(&mut chest, 10, 20);
-        let non_air = chest.items.iter().filter(|i| !i.is_air()).count();
-        assert!(
-            non_air > 0,
-            "le coffre de forteresse doit contenir du butin"
-        );
-        // Déterministe : même position -> même butin.
-        let mut chest2 =
-            BlockEntity::new(crate::block_entities::BlockEntityKind::Chest, [10, 64, 20]);
-        fill_chest_loot(&mut chest2, 10, 20);
-        assert_eq!(
-            chest.items.iter().filter(|i| !i.is_air()).count(),
-            non_air,
-            "butin déterministe par position"
-        );
+        assert!(bricks > 1000, "{bricks} briques");
+        let thrones = f
+            .pieces
+            .iter()
+            .filter(|p| p.kind == Kind::MonsterThrone)
+            .count();
+        assert_eq!(spawners, thrones);
     }
 }

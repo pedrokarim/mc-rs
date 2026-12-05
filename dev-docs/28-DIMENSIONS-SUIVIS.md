@@ -27,9 +27,11 @@ Mesure : 90 chunks autour de l'origine, graine 4817747595384169343, comparés b
   (0,0625) et la hauteur où il est lu (y = 0) sont supposées.
 - [ ] Surfaces « capped » (vallée des âmes, deltas de basalte) et forêt biscornue : écrites d'après le code
   de BDS, jamais comparées (aucun de ces biomes dans la zone). Relever une zone qui les contient.
-- [ ] Forteresses : `world/nether_fortress.rs` est un générateur procédural écrit pour mc-rs. BDS pose les
-  pièces fixes de Java 1.12 (`NetherBridgePieces`) ; rien n'est porté. Le butin des coffres et les
-  générateurs de blazes, branchés sur ce générateur, resteront à rebrancher sur les nouvelles pièces.
+- [x] Forteresses : pièces de BDS (`NetherBridgePieces` de Java 1.12), placement, création, pose, coffres et
+  générateurs de blazes, `/locate`. 99,23 % des cases de forteresse identiques à BDS (document 27).
+- [ ] Forteresses, raccords des barrières au bord d'un chunk : le terrain au-delà du bord compte pour de l'air.
+- [ ] Forteresses, matériau « plante » de `fillColumnDown` : approché par « non solide, ni air, ni liquide, ni
+  feu ».
 - [ ] Bastions, portails en ruine, fossiles : laissés à l'agent `structures`.
 
 ## Génération de l'End

@@ -1,6 +1,6 @@
 //! Générateur du Nether : relief, bedrock et biomes de BDS ([`super::nether_terrain`],
-//! [`super::nether_biomes`]), surfaces des biomes ([`super::nether_surface`]), puis décoration et
-//! forteresse.
+//! [`super::nether_biomes`]), surfaces des biomes ([`super::nether_surface`]), puis forteresses et
+//! décoration.
 
 use std::sync::{Arc, Mutex};
 
@@ -30,11 +30,10 @@ pub fn generate_nether_chunk(
         &noises.terrain,
         &mut random,
     );
+    // Les structures passent avant la décoration, comme dans `NetherGenerator::postProcess` de BDS.
     let mut block_entities = Vec::new();
+    super::nether_fortress::place_in_chunk(&mut grid, chunk_x, chunk_z, seed, &mut block_entities);
     super::nether_decorate::decorate(&mut grid, base_x, base_z, &biomes, seed);
-    // Structures : forteresse du Nether (carve par-dessus la décoration), qui
-    // émet ses coffres/spawners comme block entities.
-    super::nether_fortress::carve_into_chunk(&mut grid, base_x, base_z, seed, &mut block_entities);
     let payload = grid.serialize(&biomes);
     (
         (super::nether_terrain::HEIGHT / 16) as u32,

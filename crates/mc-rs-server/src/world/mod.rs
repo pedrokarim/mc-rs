@@ -20,6 +20,7 @@ pub mod light;
 pub mod nether_biomes;
 pub mod nether_decorate;
 pub mod nether_fortress;
+pub mod nether_fortress_pieces;
 pub mod nether_generator;
 pub mod nether_portal_build;
 pub mod nether_surface;

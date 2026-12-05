@@ -26,7 +26,8 @@ génère pour les mêmes chunks (test ignoré `chunk_cache::tests::dump_dimensio
 
 ## Nether
 
-`world/nether_generator.rs` enchaîne relief, bedrock, biomes, surfaces, puis la décoration et la forteresse.
+`world/nether_generator.rs` enchaîne relief, bedrock, biomes, surfaces, forteresses, puis la décoration
+(`NetherGenerator::postProcess`, 0x5164a10, pose les structures avant de décorer).
 
 ### Relief (`world/nether_terrain.rs`)
 
@@ -62,10 +63,41 @@ Encore le portage de Nukkit : minerais, sources de lave,
 glowstone, feu, végétation et champignons géants, deltas de basalte. C'est l'écart principal (voir le
 document 28).
 
-### Forteresses (`world/nether_fortress.rs`)
+### Forteresses (`world/nether_fortress.rs`, `world/nether_fortress_pieces.rs`)
 
-Générateur procédural écrit pour mc-rs, sans rapport avec les
-pièces de BDS. À remplacer.
+Port des pièces `NB*` de BDS 1.26.52.3, qui suivent les `NetherBridgePieces` de Java 1.12.
+
+Placement (0x4fd0b70, commun avec les bastions) : régions de 30 chunks, écart 4, sel 30084232, deux
+`nextInt(26)` d'un MT19937 semé par la région. Le test de biome qui suit ne refuse aucun biome du Nether
+pour une forteresse. Le même générateur tire `nextInt(6)` : sous 2, forteresse ; sinon bastion.
+
+`/locate structure fortress` rend le coin nord-ouest du chunk de départ, sans le décalage de 8 des autres
+structures. BDS prend le départ le plus proche en écart maximal de chunks (le plus grand de |dx| et |dz|) ;
+à égalité, le plus petit dx, puis le plus petit dz.
+
+Création (0x4e4ffb0) : le générateur du placement continue. La pièce de départ, une croisée de ponts de
+19 × 10 × 19 en (16 cx + 2, 64, 16 cz + 2), prend `nextInt(4)` pour orientation. Ensuite, jusqu'à vider la
+liste d'attente, BDS retire une pièce au hasard (`nextInt(taille)`) et lui fait ajouter ses voisines :
+- tirage pondéré, cinq essais au plus ;
+- poids des ponts : 30, 10, 10, 10, 5 et 5 ; poids des couloirs du château : 25, 15, 5, 5, 10, 7 et 5 ;
+- une pièce refusée (sous y = 11, ou qui en recouvre une autre) laisse essayer les poids suivants ;
+- 30 niveaux au plus ;
+- au-delà de 112 blocs du départ, une pièce de fin. BDS la garde, Java 1.12 la jetait.
+
+La forteresse est ensuite déplacée en hauteur : son bas est tiré entre y = 48 et y = 70.
+
+Pose (0xc970f80) : pour chaque structure, le générateur est resemé par la graine du chunk (`ChunkSeeds`), puis
+chaque pièce qui touche le chunk y pose sa part, dans l'ordre de création. Contenu :
+- générateurs de blazes : posés par la salle du trône ;
+- coffres : posés par les virages de couloir, une fois sur trois. Table `nether_bridge`, graine tirée par
+  `nextInt()` ;
+- raccords des barrières : recalculés une fois les pièces posées.
+
+Mesure sur les 31 chunks enregistrés par BDS autour de la forteresse (-208, -208) : 99,23 % des cases de
+forteresse (briques, barrières, escaliers, verrues, coffres, générateurs) portent le même bloc, 98,99 % le
+même état. Les écarts de bloc sont des colonnes de fondation qui descendent dans des grottes du Nether
+présentes chez BDS et absentes de mc-rs ; ceux d'état, des raccords de barrières au bord d'un chunk (26) ou
+contre ces grottes (9), et quatre verrues qui ont poussé pendant le relevé. Les 49 réponses de `/locate` de BDS (centres des régions -3 à 3) sont retrouvées.
 
 ## End
 
