@@ -104,7 +104,8 @@ pub struct PublicAddress {
 /// publique configurée, elle ne contient plus aucun candidat de l'hôte. La priorité garde la
 /// préférence locale du candidat de l'hôte et prend la préférence de type 100 (RFC 8445 § 5.1.2.1),
 /// comme chez BDS pour une interface IPv4 (pour une interface IPv6 et une adresse publique IPv4, BDS
-/// retire encore 10 à la préférence locale : mc-rs n'annonce pas d'IPv6).
+/// retire encore 10 à la préférence locale ; mc-rs n'annonce pas d'IPv6 sur le port partagé, seul
+/// cas où une adresse publique est permise).
 /// L'agent ICE n'a pas besoin de connaître ces candidats : le client les vise, le NAT renvoie ses
 /// tests sur le port local, et l'agent apprend son adresse comme candidat pair-réflexif.
 pub fn publish_candidates(sdp: &str, public: PublicAddress) -> String {

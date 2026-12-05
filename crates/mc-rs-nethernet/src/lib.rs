@@ -18,6 +18,7 @@
 
 pub mod framing;
 pub mod identity;
+mod interfaces;
 pub mod sdp;
 
 use std::net::{IpAddr, SocketAddr};
@@ -118,11 +119,24 @@ pub struct NetherNetServer {
 }
 
 struct Shared {
-    api: API,
+    /// Réglages WebRTC communs ; chaque connexion y ajoute les adresses de la machine.
+    settings: SettingEngine,
     identity: OperatorIdentity,
     public_address: Option<PublicAddress>,
     motd: Arc<RwLock<Motd>>,
     incoming: mpsc::UnboundedSender<NetherNetPeer>,
+}
+
+impl Shared {
+    /// API WebRTC d'une connexion : les réglages communs et les adresses de la machine relevées à
+    /// cet instant.
+    fn api(&self) -> API {
+        let mut settings = self.settings.clone();
+        if let Some(net) = interfaces::local_network() {
+            settings.set_vnet(Some(Arc::new(net)));
+        }
+        APIBuilder::new().with_setting_engine(settings).build()
+    }
 }
 
 impl NetherNetServer {
@@ -146,15 +160,22 @@ impl NetherNetServer {
 
         let mut settings = SettingEngine::default();
         settings.set_ice_multicast_dns_mode(MulticastDnsMode::Disabled);
-        // shortcut: candidats IPv4 seulement ; webrtc-rs 0.17.3 lit sous Windows les adresses IPv6 des
-        // interfaces avec les octets de chaque groupe inversés (2001:861:… devient 120:6108:…), à
-        // rouvrir quand une version de webrtc-rs les lira juste.
-        settings.set_network_types(vec![NetworkType::Udp4]);
-        // Adresses locales au lien (169.254.0.0/16) : pas de socket possible, juste un avertissement
-        // par connexion.
+        // IPv4 et IPv6, comme BDS 1.26.66.1 qui annonce aussi les adresses IPv6 globales de la
+        // machine (adresses IPv6 lues par [`interfaces::local_network`] sous Windows).
+        // shortcut: port UDP partagé (udp_port) en IPv4 seulement ; le multiplexeur de webrtc-ice
+        // 0.17.3 donne une seule Conn à tous les candidats, un paquet IPv6 y est attribué à un candidat
+        // IPv4 et la poignée de main DTLS échoue (essai du 2026-12-05, socket double pile comme deux
+        // sockets). À reprendre quand webrtc-rs aura un multiplexeur par famille (webrtc 0.21, `rtc`).
+        settings.set_network_types(if config.udp_port == 0 {
+            vec![NetworkType::Udp4, NetworkType::Udp6]
+        } else {
+            vec![NetworkType::Udp4]
+        });
+        // Adresses locales au lien (169.254.0.0/16, fe80::/10) : pas de socket sans numéro
+        // d'interface, juste un avertissement par connexion. BDS ne les annonce pas non plus.
         settings.set_ip_filter(Box::new(|ip: IpAddr| match ip {
             IpAddr::V4(v4) => !v4.is_link_local(),
-            IpAddr::V6(_) => false,
+            IpAddr::V6(v6) => !v6.is_unicast_link_local(),
         }));
         settings.set_sctp_max_message_size_can_receive(MAX_MESSAGE_SIZE as u32);
         settings.set_sctp_max_message_size_can_send(SctpMaxMessageSize::Bounded(
@@ -170,12 +191,11 @@ impl NetherNetServer {
                 socket,
             ))));
         }
-        let api = APIBuilder::new().with_setting_engine(settings).build();
 
         let listener = tokio::net::TcpListener::bind(config.http_addr).await?;
         let (incoming_tx, incoming) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
-            api,
+            settings,
             identity,
             public_address: config.public_address,
             motd,
@@ -328,7 +348,7 @@ async fn negotiate(
 
     let pc = Arc::new(
         shared
-            .api
+            .api()
             .new_peer_connection(RTCConfiguration {
                 bundle_policy: RTCBundlePolicy::MaxBundle,
                 ..Default::default()
