@@ -13,7 +13,9 @@ ne disent rien de la parité avec BDS.
 
 ### Réglages lus mais pas appliqués
 
-- Règles de jeu : envoyées au client, appliquées nulle part (chantier en cours, vague 4 de la survie).
+- Règles de jeu : neuf restent sans effet (blocs de commande, `doInsomnia`, `respawnBlocksExplode`,
+  `recipesUnlock`, `doLimitedCrafting`, `projectilesCanBreakBlocks`, `tntExplosionDropDecay`) ; les autres sont
+  mesurées par la suite `survie-regles`.
 - `server.online_mode` : un joueur non authentifié entre quand même.
 - `server.max_players` : affiché dans le ping, ne refuse aucune connexion.
 - `gameplay.pvp`, `gameplay.spawn_protection` : sans effet.
@@ -29,7 +31,7 @@ ne disent rien de la parité avec BDS.
 
 ### Monde
 
-- Manoirs, vestiges de bastion, entités des structures, block entities des chambres d'épreuves.
+- Vestiges de bastion, entités des structures, block entities des chambres d'épreuves.
 - Écoulement des liquides de la génération, canyons sous-marins, frontières de biomes, décoration de BDS.
 
 ### Réseau et serveur

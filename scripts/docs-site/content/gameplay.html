@@ -90,9 +90,11 @@ sur MC-RS.</p>
 <h2 id="manque">Ce qui manque encore</h2>
 
 <ul>
-  <li>Les règles de jeu (<code>/gamerule</code>) sont envoyées au client comme le fait BDS, mais le serveur n'en
-  applique aucune : <code>keepInventory</code>, <code>doMobSpawning</code> ou <code>mobGriefing</code> sont sans
-  effet.</li>
+  <li>Neuf règles de jeu restent sans effet : celles des blocs de commande (<code>commandBlockOutput</code>,
+  <code>commandBlocksEnabled</code>, <code>maxCommandChainLength</code>), <code>doInsomnia</code>,
+  <code>respawnBlocksExplode</code>, <code>recipesUnlock</code>, <code>doLimitedCrafting</code>,
+  <code>projectilesCanBreakBlocks</code> et <code>tntExplosionDropDecay</code>. Les autres s'appliquent comme chez
+  BDS, mesurées par la suite <code>survie-regles</code>.</li>
   <li>Le serveur ne simule pas le déplacement du joueur : il accepte la position envoyée par le client, là où BDS
   la corrige.</li>
   <li>Combat entre joueurs : le réglage <code>pvp</code> est lu mais pas appliqué.</li>
