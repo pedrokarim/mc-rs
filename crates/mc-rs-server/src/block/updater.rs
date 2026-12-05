@@ -250,7 +250,7 @@ fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
         }
     }
     let mut rng = rand::thread_rng();
-    let mut targets: Vec<([i32; 3], u32)> = Vec::new();
+    let mut targets: Vec<[i32; 3]> = Vec::new();
     for (cx, cz) in chunks {
         let tickable =
             (-1..=1).all(|dx| (-1..=1).all(|dz| cache.is_loaded((cx + dx) * 16, (cz + dz) * 16)));
@@ -275,19 +275,20 @@ fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
                 };
             }
             if *flag == SOME {
-                cache.sample_sub_chunk(cx, cz, index, per_subchunk, &mut rng, |pos, id| {
-                    if behavior::ticks_randomly(id) {
-                        targets.push((pos, id));
-                    }
+                cache.sample_sub_chunk(cx, cz, index, per_subchunk, &mut rng, |pos, _| {
+                    targets.push(pos);
                 });
             }
         }
         cache.block_updates.tickable.insert((cx, cz), flags);
     }
-    for (pos, id) in targets {
+    // Le bloc est lu au moment de son tick, comme PMMP `tickChunk` : un bloc né d'un tick précédent du même tour
+    // (cactus qui pousse) peut vieillir aussitôt. BDS 1.26.66.1 envoie ainsi des cactus nés à l'âge 1 (banc de
+    // parité, `survie-cultures/canne-cactus`).
+    for pos in targets {
         let mut world = BlockWorld::new(cache);
-        // Un tick précédent du même tour a pu changer ce bloc.
-        if world.get(pos) == id {
+        let id = world.get(pos);
+        if behavior::ticks_randomly(id) {
             behavior::on_random_tick(&mut world, pos, id);
         }
     }

@@ -202,8 +202,15 @@ impl Behavior for Door {
             pos
         };
         if let Some(open) = power_front(w, lower, &[lower, Facing::Up.side(lower)]) {
-            if open != door.open {
-                Self::set_open(w, pos, id, open);
+            if open != door.open && Self::set_open(w, pos, id, open) {
+                // Alimentée, la porte de BDS 1.26.66.1 réécrit aussi sa moitié haute, inchangée, dans le même
+                // paquet (banc de parité, `survie-redstone/porte-de-fer`) ; ouverte à la main, rien ne revient au
+                // joueur.
+                let upper = Facing::Up.side(lower);
+                let upper_id = w.get(upper);
+                if DoorState::read(upper_id).is_some_and(|d| d.top) {
+                    w.set_without_update(upper, upper_id);
+                }
             }
         }
     }

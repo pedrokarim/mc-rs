@@ -222,9 +222,12 @@ pub fn notify_around(w: &mut BlockWorld, pos: [i32; 3]) {
 // - les récepteurs voient la sortie d'un répéteur ou d'un comparateur dans le tick où elle change.
 
 /// Un producteur a changé de sortie : ses voisins le verront à la prochaine évaluation du circuit, au premier
-/// tick pair qui suit.
+/// tick pair qui suit. Une plaque de pression n'est vue qu'un tick plus tard : chez BDS 1.26.66.1, le fil
+/// s'allume 2 à 4 ticks après la plaque enfoncée et s'éteint 2 ticks après elle, contre 1 à 2 pour un levier
+/// (banc de parité, `survie-redstone/plaque`, `plaque-bois`).
 pub fn notify_source(w: &mut BlockWorld, pos: [i32; 3]) {
-    let due = (w.now_tick() / 2 + 1) * 2;
+    let lag = u64::from(state::short_name(w.get(pos)).ends_with("pressure_plate"));
+    let due = ((w.now_tick() + lag) / 2 + 1) * 2;
     let state = w.redstone();
     if !state.deferred.iter().any(|&(p, _)| p == pos) {
         state.deferred.push((pos, due));

@@ -221,6 +221,7 @@
     {
       "name": "feu-vitesse-1",
       "domain": "feu",
+      "known": "Hasard : la durée de vie d'un feu sur la pierre varie d'un lancement à l'autre (12 s, puis plus de 20 s chez BDS ; 17 s chez mc-rs). Le harnais montre que les ticks programmés du feu tournent à la vitesse 1.",
       "description": "Feu allumé au briquet sur de la pierre en (14, 200, 25), doFireTick vrai et randomTickSpeed 1 (valeur par défaut) pendant 20 s : BDS l'éteint vers 12 s, alors qu'à la vitesse 0 il dure (`feu-briquet`).",
       "steps": [
         {"command": "/give @s flint_and_steel"},
