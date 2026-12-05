@@ -24,13 +24,16 @@ import (
 // réglages, puis chaque harnais compare ce que les deux serveurs ont envoyé. Voir dev-docs/38-PARITE-BDS.md.
 
 type parityConfig struct {
-	root      string
-	bds       bdsServer
-	mcrs      mcrsServer
-	outDir    string
-	token     oauth2.TokenSource
-	palette   *blockPalette
-	bdsHashes bool
+	root string
+	bds  bdsServer
+	mcrs mcrsServer
+	// Transport du bot vers mc-rs et adresse correspondante.
+	mcrsNetwork string
+	mcrsAddr    string
+	outDir      string
+	token       oauth2.TokenSource
+	palette     *blockPalette
+	bdsHashes   bool
 }
 
 // targetRun : ce qu'un serveur a envoyé pendant la suite, et les observations vivantes de chaque harnais.
@@ -61,6 +64,7 @@ func parity(args []string) {
 	mcrsExe := fs.String("mcrs", "", "binaire de mc-rs (défaut : target/release/mc-rs-server.exe)")
 	mcrsDir := fs.String("mcrs-dir", "", "dossier d'exécution de mc-rs pour le banc (défaut : run/parity)")
 	mcrsPort := fs.Int("mcrs-port", 19145, "port de mc-rs")
+	mcrsNetwork := fs.String("mcrs-network", "raknet", "transport vers mc-rs : raknet ou nethernet (signalisation HTTP sur le même port)")
 	bdsPort := fs.Int("bds-port", 19150, "port de signalisation de BDS (server-port)")
 	bdsPort6 := fs.Int("bds-port6", 19151, "server-portv6 de BDS")
 	bdsUDP := fs.Int("bds-udp", 19152, "port UDP WebRTC de BDS (server-udp-ports)")
@@ -88,6 +92,15 @@ func parity(args []string) {
 	if *only != "" {
 		onlyList = strings.Split(*only, ",")
 	}
+	switch *mcrsNetwork {
+	case "raknet":
+		cfg.mcrsAddr = fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port)
+	case "nethernet":
+		cfg.mcrsAddr = fmt.Sprintf("http://127.0.0.1:%d", cfg.mcrs.port)
+	default:
+		log.Fatalf("-mcrs-network : raknet ou nethernet, pas %q", *mcrsNetwork)
+	}
+	cfg.mcrsNetwork = *mcrsNetwork
 	suites, err := loadSuites(pick(*harnessDir, "scripts/dev/bds_capture/harnesses"), onlyList)
 	if err != nil {
 		log.Fatal(err)
@@ -207,12 +220,15 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 	}
 
 	bdsNetwork, bdsAddr := "nethernet", fmt.Sprintf("http://127.0.0.1:%d", cfg.bds.port)
+	mcrsNetwork, mcrsAddr := cfg.mcrsNetwork, cfg.mcrsAddr
 	if s.World.Transport == "raknet" {
-		// Second joueur hors ligne (parity_survival.go) : BDS n'accepte que des comptes Xbox en NetherNet.
+		// Second joueur hors ligne (parity_survival.go) : BDS n'accepte que des comptes Xbox en NetherNet,
+		// et mc-rs exige en NetherNet l'identité signée d'un compte.
 		bdsNetwork, bdsAddr = "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.bds.port)
+		mcrsNetwork, mcrsAddr = "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port)
 	}
 	ref := playTarget(cfg, s, "bds", bds, bdsNetwork, bdsAddr, cfg.bdsHashes, out, "")
-	mine := playTarget(cfg, s, "mcrs", mcrs, "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port), false, out, ref.opName())
+	mine := playTarget(cfg, s, "mcrs", mcrs, mcrsNetwork, mcrsAddr, false, out, ref.opName())
 
 	var results []harnessResult
 	for _, h := range s.Harnesses {
