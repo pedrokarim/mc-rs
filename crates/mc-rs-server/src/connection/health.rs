@@ -524,6 +524,11 @@ impl Connection {
     }
 
     /// `Living::damageItem` sur une pièce portée : usure avec Solidité, son de bris.
+    ///
+    /// L'usure part au joueur en PlayerArmorDamage, comme chez BDS 1.26.66.1 : casque en fer usé par
+    /// `/damage @s 7` (suite survie-sauvegarde), plastron par les coups de zombie (survie-combat). Le
+    /// client l'applique lui-même : la case change sans InventorySlot et garde son identifiant de pile.
+    /// PMMP renvoyait la case entière.
     pub(super) fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
         let mut item = self.inventory.armor[slot].item.clone();
         let before = crate::durability::damage_of(&item);
@@ -532,16 +537,33 @@ impl Connection {
             amount,
             &mut rand::thread_rng(),
         );
+        let after = crate::durability::damage_of(&item);
+        let worn = after > before;
+        if worn {
+            let pairs = [(slot as i32, after.min(i16::MAX as u32) as i16)];
+            self.player.out.to_self.push((
+                packet_id::PLAYER_ARMOR_DAMAGE,
+                combat::player_armor_damage(&pairs),
+            ));
+        }
         if broken {
             self.broadcast_sound_all(LevelSoundEvent::non_actor(
                 LevelSoundEvent::BREAK,
                 self.feet_position(),
             ));
-            item = ItemStack::AIR;
-        }
-        if broken || crate::durability::damage_of(&item) != before {
-            self.inventory_manager
-                .set_slot(&mut self.inventory, InvKey::Armor, slot, item);
+            // shortcut: le bris n'est pas relevé sur BDS, la case vidée part encore en InventorySlot
+            // comme chez PMMP ; à mesurer avec une pièce à un point de durabilité.
+            self.inventory_manager.set_slot(
+                &mut self.inventory,
+                InvKey::Armor,
+                slot,
+                ItemStack::AIR,
+            );
+            self.player.armor_dirty = true;
+        } else if worn {
+            if let Some(entry) = self.inventory.slot_mut(InvKey::Armor, slot) {
+                entry.item = item;
+            }
             self.player.armor_dirty = true;
         }
     }
@@ -963,6 +985,11 @@ impl Connection {
         ] {
             self.attributes.must_get_mut(id).set_value(v, true);
         }
+        // BDS 1.26.66.1 renvoie à la reconnexion le niveau relu comme valeur par défaut de l'attribut
+        // (5 après `/xp 5L`, suite survie-sauvegarde) ; en jeu, elle reste 0.
+        self.attributes
+            .must_get_mut(ids::EXPERIENCE_LEVEL)
+            .default_value = state.xp_level;
         for e in &state.effects {
             let Some(kind) = EffectKind::from_id(e.id) else {
                 continue;

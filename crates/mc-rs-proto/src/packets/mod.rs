@@ -93,6 +93,7 @@ pub mod packet_id {
     pub const PLAYER_TOGGLE_CRAFTER_SLOT_REQUEST: u32 = 0x132;
     pub const ITEM_STACK_REQUEST: u32 = 0x93;
     pub const ITEM_STACK_RESPONSE: u32 = 0x94;
+    pub const PLAYER_ARMOR_DAMAGE: u32 = 0x95;
     pub const SERVERBOUND_LOADING_SCREEN: u32 = 0x138;
     // Visuels
     pub const SPAWN_PARTICLE_EFFECT: u32 = 0x76;

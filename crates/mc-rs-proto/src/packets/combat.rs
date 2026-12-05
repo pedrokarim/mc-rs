@@ -79,6 +79,21 @@ pub mod use_method {
     pub const CONSUME: i32 = 3;
 }
 
+/// PlayerArmorDamage (S→C, 0x95) : liste (VarUInt32, 5 au plus) de paires case d'armure (VarInt32 :
+/// 0 tête, 1 torse, 2 jambes, 3 pieds, 4 corps) et usure (int16 LE). Schéma Mojang
+/// `PlayerArmorDamagePacketPayload` et `ArmorSlotAndDamagePair`, gophertunnel
+/// `player_armour_damage.go`. L'usure est la valeur `Damage` atteinte par la pièce, pas l'écart : BDS
+/// 1.26.66.1 envoie 1, 2, 3 puis 4 pour quatre coups de zombie sur un plastron neuf.
+pub fn player_armor_damage(pairs: &[(i32, i16)]) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(1 + pairs.len() * 7);
+    w.write_var_u32(pairs.len() as u32);
+    for &(slot, damage) in pairs {
+        w.write_var_i32(slot);
+        w.write_i16_le(damage);
+    }
+    w.into_bytes()
+}
+
 /// Actions d'AnimatePacket : valeurs de PMMP (`AnimatePacket::ACTION_*`), gophertunnel v1.62.0 et
 /// CloudburstProtocol (`AnimateSerializer_v291`), qui concordent. Le schéma Mojang ne liste que les
 /// noms (`NoAction`, `Swing`, `WakeUp`, `CriticalHit`, `MagicCriticalHit`) sans leurs valeurs, et
@@ -146,6 +161,16 @@ mod tests {
         r.read_u8().unwrap();
         r.read_string().unwrap();
         assert_eq!(r.read_var_u32().unwrap(), 4);
+    }
+
+    #[test]
+    fn player_armor_damage_layout() {
+        let bytes = player_armor_damage(&[(0, 1)]);
+        let mut r = ProtoReader::new(&bytes);
+        assert_eq!(r.read_var_u32().unwrap(), 1);
+        assert_eq!(r.read_var_i32().unwrap(), 0);
+        assert_eq!(r.read_i16_le().unwrap(), 1);
+        assert_eq!(r.remaining(), 0);
     }
 
     #[test]
