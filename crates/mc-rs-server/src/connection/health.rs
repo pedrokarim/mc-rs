@@ -529,6 +529,10 @@ impl Connection {
     /// `/damage @s 7` (suite survie-sauvegarde), plastron par les coups de zombie (survie-combat). Le
     /// client l'applique lui-même : la case change sans InventorySlot et garde son identifiant de pile.
     /// PMMP renvoyait la case entière.
+    ///
+    /// Le coup qui brise la pièce ne part pas en PlayerArmorDamage : BDS 1.26.66.1 envoie la case
+    /// vidée (InventorySlot, fenêtre 120) et le son de bris à hauteur des yeux (casque de fer à 165
+    /// sur 166, `survie-combat/armure-brisee`).
     pub(super) fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
         let mut item = self.inventory.armor[slot].item.clone();
         let before = crate::durability::damage_of(&item);
@@ -539,7 +543,7 @@ impl Connection {
         );
         let after = crate::durability::damage_of(&item);
         let worn = after > before;
-        if worn {
+        if worn && !broken {
             let pairs = [(slot as i32, after.min(i16::MAX as u32) as i16)];
             self.player.out.to_self.push((
                 packet_id::PLAYER_ARMOR_DAMAGE,
@@ -549,10 +553,8 @@ impl Connection {
         if broken {
             self.broadcast_sound_all(LevelSoundEvent::non_actor(
                 LevelSoundEvent::BREAK,
-                self.feet_position(),
+                self.position,
             ));
-            // shortcut: le bris n'est pas relevé sur BDS, la case vidée part encore en InventorySlot
-            // comme chez PMMP ; à mesurer avec une pièce à un point de durabilité.
             self.inventory_manager.set_slot(
                 &mut self.inventory,
                 InvKey::Armor,
@@ -1717,8 +1719,44 @@ impl Connection {
         ]
     }
 
+    /// Son de pose d'une pièce d'armure, quel que soit le chemin qui l'a posée (demande d'inventaire,
+    /// clic dans le vide, commande). BDS 1.26.66.1 le joue pour toute pièce d'un autre type que la
+    /// précédente, rien pour la même pièce reposée ni pour une case vidée, au type `minecraft:player`
+    /// avec l'identifiant du joueur, à une hauteur propre à la case : 1,52 au-dessus des pieds pour la
+    /// tête, 0,9 pour le torse et les jambes, les pieds pour les bottes (harnais
+    /// `survie-combat/armure` et `armure-pose`). La case changée part aussi aux autres joueurs.
+    fn announce_armor_changes(&mut self) {
+        const HEIGHTS: [f32; 4] = [1.52, 0.9, 0.9, 0.0];
+        let worn: [i32; 4] = std::array::from_fn(|i| self.inventory.armor[i].item.id);
+        let Some(previous) = self.player.worn_armor.replace(worn) else {
+            return;
+        };
+        for slot in 0..4 {
+            if worn[slot] == previous[slot] {
+                continue;
+            }
+            self.player.armor_dirty = true;
+            let item = self.inventory.armor[slot].item.clone();
+            if item.is_air() {
+                continue;
+            }
+            let feet = self.feet_position();
+            let sound = LevelSoundEvent::actor_sound(
+                crate::player::items::armor_equip_sound(
+                    crate::player::items::item_name(&item).unwrap_or_default(),
+                ),
+                [feet[0], feet[1] + HEIGHTS[slot], feet[2]],
+                "minecraft:player",
+                self.entity_runtime_id as i64,
+                false,
+            );
+            self.broadcast_sound_all(sound);
+        }
+    }
+
     /// Fin de tick : métadonnées et équipement changés partent à tous ceux qui voient le joueur.
     pub(crate) fn flush_player_state(&mut self) {
+        self.announce_armor_changes();
         if self.player.metadata_dirty && self.is_in_game() {
             self.player.metadata_dirty = false;
             let data = self.metadata_packet();

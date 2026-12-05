@@ -1739,6 +1739,19 @@ impl InventoryManager {
                     std::slice::from_ref(wrapper),
                     out,
                 );
+            } else if key == InvKey::Armor {
+                // Case d'armure changée par le serveur : un seul InventorySlot, sans la case vidée qui
+                // le précède chez PMMP (BDS 1.26.66.1, `/replaceitem` sur les quatre cases dans
+                // `survie-combat/armure-pose`).
+                out.push((
+                    packet_id::INVENTORY_SLOT,
+                    InventorySlot::encode(
+                        window_id as u32,
+                        core_slot as u32,
+                        wrapper,
+                        &self.full_container_name(),
+                    ),
+                ));
             } else {
                 self.send_inventory_slot_packets(window_id as u32, core_slot as u32, wrapper, out);
             }
@@ -1976,6 +1989,18 @@ mod tests {
 
     /// BDS 1.26.66.1 (suite survie-combat, harnais armure) : un plastron enfilé par une demande de pile
     /// repart dans un InventorySlot de la fenêtre 120 (case 1), avant la réponse.
+    /// BDS 1.26.66.1 renvoie une case d'armure posée par `/replaceitem` en un seul InventorySlot.
+    #[test]
+    fn armor_slot_set_by_the_server_is_sent_once() {
+        let mut mgr = InventoryManager::new();
+        let mut inv = crate::inventory::PlayerInventory::new();
+        let helmet = crate::item_registry::network_id("minecraft:iron_helmet").unwrap();
+        mgr.set_slot(&mut inv, InvKey::Armor, 0, ItemStack::new(helmet, 1, 0));
+        let out = mgr.flush_pending_updates(&inv);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].0, packet_id::INVENTORY_SLOT);
+    }
+
     #[test]
     fn armor_slot_changed_by_a_request_is_sent_back() {
         let mut mgr = InventoryManager::new();

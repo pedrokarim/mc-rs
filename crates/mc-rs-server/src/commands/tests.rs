@@ -276,6 +276,9 @@ fn effect_adds_and_clears_through_the_player_effects() {
         .map(|e| e.kind.id())
         .collect();
     assert_eq!(kinds, [1, 38]);
+    // Effet instantané : un tick, annoncé 0 s comme chez BDS.
+    let out = rt.run(&system, "effect Steve instant_health 1 4");
+    assert_eq!(first(&out).params, ["%potion.heal", "4", "Steve", "0"]);
     let out = rt.run(&system, "effect Steve speed 0");
     assert_eq!(first(&out).message, "commands.effect.success.removed");
     let out = rt.run(&system, "effect Steve clear");

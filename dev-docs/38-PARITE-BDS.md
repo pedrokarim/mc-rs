@@ -293,7 +293,7 @@ scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,su
 | `survie-outils` | `30-survie-outils.json` | bûches cassées à la main, planches, établi, bâtons, pioches en bois, en pierre et en fer, four et cuisson du fer |
 | `survie-vie` | `31-survie-vie.json` | faim et repas, potion et seau de lait, chute de 10 blocs, régénération, noyade, lave, feu, mort, objets et XP lâchés puis ramassés |
 | `survie-blocs` | `32-survie-blocs.json` | coffre, porte, torche, lit (nuit sautée, réapparition au lit), seaux d'eau et de lave, blé, pêche |
-| `survie-combat` | `33-survie-combat.json` | plastron porté, zombie et squelette frappés à l'épée de fer, coups du zombie, usure |
+| `survie-combat` | `33-survie-combat.json` | plastron porté, zombie et squelette frappés à l'épée de fer, coups du zombie, usure, casque brisé, pièces posées par `/replaceitem` |
 | `survie-nether` | `34-survie-nether.json` | cadre d'obsidienne, briquet, passage au Nether et retour |
 | `survie-sauvegarde` | `35-survie-sauvegarde.json` | déconnexion puis reconnexion, arrêt puis relance du serveur : inventaire, armure, santé, faim, XP, effet, point de réapparition, coffre et bloc posé |
 | `survie-deux-joueurs` | `36-survie-deux-joueurs.json` | second joueur hors ligne : arrivée, chat, déplacement, coups à l'épée et à mains nues, pain lâché et ramassé |
@@ -386,7 +386,17 @@ Contraintes de BDS dont les suites tiennent compte :
   `InventorySlot` de la fenêtre 120.
 - Armure usée : BDS annonce l'usure d'une pièce portée par un `PlayerArmorDamage` (case, puis valeur de
   `Damage` atteinte : 1, 2, 3, 4 pour quatre coups de zombie sur un plastron neuf) et ne renvoie pas la case ; le
-  client applique l'usure. mc-rs fait de même (agent parity) ; le bris d'une pièce n'est pas relevé.
+  client applique l'usure. mc-rs fait de même (agent parity).
+- Armure brisée : le coup qui brise une pièce ne part pas en `PlayerArmorDamage`. BDS envoie la case vidée
+  (`InventorySlot`, fenêtre 120) et le son `break` à hauteur des yeux (casque de fer passé de 165 à 166,
+  `armure-brisee`). mc-rs envoyait un `PlayerArmorDamage` 166 et le son aux pieds.
+- Armure posée, son : BDS joue `armor.equip_*` pour toute pièce posée, par une demande de pile comme par
+  `/replaceitem`, au type `minecraft:player` avec l'identifiant du joueur, à une hauteur propre à la case :
+  1,52 bloc au-dessus des pieds pour le casque, 0,9 pour le plastron et les jambières, les pieds pour les
+  bottes. La même pièce reposée et une case vidée ne sonnent pas (`armure-pose`). Une case d'armure changée
+  par le serveur part en un seul `InventorySlot`, sans la case vide que PMMP envoie avant ; `/replaceitem air`
+  vide la case.
+- Effet instantané : `/effect @s instant_health 1 4` dure un tick chez BDS, et la réponse annonce 0 s.
 - Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
   niveau relu (5 après `/xp 5L`), et 0 en jeu ; mc-rs aussi (agent parity).
 

@@ -1,6 +1,6 @@
 {
   "suite": "survie-combat",
-  "description": "Partie de survie, quatrième chapitre : armure de fer enfilée, épée de fer, zombie puis squelette invoqués à quelques blocs du joueur. Dégâts infligés et reçus, recul, mort du mob, objets et XP lâchés. L'IA des mobs (agent mobs) décide de leurs déplacements : seuls les effets des coups sont comparés.",
+  "description": "Partie de survie, quatrième chapitre : armure de fer enfilée, épée de fer, zombie puis squelette invoqués à quelques blocs du joueur, sur une plateforme bordée de verre (chez BDS, les flèches du squelette poussaient le joueur dans le vide). Dégâts infligés et reçus, recul, mort du mob, objets et XP lâchés. L'IA des mobs (agent mobs) décide de leurs déplacements : seuls les effets des coups sont comparés.",
   "world": {"difficulty": "normal"},
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
@@ -10,6 +10,10 @@
     {"wait_chunks": 2},
     {"command": "/fill -8 199 -8 8 199 8 stone"},
     {"command": "/fill -8 200 -8 8 205 8 air"},
+    {"command": "/fill -9 200 -9 9 201 -9 glass"},
+    {"command": "/fill -9 200 9 9 201 9 glass"},
+    {"command": "/fill -9 200 -8 -9 201 8 glass"},
+    {"command": "/fill 9 200 -8 9 201 8 glass"},
     {"command": "/tp @s 0.5 200 0.5"},
     {"wait_chunks": 2},
     {"command": "/time set 6000"},
@@ -121,6 +125,67 @@
       "description": "Épée et plastron après les combats : usure (Damage) de chacun.",
       "steps": [{"wait": "500ms"}],
       "compare": [{"inventory": true}]
+    },
+    {
+      "name": "armure-brisee",
+      "domain": "combat",
+      "description": "Casque de fer posé par /replaceitem avec Damage 164, puis deux /damage 4 entity_attack : le premier l'use à 165 (PlayerArmourDamage), le second le brise (case vidée, son break à hauteur des yeux, pas de PlayerArmourDamage). Mobs, objets au sol et inventaire retirés, joueur remis en (0,5 ; 200 ; 0,5) par la console, dont les réponses ne dépendent pas des harnais précédents (chez BDS, le squelette du harnais squelette fait parfois tomber le joueur de la plateforme).",
+      "steps": [
+        {"console": "kill @e[type=!player]"},
+        {"wait": "1s"},
+        {"console": "kill @e[type=item]"},
+        {"console": "kill @e[type=xp_orb]"},
+        {"console": "clear @a"},
+        {"console": "tp @a 0.5 200 0.5"},
+        {"wait": "500ms"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/replaceitem entity @s slot.armor.head 0 iron_helmet 1 164"},
+        {"wait": "1s"},
+        {"command": "/damage @s 4 entity_attack"},
+        {"wait": "1s"},
+        {"command": "/testfor @s[hasitem={item=iron_helmet,location=slot.armor.head}]"},
+        {"wait": "500ms"},
+        {"command": "/damage @s 4 entity_attack"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["PlayerArmourDamage"]},
+        {"label": "case du casque", "packets": ["InventorySlot"], "where": {"WindowID": 120, "Slot": 0}, "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set"},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["CommandOutput"], "fields": ["SuccessCount", "OutputMessages"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "armure-pose",
+      "domain": "combat",
+      "description": "Pièces posées par /replaceitem sur les quatre cases d'armure (casque de fer, plastron de diamant, jambières de cuir, bottes d'or), puis le même casque reposé, un casque de diamant à sa place et les cases vidées : sons de pose et cases renvoyées.",
+      "steps": [
+        {"command": "/replaceitem entity @s slot.armor.head 0 iron_helmet"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.chest 0 diamond_chestplate"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.legs 0 leather_leggings"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.feet 0 golden_boots"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.head 0 iron_helmet"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.head 0 diamond_helmet"},
+        {"wait": "500ms"},
+        {"command": "/replaceitem entity @s slot.armor.head 0 air"},
+        {"command": "/replaceitem entity @s slot.armor.chest 0 air"},
+        {"command": "/replaceitem entity @s slot.armor.legs 0 air"},
+        {"command": "/replaceitem entity @s slot.armor.feet 0 air"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "EntityType", "EntityUniqueID", "Position"]},
+        {"label": "cases d'armure renvoyées", "packets": ["InventorySlot"], "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
+        {"packets": ["MobArmourEquipment"]},
+        {"inventory": true}
+      ]
     }
   ]
 }

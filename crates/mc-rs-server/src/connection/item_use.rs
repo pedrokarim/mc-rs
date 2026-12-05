@@ -302,12 +302,10 @@ impl Connection {
                 let mut worn = item.clone();
                 worn.count = 1;
                 let rest = popped(item);
-                let sound = items::armor_equip_sound(item_name(item).unwrap_or_default());
+                // Son de pose et équipement pour les autres : `announce_armor_changes` en fin de tick.
                 self.inventory_manager
                     .set_slot(&mut self.inventory, InvKey::Armor, slot, worn);
-                self.player.armor_dirty = true;
                 self.set_held_item(existing);
-                self.broadcast_sound_all(LevelSoundEvent::non_actor(sound, self.feet_position()));
                 if !rest.is_air() {
                     returned.push(rest);
                 }

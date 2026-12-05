@@ -192,8 +192,12 @@ pub fn effect(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             }
             continue;
         }
+        // Effet instantané : un seul tick, annoncé comme 0 s (BDS 1.26.66.1, `/effect @s
+        // instant_health 1 4` dans survie-combat : MobEffect de durée 1, sortie « 0 »).
         let duration = if infinite {
             -1
+        } else if kind.is_instant() {
+            1
         } else {
             seconds.saturating_mul(20).min(1_000_000 * 20)
         };
@@ -214,7 +218,7 @@ pub fn effect(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                     key.clone(),
                     amplifier.to_string(),
                     name,
-                    seconds.to_string(),
+                    (duration / 20).to_string(),
                 ],
             );
         }
@@ -685,15 +689,11 @@ fn replace_container_item(
         );
         return;
     }
-    let Some(mut stack) = item_stack(identifier, amount as u16, parsed.int("data").unwrap_or(0))
-    else {
+    let Some(stack) = replacement_stack(identifier, amount, parsed) else {
         cx.out
             .error("commands.give.item.notFound", vec![identifier.to_string()]);
         return;
     };
-    if let Some(json) = parsed.text("components") {
-        apply_components(&mut stack, json);
-    }
     let failed = vec![
         slot_type.clone(),
         slot_id.to_string(),
@@ -718,6 +718,20 @@ fn replace_container_item(
     cx.out.count(1);
 }
 
+/// L'objet posé par `/replaceitem`, composants compris. `air` vide la case, comme chez BDS 1.26.66.1
+/// (harnais `survie-combat/armure-pose`) : le registre de mc-rs connaît `minecraft:air` comme
+/// objet-bloc, qui partirait sinon en objet d'identifiant -158.
+fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> Option<ItemStack> {
+    if identifier == "minecraft:air" {
+        return Some(ItemStack::AIR);
+    }
+    let mut stack = item_stack(identifier, amount as u16, parsed.int("data").unwrap_or(0))?;
+    if let Some(json) = parsed.text("components") {
+        apply_components(&mut stack, json);
+    }
+    Some(stack)
+}
+
 pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let slot_type = parsed.text("slotType").unwrap_or_default().to_string();
     let slot_id = parsed.int("slotId").unwrap_or(0);
@@ -735,15 +749,11 @@ pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
     };
     // Un item du catalogue de BDS absent du registre de mc-rs : même réponse que `/give`, jamais
     // de l'air posé en silence.
-    let Some(mut stack) = item_stack(&identifier, amount as u16, parsed.int("data").unwrap_or(0))
-    else {
+    let Some(stack) = replacement_stack(&identifier, amount, parsed) else {
         cx.out
             .error("commands.give.item.notFound", vec![identifier]);
         return;
     };
-    if let Some(json) = parsed.text("components") {
-        apply_components(&mut stack, json);
-    }
     let mut done = 0;
     for target in &found {
         let Some(addr) = addr_of(env, target) else {
