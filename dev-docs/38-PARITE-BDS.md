@@ -126,7 +126,7 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 | `{"open_inventory": true}` | touche d'inventaire (Interact) et attente du ContainerOpen ; BDS refuse les demandes de pile sur l'inventaire tant qu'il est fermé |
 | `{"crafter_slot": [x, y, z, case, 1]}` | case d'un crafteur désactivée (1) ou activée (0) |
 | `{"fall": true}` | chute du joueur, gravité du client appliquée à chaque `PlayerAuthInput` jusqu'au premier bloc plein |
-| `{"eat": true}` | repas : clic dans le vide, 1,7 s d'usage, puis second clic dans le vide qui le termine (PMMP `consumeHeldItem`), sauf si le serveur l'a déjà terminé (`CompletedUsingItem`, BDS au bout de 32 ticks) |
+| `{"eat": true}` | repas : clic dans le vide, puis jusqu'à 2,6 s d'attente : le serveur termine l'usage (`CompletedUsingItem`, BDS au bout de 32 ticks pour la nourriture), sinon un second clic dans le vide le termine (PMMP `consumeHeldItem`) |
 | `{"attack": "minecraft:zombie"}` | coup sur l'entité de ce type la plus proche : regard, survol (`Interact`), puis transaction d'attaque |
 | `{"reconnect": "2s"}` | déconnexion, pause, reconnexion du même compte ; les paquets suivants restent dans la même fenêtre |
 | `{"restart": true}` | `stop` à la console, attente de la fin du processus, relance sur le même monde, reconnexion |
@@ -281,22 +281,23 @@ avec une entité, attaque, véhicule) ne sont pas encore reprises dans le banc.
 
 ## Partie de survie (agent `survival`)
 
-Sept suites jouent une partie de survie de bout en bout, des premières bûches au Nether, contre BDS puis contre
+Huit suites jouent une partie de survie de bout en bout, des premières bûches au Nether, contre BDS puis contre
 mc-rs. Elles se rejouent d'une commande :
 
 ```powershell
-scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,survie-blocs,survie-combat,survie-nether,survie-sauvegarde,survie-deux-joueurs
+scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,survie-blocs,survie-combat,survie-nether,survie-sauvegarde,survie-deux-joueurs,survie-liquides
 ```
 
 | Suite | Fichier | Ce que fait le joueur |
 |---|---|---|
 | `survie-outils` | `30-survie-outils.json` | bûches cassées à la main, planches, établi, bâtons, pioches en bois, en pierre et en fer, four et cuisson du fer |
-| `survie-vie` | `31-survie-vie.json` | faim et repas, chute de 10 blocs, régénération, noyade, lave, feu, mort, objets et XP lâchés puis ramassés |
+| `survie-vie` | `31-survie-vie.json` | faim et repas, potion et seau de lait, chute de 10 blocs, régénération, noyade, lave, feu, mort, objets et XP lâchés puis ramassés |
 | `survie-blocs` | `32-survie-blocs.json` | coffre, porte, torche, lit (nuit sautée, réapparition au lit), seaux d'eau et de lave, blé, pêche |
 | `survie-combat` | `33-survie-combat.json` | plastron porté, zombie et squelette frappés à l'épée de fer, coups du zombie, usure |
 | `survie-nether` | `34-survie-nether.json` | cadre d'obsidienne, briquet, passage au Nether et retour |
 | `survie-sauvegarde` | `35-survie-sauvegarde.json` | déconnexion puis reconnexion, arrêt puis relance du serveur : inventaire, armure, santé, faim, XP, effet, point de réapparition, coffre et bloc posé |
 | `survie-deux-joueurs` | `36-survie-deux-joueurs.json` | second joueur hors ligne : arrivée, chat, déplacement, coups à l'épée et à mains nues, pain lâché et ramassé |
+| `survie-liquides` | `37-survie-liquides.json` | eau et lave versées au seau, écoulement à une seconde puis étalé, eau reprise et séchée, source infinie, obsidienne, galet, pierre |
 
 Le bot se connecte à mc-rs en RakNet, seul transport de mc-rs au 5 décembre 2026 ; le client 1.26.65 ne
 passe que par NetherNet. Une suite réussie ne dit donc rien de ce que verra le vrai client tant qu'un bot ne
@@ -317,7 +318,11 @@ Contraintes de BDS dont les suites tiennent compte :
 - les objets d'un bloc cassé tombent au hasard autour de lui : les blocs à casser sont posés au-dessus de la
   tête du joueur, dans un puits de verre, pour que tout soit ramassé sans bouger ;
 - le bot suit les corrections de position de BDS, mais n'applique pas le recul que mc-rs envoie
-  (`SetActorMotion`) : un harnais qui suit un coup reçu replace le joueur par `/tp` ;
+  (`SetActorMotion`) : un harnais qui suit un coup reçu replace le joueur par `/tp` ; pour la même raison,
+  un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc par BDS et pas par
+  mc-rs : les harnais ne placent le joueur que sur des cases libres ;
+- un liquide posé par `/setblock` ne coule pas chez BDS tant qu'un voisin ne change pas : les harnais de
+  liquides versent l'eau et la lave au seau ;
 - BDS n'accepte un joueur sans compte Xbox qu'en RakNet : `survie-deux-joueurs` passe BDS en
   `transport=raknet` (`"world": {"transport": "raknet"}`).
 
@@ -345,6 +350,31 @@ Contraintes de BDS dont les suites tiennent compte :
   diffusions de proximité, auteur exclu), avec `§r` après le nom de l'auteur comme chez BDS. Les messages
   d'arrivée et de départ (`§e%multiplayer.player.joined`, `§e%multiplayer.player.left`) sont envoyés, comme
   PMMP (`Player::onPostJoin`, `onPostDisconnect`).
+- Repas et boissons : BDS termine lui-même l'usage et l'annonce par `CompletedUsingItem` (32 ticks pour la
+  nourriture et les potions, 16 pour les algues séchées, 40 pour la bouteille de miel ; méthode 1 pour manger, 3
+  pour une potion, -1 pour le seau de lait). mc-rs fait de même (`tick_item_use`) ; il attendait le second clic
+  du client, comme PMMP.
+- Lit : BDS ne mesure la distance qu'à la tête du lit (2,5 blocs acceptés, 2,6 refusés) et fixe le point de
+  réapparition au bloc où se tient le joueur quand il se couche ; le joueur y réapparaît au centre. Au réveil,
+  il est posé à côté du lit, à la première place libre de la liste de Java `BedBlock.findStandUpPosition` (côté
+  choisi selon son regard). Vingt sondes l'ont montré ; l'« ordre de recherche » supposé venait du bot, que BDS
+  repoussait hors du lit avant le clic quand un harnais le plaçait dedans.
+- Mort : le premier `Respawn` porte la position où le joueur est mort, et seulement le dernier le point de
+  réapparition. mc-rs mettait le point dans les deux, d'où l'idée fausse qu'après un redémarrage BDS oubliait
+  le point fixé par `/spawnpoint`.
+- Reconnexion : les effets retrouvés partent en `MobEffect` MODIFY, comme chez BDS.
+- Liquides : BDS n'envoie que `water` et `lava` avec leur profondeur, jamais `flowing_*` ; un liquide qui tombe
+  garde le déclin du liquide du dessus, bit de chute en plus. Un seau d'eau vidé sur une source de lave pose
+  l'eau au-dessus et la lave durcit. Le son du seau part aux pieds du joueur ; la lave qui durcit ou coule
+  dans l'eau grésille (`LevelEvent` 1004). Un liquide posé par `/setblock` ou `/fill` ne coule pas tant
+  qu'un voisin ne change pas.
+- Poses : après une pose ou un seau utilisé, BDS renvoie au joueur six blocs (le bloc cliqué, celui du dessus,
+  celui du dessous, puis les trois mêmes autour du voisin côté face), quelle que soit la face. Les blocs que le
+  client a prédits ne lui reviennent pas : porte ouverte ou fermée, porte et lit posés.
+- Instabilité de `lave` : une fois par seconde, la sonde système de l'interface web (`sysinfo`, qui parcourt
+  sous Windows tous les processus) bloquait la boucle principale 100 à 250 ms. Les paquets reçus attendaient,
+  puis l'horloge rattrapait les ticks d'un coup : le joueur restait plus de ticks dans la lave que chez BDS.
+  La sonde tourne maintenant dans son propre thread.
 
 ### Écarts de survie restants
 
@@ -356,19 +386,18 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
 - Mobs (chantier mobs) : le zombie invoqué perd des points sans être frappé, meurt avant le sixième coup (BDS
   survit aux six) ; le squelette ne reçoit aucun coup ; usure de l'épée et du plastron en conséquence.
 - Dimensions (chantier dimensions) : `PlayStatus` 3 envoyé après `ChangeDimension`, absent chez BDS.
-- Commandes : `/damage` use le casque chez mc-rs, pas chez BDS.
-- Lit : la réapparition se fait au-dessus de la tête du lit ; BDS cherche une place libre autour, dans un ordre
-  que ni dragonfly ni Java ne reproduisent ici (case (-1, 200, 3) pour un lit en (-2, 200, 2) orienté à l'ouest) ;
-  il faut le mesurer sur BDS.
-- Liquides : l'eau versée reste `flowing_water` une fois l'écoulement fini (BDS la repasse en `water`), et
-  l'écoulement s'arrête plus tôt que chez BDS.
-- Porte et coffre : BDS n'envoie pas au joueur qui l'actionne l'ouverture de la porte, et renvoie deux fois le
-  bloc du coffre ; mc-rs suit PMMP.
-- Repas : BDS termine le repas lui-même au bout de 32 ticks (`CompletedUsingItem`) ; mc-rs attend le second
-  clic du client, comme PMMP.
-- Effets à la reconnexion : BDS les renvoie en `MODIFY`, mc-rs en `ADD` comme PMMP.
-- `point-de-reapparition` : après son redémarrage, BDS fait réapparaître le joueur à sa dernière position et
-  non au point fixé par `/spawnpoint` ; mc-rs garde le point, comme PMMP. Cause côté BDS non relevée.
+- Mouvement du joueur : BDS corrige la position du joueur (`CorrectPlayerMovePrediction`) et bascule le
+  drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
+  0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc (`lit-et-nuit`,
+  `reapparition-au-lit`).
+- Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
+  niveau retrouvé, mc-rs 0.
+- Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs ; un instantané pris pendant
+  un écoulement peut différer d'une case pour un tick. BDS envoie les changements d'écoulement en
+  `UpdateSubChunkBlocks`, mc-rs en `UpdateBlock` ; le bot lit les deux. Écart encore ouvert : `pierre`, où la
+  lave qui tombe sur l'eau s'étale moins loin chez BDS que chez mc-rs.
+- Blocs prédits : seules les portes sont mesurées ; trappes, portillons et boutons suivent encore PMMP (le bloc
+  part aussi au joueur qui l'actionne).
 - Hasard : `culture` (stades donnés par la poudre d'os) et `minerais` (0 à 2 points d'XP du charbon) peuvent
   échouer d'un lancement à l'autre.
 
