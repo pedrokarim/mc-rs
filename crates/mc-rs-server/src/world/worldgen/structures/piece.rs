@@ -147,25 +147,10 @@ impl Piece {
         }
     }
 
-    /// `fillColumnDown` (0xd255920) : depuis le point local, descend en posant `block` tant que le bloc est
-    /// de l'air, un liquide ou une plante, jusqu'à la hauteur minimale + 1 exclue ; un bloc d'herbe sous la
-    /// colonne devient de la terre. Seulement si le point de départ est dans le chunk.
+    /// `fillColumnDown` au point local (voir [`fill_column_down`]).
     pub(super) fn fill_column_down(&self, canvas: &mut Canvas, block: u32, x: i32, y: i32, z: i32) {
-        let (wx, mut wy, wz) = self.world(x, y, z);
-        let Some(mut here) = canvas.get(wx, wy, wz) else {
-            return;
-        };
-        while here == BLOCKS.air || is_liquid(here) || is_plant(here) {
-            if wy <= crate::world::worldgen::noise_chunk::MIN_Y + 1 {
-                break;
-            }
-            canvas.set(wx, wy, wz, block);
-            wy -= 1;
-            here = canvas.get(wx, wy, wz).unwrap_or(BLOCKS.air);
-        }
-        if here == BLOCKS.get("minecraft:grass_block") {
-            canvas.set(wx, wy, wz, BLOCKS.get("minecraft:dirt"));
-        }
+        let (wx, wy, wz) = self.world(x, y, z);
+        fill_column_down(canvas, block, wx, wy, wz);
     }
 
     /// `createChest` (0xd254ca0) : coffre tourné vers `facing` (donnée brute 2 à 5, nord, sud, ouest, est),
@@ -278,6 +263,27 @@ fn cardinal(facing: u8) -> &'static str {
 
 fn mossy_cobblestone() -> u32 {
     BLOCKS.get("minecraft:mossy_cobblestone")
+}
+
+/// `fillColumnDown` (0xd255920) : depuis le point `(x, y, z)` du monde, descend en posant `block` tant que le
+/// bloc est de l'air, un liquide ou une plante, jusqu'à la hauteur minimale + 1 exclue ; un bloc d'herbe sous
+/// la colonne devient de la terre. Seulement si le point de départ est dans le chunk.
+pub(super) fn fill_column_down(canvas: &mut Canvas, block: u32, x: i32, y: i32, z: i32) {
+    let mut wy = y;
+    let Some(mut here) = canvas.get(x, wy, z) else {
+        return;
+    };
+    while here == BLOCKS.air || is_liquid(here) || is_plant(here) {
+        if wy <= crate::world::worldgen::noise_chunk::MIN_Y + 1 {
+            break;
+        }
+        canvas.set(x, wy, z, block);
+        wy -= 1;
+        here = canvas.get(x, wy, z).unwrap_or(BLOCKS.air);
+    }
+    if here == BLOCKS.get("minecraft:grass_block") {
+        canvas.set(x, wy, z, BLOCKS.get("minecraft:dirt"));
+    }
 }
 
 pub(super) fn is_liquid(id: u32) -> bool {

@@ -99,6 +99,9 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
         super::ocean_ruin::REACH,
     );
     super::ocean_ruin::build(&mut canvas, &probe, &seeds, &ruins);
+    let reach = super::ocean_monument::REACH;
+    let monuments = starts_near(&probe, seed, GridStructure::Monument, cx, cz, reach);
+    super::ocean_monument::build(&mut canvas, &seeds, &monuments);
     let villages = starts_near(
         &probe,
         seed,

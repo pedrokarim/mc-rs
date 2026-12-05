@@ -274,7 +274,8 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
-| Monument, manoir | placement seulement | génération des pièces |
+| Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardiens et grand gardien ; les 25 blocs restants sont du terrain sous un pilier |
+| Manoir | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
@@ -423,6 +424,29 @@ et 106 pièces, toutes retrouvées à leur place dans le relevé de BDS, hauteur
 du fort identiques, états compris (81,07 et 93,42 % de toute la boîte, terrain compris). L'écart restant tient aux
 mines qui croisent le fort (planches et toiles d'un côté, air de l'autre) et aux raccords des barrières et des
 barreaux dont le voisin est dans le chunk d'à côté.
+
+#### Monuments océaniques
+
+`ocean_monument.rs` porte `OceanMonumentFeature` et les pièces de BDS (création 0x4f5ec70, bâtiment 0x4f5fb80 et
+0x4f63b10, une fonction de pose par forme de salle). La création a son propre générateur : semé par la graine du
+monde, il tire deux flottants qui, multipliés par les coordonnées du chunk, donnent la graine de l'orientation, du
+cœur, des passages fermés et du décor des salles simples. Un second générateur de même graine mélange la liste des
+salles. Les salles d'une case reçoivent ensuite la première forme qui leur convient, dans l'ordre de BDS (double en x
+et y, en y et z, en z, en x, en y, simple du haut, simple).
+
+Deux particularités de BDS, absentes de Java : la face nord d'une salle mène à la case `z + 1` et la face sud à
+`z - 1`, et le plancher d'une salle double en hauteur s'ouvre selon son passage sud. Au plafond du cœur, l'eau
+devient de la prismarine de `z = 0` à 14.
+
+La création garde ses pièces avec le départ ; le `postProcess` du départ (0x4f5eb60) ne la refait que pour un départ
+relu sans ses pièces. Les tirages de la pose (pilier central des salles simples, éponges mouillées) viennent donc du
+générateur du chunk posé (`ChunkSeeds`) : une même salle à cheval sur deux chunks peut avoir son pilier d'un côté
+seulement, comme chez BDS (test `simple_room_pillars_follow_chunk_random`).
+
+Mesure (graine 4817747595384169343, monuments des chunks -8, -51 et 67, 8, test `monuments_match_bds`) : 100 et
+99,81 % des blocs du monument identiques (96,15 et 94,85 % de toute la boîte, terrain compris). Les 25 blocs
+restants sont sous un pilier du second monument, que mc-rs prolonge plus bas parce que son fond marin y est creux là
+où celui de BDS est plein.
 
 ## Lacs de lave
 
