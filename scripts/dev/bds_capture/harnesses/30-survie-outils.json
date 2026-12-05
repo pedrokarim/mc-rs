@@ -1,6 +1,6 @@
 {
   "suite": "survie-outils",
-  "description": "Partie de survie, premier chapitre : bûches cassées à la main, planches, établi, bâtons, pioche en bois, pierre, pioche en pierre, minerais de fer et de charbon, four, cuisson, pioche en fer. Le joueur reste en (0,5 ; 200 ; 0,5) sur une plateforme de pierre en y = 199 ; les blocs à casser sont posés au-dessus de sa tête (colonne x = 0, z = 0, y = 202 à 205) : leurs objets lui tombent dessus et sont ramassés sans qu'il bouge. Les bûches, la pierre et les minerais sont mis en place par commande, cassés à la main.",
+  "description": "Partie de survie, premier chapitre : bûches cassées à la main, planches, établi, bâtons, pioche en bois, pierre, pioche en pierre, minerais de fer et de charbon, four, cuisson, pioche en fer. Le joueur reste en (0,5 ; 200 ; 0,5) sur une plateforme de pierre en y = 199 ; les blocs à casser sont posés au-dessus de sa tête (colonne x = 0, z = 0, y = 202 à 205) : leurs objets lui tombent dessus, dans un puits de verre (y = 202 à 206) qui les empêche de s'écarter, et sont ramassés sans qu'il bouge. Les bûches, la pierre et les minerais sont mis en place par commande, cassés à la main.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -13,6 +13,8 @@
     {"wait_chunks": 2},
     {"command": "/kill @e[type=!player]"},
     {"command": "/clear @s"},
+    {"command": "/fill -1 202 -1 1 206 1 glass"},
+    {"command": "/fill 0 202 0 0 206 0 air"},
     {"command": "/fill 0 202 0 0 204 0 oak_log"},
     {"wait": "2s"}
   ],
@@ -26,7 +28,7 @@
         {"break": [0, 202, 0], "face": 0, "ticks": 64},
         {"break": [0, 203, 0], "face": 0, "ticks": 64},
         {"break": [0, 204, 0], "face": 0, "ticks": 64},
-        {"wait": "2s"}
+        {"wait": "4s"}
       ],
       "settle": "2s",
       "compare": [
@@ -210,6 +212,7 @@
     {
       "name": "minerais",
       "domain": "survie",
+      "known": "Hasard : le minerai de charbon donne de 0 à 2 points d'XP, orbes et XP peuvent différer d'un lancement à l'autre.",
       "description": "Trois minerais de fer et un de charbon minés à la pioche en pierre : fer brut et charbon ramassés, XP du charbon.",
       "steps": [
         {"hotbar": 5},
@@ -233,6 +236,7 @@
     {
       "name": "four",
       "domain": "postes",
+      "known": "Banc et inventaire (chantier parity) : les InventorySlot que mc-rs envoie après une demande de pile acceptée font diverger le modèle d'inventaire du bot (les lingots repris manquent chez BDS). L'XP dépend du hasard de minerais.",
       "description": "Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), fer brut et charbon dedans, trois lingots repris après cuisson.",
       "steps": [
         {"command": "/give @s cobblestone 8"},

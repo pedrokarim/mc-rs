@@ -55,6 +55,7 @@
     {
       "name": "vers-le-nether",
       "domain": "dimensions",
+      "known": "Dimensions (chantier dimensions) : mc-rs envoie PlayStatus 3 après ChangeDimension, BDS non.",
       "description": "Joueur placé dans le portail pendant 8 s : passage au Nether (ChangeDimension), santé et inventaire intacts.",
       "steps": [
         {"command": "/tp @s 0.5 201 2.5"},
@@ -71,6 +72,7 @@
     {
       "name": "retour",
       "domain": "dimensions",
+      "known": "Chez BDS, le joueur perd 6 points au Nether (monde de BDS différent de celui de mc-rs autour du portail d'arrivée).",
       "description": "Sortie du portail d’arrivée (deux blocs vers le sud, perpendiculairement à son plan, celui du portail de départ), retour dedans, 8 s : passage à l'Overworld.",
       "steps": [
         {"command": "/tp @s ~ ~ ~2"},

@@ -32,6 +32,7 @@
     {
       "name": "faim-et-repas",
       "domain": "joueur",
+      "known": "Effets (chantier parity, corrigé sur sa branche) : l'effet Faim de mc-rs coûte 20 fois trop d'épuisement (0,1 par niveau et par tick, BDS 0,005) ; la nourriture tombe à 0.",
       "description": "Faim niveau 100 pendant 5 s (BDS : 0,5 d’épuisement par tick, environ 12 points de nourriture), puis une miche de pain mangée : faim, saturation, pain retiré.",
       "steps": [
         {"command": "/effect @s hunger 5 99"},
@@ -65,6 +66,7 @@
     {
       "name": "regeneration",
       "domain": "joueur",
+      "known": "Suite de faim-et-repas : nourriture à 0 chez mc-rs, pas de régénération.",
       "description": "Dix secondes de repos après la chute : santé regagnée et nourriture dépensée.",
       "steps": [{"wait": "10s"}],
       "compare": [
@@ -127,9 +129,10 @@
     {
       "name": "mort-et-objets",
       "domain": "joueur",
-      "description": "Mort (/kill) avec 10 pierres taillées, le pain restant et 5 niveaux d'XP : objets et orbes lâchés dans la case de verre, réapparition au même point, tout ramassé.",
+      "description": "Mort (/kill) avec 10 pierres taillées (pain retiré avant : l'ordre de ramassage de deux sortes d'objets, et donc leurs cases, change d'un lancement à l'autre) et 5 niveaux d'XP : objets et orbes lâchés dans la case de verre, réapparition au même point, tout ramassé.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
+        {"command": "/clear @s bread"},
         {"command": "/give @s cobblestone 10"},
         {"command": "/xp 5L @s"},
         {"wait": "1s"},

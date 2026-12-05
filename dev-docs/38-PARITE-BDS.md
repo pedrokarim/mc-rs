@@ -104,8 +104,9 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 }
 ```
 
-`world` est facultatif (valeurs ci-dessus par défaut ; `generator` vaut `noise` ou `flat`). Le `setup` est
-joué avant les harnais et n'est pas comparé.
+`world` est facultatif (valeurs ci-dessus par défaut ; `generator` vaut `noise` ou `flat` ; `transport` vaut
+`raknet` pour un BDS en RakNet, seul transport où il accepte un joueur sans compte Xbox, NetherNet sinon). Le
+`setup` est joué avant les harnais et n'est pas comparé.
 
 Étapes (une action par entrée) :
 
@@ -123,6 +124,13 @@ joué avant les harnais et n'est pas comparé.
 | `{"stack": [actions]}` | demande de pile jointe au `PlayerAuthInput` suivant, avec attente de sa réponse (3 s) |
 | `{"close": true}` | fermeture de la fenêtre ouverte par le joueur (`ContainerClose`) |
 | `{"crafter_slot": [x, y, z, case, 1]}` | case d'un crafteur désactivée (1) ou activée (0) |
+| `{"fall": true}` | chute du joueur, gravité du client appliquée à chaque `PlayerAuthInput` jusqu'au premier bloc plein |
+| `{"eat": true}` | repas : clic dans le vide, 1,7 s d'usage, puis second clic dans le vide qui le termine (PMMP `consumeHeldItem`), sauf si le serveur l'a déjà terminé (`CompletedUsingItem`, BDS au bout de 32 ticks) |
+| `{"attack": "minecraft:zombie"}` | coup sur l'entité de ce type la plus proche : regard, survol (`Interact`), puis transaction d'attaque |
+| `{"reconnect": "2s"}` | déconnexion, pause, reconnexion du même compte ; les paquets suivants restent dans la même fenêtre |
+| `{"restart": true}` | `stop` à la console, attente de la fin du processus, relance sur le même monde, reconnexion |
+| `{"player2": {étape}}` | étape jouée par « Survivant2 », second joueur hors ligne connecté à sa première étape ; seuls les paquets du premier joueur sont comparés |
+| `{"chat": "…"}` | message de chat du joueur |
 
 Actions d'une demande de pile (mêmes noms que dans les scénarios de `bds-capture scenario`) : `place` et `take`
 (`src` et `dst` en `[conteneur, case]`, `count`, `stack` à -1 pour l'objet créé par la même demande, `dst_stack` à 0
@@ -263,6 +271,123 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 Les demandes de pile des scénarios de `scripts/dev/bds_capture/scenario.go` et celles de l'étape `stack` du
 banc sont construites par la même fonction, `buildStackRequest`. Les autres actions des scénarios (interaction
 avec une entité, attaque, véhicule) ne sont pas encore reprises dans le banc.
+
+## Partie de survie (agent `survival`)
+
+Sept suites jouent une partie de survie de bout en bout, des premières bûches au Nether, contre BDS puis contre
+mc-rs. Elles se rejouent d'une commande :
+
+```powershell
+scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,survie-blocs,survie-combat,survie-nether,survie-sauvegarde,survie-deux-joueurs
+```
+
+| Suite | Fichier | Ce que fait le joueur |
+|---|---|---|
+| `survie-outils` | `30-survie-outils.json` | bûches cassées à la main, planches, établi, bâtons, pioches en bois, en pierre et en fer, four et cuisson du fer |
+| `survie-vie` | `31-survie-vie.json` | faim et repas, chute de 10 blocs, régénération, noyade, lave, feu, mort, objets et XP lâchés puis ramassés |
+| `survie-blocs` | `32-survie-blocs.json` | coffre, porte, torche, lit (nuit sautée, réapparition au lit), seaux d'eau et de lave, blé, pêche |
+| `survie-combat` | `33-survie-combat.json` | plastron porté, zombie et squelette frappés à l'épée de fer, coups du zombie, usure |
+| `survie-nether` | `34-survie-nether.json` | cadre d'obsidienne, briquet, passage au Nether et retour |
+| `survie-sauvegarde` | `35-survie-sauvegarde.json` | déconnexion puis reconnexion, arrêt puis relance du serveur : inventaire, armure, santé, faim, XP, effet, point de réapparition, coffre et bloc posé |
+| `survie-deux-joueurs` | `36-survie-deux-joueurs.json` | second joueur hors ligne : arrivée, chat, déplacement, coups à l'épée et à mains nues, pain lâché et ramassé |
+
+Le bot se connecte à mc-rs en RakNet, seul transport de mc-rs au 5 décembre 2026 ; le client 1.26.65 ne
+passe que par NetherNet. Une suite réussie ne dit donc rien de ce que verra le vrai client tant qu'un bot ne
+s'est pas connecté à mc-rs en NetherNet.
+
+Les étapes propres à ces suites (`fall`, `eat`, `attack`, `reconnect`, `restart`, `player2`, `chat`) sont dans
+le tableau des étapes, plus haut. Le bot suit les entités (`AddActor`, `AddPlayer`, mouvements), répond à
+`ChangeDimension` comme le client (écran de chargement avec l'identifiant reçu, puis `PlayerAction` de fin de changement de dimension) et retient
+l'identifiant de pile des objets que le serveur annonce par `InventoryTransaction` (objets ramassés, `/give`) :
+sans lui, BDS refuse la demande de pile suivante (statut 49).
+
+Contraintes de BDS dont les suites tiennent compte :
+
+- un craft multiple (`times` 3) est refusé (statut 51) : une demande par craft, comme le client qui clique
+  plusieurs fois sur le résultat ;
+- une recette inconnue ferme la connexion : les noms viennent de `data/recipes/bds.json`
+  (`minecraft:WorkBench_recipeId` pour l'établi, `minecraft:Chest_recipeId` pour le coffre) ;
+- les objets d'un bloc cassé tombent au hasard autour de lui : les blocs à casser sont posés au-dessus de la
+  tête du joueur, dans un puits de verre, pour que tout soit ramassé sans bouger ;
+- le bot suit les corrections de position de BDS, mais n'applique pas le recul que mc-rs envoie
+  (`SetActorMotion`) : un harnais qui suit un coup reçu replace le joueur par `/tp` ;
+- BDS n'accepte un joueur sans compte Xbox qu'en RakNet : `survie-deux-joueurs` passe BDS en
+  `transport=raknet` (`"world": {"transport": "raknet"}`).
+
+### Écarts de survie corrigés dans mc-rs
+
+- Chute : 10 blocs coûtaient 8 points, 7 chez BDS. La distance, somme de déplacements en `f32`, valait
+  10,000 001 et `ceil` arrondissait au point suivant ; elle est arrondie au millième avant (`fall_damage`).
+- Arrêt : après `stop`, le serveur sauvegardait puis ne se terminait jamais, la lecture de la console
+  (`tokio::io::stdin`) bloquant l'arrêt du runtime. Il sort maintenant du processus une fois tout sauvegardé.
+- Sauvegarde du joueur : l'XP, la saturation, l'épuisement, les effets, le feu et la réserve d'air étaient
+  perdus à la reconnexion. Ils sont sauvegardés et relus comme PMMP (`Human::saveNBT`, `Living::saveNBT`) ;
+  les effets repartent au client à son apparition.
+- Lit : les messages (« trop loin », point de réapparition fixé…) partent en message objet,
+  `{"rawtext":[{"text":"§7"},{"translate":"tile.bed.tooFar"}]}`, comme chez BDS (`sleep::bed_message`).
+- Objets-blocs : le lit, les portes et les panneaux suspendus portaient un état de bloc dans l'inventaire et le
+  contenu créatif. BDS n'en donne à aucun objet d'identifiant 256 ou plus, ni aux portes et panneaux suspendus
+  (`inventory::is_block_item`).
+- Portail du Nether : les blocs de portail allumés avaient `portal_axis="unknown"` ; ils prennent l'axe de
+  leur cadre, et la détection du joueur dans le portail lit le nom du bloc. Le briquet s'use d'un point en
+  allumant un portail, comme en allumant un feu.
+- `/give` d'un objet usable : `Damage` écrit dans le NBT même à 0, comme BDS ; un lit ou une porte donné par
+  `/give` ne porte plus d'état de bloc.
+- Usure : `wear_held_tool` ne visait que les outils à niveau ; le briquet ne s'usait jamais.
+- Chat : le message part à tous les joueurs, l'auteur compris et sans limite de distance (il passait par les
+  diffusions de proximité, auteur exclu), avec `§r` après le nom de l'auteur comme chez BDS. Les messages
+  d'arrivée et de départ (`§e%multiplayer.player.joined`, `§e%multiplayer.player.left`) sont envoyés, comme
+  PMMP (`Player::onPostJoin`, `onPostDisconnect`).
+
+### Écarts de survie restants
+
+Chaque harnais qui échoue encore porte son explication dans `known`. Par chantier :
+
+- Effets (chantier parity, corrigé sur la branche `agent/parity`, pas encore dans `main`) : l'effet Faim coûte
+  20 fois trop d'épuisement ; `faim-et-repas`, `regeneration`, et la faim de `survie-sauvegarde` en dépendent.
+  Les `InventorySlot` envoyés après une demande de pile acceptée faussent le modèle d'inventaire du bot (`four`).
+- Mobs (chantier mobs) : le zombie invoqué perd des points sans être frappé, meurt avant le sixième coup (BDS
+  survit aux six) ; le squelette ne reçoit aucun coup ; usure de l'épée et du plastron en conséquence.
+- Dimensions (chantier dimensions) : `PlayStatus` 3 envoyé après `ChangeDimension`, absent chez BDS.
+- Commandes : `/damage` use le casque chez mc-rs, pas chez BDS.
+- Lit : la réapparition se fait au-dessus de la tête du lit ; BDS cherche une place libre autour, dans un ordre
+  que ni dragonfly ni Java ne reproduisent ici (case (-1, 200, 3) pour un lit en (-2, 200, 2) orienté à l'ouest) ;
+  il faut le mesurer sur BDS.
+- Liquides : l'eau versée reste `flowing_water` une fois l'écoulement fini (BDS la repasse en `water`), et
+  l'écoulement s'arrête plus tôt que chez BDS.
+- Porte et coffre : BDS n'envoie pas au joueur qui l'actionne l'ouverture de la porte, et renvoie deux fois le
+  bloc du coffre ; mc-rs suit PMMP.
+- Repas : BDS termine le repas lui-même au bout de 32 ticks (`CompletedUsingItem`) ; mc-rs attend le second
+  clic du client, comme PMMP.
+- Effets à la reconnexion : BDS les renvoie en `MODIFY`, mc-rs en `ADD` comme PMMP.
+- `point-de-reapparition` : après son redémarrage, BDS fait réapparaître le joueur à sa dernière position et
+  non au point fixé par `/spawnpoint` ; mc-rs garde le point, comme PMMP. Cause côté BDS non relevée.
+- Hasard : `culture` (stades donnés par la poudre d'os) et `minerais` (0 à 2 points d'XP du charbon) peuvent
+  échouer d'un lancement à l'autre.
+
+### Résultats
+
+Lancement complet des sept suites le 5 décembre 2026 (branche `agent/survival`, BDS 1.26.66.1), commande
+ci-dessus : 24 harnais réussis sur 47, puis 25 après correction de `mort-et-objets` (ordre de ramassage de deux
+sortes d'objets), `survie-vie` relancée seule.
+
+| Suite | Réussis | Échecs expliqués (`known`) |
+|---|---|---|
+| `survie-outils` | 8 / 10 | `minerais` (hasard de l'XP), `four` (InventorySlot, chantier parity) |
+| `survie-vie` | 5 / 7 | `faim-et-repas`, `regeneration` (effet Faim) |
+| `survie-blocs` | 2 / 9 | `coffre`, `porte`, `lit-et-nuit`, `reapparition-au-lit`, `seau-d-eau`, `seau-de-lave`, `culture` |
+| `survie-combat` | 1 / 5 | les quatre harnais de mobs |
+| `survie-nether` | 2 / 4 | `vers-le-nether` (PlayStatus 3), `retour` (dégâts du joueur de BDS au Nether) |
+| `survie-sauvegarde` | 2 / 6 | `avant-depart`, `reconnexion`, `redemarrage` (effet Faim, /damage), `point-de-reapparition` |
+| `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
+
+Ce qui passe de bout en bout contre BDS : les outils jusqu'à la pioche en fer, chute, noyade, lave, feu,
+torche, pêche, armure, cadre et allumage du portail, coffre retrouvé après reconnexion et après redémarrage,
+chat, déplacement et coups entre deux joueurs, objet lâché ramassé par l'autre joueur.
+
+`lave` reste fragile chez mc-rs : sur un lancement, le joueur est resté 3 s dans la lave au lieu d'une (la
+commande `/tp` de sortie est arrivée deux secondes trop tard), il est mort et les harnais suivants de
+`survie-vie` ont échoué en cascade. Cause non trouvée.
 
 ## État
 

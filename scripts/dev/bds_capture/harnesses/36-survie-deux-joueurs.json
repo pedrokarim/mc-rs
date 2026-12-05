@@ -24,6 +24,7 @@
     {
       "name": "arrivee",
       "domain": "joueurs",
+      "known": "Choix assumé, comme à la connexion : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde »).",
       "description": "Le second joueur se connecte : liste des joueurs et apparition de son personnage chez le premier.",
       "steps": [{"player2": {"wait": "1s"}}, {"console": "tp Survivant2 2.5 200 0.5"}, {"wait": "2s"}],
       "settle": "2s",
@@ -74,8 +75,10 @@
     {
       "name": "echange",
       "domain": "joueurs",
-      "description": "Le premier joueur lâche deux pains (touche de lâcher, inventaire ouvert) vers le second, qui les ramasse.",
+      "description": "Le premier joueur, ramené à sa place (le coup de poing l'a repoussé chez BDS, que le bot suit, pas chez mc-rs, dont il n'applique pas le recul), lâche deux pains (touche de lâcher, inventaire ouvert) vers le second, qui les ramasse.",
       "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "500ms"},
         {"look": [10, -90]},
         {"open_inventory": true},
         {"stack": [{"type": "drop", "count": 2, "src": [28, 1]}]},
