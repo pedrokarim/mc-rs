@@ -79,7 +79,8 @@ le bot.
   MovePlayer, PlayerAction 14).
 - [x] Portails de l'End du combat : sortie, portail de retour et vérification au rechargement reproduits
   d'après BDS (document 27, « Sortie des portails de l'End »), identiques sur quatre graines (test
-  `gateways_pair_and_check_like_bds`). Restent le délai de 20 ticks entre deux passages, le compteur `Age`
+  `gateways_pair_and_check_like_bds`). Vérifié par un bot contre mc-rs : premier passage, retour, second
+  passage, aux positions et avec les paquets de BDS. Restent le délai de 20 ticks entre deux passages, le compteur `Age`
   (toujours 0) et la correction des anciennes sorties (drapeau 0xf0 de 0x5225540). Les chunks de la cible
   sont générés dans la boucle principale, et un portail naturel est appairé au premier passage d'un joueur,
   pas au premier tick de son block entity.
