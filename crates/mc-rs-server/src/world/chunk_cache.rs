@@ -1363,4 +1363,85 @@ mod tests {
         )
         .unwrap();
     }
+
+    /// Surface de l'Overworld d'un rectangle de chunks, pour dessiner une carte vue du dessus
+    /// (`scripts/dev/render_surface_map.py`, illustrations de la documentation) et la comparer à BDS. Variables :
+    /// `MCRS_DUMP_SEED`, `MCRS_DUMP_RECT` (`"cx1,cz1,cx2,cz2"`, bornes comprises), `MCRS_DUMP_OUT`,
+    /// `MCRS_DUMP_GENERATOR` (`noise` par défaut). Sortie : `{"x0", "z0", "width", "height", "palette",
+    /// "top", "y", "water", "biome"}`, une valeur par colonne, ligne par ligne (z puis x) : bloc le plus haut
+    /// qui n'est pas de l'air, sa hauteur, la profondeur d'eau au-dessus du fond, l'identifiant du biome.
+    #[test]
+    #[ignore]
+    fn dump_surface_map() {
+        let env = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
+        let seed: u64 = env("MCRS_DUMP_SEED").parse().unwrap();
+        let generator = std::env::var("MCRS_DUMP_GENERATOR").unwrap_or_else(|_| "noise".into());
+        let rect: Vec<i32> = env("MCRS_DUMP_RECT")
+            .split(',')
+            .map(|v| v.trim().parse().unwrap())
+            .collect();
+        let (cx1, cz1, cx2, cz2) = (rect[0], rect[1], rect[2], rect[3]);
+        let width = ((cx2 - cx1 + 1) * 16) as usize;
+        let height = ((cz2 - cz1 + 1) * 16) as usize;
+        let mut palette: Vec<String> = Vec::new();
+        let mut top = vec![0usize; width * height];
+        let mut ys = vec![0i32; width * height];
+        let mut water = vec![0i32; width * height];
+        let mut biome = vec![0u32; width * height];
+        let water_id = BLOCKS.water;
+        for cz in cz1..=cz2 {
+            for cx in cx1..=cx2 {
+                let column = generate(&generator, seed, cx, cz);
+                let sections = column.sub_chunks.len();
+                // 24 sections : l'Overworld de -64 à 319 ; 16 : l'ancien format de 0 à 255.
+                let min_y = if sections > 16 { -64 } else { 0 };
+                let biomes = super::chunk_serializer::decode_biome_storages(&column.biome_data)
+                    .unwrap_or_default();
+                for x in 0..16usize {
+                    for z in 0..16usize {
+                        let mut y = sections * 16;
+                        let mut found = BLOCKS.air;
+                        let mut depth = 0;
+                        while y > 0 {
+                            y -= 1;
+                            let b = column.sub_chunks[y >> 4].get_block(x, y & 15, z);
+                            if b == BLOCKS.air {
+                                continue;
+                            }
+                            if b == water_id {
+                                depth += 1;
+                                continue;
+                            }
+                            found = b;
+                            break;
+                        }
+                        let name = BLOCKS
+                            .name_for(found)
+                            .unwrap_or("?")
+                            .trim_start_matches("minecraft:")
+                            .to_string();
+                        let index = palette.iter().position(|n| *n == name).unwrap_or_else(|| {
+                            palette.push(name);
+                            palette.len() - 1
+                        });
+                        let gx = (cx - cx1) as usize * 16 + x;
+                        let gz = (cz - cz1) as usize * 16 + z;
+                        let i = gz * width + gx;
+                        top[i] = index;
+                        ys[i] = y as i32 + min_y;
+                        water[i] = depth;
+                        biome[i] = biomes
+                            .get((y + depth as usize).min(sections * 16 - 1) >> 4)
+                            .map(|section| section[(x << 8) | (z << 4) | 8])
+                            .unwrap_or(0);
+                    }
+                }
+            }
+        }
+        let out = serde_json::json!({
+            "x0": cx1 * 16, "z0": cz1 * 16, "width": width, "height": height,
+            "palette": palette, "top": top, "y": ys, "water": water, "biome": biome,
+        });
+        std::fs::write(env("MCRS_DUMP_OUT"), out.to_string()).unwrap();
+    }
 }

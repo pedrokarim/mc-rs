@@ -227,4 +227,5 @@ def main() -> None:
         compare(args.bds, args.mcrs, args.top)
 
 
-main()
+if __name__ == "__main__":
+    main()
