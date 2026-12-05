@@ -161,6 +161,9 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
 /// PMMP `Bed` (`direction` SWNE, `head_piece_bit`).
 pub struct Bed;
 
+/// Carré de la distance maximale au lit : 2,5 blocs acceptés par BDS, 2,6 refusés.
+const MAX_BED_DISTANCE_SQ: f32 = 2.5 * 2.5 + 1e-3;
+
 impl Bed {
     fn facing(id: u32) -> Option<Facing> {
         facing::from_swne_value(state::get_int(id, "direction")?)
@@ -236,12 +239,17 @@ impl Behavior for Bed {
             ctx.message = Some("This bed is incomplete");
             return true;
         };
-        let distance_sq = |p: [i32; 3]| -> f32 {
-            (0..3)
-                .map(|i| (player.position[i] - p[i] as f32).powi(2))
-                .sum()
-        };
-        if distance_sq(pos) > 4.0 && distance_sq(other) > 4.0 {
+        // Distance des pieds au bas du centre de la tête du lit : BDS 1.26.66.1 ne regarde que la tête (joueur à
+        // 2 blocs du pied et 3 de la tête refusé), et accepte 2,5 blocs mais refuse 2,6 (banc de parité, sondes
+        // du 2026-12-05). PMMP accepte à 2 blocs de l'une ou l'autre moitié.
+        // shortcut: écart vertical non mesuré (joueur toujours au niveau du lit), à relever si un joueur sur un
+        // bloc plus haut est refusé ou accepté à tort
+        let head = if Self::is_head(id) { pos } else { other };
+        let center = [head[0] as f32 + 0.5, head[1] as f32, head[2] as f32 + 0.5];
+        let distance_sq: f32 = (0..3)
+            .map(|i| (player.position[i] - center[i]).powi(2))
+            .sum();
+        if distance_sq > MAX_BED_DISTANCE_SQ {
             ctx.message = Some("%tile.bed.tooFar");
             return true;
         }
@@ -249,7 +257,6 @@ impl Behavior for Bed {
             ctx.message = Some("%tile.bed.noSleep");
             return true;
         }
-        let head = if Self::is_head(id) { pos } else { other };
         if state::get_bool(w.get(head), "occupied_bit").unwrap_or(false) {
             ctx.message = Some("%tile.bed.occupied");
             return true;
@@ -331,6 +338,9 @@ mod tests {
 
         cache.block_updates.rules.time_of_day = 18000;
         let ctx = click_bed(&mut cache, foot, [6.5, y as f32, 0.5]);
+        assert_eq!(ctx.message, Some("%tile.bed.tooFar"));
+        // À 2 blocs du pied mais 3 de la tête : refusé, comme chez BDS.
+        let ctx = click_bed(&mut cache, foot, [0.5, y as f32, -1.5]);
         assert_eq!(ctx.message, Some("%tile.bed.tooFar"));
 
         // Clic sur le pied : on dort dans la tête.

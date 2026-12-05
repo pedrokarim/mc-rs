@@ -36,19 +36,29 @@ impl Connection {
         self.player.sleeping = Some(head);
         self.player.metadata_dirty = true;
 
-        // `Player::setSpawn` puis `NetworkSession::syncPlayerSpawnPoint`.
-        // shortcut: réapparition au-dessus de la tête du lit, sans la recherche d'une place libre de PMMP
-        // (`World::getSafeSpawn`), à reprendre quand la réapparition la portera
+        // `Player::setSpawn` puis `NetworkSession::syncPlayerSpawnPoint`. BDS 1.26.66.1 ne prend pas la tête du
+        // lit : le point de réapparition est le bloc où se tient le joueur quand il se couche (vingt sondes du banc
+        // de parité, le 2026-12-05, depuis chaque côté du lit et depuis l'intérieur de ses deux moitiés, d'où le
+        // client le repousse avant le clic), et le joueur y réapparaît au centre. Le paquet donne ce bloc et la
+        // tête du lit.
+        // shortcut: aucune vérification que ce bloc est libre (BDS en fait peut-être une ; aucune sonde ne l'a
+        // montrée), à reprendre si un joueur réapparaît dans un bloc plein
+        let feet = self.feet_position();
+        let spot = [
+            feet[0].floor() as i32,
+            (feet[1] + 1e-3).floor() as i32,
+            feet[2].floor() as i32,
+        ];
         let spawn = [
-            head[0] as f32 + 0.5,
-            head[1] as f32 + 1.0,
-            head[2] as f32 + 0.5,
+            spot[0] as f32 + 0.5,
+            spot[1] as f32 + super::PLAYER_EYE_HEIGHT,
+            spot[2] as f32 + 0.5,
         ];
         let changed = self.spawn_position != spawn;
         self.spawn_position = spawn;
         let packet = SetSpawnPosition {
             spawn_type: 0,
-            position: head,
+            position: spot,
             dimension: 0,
             spawn_position: head,
         }
@@ -66,9 +76,17 @@ impl Connection {
     /// PMMP `Player::stopSleep` : lit libéré, métadonnées remises, compte à rebours du monde annulé, et
     /// l'animation de réveil pour le joueur.
     pub(crate) fn stop_sleep(&mut self) {
+        self.wake_up(true);
+    }
+
+    /// Réveil ; `stand_up` : le joueur est posé à côté du lit (sauf s'il est téléporté ailleurs).
+    pub(super) fn wake_up(&mut self, stand_up: bool) {
         let Some(pos) = self.player.sleeping.take() else {
             return;
         };
+        if stand_up {
+            self.stand_up_beside(pos);
+        }
         self.set_bed_occupied(pos, false);
         self.player.metadata_dirty = true;
         self.player.sleep_ticks_request = Some(0);
@@ -76,6 +94,88 @@ impl Connection {
             packet_id::ANIMATE,
             combat::animate(animate_action::STOP_SLEEP, self.entity_runtime_id),
         ));
+    }
+}
+
+impl Connection {
+    /// Au réveil, BDS 1.26.66.1 pose le joueur à côté du lit (`CorrectPlayerMovePrediction`), à la première place
+    /// libre de la liste de Java `BedBlock.findStandUpPosition` : côté du lit choisi selon le regard du joueur,
+    /// puis le tour du lit. Trois réveils relevés (banc de parité, sondes du lit) tombent sur la première case de
+    /// cette liste, pieds 0,1 bloc au-dessus du sol. PMMP laisse le joueur dans le lit.
+    // shortcut: ni lits superposés ni place sur le lit lui-même (les deux autres listes de Java), et la position
+    // part en MovePlayer plutôt qu'en CorrectPlayerMovePrediction, à reprendre si un réveil diffère de BDS
+    fn stand_up_beside(&mut self, head: [i32; 3]) {
+        let Some(feet) = self.stand_up_position(head) else {
+            return;
+        };
+        let eyes = [feet[0], feet[1] + super::PLAYER_EYE_HEIGHT, feet[2]];
+        self.position = eyes;
+        self.player.fall_distance = 0.0;
+        self.player.teleport_pending = Some(eyes);
+        let move_pkt = mc_rs_proto::packets::player::MovePlayer {
+            runtime_entity_id: self.entity_runtime_id,
+            position: eyes,
+            pitch: self.pitch,
+            yaw: self.yaw,
+            head_yaw: self.head_yaw,
+            mode: mc_rs_proto::packets::player::MovePlayer::MODE_TELEPORT,
+            on_ground: true,
+            riding_runtime_id: 0,
+            teleport_cause: mc_rs_proto::packets::player::MovePlayer::TELEPORT_CAUSE_UNKNOWN,
+            teleport_source_actor_type: 0,
+            tick: self.tick,
+        };
+        self.player
+            .out
+            .to_self
+            .push((packet_id::MOVE_PLAYER, move_pkt.encode()));
+    }
+
+    fn stand_up_position(&self, head: [i32; 3]) -> Option<[f32; 3]> {
+        let Ok(mut cache) = self.chunk_cache.lock() else {
+            return None;
+        };
+        let world = BlockWorld::new(&mut cache);
+        let id = world.get(head);
+        if state::short_name(id) != "bed" {
+            return None;
+        }
+        let dir = crate::block::facing::from_swne_value(state::get_int(id, "direction")?)?.offset();
+        // `Direction::getClockWise` sur le plan horizontal : nord → est → sud → ouest.
+        let clockwise = [-dir[2], 0, dir[0]];
+        let yaw = self.yaw.to_radians();
+        let facing = (clockwise[0] as f32) * -yaw.sin() + (clockwise[2] as f32) * yaw.cos();
+        let side = if facing > 0.0 {
+            [-clockwise[0], 0, -clockwise[2]]
+        } else {
+            clockwise
+        };
+        let (s, d) = ((side[0], side[2]), (dir[0], dir[2]));
+        // Java `bedSurroundStandUpOffsets`, depuis la tête du lit.
+        let offsets = [
+            (s.0, s.1),
+            (s.0 - d.0, s.1 - d.1),
+            (s.0 - 2 * d.0, s.1 - 2 * d.1),
+            (-2 * d.0, -2 * d.1),
+            (-s.0 - 2 * d.0, -s.1 - 2 * d.1),
+            (-s.0 - d.0, -s.1 - d.1),
+            (-s.0, -s.1),
+            (-s.0 + d.0, -s.1 + d.1),
+            (d.0, d.1),
+            (s.0 + d.0, s.1 + d.1),
+        ];
+        let free = |p: [i32; 3]| {
+            let id = world.get(p);
+            !crate::block::physics::is_solid(id)
+                && !crate::liquid_flow::Liquid::from_id(id)
+                    .is_some_and(|l| l.kind == crate::liquid_flow::Kind::Lava)
+        };
+        offsets.iter().find_map(|&(ox, oz)| {
+            let p = [head[0] + ox, head[1], head[2] + oz];
+            let ground = crate::block::physics::is_solid(world.get([p[0], p[1] - 1, p[2]]));
+            (ground && free(p) && free([p[0], p[1] + 1, p[2]]))
+                .then(|| [p[0] as f32 + 0.5, p[1] as f32 + 0.1, p[2] as f32 + 0.5])
+        })
     }
 }
 

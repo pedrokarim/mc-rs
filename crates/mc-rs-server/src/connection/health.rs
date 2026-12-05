@@ -669,9 +669,12 @@ impl Connection {
         self.broadcast_actor_event(actor_event::DEATH_ANIMATION, 0);
         self.player.dead_ticks = 0;
 
-        // DeathPacketHandler::setUp
+        // DeathPacketHandler::setUp. PMMP y met le point de réapparition ; BDS 1.26.66.1 la position
+        // (des yeux) où le joueur est mort, et seulement au clic sur « Réapparaître » le point
+        // lui-même (banc de parité : `survie-vie/mort-et-objets`, `survie-sauvegarde/point-de-reapparition`,
+        // `survie-combat/squelette`).
         let respawn =
-            combat_packets::encode_respawn(self.spawn_position, respawn_state::SEARCHING_FOR_SPAWN);
+            combat_packets::encode_respawn(self.position, respawn_state::SEARCHING_FOR_SPAWN);
         self.player.out.to_self.push((packet_id::RESPAWN, respawn));
         self.player
             .out
@@ -958,7 +961,12 @@ impl Connection {
             let mut effect = EffectInstance::new(kind, e.duration_ticks, e.amplifier);
             effect.visible = e.visible;
             effect.ambient = e.ambient;
-            self.add_effect(effect);
+            // BDS annonce les effets retrouvés à la reconnexion en MODIFY, pas en ADD (banc de parité,
+            // `survie-sauvegarde/reconnexion`).
+            if let Some(EffectAction::Added { effect, replaced }) = self.player.effects.add(effect)
+            {
+                self.announce_added_effect(&effect, replaced.as_ref(), MobEffect::EVENT_MODIFY);
+            }
         }
         self.player.fire_ticks = state.fire_ticks.max(0);
         self.player.air_ticks = state.air_ticks.min(MAX_AIR_TICKS);
@@ -1020,6 +1028,38 @@ impl Connection {
         }
     }
 
+    /// Effet ajouté : effets de bord (l'ancien retiré, le nouveau appliqué) puis MobEffect pour le joueur.
+    fn announce_added_effect(
+        &mut self,
+        effect: &EffectInstance,
+        replaced: Option<&EffectInstance>,
+        event_id: u8,
+    ) {
+        if let Some(old) = replaced {
+            self.effect_side_effects(old, false);
+        }
+        self.effect_side_effects(effect, true);
+        let pkt = MobEffect {
+            actor_runtime_id: self.entity_runtime_id,
+            event_id,
+            effect_id: i32::from(effect.kind.id()),
+            amplifier: i32::from(effect.amplifier),
+            particles: effect.visible,
+            duration_ticks: if effect.is_infinite() {
+                -1
+            } else {
+                effect.duration_ticks
+            },
+            tick: 0,
+            ambient: effect.ambient,
+        };
+        self.player
+            .out
+            .to_self
+            .push((packet_id::MOB_EFFECT, pkt.encode()));
+        self.player.metadata_dirty = true;
+    }
+
     fn apply_effect_action(&mut self, action: EffectAction) {
         use crate::event::entity::RegainReason;
         match action {
@@ -1039,34 +1079,12 @@ impl Connection {
                 self.hunger.add_saturation(&mut self.attributes, saturation);
             }
             EffectAction::Added { effect, replaced } => {
-                if let Some(old) = &replaced {
-                    self.effect_side_effects(old, false);
-                }
-                self.effect_side_effects(&effect, true);
                 let event_id = if replaced.is_some() {
                     MobEffect::EVENT_MODIFY
                 } else {
                     MobEffect::EVENT_ADD
                 };
-                let pkt = MobEffect {
-                    actor_runtime_id: self.entity_runtime_id,
-                    event_id,
-                    effect_id: i32::from(effect.kind.id()),
-                    amplifier: i32::from(effect.amplifier),
-                    particles: effect.visible,
-                    duration_ticks: if effect.is_infinite() {
-                        -1
-                    } else {
-                        effect.duration_ticks
-                    },
-                    tick: 0,
-                    ambient: effect.ambient,
-                };
-                self.player
-                    .out
-                    .to_self
-                    .push((packet_id::MOB_EFFECT, pkt.encode()));
-                self.player.metadata_dirty = true;
+                self.announce_added_effect(&effect, replaced.as_ref(), event_id);
             }
             EffectAction::Removed(effect) => {
                 self.effect_side_effects(&effect, false);
@@ -1452,8 +1470,8 @@ impl Connection {
     /// mouvements envoyés par le client avant d'avoir reçu la téléportation sont ignorés
     /// (`InGamePacketHandler::$forceMoveSync`).
     pub(crate) fn on_teleported(&mut self, eye_position: [f32; 3]) {
-        // `Player::teleport` réveille le joueur.
-        self.stop_sleep();
+        // `Player::teleport` réveille le joueur, sans le poser à côté du lit.
+        self.wake_up(false);
         self.player.fall_distance = 0.0;
         self.player.teleport_pending = Some(eye_position);
     }
