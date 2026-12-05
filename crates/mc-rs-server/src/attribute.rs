@@ -268,8 +268,11 @@ const EXHAUSTION_PER_FOOD_POINT: f32 = 4.0;
 pub struct HungerManager {
     /// PMMP `setEnabled` : faux hors survie/aventure.
     pub enabled: bool,
-    /// Compteur 0..80 (`foodTickTimer`).
+    /// Compteur de soin ou de famine, 0..80 (`foodTickTimer`) : il n'avance que pendant que le joueur peut
+    /// guérir (faim ≥ 18 et santé incomplète) ou qu'il meurt de faim, et repart de zéro sinon.
     pub food_tick_timer: i32,
+    /// Compteur libre des soins de la difficulté paisible (PMMP : `foodTickTimer` modulo 10 et 20).
+    pub peaceful_timer: i32,
 }
 
 /// Ce que demande un tick de faim ; le joueur l'applique (PMMP appelle `heal`/`attack` sur
@@ -291,20 +294,14 @@ impl HungerManager {
         Self {
             enabled: true,
             food_tick_timer: 0,
+            peaceful_timer: 0,
         }
     }
 
-    /// `HungerManager::setFood` : remet le compteur à zéro quand la faim franchit 17, 6 ou 0.
+    /// `HungerManager::setFood`. Le compteur de soin n'est pas remis à zéro ici comme chez PMMP : il repart de
+    /// lui-même quand la faim passe sous 18 (`tick`).
     pub fn set_food(&mut self, attrs: &mut AttributeMap, new: f32) {
-        let old = attrs.must_get(ids::HUNGER).current_value;
         attrs.must_get_mut(ids::HUNGER).set_value(new, true);
-        let new = attrs.must_get(ids::HUNGER).current_value;
-        if [17.0, 6.0, 0.0]
-            .iter()
-            .any(|&bound| (old > bound) != (new > bound))
-        {
-            self.food_tick_timer = 0;
-        }
     }
 
     /// `HungerManager::addFood`.
@@ -358,6 +355,12 @@ impl HungerManager {
     /// `getHealth`, pas la valeur arrondie de l'attribut). `difficulty` : 0 paisible … 3
     /// difficile. `natural_regeneration` : règle `naturalRegeneration` (les soins de saturation,
     /// comme vanilla ; PMMP n'a pas de règles de jeu).
+    ///
+    /// Minuteur du soin comme BDS 1.26.66.1, qui suit Java (`FoodData::tick`) et non PMMP : il n'avance que
+    /// pendant que le joueur peut guérir et repart de zéro sinon. Relevé sur le banc de parité (sonde à
+    /// reconnexions et redémarrage) : premier soin 80 ticks après des dégâts reçus en pleine santé, 80 ticks
+    /// après l'arrivée d'un joueur blessé, 80 ticks après un repas qui ramène la faim à 18 ou plus ; pas de soin
+    /// rapide de Java quand la saturation reste (un point toutes les 4 s à faim 20).
     pub fn tick(
         &mut self,
         attrs: &mut AttributeMap,
@@ -373,34 +376,34 @@ impl HungerManager {
         let mut food = attrs.must_get(ids::HUNGER).current_value;
         let max_food = attrs.must_get(ids::HUNGER).max_value;
 
-        self.food_tick_timer += 1;
-        if self.food_tick_timer >= 80 {
-            self.food_tick_timer = 0;
-        }
-
-        if difficulty == 0 && self.food_tick_timer % 10 == 0 {
+        self.peaceful_timer = (self.peaceful_timer + 1) % 80;
+        if difficulty == 0 && self.peaceful_timer % 10 == 0 {
             if food < max_food {
                 self.add_food(attrs, 1.0);
                 food = attrs.must_get(ids::HUNGER).current_value;
             }
-            if self.food_tick_timer % 20 == 0 && health < max_health && natural_regeneration {
+            if self.peaceful_timer % 20 == 0 && health < max_health && natural_regeneration {
                 out.heal += 1.0;
             }
         }
 
-        if self.food_tick_timer == 0 {
-            if food >= 18.0 {
-                if health < max_health && natural_regeneration {
-                    out.heal += 1.0;
-                    out.exhaust_after_heal = 6.0;
-                }
-            } else if food <= 0.0
-                && ((difficulty == 1 && health > 10.0)
-                    || (difficulty == 2 && health > 1.0)
-                    || difficulty == 3)
-            {
-                out.starve = true;
+        if natural_regeneration && food >= 18.0 && health < max_health {
+            self.food_tick_timer += 1;
+            if self.food_tick_timer >= 80 {
+                self.food_tick_timer = 0;
+                out.heal += 1.0;
+                out.exhaust_after_heal = 6.0;
             }
+        } else if food <= 0.0 {
+            self.food_tick_timer += 1;
+            if self.food_tick_timer >= 80 {
+                self.food_tick_timer = 0;
+                out.starve = (difficulty == 1 && health > 10.0)
+                    || (difficulty == 2 && health > 1.0)
+                    || difficulty == 3;
+            }
+        } else {
+            self.food_tick_timer = 0;
         }
 
         out.stop_sprint = food <= 6.0;
@@ -589,15 +592,23 @@ mod tests {
         assert!(starved(&mut mgr, &mut attrs, 1.0, 3));
     }
 
+    /// BDS 1.26.66.1 : le minuteur ne tourne pas en pleine santé (soin 80 ticks après les dégâts) et repart de
+    /// zéro quand la faim passe sous 18.
     #[test]
-    fn set_food_resets_timer_on_bounds() {
+    fn regeneration_timer_waits_for_damage_and_food() {
         let mut attrs = AttributeMap::default_for_player();
         let mut mgr = HungerManager::new();
-        mgr.food_tick_timer = 40;
-        mgr.set_food(&mut attrs, 19.0);
-        assert_eq!(mgr.food_tick_timer, 40);
+        assert!((0..200).all(|_| mgr.tick(&mut attrs, 20.0, 2, true).heal == 0.0));
+        let first = (1..=80).find(|_| mgr.tick(&mut attrs, 15.0, 2, true).heal > 0.0);
+        assert_eq!(first, Some(80));
+        (0..40).for_each(|_| {
+            mgr.tick(&mut attrs, 15.0, 2, true);
+        });
         mgr.set_food(&mut attrs, 17.0);
-        assert_eq!(mgr.food_tick_timer, 0);
+        mgr.tick(&mut attrs, 15.0, 2, true);
+        mgr.set_food(&mut attrs, 20.0);
+        let first = (1..=80).find(|_| mgr.tick(&mut attrs, 15.0, 2, true).heal > 0.0);
+        assert_eq!(first, Some(80));
     }
 
     #[test]
