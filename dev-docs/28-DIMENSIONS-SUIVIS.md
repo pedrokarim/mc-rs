@@ -19,8 +19,29 @@ Mesure : 90 chunks autour de l'origine, graine 4817747595384169343, comparés b
 | Tous les blocs | | 88,49 % |
 
 - [ ] Décoration : `nether_decorate.rs` vient encore de Nukkit (veines de gravier, de sable des âmes et de
-  magma en trop, pas de veines de blackstone, champignons géants, vignes et glowstone placés ailleurs). À
-  remplacer par les `feature_rules` de BDS et le post-traitement de `NetherGenerator` (0x1481ed1f0).
+  magma en trop, pas de veines de blackstone, champignons géants, vignes et glowstone placés ailleurs). La
+  décoration de BDS est écrite dans le code : les packs vanilla n'ont de règles que pour les champignons et
+  racines carmin et biscornus, les pousses et les fossiles. Relevé dans BDS 1.26.52.3 (Linux), fonction
+  0x51650f0 (ELF), appelée par `NetherGenerator::postProcess` après les structures. Générateur : MT19937
+  semé par `ChunkSeeds` du chunk ; `x` et `z` sont tirés de `nextInt(16)` à partir du coin du chunk, avec
+  8 de plus pour les quatre premières étapes. Dans l'ordre :
+  - 8 sources de lave coulante (0x4abe520), y = `nextInt(120)` + 4 ;
+  - feu (0x4abc4c0), `nextInt(nextInt(10) + 1) + 1` fois, y = `nextInt(120)` + 4 ;
+  - glowstone (0x52c9160), `nextInt(nextInt(10) + 1)` fois avec y = `nextInt(120)` + 4, puis 10 fois avec
+    y = `nextInt(128)` ;
+  - champignon brun puis rouge (0x4ab9020), chacun si `nextInt(2) == 0`, y = `nextInt(128)` ;
+  - features nommées du registre (0xd3a0d80, posées par 0xd3d5ac0) : `nether_gold_ore_feature` 10 fois et
+    `nether_quartz_ore_feature` 16 fois, y = `nextInt(108)` + 10 ;
+  - 16 poches de lave enfermée (0x4abe520), y = `nextInt(108)` + 10 ;
+  - `nether_magma_feature` 9 fois, y = `nextInt(14)` + 23 ;
+  - `nether_gravel_underground_feature` 2 fois, puis `blackstone_feature` 2 fois, y = `nextInt(32)` + 5 ;
+  - générateur resemé, puis la liste de features des biomes (méthode 0x1c0 du générateur, 0xc972420) ;
+  - ensuite les débris antiques (y = `nextInt(16)` + 8, puis y = `nextInt(112)` + 8).
+
+  Les paramètres des filons (taille, bloc remplacé) sont dans l'enregistrement des features (0x4e2bb50,
+  trop gros pour Ghidra : lire le désassemblage). Toutes ces étapes débordent du chunk : un port fidèle
+  demande au générateur de mc-rs le relief des chunks voisins, puis la décoration des chunks qui
+  l'atteignent, coupée au chunk.
 - [ ] Carvers du Nether (`nether_cave_carver`) : absents ; une partie de l'air de BDS (91,6 % retrouvé)
   vient de là.
 - [ ] Plaques de `nether_wart_block` des forêts carmin : 3 %. La fréquence par défaut du bruit des variantes
