@@ -163,6 +163,8 @@ Observations (`compare`, une par entrée) :
 | `"inventory": true` | l'inventaire du joueur en fin de fenêtre |
 | `"attributes": ["minecraft:health"]` | les derniers attributs reçus (`["*"]` pour tous) |
 | `"position": true` | la position du joueur en fin de fenêtre |
+| `"changes": {"from": […], "to": […]}` | chaque changement de bloc de la région (`UpdateBlock`, entrées de la couche 0 des `UpdateSubChunkBlocks`) avec son tick de jeu compté depuis le premier changement de la région ; rangés par position puis par tick, `tolerance` en ticks |
+| `"census": {"from": […], "to": […]}` | le nombre de blocs de chaque état dans la région, à `tolerance` près (blocs soumis au hasard : stades d'un champ de blé, forme d'un arbre) ; avec `"names_only": true`, par nom de bloc, états ignorés |
 
 Options des observations de paquets : `fields` (chemins gardés, `*` pour tout élément d'une liste), `ignore`
 (chemins retirés), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),
@@ -281,11 +283,12 @@ avec une entité, attaque, véhicule) ne sont pas encore reprises dans le banc.
 
 ## Partie de survie (agent `survival`)
 
-Huit suites jouent une partie de survie de bout en bout, des premières bûches au Nether, contre BDS puis contre
-mc-rs. Elles se rejouent d'une commande :
+Dix suites jouent une partie de survie contre BDS puis contre mc-rs : les huit premières de bout en bout, des
+premières bûches au Nether, les deux dernières sur la redstone et les ticks aléatoires (cultures, feu, glace).
+Elles se rejouent d'une commande :
 
 ```powershell
-scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,survie-blocs,survie-combat,survie-nether,survie-sauvegarde,survie-deux-joueurs,survie-liquides
+scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,survie-blocs,survie-combat,survie-nether,survie-sauvegarde,survie-deux-joueurs,survie-liquides,survie-redstone,survie-cultures
 ```
 
 | Suite | Fichier | Ce que fait le joueur |
@@ -298,6 +301,8 @@ scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,su
 | `survie-sauvegarde` | `35-survie-sauvegarde.json` | déconnexion puis reconnexion, arrêt puis relance du serveur : inventaire, armure, santé, faim, XP, effet, point de réapparition, coffre et bloc posé |
 | `survie-deux-joueurs` | `36-survie-deux-joueurs.json` | second joueur hors ligne : arrivée, chat, déplacement, coups à l'épée et à mains nues, pain lâché et ramassé |
 | `survie-liquides` | `37-survie-liquides.json` | eau et lave versées au seau, écoulement à une seconde puis étalé, eau reprise et séchée, source infinie, obsidienne, galet, pierre |
+| `survie-redstone` | `38-survie-redstone.json` | une rangée par montage posé par `/setblock` : fil de 16, répéteurs de 1 à 4 ticks, torche, comparateur, boutons, plaques, pistons (3, 12 et 13 blocs, obsidienne), piston collant, observateur, dropper, entonnoirs, trappe de fer, rails propulsés, rail détecteur, porte de fer, distributeur ; trappe et portillon ouverts à la main |
+| `survie-cultures` | `39-survie-cultures.json` | `randomTickSpeed` fixé le temps d'un harnais : champ de blé, cultures mûres, canne à sucre, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre labourée qui sèche, feu (posé, allumé au briquet, vitesses 0, 1 et 1000), glace et neige, rythme des ticks aléatoires |
 
 Le bot se connecte à mc-rs en RakNet, seul transport de mc-rs au 5 décembre 2026 ; le client 1.26.65 ne
 passe que par NetherNet. Une suite réussie ne dit donc rien de ce que verra le vrai client tant qu'un bot ne
@@ -404,6 +409,36 @@ Contraintes de BDS dont les suites tiennent compte :
 - Effet instantané : `/effect @s instant_health 1 4` dure un tick chez BDS, et la réponse annonce 0 s.
 - Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
   niveau relu (5 après `/xp 5L`), et 0 en jeu ; mc-rs aussi (agent parity).
+- Régénération : BDS suit la règle de Java (`FoodData::tick`). Le minuteur de soin n'avance que si la faim est à
+  18 ou plus et la santé incomplète ; il rend un point à 80 ticks puis repart de zéro, et revient à zéro dès que
+  l'une des deux conditions manque. mc-rs le faisait tourner sans arrêt et le remettait à zéro à chaque
+  changement de faim : selon le lancement, le soin tombait jusqu'à 4 s plus tôt ou plus tard que chez BDS.
+- Circuit de redstone : BDS l'évalue tous les deux ticks de jeu. Un producteur qui change (levier, bouton,
+  plaque, observateur, rail détecteur…) n'est vu par ses voisins qu'à l'évaluation suivante : fil, lampe,
+  trappe et porte changent 1 à 3 ticks après le levier, dans le même paquet. À cette évaluation, un répéteur de
+  délai k ou un comparateur répond k - 1 évaluations plus tard, puis le délai reste de k évaluations d'un
+  répéteur à l'autre. L'impulsion de 2 ticks d'un observateur est toujours vue : l'évaluation passe avant les
+  mises à jour programmées du tick. mc-rs évaluait à chaque mise à jour de voisin, comme Java.
+- Paquets de blocs : un bloc seul changé dans un sous-chunk pendant un tick part en `UpdateBlock`, plusieurs en
+  un `UpdateSubChunkBlocks` qui garde toutes les écritures du tick, dans l'ordre (le piston y met l'air puis le
+  bloc en mouvement à la même position). L'écoulement de l'eau et de la lave suit la même règle ; mc-rs
+  envoyait tout en `UpdateBlock`.
+- Plaques de pression : une plaque de bois ou de pierre enfoncée porte `redstone_signal` 1 et émet 15 ; son son
+  part à 0,1 bloc au-dessus d'elle. Le joueur debout sur une plaque ne l'enfonçait pas chez mc-rs : ses pieds,
+  tirés des yeux en `f32`, tombaient à 199,999 98 pour une plaque en y = 200.
+- Actions du joueur : BDS les traite au tick qui suit leur réception. Le bouton de pierre se relâche 20 ticks
+  après l'appui, 19 chez mc-rs qui comptait depuis le tick précédent.
+- Entonnoir : déverrouillé, il verse son premier objet deux ticks plus tard (le comparateur qui lit le coffre
+  s'allume 4 ticks après le déverrouillage derrière un entonnoir, 12 derrière deux).
+- Blocs prédits : la trappe, le portillon, le levier et le bouton actionnés reviennent au joueur en
+  `UpdateBlock` ; seule la porte ne lui revient pas. mc-rs le faisait déjà.
+- Canne à sucre : le bloc du haut vieillit et pousse d'un bloc par cycle, trois blocs au plus (Java
+  `SugarCaneBlock`) ; PMMP faisait vieillir le bloc du bas et poussait de deux blocs d'un coup. BDS n'envoie aux
+  joueurs ni l'âge de la canne ni celui du cactus, seulement le bloc qui pousse ; mc-rs écrit ces âges sans les
+  envoyer (`BlockWorld::set_silently`). Le haut d'un cactus de trois blocs vieillit encore et peut fleurir.
+- Feu : BDS n'envoie pas son âge aux joueurs, seulement son extinction. Avec `randomTickSpeed` à 0, le feu ne
+  vieillit ni ne s'éteint (allumé au briquet sur de la pierre, encore là après 10 s) ; à la vitesse 1, il
+  s'éteint vers 12 s. mc-rs le faisait vieillir par ses ticks programmés quelle que soit la vitesse.
 
 ### Écarts de survie restants
 
@@ -416,49 +451,58 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
   drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
   0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc. `lit-et-nuit` et
   `reapparition-au-lit` échouent quand l'instantané tombe pendant ce mouvement.
-- Régénération : BDS et mc-rs rendent un point de santé toutes les 4 s, mais pas au même moment. Selon le
-  lancement, `zombie-attaque`, `avant-depart`, `reconnexion` et `redemarrage` échouent d'un point de santé (et
-  de la faim dépensée par ce soin).
 - Armure usée pendant un combat : BDS renvoie le contenu de la fenêtre 120 environ une fois par seconde pendant
   `coups-sur-zombie` et `squelette`, d'où un plastron à `Damage` 4 dans le modèle du bot ; mc-rs ne le renvoie
   pas (`usure-epee`).
 - Nether : le monde de BDS diffère de celui de mc-rs autour du portail d'arrivée. Le joueur de BDS y étouffe
   dans un bloc et brûle ; certains lancements, BDS le repousse hors du bloc et le `/tp` de retour le pose à côté
   du portail, sans `ChangeDimension` (`retour`).
-- Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs. Les instantanés sont pris
-  entre deux vagues d'écoulement ; BDS envoie ces changements en `UpdateSubChunkBlocks`, mc-rs en `UpdateBlock`,
-  et le bot lit les deux.
-- Blocs prédits : seules les portes sont mesurées ; trappes, portillons et boutons suivent encore PMMP (le bloc
-  part aussi au joueur qui l'actionne).
+- Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs, et les instantanés sont pris
+  entre deux vagues d'écoulement.
 - Hasard : `culture` (stades donnés par la poudre d'os), `minerais` (0 à 2 points d'XP du charbon) et `four`
   (part fractionnaire de l'XP de fonte, et XP du charbon reportée) peuvent échouer d'un lancement à l'autre.
 - Mode de jeu du second joueur : 5 (« par défaut ») chez BDS, 0 chez mc-rs, choix assumé (`arrivee`).
+- Redstone : le délai entre un levier, un bouton ou une plaque et le circuit varie chez BDS de 1 à 4 ticks
+  d'un lancement à l'autre, selon la parité du tick où l'action arrive (une fois 7 ticks pour une plaque). Les harnais déclenchés par un levier
+  comptent depuis le premier bloc qui suit le levier ; ceux qui comptent depuis le levier, le bouton ou la
+  plaque ont une tolérance de 2 ticks. Le distributeur qui tire une flèche envoie chez BDS un `LevelEvent`
+  1002 (donnée 78 642) avant les particules, que mc-rs n'envoie pas ; le bloc en mouvement d'un piston n'a pas
+  de `BlockEntityVersion` dans ses données chez mc-rs (champ non comparé). Le dropper fait chez BDS deux sons
+  `block.click`, un seul chez mc-rs.
+- Cultures : un cactus ou une canne qui vient de pousser arrive chez BDS à l'âge 0, 1 ou 3, toujours 0 chez
+  mc-rs ; la règle n'est pas trouvée, et `canne-cactus` compte les blocs par nom. La poudre d'os sur une canne à
+  sucre la pousse encore de deux blocs d'un coup, comme PMMP (non mesuré sur BDS). La durée de vie d'un feu sur
+  la pierre à la vitesse 1 varie d'un lancement à l'autre (`feu-vitesse-1`, dans `known`) ; sa reprise quand
+  `randomTickSpeed` remonte au-dessus de 0 n'est pas mesurée.
+- Liquides : l'eau d'un bloc noyé (seconde couche) part encore en `UpdateBlock` même quand d'autres blocs du
+  sous-chunk changent dans le tick.
 
 ### Résultats
 
-Lancement complet des huit suites le 5 décembre 2026 (branche `agent/survival` rebasée sur `main`, BDS
-1.26.66.1), commande ci-dessus : 47 harnais réussis sur 58.
+Lancement complet des dix suites le 5 décembre 2026 (branche `agent/survival` sur `main` 81b8e31, BDS
+1.26.66.1), commande ci-dessus, puis `survie-redstone` et `survie-cultures` relancées après la dernière
+correction (cactus) : 95 harnais réussis sur 104.
 
-| Suite | Réussis | Échecs expliqués (`known`) |
+| Suite | Réussis | Échecs |
 |---|---|---|
-| `survie-outils` | 8 / 10 | `minerais`, `four` (hasard de l'XP) |
+| `survie-outils` | 8 / 10 | `minerais`, `four` (hasard de l'XP, `known`) |
 | `survie-vie` | 8 / 8 | |
-| `survie-blocs` | 8 / 9 | `culture` (hasard) ; `lit-et-nuit` et `reapparition-au-lit` passent sur ce lancement, pas sur tous |
-| `survie-combat` | 2 / 5 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs) |
-| `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée) |
-| `survie-sauvegarde` | 3 / 6 | `avant-depart` (casque usé par `/damage`), `reconnexion`, `redemarrage` (niveau par défaut) |
+| `survie-blocs` | 8 / 9 | `culture` (hasard de la poudre d'os, `known`) ; `lit-et-nuit` et `reapparition-au-lit` passent sur ce lancement, pas sur tous |
+| `survie-combat` | 2 / 5 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs, `known`) |
+| `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée, `known`) |
+| `survie-sauvegarde` | 6 / 6 | |
 | `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
 | `survie-liquides` | 10 / 10 | |
+| `survie-redstone` | 32 / 33 | `plaque-bois` : le fil s'est allumé 7 ticks après la plaque chez BDS sur ce lancement (2 à 4 sur les quatre précédents) |
+| `survie-cultures` | 13 / 13 | `feu-vitesse-1` passe sur ce lancement, pas sur tous (`known`) |
 
-Ce qui passe de bout en bout contre BDS : les outils jusqu'à la pioche en fer, faim et repas, potion et seau
-de lait, chute, régénération, noyade, lave, feu, mort et objets, coffre, porte, torche, seaux d'eau et de lave,
-lit, pêche, armure, attaque du zombie, portail du Nether jusqu'à l'arrivée, coffre et point de réapparition
-retrouvés après reconnexion et après redémarrage, chat, déplacement, coups et échange entre deux joueurs, eau
-et lave versées, étalées et durcies.
-
-L'instabilité de `lave` (sortie de la lave en retard de deux secondes) venait du blocage de la boucle
-principale par la sonde système de l'interface web, corrigé ci-dessus : `lave` a passé chacun des lancements
-qui ont suivi.
+La régénération calée sur la règle de Java a fait passer `zombie-attaque`, `avant-depart`, `reconnexion` et
+`redemarrage`, qui échouaient d'un point de santé selon le lancement. En redstone passent de bout en bout contre
+BDS, au tick près ou à la tolérance dite : fil et puissance, répéteurs, torche, comparateur, boutons, plaques,
+pistons et piston collant (poussée, limite de 12, obsidienne), observateur, dropper, entonnoirs, trappe et porte
+de fer, rails propulsés, rail détecteur, distributeur ; en cultures : rythme de pousse du blé, cultures mûres,
+canne, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre labourée qui sèche, feu, glace et
+neige, rythme des ticks aléatoires.
 
 ## État
 
