@@ -228,6 +228,25 @@ mod tests {
         }
     }
 
+    /// Deltas de basalte relevés dans le même monde de BDS : bordure de magma d'un delta posée sur de la
+    /// blackstone et colonnes de basalte posées dans l'air, absentes sans ces deux features.
+    #[test]
+    fn basalt_delta_features_match_bds() {
+        use super::super::block_registry::BLOCKS;
+        let seed = 4_817_747_595_384_169_343;
+        let cases = [
+            ((-351, 40, -792), "minecraft:magma"),
+            ((-352, 41, -790), "minecraft:magma"),
+            ((-345, 41, -792), "minecraft:basalt"),
+            ((-350, 81, -721), "minecraft:basalt"),
+        ];
+        for ((x, y, z), name) in cases {
+            let (grid, _) = build_chunk(seed, x >> 4, z >> 4);
+            let block = BLOCKS.name_for(grid.get_world(x, y, z));
+            assert_eq!(block, Some(name), "({x}, {y}, {z})");
+        }
+    }
+
     #[test]
     fn nether_has_terrain_and_bedrock_cap() {
         // Le relief doit produire de la netherrack et le bedrock du plancher et du plafond.

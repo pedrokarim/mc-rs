@@ -23,10 +23,10 @@ use std::sync::LazyLock;
 use super::block_registry::BLOCKS;
 use super::block_state_lookup::with_states;
 use super::dimension_grid::DimArea;
-use super::nether_biomes::{CRIMSON_FOREST, WARPED_FOREST};
+use super::nether_biomes::{BASALT_DELTAS, CRIMSON_FOREST, SOULSAND_VALLEY, WARPED_FOREST};
 use super::nether_terrain::HEIGHT;
 use super::worldgen::bedrock_random::BedrockRandom;
-use super::worldgen::ore_features::{fnv1_64, rule_seed, triangle};
+use super::worldgen::ore_features::{fnv1_64, rule_seed, triangle, OreBlob};
 
 struct Blocks {
     netherrack: u32,
@@ -47,6 +47,12 @@ struct Blocks {
     crimson_roots: u32,
     warped_roots: u32,
     nether_sprouts: u32,
+    soul_sand: u32,
+    basalt: u32,
+    blackstone: u32,
+    magma: u32,
+    brown_mushroom: u32,
+    red_mushroom: u32,
     /// `weeping_vines` par âge (0 à 25).
     weeping_vines: Vec<u32>,
     /// `twisting_vines` par âge (0 à 25).
@@ -81,6 +87,12 @@ static B: LazyLock<Blocks> = LazyLock::new(|| {
         crimson_roots: BLOCKS.get("minecraft:crimson_roots"),
         warped_roots: BLOCKS.get("minecraft:warped_roots"),
         nether_sprouts: BLOCKS.get("minecraft:nether_sprouts"),
+        soul_sand: BLOCKS.get("minecraft:soul_sand"),
+        basalt: BLOCKS.get("minecraft:basalt"),
+        blackstone: BLOCKS.get("minecraft:blackstone"),
+        magma: BLOCKS.get("minecraft:magma"),
+        brown_mushroom: BLOCKS.get("minecraft:brown_mushroom"),
+        red_mushroom: BLOCKS.get("minecraft:red_mushroom"),
         weeping_vines: ages("minecraft:weeping_vines", "weeping_vines_age"),
         twisting_vines: ages("minecraft:twisting_vines", "twisting_vines_age"),
         // Neuf des onze entrées de la liste, retrouvées par le hash de leur nom ; les deux autres
@@ -127,6 +139,18 @@ impl Blocks {
             || block == self.nether_sprouts
     }
 
+    /// Bloc solide pour les deltas et les colonnes de basalte (matériau solide de BDS) : tout sauf l'air, les
+    /// liquides, le feu et les plantes que la génération du Nether pose.
+    fn solid(&self, block: u32) -> bool {
+        !(self.replaceable(block)
+            || block == self.crimson_fungus
+            || block == self.warped_fungus
+            || block == self.brown_mushroom
+            || block == self.red_mushroom
+            || self.weeping_vines.contains(&block)
+            || self.twisting_vines.contains(&block))
+    }
+
     /// Toit d'un amas de lianes pleureuses : netherrack ou bloc de verrues du Nether.
     fn weeping_roof(&self, block: u32) -> bool {
         block == self.netherrack || block == self.nether_wart_block
@@ -150,16 +174,27 @@ enum Feature {
     },
     WeepingVines,
     TwistingVines,
+    /// `ore_feature` de `count` sphères : `block` à la place de `replace`.
+    Ore {
+        count: i32,
+        block: u32,
+        replace: u32,
+    },
+    /// `minecraft:delta_feature` (`0x499d080`) : mare de lave bordée de magma.
+    Delta,
+    /// `minecraft:basalt_columns_feature` (`0x4985e50`).
+    BasaltColumns,
 }
 
-/// Règle de la passe `surface_pass` : `iterations` positions, `x` et `z` dans le chunk, `y` dans
-/// `[y_min, y_max[`, évaluées x, z puis y (`coordinate_eval_order` par défaut, `xzy`, cas 1 de `0xc81f400` ;
-/// mesuré sur les 188 tiges de champignons géants de BDS).
+/// Règle d'une passe : `iterations` positions, `x` et `z` dans le chunk, `y` dans `[y_min, y_max[`,
+/// tirées dans l'ordre `order` (`coordinate_eval_order` ; par défaut `xzy`, cas 1 de `0xc81f400`, mesuré sur
+/// les 188 tiges de champignons géants de BDS).
 struct Rule {
     /// 32 bits faibles du FNV-1 64 de l'identifiant de la règle.
     hash: u32,
     iterations: i32,
     y: (i32, i32),
+    order: &'static [u8; 3],
     feature: Feature,
 }
 
@@ -168,6 +203,7 @@ fn rule(id: &str, iterations: i32, y: (i32, i32), feature: Feature) -> Rule {
         hash: fnv1_64(id) as u32,
         iterations,
         y,
+        order: b"xzy",
         feature,
     }
 }
@@ -276,12 +312,56 @@ static WARPED: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     ]
 });
 
+/// Règles des deltas de basalte (`definitions/feature_rules`, ordre alphabétique).
+static BASALT: LazyLock<Vec<Rule>> = LazyLock::new(|| {
+    vec![
+        rule(
+            "minecraft:basalt_columns_feature",
+            5,
+            (0, 124),
+            Feature::BasaltColumns,
+        ),
+        rule("minecraft:delta_feature", 50, (0, 124), Feature::Delta),
+    ]
+});
+
+/// Règles de la vallée des âmes : la passe souterraine (filons de sable des âmes) avant la passe de
+/// surface.
+static SOULSAND: LazyLock<Vec<Rule>> = LazyLock::new(|| {
+    let b = &*B;
+    vec![
+        Rule {
+            order: b"zyx",
+            ..rule(
+                "minecraft:nether_soul_sand_underground_feature_rules",
+                12,
+                (0, 32),
+                Feature::Ore {
+                    count: 12,
+                    block: b.soul_sand,
+                    replace: b.netherrack,
+                },
+            )
+        },
+        // shortcut: `basalt_pillar_feature` (0x49864b0) et `soulsand_valley_fossil_surface_feature`
+        // (gabarits `nether_fossils`) absents ; à porter avec la suite de la vallée des âmes (document 28).
+        rule(
+            "minecraft:crimson_roots_soul_sand_valley_feature",
+            1,
+            (0, 120),
+            scatter(64, b.crimson_roots, false),
+        ),
+    ]
+});
+
 /// Joue la passe des biomes du chunk source `(chunk_x, chunk_z)`, de graine `chunk_seed` et de biome
 /// `biome`, dans le carré de chunks `area`.
 pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, chunk_seed: u32, biome: u32) {
     let rules: &[Rule] = match biome {
         CRIMSON_FOREST => &CRIMSON,
         WARPED_FOREST => &WARPED,
+        BASALT_DELTAS => &BASALT,
+        SOULSAND_VALLEY => &SOULSAND,
         _ => return,
     };
     for rule in rules {
@@ -295,9 +375,14 @@ fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32
     let mut scatter = BedrockRandom::new(seed);
     let positions: Vec<(i32, i32, i32)> = (0..rule.iterations)
         .map(|_| {
-            let x = scatter.next_int(16);
-            let z = scatter.next_int(16);
-            let y = rule.y.0 + scatter.next_int(rule.y.1 - rule.y.0);
+            let (mut x, mut y, mut z) = (0, 0, 0);
+            for axis in rule.order {
+                match axis {
+                    b'x' => x = scatter.next_int(16),
+                    b'z' => z = scatter.next_int(16),
+                    _ => y = rule.y.0 + scatter.next_int(rule.y.1 - rule.y.0),
+                }
+            }
             (x0 + x, y, z0 + z)
         })
         .collect();
@@ -318,6 +403,13 @@ fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32
             } => huge_fungus(area, b, &mut r, pos, (stem, hat, decor), vines),
             Feature::WeepingVines => weeping_vines_cluster(area, b, &mut r, pos),
             Feature::TwistingVines => twisting_vines_cluster(area, b, &mut r, pos),
+            Feature::Ore {
+                count,
+                block,
+                replace,
+            } => ore(area, &mut r, pos, count, block, replace),
+            Feature::Delta => delta(area, b, &mut r, pos),
+            Feature::BasaltColumns => basalt_columns(area, b, &mut r, pos),
         }
     }
 }
@@ -627,6 +719,165 @@ fn twisting_vines_cluster(
                 }
             }
             py += 1;
+        }
+    }
+}
+
+/// `OreFeature::place` d'une règle : le filon tiré depuis `pos` remplace les blocs `replace`.
+fn ore(
+    area: &mut DimArea,
+    r: &mut BedrockRandom,
+    pos: (i32, i32, i32),
+    count: i32,
+    block: u32,
+    replace: u32,
+) {
+    let Some(blob) = OreBlob::new(r, count, pos, (0, HEIGHT - 1)) else {
+        return;
+    };
+    for x in blob.x0..=blob.x1 {
+        for z in blob.z0..=blob.z1 {
+            for y in blob.y0..=blob.y1 {
+                if blob.contains(x, y, z) && area.get(x, y, z) == replace {
+                    area.set(x, y, z, block);
+                }
+            }
+        }
+    }
+}
+
+/// `DeltaFeature::place` (`0x499d080`) : depuis `pos`, monte (départ solide) ou descend jusqu'à une case
+/// d'air posée sur un bloc solide qui n'est ni du bedrock ni de la lave. Bordure de magma si
+/// `nextFloat() < 0,9` et si les deux décalages `nextInt(3)` qui suivent sont non nuls ; demi-tailles
+/// `nextInt(4) + 3` en x puis en z ; parcours x puis z du losange : chaque case dégagée (pas de lave, air
+/// au-dessus, autre chose que de l'air dessous et sur les quatre côtés) reçoit le magma, puis la case
+/// décalée, si elle est dégagée, la lave.
+fn delta(area: &mut DimArea, b: &Blocks, r: &mut BedrockRandom, (x, y, z): (i32, i32, i32)) {
+    let step = if b.solid(area.get(x, y, z)) { 1 } else { -1 };
+    let mut y = y;
+    if y <= 1 {
+        return;
+    }
+    loop {
+        if y >= HEIGHT {
+            return;
+        }
+        let below = area.get(x, y - 1, z);
+        if area.get(x, y, z) == BLOCKS.air
+            && below != BLOCKS.bedrock
+            && b.solid(below)
+            && below != b.lava
+        {
+            break;
+        }
+        y += step;
+        if y < 2 {
+            return;
+        }
+    }
+    let rim_roll = r.next_float() < 0.9;
+    let (rim_x, rim_z) = if rim_roll {
+        (r.next_int(3), r.next_int(3))
+    } else {
+        (0, 0)
+    };
+    let rim = rim_roll && rim_x != 0 && rim_z != 0;
+    let size_x = r.next_int(4) + 3;
+    let size_z = r.next_int(4) + 3;
+    let max = size_x.max(size_z);
+    let clear = |area: &DimArea, px: i32, pz: i32| {
+        area.get(px, y, pz) != b.lava
+            && area.get(px, y + 1, pz) == BLOCKS.air
+            && [(0, -1, 0), (0, 0, -1), (0, 0, 1), (1, 0, 0), (-1, 0, 0)]
+                .iter()
+                .all(|(ox, oy, oz)| area.get(px + ox, y + oy, pz + oz) != BLOCKS.air)
+    };
+    for dx in -size_x..=size_x {
+        for dz in -size_z..=size_z {
+            if dx.abs() + dz.abs() > max {
+                continue;
+            }
+            let (px, pz) = (x + dx, z + dz);
+            if !clear(area, px, pz) {
+                continue;
+            }
+            if rim {
+                area.set(px, y, pz, b.magma);
+            }
+            let (qx, qz) = (px + rim_x, pz + rim_z);
+            if clear(area, qx, qz) {
+                area.set(qx, y, qz, b.lava);
+            }
+        }
+    }
+}
+
+/// `BasaltColumnsFeature::place` (`0x4985e50`) : depuis `pos`, descend jusqu'à une case non solide sur un
+/// bloc solide. Colonnes larges (`nextFloat() >= 0,3` : portée 2, hauteur `nextInt(6) + 5`) ou étroites
+/// (portée 1, hauteur `nextInt(4) + 1`) ; puis 50 essais à ±5 ou 15 à ±8 (`nextFloat() < 0,9`). Un essai à la
+/// distance `d` (de Manhattan) de `pos`, si `d` est plus petit que la hauteur, tire un rayon
+/// `nextInt(portée) + portée` et parcourt le carré : la première case dont la recherche (vers le haut depuis
+/// un bloc solide, vers le bas sinon, autant de pas que sa distance au centre de l'essai) trouve une case non
+/// solide posée sur du basalte ou de la blackstone reçoit une colonne de basalte, arrêtée au bedrock, et
+/// l'essai s'arrête là, comme dans BDS.
+fn basalt_columns(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+) {
+    let mut y = y;
+    loop {
+        if y <= 0 || y >= HEIGHT {
+            return;
+        }
+        if !b.solid(area.get(x, y, z)) && b.solid(area.get(x, y - 1, z)) {
+            break;
+        }
+        y -= 1;
+    }
+    let wide = r.next_float() >= 0.3;
+    let reach = 1 + i32::from(wide);
+    let height = r.next_int(if wide { 6 } else { 4 }) + if wide { 5 } else { 1 };
+    let (count, range, offset) = if r.next_float() < 0.9 {
+        (50, 11, -5)
+    } else {
+        (15, 17, -8)
+    };
+    for _ in 0..count {
+        let cx = x + offset + r.next_int(range);
+        let cz = z + offset + r.next_int(range);
+        let distance = (cx - x).abs() + (cz - z).abs();
+        let left = height - distance;
+        if left == 0 || distance > height {
+            continue;
+        }
+        let radius = r.next_int(reach) + reach;
+        'square: for ox in -radius..=radius {
+            for oz in -radius..=radius {
+                let (px, pz) = (cx + ox, cz + oz);
+                let d = ox.abs() + oz.abs();
+                let step = if b.solid(area.get(px, y, pz)) { 1 } else { -1 };
+                let mut py = y;
+                let mut budget = d;
+                while py > 0 && py < HEIGHT && budget >= 1 {
+                    if !b.solid(area.get(px, py, pz)) && b.solid(area.get(px, py - 1, pz)) {
+                        let below = area.get(px, py - 1, pz);
+                        if below != b.basalt && below != b.blackstone {
+                            break;
+                        }
+                        let mut k = left - d / 2;
+                        while k >= 0 && py < HEIGHT && area.get(px, py, pz) != BLOCKS.bedrock {
+                            area.set(px, py, pz, b.basalt);
+                            py += 1;
+                            k -= 1;
+                        }
+                        break 'square;
+                    }
+                    py += step;
+                    budget -= 1;
+                }
+            }
         }
     }
 }

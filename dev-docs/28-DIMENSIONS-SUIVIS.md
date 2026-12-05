@@ -13,25 +13,29 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
 
 | Partie | Source | Identique à BDS |
 |---|---|---|
-| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,87 %, 99,62 %, 98,93 % des classes |
+| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,87 %, 99,66 %, 99,12 % des classes |
 | Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
 | Biomes | `nether_biomes.rs` | 100 % des colonnes |
 | Surfaces | `nether_surface.rs` | nylium carmin 96,4 %, biscornu 100 %, sol des âmes 100 % |
-| Tous les blocs | | 99,78 %, 99,59 %, 98,34 % (88,49 % avant les grottes et la décoration) |
+| Tous les blocs | | 99,78 %, 99,64 %, 98,60 % (88,49 % avant les grottes et la décoration) |
 
 - [x] Décoration de `NetherGenerator` (sources de lave, feu, glowstone, champignons, filons, débris) et
-  passe des biomes des forêts carmin et biscornue : portées du binaire (document 27).
+  passe des biomes des forêts carmin et biscornue, des deltas de basalte (deltas, colonnes) et d'une partie
+  de la vallée des âmes (filons de sable des âmes, racines) : portées du binaire (document 27).
 - [x] Grottes du Nether (`NetherCaveFeature`) : portées du binaire.
 - [ ] Ordre de décoration des chunks : BDS décore chaque chunk quand ses voisins sont chargés, dans l'ordre
   où le joueur les charge. Là où les features de deux chunks se recouvrent (chapeaux de champignons, lianes),
   l'ordre change les blocs et la suite des tirages ; mc-rs décore toujours les 3 × 3 sources dans le même
   ordre. D'où les 64 % des blocs de verrues et les 67 % des lianes pleureuses, sans remède exact possible.
-- [ ] Deltas de basalte : leurs features ne sont pas portées (`DeltaFeature`, colonnes de basalte petites et
-  grandes, amas de basalte et de blackstone). Basalte 84 %, blackstone 88 % dans la zone de la vallée des
-  âmes. Fonctions relevées : colonnes 0x4985e50, delta 0x499d080 (ELF).
-- [ ] Vallée des âmes : piliers de basalte (0x49864b0), fossiles (`nether_fossil_feature`, règle
-  `soulsand_valley_fossil_surface_feature` des packs, une chance sur deux par chunk) et filons de sable des
-  âmes absents ; os 0 %, sable des âmes 95 %.
+- [ ] Deltas de basalte : basalte 96,5 %, magma 97,5 % dans la zone de la vallée des âmes. La recherche du
+  sol des colonnes et des deltas lit deux drapeaux de BDS (octet 5 du `Material` du bloc, octet 0x71 du
+  `Block` du dessous) que mc-rs lit comme « bloc solide » ; l'essai « ni solide ni lave » donne 84,8 %.
+  Le sens exact de ces deux octets reste à établir dans le binaire.
+- [ ] Vallée des âmes : piliers de basalte (`basalt_pillar_feature`, 0x49864b0) et fossiles
+  (`nether_fossil_feature`, règle `soulsand_valley_fossil_surface_feature` du pack vanilla 1.21.90, une
+  chance sur deux par chunk) absents ; os 0 %, 1 862 blocs de basalte des piliers manquent. Le nombre de
+  piliers par chunk est `Math.Random(10, 20)` dans la règle : une valeur Molang qui ne vient pas de la graine
+  du chunk, qu'aucun port ne peut reproduire bloc à bloc.
 - [ ] Vestiges de bastion : structure absente (briques de blackstone polie, coffres) ; 0 % de leurs blocs.
 - [x] Forteresses : pièces de BDS (`NetherBridgePieces` de Java 1.12), placement, création, pose, coffres et
   générateurs de blazes, `/locate`. 99,23 % des cases de forteresse identiques à BDS (document 27).

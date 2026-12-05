@@ -25,8 +25,8 @@ génération et le relevé (un premier monde tické donnait 77 à 82 % du nyliu
 | Zone | Chunks | Identique à BDS |
 |---|---|---|
 | Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,78 % des blocs |
-| Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,59 % des blocs |
-| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,34 % des blocs |
+| Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,64 % des blocs |
+| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,60 % des blocs |
 | End, île centrale et piliers | 10 | 100 % |
 | End, îles extérieures (x 1504 à 1663) | 92 | 99,99 % ; pierre de l'End 100 %, tiges de chorus 92,9 %, fleurs 93,5 % |
 
@@ -87,12 +87,16 @@ ce biome. Graine de la règle : `s ^ (h + (s << 6) + (s >> 2) + 0x9e3779b9)`, o
 l'ordre `xzy` par défaut de `coordinate_eval_order`), un second de même graine sert à la feature pour toutes
 les positions. Features portées : `scatter_feature` de `single_block_feature` (champignons, racines, pousses ;
 positions écrites `gaussian` et tirées comme `triangle`), `HugeFungusFeature`, amas de lianes pleureuses et
-de lianes biscornues. Règles des forêts carmin et biscornue dans l'ordre de leur liste.
+de lianes biscornues, `DeltaFeature` (0x499d080, mare de lave bordée de magma), `BasaltColumnsFeature`
+(0x4985e50 ; dans BDS un essai s'arrête à la première colonne posée) et le filon de sable des âmes de la passe
+souterraine (ordre `zyx`), joué avant la passe de surface. Règles de `definitions/feature_rules` par ordre
+alphabétique, puis celles des packs vanilla.
 
 Mesure (zone de l'origine) : tiges carmin 89 %, champignons 88 %, racines 85 %, blocs de verrues 64 %,
-lianes 67 % ; forêt biscornue : tiges 93 %, pousses 98 %, racines 94 %, verrues 80 %, lianes 70 %. Les
-écarts viennent de l'ordre de décoration des chunks : une feature qui rencontre les blocs d'un voisin déjà
-décoré tire autrement la suite de ses valeurs, et BDS décore les chunks dans l'ordre où le joueur les charge.
+lianes 67 % ; forêt biscornue : tiges 93 %, pousses 98 %, racines 94 %, verrues 80 %, lianes 70 % ;
+deltas de basalte : basalte 96,5 %, magma 97,5 %. Les écarts viennent de l'ordre de décoration des
+chunks : une feature qui rencontre les blocs d'un voisin déjà décoré tire autrement la suite de ses valeurs,
+et BDS décore les chunks dans l'ordre où le joueur les charge.
 
 ### Forteresses (`world/nether_fortress.rs`, `world/nether_fortress_pieces.rs`)
 
