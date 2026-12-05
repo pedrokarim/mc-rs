@@ -481,16 +481,17 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
 
 Lancement complet des dix suites le 5 décembre 2026 (branche `agent/survival` sur `main` 81b8e31, BDS
 1.26.66.1), commande ci-dessus, puis `survie-redstone` et `survie-cultures` relancées après la dernière
-correction (cactus) : 95 harnais réussis sur 104.
+correction (cactus), et `survie-vie`, `survie-combat` et `survie-sauvegarde` relancées après le rebase sur
+`main` a24b678 (la suite de combat y compte huit harnais) : 98 harnais réussis sur 107.
 
 | Suite | Réussis | Échecs |
 |---|---|---|
 | `survie-outils` | 8 / 10 | `minerais`, `four` (hasard de l'XP, `known`) |
 | `survie-vie` | 8 / 8 | |
 | `survie-blocs` | 8 / 9 | `culture` (hasard de la poudre d'os, `known`) ; `lit-et-nuit` et `reapparition-au-lit` passent sur ce lancement, pas sur tous |
-| `survie-combat` | 2 / 5 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs, `known`) |
+| `survie-combat` | 5 / 8 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs, `known`) |
 | `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée, `known`) |
-| `survie-sauvegarde` | 6 / 6 | |
+| `survie-sauvegarde` | 6 / 6 | sur le lancement d'après le rebase, `coffre-apres-reconnexion` (contenu du coffre rouvert absent chez mc-rs) et `redemarrage` (un point de santé de plus chez mc-rs) ont échoué une fois ; relancée seule, la suite passe entière |
 | `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
 | `survie-liquides` | 10 / 10 | |
 | `survie-redstone` | 32 / 33 | `plaque-bois` : le fil s'est allumé 7 ticks après la plaque chez BDS sur ce lancement (2 à 4 sur les quatre précédents) |
