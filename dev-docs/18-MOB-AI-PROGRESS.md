@@ -133,7 +133,9 @@ Mesuré sur BDS, porté, puis rejoué sur mc-rs avec le même scénario (détail
 - sons d'ambiance, de coup et de mort : le serveur n'en envoie plus, le client les joue lui-même comme
   avec BDS ;
 - effets de statut sur les mobs (`/effect`) : métadonnée, vitesse, poison, wither, régénération, effets
-  instantanés et morts-vivants.
+  instantanés et morts-vivants ;
+- araignée des cavernes (poison par difficulté), slime (tailles, division au retrait du corps), enderman
+  (neutre, téléportations seules).
 
 ## Reste à faire
 

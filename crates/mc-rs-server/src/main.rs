@@ -90,6 +90,7 @@ pub mod mob_network;
 pub mod mob_physics;
 #[allow(dead_code)]
 pub mod mob_spawner;
+pub mod mob_teleport;
 pub mod mob_water;
 #[allow(dead_code)]
 pub mod mob_xp;
@@ -1425,6 +1426,8 @@ async fn main() {
                                 );
                                 let fire = mob_entities
                                     .fire_spread_seconds(attacker_runtime_id, difficulty);
+                                let effect =
+                                    mob_entities.attack_effect(attacker_runtime_id, difficulty);
                                 let landed = apply_mob_attack_to_player(
                                     &mut connections,
                                     &mut raknet,
@@ -1438,12 +1441,15 @@ async fn main() {
                                     damage * dmg_mult,
                                     None,
                                 );
-                                if let Some(seconds) = fire.filter(|_| landed) {
-                                    if let Some(conn) = connections
-                                        .values_mut()
-                                        .find(|c| c.entity_runtime_id == target_runtime_id)
-                                    {
+                                if let Some(conn) = connections
+                                    .values_mut()
+                                    .find(|c| landed && c.entity_runtime_id == target_runtime_id)
+                                {
+                                    if let Some(seconds) = fire {
                                         conn.set_on_fire(seconds);
+                                    }
+                                    if let Some(effect) = effect {
+                                        conn.add_effect(effect);
                                     }
                                 }
                             }

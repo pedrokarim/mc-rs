@@ -51,6 +51,9 @@ bedrock-samples.
 | Reproduction | naissance 60 ticks après le repas du second parent, au centre du bloc d'un parent, orbes d'expérience sur lui | `mob_entities.rs` |
 | Sons d'ambiance, de coup et de mort | aucun envoyé par le serveur, le client les joue (métadonnées 108 à 110, ActorEvent) | `main.rs` |
 | Effets de statut | `/effect` sur les mobs : métadonnée 131, MobEffect et modificateur de vitesse pour Vitesse et Lenteur, poison, wither, régénération, effets instantanés inversés pour les morts-vivants | `mob_effects.rs` |
+| Araignée des cavernes | Poison I à chaque coup, 140 ticks en normal, 300 en difficile (`attack_effect` des définitions) | `mob_entities.rs`, `main.rs` |
+| Slime | taille tirée, VARIANT, boîte, vie, vitesse et dégâts de la taille ; 2 à 4 enfants au retrait du corps, au centre du bloc ; boules de slime du petit seulement | `mob_entities.rs` |
+| Enderman | neutre, téléportations seules (au soleil et au hasard) avec les deux LevelEvent 1018 | `mob_teleport.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
@@ -65,6 +68,18 @@ bedrock-samples.
   coup avant le tick de feu du joueur et l'absorbe dans le délai d'invulnérabilité.
 - Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
   le tuent, pour une raison qui reste à trouver.
+
+- Sorcière (`special.json`) : chez BDS, elle jette toutes les 3 s une vraie potion jetable (poison sur un joueur
+  en pleine vie, puis dégâts instantanés), qui retombe et éclabousse le joueur ; chez mc-rs, la potion file en
+  ligne droite sans gravité et ne touche rien.
+- Pillard (`special.json`) : chez BDS, il charge son arbalète en 25 ticks (métadonnée 22 de 0 à 127, sons
+  `crossbow.loading.start`, `middle`, `end`, drapeau CHARGED), tire au bout de 1,1 s une flèche à 1,6 bloc par
+  tick qui retire 4 points, puis recharge ; chez mc-rs, il tire comme un squelette toutes les secondes,
+  2 points.
+- Slime : chez BDS, les coups suivent ses sauts (0,5 à 1,3 s d'écart) ; chez mc-rs, un coup par seconde.
+- Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition, chez mc-rs
+  tout de suite. Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
+  (délai d'invulnérabilité du joueur).
 
 ## Présent dans le code, non mesuré
 

@@ -413,6 +413,28 @@ Le même scénario rejoué sur mc-rs donne les mêmes paquets aux mêmes ticks. 
 effets (Lenteur relevée seulement à l'amplificateur 255, dans `breed.json`), l'effet d'une potion jetée
 ou d'une flèche sur un mob, l'envoi des effets à un joueur qui découvre le mob.
 
+## Mobs spéciaux
+
+Relevés avec `special.json` (jour) et `special2.json` (nuit, trois difficultés), monde plat, joueur en survie sous
+Régénération 255.
+
+- Araignée des cavernes : neutre de jour comme l'araignée. La nuit, chaque coup pose Poison I au joueur (MobEffect
+  d'ajout puis de modification à chaque coup) pour 140 ticks en normal et 300 en difficile. La durée vient de
+  `minecraft:attack` (`effect_name`, `effect_duration`) des groupes que la définition ajoute selon la difficulté,
+  lus par `build_mob_definitions.py` (`attack_effect`) ; le même champ donne la faim du husk, le wither du
+  wither squelette et le poison de l'abeille. mc-rs donne les mêmes durées.
+- Slime : `/summon` tire la taille 1, 2 ou 4 (une chance sur trois). La taille part dans VARIANT (métadonnée 2), l'échelle
+  reste 1 et la boîte vaut 0,52 bloc par taille ; vie, vitesse et dégâts (0, 2, 4) sont ceux du groupe de la taille
+  (`sizes`). À sa mort, rien ne naît tout de suite : au retrait du corps, 20 ticks plus tard, 2 à 4 enfants de la
+  taille moitié apparaissent ensemble au centre du bloc de la mort, hauteur comprise (4 enfants d'un grand slime ;
+  3, 3, 2 et 2 de quatre moyens). Seul le petit slime lâche des boules de slime. mc-rs suit ces règles.
+- Enderman : il n'attaque pas le joueur qui ne le regarde pas (aucune cible en 20 s de jour, 13 s de nuit). Il se
+  téléporte seul : douze fois en 20 s de jour à découvert, deux fois en 13 s la nuit. Chaque saut part dans un
+  MoveActorDelta à ForceMove avec deux LevelEvent 1018, au départ puis à l'arrivée, vers un point tiré dans un
+  cube de 32 blocs, pas au centre d'un bloc (`mob_teleport.rs`). mc-rs : huit sauts en 20 s de jour. Non relevés :
+  la colère quand le joueur le regarde, la téléportation sur coup (le coup du bot n'a pas porté).
+- Sorcière et pillard : relevés, voir les écarts du tableau de 19-MOB-SYSTEM-ETAT-DES-LIEUX.
+
 ## Fuite, nourriture et reproduction
 
 Fuite (`panic.json` : vache, cochon, poule et mouton frappés une fois au poing) : après le recul, l'animal

@@ -115,6 +115,25 @@ pub struct Definition {
     /// Familles (`minecraft:type_family`).
     #[serde(default)]
     pub families: Vec<String>,
+    /// Effet porté par le coup (`minecraft:attack`), par difficulté (`easy`, `normal`, `hard`) : nom de
+    /// l'effet et durée en secondes (araignée des cavernes : poison 0, 7 et 15 s).
+    #[serde(default)]
+    pub attack_effect: Option<HashMap<String, (String, f32)>>,
+    /// Tailles des slimes et cubes de magma (groupes à `minecraft:variant`), par taille (`"1"`, `"2"`, `"4"`).
+    #[serde(default)]
+    pub sizes: Option<HashMap<String, SizeDefinition>>,
+}
+
+/// Une taille de slime ou de cube de magma (`minecraft:slime_small`, `_medium`, `_large`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SizeDefinition {
+    pub attack: Option<f32>,
+    pub width: f32,
+    pub height: f32,
+    pub health: Option<f32>,
+    pub movement: Option<f32>,
+    /// Table de butin de cette taille : seul le petit slime lâche des boules de slime.
+    pub loot: Option<String>,
 }
 
 /// Composant `minecraft:breathable`.

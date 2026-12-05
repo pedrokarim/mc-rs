@@ -107,6 +107,54 @@ def damage(comp):
     return d
 
 
+def attack_effect(ent, comps):
+    """Effet porté par le coup (`minecraft:attack` : `effect_name`, `effect_duration` en secondes), par
+    difficulté : celui des composants, remplacé par les groupes qu'un évènement ajoute sous un filtre
+    `is_difficulty` (araignée des cavernes, abeille)."""
+    base = comps.get("minecraft:attack") or {}
+    by_level = {}
+    if base.get("effect_name"):
+        by_level = {lvl: [base["effect_name"], base.get("effect_duration", 0)] for lvl in ("easy", "normal", "hard")}
+    groups = ent.get("component_groups", {})
+
+    def walk(node):
+        if isinstance(node, dict):
+            f = node.get("filters") or {}
+            if f.get("test") == "is_difficulty":
+                for g in node.get("add", {}).get("component_groups", []):
+                    a = groups.get(g, {}).get("minecraft:attack") or {}
+                    if a.get("effect_name"):
+                        by_level[f.get("value")] = [a["effect_name"], a.get("effect_duration", 0)]
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(ent.get("events", {}))
+    return by_level or None
+
+
+def sizes(ent):
+    """Tailles des slimes et cubes de magma : groupes qui portent `minecraft:variant` et leur propre boîte
+    de collision, avec dégâts, vie, vitesse et table de butin de la taille."""
+    out = {}
+    for group in (ent.get("component_groups") or {}).values():
+        variant = (group.get("minecraft:variant") or {}).get("value")
+        box = group.get("minecraft:collision_box")
+        if variant is None or not box:
+            continue
+        out[str(variant)] = {
+            "attack": damage(group.get("minecraft:attack")),
+            "width": box.get("width"),
+            "height": box.get("height"),
+            "health": first_value(group.get("minecraft:health")),
+            "movement": first_value(group.get("minecraft:movement")),
+            "loot": table_key((group.get("minecraft:loot") or {}).get("table")),
+        }
+    return out or None
+
+
 def table_key(path):
     """Clé d'une table de butin dans `data/loot_tables/entities.json`."""
     if not path:
@@ -270,6 +318,10 @@ def main():
             "height": box.get("height"),
             "health": first_value(comps.get("minecraft:health")),
             "attack": damage(comps.get("minecraft:attack")),
+            # Effet du coup par difficulté : `{"normal": ["poison", 7]}` (nom, secondes).
+            "attack_effect": attack_effect(ent, comps),
+            # Tailles (slime, cube de magma) : `{"4": {"attack": 4, "width": 2.08, …}}`.
+            "sizes": sizes(ent),
             "follow_range": first_value(comps.get("minecraft:follow_range")),
             "knockback_resistance": first_value(comps.get("minecraft:knockback_resistance")),
             "burns_in_daylight": "minecraft:burns_in_daylight" in comps,

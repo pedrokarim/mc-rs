@@ -417,13 +417,16 @@ impl MobKind {
                 0.35,
                 &[]
             ),
+            // Monstre pour l'apparition, mais neutre : sur BDS 1.26.66.1 (`special.json`), l'enderman invoqué
+            // à 4 blocs du joueur ne l'attaque pas en 20 s.
+            // shortcut: colère quand le joueur le regarde (`minecraft:lookat`) non portée, le regard n'a pas pu être relevé (l'enderman se téléporte avant) ; à mesurer en le regardant dès l'apparition.
             Self::Enderman => d!(
                 "minecraft:enderman",
                 "Enderman",
                 0.6,
                 2.9,
                 Hostile,
-                Melee,
+                Neutral,
                 7.0,
                 0.3,
                 &[]
@@ -1510,6 +1513,8 @@ pub struct MobEntity {
     slime_size: u8,
     /// Téléportation demandée au prochain tick (enderman blessé).
     teleport_pending: bool,
+    /// Ticks avant la prochaine téléportation au hasard (`mob_teleport`).
+    teleport_delay: u32,
     /// État des interactions avec les joueurs (apprivoisement, selle, passagers,
     /// commerce…), géré par `entity_interact`.
     pub state: crate::entity_interact::state::MobState,
@@ -1570,11 +1575,14 @@ impl MobEntity {
             eat_grass_timer: 0,
             slime_size: 0,
             teleport_pending: false,
+            teleport_delay: crate::mob_teleport::random_delay(),
             state,
             equipment: Default::default(),
         };
         if kind.is_slime() {
-            mob.apply_slime_size(2); // taille moyenne par défaut (/summon)
+            // `minecraft:entity_spawned` : petite, moyenne ou grande, une chance sur trois chacune.
+            let size = [1u8, 2, 4][rand::Rng::gen_range(&mut rand::thread_rng(), 0..3)];
+            mob.apply_slime_size(size);
         }
         // BDS envoie l'AddActor sans BREATHING et lève le drapeau dans un SetActorData au premier tick, hors de
         // l'eau (`mob_water::breathe`).
@@ -1698,26 +1706,56 @@ impl MobEntity {
         );
     }
 
-    /// Applique la taille d'un slime : metadata VARIANT (clé 2), échelle, et PV
-    /// (= taille²). Idempotent (met à jour l'entrée VARIANT existante).
+    /// Taille d'un slime ou d'un cube de magma (groupe de sa définition), `None` pour les autres mobs.
+    fn size_definition(&self) -> Option<&'static crate::mob_definitions::SizeDefinition> {
+        if self.slime_size == 0 {
+            return None;
+        }
+        crate::mob_definitions::get(self.kind.actor_type())?
+            .sizes
+            .as_ref()?
+            .get(&self.slime_size.to_string())
+    }
+
+    /// Boîte de collision (largeur, hauteur) : celle de la taille pour un slime, de l'espèce sinon.
+    pub fn box_size(&self) -> (f32, f32) {
+        self.size_definition()
+            .map_or_else(|| self.kind.size(), |s| (s.width, s.height))
+    }
+
+    /// Dégâts de mêlée de la taille (slime : 0, 2 et 4), `None` pour les autres mobs.
+    pub fn size_attack(&self) -> Option<f32> {
+        self.size_definition().map(|s| s.attack.unwrap_or(0.0))
+    }
+
+    /// Applique la taille d'un slime, comme BDS 1.26.66.1 (`special.json`) : VARIANT (clé 2) = taille,
+    /// échelle 1, boîte (53, 54), vie et vitesse du groupe de la taille.
     fn apply_slime_size(&mut self, size: u8) {
         use mc_rs_proto::packets::player::MetadataValue;
         self.slime_size = size;
-        // VARIANT (clé 2, Int) = taille → le client rend le slime à la bonne taille.
-        if let Some((_, _, v)) = self.base.metadata.iter_mut().find(|(k, _, _)| *k == 2) {
-            *v = MetadataValue::Int(size as i32);
-        } else {
-            self.base
-                .metadata
-                .push((2, 2, MetadataValue::Int(size as i32)));
-        }
-        self.base.set_scale(0.5 * size as f32);
-        // PV = taille² (slime vanilla).
-        let hp = (size as f32) * (size as f32);
+        self.base
+            .set_metadata(2, 2, MetadataValue::Int(i32::from(size)));
+        let Some(def) = self.size_definition() else {
+            return;
+        };
+        self.base
+            .set_metadata(53, 3, MetadataValue::Float(def.width));
+        self.base
+            .set_metadata(54, 3, MetadataValue::Float(def.height));
         for a in self.base.attributes.iter_mut() {
-            if a.name == "minecraft:health" {
-                a.current = hp;
-                a.max = hp;
+            match a.name.as_str() {
+                "minecraft:health" => {
+                    if let Some(hp) = def.health {
+                        a.current = hp;
+                        a.max = hp;
+                    }
+                }
+                "minecraft:movement" => {
+                    if let Some(speed) = def.movement {
+                        a.current = speed;
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -1978,6 +2016,8 @@ pub struct Corpse {
     ticks: u32,
     /// Orbe d'XP à faire apparaître au retrait : position et quantité.
     pub xp: Option<([f32; 3], u32)>,
+    /// Slime qui se divise au retrait du corps : espèce, position de la mort, taille des enfants.
+    split: Option<(MobKind, [f32; 3], u8)>,
 }
 
 impl Default for MobEntityManager {
@@ -2040,6 +2080,16 @@ impl MobEntityManager {
         entity.apply_slime_size(size);
         self.insert_with_ai(entity.clone());
         entity
+    }
+
+    /// Division d'un slime mort, relevée sur BDS 1.26.66.1 (`special.json`) : au retrait du corps, 2 à
+    /// 4 enfants de la taille moitié, tous au centre du bloc où il est mort (y compris en hauteur).
+    fn split_slime(&mut self, kind: MobKind, death: [f32; 3], size: u8, dimension: i32) {
+        let position = death.map(|v| v.floor() + 0.5);
+        for _ in 0..rand::Rng::gen_range(&mut rand::thread_rng(), 2..=4) {
+            let child = self.spawn_slime(kind, position, size);
+            self.set_dimension(child.base.entity_runtime_id, dimension);
+        }
     }
 
     pub fn remove(&mut self, entity_runtime_id: u64) -> Option<MobEntity> {
@@ -2234,6 +2284,30 @@ impl MobEntityManager {
         spreads.then_some(ZOMBIE_FIRE_SECONDS)
     }
 
+    /// Effet que le coup de mêlée de `attacker` porte au joueur (`attack_effect` de sa définition) :
+    /// araignée des cavernes, husk, wither squelette, abeille. `None` si sa durée à cette difficulté est
+    /// nulle (araignée des cavernes en facile).
+    pub fn attack_effect(
+        &self,
+        attacker: u64,
+        difficulty: i32,
+    ) -> Option<crate::effects::EffectInstance> {
+        let mob = self.entities.get(&attacker)?;
+        let level = match difficulty {
+            1 => "easy",
+            2 => "normal",
+            3 => "hard",
+            _ => return None,
+        };
+        let (name, seconds) = crate::mob_definitions::get(mob.kind.actor_type())?
+            .attack_effect
+            .as_ref()?
+            .get(level)?;
+        let kind = crate::effects::EffectKind::from_name_or_id(name)?;
+        let ticks = (seconds * 20.0).round() as i32;
+        (ticks > 0).then(|| crate::effects::EffectInstance::new(kind, ticks, 0))
+    }
+
     /// Recul d'un mob frappé, appelé après [`MobEntityManager::apply_attack`]. Tout coup qui porte fait
     /// reculer, même pendant le délai d'invulnérabilité : relevé sur BDS 1.26.66.1 (survie-combat, coup
     /// d'épée 4 ticks après une brûlure, recul de 0,8 bloc et saut de 1,1 bloc). PMMP, lui, ne fait
@@ -2325,22 +2399,29 @@ impl MobEntityManager {
         let (remove_packet, death_position, drops) = if new_health <= 0.0 {
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
-            // Split du slime/magma cube : un enfant de taille moitié si > 1.
+            // Division du slime au retrait du corps (`split_slime`).
             if entity.kind.is_slime() && entity.slime_size > 1 {
                 slime_split = Some((entity.kind, entity.base.position, entity.slime_size / 2));
             }
+            // Butin de la taille pour un slime (seul le petit slime lâche des boules de slime).
+            let size_loot = entity.size_definition().map(|s| s.loot.as_deref());
             // Loot tables vanilla via bedrock-samples (data-driven). Si la
             // table existe → utilisée ; sinon fallback sur default_loot()
             // hardcodé pour rester rétro-compatible.
+            let loot_table = match size_loot {
+                Some(table) => table,
+                None => Some(actor_type),
+            };
             let mut drops = if !self.mob_loot {
                 Vec::new()
-            } else if crate::loot_table::has_loot_table(actor_type) {
+            } else if let Some(table) = loot_table.filter(|t| crate::loot_table::has_loot_table(t))
+            {
                 let ctx = crate::loot_table::LootContext {
                     killed_by_player: true,
                     looting_level: 0,
                     ..Default::default()
                 };
-                let rolled = crate::loot_table::roll_entity_loot(actor_type, ctx);
+                let rolled = crate::loot_table::roll_entity_loot(table, ctx);
                 rolled
                     .into_iter()
                     .filter_map(|(name, count)| {
@@ -2348,6 +2429,8 @@ impl MobEntityManager {
                             .map(|id| ItemStack::new(id, count as u16, 0))
                     })
                     .collect()
+            } else if size_loot.is_some() {
+                Vec::new()
             } else {
                 entity.kind.default_loot()
             };
@@ -2367,13 +2450,6 @@ impl MobEntityManager {
             (None, None, Vec::new())
         };
 
-        // Naissance des slimes enfants (2 de taille moitié) à la mort.
-        if let Some((kind, pos, child_size)) = slime_split {
-            for &off in &[0.4_f32, -0.4] {
-                self.spawn_slime(kind, [pos[0] + off, pos[1], pos[2] + off], child_size);
-            }
-        }
-
         let died = remove_packet.is_some();
         if let Some(remove) = remove_packet {
             self.corpses.push(Corpse {
@@ -2382,6 +2458,7 @@ impl MobEntityManager {
                 remove,
                 ticks: CORPSE_TICKS,
                 xp: None,
+                split: slime_split,
             });
         }
         let update_attributes_packet = if !died {
@@ -2576,28 +2653,29 @@ impl MobEntityManager {
                 }
             }
 
-            // --- Téléportation de l'enderman blessé vers un sol proche ---
-            if entity.teleport_pending {
+            // --- Téléportation de l'enderman (`mob_teleport`) : au hasard, au soleil, ou blessé ---
+            if entity.kind.teleports() {
+                let height = entity.box_size().1;
+                let in_sunlight = is_day && sky_exposed(chunk_cache, entity.base.position, height);
+                let random = crate::mob_teleport::due(&mut entity.teleport_delay, in_sunlight);
+                // shortcut: blessé, l'enderman essaie jusqu'à 64 destinations (`EnderMan::hurt` de Java), la téléportation sur coup n'a pas pu être relevée sur BDS (`special2.json`, coup manqué) ; à mesurer avec un coup qui porte.
+                let attempts = if entity.teleport_pending {
+                    64
+                } else {
+                    u32::from(random)
+                };
                 entity.teleport_pending = false;
-                let mut rng = rand::thread_rng();
-                let tx = entity.base.position[0] as i32 + rand::Rng::gen_range(&mut rng, -16..=16);
-                let tz = entity.base.position[2] as i32 + rand::Rng::gen_range(&mut rng, -16..=16);
-                let start_y = entity.base.position[1] as i32 + 3;
-                let mut dest = None;
-                for y in ((start_y - 32)..=start_y).rev() {
-                    if is_supporting_block(chunk_cache.get_block(tx, y, tz))
-                        && !is_supporting_block(chunk_cache.get_block(tx, y + 1, tz))
-                        && !is_supporting_block(chunk_cache.get_block(tx, y + 2, tz))
-                    {
-                        dest = Some(y + 1);
-                        break;
-                    }
-                }
-                if let Some(y) = dest {
-                    entity.base.position = [tx as f32 + 0.5, y as f32, tz as f32 + 0.5];
+                let from = entity.base.position;
+                if let Some(to) =
+                    (0..attempts).find_map(|_| crate::mob_teleport::destination(chunk_cache, from))
+                {
+                    entity.base.position = to;
                     entity.base.velocity = [0.0, 0.0, 0.0];
                     // Saut net côté client (ForceMove du prochain MoveActorDelta).
                     entity.net.force_move = true;
+                    for (packet, bytes) in crate::mob_teleport::sounds(from, to) {
+                        viewer_packets.push((entity.base.entity_unique_id, packet, bytes));
+                    }
                     continue; // physique reprend au tick suivant
                 }
             }
@@ -2655,7 +2733,7 @@ impl MobEntityManager {
             }
 
             let old_position = entity.base.position;
-            let (width, height) = entity.kind.size();
+            let (width, height) = entity.box_size();
             let (walk, jump) = match self.ai.get(&entity_id) {
                 Some(ai) if ai_enabled => (
                     ai.memory.walk.map(|mut w| {
@@ -2887,12 +2965,35 @@ impl MobEntityManager {
             if corpse.dimension == dimension {
                 corpse.ticks = corpse.ticks.saturating_sub(1);
                 if corpse.ticks == 0 {
-                    corpses_removed.push(self.corpses.swap_remove(i));
+                    let corpse = self.corpses.swap_remove(i);
+                    if let Some((kind, position, size)) = corpse.split {
+                        self.split_slime(kind, position, size, corpse.dimension);
+                    }
+                    corpses_removed.push(corpse);
                     continue;
                 }
             }
             i += 1;
         }
+
+        // Dégâts de la taille pour les slimes (le petit slime ne blesse pas).
+        attack_requests.retain_mut(|effect| match effect {
+            AiEffect::Attack {
+                attacker_runtime_id,
+                damage,
+                ..
+            } => {
+                if let Some(d) = self
+                    .entities
+                    .get(attacker_runtime_id)
+                    .and_then(MobEntity::size_attack)
+                {
+                    *damage = d;
+                }
+                *damage > 0.0
+            }
+            _ => true,
+        });
 
         TickResult {
             attack_requests,
@@ -3404,27 +3505,51 @@ mod tests {
 
     #[test]
     fn slime_splits_into_children_on_death() {
+        let (mut cache, dir) = temp_cache("slime-split");
         let mut mobs = MobEntityManager::new();
-        let big = mobs.spawn_slime(MobKind::Slime, [0.0, 64.0, 0.0], 4);
+        let big = mobs.spawn_slime(MobKind::Slime, [0.3, 64.0, -2.7], 4);
+        assert_eq!(big.box_size(), (2.08, 2.08));
+        assert_eq!(big.size_attack(), Some(4.0));
         let id = big.base.entity_runtime_id;
-        // Le gros slime (PV 16) meurt → 2 enfants de taille 2.
-        let _ = mobs.apply_attack(id, 100.0, None, DamageCause::EntityAttack);
-        assert_eq!(mobs.all().count(), 2, "le slime se divise en 2 enfants");
+        let death = mobs
+            .apply_attack(id, 100.0, None, DamageCause::EntityAttack)
+            .unwrap();
         assert!(
-            mobs.all().all(|e| e.slime_size == 2),
-            "les enfants ont la taille moitié"
+            death.drops.is_empty(),
+            "seul le petit slime lâche des boules de slime"
         );
-
+        // BDS : les enfants apparaissent au retrait du corps, 2 à 4, au centre du bloc de la mort.
+        for _ in 0..super::CORPSE_TICKS - 1 {
+            mobs.tick(&mut cache, &[], true);
+        }
+        assert_eq!(mobs.all().count(), 0);
+        mobs.tick(&mut cache, &[], true);
+        let children: Vec<_> = mobs.all().collect();
+        assert!((2..=4).contains(&children.len()));
+        for child in &children {
+            assert_eq!(child.slime_size, 2);
+            assert_eq!(child.base.position, [0.5, 64.5, -2.5]);
+            assert_eq!(child.health(), 4.0);
+        }
         // Un petit slime (taille 1) ne se divise pas.
         let small = mobs.spawn_slime(MobKind::Slime, [50.0, 64.0, 50.0], 1);
-        let sid = small.base.entity_runtime_id;
+        assert_eq!(small.size_attack(), Some(0.0));
         let before = mobs.all().count();
-        let _ = mobs.apply_attack(sid, 100.0, None, DamageCause::EntityAttack);
+        let _ = mobs.apply_attack(
+            small.base.entity_runtime_id,
+            100.0,
+            None,
+            DamageCause::EntityAttack,
+        );
+        for _ in 0..super::CORPSE_TICKS {
+            mobs.tick(&mut cache, &[], true);
+        }
         assert_eq!(
             mobs.all().count(),
             before - 1,
             "le petit slime ne se divise pas"
         );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -3550,6 +3675,10 @@ mod tests {
             assert!(w > 0.0 && h > 0.0, "taille {k:?}");
             // cohérence catégorie ↔ profil.
             match k.category() {
+                // L'enderman compte parmi les monstres pour l'apparition, mais reste neutre (BDS).
+                MobCategory::Hostile if k == MobKind::Enderman => {
+                    assert!(matches!(k.ai_profile(), AiProfile::Neutral))
+                }
                 MobCategory::Hostile => assert!(
                     matches!(
                         k.ai_profile(),
