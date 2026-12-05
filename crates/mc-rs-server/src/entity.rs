@@ -124,6 +124,13 @@ impl EntityBase {
         false
     }
 
+    /// Le flag d'entité `bit` est-il levé (clé 0) ?
+    pub fn has_entity_flag(&self, bit: i64) -> bool {
+        self.metadata.iter().any(|(key, _, value)| {
+            *key == 0 && matches!(value, MetadataValue::Long(flags) if flags & bit != 0)
+        })
+    }
+
     /// Pose la métadonnée `key` (ajoutée si absente). Vrai si la valeur a changé.
     pub fn set_metadata(&mut self, key: u32, ty: u32, value: MetadataValue) -> bool {
         match self.metadata.iter_mut().find(|(k, _, _)| *k == key) {

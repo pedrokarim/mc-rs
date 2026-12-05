@@ -189,7 +189,15 @@ Mesure (`mobs_spawn.json`, joueur immobile en surface au point d'apparition, gro
 
 Le nombre de mobs présents suit celui de BDS ; la nuit, en surface, mc-rs en renouvelle deux à trois fois
 plus : ses mobs franchissent plus souvent la limite des 44 blocs, où ils disparaissent aussitôt. La cause
-n'est pas trouvée (durée des pauses de l'errance et `despawn_from_simulation_edge` de Bedrock non relevés). Les
+n'est pas trouvée (durée des pauses de l'errance et `despawn_from_simulation_edge` de Bedrock non relevés).
+
+Disparition au hasard la nuit en surface, reprise sur un monde plat (`flat_night.json` : 10 min de nuit,
+joueur immobile, apparition naturelle) : au-delà de 30 s passées à plus de 32 blocs du joueur, BDS retire un
+monstre par 74 s d'exposition (10 retraits), mc-rs un par 62 s (8 retraits). L'écart de `mobs_spawn.json`
+(un par 697 s chez BDS, un par 152 s chez mc-rs) reposait sur 2 et 6 retraits : la règle est la même des deux
+côtés. Les mobs invoqués ne disparaissent pas : sur BDS, aucun des 32 zombies et creepers invoqués à 38
+blocs n'a disparu en 6 min, à découvert comme sous un toit ; mc-rs ne fait disparaître que les mobs du
+spawner naturel. Les
 grottes donnent un tiers de groupes de moins que sur BDS. Les animaux de BDS apparus la nuit sont tous dans la
 même petite zone, sans doute éclairée (non vérifié) ; mc-rs n'en fait apparaître aucun la nuit.
 
@@ -216,6 +224,10 @@ Coups reçus par un mob (`MobEntityManager::apply_attack`) :
   2 pour un coup, 7 pour le feu), puis la santé au tick suivant ;
 - l'armure réduit les dégâts selon `d × (1 − min(20, max(a/5, a − d/(2 + t/4)))/25)` : 7 deviennent 6,888
   sur un zombie (armure naturelle de 2), 4,34 sur un zombie en casque, plastron et jambières de mailles ;
+- armure naturelle relevée sur 75 espèces (`armor.json` : chaque mob invoqué deux fois, frappé une fois à
+  l'épée de fer, au poing pour les mobs de moins de 8 PV) : 2 pour le zombie, le husk, le noyé, le zombie
+  villageois, le piglin zombifié et l'évocateur, 3 par taille pour le cube de magma (0,54 sur 1 au poing pour
+  la taille 4, 0,9 pour la taille 1), 0 pour toutes les autres, slime compris ; wither et dragon non mesurés ;
 - après un coup, 10 ticks d'invulnérabilité (PMMP `Living::attack`) : un coup qui ne dépasse pas le précédent
   est annulé, un coup plus fort n'inflige que la différence (6,888 après 1 de feu : 5,888 chez BDS comme chez
   mc-rs). BDS fait reculer le mob même pendant ce délai, PMMP non ; mc-rs suit BDS, sauf pour un coup annulé ;
@@ -242,14 +254,25 @@ Mèche du creeper, relevée sur BDS (`mobs_movement.json`, étape creeper) : au
 SetActorData porte le drapeau IGNITED et la clé 55 (`FUSE_LENGTH`) à 29 ; la clé 55 seule descend ensuite d'un
 par tick jusqu'à 0, le son « fuse » part au tick où elle vaut 27, et l'explosion a lieu au tick qui suit le 0
 (LevelEvent 2025 de donnée 3, dégâts de cause 11 au joueur). mc-rs envoie la même suite, vérifiée avec un
-scénario d'un creeper invoqué à 6 blocs du joueur. Les distances d'amorçage et d'extinction (2,5 et 6) viennent
-de `swell` dans la définition, sans mesure.
+scénario d'un creeper invoqué à 6 blocs du joueur. Distances d'amorçage et d'extinction (`creeper_dist.json` :
+creeper immobilisé par Lenteur, joueur téléporté par paliers de 5 cm) : l'amorçage part à 3,10 blocs de centre
+à centre, la mèche tient à 6,55 et s'éteint à 6,65. Ce sont les 2,5 et 6 de `swell`, comptés entre les bords
+des deux boîtes (demi-largeurs de 0,3 du creeper et du joueur) ; mc-rs les compte de même.
 
 Les sons d'un mob partent de 0,85 fois sa hauteur au-dessus des pieds, comme ceux de BDS (sons « spawn » du
 scénario `mobs_summon.json`) ; mc-rs les plaçait aux pieds.
 
-Écarts qui restent : un zombie en feu met parfois le joueur en feu chez BDS (règle non relevée) ; les coups du
-bot ne touchent pas le squelette de BDS ; l'armure naturelle des mobs autres que le zombie n'est pas lue.
+Feu transmis par un zombie qui brûle (`zfire.json` : zombie invoqué en plein jour à 3 blocs du joueur, trois
+zombies par difficulté) : en facile, aucun coup n'allume le joueur ; en normal et en difficile, le premier coup
+porté par un zombie en feu l'allume et chaque coup suivant prolonge le feu, qui s'éteint 1,95 s après le
+dernier (2 s). Un zombie qui ne brûle pas n'allume rien. Le husk, le noyé et le zombie villageois portent le
+même `can_spread_on_fire` et suivent la même règle, sans mesure. mc-rs donne la même chose sur le même
+scénario (aucun feu en facile, feu au premier coup en normal et en difficile).
+
+Écarts qui restent : sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup,
+que BDS absorbe dans le délai d'invulnérabilité (BDS applique le coup avant le tick de feu du joueur, mc-rs
+l'inverse : ordre de la boucle principale) ; le drapeau ONFIRE du zombie de BDS retombe et se relève toutes les
+8 s, pas celui de mc-rs ; les coups du bot ne touchent pas le squelette de BDS.
 
 ## Framework d'IA (`ai/`)
 
@@ -285,7 +308,7 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `IdleLookExecutor` | `look_at_player`, `random_look_around` | tous les mobs qui les déclarent | tête qui tourne au repos, voir « Regard au repos » |
 | `FlatRandomRoamExecutor` | `random_stroll` (intervalle 120 ticks, 10 blocs) | tous les mobs au sol | vitesse oui ; durée des pauses non |
 | `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | zombie : poursuite, portée en boîte et cadence (voir « Combat ») ; autres espèces non |
-| `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite et mèche (voir « Combat ») ; distances non |
+| `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite, mèche et distances (voir « Combat ») |
 | `BowAttackExecutor` | `ranged_attack` | Bow | squelette (voir « Combat ») ; autres espèces non |
 | `PanicFleeExecutor` | `panic` | Passive | non |
 | `TemptExecutor` | `tempt` | Passive | non |

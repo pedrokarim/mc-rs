@@ -190,6 +190,21 @@ fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
 }
 
 /// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
+/// Distances d'amorçage et d'extinction de la mèche, de centre à centre. Celles de `swell` (2,5 et 6
+/// pour le creeper) se comptent entre les bords des deux boîtes : sur BDS 1.26.66.1
+/// (`creeper_dist.json`, creeper immobilisé, joueur téléporté par paliers de 5 cm), l'amorçage part à
+/// 3,10 blocs de centre à centre, et la mèche tient à 6,55 puis s'éteint à 6,65 ; soit 2,5 et 6 plus les
+/// demi-largeurs du creeper et du joueur (0,3 chacune).
+fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
+    let b = crate::mob_definitions::get(kind.actor_type())?
+        .behaviors
+        .get("swell")?;
+    let start = b.get("start_distance")?.as_f64()?;
+    let stop = b.get("stop_distance")?.as_f64()?;
+    let edges = f64::from(kind.size().0 / 2.0 + super::executor::PLAYER_HALF_WIDTH);
+    Some((start + edges, stop + edges))
+}
+
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
     let speed = kind.movement_speed();
@@ -274,15 +289,8 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 CREEPER_IGNITE_RANGE,
                 CREEPER_FUSE_TICKS,
             );
-            // shortcut: distances de `swell` lues dans la définition (2,5 et 6 pour le creeper), non relevées sur BDS ; à mesurer avec un joueur qui recule devant un creeper amorcé.
-            if let Some(b) = crate::mob_definitions::get(kind.actor_type())
-                .and_then(|d| d.behaviors.get("swell"))
-            {
-                let start = b.get("start_distance").and_then(|v| v.as_f64());
-                let stop = b.get("stop_distance").and_then(|v| v.as_f64());
-                if let (Some(start), Some(stop)) = (start, stop) {
-                    swell = swell.with_distances(start, stop);
-                }
+            if let Some((start, stop)) = swell_distances(kind) {
+                swell = swell.with_distances(start, stop);
             }
             let combat = combat_behavior(Box::new(swell));
             BehaviorGroup::new(
@@ -477,6 +485,13 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn creeper_swell_distances_count_from_box_edges() {
+        let (start, stop) = super::swell_distances(MobKind::Creeper).unwrap();
+        assert!((start - 3.1).abs() < 1e-6, "{start}");
+        assert!((stop - 6.6).abs() < 1e-6, "{stop}");
+    }
 
     #[test]
     fn skeleton_ranged_attack_reads_its_definition() {

@@ -1666,20 +1666,34 @@ pub struct TickResult {
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
 /// 44 blocs du joueur le plus proche, tout de suite ; au-delà de 32 blocs, une chance sur 800 par tick
-/// après 30 s sans action (voir `MobEntity::no_action_ticks`).
+/// après 30 s sans action (voir `MobEntity::no_action_ticks`). Monde plat, 10 min de nuit, joueur immobile
+/// (`flat_night.json`) : au-delà de 30 s passées à plus de 32 blocs, BDS 1.26.66.1 retire au hasard un
+/// monstre par 74 s d'exposition (10 retraits), mc-rs un par 62 s (8 retraits). Les mobs invoqués ne
+/// disparaissent pas : sur BDS, aucun des 32 zombies et creepers invoqués à 38 blocs en 6 min.
 const DESPAWN_INSTANT_DIST_SQ: f64 = 44.0 * 44.0;
 const DESPAWN_RANDOM_DIST_SQ: f64 = 32.0 * 32.0;
 const DESPAWN_RANDOM_CHANCE: u32 = 800;
 const DESPAWN_INACTIVITY_TICKS: u32 = 30 * 20;
-/// Armure naturelle d'un mob, sans équipement.
-// shortcut: seule celle du zombie est relevée (2 points, survie-combat) ; noyé, zombie momifié, zombie
-// villageois, wither et les autres gardent 0 tant qu'un coup mesuré sur BDS ne dit pas leur valeur.
-fn natural_armor(kind: MobKind) -> u32 {
+/// Armure naturelle d'un mob, sans équipement. Relevée sur BDS 1.26.66.1 (`armor.json` : chaque mob
+/// invoqué deux fois, frappé une fois à l'épée de fer ou au poing, santé lue au tick suivant) : 2 points
+/// pour le zombie, le husk, le noyé, le zombie villageois et le piglin zombifié (7 deviennent 6,888),
+/// 3 par taille pour le cube de magma (taille 1 : 3, taille 4 : 12), 0 pour les 66 autres espèces
+/// frappées, slime compris.
+// shortcut: wither et dragon de l'End non mesurés (invocation qui dévaste le monde de test), ils gardent 0 ; à relever avec une arène fermée.
+fn natural_armor(kind: MobKind, slime_size: u8) -> u32 {
     match kind {
-        MobKind::Zombie => 2,
+        MobKind::Zombie
+        | MobKind::Husk
+        | MobKind::Drowned
+        | MobKind::ZombieVillager
+        | MobKind::ZombifiedPiglin => 2,
+        MobKind::MagmaCube => 3 * u32::from(slime_size),
         _ => 0,
     }
 }
+
+/// Durée du feu transmis par un coup de zombie en feu (voir `MobEntityManager::fire_spread_seconds`).
+const ZOMBIE_FIRE_SECONDS: i32 = 2;
 
 /// Délai d'invulnérabilité après un coup, en ticks de jeu (`EntityDamageEvent::getAttackCooldown` de
 /// PMMP : 10).
@@ -1956,14 +1970,32 @@ impl MobEntityManager {
         )
     }
 
-    /// Recul d'un mob poussé à l'opposé de `attacker_pos` (`mob_physics::knockback`), appliqué par la
-    /// physique au tick suivant. Sans effet si le mob n'existe plus.
     /// Fin du délai d'invulnérabilité, pour les tests qui enchaînent les coups.
     #[cfg(test)]
     pub fn end_attack_cooldown(&mut self, runtime_id: u64) {
         if let Some(e) = self.entities.get_mut(&runtime_id) {
             e.attack_time = 0;
         }
+    }
+
+    /// Secondes de feu qu'un coup de mêlée de `attacker` transmet au joueur touché
+    /// (`can_spread_on_fire` de `melee_box_attack` : zombie, husk, noyé, zombie villageois). Relevé sur
+    /// BDS 1.26.66.1 avec un zombie qui brûle au soleil, trois zombies par difficulté : en facile, aucun
+    /// coup n'allume le joueur ; en normal et en difficile, chaque coup porté par un zombie en feu
+    /// l'allume pour 2 s (le flag retombe 1,95 s après le dernier coup), dès le premier coup. Un zombie
+    /// qui ne brûle pas (casque) n'allume rien.
+    pub fn fire_spread_seconds(&self, attacker: u64, difficulty: i32) -> Option<i32> {
+        use mc_rs_proto::packets::player::entity_flags;
+        let mob = self.entities.get(&attacker)?;
+        if difficulty < 2 || !mob.base.has_entity_flag(entity_flags::ONFIRE) {
+            return None;
+        }
+        let spreads = crate::mob_definitions::get(mob.kind.actor_type())
+            .and_then(|d| d.behaviors.get("melee_box_attack"))
+            .and_then(|b| b.get("can_spread_on_fire"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        spreads.then_some(ZOMBIE_FIRE_SECONDS)
     }
 
     /// Recul d'un mob frappé, appelé après [`MobEntityManager::apply_attack`]. Tout coup qui porte fait
@@ -1996,7 +2028,7 @@ impl MobEntityManager {
             let (points, toughness) = entity.equipment.armor_defense();
             crate::armor::armor_reduction(
                 damage,
-                (natural_armor(entity.kind) + points) as f32,
+                (natural_armor(entity.kind, entity.slime_size) + points) as f32,
                 toughness as f32,
             )
         } else {
@@ -3328,6 +3360,63 @@ mod tests {
         assert!(super::sync_fuse(&mut creeper.base, Some(28)).is_none());
         assert!(super::sync_fuse(&mut creeper.base, None).is_some());
         assert!(super::sync_fuse(&mut creeper.base, None).is_none());
+    }
+
+    /// Feu transmis par un zombie en feu (BDS : rien en facile, 2 s en normal et en difficile).
+    #[test]
+    fn burning_zombie_sets_the_player_on_fire_from_normal_difficulty() {
+        use mc_rs_proto::packets::player::entity_flags;
+        let mut mgr = MobEntityManager::new();
+        let zombie = mgr
+            .spawn(MobKind::Zombie, [0.0, 64.0, 0.0])
+            .base
+            .entity_runtime_id;
+        let skeleton = mgr
+            .spawn(MobKind::Skeleton, [2.0, 64.0, 0.0])
+            .base
+            .entity_runtime_id;
+        assert_eq!(
+            mgr.fire_spread_seconds(zombie, 3),
+            None,
+            "zombie qui ne brûle pas"
+        );
+        for id in [zombie, skeleton] {
+            mgr.get_mut(id)
+                .unwrap()
+                .base
+                .set_entity_flag(entity_flags::ONFIRE, true);
+        }
+        assert_eq!(mgr.fire_spread_seconds(zombie, 1), None);
+        assert_eq!(mgr.fire_spread_seconds(zombie, 2), Some(2));
+        assert_eq!(mgr.fire_spread_seconds(zombie, 3), Some(2));
+        assert_eq!(mgr.fire_spread_seconds(skeleton, 3), None);
+    }
+
+    /// Armure naturelle relevée sur BDS (`armor.json`).
+    #[test]
+    fn natural_armor_matches_bds() {
+        use super::natural_armor;
+        for kind in [
+            MobKind::Zombie,
+            MobKind::Husk,
+            MobKind::Drowned,
+            MobKind::ZombieVillager,
+            MobKind::ZombifiedPiglin,
+        ] {
+            assert_eq!(natural_armor(kind, 0), 2, "{kind:?}");
+        }
+        assert_eq!(natural_armor(MobKind::MagmaCube, 1), 3);
+        assert_eq!(natural_armor(MobKind::MagmaCube, 4), 12);
+        for kind in [
+            MobKind::Slime,
+            MobKind::Skeleton,
+            MobKind::IronGolem,
+            MobKind::Cow,
+        ] {
+            assert_eq!(natural_armor(kind, 4), 0, "{kind:?}");
+        }
+        // Coup de poing (1) sur un cube de magma de taille 4 : 0,54 relevé.
+        assert!((crate::armor::armor_reduction(1.0, 12.0, 0.0) - 0.54).abs() < 1e-4);
     }
 
     #[test]

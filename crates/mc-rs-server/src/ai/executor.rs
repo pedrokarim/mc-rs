@@ -59,7 +59,7 @@ pub struct MeleeAttackExecutor {
 }
 
 /// Demi-largeur et hauteur de la boîte d'un joueur.
-const PLAYER_HALF_WIDTH: f32 = 0.3;
+pub(super) const PLAYER_HALF_WIDTH: f32 = 0.3;
 const PLAYER_HEIGHT: f32 = 1.8;
 
 /// La boîte d'attaque d'un mob en `mob` (pieds), élargie de `reach` à l'horizontale, touche-t-elle le

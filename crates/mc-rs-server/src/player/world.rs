@@ -219,7 +219,7 @@ impl World<'_> {
     }
 
     /// Coup d'un mob sur un joueur : mêlée (`ENTITY_ATTACK`), flèche (`PROJECTILE`, avec le
-    /// mouvement du projectile pour le recul) ou explosion (`ENTITY_EXPLOSION`).
+    /// mouvement du projectile pour le recul) ou explosion (`ENTITY_EXPLOSION`). Vrai si le coup a porté.
     pub fn mob_hits_player(
         &mut self,
         attacker_runtime_id: u64,
@@ -228,7 +228,7 @@ impl World<'_> {
         cause: DamageCause,
         damage: f32,
         projectile_motion: Option<[f32; 3]>,
-    ) {
+    ) -> bool {
         let attacker = self.mob_attacker(attacker_runtime_id, attacker_position);
         let mut source = match projectile_motion {
             Some(motion) => DamageSource::by_child(
@@ -242,11 +242,14 @@ impl World<'_> {
             // Les mobs de mc-rs n'ont pas d'effets : ni Force ni Faiblesse.
             None => DamageSource::by_entity(attacker, cause, damage, 0, 0),
         };
-        if let Some(addr) = self.player_by_runtime_id(target_runtime_id) {
-            if let Some(conn) = self.connections.get_mut(&addr) {
-                conn.attack(&mut source);
-            }
-        }
+        let Some(conn) = self
+            .player_by_runtime_id(target_runtime_id)
+            .and_then(|addr| self.connections.get_mut(&addr))
+        else {
+            return false;
+        };
+        conn.attack(&mut source);
+        !source.cancelled
     }
 
     /// `Player::attackEntity` : coup au corps à corps d'un joueur sur un autre joueur ou un mob.

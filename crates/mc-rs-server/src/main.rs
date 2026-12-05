@@ -1344,9 +1344,9 @@ async fn main() {
                 // réseau potentiellement bloquant est une cause de gel.
                 // Snapshot des joueurs en jeu pour l'IA des mobs (sensors).
                 // Dégâts mêlée/flèche des mobs mis à l'échelle selon la difficulté.
-                let dmg_mult = difficulty_damage_multiplier(
-                    server_state.effective_difficulty(config.gameplay.difficulty_id()),
-                );
+                let difficulty =
+                    server_state.effective_difficulty(config.gameplay.difficulty_id());
+                let dmg_mult = difficulty_damage_multiplier(difficulty);
                 // Jour (sun-burning des zombies/skeletons) : hors plage de nuit Bedrock.
                 let is_day = {
                     let t = world_state.time.rem_euclid(24000);
@@ -1424,7 +1424,9 @@ async fn main() {
                                     packet_id::ACTOR_EVENT,
                                     &swing,
                                 );
-                                apply_mob_attack_to_player(
+                                let fire = mob_entities
+                                    .fire_spread_seconds(attacker_runtime_id, difficulty);
+                                let landed = apply_mob_attack_to_player(
                                     &mut connections,
                                     &mut raknet,
                                     &mut item_entities,
@@ -1437,6 +1439,14 @@ async fn main() {
                                     damage * dmg_mult,
                                     None,
                                 );
+                                if let Some(seconds) = fire.filter(|_| landed) {
+                                    if let Some(conn) = connections
+                                        .values_mut()
+                                        .find(|c| c.entity_runtime_id == target_runtime_id)
+                                    {
+                                        conn.set_on_fire(seconds);
+                                    }
+                                }
                             }
                             crate::ai::AiEffect::Explode {
                                 attacker_runtime_id,
@@ -2289,7 +2299,7 @@ fn apply_mob_attack_to_player(
     cause: crate::event::entity::DamageCause,
     damage: f32,
     projectile_motion: Option<[f32; 3]>,
-) {
+) -> bool {
     crate::player::world::World {
         connections,
         raknet,
@@ -2304,7 +2314,7 @@ fn apply_mob_attack_to_player(
         cause,
         damage,
         projectile_motion,
-    );
+    )
 }
 
 /// Applique l'explosion d'un mob (creeper) ou d'un cristal de l'End : détruit les blocs cassables

@@ -111,21 +111,22 @@ Suite de parité `survie-combat`, cinq harnais :
 Sur la passe 8, le zombie meurt au troisième coup d'épée des deux côtés, et le squelette tire sa première flèche
 3,2 s après son apparition (3,1 s chez BDS). Les trois harnais en
 échec le sont pour des raisons hors du code des mobs ou non trouvées : ordre des ActorEvent selon le moment des
-coups du bot, coups du bot qui ne touchent pas le squelette de BDS, usure qui en découle. Le joueur que frappe
-un zombie en feu prend parfois feu chez BDS, jamais chez mc-rs.
+coups du bot, coups du bot qui ne touchent pas le squelette de BDS, usure qui en découle.
+
+Relevés hors de la suite, sur BDS puis sur mc-rs : feu transmis par un zombie qui brûle (rien en facile, 2 s à
+chaque coup en normal et en difficile), armure naturelle de 75 espèces, distances d'amorçage du creeper
+(3,10 et 6,6 blocs de centre à centre). Détail dans 18-MOB-AI, section « Combat ».
 
 ## Reste à faire
 
 Écarts mesurés :
 
-- disparition au hasard la nuit en surface plus fréquente que chez BDS (un mob toutes les 152 s contre 697 s) ;
 - mare de lave et animaux de nuit (générateur de terrain) ;
-- joueur mis en feu par un zombie qui brûle ;
+- point de feu pris par le joueur au tick de chaque coup d'un zombie en feu (ordre de la boucle principale) ;
 - drapeaux NO_AI et BREATHING de l'AddActor.
 
 Non mesuré, à relever sur BDS avant d'y toucher : nage et physique dans l'eau, mobs volants, durée des pauses
-de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette, distances
-d'amorçage du creeper,
+de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette,
 coups des espèces autres que le zombie, flèches et boules de feu (encore au tick serveur), traction de la
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 

@@ -38,20 +38,21 @@ bedrock-samples.
 | Coups du zombie | portée en boîte (1,44 bloc du centre du joueur), un coup toutes les 20 ticks : harnais `survie-combat/zombie-attaque` réussi | `ai/executor.rs` |
 | Tir du squelette | marche vers le joueur environ 1 s, s'arrête, une flèche toutes les 3 s | `ai/executor.rs`, `ai/species.rs` |
 | Feu au soleil | premier point dès l'apparition, puis un par seconde | `mob_entities.rs` |
-| Mèche du creeper | drapeau IGNITED et clé 55 de 29 à 0, son « fuse », explosion au tick suivant | `ai/executor.rs`, `mob_entities.rs` |
+| Mèche du creeper | drapeau IGNITED et clé 55 de 29 à 0, son « fuse », explosion au tick suivant ; amorçage à 3,10 blocs de centre à centre, extinction au-delà de 6,6 | `ai/executor.rs`, `ai/species.rs`, `mob_entities.rs` |
+| Armure naturelle | 2 pour le zombie, le husk, le noyé, le zombie villageois et le piglin zombifié, 3 par taille pour le cube de magma, 0 pour les autres espèces frappées | `mob_entities.rs` |
+| Feu transmis par un zombie qui brûle | aucun en facile ; 2 s à chaque coup en normal et en difficile | `mob_entities.rs`, `main.rs` |
 | Hauteur des sons d'un mob | 0,85 fois sa hauteur | `mob_entities.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
-| Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris | `mob_entities.rs` |
+| Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client) ;
   BDS envoie BREATHING dans un SetActorData qui suit l'AddActor.
-- La nuit, en surface, un mob de mc-rs disparaît au hasard plus souvent : un toutes les 152 s au-delà de
-  30 s de vie, contre un toutes les 697 s chez BDS, sans cause trouvée.
 - Aucun animal n'apparaît la nuit : ceux de BDS apparaissent autour d'une mare de lave près du point
   d'apparition, que le générateur de mc-rs ne pose pas.
-- Le joueur frappé par un zombie qui brûle prend parfois feu chez BDS, jamais chez mc-rs (règle non relevée).
+- Sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup ; BDS applique le
+  coup avant le tick de feu du joueur et l'absorbe dans le délai d'invulnérabilité.
 - Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
   le tuent, pour une raison qui reste à trouver.
 
@@ -60,9 +61,9 @@ bedrock-samples.
 - Nage et physique dans l'eau, mobs volants, glace et blocs collants, mobs plus larges qu'un bloc.
 - Comportements : fuite (`panic`), nourriture tenue (`tempt`), reproduction (`breed`), tir des autres
   espèces qui ont `ranged_attack` (sorcière, vagabond, pillard…), lu dans leur définition comme pour le
-  squelette, distances d'amorçage du creeper, coups au corps à corps des autres espèces, comportements
+  squelette, coups au corps à corps des autres espèces, comportements
   des volants, creaking, dragon, gardien.
-- Combat : butin (`loot_table.rs`), armure naturelle des mobs autres que le zombie, chance de lâcher
+- Combat : butin (`loot_table.rs`), armure naturelle du wither et du dragon, chance de lâcher
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
 - Interactions des joueurs (montures, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
   chantier des entités, voir 07-ENTITY-SYSTEM.
