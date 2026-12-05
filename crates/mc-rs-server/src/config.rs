@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tracing::info;
@@ -194,6 +195,15 @@ pub struct NetherNetSection {
     /// Port UDP partagé par les connexions WebRTC ; `0` : un port éphémère par connexion.
     #[serde(default)]
     pub udp_port: u16,
+    /// Port public qu'un NAT redirige vers `udp_port` (BDS : `server-udp-ports=<public>:<local>`) ;
+    /// `0` : le même que `udp_port` si `public_ip` est donnée, sinon pas d'adresse publique et les
+    /// candidats annoncés sont ceux de l'hôte.
+    #[serde(default)]
+    pub public_port: u16,
+    /// Adresse IP publique annoncée à la place de celles de l'hôte
+    /// (BDS : `server-udp-ports=<IP>:<public>:<local>`).
+    #[serde(default)]
+    pub public_ip: Option<IpAddr>,
     #[serde(default = "default_nethernet_key_file")]
     pub key_file: String,
     #[serde(default = "default_nethernet_domain")]
@@ -213,6 +223,8 @@ impl Default for NetherNetSection {
         Self {
             enabled: true,
             udp_port: 0,
+            public_port: 0,
+            public_ip: None,
             key_file: default_nethernet_key_file(),
             domain: default_nethernet_domain(),
         }

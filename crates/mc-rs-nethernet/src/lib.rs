@@ -52,6 +52,7 @@ use webrtc::peer_connection::RTCPeerConnection;
 
 use crate::framing::{Reassembler, MAX_MESSAGE_SIZE};
 use crate::identity::OperatorIdentity;
+pub use crate::sdp::PublicAddress;
 
 /// Délai pour réunir les candidats ICE de la réponse (go-nethernet : 15 s pour toute la négociation).
 const GATHER_TIMEOUT: Duration = Duration::from_secs(10);
@@ -86,6 +87,9 @@ pub struct NetherNetConfig {
     /// Port UDP partagé par toutes les connexions WebRTC ; `0` laisse le système choisir un port par
     /// connexion (BDS sans `server-udp-ports`).
     pub udp_port: u16,
+    /// Adresse publique redirigée vers `udp_port` par un NAT, annoncée à la place des adresses de
+    /// l'hôte (BDS : `server-udp-ports` en `public:local` ou `IP:public:local`). Exige `udp_port`.
+    pub public_address: Option<PublicAddress>,
     /// Clé d'opérateur (PEM), créée au premier démarrage.
     pub key_file: PathBuf,
     /// Domaine montré au joueur à la première connexion en HTTP clair (`self` chez BDS).
@@ -116,6 +120,7 @@ pub struct NetherNetServer {
 struct Shared {
     api: API,
     identity: OperatorIdentity,
+    public_address: Option<PublicAddress>,
     motd: Arc<RwLock<Motd>>,
     incoming: mpsc::UnboundedSender<NetherNetPeer>,
 }
@@ -124,6 +129,12 @@ impl NetherNetServer {
     /// Ouvre la signalisation HTTP et, si `udp_port` n'est pas nul, le port UDP partagé.
     /// `motd` est celui du serveur RakNet : `GET /v1/join` en rend les mêmes valeurs.
     pub async fn start(config: NetherNetConfig, motd: Arc<RwLock<Motd>>) -> std::io::Result<Self> {
+        if config.public_address.is_some() && config.udp_port == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "une adresse publique exige un port UDP fixe (udp_port)",
+            ));
+        }
         let (identity, key_created) =
             OperatorIdentity::load_or_create(&config.key_file, &config.domain)?;
         let identity_fingerprint = identity.public_key_sha256();
@@ -149,9 +160,9 @@ impl NetherNetServer {
         settings.set_sctp_max_message_size_can_send(SctpMaxMessageSize::Bounded(
             MAX_MESSAGE_SIZE as u32,
         ));
-        // shortcut: candidats de l'hôte seulement, aucun candidat public (srflx) ; un joueur hors du
-        // réseau local, derrière un NAT, ne joint pas le serveur en NetherNet. Ajouter la ligne
-        // `typ srflx` à la réponse (guide Mojang § 7) quand un serveur sera ouvert sur Internet.
+        // Ni STUN ni TURN, comme BDS 1.26.66.1 et le guide Mojang (§ 2, § 6) : derrière un NAT,
+        // l'adresse publique vient de la configuration (`public_address`) et remplace les candidats
+        // de l'hôte dans la réponse ([`sdp::publish_candidates`]).
         if config.udp_port != 0 {
             let socket =
                 tokio::net::UdpSocket::bind((IpAddr::from([0, 0, 0, 0]), config.udp_port)).await?;
@@ -166,6 +177,7 @@ impl NetherNetServer {
         let shared = Arc::new(Shared {
             api,
             identity,
+            public_address: config.public_address,
             motd,
             incoming: incoming_tx,
         });
@@ -322,7 +334,10 @@ async fn negotiate(
             .local_description()
             .await
             .ok_or_else(|| internal("no local description".into()))?;
-        let answer = sdp::uppercase_fingerprints(&local.sdp);
+        let mut answer = sdp::uppercase_fingerprints(&local.sdp);
+        if let Some(public) = shared.public_address {
+            answer = sdp::publish_candidates(&answer, public);
+        }
         let attribute = shared
             .identity
             .answer_attribute(&sdp::fingerprints(&answer));

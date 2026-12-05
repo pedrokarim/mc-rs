@@ -6,7 +6,7 @@
 
 use std::net::SocketAddr;
 
-use mc_rs_nethernet::{NetherNetConfig, NetherNetPeer, NetherNetServer};
+use mc_rs_nethernet::{NetherNetConfig, NetherNetPeer, NetherNetServer, PublicAddress};
 use mc_rs_raknet::{PeerTransport, RakNetServer};
 use tracing::{info, warn};
 
@@ -19,9 +19,19 @@ pub async fn start(config: &ServerConfig, raknet: &RakNetServer) -> Option<Nethe
     if !section.enabled {
         return None;
     }
+    let public_address =
+        (section.public_ip.is_some() || section.public_port != 0).then_some(PublicAddress {
+            ip: section.public_ip,
+            port: if section.public_port != 0 {
+                section.public_port
+            } else {
+                section.udp_port
+            },
+        });
     let settings = NetherNetConfig {
         http_addr: SocketAddr::from(([0, 0, 0, 0], config.server.port)),
         udp_port: section.udp_port,
+        public_address,
         key_file: section.key_file.clone().into(),
         domain: section.domain.clone(),
     };
@@ -37,10 +47,27 @@ pub async fn start(config: &ServerConfig, raknet: &RakNetServer) -> Option<Nethe
                 "NetherNet : signalisation HTTP sur le port TCP {}, UDP {} ; empreinte de la clé \
                  d'opérateur (SHA-256) {}",
                 config.server.port,
-                if section.udp_port == 0 {
-                    "éphémère".to_string()
-                } else {
-                    section.udp_port.to_string()
+                match (section.udp_port, public_address) {
+                    (0, _) => "éphémère".to_string(),
+                    (port, None) => port.to_string(),
+                    (
+                        port,
+                        Some(PublicAddress {
+                            ip: Some(ip),
+                            port: public,
+                        }),
+                    ) => {
+                        format!("{port} (annoncé en {})", SocketAddr::new(ip, public))
+                    }
+                    (
+                        port,
+                        Some(PublicAddress {
+                            ip: None,
+                            port: public,
+                        }),
+                    ) => {
+                        format!("{port} (annoncé en port {public})")
+                    }
                 },
                 server.identity_fingerprint()
             );
