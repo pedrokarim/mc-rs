@@ -870,7 +870,7 @@ async fn main() {
     let mut console_input_open = true;
     let mut webui_tps_tracker = mc_rs_webui::metrics::TpsTracker::new();
     let mut webui_snapshot_counter: u32 = 0;
-    let mut webui_system_probe = mc_rs_webui::metrics::SystemProbe::new();
+    let webui_system_probe = mc_rs_webui::metrics::BackgroundSystemProbe::spawn();
     // Ring-buffer push tous les 100 server ticks (~1 Hz à 100 TPS).
     let mut webui_history_counter: u32 = 0;
 
@@ -1169,7 +1169,7 @@ async fn main() {
                 // Push history rings ~1 Hz (tous les 100 server ticks à 100 TPS).
                 webui_history_counter = webui_history_counter.wrapping_add(1);
                 if webui_history_counter.is_multiple_of(100) {
-                    let sys = webui_system_probe.sample();
+                    let sys = webui_system_probe.latest();
                     let now_unix = chrono::Utc::now().timestamp();
                     if let Ok(mut snap) = webui_snapshot.try_write() {
                         snap.system = sys;

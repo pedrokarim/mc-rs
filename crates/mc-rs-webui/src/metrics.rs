@@ -101,6 +101,48 @@ impl SystemProbe {
     }
 }
 
+/// [`SystemProbe`] dans un thread à lui, échantillonné une fois par seconde. Sous Windows, `sysinfo`
+/// parcourt la liste de tous les processus pour en rafraîchir un seul : 100 à 250 ms par appel mesurés le
+/// 2026-12-05 sur une machine chargée, que la boucle principale du serveur payait une fois par seconde (les
+/// paquets reçus pendant ce temps, commandes comprises, attendaient). La boucle ne lit plus que le dernier
+/// échantillon.
+pub struct BackgroundSystemProbe {
+    latest: std::sync::Arc<std::sync::Mutex<SystemStats>>,
+}
+
+impl BackgroundSystemProbe {
+    /// Lance le thread d'échantillonnage.
+    pub fn spawn() -> Self {
+        let latest = std::sync::Arc::new(std::sync::Mutex::new(SystemStats::default()));
+        let shared = std::sync::Arc::clone(&latest);
+        let spawned = std::thread::Builder::new()
+            .name("system-probe".into())
+            .spawn(move || {
+                let mut probe = SystemProbe::new();
+                loop {
+                    let stats = probe.sample();
+                    match shared.lock() {
+                        Ok(mut slot) => *slot = stats,
+                        Err(_) => return,
+                    }
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+            });
+        if let Err(e) = spawned {
+            tracing::warn!("thread system-probe non lancé : {e}");
+        }
+        Self { latest }
+    }
+
+    /// Dernier échantillon (valeurs nulles avant le premier).
+    pub fn latest(&self) -> SystemStats {
+        self.latest
+            .lock()
+            .map(|stats| stats.clone())
+            .unwrap_or_default()
+    }
+}
+
 impl Default for SystemProbe {
     fn default() -> Self {
         Self::new()
