@@ -283,6 +283,15 @@ pub fn roll_entity_loot(entity_name: &str, ctx: LootContext) -> LootDrops {
     drops
 }
 
+static ENTITY_LOOT_JSON: LazyLock<HashMap<String, serde_json::Value>> =
+    LazyLock::new(|| serde_json::from_str(ENTITIES_JSON).expect("valid entities.json loot data"));
+
+/// Table d'entité brute (`minecraft:skeleton_gear`), pour les lecteurs qui ont besoin de tout son
+/// contenu (paliers, pools imbriquées dans une entrée) : l'équipement des mobs.
+pub fn entity_table_json(name: &str) -> Option<&'static serde_json::Value> {
+    ENTITY_LOOT_JSON.get(name)
+}
+
 pub fn has_loot_table(entity_name: &str) -> bool {
     ENTITY_LOOT.contains_key(entity_name)
 }

@@ -177,6 +177,10 @@ impl Connection {
         // client est incomplète (voir `world::data_driven_blocks`).
         start_game.block_properties = crate::world::data_driven_blocks::block_properties().to_vec();
         responses.push(self.encode_compressed_packet(packet_id::START_GAME, &start_game.encode()));
+        // Propriétés d'entité par type, entre StartGame et ItemRegistry comme sur BDS.
+        for payload in crate::entity_properties::sync_payloads() {
+            responses.push(self.encode_compressed_packet(packet_id::SYNC_ACTOR_PROPERTY, &payload));
+        }
 
         responses.push(
             self.encode_compressed_packet(packet_id::ITEM_REGISTRY, item_registry::payload()),

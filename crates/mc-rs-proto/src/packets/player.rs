@@ -1481,6 +1481,8 @@ pub struct AddActor {
     pub body_yaw: f32,
     pub attributes: Vec<AddActorAttribute>,
     pub metadata: Vec<(u32, u32, MetadataValue)>,
+    /// Valeurs des propriétés d'entité (vache : variante de climat et de cri).
+    pub properties: super::entity::ActorProperties,
     /// Montures et passagers de l'entité, pour qu'un joueur qui la découvre la
     /// voie déjà attelée (BDS les envoie dans AddActor, pas en SetActorLink).
     pub links: Vec<super::entity::EntityLink>,
@@ -1510,8 +1512,7 @@ impl AddActor {
             w.write_f32_le(attr.max);
         }
         write_actor_metadata(&mut w, &self.metadata);
-        w.write_var_u32(0); // synced int properties
-        w.write_var_u32(0); // synced float properties
+        self.properties.write(&mut w);
         w.write_var_u32(self.links.len() as u32);
         for link in &self.links {
             link.write(&mut w);

@@ -1167,8 +1167,19 @@ impl MobKind {
         self.desc().name
     }
 
+    /// Boîte de collision de l'adulte : celle de la définition vanilla (`minecraft:collision_box`),
+    /// que BDS 1.26.66.1 envoie telle quelle dans l'AddActor (vache 0,9 × 1,3, poule 0,6 × 0,8…), sinon
+    /// celle de la table. Slime et cube de magma gardent la leur, multipliée par leur taille ; le
+    /// shulker n'a pas de `collision_box` dans sa définition.
     pub fn size(self) -> (f32, f32) {
         let d = self.desc();
+        if !self.is_slime() {
+            if let Some(def) = crate::mob_definitions::get(d.id) {
+                if let (Some(w), Some(h)) = (def.width, def.height) {
+                    return (w, h);
+                }
+            }
+        }
         (d.w, d.h)
     }
 
@@ -1447,6 +1458,8 @@ pub struct MobEntity {
     /// État des interactions avec les joueurs (apprivoisement, selle, passagers,
     /// commerce…), géré par `entity_interact`.
     pub state: crate::entity_interact::state::MobState,
+    /// Objets en main et armure (`mob_equipment.rs`).
+    pub equipment: crate::mob_equipment::Equipment,
 }
 
 impl MobEntity {
@@ -1468,6 +1481,7 @@ impl MobEntity {
             },
             living_metadata(width, height, None),
         );
+        crate::mob_metadata::apply(kind.actor_type(), &mut base.metadata);
         let state = crate::entity_interact::state::MobState::for_kind(kind, &mut base);
         let mut mob = Self {
             base,
@@ -1487,6 +1501,7 @@ impl MobEntity {
             slime_size: 0,
             teleport_pending: false,
             state,
+            equipment: Default::default(),
         };
         if kind.is_slime() {
             mob.apply_slime_size(2); // taille moyenne par défaut (/summon)
@@ -1496,7 +1511,61 @@ impl MobEntity {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
         }
+        mob.roll_properties(&[]);
         mob
+    }
+
+    /// Mob qui apparaît dans le monde (apparition naturelle, `/summon`) : propriétés d'entité et
+    /// équipement de `minecraft:entity_spawned`, selon le biome et la difficulté.
+    pub fn spawned_in_world(&mut self, biome_tags: &[String], difficulty: i32) {
+        self.roll_properties(biome_tags);
+        if !self.baby {
+            self.equipment = crate::mob_equipment::roll(
+                self.kind.actor_type(),
+                difficulty,
+                &mut rand::thread_rng(),
+            );
+        }
+    }
+
+    /// Paquets qui suivent l'AddActor chez un joueur qui découvre le mob : attributs (BDS les renvoie
+    /// en UpdateAttributes juste après l'apparition), puis équipement.
+    pub fn show_packets(&self) -> Vec<(u32, Vec<u8>)> {
+        use mc_rs_proto::packets::player::{PlayerAttribute, UpdateAttributes};
+        let attributes = self
+            .base
+            .attributes
+            .iter()
+            .map(|a| PlayerAttribute {
+                name: a.name.clone(),
+                min: a.min,
+                max: a.max,
+                current: a.current,
+                default: a.current,
+            })
+            .collect();
+        let mut out = vec![(
+            mc_rs_proto::packets::packet_id::UPDATE_ATTRIBUTES,
+            UpdateAttributes {
+                runtime_entity_id: self.base.entity_runtime_id,
+                attributes,
+                tick: 0,
+            }
+            .encode(),
+        )];
+        out.extend(self.equipment.show_packets(self.base.entity_runtime_id));
+        out
+    }
+
+    /// Propriétés d'entité de départ (`minecraft:entity_spawned`) pour un mob qui apparaît dans un
+    /// biome portant `biome_tags` : variante de climat de la vache, cri tiré au hasard…
+    pub fn roll_properties(&mut self, biome_tags: &[String]) {
+        self.base.properties = crate::entity_properties::initial(
+            self.kind.actor_type(),
+            self.baby,
+            biome_tags,
+            &mut rand::thread_rng(),
+        );
     }
 
     /// Applique la taille d'un slime : metadata VARIANT (clé 2), échelle, et PV
@@ -1530,6 +1599,7 @@ impl MobEntity {
         mob.baby = true;
         mob.base.set_entity_flag(entity_flags::BABY, true);
         mob.base.set_scale(0.5);
+        mob.roll_properties(&[]);
         mob
     }
 
@@ -1545,6 +1615,8 @@ impl MobEntity {
 pub struct DamageResult {
     pub update_attributes_packet: Option<Vec<u8>>,
     pub remove_packet: Option<Vec<u8>>,
+    /// À la mort, avant le RemoveActor : mains et armure vidées, comme BDS.
+    pub death_packets: Vec<(u32, Vec<u8>)>,
     pub death_position: Option<[f32; 3]>,
     pub drops: Vec<ItemStack>,
 }
@@ -1896,8 +1968,14 @@ impl MobEntityManager {
             None
         };
 
+        let death_packets = if remove_packet.is_some() {
+            crate::mob_equipment::Equipment::death_packets(runtime_entity_id)
+        } else {
+            Vec::new()
+        };
         Some(DamageResult {
             update_attributes_packet,
+            death_packets,
             remove_packet,
             death_position,
             drops,

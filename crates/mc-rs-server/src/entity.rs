@@ -22,6 +22,8 @@ pub struct EntityBase {
     pub on_ground: bool,
     pub attributes: Vec<AddActorAttribute>,
     pub metadata: Vec<(u32, u32, MetadataValue)>,
+    /// Valeurs des propriétés d'entité envoyées dans AddActor (`entity_properties.rs`).
+    pub properties: mc_rs_proto::packets::entity::ActorProperties,
     /// Dimension de l'entité (0=overworld, 1=nether, 2=end). Filtre le tick (contre
     /// le bon cache) et la diffusion (visible seulement par les joueurs de la même
     /// dimension). Voir le refactor « entités par dimension ».
@@ -60,6 +62,7 @@ impl EntityBase {
             on_ground: false,
             attributes,
             metadata,
+            properties: Default::default(),
             dimension: 0,
             links: Vec::new(),
             network_y_offset: 0.0,
@@ -89,6 +92,7 @@ impl EntityBase {
             body_yaw: self.body_yaw,
             attributes: self.attributes.clone(),
             metadata: self.metadata.clone(),
+            properties: self.properties.clone(),
             links: self.links.clone(),
         }
         .encode()

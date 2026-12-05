@@ -183,10 +183,11 @@ pub fn broadcast(
                 }
                 VisibilityTransition::JustEntered => {
                     let bytes = add.get_or_insert_with(|| mob.add_actor_packet());
-                    outboxes
-                        .entry(*addr)
-                        .or_default()
-                        .push(packet_id::ADD_ACTOR, bytes);
+                    let outbox = outboxes.entry(*addr).or_default();
+                    outbox.push(packet_id::ADD_ACTOR, bytes);
+                    for (id, payload) in mob.show_packets() {
+                        outbox.push(id, &payload);
+                    }
                 }
                 VisibilityTransition::StillVisible => {}
             }

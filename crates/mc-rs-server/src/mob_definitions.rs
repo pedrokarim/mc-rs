@@ -15,6 +15,60 @@ const DEFINITIONS_JSON: &str = include_str!("../data/mob_definitions.json");
 #[derive(Debug, Deserialize)]
 struct RawFile {
     entities: HashMap<String, Definition>,
+    #[serde(default)]
+    properties: HashMap<String, PropertySet>,
+}
+
+/// Propriétés d'entité envoyées au client (`client_sync`), triées par nom, et valeurs que leur donne
+/// `minecraft:entity_spawned` (adulte, bébé). Lues par `entity_properties.rs`.
+#[derive(Debug, Deserialize)]
+pub struct PropertySet {
+    pub list: Vec<PropertyDefinition>,
+    #[serde(default)]
+    pub adult: Vec<PropertyStep>,
+    #[serde(default)]
+    pub baby: Vec<PropertyStep>,
+    /// Petit né de la reproduction (`minecraft:entity_born`).
+    #[serde(default)]
+    pub born: Vec<PropertyStep>,
+    /// Propriétés prises à un parent (`property_inheritance` de `minecraft:offspring`).
+    #[serde(default)]
+    pub inherited: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PropertyDefinition {
+    pub name: String,
+    /// `enum`, `bool` ou `int`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub values: Vec<String>,
+    pub range: Option<[i32; 2]>,
+    /// Valeur de départ, déjà en entier (indice pour une énumération, 0 ou 1 pour un booléen).
+    pub default: i32,
+}
+
+/// Une étape de `minecraft:entity_spawned` qui pose des propriétés.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PropertyStep {
+    Set(HashMap<String, serde_json::Value>),
+    /// Première branche dont tous les tags de biome valent ce qui est attendu (`[tag, présent]`).
+    FirstValid(Vec<BiomeBranch>),
+    Random(Vec<WeightedSet>),
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BiomeBranch {
+    pub biome_tags: Vec<(String, bool)>,
+    pub set: HashMap<String, serde_json::Value>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WeightedSet {
+    pub weight: u32,
+    pub set: HashMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -30,9 +84,15 @@ pub struct Definition {
     pub lava_movement: Option<f32>,
     pub knockback_resistance: Option<f32>,
     pub follow_range: Option<f32>,
+    /// Boîte de collision de l'adulte (`minecraft:collision_box`).
+    pub width: Option<f32>,
+    pub height: Option<f32>,
     /// Composant `minecraft:despawn` présent chez l'adulte apparu naturellement.
     #[serde(default)]
     pub despawn: bool,
+    /// Table de l'équipement tiré à l'apparition (`minecraft:skeleton_gear`), dans
+    /// `data/loot_tables/entities.json`.
+    pub equipment: Option<String>,
     #[serde(default)]
     pub behaviors: HashMap<String, serde_json::Value>,
     pub baby: Option<BabyDefinition>,
@@ -49,15 +109,23 @@ impl Definition {
     }
 }
 
-static DEFINITIONS: LazyLock<HashMap<String, Definition>> = LazyLock::new(|| {
-    serde_json::from_str::<RawFile>(DEFINITIONS_JSON)
-        .expect("mob_definitions.json valide")
-        .entities
+static FILE: LazyLock<RawFile> = LazyLock::new(|| {
+    serde_json::from_str::<RawFile>(DEFINITIONS_JSON).expect("mob_definitions.json valide")
 });
 
 /// Définition de l'entité `identifier` (`minecraft:cow`).
 pub fn get(identifier: &str) -> Option<&'static Definition> {
-    DEFINITIONS.get(identifier)
+    FILE.entities.get(identifier)
+}
+
+/// Propriétés d'entité de `identifier`, si son type en envoie au client.
+pub fn properties(identifier: &str) -> Option<&'static PropertySet> {
+    FILE.properties.get(identifier)
+}
+
+/// Tous les types qui ont des propriétés envoyées au client.
+pub fn all_properties() -> impl Iterator<Item = (&'static String, &'static PropertySet)> {
+    FILE.properties.iter()
 }
 
 /// `speed_multiplier` du premier comportement déclaré parmi `names`, 1 sinon (valeur par défaut des

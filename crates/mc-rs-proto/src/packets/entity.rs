@@ -130,9 +130,63 @@ impl UpdateTrade {
     }
 }
 
+/// SyncActorProperty (S→C, 0xA5) : propriétés d'entité d'un type, envoyées au client avant ses
+/// entités. Charge utile : un compound en NBT réseau, racine comprise (schéma Mojang
+/// `SyncActorPropertyPacketPayload.json`, gophertunnel `packet/sync_actor_property.go`
+/// `io.NBT(&pk.PropertyData, nbt.NetworkLittleEndian)`, CloudburstProtocol
+/// `SyncEntityPropertySerializer_v440`). BDS 1.26.66.1 en envoie un par type juste après StartGame.
+pub struct SyncActorProperty {
+    pub nbt: Vec<u8>,
+}
+
+impl SyncActorProperty {
+    pub fn encode(&self) -> Vec<u8> {
+        self.nbt.clone()
+    }
+}
+
+/// Valeurs des propriétés d'une entité (`PropertySyncData` du schéma Mojang, gophertunnel
+/// `protocol.EntityProperties`) : indice dans la liste du type, VarUInt32, puis la valeur,
+/// VarInt32 pour un entier, un booléen ou une énumération, f32 pour un flottant.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ActorProperties {
+    pub ints: Vec<(u32, i32)>,
+    pub floats: Vec<(u32, f32)>,
+}
+
+impl ActorProperties {
+    pub fn write(&self, w: &mut ProtoWriter) {
+        w.write_var_u32(self.ints.len() as u32);
+        for (index, value) in &self.ints {
+            w.write_var_u32(*index);
+            w.write_var_i32(*value);
+        }
+        w.write_var_u32(self.floats.len() as u32);
+        for (index, value) in &self.floats {
+            w.write_var_u32(*index);
+            w.write_f32_le(*value);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn actor_properties_layout() {
+        let props = ActorProperties {
+            ints: vec![(0, 1), (1, -1)],
+            floats: vec![(2, 1.0)],
+        };
+        let mut w = ProtoWriter::with_capacity(16);
+        props.write(&mut w);
+        // 2 entiers : (0, 1) → 00 02 (zigzag), (1, -1) → 01 01 ; 1 flottant : 02 puis 1.0 LE.
+        assert_eq!(
+            w.into_bytes(),
+            vec![2, 0, 2, 1, 1, 1, 2, 0x00, 0x00, 0x80, 0x3F]
+        );
+    }
 
     #[test]
     fn set_actor_link_bytes() {

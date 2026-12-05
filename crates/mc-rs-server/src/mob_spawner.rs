@@ -414,6 +414,9 @@ impl Pass<'_> {
                 self.mobs.spawn(member, feet)
             };
             let rid = entity.base.entity_runtime_id;
+            if let Some(mob) = self.mobs.get_mut(rid) {
+                mob.spawned_in_world(biome_tags, self.difficulty);
+            }
             self.mobs.set_dimension(rid, self.dimension);
             self.mobs.mark_natural(rid, place);
             self.counted.push(Counted {

@@ -40,7 +40,8 @@ bds-capture parity [-only <suite>[/<harnais>],…]
   octets restants (format divergent), `error` un échec de décodage. Avec `-typed`, le NBT garde ses types
   (`{"int": 0}`, `{"byte_array": [...]}`…) et les champs optionnels montrent leur contenu
   (`{"set": true, "val": ...}`), que le JSON standard affiche `{}` : à utiliser pour comparer des optionnels ou
-  importer des données (recettes).
+  importer des données (recettes). `-metatypes` y ajoute le type Go de chaque métadonnée d'entité
+  (`{"t": "uint8", "v": 0}`), sans lequel un octet et un entier de même valeur se confondent.
 - `drops` lance BDS lui-même (console sur son entrée standard), connecte le bot, puis fait calculer par BDS les
   drops de chaque bloc du plan avec chaque outil : `/give` et `/enchant` de l'outil, blocs posés en grille sur de
   la bedrock, puis `execute as @a at @s run loot spawn <case> mine <bloc> mainhand` (logique de drops de BDS,
@@ -115,6 +116,8 @@ second passage reste sans réponse de BDS.
   `scenarios/` (`redstone_1.json` : fil, diodes, torche, pistons, horloge d'observateurs ; `redstone_2.json` :
   conducteurs, rangées de 12 et 13 blocs poussés, entonnoirs ; `redstone_clocks.json` : 25 horloges pour mesurer
   les TPS), comparés par `../compare_redstone_scenario.py`. Scénarios de mobs (`mobs_movement.json`,
-  `mobs_step.json`, `mobs_spawn.json`) lus par `../mob_capture_report.py`. BDS ignore les clics d'un client qui n'a
+  `mobs_step.json`, `mobs_spawn.json`) lus par `../mob_capture_report.py` ; `mobs_summon.json` invoque une
+  fois chaque mob dans un monde plat (`level-type=FLAT`), et `../build_mob_metadata.py` en tire les métadonnées
+  et attributs de l'AddActor de chaque type (décodage `decode -typed -metatypes`). BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.

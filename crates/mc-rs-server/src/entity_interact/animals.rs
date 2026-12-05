@@ -116,6 +116,11 @@ pub fn inherit_from_parents(baby: &mut MobEntity, a: Option<&MobEntity>, b: Opti
     let Some(parent) = parent else {
         return;
     };
+    baby.base.properties = crate::entity_properties::born(
+        baby.kind.actor_type(),
+        &parent.base.properties,
+        &mut rand::thread_rng(),
+    );
     if baby.kind == MobKind::Sheep {
         baby.state.color = parent.state.color;
         set_meta(

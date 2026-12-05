@@ -262,6 +262,9 @@ impl ExecutionContext<'_> {
             let hurt = crate::combat_packets::hurt_animation(runtime_id);
             self.send_to_viewers(unique, packet_id::ACTOR_EVENT, &hurt);
         }
+        for (id, bytes) in &result.death_packets {
+            self.send_to_viewers(unique, *id, bytes);
+        }
         if let Some(remove) = result.remove_packet {
             self.send_to_viewers(unique, packet_id::REMOVE_ACTOR, &remove);
             for connection in self.connections.values_mut() {
@@ -1814,6 +1817,11 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
         let mut entity = self.mob_entities.spawn(kind, position);
         let runtime_id = entity.base.entity_runtime_id;
+        if let Ok(cache) = self.chunk_cache.lock() {
+            let [x, y, z] = feet.map(|v| v.floor() as i32);
+            let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
+            entity.spawned_in_world(tags, self.current_difficulty());
+        }
         // Vie maximale de la définition vanilla (tirée dans ses bornes pour les chevaux, ânes…) ;
         // celle des slimes suit leur taille.
         let health_range = crate::entities_vanilla::health_range(entity_type);
@@ -1852,8 +1860,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 Some(*addr)
             })
             .collect();
+        let show = entity.show_packets();
         for addr in targets {
             self.send_compressed(addr, packet_id::ADD_ACTOR, &add_bytes);
+            for (id, bytes) in &show {
+                self.send_compressed(addr, *id, bytes);
+            }
         }
         Ok(runtime_id)
     }

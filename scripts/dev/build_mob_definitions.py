@@ -89,14 +89,143 @@ def damage(comp):
     return d
 
 
+def table_key(path):
+    """Clé d'une table de butin dans `data/loot_tables/entities.json`."""
+    if not path:
+        return None
+    return "minecraft:" + os.path.splitext(os.path.basename(path))[0]
+
+
+def client_properties(ent):
+    """Propriétés d'entité envoyées au client (`client_sync`), triées par nom : c'est l'ordre de
+    SyncActorProperty sur BDS 1.26.66.1, et l'indice des valeurs d'AddActor. Une valeur par défaut
+    écrite en Molang (abeille : `query.had_component_group(...)`) vaut faux, le minimum ou la
+    première valeur : BDS envoie 0 pour l'abeille qui apparaît."""
+    props = ent["description"].get("properties") or {}
+    out = []
+    for name in sorted(props):
+        p = props[name]
+        if not p.get("client_sync"):
+            continue
+        kind = p["type"]
+        entry = {"name": name, "type": kind}
+        default = p.get("default")
+        if kind == "enum":
+            entry["values"] = p["values"]
+            entry["default"] = p["values"].index(default) if default in p["values"] else 0
+        elif kind == "bool":
+            entry["default"] = 1 if default is True else 0
+        elif kind == "int":
+            entry["range"] = p["range"]
+            entry["default"] = default if isinstance(default, int) else p["range"][0]
+        else:
+            raise SystemExit(f"{ent['description']['identifier']} : propriété {name} de type {kind} non lue")
+        out.append(entry)
+    return out
+
+
+def biome_filter(filters):
+    """Filtre de biome d'un `first_valid` : liste de (tag, attendu). Seuls `has_biome_tag`, seul ou
+    dans `all_of`, avec `==`, `!=` ou `not`, sont lus ; None pour tout autre filtre."""
+    tests = filters.get("all_of") if isinstance(filters, dict) and "all_of" in filters else [filters]
+    out = []
+    for t in tests:
+        if not isinstance(t, dict) or t.get("test") != "has_biome_tag":
+            return None
+        op = t.get("operator", "==")
+        if op not in ("==", "equals", "!=", "not"):
+            return None
+        out.append([t["value"], op in ("==", "equals")])
+    return out
+
+
+def property_steps(ent, names, baby, event="minecraft:entity_spawned"):
+    """Valeurs que `minecraft:entity_spawned` donne aux propriétés `names`, dans l'ordre des
+    événements : `set` (valeur fixe), `first_valid` (première branche dont les tags de biome
+    passent), `random` (tirage au poids). Le premier `randomize` qui ajoute des groupes ou déclenche
+    un événement est l'âge : la branche bébé si `baby`, sinon la plus lourde des autres."""
+    events = ent.get("events") or {}
+    steps = []
+
+    def is_baby(option):
+        groups = option.get("add", {}).get("component_groups", [])
+        trigger = option.get("trigger")
+        trigger = trigger if isinstance(trigger, str) else (trigger or {}).get("event", "")
+        return any("baby" in g for g in groups) or "baby" in trigger
+
+    def sets(node):
+        return {k: v for k, v in (node.get("set_property") or {}).items() if k in names}
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return
+        fixed = sets(node)
+        if fixed and "filters" not in node:
+            steps.append({"set": fixed})
+        if "randomize" in node:
+            options = node["randomize"]
+            if all(set(o) <= {"weight", "set_property"} for o in options):
+                choices = [{"weight": o.get("weight", 1), "set": sets(o)} for o in options]
+                if any(c["set"] for c in choices):
+                    steps.append({"random": choices})
+            else:
+                pick = [o for o in options if is_baby(o) == baby]
+                if pick:
+                    walk(max(pick, key=lambda o: o.get("weight", 1)))
+        if "first_valid" in node:
+            branches = []
+            for o in node["first_valid"]:
+                values = sets(o)
+                if not values:
+                    continue
+                tags = biome_filter(o.get("filters", {}))
+                if tags is None:
+                    raise SystemExit(f"{ent['description']['identifier']} : filtre non lu {o.get('filters')}")
+                branches.append({"biome_tags": tags, "set": values})
+            if branches:
+                steps.append({"first_valid": branches})
+        for step in node.get("sequence", []):
+            walk(step)
+        trigger = node.get("trigger")
+        if isinstance(trigger, dict):
+            trigger = trigger.get("event")
+        if isinstance(trigger, str):
+            walk(events.get(trigger))
+
+    walk(events.get(event))
+    return steps
+
+
+def inherited_properties(ent):
+    """Propriétés qu'un petit né de la reproduction prend à ses parents
+    (`property_inheritance` de `minecraft:offspring` ou de `minecraft:breedable`, composants de base
+    ou d'un groupe)."""
+    holders = [ent.get("components", {})] + list((ent.get("component_groups") or {}).values())
+    names = set()
+    for comps in holders:
+        for key in ("minecraft:offspring", "minecraft:breedable"):
+            names.update((comps.get(key) or {}).get("property_inheritance", {}))
+    return sorted(names)
+
+
 def main():
     tag = subprocess.run(["git", "-C", REF, "describe", "--tags", "--always"], capture_output=True, text=True).stdout.strip()
-    out = {"source": f"bedrock-samples {tag}, scripts/dev/build_mob_definitions.py", "entities": {}}
+    out = {"source": f"bedrock-samples {tag}, scripts/dev/build_mob_definitions.py", "entities": {}, "properties": {}}
     for name in sorted(os.listdir(SRC)):
         if not name.endswith(".json"):
             continue
         ent = load(os.path.join(SRC, name))
         ident = ent["description"]["identifier"]
+        props = client_properties(ent)
+        if props:
+            names = {p["name"] for p in props}
+            out["properties"][ident] = {
+                "list": props,
+                "adult": property_steps(ent, names, False),
+                "baby": property_steps(ent, names, True),
+                "born": property_steps(ent, names, True, "minecraft:entity_born"),
+                "inherited": [n for n in inherited_properties(ent) if n in names],
+            }
         comps = merged(ent, spawned_groups(ent))
         if "minecraft:movement" not in comps and not any(k.startswith("minecraft:behavior.") for k in comps):
             continue
@@ -128,6 +257,8 @@ def main():
             "persistent": "minecraft:persistent" in comps,
             "physics": comps.get("minecraft:physics"),
             "ambient_sound_interval": comps.get("minecraft:ambient_sound_interval"),
+            # Équipement tiré à l'apparition : `loot_tables/entities/skeleton_gear.json` → `minecraft:skeleton_gear`.
+            "equipment": table_key((comps.get("minecraft:equipment") or {}).get("table")),
             "behaviors": behaviors,
         }
         if baby:
@@ -139,7 +270,7 @@ def main():
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         f.write("\n")
-    print(f"{len(out['entities'])} entités -> {OUT}")
+    print(f"{len(out['entities'])} entités, {len(out['properties'])} avec des propriétés -> {OUT}")
 
 
 if __name__ == "__main__":

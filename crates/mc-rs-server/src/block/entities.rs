@@ -159,6 +159,7 @@ impl Body {
             body_yaw: 0.0,
             attributes: Vec::new(),
             metadata,
+            properties: Default::default(),
             links: Vec::new(),
         }
         .encode();

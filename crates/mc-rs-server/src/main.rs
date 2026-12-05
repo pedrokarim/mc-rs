@@ -202,6 +202,7 @@ pub mod entity_culling;
 pub mod entity_ids;
 mod entity_interact;
 pub mod entity_moves;
+pub mod entity_properties;
 #[allow(dead_code)]
 pub mod event;
 #[allow(dead_code)]
@@ -292,8 +293,10 @@ pub mod mineshaft;
 pub mod mob_ai;
 pub mod mob_definitions;
 mod mob_entities;
+pub mod mob_equipment;
 #[allow(dead_code)]
 pub mod mob_hp;
+pub mod mob_metadata;
 pub mod mob_network;
 pub mod mob_physics;
 #[allow(dead_code)]
@@ -2552,6 +2555,15 @@ fn apply_mob_damage_broadcast(
         }
     }
 
+    for (id, bytes) in &result.death_packets {
+        for (addr, conn) in connections.iter_mut() {
+            if conn.is_in_game() && conn.visible_entities.contains(&unique) {
+                let pkt = conn.encode_compressed_packet(*id, bytes);
+                let prep = conn.prepare_for_send(pkt);
+                raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
+            }
+        }
+    }
     if let Some(remove_bytes) = result.remove_packet {
         broadcast_entity_remove_culled(connections, raknet, unique, &remove_bytes);
     }
@@ -2778,6 +2790,7 @@ fn show_end_crystals(
                     body_yaw: 0.0,
                     attributes: Vec::new(),
                     metadata: Vec::new(),
+                    properties: Default::default(),
                     links: Vec::new(),
                 }
                 .encode()
