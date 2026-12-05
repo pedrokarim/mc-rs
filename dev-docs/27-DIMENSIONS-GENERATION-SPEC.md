@@ -178,4 +178,36 @@ Les portails de l'End du combat sont sur le cercle de rayon 96 à y = 75, dans l
 `0..20` par la graine, pris par la fin (indice 6 en (-29, 75, 91) pour le premier dragon). Même forme que
 les portails naturels.
 
+### Sortie des portails de l'End (`world/end_gateway_exit.rs`)
+
+Lue dans BDS 1.26.52.3 (Linux) et relevée sur quatre mondes neufs de BDS 1.26.66.1, un par graine (valeurs
+dans le test `gateways_pair_and_check_like_bds`).
+
+La mort du dragon met la paire (portail, cible) dans une file du `DragonFight` (0x4a7e020) ; le tick du
+combat (0x4a813f0) la traite quand les zones des deux bouts sont chargées. Rien n'est cherché au passage du
+joueur.
+- Cible (0x5326360) : la direction du portail depuis le centre, en flottants 32 bits, multipliée par 1 024.
+  Tant que le chunk de ce point a du relief (hauteur de la seule génération), recul de 16 blocs, 16 fois au
+  plus, puis avance de 16 blocs tant qu'il n'en a pas, 16 fois au plus.
+- Point d'arrivée (0x5327000) : colonnes à ±16 blocs, x puis z, bloc du dessus cherché depuis y = 127
+  (0xc9e3230). Un point sur la pierre de l'End dont les huit voisins ne sont pas de l'air et dont le bloc
+  du dessus n'est pas un liquide passe avant le plus proche ; distance au carré entre centres de blocs, le
+  premier trouvé l'emporte à égalité. Sans aucun point, une petite île est posée en (x, 75, z), tirée par
+  un générateur dont la graine mélange x, y et z comme `boost::hash_combine`.
+- Portail de retour : 10 blocs au-dessus du bloc plein le plus haut à ±16 blocs de ce point (0x5326d80),
+  bedrock exclu.
+- `ExitPortal` du portail ouvert : le point d'arrivée le plus proche du portail de retour, plus un bloc.
+  `ExitPortal` du portail de retour : le point le plus proche du portail ouvert, sur tout bloc, à ±48 blocs.
+
+Au chargement depuis le disque d'un portail qui a une sortie (0x5225540), BDS ajoute une vérification à la
+file (0x4a7ebd0). La sortie est cherchée de nouveau, sur la pierre de l'End à ±16 blocs, si elle n'a pas
+deux blocs non pleins posés sur un bloc plein ; celle du portail le plus proche de cette sortie (à ±32
+blocs) l'est dans tous les cas. Le portail de retour est rechargé avant l'arrivée du premier joueur : les
+deux sorties bougent à ce moment (pour la graine de référence, (-282, 59, 912) devient (-281, 58, 913)),
+puis plus jamais. Un portail sans sortie (portail naturel) est appairé au premier tick de son block entity.
+
+Passage (`EndGatewayBlockActor::tick`, 0x5325a30) : le joueur dont la boîte coupe le bloc part au centre du
+bloc au-dessus de `ExitPortal`. Paquets relevés : `SetActorMotion` nul, deux `MovePlayer` mode 2
+identiques, `BlockEvent` 1 sur le portail. Le portail attend ensuite 20 ticks avant un autre passage.
+
 Les cités de l'End et les navires (structures des hautes terres) ne sont pas générés.

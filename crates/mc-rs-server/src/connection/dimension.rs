@@ -315,6 +315,81 @@ impl Connection {
         self.leave_end()
     }
 
+    /// Portail de l'End : le joueur dont la boîte touche un bloc `end_gateway` part un bloc au-dessus de son
+    /// `ExitPortal` (`EndGatewayBlockActor::tick` de BDS, 0x5325a30, et `world::end_gateway_exit`). Un
+    /// portail sans sortie (portail naturel des îles extérieures) est d'abord appairé, comme BDS le fait au
+    /// premier tick de son block entity. Relevé sur BDS 1.26.66.1 : `SetActorMotion` nul, deux `MovePlayer`
+    /// de téléportation identiques, puis `BlockEvent` 1 sur le portail.
+    pub(super) fn check_end_gateway(&mut self) -> Vec<Vec<u8>> {
+        use crate::world::block_registry::BLOCKS;
+        use crate::world::end_gateway_exit;
+        use mc_rs_proto::packets::player::SetActorMotion;
+        use mc_rs_proto::packets::station::BlockEvent;
+
+        if self.current_dimension != 2 {
+            return Vec::new();
+        }
+        // Boîte du joueur (0,6 × 1,8) ; BDS prend les entités dont la boîte coupe celle du bloc.
+        let feet_y = self.position[1] - super::spawn::PLAYER_EYE_HEIGHT;
+        let cells = |low: f32, high: f32| low.floor() as i32..=(high.ceil() as i32 - 1);
+        let found = {
+            let mut cache = self.chunk_cache.lock().unwrap();
+            // Distance de simulation de BDS : 4 chunks.
+            let chunk = (
+                (self.position[0].floor() as i32) >> 4,
+                (self.position[2].floor() as i32) >> 4,
+            );
+            end_gateway_exit::run_pending_checks(&mut cache, chunk, 4);
+            let gateway = BLOCKS.get("minecraft:end_gateway");
+            let mut hit = None;
+            'search: for x in cells(self.position[0] - 0.3, self.position[0] + 0.3) {
+                for y in cells(feet_y, feet_y + 1.8) {
+                    for z in cells(self.position[2] - 0.3, self.position[2] + 0.3) {
+                        if cache.get_block(x, y, z) == gateway {
+                            hit = Some([x, y, z]);
+                            break 'search;
+                        }
+                    }
+                }
+            }
+            hit.map(|pos| {
+                let exit = cache.block_entity(pos).and_then(|be| be.exit_portal);
+                let exit = exit.unwrap_or_else(|| {
+                    let terrain = crate::world::end_generator::terrain(cache.seed());
+                    let pair = end_gateway_exit::pair(&mut cache, &terrain, pos, &mut Vec::new());
+                    end_gateway_exit::store_pair(&mut cache, pos, &pair);
+                    pair.source_exit
+                });
+                (pos, exit)
+            })
+        };
+        // shortcut: pas de temps de recharge du portail (20 ticks chez BDS après un passage) ; à ajouter si deux
+        // joueurs doivent passer le même portail dans la même seconde.
+        let Some((gateway, exit)) = found else {
+            return Vec::new();
+        };
+        let feet = crate::world::end_gateway_exit::arrival_feet(exit);
+        let eye = [feet[0], feet[1] + super::spawn::PLAYER_EYE_HEIGHT, feet[2]];
+        let motion = SetActorMotion {
+            runtime_entity_id: self.entity_runtime_id,
+            motion: [0.0; 3],
+            tick: self.tick,
+        };
+        let mut out =
+            vec![self.encode_compressed_packet(packet_id::SET_ACTOR_MOTION, &motion.encode())];
+        for _ in 0..2 {
+            out.extend(self.teleport_with_cause(eye, false, MovePlayer::TELEPORT_CAUSE_UNKNOWN, 0));
+        }
+        let event = BlockEvent {
+            position: gateway,
+            event_type: 1,
+            event_data: 0,
+        };
+        out.push(self.encode_compressed_packet(packet_id::BLOCK_EVENT, &event.encode()));
+        info!("[{}] portail de l'End {gateway:?} vers {exit:?}", self.addr);
+        out
+    }
+
     /// Vérifie si le joueur se tient dans un bloc `end_portal` ; déclenche le voyage
     /// Overworld→End (plateforme) ou End→Overworld (spawn). Pas de timer (Bedrock
     /// téléporte ~immédiatement) ; pas de boucle car l'arrivée n'est pas un portail.

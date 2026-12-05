@@ -131,9 +131,18 @@ fn decorate_chunk(
     }
 }
 
-/// Petite île flottante (0x144c12ac0) : des disques de pierre de l'End de rayon `4 + r3`, qui rétrécissent
-/// de `r2 + 0,5` à chaque couche en descendant.
+/// Petite île flottante (0x144c12ac0) posée dans la zone.
 fn end_island(region: &mut Region, center: [i32; 3], random: &mut BedrockRandom) {
+    let end_stone = region.end_stone;
+    for p in end_island_positions(center, random) {
+        region.set(p, end_stone);
+    }
+}
+
+/// Blocs de pierre de l'End d'une petite île flottante (0x144c12ac0) : des disques de rayon `4 + r3`, qui
+/// rétrécissent de `r2 + 0,5` à chaque couche en descendant.
+pub fn end_island_positions(center: [i32; 3], random: &mut BedrockRandom) -> Vec<[i32; 3]> {
+    let mut positions = Vec::new();
     let mut radius = (random.next_u32() % 3) as f32 + 4.0;
     let mut dy = 0;
     while radius > 0.5 {
@@ -143,14 +152,14 @@ fn end_island(region: &mut Region, center: [i32; 3], random: &mut BedrockRandom)
         for dx in low..=high {
             for dz in low..=high {
                 if ((dz * dz + dx * dx) as f32) <= limit {
-                    let end_stone = region.end_stone;
-                    region.set([center[0] + dx, center[1] + dy, center[2] + dz], end_stone);
+                    positions.push([center[0] + dx, center[1] + dy, center[2] + dz]);
                 }
             }
         }
         radius -= (random.next_u32() % 2) as f32 + 0.5;
         dy -= 1;
     }
+    positions
 }
 
 /// Croissance d'une plante de chorus (0x148b29a60) depuis `pos`, à `depth` embranchements du pied `root`.

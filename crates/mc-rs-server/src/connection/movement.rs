@@ -234,6 +234,7 @@ impl Connection {
         // Portail End : entrer dans un bloc end_portal déclenche le voyage (DIM-H).
         let mut end_resp = self.check_end_portal();
         responses.append(&mut end_resp);
+        responses.append(&mut self.check_end_gateway());
 
         responses
     }

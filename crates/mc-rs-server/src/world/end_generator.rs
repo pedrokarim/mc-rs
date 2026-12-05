@@ -22,7 +22,7 @@ pub fn generate_end_chunk(chunk_x: i32, chunk_z: i32, seed: u64) -> (u32, Vec<u8
 }
 
 /// Bruits du relief de la graine du monde, créés une fois.
-fn terrain(seed: u64) -> Arc<EndTerrain> {
+pub(crate) fn terrain(seed: u64) -> Arc<EndTerrain> {
     static TERRAIN: Mutex<Option<(u64, Arc<EndTerrain>)>> = Mutex::new(None);
     let mut guard = TERRAIN.lock().unwrap();
     match &*guard {

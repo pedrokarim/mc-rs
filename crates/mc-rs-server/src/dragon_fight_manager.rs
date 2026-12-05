@@ -18,6 +18,7 @@ use tracing::warn;
 
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::end_decorate::gateway_blocks;
+use crate::world::end_gateway_exit;
 use crate::world::end_podium;
 use crate::world::end_spikes;
 
@@ -95,6 +96,7 @@ pub struct DragonFightManager {
     crystals: Vec<Crystal>,
     ticks: u64,
     end_world: Arc<Mutex<ChunkCache>>,
+    seed: u64,
 }
 
 impl DragonFightManager {
@@ -115,6 +117,7 @@ impl DragonFightManager {
             crystals: Vec::new(),
             ticks: 0,
             end_world,
+            seed,
         }
     }
 
@@ -245,13 +248,31 @@ impl DragonFightManager {
                 crate::world::block_registry::BLOCKS.get("minecraft:dragon_egg"),
             ));
         }
-        if let Some(index) = self.data.gateways.pop() {
-            blocks.extend(gateway_blocks(end_podium::gateway_position(index)));
+        let gateway = self.data.gateways.pop().map(end_podium::gateway_position);
+        if let Some(gateway) = gateway {
+            blocks.extend(gateway_blocks(gateway));
         }
         self.data.dragon_killed = true;
         self.data.previously_killed = true;
         self.save();
-        vec![DragonFightEffect::Blocks(end_podium::place(end, &blocks))]
+        let mut changed = end_podium::place(end, &blocks);
+        if let Some(gateway) = gateway {
+            changed.extend(self.pair_gateway(end, gateway));
+        }
+        vec![DragonFightEffect::Blocks(changed)]
+    }
+
+    /// Sortie du portail ouvert : portail de retour et `ExitPortal` des deux, comme la file du `DragonFight`
+    /// de BDS (`world::end_gateway_exit`). BDS la traite quelques ticks plus tard, quand les zones des deux
+    /// bouts sont chargées ; mc-rs génère les chunks qui manquent sur-le-champ. Renvoie les blocs posés.
+    fn pair_gateway(&self, end: &mut ChunkCache, gateway: [i32; 3]) -> Vec<([i32; 3], u32)> {
+        // shortcut: chunks de la cible générés dans la boucle principale ; à passer par les threads de
+        // `chunk_workers` si la mort du dragon fait sauter un tick.
+        let terrain = crate::world::end_generator::terrain(self.seed);
+        let mut placed = Vec::new();
+        let pair = end_gateway_exit::pair(end, &terrain, gateway, &mut placed);
+        end_gateway_exit::store_pair(end, gateway, &pair);
+        placed
     }
 }
 
@@ -341,5 +362,10 @@ mod tests {
             end.get_block(location[0] + 1, location[1], location[2]),
             BLOCKS.get("minecraft:end_portal")
         );
+        // Le portail ouvert a sa sortie (les valeurs de BDS sont vérifiées dans `end_gateway_exit`).
+        let exit = end
+            .block_entity([-29, 75, 91])
+            .and_then(|be| be.exit_portal);
+        assert!(exit.is_some());
     }
 }

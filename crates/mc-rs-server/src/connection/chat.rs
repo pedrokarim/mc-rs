@@ -102,7 +102,7 @@ impl Connection {
         self.teleport_with_cause(eye, on_ground, MovePlayer::TELEPORT_CAUSE_COMMAND, 1)
     }
 
-    fn teleport_with_cause(
+    pub(super) fn teleport_with_cause(
         &mut self,
         position: [f32; 3],
         on_ground: bool,

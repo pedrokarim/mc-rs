@@ -140,6 +140,11 @@ pub struct BlockEntity {
     pub piston: Option<Box<crate::block::redstone::piston::Arm>>,
     /// Bloc en mouvement : bloc d'origine, block entity emporté, piston (block entity `MovingBlock`).
     pub moving: Option<Box<crate::block::redstone::piston::Moving>>,
+    /// Portail de l'End : point de sortie (tag `ExitPortal`, `world::end_gateway_exit`).
+    pub exit_portal: Option<[i32; 3]>,
+    /// Portail de l'End : vérification de la sortie à faire, comme BDS au chargement d'un portail qui a une
+    /// sortie (non sauvegardé).
+    pub exit_check_pending: bool,
 }
 
 impl BlockEntity {
@@ -160,6 +165,8 @@ impl BlockEntity {
             page: 0,
             piston: None,
             moving: None,
+            exit_portal: None,
+            exit_check_pending: false,
         }
     }
 
@@ -186,6 +193,8 @@ impl BlockEntity {
             page: 0,
             piston: None,
             moving: None,
+            exit_portal: None,
+            exit_check_pending: false,
         }
     }
 
@@ -259,6 +268,19 @@ impl BlockEntity {
                     crate::block::redstone::piston::write_moving(moving, &mut c);
                 }
             }
+            // `EndGatewayBlockActor::save` de BDS : `Age` (Int), `ExitPortal` (trois Int),
+            // `EndGatewayBadPosChecked` (Byte).
+            BlockEntityKind::EndGateway => {
+                // shortcut: `Age` reste à 0 (pas de tick des portails), le client recompte de lui-même ;
+                // à faire avec un tick des block entities de l'End.
+                c.insert("Age".into(), NbtTag::Int(0));
+                let exit = self.exit_portal.unwrap_or_default();
+                c.insert(
+                    "ExitPortal".into(),
+                    NbtTag::List(exit.iter().map(|v| NbtTag::Int(*v)).collect()),
+                );
+                c.insert("EndGatewayBadPosChecked".into(), NbtTag::Byte(1));
+            }
             // Feu de camp : `Item1` à `Item4` (PMMP `tile\Campfire`).
             BlockEntityKind::Campfire => {}
             _ if self.kind.inventory_size().is_some() => {
@@ -321,6 +343,12 @@ impl BlockEntity {
                     .map(|(_, b)| b)
                     .into_iter()
                     .collect();
+            }
+        }
+        if let Some(NbtTag::List(exit)) = c.get("ExitPortal") {
+            if let [NbtTag::Int(x), NbtTag::Int(y), NbtTag::Int(z)] = exit.as_slice() {
+                be.exit_portal = Some([*x, *y, *z]);
+                be.exit_check_pending = kind == BlockEntityKind::EndGateway;
             }
         }
         match kind {
@@ -420,6 +448,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "PistonArm" => BlockEntityKind::PistonArm,
         "MovingBlock" => BlockEntityKind::MovingBlock,
         "Lectern" => BlockEntityKind::Lectern,
+        "EndGateway" => BlockEntityKind::EndGateway,
         _ => return None,
     })
 }
