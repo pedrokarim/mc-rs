@@ -176,8 +176,11 @@ impl std::fmt::Display for IdentityError {
 /// Vérifie l'assertion `a=identity` d'une offre (guide Mojang § 5.1, étapes 1, 2, 4 et 5) et rend
 /// la clé `cpk` du joueur, en DER base64 comme l'`identityPublicKey` du paquet Login.
 ///
-/// La signature du jeton par le service d'authentification (étape 3) n'est pas vérifiée : il
-/// faudrait les clés de ce service. Le serveur exige ensuite que ce `cpk` soit la clé du Login,
+/// La signature du jeton par le service d'authentification (étape 3) n'est pas vérifiée, comme
+/// chez BDS 1.26.66.1 et go-nethernet : BDS accepte, en `online-mode` vrai comme faux, une offre
+/// dont la signature du jeton est altérée, et même un jeton expiré depuis une heure (mc-rs refuse
+/// ce dernier, comme go-nethernet). Il refuse en revanche, code 37, des empreintes dont la
+/// signature par le `cpk` ne tient pas. Le serveur exige ensuite que ce `cpk` soit la clé du Login,
 /// dont la chaîne Xbox est vérifiée (contrôle `publicKeyConn` de gophertunnel) : un Login rejoué
 /// sur une autre connexion WebRTC ne porte pas la clé qui a signé ses empreintes.
 pub fn verify_offer(

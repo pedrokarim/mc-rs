@@ -242,8 +242,8 @@ async fn join_status(State(shared): State<Arc<Shared>>) -> Response {
 }
 
 /// `POST /v1/join/{networkId}` : offre SDP complète, réponse SDP complète (guide Mojang § 4).
-/// Le client n'envoie qu'une requête et ne réessaie pas : tout échec se répond par un statut
-/// d'erreur avec le motif en texte.
+/// Le client n'envoie qu'une requête et ne réessaie pas : un refus de l'assertion d'identité se
+/// répond par un code NetherNet, tout autre échec par un statut d'erreur avec le motif en texte.
 async fn join_offer(
     State(shared): State<Arc<Shared>>,
     Path(network_id): Path<String>,
@@ -259,7 +259,19 @@ async fn join_offer(
             answer,
         )
             .into_response(),
-        Err((status, reason)) => {
+        Err(Refusal::Code(code, reason)) => {
+            warn!("NetherNet : offre de {network_id} refusée (code {code}) : {reason}");
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, "application/sdp"),
+                    (header::CONNECTION, "close"),
+                ],
+                code.to_string(),
+            )
+                .into_response()
+        }
+        Err(Refusal::Status(status, reason)) => {
             warn!("NetherNet : offre de {network_id} refusée : {reason}");
             (
                 status,
@@ -274,26 +286,40 @@ async fn join_offer(
     }
 }
 
-type Refusal = (StatusCode, String);
+/// Code d'erreur NetherNet d'une assertion d'identité refusée (go-nethernet
+/// `ErrorCodeIdentityNotAllowed`).
+const ERROR_CODE_IDENTITY_NOT_ALLOWED: u32 = 37;
+
+/// Refus d'une offre, et le motif écrit au journal.
+enum Refusal {
+    /// Statut 200, `application/sdp`, corps : le code en décimal. BDS 1.26.66.1 répond ainsi `37`
+    /// à une offre sans `a=identity`, illisible, ou dont les empreintes signées ne correspondent
+    /// pas (go-nethernet lit ce corps comme un code d'erreur).
+    Code(u32, String),
+    /// Statut d'erreur HTTP, motif en texte.
+    Status(StatusCode, String),
+}
 
 async fn negotiate(
     shared: &Arc<Shared>,
     network_id: String,
     offer: String,
 ) -> Result<String, Refusal> {
-    let bad = |m: String| (StatusCode::BAD_REQUEST, m);
-    let internal = |m: String| (StatusCode::INTERNAL_SERVER_ERROR, m);
+    let bad = |m: String| Refusal::Status(StatusCode::BAD_REQUEST, m);
+    let internal = |m: String| Refusal::Status(StatusCode::INTERNAL_SERVER_ERROR, m);
+    // Corps vide : même statut et même texte que BDS 1.26.66.1.
     if offer.trim().is_empty() {
         return Err(bad("Missing SDP offer in request body".into()));
     }
 
     // Politique du serveur pour une offre sans assertion (guide Mojang § 5.1, « Missing
-    // Assertions ») : refusée, comme go-nethernet par défaut.
+    // Assertions ») : refusée, comme BDS et go-nethernet par défaut.
+    let not_allowed = |m: String| Refusal::Code(ERROR_CODE_IDENTITY_NOT_ALLOWED, m);
     let identity_key = sdp::session_attribute(&offer, "identity")
-        .ok_or_else(|| (StatusCode::FORBIDDEN, "missing a=identity".to_string()))
+        .ok_or_else(|| not_allowed("missing a=identity".to_string()))
         .and_then(|value| {
             identity::verify_offer(value, &sdp::fingerprints(&offer))
-                .map_err(|e| (StatusCode::FORBIDDEN, format!("identity: {e}")))
+                .map_err(|e| not_allowed(format!("identity: {e}")))
         })?;
     let max_message_size = sdp::attribute(&offer, "max-message-size")
         .and_then(|v| v.trim().parse::<usize>().ok())
