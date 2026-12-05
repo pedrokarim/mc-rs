@@ -389,13 +389,13 @@ Contraintes de BDS dont les suites tiennent compte :
 
 Chaque harnais qui échoue encore porte son explication dans `known`. Par chantier :
 
-- Mobs (chantier mobs) : le zombie invoqué perd des points sans être frappé et meurt au troisième coup (BDS
-  survit aux six) ; le squelette ne reçoit aucun coup ; l'`ActorEvent` 67 du zombie qui attaque manque chez mc-rs ;
-  usure de l'épée et du plastron en conséquence.
+- Mobs (chantier mobs) : le zombie meurt au troisième coup des deux côtés, mais l'ordre des `ActorEvent` dépend
+  du moment des coups par rapport au feu du soleil ; chez BDS l'épée du bot ne touche pas le squelette, chez
+  mc-rs elle le tue ; usure de l'épée et butin en conséquence.
 - Mouvement du joueur : BDS corrige la position du joueur (`CorrectPlayerMovePrediction`) et bascule le
   drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
-  0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc (`lit-et-nuit`,
-  `reapparition-au-lit`).
+  0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc. `lit-et-nuit` et
+  `reapparition-au-lit` échouent quand l'instantané tombe pendant ce mouvement.
 - Casque usé par `/damage` : BDS ne l'envoie pas au joueur, qui ne le retrouve usé qu'à la reconnexion ; mc-rs
   l'envoie aussitôt (`avant-depart`).
 - Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
@@ -415,15 +415,14 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
 ### Résultats
 
 Lancement complet des huit suites le 5 décembre 2026 (branche `agent/survival` rebasée sur `main`, BDS
-1.26.66.1), commande ci-dessus, puis `survie-blocs` et `survie-deux-joueurs` relancées après les corrections
-de `peche` et de la régénération : 44 harnais réussis sur 58.
+1.26.66.1), commande ci-dessus : 47 harnais réussis sur 58.
 
 | Suite | Réussis | Échecs expliqués (`known`) |
 |---|---|---|
 | `survie-outils` | 8 / 10 | `minerais`, `four` (hasard de l'XP) |
 | `survie-vie` | 8 / 8 | |
-| `survie-blocs` | 6 / 9 | `lit-et-nuit`, `reapparition-au-lit` (mouvement du joueur), `culture` (hasard) |
-| `survie-combat` | 1 / 5 | les quatre harnais de mobs |
+| `survie-blocs` | 8 / 9 | `culture` (hasard) ; `lit-et-nuit` et `reapparition-au-lit` passent sur ce lancement, pas sur tous |
+| `survie-combat` | 2 / 5 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs) |
 | `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée) |
 | `survie-sauvegarde` | 3 / 6 | `avant-depart` (casque usé par `/damage`), `reconnexion`, `redemarrage` (niveau par défaut) |
 | `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
@@ -431,9 +430,9 @@ de `peche` et de la régénération : 44 harnais réussis sur 58.
 
 Ce qui passe de bout en bout contre BDS : les outils jusqu'à la pioche en fer, faim et repas, potion et seau
 de lait, chute, régénération, noyade, lave, feu, mort et objets, coffre, porte, torche, seaux d'eau et de lave,
-pêche, armure, portail du Nether jusqu'à l'arrivée, coffre et point de réapparition retrouvés après
-reconnexion et après redémarrage, chat, déplacement, coups et échange entre deux joueurs, eau et lave versées,
-étalées et durcies.
+lit, pêche, armure, attaque du zombie, portail du Nether jusqu'à l'arrivée, coffre et point de réapparition
+retrouvés après reconnexion et après redémarrage, chat, déplacement, coups et échange entre deux joueurs, eau
+et lave versées, étalées et durcies.
 
 L'instabilité de `lave` (sortie de la lave en retard de deux secondes) venait du blocage de la boucle
 principale par la sonde système de l'interface web, corrigé ci-dessus : `lave` a passé chacun des lancements
