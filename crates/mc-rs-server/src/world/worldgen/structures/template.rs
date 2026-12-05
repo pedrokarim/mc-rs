@@ -401,6 +401,11 @@ fn list_props(root: &HashMap<String, NbtTag>, state: usize, key: &str) -> Option
     string(p.get(key)).map(|s| s.to_string())
 }
 
+/// Fichier de données de `data/structures/` (`pools/village.json`).
+pub(super) fn data_file(path: &str) -> Option<&'static str> {
+    TEMPLATES.get_file(path).and_then(|f| f.contents_utf8())
+}
+
 type TemplateCache = HashMap<String, Option<Arc<Template>>>;
 static CACHE: LazyLock<Mutex<TemplateCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 

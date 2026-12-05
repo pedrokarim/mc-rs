@@ -1,0 +1,3799 @@
+{
+ "_source": "BDS 1.26.52.3 Linux : pools (0x50d2920), éléments (0x51ce980..0x5221000), listes de processeurs (0x51ab940..0x51ce980), remplacements des villages abandonnés (0x51cdbc0..0x51ce7a0) ; voir dev-docs/14",
+ "pools": {
+  "minecraft:village/plains/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:plains_fountain_1", 1], ["minecraft:plains_meeting_point_1", 1], ["minecraft:plains_meeting_point_2", 1], ["minecraft:plains_meeting_point_3", 1]]
+  },
+  "minecraft:village/savanna/town_centers": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:savanna_meeting_point_1", 2],
+    ["minecraft:savanna_meeting_point_2", 1],
+    ["minecraft:savanna_meeting_point_3", 3],
+    ["minecraft:savanna_meeting_point_4", 3]
+   ]
+  },
+  "minecraft:village/snowy/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:snowy_meeting_point_1", 2], ["minecraft:snowy_meeting_point_2", 1], ["minecraft:snowy_meeting_point_3", 3]]
+  },
+  "minecraft:village/taiga/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:taiga_meeting_point_1", 2], ["minecraft:taiga_meeting_point_2", 2]]
+  },
+  "minecraft:village/desert/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:desert_meeting_point_1", 3], ["minecraft:desert_meeting_point_2", 3], ["minecraft:desert_meeting_point_3", 1]]
+  },
+  "minecraft:village/plains/streets": {
+   "fallback": "minecraft:village/plains/terminators",
+   "elements": [
+    ["minecraft:plains_corner_1", 2],
+    ["minecraft:plains_corner_2", 2],
+    ["minecraft:plains_corner_3", 2],
+    ["minecraft:plains_straight_1", 4],
+    ["minecraft:plains_straight_2", 4],
+    ["minecraft:plains_straight_3", 7],
+    ["minecraft:plains_straight_4", 7],
+    ["minecraft:plains_straight_5", 3],
+    ["minecraft:plains_straight_6", 4],
+    ["minecraft:plains_crossroad_1", 2],
+    ["minecraft:plains_crossroad_2", 1],
+    ["minecraft:plains_crossroad_3", 2],
+    ["minecraft:plains_crossroad_4", 2],
+    ["minecraft:plains_crossroad_5", 2],
+    ["minecraft:plains_crossroad_6", 2],
+    ["minecraft:plains_turn_1", 3]
+   ]
+  },
+  "minecraft:village/savanna/streets": {
+   "fallback": "minecraft:village/savanna/terminators",
+   "elements": [
+    ["minecraft:savanna_corner_1", 2],
+    ["minecraft:savanna_corner_3", 2],
+    ["minecraft:savanna_straight_2", 4],
+    ["minecraft:savanna_straight_4", 7],
+    ["minecraft:savanna_straight_5", 3],
+    ["minecraft:savanna_straight_6", 4],
+    ["minecraft:savanna_straight_8", 4],
+    ["minecraft:savanna_straight_9", 4],
+    ["minecraft:savanna_straight_10", 4],
+    ["minecraft:savanna_straight_11", 4],
+    ["minecraft:savanna_crossroad_2", 1],
+    ["minecraft:savanna_crossroad_3", 2],
+    ["minecraft:savanna_crossroad_4", 2],
+    ["minecraft:savanna_crossroad_5", 2],
+    ["minecraft:savanna_crossroad_6", 2],
+    ["minecraft:savanna_crossroad_7", 2],
+    ["minecraft:savanna_split_1", 2],
+    ["minecraft:savanna_split_2", 2],
+    ["minecraft:savanna_turn_1", 3]
+   ]
+  },
+  "minecraft:village/snowy/streets": {
+   "fallback": "minecraft:village/snowy/terminators",
+   "elements": [
+    ["minecraft:snowy_corner_1", 2],
+    ["minecraft:snowy_corner_2", 2],
+    ["minecraft:snowy_corner_3", 2],
+    ["minecraft:snowy_square_1", 2],
+    ["minecraft:snowy_straight_1", 4],
+    ["minecraft:snowy_straight_2", 4],
+    ["minecraft:snowy_straight_3", 4],
+    ["minecraft:snowy_straight_4", 7],
+    ["minecraft:snowy_straight_6", 4],
+    ["minecraft:snowy_straight_8", 4],
+    ["minecraft:snowy_crossroad_2", 1],
+    ["minecraft:snowy_crossroad_3", 2],
+    ["minecraft:snowy_crossroad_4", 2],
+    ["minecraft:snowy_crossroad_5", 2],
+    ["minecraft:snowy_crossroad_6", 2],
+    ["minecraft:snowy_turn_1", 3]
+   ]
+  },
+  "minecraft:village/taiga/streets": {
+   "fallback": "minecraft:village/taiga/terminators",
+   "elements": [
+    ["minecraft:taiga_corner_1", 2],
+    ["minecraft:taiga_corner_2", 2],
+    ["minecraft:taiga_corner_3", 2],
+    ["minecraft:taiga_straight_1", 4],
+    ["minecraft:taiga_straight_2", 4],
+    ["minecraft:taiga_straight_3", 4],
+    ["minecraft:taiga_straight_4", 7],
+    ["minecraft:taiga_straight_5", 7],
+    ["minecraft:taiga_straight_6", 4],
+    ["minecraft:taiga_crossroad_1", 1],
+    ["minecraft:taiga_crossroad_2", 1],
+    ["minecraft:taiga_crossroad_4", 2],
+    ["minecraft:taiga_crossroad_5", 2],
+    ["minecraft:taiga_crossroad_6", 2],
+    ["minecraft:taiga_turn_1", 3]
+   ]
+  },
+  "minecraft:village/desert/streets": {
+   "fallback": "minecraft:village/desert/terminators",
+   "elements": [
+    ["minecraft:desert_corner_1", 3],
+    ["minecraft:desert_corner_2", 3],
+    ["minecraft:desert_straight_1", 4],
+    ["minecraft:desert_straight_2", 4],
+    ["minecraft:desert_straight_3", 3],
+    ["minecraft:desert_crossroad_1", 3],
+    ["minecraft:desert_crossroad_2", 3],
+    ["minecraft:desert_crossroad_3", 3],
+    ["minecraft:desert_square_1", 3],
+    ["minecraft:desert_square_2", 3],
+    ["minecraft:desert_turn_1", 3]
+   ]
+  },
+  "minecraft:village/plains/houses": {
+   "fallback": "minecraft:village/plains/terminators",
+   "elements": [
+    ["minecraft:plains_house_1", 3],
+    ["minecraft:plains_house_2", 3],
+    ["minecraft:plains_house_3", 3],
+    ["minecraft:plains_house_4", 3],
+    ["minecraft:plains_house_5", 3],
+    ["minecraft:plains_house_6", 2],
+    ["minecraft:plains_house_7", 3],
+    ["minecraft:plains_house_8", 3],
+    ["minecraft:plains_medium_house_1", 4],
+    ["minecraft:plains_medium_house_2", 4],
+    ["minecraft:plains_big_house_1", 4],
+    ["minecraft:plains_butcher_1", 4],
+    ["minecraft:plains_butcher_2", 4],
+    ["minecraft:plains_toolsmith_1", 4],
+    ["minecraft:plains_shepherds_1", 4],
+    ["minecraft:plains_armorer_1", 4],
+    ["minecraft:plains_fisher_1", 4],
+    ["minecraft:plains_tannery_1", 4],
+    ["minecraft:plains_cartographer_1", 2],
+    ["minecraft:plains_library_1", 6],
+    ["minecraft:plains_library_2", 2],
+    ["minecraft:plains_mason_1", 4],
+    ["minecraft:plains_weaponsmith_1", 4],
+    ["minecraft:plains_temple_3", 4],
+    ["minecraft:plains_temple_4", 4],
+    ["minecraft:plains_stable_1", 4],
+    ["minecraft:plains_stable_2", 4],
+    ["minecraft:plains_large_farm_1_ww", 1],
+    ["minecraft:plains_large_farm_1_wp", 1],
+    ["minecraft:plains_large_farm_1_wb", 1],
+    ["minecraft:plains_large_farm_1_wc", 1],
+    ["minecraft:plains_large_farm_1_pp", 1],
+    ["minecraft:plains_large_farm_1_pb", 1],
+    ["minecraft:plains_large_farm_1_pc", 1],
+    ["minecraft:plains_large_farm_1_bb", 1],
+    ["minecraft:plains_large_farm_1_bc", 1],
+    ["minecraft:plains_large_farm_1_cc", 1],
+    ["minecraft:plains_small_farm_1_ww", 1],
+    ["minecraft:plains_small_farm_1_wp", 1],
+    ["minecraft:plains_small_farm_1_wb", 1],
+    ["minecraft:plains_small_farm_1_wc", 1],
+    ["minecraft:plains_small_farm_1_pp", 1],
+    ["minecraft:plains_small_farm_1_pb", 1],
+    ["minecraft:plains_small_farm_1_pc", 1],
+    ["minecraft:plains_small_farm_1_bb", 1],
+    ["minecraft:plains_small_farm_1_bc", 1],
+    ["minecraft:plains_small_farm_1_cc", 1],
+    ["minecraft:plains_animal_pen_1", 2],
+    ["minecraft:plains_animal_pen_2", 2],
+    ["minecraft:plains_animal_pen_3", 8],
+    ["minecraft:plains_acessory_1", 2],
+    ["minecraft:plains_meeting_point_4", 6],
+    ["minecraft:plains_meeting_point_5", 2]
+   ]
+  },
+  "minecraft:village/savanna/houses": {
+   "fallback": "minecraft:village/savanna/terminators",
+   "elements": [
+    ["minecraft:savanna_small_house_1", 4],
+    ["minecraft:savanna_small_house_2", 4],
+    ["minecraft:savanna_small_house_3", 4],
+    ["minecraft:savanna_small_house_4", 4],
+    ["minecraft:savanna_small_house_5", 4],
+    ["minecraft:savanna_small_house_6", 4],
+    ["minecraft:savanna_small_house_7", 4],
+    ["minecraft:savanna_small_house_8", 4],
+    ["minecraft:savanna_medium_house_1", 4],
+    ["minecraft:savanna_medium_house_2", 4],
+    ["minecraft:savanna_butchers_1", 4],
+    ["minecraft:savanna_butchers_2", 4],
+    ["minecraft:savanna_toolsmith_1", 4],
+    ["minecraft:savanna_fletcher_1", 4],
+    ["minecraft:savanna_shepherd_1", 4],
+    ["minecraft:savanna_armorer_1", 4],
+    ["minecraft:savanna_fisher_1", 4],
+    ["minecraft:savanna_tannery_1", 4],
+    ["minecraft:savanna_cartographer_1", 2],
+    ["minecraft:savanna_library_1", 4],
+    ["minecraft:savanna_mason_1", 4],
+    ["minecraft:savanna_weaponsmith_1", 4],
+    ["minecraft:savanna_weaponsmith_2", 4],
+    ["minecraft:savanna_temple_1", 2],
+    ["minecraft:savanna_temple_2", 6],
+    ["minecraft:savanna_large_farm_1_ww", 1],
+    ["minecraft:savanna_large_farm_1_wp", 1],
+    ["minecraft:savanna_large_farm_1_wb", 1],
+    ["minecraft:savanna_large_farm_1_wc", 1],
+    ["minecraft:savanna_large_farm_1_pp", 1],
+    ["minecraft:savanna_large_farm_1_pb", 1],
+    ["minecraft:savanna_large_farm_1_pc", 1],
+    ["minecraft:savanna_large_farm_1_bb", 1],
+    ["minecraft:savanna_large_farm_1_bc", 1],
+    ["minecraft:savanna_large_farm_1_cc", 1],
+    ["minecraft:savanna_large_farm_2_wc", 2],
+    ["minecraft:savanna_large_farm_2_pp", 2],
+    ["minecraft:savanna_large_farm_2_bb", 2],
+    ["minecraft:savanna_large_farm_2_cc", 2],
+    ["minecraft:savanna_small_farm_wc", 2],
+    ["minecraft:savanna_small_farm_pp", 2],
+    ["minecraft:savanna_small_farm_bb", 2],
+    ["minecraft:savanna_small_farm_cc", 2],
+    ["minecraft:savanna_animal_pen_1", 4],
+    ["minecraft:savanna_animal_pen_2", 4],
+    ["minecraft:savanna_animal_pen_3", 4]
+   ]
+  },
+  "minecraft:village/snowy/houses": {
+   "fallback": "minecraft:village/snowy/terminators",
+   "elements": [
+    ["minecraft:snowy_small_house_1", 2],
+    ["minecraft:snowy_small_house_2", 2],
+    ["minecraft:snowy_small_house_3", 2],
+    ["minecraft:snowy_small_house_4", 2],
+    ["minecraft:snowy_small_house_5", 2],
+    ["minecraft:snowy_small_house_6", 2],
+    ["minecraft:snowy_small_house_7", 2],
+    ["minecraft:snowy_small_house_8", 2],
+    ["minecraft:snowy_medium_house_1", 2],
+    ["minecraft:snowy_medium_house_2", 2],
+    ["minecraft:snowy_medium_house_3", 1],
+    ["minecraft:snowy_butchers_1", 2],
+    ["minecraft:snowy_butchers_2", 2],
+    ["minecraft:snowy_toolsmith_1", 2],
+    ["minecraft:snowy_fletcher_1", 2],
+    ["minecraft:snowy_shepherds_1", 2],
+    ["minecraft:snowy_armorer_1", 2],
+    ["minecraft:snowy_armorer_2", 2],
+    ["minecraft:snowy_fisher_1", 2],
+    ["minecraft:snowy_tannery_1", 2],
+    ["minecraft:snowy_cartographer_1", 2],
+    ["minecraft:snowy_library_1", 2],
+    ["minecraft:snowy_masons_1", 2],
+    ["minecraft:snowy_masons_2", 2],
+    ["minecraft:snowy_weaponsmith_1", 2],
+    ["minecraft:snowy_temple_1", 2],
+    ["minecraft:snowy_farm_1_wc", 1],
+    ["minecraft:snowy_farm_1_pp", 1],
+    ["minecraft:snowy_farm_1_bb", 1],
+    ["minecraft:snowy_farm_1_cc", 1],
+    ["minecraft:snowy_farm_2_wc", 1],
+    ["minecraft:snowy_farm_2_pp", 1],
+    ["minecraft:snowy_farm_2_bb", 1],
+    ["minecraft:snowy_farm_2_cc", 1],
+    ["minecraft:snowy_animal_pen_1", 2],
+    ["minecraft:snowy_animal_pen_2", 2]
+   ]
+  },
+  "minecraft:village/taiga/houses": {
+   "fallback": "minecraft:village/taiga/terminators",
+   "elements": [
+    ["minecraft:taiga_small_house_1", 2],
+    ["minecraft:taiga_small_house_2", 2],
+    ["minecraft:taiga_small_house_3", 2],
+    ["minecraft:taiga_small_house_4", 2],
+    ["minecraft:taiga_small_house_5", 2],
+    ["minecraft:taiga_medium_house_1", 2],
+    ["minecraft:taiga_medium_house_2", 2],
+    ["minecraft:taiga_medium_house_3", 2],
+    ["minecraft:taiga_medium_house_4", 2],
+    ["minecraft:taiga_butcher_1", 2],
+    ["minecraft:taiga_toolsmith_1", 2],
+    ["minecraft:taiga_fletcher_1", 1],
+    ["minecraft:taiga_shepherds_1", 2],
+    ["minecraft:taiga_armorer_1", 1],
+    ["minecraft:taiga_armorer_2", 1],
+    ["minecraft:taiga_fisher_1", 2],
+    ["minecraft:taiga_tannery_1", 2],
+    ["minecraft:taiga_cartographer_1", 2],
+    ["minecraft:taiga_library_1", 2],
+    ["minecraft:taiga_masons_1", 2],
+    ["minecraft:taiga_weaponsmith_1", 2],
+    ["minecraft:taiga_weaponsmith_2", 2],
+    ["minecraft:taiga_temple_1", 3],
+    ["minecraft:taiga_large_farm_1_wc", 2],
+    ["minecraft:taiga_large_farm_1_pp", 2],
+    ["minecraft:taiga_large_farm_1_bb", 2],
+    ["minecraft:taiga_large_farm_1_cc", 2],
+    ["minecraft:taiga_large_farm_2_wc", 2],
+    ["minecraft:taiga_large_farm_2_pp", 2],
+    ["minecraft:taiga_large_farm_2_bb", 2],
+    ["minecraft:taiga_large_farm_2_cc", 2],
+    ["minecraft:taiga_small_farm_1", 1],
+    ["minecraft:taiga_animal_pen_1", 2]
+   ]
+  },
+  "minecraft:village/desert/houses": {
+   "fallback": "minecraft:village/desert/terminators",
+   "elements": [
+    ["minecraft:desert_small_house_1", 1],
+    ["minecraft:desert_small_house_2", 1],
+    ["minecraft:desert_small_house_3", 1],
+    ["minecraft:desert_small_house_4", 1],
+    ["minecraft:desert_small_house_5", 1],
+    ["minecraft:desert_small_house_6", 1],
+    ["minecraft:desert_small_house_7", 1],
+    ["minecraft:desert_small_house_8", 1],
+    ["minecraft:desert_medium_house_1", 2],
+    ["minecraft:desert_medium_house_2", 2],
+    ["minecraft:desert_butcher_1", 2],
+    ["minecraft:desert_toolsmith_1", 2],
+    ["minecraft:desert_fletcher_1", 2],
+    ["minecraft:desert_shepherd_1", 2],
+    ["minecraft:desert_armorer_1", 1],
+    ["minecraft:desert_fisher_1", 2],
+    ["minecraft:desert_tannery_1", 2],
+    ["minecraft:desert_cartographer_1", 2],
+    ["minecraft:desert_library_1", 2],
+    ["minecraft:desert_mason_1", 2],
+    ["minecraft:desert_weaponsmith_1", 2],
+    ["minecraft:desert_temple_1", 2],
+    ["minecraft:desert_temple_2", 2],
+    ["minecraft:desert_large_farm_1_wc", 2],
+    ["minecraft:desert_large_farm_1_pp", 2],
+    ["minecraft:desert_large_farm_1_bb", 2],
+    ["minecraft:desert_large_farm_1_cc", 2],
+    ["minecraft:desert_farm_1_wc", 1],
+    ["minecraft:desert_farm_1_pp", 1],
+    ["minecraft:desert_farm_1_bb", 1],
+    ["minecraft:desert_farm_1_cc", 1],
+    ["minecraft:desert_farm_2_wc", 1],
+    ["minecraft:desert_farm_2_pp", 1],
+    ["minecraft:desert_farm_2_bb", 1],
+    ["minecraft:desert_farm_2_cc", 1],
+    ["minecraft:desert_animal_pen_1", 2],
+    ["minecraft:desert_animal_pen_2", 2]
+   ]
+  },
+  "minecraft:village/plains/terminators": {
+   "fallback": null,
+   "elements": [["minecraft:plains_terminator_1", 1], ["minecraft:plains_terminator_2", 1], ["minecraft:plains_terminator_3", 1], ["minecraft:plains_terminator_4", 1]]
+  },
+  "minecraft:village/savanna/terminators": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:savanna_terminator_1", 1],
+    ["minecraft:savanna_terminator_2", 1],
+    ["minecraft:savanna_terminator_3", 1],
+    ["minecraft:savanna_terminator_4", 1],
+    ["minecraft:savanna_terminator_5", 1]
+   ]
+  },
+  "minecraft:village/snowy/terminators": {
+   "fallback": null,
+   "elements": [["minecraft:snowy_terminator_1", 1], ["minecraft:snowy_terminator_2", 1], ["minecraft:snowy_terminator_3", 1], ["minecraft:snowy_terminator_4", 1]]
+  },
+  "minecraft:village/taiga/terminators": {
+   "fallback": null,
+   "elements": [["minecraft:taiga_terminator_1", 1], ["minecraft:taiga_terminator_2", 1], ["minecraft:taiga_terminator_3", 1], ["minecraft:taiga_terminator_4", 1]]
+  },
+  "minecraft:village/desert/terminators": {
+   "fallback": null,
+   "elements": [["minecraft:desert_terminator_1", 1], ["minecraft:desert_terminator_2", 1]]
+  },
+  "minecraft:village/plains/trees": {
+   "fallback": null,
+   "elements": [["minecraft:oak_tree", 1]]
+  },
+  "minecraft:village/savanna/trees": {
+   "fallback": null,
+   "elements": [["minecraft:savanna_tree", 1]]
+  },
+  "minecraft:village/snowy/trees": {
+   "fallback": null,
+   "elements": [["minecraft:spruce_tree", 1]]
+  },
+  "minecraft:village/plains/decor": {
+   "fallback": null,
+   "elements": [["minecraft:plains_lamp", 2], ["minecraft:oak_tree", 1], ["minecraft:hay_pile", 1], ["minecraft:empty_element", 3]]
+  },
+  "minecraft:village/savanna/decor": {
+   "fallback": null,
+   "elements": [["minecraft:savanna_lamp", 4], ["minecraft:savanna_tree", 4], ["minecraft:hay_pile", 4], ["minecraft:melon_pile", 1], ["minecraft:empty_element", 4]]
+  },
+  "minecraft:village/snowy/decor": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:snowy_lamp_1", 4],
+    ["minecraft:snowy_lamp_2", 4],
+    ["minecraft:snowy_lamp_3", 1],
+    ["minecraft:spruce_tree", 4],
+    ["minecraft:snow_pile", 4],
+    ["minecraft:ice_pile", 1],
+    ["minecraft:empty_element", 9]
+   ]
+  },
+  "minecraft:village/taiga/decor": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:taiga_lamp", 10],
+    ["minecraft:taiga_decoration_1", 4],
+    ["minecraft:taiga_decoration_2", 1],
+    ["minecraft:taiga_decoration_3", 1],
+    ["minecraft:taiga_decoration_4", 1],
+    ["minecraft:taiga_decoration_5", 2],
+    ["minecraft:pine_tree", 4],
+    ["minecraft:pumpkin_pile", 2],
+    ["minecraft:fern", 4],
+    ["minecraft:sweet_berry_bush", 1],
+    ["minecraft:empty_element", 4]
+   ]
+  },
+  "minecraft:village/desert/decor": {
+   "fallback": null,
+   "elements": [["minecraft:desert_lamp", 10], ["minecraft:cactus", 4], ["minecraft:hay_pile", 4], ["minecraft:empty_element", 10]]
+  },
+  "minecraft:village/common/well_bottom": {
+   "fallback": null,
+   "elements": [["minecraft:well", 1]]
+  },
+  "minecraft:village/common/animals": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:animals_cow", 7],
+    ["minecraft:animals_pig", 7],
+    ["minecraft:animals_horses_1", 3],
+    ["minecraft:animals_horses_2", 2],
+    ["minecraft:animals_sheep_1", 2]
+   ]
+  },
+  "minecraft:village/common/sheep": {
+   "fallback": null,
+   "elements": [["minecraft:animals_sheep_1", 1]]
+  },
+  "minecraft:village/common/butcher_animals": {
+   "fallback": null,
+   "elements": [["minecraft:animals_cow", 3], ["minecraft:animals_pig", 3], ["minecraft:animals_sheep_1", 2]]
+  },
+  "minecraft:village/common/cats": {
+   "fallback": null,
+   "elements": [["minecraft:animals_cat", 1]]
+  },
+  "minecraft:village/abandoned/plains/town_centers": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:abandoned_plains_fountain_1", 1],
+    ["minecraft:abandoned_plains_meeting_point_1", 1],
+    ["minecraft:abandoned_plains_meeting_point_2", 1],
+    ["minecraft:abandoned_plains_meeting_point_3", 1]
+   ]
+  },
+  "minecraft:village/abandoned/savanna/town_centers": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:abandoned_savanna_meeting_point_1", 2],
+    ["minecraft:abandoned_savanna_meeting_point_2", 1],
+    ["minecraft:abandoned_savanna_meeting_point_3", 3],
+    ["minecraft:abandoned_savanna_meeting_point_4", 3]
+   ]
+  },
+  "minecraft:village/abandoned/snowy/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_snowy_meeting_point_1", 2], ["minecraft:abandoned_snowy_meeting_point_2", 1], ["minecraft:abandoned_snowy_meeting_point_3", 3]]
+  },
+  "minecraft:village/abandoned/taiga/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_taiga_meeting_point_1", 2], ["minecraft:abandoned_taiga_meeting_point_2", 2]]
+  },
+  "minecraft:village/abandoned/desert/town_centers": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_desert_meeting_point_1", 3], ["minecraft:abandoned_desert_meeting_point_2", 3], ["minecraft:abandoned_desert_meeting_point_3", 1]]
+  },
+  "minecraft:village/abandoned/plains/streets": {
+   "fallback": "minecraft:village/plains/terminators",
+   "elements": [
+    ["minecraft:abandoned_plains_corner_1", 2],
+    ["minecraft:abandoned_plains_corner_2", 2],
+    ["minecraft:abandoned_plains_corner_3", 2],
+    ["minecraft:abandoned_plains_straight_1", 4],
+    ["minecraft:abandoned_plains_straight_2", 4],
+    ["minecraft:abandoned_plains_straight_3", 7],
+    ["minecraft:abandoned_plains_straight_4", 7],
+    ["minecraft:abandoned_plains_straight_5", 3],
+    ["minecraft:abandoned_plains_straight_6", 4],
+    ["minecraft:abandoned_plains_crossroad_1", 2],
+    ["minecraft:abandoned_plains_crossroad_2", 1],
+    ["minecraft:abandoned_plains_crossroad_3", 2],
+    ["minecraft:abandoned_plains_crossroad_4", 2],
+    ["minecraft:abandoned_plains_crossroad_5", 2],
+    ["minecraft:abandoned_plains_crossroad_6", 2],
+    ["minecraft:abandoned_plains_turn_1", 3]
+   ]
+  },
+  "minecraft:village/abandoned/savanna/streets": {
+   "fallback": "minecraft:village/savanna/terminators",
+   "elements": [
+    ["minecraft:abandoned_savanna_corner_1", 2],
+    ["minecraft:abandoned_savanna_corner_3", 2],
+    ["minecraft:abandoned_savanna_straight_2", 4],
+    ["minecraft:abandoned_savanna_straight_4", 7],
+    ["minecraft:abandoned_savanna_straight_5", 3],
+    ["minecraft:abandoned_savanna_straight_6", 4],
+    ["minecraft:abandoned_savanna_straight_8", 4],
+    ["minecraft:abandoned_savanna_straight_9", 4],
+    ["minecraft:abandoned_savanna_straight_10", 4],
+    ["minecraft:abandoned_savanna_straight_11", 4],
+    ["minecraft:abandoned_savanna_crossroad_2", 1],
+    ["minecraft:abandoned_savanna_crossroad_3", 2],
+    ["minecraft:abandoned_savanna_crossroad_4", 2],
+    ["minecraft:abandoned_savanna_crossroad_5", 2],
+    ["minecraft:abandoned_savanna_crossroad_6", 2],
+    ["minecraft:abandoned_savanna_crossroad_7", 2],
+    ["minecraft:abandoned_savanna_split_1", 2],
+    ["minecraft:abandoned_savanna_split_2", 2],
+    ["minecraft:abandoned_savanna_turn_1", 3]
+   ]
+  },
+  "minecraft:village/abandoned/snowy/streets": {
+   "fallback": "minecraft:village/snowy/terminators",
+   "elements": [
+    ["minecraft:abandoned_snowy_corner_1", 2],
+    ["minecraft:abandoned_snowy_corner_2", 2],
+    ["minecraft:abandoned_snowy_corner_3", 2],
+    ["minecraft:abandoned_snowy_square_1", 2],
+    ["minecraft:abandoned_snowy_straight_1", 4],
+    ["minecraft:abandoned_snowy_straight_2", 4],
+    ["minecraft:abandoned_snowy_straight_3", 4],
+    ["minecraft:abandoned_snowy_straight_4", 7],
+    ["minecraft:abandoned_snowy_straight_6", 4],
+    ["minecraft:abandoned_snowy_straight_8", 4],
+    ["minecraft:abandoned_snowy_crossroad_2", 1],
+    ["minecraft:abandoned_snowy_crossroad_3", 2],
+    ["minecraft:abandoned_snowy_crossroad_4", 2],
+    ["minecraft:abandoned_snowy_crossroad_5", 2],
+    ["minecraft:abandoned_snowy_crossroad_6", 2],
+    ["minecraft:abandoned_snowy_turn_1", 3]
+   ]
+  },
+  "minecraft:village/abandoned/taiga/streets": {
+   "fallback": "minecraft:village/taiga/terminators",
+   "elements": [
+    ["minecraft:abandoned_taiga_corner_1", 2],
+    ["minecraft:abandoned_taiga_corner_2", 2],
+    ["minecraft:abandoned_taiga_corner_3", 2],
+    ["minecraft:abandoned_taiga_straight_1", 4],
+    ["minecraft:abandoned_taiga_straight_2", 4],
+    ["minecraft:abandoned_taiga_straight_3", 4],
+    ["minecraft:abandoned_taiga_straight_4", 7],
+    ["minecraft:abandoned_taiga_straight_5", 7],
+    ["minecraft:abandoned_taiga_straight_6", 4],
+    ["minecraft:abandoned_taiga_crossroad_1", 1],
+    ["minecraft:abandoned_taiga_crossroad_2", 1],
+    ["minecraft:abandoned_taiga_crossroad_4", 2],
+    ["minecraft:abandoned_taiga_crossroad_5", 2],
+    ["minecraft:abandoned_taiga_crossroad_6", 2],
+    ["minecraft:abandoned_taiga_turn_1", 3]
+   ]
+  },
+  "minecraft:village/abandoned/desert/streets": {
+   "fallback": "minecraft:village/desert/terminators",
+   "elements": [
+    ["minecraft:abandoned_desert_corner_1", 3],
+    ["minecraft:abandoned_desert_corner_2", 3],
+    ["minecraft:abandoned_desert_straight_1", 4],
+    ["minecraft:abandoned_desert_straight_2", 4],
+    ["minecraft:abandoned_desert_straight_3", 3],
+    ["minecraft:abandoned_desert_crossroad_1", 3],
+    ["minecraft:abandoned_desert_crossroad_2", 3],
+    ["minecraft:abandoned_desert_crossroad_3", 3],
+    ["minecraft:abandoned_desert_square_1", 3],
+    ["minecraft:abandoned_desert_square_2", 3],
+    ["minecraft:abandoned_desert_turn_1", 3]
+   ]
+  },
+  "minecraft:village/abandoned/plains/houses": {
+   "fallback": "minecraft:village/plains/terminators",
+   "elements": [
+    ["minecraft:abandoned_plains_house_1", 3],
+    ["minecraft:abandoned_plains_house_2", 3],
+    ["minecraft:abandoned_plains_house_3", 3],
+    ["minecraft:abandoned_plains_house_4", 3],
+    ["minecraft:abandoned_plains_house_5", 3],
+    ["minecraft:abandoned_plains_house_6", 2],
+    ["minecraft:abandoned_plains_house_7", 3],
+    ["minecraft:abandoned_plains_house_8", 3],
+    ["minecraft:abandoned_plains_medium_house_1", 4],
+    ["minecraft:abandoned_plains_medium_house_2", 4],
+    ["minecraft:abandoned_plains_big_house_1", 4],
+    ["minecraft:abandoned_plains_butcher_1", 4],
+    ["minecraft:abandoned_plains_butcher_2", 4],
+    ["minecraft:abandoned_plains_toolsmith_1", 4],
+    ["minecraft:abandoned_plains_shepherds_1", 4],
+    ["minecraft:abandoned_plains_armorer_1", 4],
+    ["minecraft:abandoned_plains_fisher_1", 4],
+    ["minecraft:abandoned_plains_tannery_1", 4],
+    ["minecraft:abandoned_plains_cartographer_1", 2],
+    ["minecraft:abandoned_plains_library_1", 6],
+    ["minecraft:abandoned_plains_library_2", 2],
+    ["minecraft:abandoned_plains_mason_1", 4],
+    ["minecraft:abandoned_plains_weaponsmith_1", 4],
+    ["minecraft:abandoned_plains_temple_3", 4],
+    ["minecraft:abandoned_plains_temple_4", 4],
+    ["minecraft:abandoned_plains_stable_1", 4],
+    ["minecraft:abandoned_plains_stable_2", 4],
+    ["minecraft:abandoned_plains_large_farm_1_ww", 1],
+    ["minecraft:abandoned_plains_large_farm_1_wp", 1],
+    ["minecraft:abandoned_plains_large_farm_1_wb", 1],
+    ["minecraft:abandoned_plains_large_farm_1_wc", 1],
+    ["minecraft:abandoned_plains_large_farm_1_pp", 1],
+    ["minecraft:abandoned_plains_large_farm_1_pb", 1],
+    ["minecraft:abandoned_plains_large_farm_1_pc", 1],
+    ["minecraft:abandoned_plains_large_farm_1_bb", 1],
+    ["minecraft:abandoned_plains_large_farm_1_bc", 1],
+    ["minecraft:abandoned_plains_large_farm_1_cc", 1],
+    ["minecraft:abandoned_plains_small_farm_1_ww", 1],
+    ["minecraft:abandoned_plains_small_farm_1_wp", 1],
+    ["minecraft:abandoned_plains_small_farm_1_wb", 1],
+    ["minecraft:abandoned_plains_small_farm_1_wc", 1],
+    ["minecraft:abandoned_plains_small_farm_1_pp", 1],
+    ["minecraft:abandoned_plains_small_farm_1_pb", 1],
+    ["minecraft:abandoned_plains_small_farm_1_pc", 1],
+    ["minecraft:abandoned_plains_small_farm_1_bb", 1],
+    ["minecraft:abandoned_plains_small_farm_1_bc", 1],
+    ["minecraft:abandoned_plains_small_farm_1_cc", 1],
+    ["minecraft:abandoned_plains_animal_pen_1", 2],
+    ["minecraft:abandoned_plains_animal_pen_2", 2],
+    ["minecraft:abandoned_plains_animal_pen_3", 8],
+    ["minecraft:abandoned_plains_meeting_point_4", 6],
+    ["minecraft:abandoned_plains_meeting_point_5", 2]
+   ]
+  },
+  "minecraft:village/abandoned/savanna/houses": {
+   "fallback": "minecraft:village/savanna/terminators",
+   "elements": [
+    ["minecraft:abandoned_savanna_small_house_1", 4],
+    ["minecraft:abandoned_savanna_small_house_2", 4],
+    ["minecraft:abandoned_savanna_small_house_3", 4],
+    ["minecraft:abandoned_savanna_small_house_4", 4],
+    ["minecraft:abandoned_savanna_small_house_5", 4],
+    ["minecraft:abandoned_savanna_small_house_6", 4],
+    ["minecraft:abandoned_savanna_small_house_7", 4],
+    ["minecraft:abandoned_savanna_small_house_8", 4],
+    ["minecraft:abandoned_savanna_medium_house_1", 4],
+    ["minecraft:abandoned_savanna_medium_house_2", 4],
+    ["minecraft:abandoned_savanna_butchers_1", 4],
+    ["minecraft:abandoned_savanna_butchers_2", 4],
+    ["minecraft:abandoned_savanna_toolsmith_1", 4],
+    ["minecraft:abandoned_savanna_fletcher_1", 4],
+    ["minecraft:abandoned_savanna_shepherd_1", 4],
+    ["minecraft:abandoned_savanna_armorer_1", 4],
+    ["minecraft:abandoned_savanna_fisher_1", 4],
+    ["minecraft:abandoned_savanna_tannery_1", 4],
+    ["minecraft:abandoned_savanna_cartographer_1", 2],
+    ["minecraft:abandoned_savanna_library_1", 4],
+    ["minecraft:abandoned_savanna_mason_1", 4],
+    ["minecraft:abandoned_savanna_weaponsmith_1", 4],
+    ["minecraft:abandoned_savanna_weaponsmith_2", 4],
+    ["minecraft:abandoned_savanna_temple_1", 2],
+    ["minecraft:abandoned_savanna_temple_2", 6],
+    ["minecraft:abandoned_savanna_large_farm_1_ww", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_wp", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_wb", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_wc", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_pp", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_pb", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_pc", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_bb", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_bc", 1],
+    ["minecraft:abandoned_savanna_large_farm_1_cc", 1],
+    ["minecraft:abandoned_savanna_large_farm_2_wc", 2],
+    ["minecraft:abandoned_savanna_large_farm_2_pp", 2],
+    ["minecraft:abandoned_savanna_large_farm_2_bb", 2],
+    ["minecraft:abandoned_savanna_large_farm_2_cc", 2],
+    ["minecraft:abandoned_savanna_small_farm_wc", 2],
+    ["minecraft:abandoned_savanna_small_farm_pp", 2],
+    ["minecraft:abandoned_savanna_small_farm_bb", 2],
+    ["minecraft:abandoned_savanna_small_farm_cc", 2],
+    ["minecraft:abandoned_savanna_animal_pen_1", 4],
+    ["minecraft:abandoned_savanna_animal_pen_2", 4],
+    ["minecraft:abandoned_savanna_animal_pen_3", 4]
+   ]
+  },
+  "minecraft:village/abandoned/snowy/houses": {
+   "fallback": "minecraft:village/snowy/terminators",
+   "elements": [
+    ["minecraft:abandoned_snowy_small_house_1", 2],
+    ["minecraft:abandoned_snowy_small_house_2", 2],
+    ["minecraft:abandoned_snowy_small_house_3", 2],
+    ["minecraft:abandoned_snowy_small_house_4", 2],
+    ["minecraft:abandoned_snowy_small_house_5", 2],
+    ["minecraft:abandoned_snowy_small_house_6", 2],
+    ["minecraft:abandoned_snowy_small_house_7", 2],
+    ["minecraft:abandoned_snowy_small_house_8", 2],
+    ["minecraft:abandoned_snowy_medium_house_1", 2],
+    ["minecraft:abandoned_snowy_medium_house_2", 2],
+    ["minecraft:abandoned_snowy_medium_house_3", 1],
+    ["minecraft:abandoned_snowy_butchers_1", 2],
+    ["minecraft:abandoned_snowy_butchers_2", 2],
+    ["minecraft:abandoned_snowy_toolsmith_1", 2],
+    ["minecraft:abandoned_snowy_fletcher_1", 2],
+    ["minecraft:abandoned_snowy_shepherds_1", 2],
+    ["minecraft:abandoned_snowy_armorer_1", 2],
+    ["minecraft:abandoned_snowy_armorer_2", 2],
+    ["minecraft:abandoned_snowy_fisher_1", 2],
+    ["minecraft:abandoned_snowy_tannery_1", 2],
+    ["minecraft:abandoned_snowy_cartographer_1", 2],
+    ["minecraft:abandoned_snowy_library_1", 2],
+    ["minecraft:abandoned_snowy_masons_1", 2],
+    ["minecraft:abandoned_snowy_masons_2", 2],
+    ["minecraft:abandoned_snowy_weaponsmith_1", 2],
+    ["minecraft:abandoned_snowy_temple_1", 2],
+    ["minecraft:abandoned_snowy_farm_1_wc", 1],
+    ["minecraft:abandoned_snowy_farm_1_pp", 1],
+    ["minecraft:abandoned_snowy_farm_1_bb", 1],
+    ["minecraft:abandoned_snowy_farm_1_cc", 1],
+    ["minecraft:abandoned_snowy_farm_2_wc", 1],
+    ["minecraft:abandoned_snowy_farm_2_pp", 1],
+    ["minecraft:abandoned_snowy_farm_2_bb", 1],
+    ["minecraft:abandoned_snowy_farm_2_cc", 1],
+    ["minecraft:abandoned_snowy_animal_pen_1", 2],
+    ["minecraft:abandoned_snowy_animal_pen_2", 2]
+   ]
+  },
+  "minecraft:village/abandoned/taiga/houses": {
+   "fallback": "minecraft:village/taiga/terminators",
+   "elements": [
+    ["minecraft:abandoned_taiga_small_house_1", 2],
+    ["minecraft:abandoned_taiga_small_house_2", 2],
+    ["minecraft:abandoned_taiga_small_house_3", 2],
+    ["minecraft:abandoned_taiga_small_house_4", 2],
+    ["minecraft:abandoned_taiga_small_house_5", 2],
+    ["minecraft:abandoned_taiga_medium_house_1", 2],
+    ["minecraft:abandoned_taiga_medium_house_2", 2],
+    ["minecraft:abandoned_taiga_medium_house_3", 2],
+    ["minecraft:abandoned_taiga_medium_house_4", 2],
+    ["minecraft:abandoned_taiga_butcher_1", 2],
+    ["minecraft:abandoned_taiga_toolsmith_1", 2],
+    ["minecraft:abandoned_taiga_fletcher_1", 1],
+    ["minecraft:abandoned_taiga_shepherds_1", 2],
+    ["minecraft:abandoned_taiga_armorer_1", 1],
+    ["minecraft:abandoned_taiga_armorer_2", 1],
+    ["minecraft:abandoned_taiga_fisher_1", 2],
+    ["minecraft:abandoned_taiga_tannery_1", 2],
+    ["minecraft:abandoned_taiga_cartographer_1", 2],
+    ["minecraft:abandoned_taiga_library_1", 2],
+    ["minecraft:abandoned_taiga_masons_1", 2],
+    ["minecraft:abandoned_taiga_weaponsmith_1", 2],
+    ["minecraft:abandoned_taiga_weaponsmith_2", 2],
+    ["minecraft:abandoned_taiga_temple_1", 3],
+    ["minecraft:abandoned_taiga_large_farm_1_wc", 2],
+    ["minecraft:abandoned_taiga_large_farm_1_pp", 2],
+    ["minecraft:abandoned_taiga_large_farm_1_bb", 2],
+    ["minecraft:abandoned_taiga_large_farm_1_cc", 2],
+    ["minecraft:abandoned_taiga_large_farm_2_wc", 2],
+    ["minecraft:abandoned_taiga_large_farm_2_pp", 2],
+    ["minecraft:abandoned_taiga_large_farm_2_bb", 2],
+    ["minecraft:abandoned_taiga_large_farm_2_cc", 2],
+    ["minecraft:abandoned_taiga_small_farm_1", 1],
+    ["minecraft:abandoned_taiga_animal_pen_1", 2]
+   ]
+  },
+  "minecraft:village/abandoned/desert/houses": {
+   "fallback": "minecraft:village/desert/terminators",
+   "elements": [
+    ["minecraft:abandoned_desert_small_house_1", 1],
+    ["minecraft:abandoned_desert_small_house_2", 1],
+    ["minecraft:abandoned_desert_small_house_3", 1],
+    ["minecraft:abandoned_desert_small_house_4", 1],
+    ["minecraft:abandoned_desert_small_house_5", 1],
+    ["minecraft:abandoned_desert_small_house_6", 1],
+    ["minecraft:abandoned_desert_small_house_7", 1],
+    ["minecraft:abandoned_desert_small_house_8", 1],
+    ["minecraft:abandoned_desert_medium_house_1", 2],
+    ["minecraft:abandoned_desert_medium_house_2", 2],
+    ["minecraft:abandoned_desert_butcher_1", 2],
+    ["minecraft:abandoned_desert_toolsmith_1", 2],
+    ["minecraft:abandoned_desert_fletcher_1", 2],
+    ["minecraft:abandoned_desert_shepherd_1", 2],
+    ["minecraft:abandoned_desert_armorer_1", 1],
+    ["minecraft:abandoned_desert_fisher_1", 2],
+    ["minecraft:abandoned_desert_tannery_1", 2],
+    ["minecraft:abandoned_desert_cartographer_1", 2],
+    ["minecraft:abandoned_desert_library_1", 2],
+    ["minecraft:abandoned_desert_mason_1", 2],
+    ["minecraft:abandoned_desert_weaponsmith_1", 2],
+    ["minecraft:abandoned_desert_temple_1", 2],
+    ["minecraft:abandoned_desert_temple_2", 2],
+    ["minecraft:abandoned_desert_large_farm_1_wc", 2],
+    ["minecraft:abandoned_desert_large_farm_1_pp", 2],
+    ["minecraft:abandoned_desert_large_farm_1_bb", 2],
+    ["minecraft:abandoned_desert_large_farm_1_cc", 2],
+    ["minecraft:abandoned_desert_farm_1_wc", 1],
+    ["minecraft:abandoned_desert_farm_1_pp", 1],
+    ["minecraft:abandoned_desert_farm_1_bb", 1],
+    ["minecraft:abandoned_desert_farm_1_cc", 1],
+    ["minecraft:abandoned_desert_farm_2_wc", 1],
+    ["minecraft:abandoned_desert_farm_2_pp", 1],
+    ["minecraft:abandoned_desert_farm_2_bb", 1],
+    ["minecraft:abandoned_desert_farm_2_cc", 1],
+    ["minecraft:abandoned_desert_animal_pen_1", 2],
+    ["minecraft:abandoned_desert_animal_pen_2", 2]
+   ]
+  },
+  "minecraft:village/abandoned/plains/decor": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_plains_lamp", 1], ["minecraft:oak_tree", 1], ["minecraft:hay_pile", 1], ["minecraft:empty_element", 3]]
+  },
+  "minecraft:village/abandoned/savanna/decor": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_savanna_lamp", 4], ["minecraft:savanna_tree", 4], ["minecraft:hay_pile", 4], ["minecraft:melon_pile", 1], ["minecraft:empty_element", 4]]
+  },
+  "minecraft:village/abandoned/snowy/decor": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:abandoned_snowy_lamp_1", 1],
+    ["minecraft:abandoned_snowy_lamp_2", 1],
+    ["minecraft:abandoned_snowy_lamp_3", 1],
+    ["minecraft:spruce_tree", 4],
+    ["minecraft:snow_pile", 4],
+    ["minecraft:ice_pile", 4],
+    ["minecraft:empty_element", 7]
+   ]
+  },
+  "minecraft:village/abandoned/taiga/decor": {
+   "fallback": null,
+   "elements": [
+    ["minecraft:taiga_decoration_1", 4],
+    ["minecraft:taiga_decoration_2", 1],
+    ["minecraft:taiga_decoration_3", 1],
+    ["minecraft:taiga_decoration_4", 1],
+    ["minecraft:pine_tree", 4],
+    ["minecraft:pumpkin_pile", 2],
+    ["minecraft:fern", 4],
+    ["minecraft:sweet_berry_bush", 1],
+    ["minecraft:empty_element", 4]
+   ]
+  },
+  "minecraft:village/abandoned/desert/decor": {
+   "fallback": null,
+   "elements": [["minecraft:abandoned_desert_lamp", 10], ["minecraft:cactus", 4], ["minecraft:hay_pile", 4], ["minecraft:empty_element", 10]]
+  }
+ },
+ "elements": {
+  "minecraft:empty_element": {"empty": true},
+  "minecraft:abandoned_desert_animal_pen_1": {
+   "location": "village/desert/houses/desert_animal_pen_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_animal_pen_2": {
+   "location": "village/desert/houses/desert_animal_pen_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_armorer_1": {
+   "location": "village/desert/houses/desert_armorer_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_butcher_1": {
+   "location": "village/desert/houses/desert_butcher_shop_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_cartographer_1": {
+   "location": "village/desert/houses/desert_cartographer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_corner_1": {
+   "location": "village/desert/streets/corner_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_corner_2": {
+   "location": "village/desert/streets/corner_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_crossroad_1": {
+   "location": "village/desert/streets/crossroad_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_crossroad_2": {
+   "location": "village/desert/streets/crossroad_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_crossroad_3": {
+   "location": "village/desert/streets/crossroad_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_1_bb": {
+   "location": "village/desert/houses/desert_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_1_cc": {
+   "location": "village/desert/houses/desert_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_1_pp": {
+   "location": "village/desert/houses/desert_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_1_wc": {
+   "location": "village/desert/houses/desert_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_2_bb": {
+   "location": "village/desert/houses/desert_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_2_cc": {
+   "location": "village/desert/houses/desert_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_2_pp": {
+   "location": "village/desert/houses/desert_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_farm_2_wc": {
+   "location": "village/desert/houses/desert_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_fisher_1": {
+   "location": "village/desert/houses/desert_fisher_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_fletcher_1": {
+   "location": "village/desert/houses/desert_fletcher_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_lamp": {"location": "village/desert/desert_lamp_1", "projection": "rigid", "processors": "minecraft:abandoned_desert_decay"},
+  "minecraft:abandoned_desert_large_farm_1_bb": {
+   "location": "village/desert/houses/desert_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_large_farm_1_cc": {
+   "location": "village/desert/houses/desert_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_large_farm_1_pp": {
+   "location": "village/desert/houses/desert_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_large_farm_1_wc": {
+   "location": "village/desert/houses/desert_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_library_1": {
+   "location": "village/desert/houses/desert_library_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_mason_1": {
+   "location": "village/desert/houses/desert_mason_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_medium_house_1": {
+   "location": "village/desert/houses/desert_medium_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_medium_house_2": {
+   "location": "village/desert/houses/desert_medium_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_meeting_point_1": {
+   "location": "village/desert/town_centers/desert_meeting_point_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_desert_meeting_point_2": {
+   "location": "village/desert/town_centers/desert_meeting_point_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_desert_meeting_point_3": {
+   "location": "village/desert/town_centers/desert_meeting_point_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_desert_shepherd_1": {
+   "location": "village/desert/houses/desert_shepherd_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_small_house_1": {
+   "location": "village/desert/houses/desert_small_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_2": {
+   "location": "village/desert/houses/desert_small_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_3": {
+   "location": "village/desert/houses/desert_small_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_4": {
+   "location": "village/desert/houses/desert_small_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_5": {
+   "location": "village/desert/houses/desert_small_house_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_6": {
+   "location": "village/desert/houses/desert_small_house_6",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_7": {
+   "location": "village/desert/houses/desert_small_house_7",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_small_house_8": {
+   "location": "village/desert/houses/desert_small_house_8",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_desert_square_1": {
+   "location": "village/desert/streets/square_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_square_2": {
+   "location": "village/desert/streets/square_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_straight_1": {
+   "location": "village/desert/streets/straight_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_straight_2": {
+   "location": "village/desert/streets/straight_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_straight_3": {
+   "location": "village/desert/streets/straight_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_tannery_1": {
+   "location": "village/desert/houses/desert_tannery_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_temple_1": {
+   "location": "village/desert/houses/desert_temple_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_temple_2": {
+   "location": "village/desert/houses/desert_temple_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_toolsmith_1": {
+   "location": "village/desert/houses/desert_tool_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_turn_1": {
+   "location": "village/desert/streets/turn_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:desert_path_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_desert_weaponsmith_1": {
+   "location": "village/desert/houses/desert_weaponsmith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_desert_decay",
+   "replacements": "minecraft:desert_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_animal_pen_1": {
+   "location": "village/plains/houses/plains_animal_pen_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_animal_pen_2": {
+   "location": "village/plains/houses/plains_animal_pen_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_animal_pen_3": {
+   "location": "village/plains/houses/plains_animal_pen_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_armorer_1": {
+   "location": "village/plains/houses/plains_armorer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_big_house_1": {
+   "location": "village/plains/houses/plains_big_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_butcher_1": {
+   "location": "village/plains/houses/plains_butcher_shop_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_butcher_2": {
+   "location": "village/plains/houses/plains_butcher_shop_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_cartographer_1": {
+   "location": "village/plains/houses/plains_cartographer_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_corner_1": {
+   "location": "village/plains/streets/corner_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_corner_2": {
+   "location": "village/plains/streets/corner_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_corner_3": {
+   "location": "village/plains/streets/corner_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_1": {
+   "location": "village/plains/streets/crossroad_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_2": {
+   "location": "village/plains/streets/crossroad_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_3": {
+   "location": "village/plains/streets/crossroad_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_4": {
+   "location": "village/plains/streets/crossroad_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_5": {
+   "location": "village/plains/streets/crossroad_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_crossroad_6": {
+   "location": "village/plains/streets/crossroad_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_fisher_1": {
+   "location": "village/plains/houses/plains_fisher_cottage_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_fountain_1": {
+   "location": "village/plains/town_centers/plains_fountain_01",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_plains_house_1": {
+   "location": "village/plains/houses/plains_small_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_2": {
+   "location": "village/plains/houses/plains_small_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_3": {
+   "location": "village/plains/houses/plains_small_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_4": {
+   "location": "village/plains/houses/plains_small_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_5": {
+   "location": "village/plains/houses/plains_small_house_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_6": {
+   "location": "village/plains/houses/plains_small_house_6",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_7": {
+   "location": "village/plains/houses/plains_small_house_7",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_house_8": {
+   "location": "village/plains/houses/plains_small_house_8",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_lamp": {"location": "village/plains/plains_lamp_1", "projection": "rigid", "processors": "minecraft:abandoned_plains_decay"},
+  "minecraft:abandoned_plains_large_farm_1_bb": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_bc": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_cc": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_pb": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_pc": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_pp": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_wb": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_wc": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_wp": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_potato_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_large_farm_1_ww": {
+   "location": "village/plains/houses/plains_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_wheat_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_library_1": {
+   "location": "village/plains/houses/plains_library_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_library_2": {
+   "location": "village/plains/houses/plains_library_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_mason_1": {
+   "location": "village/plains/houses/plains_masons_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_medium_house_1": {
+   "location": "village/plains/houses/plains_medium_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_medium_house_2": {
+   "location": "village/plains/houses/plains_medium_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_plains_meeting_point_1": {
+   "location": "village/plains/town_centers/plains_meeting_point_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_plains_meeting_point_2": {
+   "location": "village/plains/town_centers/plains_meeting_point_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_plains_meeting_point_3": {
+   "location": "village/plains/town_centers/plains_meeting_point_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_plains_meeting_point_4": {
+   "location": "village/plains/houses/plains_meeting_point_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_meeting_point_5": {
+   "location": "village/plains/houses/plains_meeting_point_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_shepherds_1": {
+   "location": "village/plains/houses/plains_shepherds_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_bb": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_bc": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_cc": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_pb": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_pc": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_carrot_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_pp": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_wb": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_beet_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_wc": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_wp": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_potato_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_small_farm_1_ww": {
+   "location": "village/plains/houses/plains_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_wheat_farm",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_stable_1": {
+   "location": "village/plains/houses/plains_stable_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_stable_2": {
+   "location": "village/plains/houses/plains_stable_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_1": {
+   "location": "village/plains/streets/straight_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_2": {
+   "location": "village/plains/streets/straight_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_3": {
+   "location": "village/plains/streets/straight_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_4": {
+   "location": "village/plains/streets/straight_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_5": {
+   "location": "village/plains/streets/straight_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_straight_6": {
+   "location": "village/plains/streets/straight_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_tannery_1": {
+   "location": "village/plains/houses/plains_tannery_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_temple_3": {
+   "location": "village/plains/houses/plains_temple_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_temple_4": {
+   "location": "village/plains/houses/plains_temple_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_toolsmith_1": {
+   "location": "village/plains/houses/plains_tool_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_turn_1": {
+   "location": "village/plains/streets/turn_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:plains_path_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_plains_weaponsmith_1": {
+   "location": "village/plains/houses/plains_weaponsmith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_plains_decay",
+   "replacements": "minecraft:plains_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_animal_pen_1": {
+   "location": "village/savanna/houses/savanna_animal_pen_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_animal_pen_2": {
+   "location": "village/savanna/houses/savanna_animal_pen_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_animal_pen_3": {
+   "location": "village/savanna/houses/savanna_animal_pen_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_armorer_1": {
+   "location": "village/savanna/houses/savanna_armorer_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_butchers_1": {
+   "location": "village/savanna/houses/savanna_butchers_shop_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_butchers_2": {
+   "location": "village/savanna/houses/savanna_butchers_shop_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_cartographer_1": {
+   "location": "village/savanna/houses/savanna_cartographer_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_corner_1": {
+   "location": "village/savanna/streets/corner_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_corner_3": {
+   "location": "village/savanna/streets/corner_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_2": {
+   "location": "village/savanna/streets/crossroad_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_3": {
+   "location": "village/savanna/streets/crossroad_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_4": {
+   "location": "village/savanna/streets/crossroad_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_5": {
+   "location": "village/savanna/streets/crossroad_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_6": {
+   "location": "village/savanna/streets/crossroad_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_crossroad_7": {
+   "location": "village/savanna/streets/crossroad_07",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_fisher_1": {
+   "location": "village/savanna/houses/savanna_fisher_cottage_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_fletcher_1": {
+   "location": "village/savanna/houses/savanna_fletcher_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_lamp": {"location": "village/savanna/savanna_lamp_post_01", "projection": "rigid", "processors": "minecraft:abandoned_savanna_decay"},
+  "minecraft:abandoned_savanna_large_farm_1_bb": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_bc": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_carrot_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_cc": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_pb": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_beet_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_pc": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_carrot_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_pp": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_wb": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_beet_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_wc": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_wp": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_potato_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_1_ww": {
+   "location": "village/savanna/houses/savanna_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_wheat_wheat_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_2_bb": {
+   "location": "village/savanna/houses/savanna_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_2_cc": {
+   "location": "village/savanna/houses/savanna_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_2_pp": {
+   "location": "village/savanna/houses/savanna_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_large_farm_2_wc": {
+   "location": "village/savanna/houses/savanna_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_library_1": {
+   "location": "village/savanna/houses/savanna_library_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_mason_1": {
+   "location": "village/savanna/houses/savanna_mason_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_medium_house_1": {
+   "location": "village/savanna/houses/savanna_medium_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_medium_house_2": {
+   "location": "village/savanna/houses/savanna_medium_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_meeting_point_1": {
+   "location": "village/savanna/town_centers/savanna_meeting_point_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_savanna_meeting_point_2": {
+   "location": "village/savanna/town_centers/savanna_meeting_point_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_savanna_meeting_point_3": {
+   "location": "village/savanna/town_centers/savanna_meeting_point_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_savanna_meeting_point_4": {
+   "location": "village/savanna/town_centers/savanna_meeting_point_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_savanna_shepherd_1": {
+   "location": "village/savanna/houses/savanna_shepherd_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_small_farm_bb": {
+   "location": "village/savanna/houses/savanna_small_farm",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_small_farm_cc": {
+   "location": "village/savanna/houses/savanna_small_farm",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_small_farm_pp": {
+   "location": "village/savanna/houses/savanna_small_farm",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_small_farm_wc": {
+   "location": "village/savanna/houses/savanna_small_farm",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_small_house_1": {
+   "location": "village/savanna/houses/savanna_small_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_2": {
+   "location": "village/savanna/houses/savanna_small_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_3": {
+   "location": "village/savanna/houses/savanna_small_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_4": {
+   "location": "village/savanna/houses/savanna_small_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_5": {
+   "location": "village/savanna/houses/savanna_small_house_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_6": {
+   "location": "village/savanna/houses/savanna_small_house_6",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_7": {
+   "location": "village/savanna/houses/savanna_small_house_7",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_small_house_8": {
+   "location": "village/savanna/houses/savanna_small_house_8",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_savanna_split_1": {
+   "location": "village/savanna/streets/split_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_split_2": {
+   "location": "village/savanna/streets/split_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_10": {
+   "location": "village/savanna/streets/straight_10",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_11": {
+   "location": "village/savanna/streets/straight_11",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_2": {
+   "location": "village/savanna/streets/straight_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_4": {
+   "location": "village/savanna/streets/straight_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_5": {
+   "location": "village/savanna/streets/straight_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_6": {
+   "location": "village/savanna/streets/straight_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_8": {
+   "location": "village/savanna/streets/straight_08",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_straight_9": {
+   "location": "village/savanna/streets/straight_09",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_tannery_1": {
+   "location": "village/savanna/houses/savanna_tannery_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_temple_1": {
+   "location": "village/savanna/houses/savanna_temple_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_temple_2": {
+   "location": "village/savanna/houses/savanna_temple_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_toolsmith_1": {
+   "location": "village/savanna/houses/savanna_tool_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_turn_1": {
+   "location": "village/savanna/streets/turn_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:savanna_path_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_weaponsmith_1": {
+   "location": "village/savanna/houses/savanna_weaponsmith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_savanna_weaponsmith_2": {
+   "location": "village/savanna/houses/savanna_weaponsmith_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_savanna_decay",
+   "replacements": "minecraft:savanna_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_animal_pen_1": {
+   "location": "village/snowy/houses/snowy_animal_pen_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_animal_pen_2": {
+   "location": "village/snowy/houses/snowy_animal_pen_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_armorer_1": {
+   "location": "village/snowy/houses/snowy_armorer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_armorer_2": {
+   "location": "village/snowy/houses/snowy_armorer_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_butchers_1": {
+   "location": "village/snowy/houses/snowy_butchers_shop_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_butchers_2": {
+   "location": "village/snowy/houses/snowy_butchers_shop_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_cartographer_1": {
+   "location": "village/snowy/houses/snowy_cartographer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_corner_1": {
+   "location": "village/snowy/streets/corner_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_corner_2": {
+   "location": "village/snowy/streets/corner_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_corner_3": {
+   "location": "village/snowy/streets/corner_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_crossroad_2": {
+   "location": "village/snowy/streets/crossroad_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_crossroad_3": {
+   "location": "village/snowy/streets/crossroad_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_crossroad_4": {
+   "location": "village/snowy/streets/crossroad_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_crossroad_5": {
+   "location": "village/snowy/streets/crossroad_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_crossroad_6": {
+   "location": "village/snowy/streets/crossroad_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_1_bb": {
+   "location": "village/snowy/houses/snowy_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_1_cc": {
+   "location": "village/snowy/houses/snowy_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_1_pp": {
+   "location": "village/snowy/houses/snowy_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_1_wc": {
+   "location": "village/snowy/houses/snowy_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_2_bb": {
+   "location": "village/snowy/houses/snowy_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_2_cc": {
+   "location": "village/snowy/houses/snowy_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_2_pp": {
+   "location": "village/snowy/houses/snowy_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_farm_2_wc": {
+   "location": "village/snowy/houses/snowy_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_fisher_1": {
+   "location": "village/snowy/houses/snowy_fisher_cottage",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_fletcher_1": {
+   "location": "village/snowy/houses/snowy_fletcher_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_lamp_1": {"location": "village/snowy/snowy_lamp_post_01", "projection": "rigid", "processors": "minecraft:abandoned_snowy_decay"},
+  "minecraft:abandoned_snowy_lamp_2": {"location": "village/snowy/snowy_lamp_post_02", "projection": "rigid", "processors": "minecraft:abandoned_snowy_decay"},
+  "minecraft:abandoned_snowy_lamp_3": {"location": "village/snowy/snowy_lamp_post_03", "projection": "rigid", "processors": "minecraft:abandoned_snowy_decay"},
+  "minecraft:abandoned_snowy_library_1": {
+   "location": "village/snowy/houses/snowy_library_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_masons_1": {
+   "location": "village/snowy/houses/snowy_masons_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_masons_2": {
+   "location": "village/snowy/houses/snowy_masons_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_medium_house_1": {
+   "location": "village/snowy/houses/snowy_medium_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_medium_house_2": {
+   "location": "village/snowy/houses/snowy_medium_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_medium_house_3": {
+   "location": "village/snowy/houses/snowy_medium_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_meeting_point_1": {
+   "location": "village/snowy/town_centers/snowy_meeting_point_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_snowy_meeting_point_2": {
+   "location": "village/snowy/town_centers/snowy_meeting_point_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_snowy_meeting_point_3": {
+   "location": "village/snowy/town_centers/snowy_meeting_point_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_snowy_shepherds_1": {
+   "location": "village/snowy/houses/snowy_shepherds_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_small_house_1": {
+   "location": "village/snowy/houses/snowy_small_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_2": {
+   "location": "village/snowy/houses/snowy_small_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_3": {
+   "location": "village/snowy/houses/snowy_small_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_4": {
+   "location": "village/snowy/houses/snowy_small_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_5": {
+   "location": "village/snowy/houses/snowy_small_house_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_6": {
+   "location": "village/snowy/houses/snowy_small_house_6",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_7": {
+   "location": "village/snowy/houses/snowy_small_house_7",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_small_house_8": {
+   "location": "village/snowy/houses/snowy_small_house_8",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_snowy_square_1": {
+   "location": "village/snowy/streets/square_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_1": {
+   "location": "village/snowy/streets/straight_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_2": {
+   "location": "village/snowy/streets/straight_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_3": {
+   "location": "village/snowy/streets/straight_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_4": {
+   "location": "village/snowy/streets/straight_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_6": {
+   "location": "village/snowy/streets/straight_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_straight_8": {
+   "location": "village/snowy/streets/straight_08",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_tannery_1": {
+   "location": "village/snowy/houses/snowy_tannery_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_temple_1": {
+   "location": "village/snowy/houses/snowy_temple_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_toolsmith_1": {
+   "location": "village/snowy/houses/snowy_tool_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_turn_1": {
+   "location": "village/snowy/streets/turn_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:snowy_path_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_snowy_weaponsmith_1": {
+   "location": "village/snowy/houses/snowy_weapon_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_snowy_decay",
+   "replacements": "minecraft:snowy_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_animal_pen_1": {
+   "location": "village/taiga/houses/taiga_animal_pen_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_armorer_1": {
+   "location": "village/taiga/houses/taiga_armorer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_armorer_2": {
+   "location": "village/taiga/houses/taiga_armorer_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_butcher_1": {
+   "location": "village/taiga/houses/taiga_butcher_shop_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_cartographer_1": {
+   "location": "village/taiga/houses/taiga_cartographer_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_corner_1": {
+   "location": "village/taiga/streets/corner_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_corner_2": {
+   "location": "village/taiga/streets/corner_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_corner_3": {
+   "location": "village/taiga/streets/corner_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_crossroad_1": {
+   "location": "village/taiga/streets/crossroad_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_crossroad_2": {
+   "location": "village/taiga/streets/crossroad_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_crossroad_4": {
+   "location": "village/taiga/streets/crossroad_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_crossroad_5": {
+   "location": "village/taiga/streets/crossroad_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_crossroad_6": {
+   "location": "village/taiga/streets/crossroad_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_fisher_1": {
+   "location": "village/taiga/houses/taiga_fisher_cottage_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_fletcher_1": {
+   "location": "village/taiga/houses/taiga_fletcher_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_1_bb": {
+   "location": "village/taiga/houses/taiga_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_1_cc": {
+   "location": "village/taiga/houses/taiga_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_1_pp": {
+   "location": "village/taiga/houses/taiga_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_1_wc": {
+   "location": "village/taiga/houses/taiga_large_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_2_bb": {
+   "location": "village/taiga/houses/taiga_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_beet_beet_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_2_cc": {
+   "location": "village/taiga/houses/taiga_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_carrot_carrot_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_2_pp": {
+   "location": "village/taiga/houses/taiga_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_potato_potato_farm",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_large_farm_2_wc": {
+   "location": "village/taiga/houses/taiga_large_farm_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_library_1": {
+   "location": "village/taiga/houses/taiga_library_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_masons_1": {
+   "location": "village/taiga/houses/taiga_masons_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_medium_house_1": {
+   "location": "village/taiga/houses/taiga_medium_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_medium_house_2": {
+   "location": "village/taiga/houses/taiga_medium_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_medium_house_3": {
+   "location": "village/taiga/houses/taiga_medium_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_medium_house_4": {
+   "location": "village/taiga/houses/taiga_medium_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_meeting_point_1": {
+   "location": "village/taiga/town_centers/taiga_meeting_point_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_taiga_meeting_point_2": {
+   "location": "village/taiga/town_centers/taiga_meeting_point_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_golems"
+  },
+  "minecraft:abandoned_taiga_shepherds_1": {
+   "location": "village/taiga/houses/taiga_shepherds_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_small_farm_1": {
+   "location": "village/taiga/houses/taiga_small_farm_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_small_house_1": {
+   "location": "village/taiga/houses/taiga_small_house_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_small_house_2": {
+   "location": "village/taiga/houses/taiga_small_house_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_small_house_3": {
+   "location": "village/taiga/houses/taiga_small_house_3",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_small_house_4": {
+   "location": "village/taiga/houses/taiga_small_house_4",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_small_house_5": {
+   "location": "village/taiga/houses/taiga_small_house_5",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets",
+   "mobs": "minecraft:abandoned_mobs"
+  },
+  "minecraft:abandoned_taiga_straight_1": {
+   "location": "village/taiga/streets/straight_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_straight_2": {
+   "location": "village/taiga/streets/straight_02",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_straight_3": {
+   "location": "village/taiga/streets/straight_03",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_straight_4": {
+   "location": "village/taiga/streets/straight_04",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_straight_5": {
+   "location": "village/taiga/streets/straight_05",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_straight_6": {
+   "location": "village/taiga/streets/straight_06",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_tannery_1": {
+   "location": "village/taiga/houses/taiga_tannery_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_temple_1": {
+   "location": "village/taiga/houses/taiga_temple_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_toolsmith_1": {
+   "location": "village/taiga/houses/taiga_tool_smith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_turn_1": {
+   "location": "village/taiga/streets/turn_01",
+   "projection": "terrain_matching",
+   "processors": "minecraft:taiga_path_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_weaponsmith_1": {
+   "location": "village/taiga/houses/taiga_weaponsmith_1",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:abandoned_taiga_weaponsmith_2": {
+   "location": "village/taiga/houses/taiga_weaponsmith_2",
+   "projection": "rigid",
+   "processors": "minecraft:abandoned_taiga_decay",
+   "replacements": "minecraft:taiga_abandoned_targets"
+  },
+  "minecraft:animals_cat": {"location": "village/common/animals/cat", "projection": "rigid"},
+  "minecraft:animals_cow": {"location": "village/common/animals/cows_1", "projection": "rigid"},
+  "minecraft:animals_horses_1": {"location": "village/common/animals/horses_1", "projection": "rigid"},
+  "minecraft:animals_horses_2": {"location": "village/common/animals/horses_2", "projection": "rigid"},
+  "minecraft:animals_pig": {"location": "village/common/animals/pigs_1", "projection": "rigid"},
+  "minecraft:animals_sheep_1": {"location": "village/common/animals/sheep_1", "projection": "rigid"},
+  "minecraft:cactus": {"feature": "minecraft:cactus_feature"},
+  "minecraft:desert_animal_pen_1": {"location": "village/desert/houses/desert_animal_pen_1", "projection": "rigid"},
+  "minecraft:desert_animal_pen_2": {"location": "village/desert/houses/desert_animal_pen_2", "projection": "rigid"},
+  "minecraft:desert_armorer_1": {"location": "village/desert/houses/desert_armorer_1", "projection": "rigid"},
+  "minecraft:desert_butcher_1": {"location": "village/desert/houses/desert_butcher_shop_1", "projection": "rigid"},
+  "minecraft:desert_cartographer_1": {"location": "village/desert/houses/desert_cartographer_house_1", "projection": "rigid"},
+  "minecraft:desert_corner_1": {"location": "village/desert/streets/corner_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_corner_2": {"location": "village/desert/streets/corner_02", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_crossroad_1": {"location": "village/desert/streets/crossroad_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_crossroad_2": {"location": "village/desert/streets/crossroad_02", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_crossroad_3": {"location": "village/desert/streets/crossroad_03", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_farm_1_bb": {"location": "village/desert/houses/desert_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:desert_farm_1_cc": {"location": "village/desert/houses/desert_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:desert_farm_1_pp": {"location": "village/desert/houses/desert_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:desert_farm_1_wc": {"location": "village/desert/houses/desert_farm_1", "projection": "rigid"},
+  "minecraft:desert_farm_2_bb": {"location": "village/desert/houses/desert_farm_2", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:desert_farm_2_cc": {"location": "village/desert/houses/desert_farm_2", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:desert_farm_2_pp": {"location": "village/desert/houses/desert_farm_2", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:desert_farm_2_wc": {"location": "village/desert/houses/desert_farm_2", "projection": "rigid"},
+  "minecraft:desert_fisher_1": {"location": "village/desert/houses/desert_fisher_1", "projection": "rigid"},
+  "minecraft:desert_fletcher_1": {"location": "village/desert/houses/desert_fletcher_house_1", "projection": "rigid"},
+  "minecraft:desert_lamp": {"location": "village/desert/desert_lamp_1", "projection": "rigid"},
+  "minecraft:desert_large_farm_1_bb": {"location": "village/desert/houses/desert_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:desert_large_farm_1_cc": {"location": "village/desert/houses/desert_large_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:desert_large_farm_1_pp": {"location": "village/desert/houses/desert_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:desert_large_farm_1_wc": {"location": "village/desert/houses/desert_large_farm_1", "projection": "rigid"},
+  "minecraft:desert_library_1": {"location": "village/desert/houses/desert_library_1", "projection": "rigid"},
+  "minecraft:desert_mason_1": {"location": "village/desert/houses/desert_mason_1", "projection": "rigid"},
+  "minecraft:desert_medium_house_1": {"location": "village/desert/houses/desert_medium_house_1", "projection": "rigid"},
+  "minecraft:desert_medium_house_2": {"location": "village/desert/houses/desert_medium_house_2", "projection": "rigid"},
+  "minecraft:desert_meeting_point_1": {"location": "village/desert/town_centers/desert_meeting_point_1", "projection": "rigid"},
+  "minecraft:desert_meeting_point_2": {"location": "village/desert/town_centers/desert_meeting_point_2", "projection": "rigid"},
+  "minecraft:desert_meeting_point_3": {"location": "village/desert/town_centers/desert_meeting_point_3", "projection": "rigid"},
+  "minecraft:desert_shepherd_1": {"location": "village/desert/houses/desert_shepherd_house_1", "projection": "rigid"},
+  "minecraft:desert_small_house_1": {"location": "village/desert/houses/desert_small_house_1", "projection": "rigid"},
+  "minecraft:desert_small_house_2": {"location": "village/desert/houses/desert_small_house_2", "projection": "rigid"},
+  "minecraft:desert_small_house_3": {"location": "village/desert/houses/desert_small_house_3", "projection": "rigid"},
+  "minecraft:desert_small_house_4": {"location": "village/desert/houses/desert_small_house_4", "projection": "rigid"},
+  "minecraft:desert_small_house_5": {"location": "village/desert/houses/desert_small_house_5", "projection": "rigid"},
+  "minecraft:desert_small_house_6": {"location": "village/desert/houses/desert_small_house_6", "projection": "rigid"},
+  "minecraft:desert_small_house_7": {"location": "village/desert/houses/desert_small_house_7", "projection": "rigid"},
+  "minecraft:desert_small_house_8": {"location": "village/desert/houses/desert_small_house_8", "projection": "rigid"},
+  "minecraft:desert_square_1": {"location": "village/desert/streets/square_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_square_2": {"location": "village/desert/streets/square_02", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_straight_1": {"location": "village/desert/streets/straight_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_straight_2": {"location": "village/desert/streets/straight_02", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_straight_3": {"location": "village/desert/streets/straight_03", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_tannery_1": {"location": "village/desert/houses/desert_tannery_1", "projection": "rigid"},
+  "minecraft:desert_temple_1": {"location": "village/desert/houses/desert_temple_1", "projection": "rigid"},
+  "minecraft:desert_temple_2": {"location": "village/desert/houses/desert_temple_2", "projection": "rigid"},
+  "minecraft:desert_terminator_1": {"location": "village/desert/terminators/terminator_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_terminator_2": {"location": "village/desert/terminators/terminator_02", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_toolsmith_1": {"location": "village/desert/houses/desert_tool_smith_1", "projection": "rigid"},
+  "minecraft:desert_turn_1": {"location": "village/desert/streets/turn_01", "projection": "terrain_matching", "processors": "minecraft:desert_path_decay"},
+  "minecraft:desert_weaponsmith_1": {"location": "village/desert/houses/desert_weaponsmith_1", "projection": "rigid"},
+  "minecraft:fern": {"feature": "minecraft:fern_feature"},
+  "minecraft:hay_pile": {"feature": "minecraft:hay_pile_feature"},
+  "minecraft:ice_pile": {"feature": "minecraft:ice_pile_feature"},
+  "minecraft:melon_pile": {"feature": "minecraft:melon_pile_feature"},
+  "minecraft:oak_tree": {"feature": "minecraft:select_oak_tree_feature"},
+  "minecraft:pine_tree": {"feature": "minecraft:pine_tree_feature"},
+  "minecraft:plains_acessory_1": {"location": "village/plains/houses/plains_acessory_1", "projection": "rigid"},
+  "minecraft:plains_animal_pen_1": {"location": "village/plains/houses/plains_animal_pen_1", "projection": "rigid"},
+  "minecraft:plains_animal_pen_2": {"location": "village/plains/houses/plains_animal_pen_2", "projection": "rigid"},
+  "minecraft:plains_animal_pen_3": {"location": "village/plains/houses/plains_animal_pen_3", "projection": "rigid"},
+  "minecraft:plains_armorer_1": {"location": "village/plains/houses/plains_armorer_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_big_house_1": {"location": "village/plains/houses/plains_big_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_butcher_1": {"location": "village/plains/houses/plains_butcher_shop_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_butcher_2": {"location": "village/plains/houses/plains_butcher_shop_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_cartographer_1": {"location": "village/plains/houses/plains_cartographer_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_corner_1": {"location": "village/plains/streets/corner_01", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_corner_2": {"location": "village/plains/streets/corner_02", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_corner_3": {"location": "village/plains/streets/corner_03", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_1": {"location": "village/plains/streets/crossroad_01", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_2": {"location": "village/plains/streets/crossroad_02", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_3": {"location": "village/plains/streets/crossroad_03", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_4": {"location": "village/plains/streets/crossroad_04", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_5": {"location": "village/plains/streets/crossroad_05", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_crossroad_6": {"location": "village/plains/streets/crossroad_06", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_fisher_1": {"location": "village/plains/houses/plains_fisher_cottage_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_fountain_1": {"location": "village/plains/town_centers/plains_fountain_01", "projection": "rigid", "processors": "minecraft:cobblestone_building_decay"},
+  "minecraft:plains_house_1": {"location": "village/plains/houses/plains_small_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_2": {"location": "village/plains/houses/plains_small_house_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_3": {"location": "village/plains/houses/plains_small_house_3", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_4": {"location": "village/plains/houses/plains_small_house_4", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_5": {"location": "village/plains/houses/plains_small_house_5", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_6": {"location": "village/plains/houses/plains_small_house_6", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_7": {"location": "village/plains/houses/plains_small_house_7", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_house_8": {"location": "village/plains/houses/plains_small_house_8", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_lamp": {"location": "village/plains/plains_lamp_1", "projection": "rigid"},
+  "minecraft:plains_large_farm_1_bb": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:plains_large_farm_1_bc": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_carrot_farm"},
+  "minecraft:plains_large_farm_1_cc": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:plains_large_farm_1_pb": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_beet_farm"},
+  "minecraft:plains_large_farm_1_pc": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_carrot_farm"},
+  "minecraft:plains_large_farm_1_pp": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:plains_large_farm_1_wb": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_beet_farm"},
+  "minecraft:plains_large_farm_1_wc": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid"},
+  "minecraft:plains_large_farm_1_wp": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_potato_farm"},
+  "minecraft:plains_large_farm_1_ww": {"location": "village/plains/houses/plains_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_wheat_farm"},
+  "minecraft:plains_library_1": {"location": "village/plains/houses/plains_library_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_library_2": {"location": "village/plains/houses/plains_library_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_mason_1": {"location": "village/plains/houses/plains_masons_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_medium_house_1": {"location": "village/plains/houses/plains_medium_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_medium_house_2": {"location": "village/plains/houses/plains_medium_house_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_meeting_point_1": {"location": "village/plains/town_centers/plains_meeting_point_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_decay"},
+  "minecraft:plains_meeting_point_2": {"location": "village/plains/town_centers/plains_meeting_point_2", "projection": "rigid"},
+  "minecraft:plains_meeting_point_3": {"location": "village/plains/town_centers/plains_meeting_point_3", "projection": "rigid", "processors": "minecraft:cobblestone_building_high_decay"},
+  "minecraft:plains_meeting_point_4": {"location": "village/plains/houses/plains_meeting_point_4", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_meeting_point_5": {"location": "village/plains/houses/plains_meeting_point_5", "projection": "rigid"},
+  "minecraft:plains_shepherds_1": {"location": "village/plains/houses/plains_shepherds_house_1", "projection": "rigid"},
+  "minecraft:plains_small_farm_1_bb": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:plains_small_farm_1_bc": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:beet_carrot_farm"},
+  "minecraft:plains_small_farm_1_cc": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:plains_small_farm_1_pb": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:potato_beet_farm"},
+  "minecraft:plains_small_farm_1_pc": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:potato_carrot_farm"},
+  "minecraft:plains_small_farm_1_pp": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:plains_small_farm_1_wb": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:wheat_beet_farm"},
+  "minecraft:plains_small_farm_1_wc": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid"},
+  "minecraft:plains_small_farm_1_wp": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:wheat_potato_farm"},
+  "minecraft:plains_small_farm_1_ww": {"location": "village/plains/houses/plains_small_farm_1", "projection": "rigid", "processors": "minecraft:wheat_wheat_farm"},
+  "minecraft:plains_stable_1": {"location": "village/plains/houses/plains_stable_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_stable_2": {"location": "village/plains/houses/plains_stable_2", "projection": "rigid"},
+  "minecraft:plains_straight_1": {"location": "village/plains/streets/straight_01", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_straight_2": {"location": "village/plains/streets/straight_02", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_straight_3": {"location": "village/plains/streets/straight_03", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_straight_4": {"location": "village/plains/streets/straight_04", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_straight_5": {"location": "village/plains/streets/straight_05", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_straight_6": {"location": "village/plains/streets/straight_06", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_tannery_1": {"location": "village/plains/houses/plains_tannery_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_temple_3": {"location": "village/plains/houses/plains_temple_3", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_temple_4": {"location": "village/plains/houses/plains_temple_4", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_terminator_1": {"location": "village/plains/terminators/terminator_01", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_terminator_2": {"location": "village/plains/terminators/terminator_02", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_terminator_3": {"location": "village/plains/terminators/terminator_03", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_terminator_4": {"location": "village/plains/terminators/terminator_04", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_toolsmith_1": {"location": "village/plains/houses/plains_tool_smith_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:plains_turn_1": {"location": "village/plains/streets/turn_01", "projection": "terrain_matching", "processors": "minecraft:plains_path_decay"},
+  "minecraft:plains_weaponsmith_1": {"location": "village/plains/houses/plains_weaponsmith_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:pumpkin_pile": {"feature": "minecraft:pumpkin_pile_feature"},
+  "minecraft:savanna_animal_pen_1": {"location": "village/savanna/houses/savanna_animal_pen_1", "projection": "rigid"},
+  "minecraft:savanna_animal_pen_2": {"location": "village/savanna/houses/savanna_animal_pen_2", "projection": "rigid"},
+  "minecraft:savanna_animal_pen_3": {"location": "village/savanna/houses/savanna_animal_pen_3", "projection": "rigid"},
+  "minecraft:savanna_armorer_1": {"location": "village/savanna/houses/savanna_armorer_1", "projection": "rigid"},
+  "minecraft:savanna_butchers_1": {"location": "village/savanna/houses/savanna_butchers_shop_1", "projection": "rigid"},
+  "minecraft:savanna_butchers_2": {"location": "village/savanna/houses/savanna_butchers_shop_2", "projection": "rigid"},
+  "minecraft:savanna_cartographer_1": {"location": "village/savanna/houses/savanna_cartographer_1", "projection": "rigid"},
+  "minecraft:savanna_corner_1": {"location": "village/savanna/streets/corner_01", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_corner_3": {"location": "village/savanna/streets/corner_03", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_2": {"location": "village/savanna/streets/crossroad_02", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_3": {"location": "village/savanna/streets/crossroad_03", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_4": {"location": "village/savanna/streets/crossroad_04", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_5": {"location": "village/savanna/streets/crossroad_05", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_6": {"location": "village/savanna/streets/crossroad_06", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_crossroad_7": {"location": "village/savanna/streets/crossroad_07", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_fisher_1": {"location": "village/savanna/houses/savanna_fisher_cottage_1", "projection": "rigid"},
+  "minecraft:savanna_fletcher_1": {"location": "village/savanna/houses/savanna_fletcher_house_1", "projection": "rigid"},
+  "minecraft:savanna_lamp": {"location": "village/savanna/savanna_lamp_post_01", "projection": "rigid"},
+  "minecraft:savanna_large_farm_1_bb": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:savanna_large_farm_1_bc": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_carrot_farm"},
+  "minecraft:savanna_large_farm_1_cc": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:savanna_large_farm_1_pb": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_beet_farm"},
+  "minecraft:savanna_large_farm_1_pc": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_carrot_farm"},
+  "minecraft:savanna_large_farm_1_pp": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:savanna_large_farm_1_wb": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_beet_farm"},
+  "minecraft:savanna_large_farm_1_wc": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid"},
+  "minecraft:savanna_large_farm_1_wp": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_potato_farm"},
+  "minecraft:savanna_large_farm_1_ww": {"location": "village/savanna/houses/savanna_large_farm_1", "projection": "rigid", "processors": "minecraft:wheat_wheat_farm"},
+  "minecraft:savanna_large_farm_2_bb": {"location": "village/savanna/houses/savanna_large_farm_2", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:savanna_large_farm_2_cc": {"location": "village/savanna/houses/savanna_large_farm_2", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:savanna_large_farm_2_pp": {"location": "village/savanna/houses/savanna_large_farm_2", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:savanna_large_farm_2_wc": {"location": "village/savanna/houses/savanna_large_farm_2", "projection": "rigid"},
+  "minecraft:savanna_library_1": {"location": "village/savanna/houses/savanna_library_1", "projection": "rigid"},
+  "minecraft:savanna_mason_1": {"location": "village/savanna/houses/savanna_mason_1", "projection": "rigid"},
+  "minecraft:savanna_medium_house_1": {"location": "village/savanna/houses/savanna_medium_house_1", "projection": "rigid"},
+  "minecraft:savanna_medium_house_2": {"location": "village/savanna/houses/savanna_medium_house_2", "projection": "rigid"},
+  "minecraft:savanna_meeting_point_1": {"location": "village/savanna/town_centers/savanna_meeting_point_1", "projection": "rigid"},
+  "minecraft:savanna_meeting_point_2": {"location": "village/savanna/town_centers/savanna_meeting_point_2", "projection": "rigid"},
+  "minecraft:savanna_meeting_point_3": {"location": "village/savanna/town_centers/savanna_meeting_point_3", "projection": "rigid"},
+  "minecraft:savanna_meeting_point_4": {"location": "village/savanna/town_centers/savanna_meeting_point_4", "projection": "rigid"},
+  "minecraft:savanna_shepherd_1": {"location": "village/savanna/houses/savanna_shepherd_1", "projection": "rigid"},
+  "minecraft:savanna_small_farm_bb": {"location": "village/savanna/houses/savanna_small_farm", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:savanna_small_farm_cc": {"location": "village/savanna/houses/savanna_small_farm", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:savanna_small_farm_pp": {"location": "village/savanna/houses/savanna_small_farm", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:savanna_small_farm_wc": {"location": "village/savanna/houses/savanna_small_farm", "projection": "rigid"},
+  "minecraft:savanna_small_house_1": {"location": "village/savanna/houses/savanna_small_house_1", "projection": "rigid"},
+  "minecraft:savanna_small_house_2": {"location": "village/savanna/houses/savanna_small_house_2", "projection": "rigid"},
+  "minecraft:savanna_small_house_3": {"location": "village/savanna/houses/savanna_small_house_3", "projection": "rigid"},
+  "minecraft:savanna_small_house_4": {"location": "village/savanna/houses/savanna_small_house_4", "projection": "rigid"},
+  "minecraft:savanna_small_house_5": {"location": "village/savanna/houses/savanna_small_house_5", "projection": "rigid"},
+  "minecraft:savanna_small_house_6": {"location": "village/savanna/houses/savanna_small_house_6", "projection": "rigid"},
+  "minecraft:savanna_small_house_7": {"location": "village/savanna/houses/savanna_small_house_7", "projection": "rigid"},
+  "minecraft:savanna_small_house_8": {"location": "village/savanna/houses/savanna_small_house_8", "projection": "rigid"},
+  "minecraft:savanna_split_1": {"location": "village/savanna/streets/split_01", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_split_2": {"location": "village/savanna/streets/split_02", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_10": {"location": "village/savanna/streets/straight_10", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_11": {"location": "village/savanna/streets/straight_11", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_2": {"location": "village/savanna/streets/straight_02", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_4": {"location": "village/savanna/streets/straight_04", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_5": {"location": "village/savanna/streets/straight_05", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_6": {"location": "village/savanna/streets/straight_06", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_8": {"location": "village/savanna/streets/straight_08", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_straight_9": {"location": "village/savanna/streets/straight_09", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_tannery_1": {"location": "village/savanna/houses/savanna_tannery_1", "projection": "rigid"},
+  "minecraft:savanna_temple_1": {"location": "village/savanna/houses/savanna_temple_1", "projection": "rigid"},
+  "minecraft:savanna_temple_2": {"location": "village/savanna/houses/savanna_temple_2", "projection": "rigid"},
+  "minecraft:savanna_terminator_1": {"location": "village/plains/terminators/terminator_01", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_terminator_2": {"location": "village/plains/terminators/terminator_02", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_terminator_3": {"location": "village/plains/terminators/terminator_03", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_terminator_4": {"location": "village/plains/terminators/terminator_04", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_terminator_5": {"location": "village/savanna/terminators/terminator_05", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_toolsmith_1": {"location": "village/savanna/houses/savanna_tool_smith_1", "projection": "rigid"},
+  "minecraft:savanna_tree": {"feature": "minecraft:savanna_tree_feature"},
+  "minecraft:savanna_turn_1": {"location": "village/savanna/streets/turn_01", "projection": "terrain_matching", "processors": "minecraft:savanna_path_decay"},
+  "minecraft:savanna_weaponsmith_1": {"location": "village/savanna/houses/savanna_weaponsmith_1", "projection": "rigid"},
+  "minecraft:savanna_weaponsmith_2": {"location": "village/savanna/houses/savanna_weaponsmith_2", "projection": "rigid"},
+  "minecraft:snow_pile": {"feature": "minecraft:snow_pile_feature"},
+  "minecraft:snowy_animal_pen_1": {"location": "village/snowy/houses/snowy_animal_pen_1", "projection": "rigid"},
+  "minecraft:snowy_animal_pen_2": {"location": "village/snowy/houses/snowy_animal_pen_2", "projection": "rigid"},
+  "minecraft:snowy_armorer_1": {"location": "village/snowy/houses/snowy_armorer_house_1", "projection": "rigid"},
+  "minecraft:snowy_armorer_2": {"location": "village/snowy/houses/snowy_armorer_house_2", "projection": "rigid"},
+  "minecraft:snowy_butchers_1": {"location": "village/snowy/houses/snowy_butchers_shop_1", "projection": "rigid"},
+  "minecraft:snowy_butchers_2": {"location": "village/snowy/houses/snowy_butchers_shop_2", "projection": "rigid"},
+  "minecraft:snowy_cartographer_1": {"location": "village/snowy/houses/snowy_cartographer_house_1", "projection": "rigid"},
+  "minecraft:snowy_corner_1": {"location": "village/snowy/streets/corner_01", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_corner_2": {"location": "village/snowy/streets/corner_02", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_corner_3": {"location": "village/snowy/streets/corner_03", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_crossroad_2": {"location": "village/snowy/streets/crossroad_02", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_crossroad_3": {"location": "village/snowy/streets/crossroad_03", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_crossroad_4": {"location": "village/snowy/streets/crossroad_04", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_crossroad_5": {"location": "village/snowy/streets/crossroad_05", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_crossroad_6": {"location": "village/snowy/streets/crossroad_06", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_farm_1_bb": {"location": "village/snowy/houses/snowy_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:snowy_farm_1_cc": {"location": "village/snowy/houses/snowy_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:snowy_farm_1_pp": {"location": "village/snowy/houses/snowy_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:snowy_farm_1_wc": {"location": "village/snowy/houses/snowy_farm_1", "projection": "rigid"},
+  "minecraft:snowy_farm_2_bb": {"location": "village/snowy/houses/snowy_farm_2", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:snowy_farm_2_cc": {"location": "village/snowy/houses/snowy_farm_2", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:snowy_farm_2_pp": {"location": "village/snowy/houses/snowy_farm_2", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:snowy_farm_2_wc": {"location": "village/snowy/houses/snowy_farm_2", "projection": "rigid"},
+  "minecraft:snowy_fisher_1": {"location": "village/snowy/houses/snowy_fisher_cottage", "projection": "rigid"},
+  "minecraft:snowy_fletcher_1": {"location": "village/snowy/houses/snowy_fletcher_house_1", "projection": "rigid"},
+  "minecraft:snowy_lamp_1": {"location": "village/snowy/snowy_lamp_post_01", "projection": "rigid"},
+  "minecraft:snowy_lamp_2": {"location": "village/snowy/snowy_lamp_post_02", "projection": "rigid"},
+  "minecraft:snowy_lamp_3": {"location": "village/snowy/snowy_lamp_post_03", "projection": "rigid"},
+  "minecraft:snowy_library_1": {"location": "village/snowy/houses/snowy_library_1", "projection": "rigid"},
+  "minecraft:snowy_masons_1": {"location": "village/snowy/houses/snowy_masons_house_1", "projection": "rigid"},
+  "minecraft:snowy_masons_2": {"location": "village/snowy/houses/snowy_masons_house_2", "projection": "rigid"},
+  "minecraft:snowy_medium_house_1": {"location": "village/snowy/houses/snowy_medium_house_1", "projection": "rigid"},
+  "minecraft:snowy_medium_house_2": {"location": "village/snowy/houses/snowy_medium_house_2", "projection": "rigid"},
+  "minecraft:snowy_medium_house_3": {"location": "village/snowy/houses/snowy_medium_house_3", "projection": "rigid"},
+  "minecraft:snowy_meeting_point_1": {"location": "village/snowy/town_centers/snowy_meeting_point_1", "projection": "rigid"},
+  "minecraft:snowy_meeting_point_2": {"location": "village/snowy/town_centers/snowy_meeting_point_2", "projection": "rigid"},
+  "minecraft:snowy_meeting_point_3": {"location": "village/snowy/town_centers/snowy_meeting_point_3", "projection": "rigid"},
+  "minecraft:snowy_shepherds_1": {"location": "village/snowy/houses/snowy_shepherds_house_1", "projection": "rigid"},
+  "minecraft:snowy_small_house_1": {"location": "village/snowy/houses/snowy_small_house_1", "projection": "rigid"},
+  "minecraft:snowy_small_house_2": {"location": "village/snowy/houses/snowy_small_house_2", "projection": "rigid"},
+  "minecraft:snowy_small_house_3": {"location": "village/snowy/houses/snowy_small_house_3", "projection": "rigid"},
+  "minecraft:snowy_small_house_4": {"location": "village/snowy/houses/snowy_small_house_4", "projection": "rigid"},
+  "minecraft:snowy_small_house_5": {"location": "village/snowy/houses/snowy_small_house_5", "projection": "rigid"},
+  "minecraft:snowy_small_house_6": {"location": "village/snowy/houses/snowy_small_house_6", "projection": "rigid"},
+  "minecraft:snowy_small_house_7": {"location": "village/snowy/houses/snowy_small_house_7", "projection": "rigid"},
+  "minecraft:snowy_small_house_8": {"location": "village/snowy/houses/snowy_small_house_8", "projection": "rigid"},
+  "minecraft:snowy_square_1": {"location": "village/snowy/streets/square_01", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_1": {"location": "village/snowy/streets/straight_01", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_2": {"location": "village/snowy/streets/straight_02", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_3": {"location": "village/snowy/streets/straight_03", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_4": {"location": "village/snowy/streets/straight_04", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_6": {"location": "village/snowy/streets/straight_06", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_straight_8": {"location": "village/snowy/streets/straight_08", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_tannery_1": {"location": "village/snowy/houses/snowy_tannery_1", "projection": "rigid"},
+  "minecraft:snowy_temple_1": {"location": "village/snowy/houses/snowy_temple_1", "projection": "rigid"},
+  "minecraft:snowy_terminator_1": {"location": "village/plains/terminators/terminator_01", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_terminator_2": {"location": "village/plains/terminators/terminator_02", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_terminator_3": {"location": "village/plains/terminators/terminator_03", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_terminator_4": {"location": "village/plains/terminators/terminator_04", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_toolsmith_1": {"location": "village/snowy/houses/snowy_tool_smith_1", "projection": "rigid"},
+  "minecraft:snowy_turn_1": {"location": "village/snowy/streets/turn_01", "projection": "terrain_matching", "processors": "minecraft:snowy_path_decay"},
+  "minecraft:snowy_weaponsmith_1": {"location": "village/snowy/houses/snowy_weapon_smith_1", "projection": "rigid"},
+  "minecraft:spruce_tree": {"feature": "minecraft:select_spruce_tree_feature"},
+  "minecraft:sweet_berry_bush": {"feature": "minecraft:scatter_sweet_berry_bush_feature"},
+  "minecraft:taiga_animal_pen_1": {"location": "village/taiga/houses/taiga_animal_pen_1", "projection": "rigid"},
+  "minecraft:taiga_armorer_1": {"location": "village/taiga/houses/taiga_armorer_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_armorer_2": {"location": "village/taiga/houses/taiga_armorer_house_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_butcher_1": {"location": "village/taiga/houses/taiga_butcher_shop_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_cartographer_1": {"location": "village/taiga/houses/taiga_cartographer_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_corner_1": {"location": "village/taiga/streets/corner_01", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_corner_2": {"location": "village/taiga/streets/corner_02", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_corner_3": {"location": "village/taiga/streets/corner_03", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_crossroad_1": {"location": "village/taiga/streets/crossroad_01", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_crossroad_2": {"location": "village/taiga/streets/crossroad_02", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_crossroad_4": {"location": "village/taiga/streets/crossroad_04", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_crossroad_5": {"location": "village/taiga/streets/crossroad_05", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_crossroad_6": {"location": "village/taiga/streets/crossroad_06", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_decoration_1": {"location": "village/taiga/taiga_decoration_1", "projection": "rigid"},
+  "minecraft:taiga_decoration_2": {"location": "village/taiga/taiga_decoration_2", "projection": "rigid"},
+  "minecraft:taiga_decoration_3": {"location": "village/taiga/taiga_decoration_3", "projection": "rigid"},
+  "minecraft:taiga_decoration_4": {"location": "village/taiga/taiga_decoration_4", "projection": "rigid"},
+  "minecraft:taiga_decoration_5": {"location": "village/taiga/taiga_decoration_5", "projection": "rigid"},
+  "minecraft:taiga_fisher_1": {"location": "village/taiga/houses/taiga_fisher_cottage_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_fletcher_1": {"location": "village/taiga/houses/taiga_fletcher_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_lamp": {"location": "village/taiga/taiga_lamp_post_01", "projection": "rigid"},
+  "minecraft:taiga_large_farm_1_bb": {"location": "village/taiga/houses/taiga_large_farm_1", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:taiga_large_farm_1_cc": {"location": "village/taiga/houses/taiga_large_farm_1", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:taiga_large_farm_1_pp": {"location": "village/taiga/houses/taiga_large_farm_1", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:taiga_large_farm_1_wc": {"location": "village/taiga/houses/taiga_large_farm_1", "projection": "rigid"},
+  "minecraft:taiga_large_farm_2_bb": {"location": "village/taiga/houses/taiga_large_farm_2", "projection": "rigid", "processors": "minecraft:beet_beet_farm"},
+  "minecraft:taiga_large_farm_2_cc": {"location": "village/taiga/houses/taiga_large_farm_2", "projection": "rigid", "processors": "minecraft:carrot_carrot_farm"},
+  "minecraft:taiga_large_farm_2_pp": {"location": "village/taiga/houses/taiga_large_farm_2", "projection": "rigid", "processors": "minecraft:potato_potato_farm"},
+  "minecraft:taiga_large_farm_2_wc": {"location": "village/taiga/houses/taiga_large_farm_2", "projection": "rigid"},
+  "minecraft:taiga_library_1": {"location": "village/taiga/houses/taiga_library_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_masons_1": {"location": "village/taiga/houses/taiga_masons_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_medium_house_1": {"location": "village/taiga/houses/taiga_medium_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_medium_house_2": {"location": "village/taiga/houses/taiga_medium_house_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_medium_house_3": {"location": "village/taiga/houses/taiga_medium_house_3", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_medium_house_4": {"location": "village/taiga/houses/taiga_medium_house_4", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_meeting_point_1": {"location": "village/taiga/town_centers/taiga_meeting_point_1", "projection": "rigid"},
+  "minecraft:taiga_meeting_point_2": {"location": "village/taiga/town_centers/taiga_meeting_point_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_shepherds_1": {"location": "village/taiga/houses/taiga_shepherds_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_farm_1": {"location": "village/taiga/houses/taiga_small_farm_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_house_1": {"location": "village/taiga/houses/taiga_small_house_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_house_2": {"location": "village/taiga/houses/taiga_small_house_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_house_3": {"location": "village/taiga/houses/taiga_small_house_3", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_house_4": {"location": "village/taiga/houses/taiga_small_house_4", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_small_house_5": {"location": "village/taiga/houses/taiga_small_house_5", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_straight_1": {"location": "village/taiga/streets/straight_01", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_straight_2": {"location": "village/taiga/streets/straight_02", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_straight_3": {"location": "village/taiga/streets/straight_03", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_straight_4": {"location": "village/taiga/streets/straight_04", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_straight_5": {"location": "village/taiga/streets/straight_05", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_straight_6": {"location": "village/taiga/streets/straight_06", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_tannery_1": {"location": "village/taiga/houses/taiga_tannery_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_temple_1": {"location": "village/taiga/houses/taiga_temple_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_terminator_1": {"location": "village/plains/terminators/terminator_01", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_terminator_2": {"location": "village/plains/terminators/terminator_02", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_terminator_3": {"location": "village/plains/terminators/terminator_03", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_terminator_4": {"location": "village/plains/terminators/terminator_04", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_toolsmith_1": {"location": "village/taiga/houses/taiga_tool_smith_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_turn_1": {"location": "village/taiga/streets/turn_01", "projection": "terrain_matching", "processors": "minecraft:taiga_path_decay"},
+  "minecraft:taiga_weaponsmith_1": {"location": "village/taiga/houses/taiga_weaponsmith_1", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:taiga_weaponsmith_2": {"location": "village/taiga/houses/taiga_weaponsmith_2", "projection": "rigid", "processors": "minecraft:cobblestone_building_low_decay"},
+  "minecraft:well": {"location": "village/common/well_bottom", "projection": "rigid"}
+ },
+ "processors": {
+  "minecraft:cobblestone_building_low_decay": [{"input": {"block": "minecraft:cobblestone", "probability": 0.1}, "output": "minecraft:mossy_cobblestone"}],
+  "minecraft:cobblestone_building_decay": [{"input": {"block": "minecraft:cobblestone", "probability": 0.2}, "output": "minecraft:mossy_cobblestone"}],
+  "minecraft:cobblestone_building_high_decay": [{"input": {"block": "minecraft:cobblestone", "probability": 0.7}, "output": "minecraft:mossy_cobblestone"}],
+  "minecraft:abandoned_plains_decay": [
+   {
+    "input": {"block": "minecraft:cobblestone", "probability": 0.8},
+    "output": "minecraft:mossy_cobblestone"
+   },
+   {
+    "input": {"block": "minecraft:wooden_door"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:cobblestone", "probability": 0.07},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:mossy_cobblestone", "probability": 0.07},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:white_terracotta", "probability": 0.07},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.1},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_stairs", "probability": 0.1},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:stripped_oak_log", "probability": 0.02},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane", "probability": 0.5},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:white_stained_glass_pane", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane"},
+    "output": "minecraft:brown_stained_glass_pane"
+   }
+  ],
+  "minecraft:abandoned_savanna_decay": [
+   {
+    "input": {"block": "minecraft:acacia_door"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:white_terracotta", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane", "probability": 0.5},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:white_stained_glass_pane", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane"},
+    "output": "minecraft:brown_stained_glass_pane"
+   }
+  ],
+  "minecraft:abandoned_snowy_decay": [
+   {
+    "input": {"block": "minecraft:spruce_door"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_slab", "probability": 0.4},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane", "probability": 0.5},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:white_stained_glass_pane", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane"},
+    "output": "minecraft:brown_stained_glass_pane"
+   }
+  ],
+  "minecraft:abandoned_taiga_decay": [
+   {
+    "input": {"block": "minecraft:cobblestone", "probability": 0.8},
+    "output": "minecraft:mossy_cobblestone"
+   },
+   {
+    "input": {"block": "minecraft:spruce_door"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:campfire"},
+    "output": "minecraft:campfire[extinguished=true]"
+   },
+   {
+    "input": {"block": "minecraft:cobblestone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane", "probability": 0.5},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:white_stained_glass_pane", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:glass_pane"},
+    "output": "minecraft:brown_stained_glass_pane"
+   }
+  ],
+  "minecraft:abandoned_desert_decay": [
+   {
+    "input": {"block": "minecraft:jungle_door"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.09},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:hardened_clay", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:smooth_sandstone_stairs", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:smooth_sandstone_slab", "probability": 0.08},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:plains_path_decay": [
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:oak_planks",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:air",
+    "location": {"block": "minecraft:air"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block", "probability": 0.025},
+    "output": "minecraft:grass_block"
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:dirt"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   }
+  ],
+  "minecraft:desert_path_decay": [{"input": {"block": "minecraft:grass_block"}, "output": "minecraft:air", "location": {"block": "minecraft:air"}}],
+  "minecraft:savanna_path_decay": [
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:acacia_planks",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:air",
+    "location": {"block": "minecraft:air"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block", "probability": 0.05},
+    "output": "minecraft:grass_block"
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:dirt"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   }
+  ],
+  "minecraft:snowy_path_decay": [
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:spruce_planks",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:air",
+    "location": {"block": "minecraft:air"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block", "probability": 0.05},
+    "output": "minecraft:grass_block"
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:dirt"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   }
+  ],
+  "minecraft:taiga_path_decay": [
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:spruce_planks",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:air",
+    "location": {"block": "minecraft:air"}
+   },
+   {
+    "input": {"block": "minecraft:grass_block", "probability": 0.05},
+    "output": "minecraft:grass_block"
+   },
+   {
+    "input": {"block": "minecraft:grass_block"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   },
+   {
+    "input": {"block": "minecraft:dirt"},
+    "output": "minecraft:water",
+    "location": {"block": "minecraft:water"}
+   }
+  ],
+  "minecraft:wheat_wheat_farm": [{"input": {"block": "minecraft:carrots"}, "output": "minecraft:wheat[growth=7]"}],
+  "minecraft:wheat_potato_farm": [{"input": {"block": "minecraft:carrots"}, "output": "minecraft:potatoes[growth=7]"}],
+  "minecraft:wheat_beet_farm": [{"input": {"block": "minecraft:carrots"}, "output": "minecraft:beetroot[growth=7]"}],
+  "minecraft:potato_potato_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:potatoes[growth=7]"
+   }
+  ],
+  "minecraft:potato_beet_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:beetroot[growth=7]"
+   }
+  ],
+  "minecraft:potato_carrot_farm": [{"input": {"block": "minecraft:wheat"}, "output": "minecraft:potatoes[growth=7]"}],
+  "minecraft:beet_beet_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:beetroot[growth=7]"
+   }
+  ],
+  "minecraft:beet_carrot_farm": [{"input": {"block": "minecraft:wheat"}, "output": "minecraft:beetroot[growth=7]"}],
+  "minecraft:carrot_carrot_farm": [{"input": {"block": "minecraft:wheat"}, "output": "minecraft:carrots[growth=7]"}],
+  "minecraft:abandoned_wheat_wheat_farm": [
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:wheat[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.1},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_wheat_potato_farm": [
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.1},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_wheat_beet_farm": [
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_potato_potato_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_potato_beet_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_potato_carrot_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:potatoes[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_beet_beet_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:carrots"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_beet_carrot_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:beetroot[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ],
+  "minecraft:abandoned_carrot_carrot_farm": [
+   {
+    "input": {"block": "minecraft:wheat"},
+    "output": "minecraft:carrots[growth=7]"
+   },
+   {
+    "input": {"block": "minecraft:torch"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:lantern"},
+    "output": "minecraft:air"
+   },
+   {
+    "input": {"block": "minecraft:sandstone", "probability": 0.08},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_log", "probability": 0.05},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_planks", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:acacia_stairs", "probability": 0.2},
+    "output": "minecraft:web"
+   },
+   {
+    "input": {"block": "minecraft:oak_wood", "probability": 0.05},
+    "output": "minecraft:web"
+   }
+  ]
+ },
+ "replacements": {
+  "minecraft:plains_abandoned_targets": [
+   ["minecraft:village/plains/streets", "minecraft:village/abandoned/plains/streets"],
+   ["minecraft:village/plains/houses", "minecraft:village/abandoned/plains/houses"],
+   ["minecraft:village/plains/decor", "minecraft:village/abandoned/plains/decor"]
+  ],
+  "minecraft:savanna_abandoned_targets": [
+   ["minecraft:village/savanna/houses", "minecraft:village/abandoned/savanna/houses"],
+   ["minecraft:village/savanna/decor", "minecraft:village/abandoned/savanna/decor"]
+  ],
+  "minecraft:snowy_abandoned_targets": [
+   ["minecraft:village/snowy/streets", "minecraft:village/abandoned/snowy/streets"],
+   ["minecraft:village/snowy/houses", "minecraft:village/abandoned/snowy/houses"],
+   ["minecraft:village/snowy/decor", "minecraft:village/abandoned/snowy/decor"]
+  ],
+  "minecraft:taiga_abandoned_targets": [
+   ["minecraft:village/taiga/streets", "minecraft:village/abandoned/taiga/streets"],
+   ["minecraft:village/taiga/houses", "minecraft:village/abandoned/taiga/houses"],
+   ["minecraft:village/taiga/decor", "minecraft:village/abandoned/taiga/decor"]
+  ],
+  "minecraft:desert_abandoned_targets": [
+   ["minecraft:village/desert/streets", "minecraft:village/abandoned/desert/streets"],
+   ["minecraft:village/desert/houses", "minecraft:village/abandoned/desert/houses"],
+   ["minecraft:village/desert/decor", "minecraft:village/abandoned/desert/decor"]
+  ]
+ }
+}

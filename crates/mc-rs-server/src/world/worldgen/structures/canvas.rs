@@ -129,6 +129,19 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Hauteur de la colonne `(x, z)` du chunk (juste au-dessus du plus haut bloc qui n'est pas de l'air),
+    /// lue sur la grille telle que les structures déjà posées l'ont laissée ; `None` hors du chunk.
+    pub(crate) fn column_height(&self, x: i32, z: i32) -> Option<i32> {
+        if !self.contains(x, z) {
+            return None;
+        }
+        let (lx, lz) = ((x & 15) as usize, (z & 15) as usize);
+        let top = (MIN_Y..MAX_Y)
+            .rev()
+            .find(|&y| self.grid[grid_index(lx, y, lz)] != BLOCKS.air);
+        Some(top.map_or(MIN_Y, |y| y + 1))
+    }
+
     /// Ajoute une block entity (coffre, générateur) si elle tombe dans le chunk.
     pub(crate) fn add_block_entity(&mut self, be: BlockEntity) {
         let [x, y, z] = be.position;

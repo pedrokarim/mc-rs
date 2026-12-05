@@ -5,6 +5,7 @@ pub(crate) mod canvas;
 mod desert_pyramid;
 pub(crate) mod generate;
 mod igloo;
+mod jigsaw;
 mod jungle_temple;
 pub mod mineshaft;
 mod mineshaft_pieces;
@@ -19,6 +20,7 @@ mod shipwreck;
 pub mod stronghold;
 mod swamp_hut;
 pub mod template;
+mod village;
 
 use super::noise_chunk::BiomeProbe;
 use placement::GridStructure;
