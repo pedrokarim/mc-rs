@@ -199,6 +199,7 @@ impl Connection {
     fn nether_portal_teleport(&mut self, target_dim: i32) -> Vec<Vec<u8>> {
         use crate::nether_portal::translate_position;
         use crate::world::nether_portal_build::{create_portal, find_ground};
+        use crate::world::portal_records::record_at;
 
         let from = crate::dimensions::DimensionId::from_id(self.current_dimension)
             .unwrap_or(crate::dimensions::DimensionId::Overworld);
@@ -208,14 +209,41 @@ impl Connection {
         let fx = translated[0].floor() as i32;
         let fz = translated[2].floor() as i32;
 
-        // Construit le portail destination dans le monde cible (les chunks envoyés
-        // par change_dimension le contiendront déjà).
-        let arrival_feet = {
-            let target_arc = self.worlds.arc(target_dim);
-            let mut cache = target_arc.lock().unwrap();
-            let floor_y = find_ground(&mut cache, target_dim, fx, fz);
-            create_portal(&mut cache, fx, floor_y, fz)
+        // Portail de départ, retenu comme le fait BDS pour le retour.
+        let source = {
+            let fx = self.position[0].floor() as i32;
+            let fz = self.position[2].floor() as i32;
+            let feet = (self.position[1] - 1.62).floor() as i32;
+            let mut cache = self.chunk_cache.lock().unwrap();
+            record_at(&mut cache, self.current_dimension, fx, feet, fz)
+                .or_else(|| record_at(&mut cache, self.current_dimension, fx, feet + 1, fz))
         };
+        let portals = self.worlds.portals().clone();
+        let mut portals = portals.lock().unwrap();
+        if let Some(source) = source {
+            portals.add(source);
+        }
+        // Portail connu le plus proche du point visé, sinon un nouveau portail (les chunks envoyés par
+        // change_dimension le contiendront déjà).
+        let arrival_feet = match portals.find(target_dim, [fx, fz]) {
+            Some(record) => {
+                let [x, _, z] = record.arrival([fx, fz]);
+                [x, record.tp_y as f32, z]
+            }
+            None => {
+                let target_arc = self.worlds.arc(target_dim);
+                let mut cache = target_arc.lock().unwrap();
+                // shortcut: BDS choisit un emplacement libre près du point visé (portail créé à 14 et 16 blocs
+                // dans les relevés) ; mc-rs le pose au point visé. Relever l'algorithme de BDS pour s'aligner.
+                let floor_y = find_ground(&mut cache, target_dim, fx, fz);
+                let feet = create_portal(&mut cache, fx, floor_y, fz);
+                if let Some(record) = record_at(&mut cache, target_dim, fx, floor_y, fz) {
+                    portals.add(record);
+                }
+                feet
+            }
+        };
+        drop(portals);
 
         let eye = [arrival_feet[0], arrival_feet[1] + 1.62, arrival_feet[2]];
         self.change_dimension(target_dim, eye, false)

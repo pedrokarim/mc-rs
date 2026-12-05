@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::chunk_cache::{ChunkCache, SharedStorage};
+use super::portal_records::PortalRecords;
 
 /// Identifiant de générateur pour chaque dimension. Overworld vient de la config ;
 /// nether/end sont fixes (générateurs implémentés en DIM-E / DIM-G — placeholder flat
@@ -25,13 +26,17 @@ pub struct Worlds {
     overworld: Arc<Mutex<ChunkCache>>,
     nether: Arc<Mutex<ChunkCache>>,
     end: Arc<Mutex<ChunkCache>>,
+    /// Portails du Nether connus, toutes dimensions.
+    portals: Arc<Mutex<PortalRecords>>,
 }
 
 impl Worlds {
     /// Ouvre la LevelDB partagée une fois et crée les 3 caches de dimension.
     pub fn new(world_dir: &Path, seed: u64, overworld_generator: &str) -> Self {
         let storage = ChunkCache::open_shared_storage(world_dir);
-        Self::from_shared_storage(storage, seed, overworld_generator)
+        let mut worlds = Self::from_shared_storage(storage, seed, overworld_generator);
+        worlds.portals = Arc::new(Mutex::new(PortalRecords::load(Some(world_dir))));
+        worlds
     }
 
     /// Construit les 3 caches autour d'un storage déjà ouvert (ou `None` = génératif pur).
@@ -52,6 +57,7 @@ impl Worlds {
             overworld: mk(overworld_generator, 0),
             nether: mk(NETHER_GENERATOR, 1),
             end: mk(END_GENERATOR, 2),
+            portals: Arc::new(Mutex::new(PortalRecords::load(None))),
         }
     }
 
@@ -67,6 +73,10 @@ impl Worlds {
             2 => &self.end,
             _ => &self.overworld,
         }
+    }
+
+    pub fn portals(&self) -> &Arc<Mutex<PortalRecords>> {
+        &self.portals
     }
 
     /// Clone l'`Arc` du cache d'une dimension (pour réassigner `Connection.chunk_cache`).

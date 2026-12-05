@@ -310,6 +310,9 @@ func scenario(args []string) {
 					e.position = p.Position
 					st.entities[p.EntityRuntimeID] = e
 				}
+			case *packet.ChangeDimension:
+				// Position d'arrivée : mc-rs n'envoie pas de MovePlayer après le changement de dimension.
+				st.position = p.Position
 			case *packet.InventoryContent:
 				if p.WindowID == protocol.WindowIDInventory {
 					for i, it := range p.Content {
