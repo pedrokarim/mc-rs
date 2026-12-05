@@ -13,15 +13,15 @@ Tout est dans `crates/mc-rs-server/src/`.
 |---|---|
 | `entity.rs` | `EntityBase` : identifiants, position, rotation, attributs, métadonnées, dimension, liens de monture envoyés dans AddActor ; `mob_attributes` donne les neuf attributs qu'envoie BDS 1.26.66.1 dans l'AddActor d'un mob |
 | `mob_entities.rs` | `MobEntityManager` et `MobKind` : apparition, physique, IA, mort et butin, reproduction, broutage |
-| `ai/` | capteurs, comportements, contrôleurs ; reproduction et nourriture tenue dans `executor.rs` |
+| `ai/` | capteurs, comportements, contrôleurs ; reproduction et nourriture tenue dans `ai/executor.rs` |
 | `mob_metadata.rs` | métadonnées de l'AddActor d'un mob, d'après le modèle relevé sur BDS pour chaque type |
 | `mob_equipment.rs` | équipement d'un mob : tirage dans la table `minecraft:equipment`, MobEquipment et MobArmourEquipment, objets lâchés à la mort |
 | `entity_properties.rs` | propriétés d'entité (`client_sync`) : SyncActorProperty après StartGame, valeurs de chaque mob |
 | `item_entities.rs` | objets au sol |
-| `passive_entities.rs` | TNT amorcée, bloc qui tombe, orbes d'expérience |
+| `passive_entities.rs` | TNT amorcée, bloc qui tombe, orbes d'expérience, peintures |
+| `painting.rs` | modèle des peintures porté de PMMP : motifs, boîte, place libre |
 | `entity_culling.rs` | diffusion des AddActor, mouvements et RemoveActor selon la distance |
 | `entity_interact/` | interactions des joueurs avec les entités, détaillées plus bas |
-| `item_frame.rs`, `block_entities.rs` | cadres : en Bedrock, ce sont des blocs avec une entité de bloc, pas des entités |
 
 Les modules dormants qui décrivaient montures, commerce, laisses, golems et étiquettes sans être
 appelés (`boat.rs`, `minecart.rs`, `horse.rs`, `camel.rs`, `strider.rs`, `vehicles.rs`,
