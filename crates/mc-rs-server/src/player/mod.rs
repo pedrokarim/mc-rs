@@ -150,6 +150,8 @@ pub struct PlayerState {
     pub fireworks: Vec<crate::projectile::firework::Firework>,
     /// Yeux de l'Ender lancés pendant ce tick, pris par le gestionnaire de projectiles.
     pub ender_eyes: Vec<crate::projectile::eye_of_ender::EnderEye>,
+    /// Cristaux de l'End à poser sur ces blocs pendant ce tick, pris par la boucle principale (qui vérifie la place).
+    pub crystal_placements: Vec<[i32; 3]>,
     /// Hameçon lancé par le joueur (identifiant d'entité), tant qu'il existe (Allay `fishingHook`).
     pub fishing_hook: Option<i64>,
     /// Hameçon lancé pendant ce tick, pris par le gestionnaire de projectiles.
@@ -192,6 +194,7 @@ impl Default for PlayerState {
             launched: Vec::new(),
             fireworks: Vec::new(),
             ender_eyes: Vec::new(),
+            crystal_placements: Vec::new(),
             fishing_hook: None,
             cast_hook: None,
             reel_request: false,

@@ -77,40 +77,56 @@ pub fn end_spikes(seed: u64) -> Vec<EndSpike> {
         .collect()
 }
 
-/// Pose les piliers dans `grid` (seule la partie dans le chunk est écrite).
-pub fn place(grid: &mut DimGrid, seed: u64) {
+/// Blocs d'un pilier, comme `SpikeFeature::placeSpike` : obsidienne sur `dx² + dz² <= r² + 1` sous la hauteur, air
+/// au-dessus de y = 65 dans la boîte du pilier, cage de fer si le pilier est gardé, bedrock au sommet, marquée
+/// `infiniburn_bit` comme chez BDS (le feu du cristal ne s'y éteint pas). Servent à la génération et aux piliers
+/// refaits par la réapparition du dragon.
+pub fn spike_blocks(spike: &EndSpike) -> Vec<([i32; 3], u32)> {
     let obsidian = BLOCKS.get("minecraft:obsidian");
     let iron_bars = BLOCKS.get("minecraft:iron_bars");
+    let mut blocks = Vec::new();
+    let r = spike.radius;
+    for dx in -r..=r {
+        for dz in -r..=r {
+            let inside = dx * dx + dz * dz <= r * r + 1;
+            for y in 0..=spike.height + 10 {
+                if inside && y < spike.height {
+                    blocks.push(([spike.x + dx, y, spike.z + dz], obsidian));
+                } else if y > 65 {
+                    blocks.push(([spike.x + dx, y, spike.z + dz], BLOCKS.air));
+                }
+            }
+        }
+    }
+    if spike.guarded {
+        for dx in -2..=2i32 {
+            for dz in -2..=2i32 {
+                if dx.abs() == 2 || dz.abs() == 2 {
+                    for dy in 0..3 {
+                        blocks.push(([spike.x + dx, spike.height + dy, spike.z + dz], iron_bars));
+                    }
+                }
+                blocks.push(([spike.x + dx, spike.height + 3, spike.z + dz], iron_bars));
+            }
+        }
+    }
+    blocks.push((
+        [spike.x, spike.height, spike.z],
+        super::end_podium::infiniburn_bedrock(),
+    ));
+    blocks
+}
+
+/// Pose les piliers dans `grid` (seule la partie dans le chunk est écrite).
+pub fn place(grid: &mut DimGrid, seed: u64) {
     let fire = BLOCKS.get("minecraft:fire");
     for spike in end_spikes(seed) {
-        let r = spike.radius;
-        for dx in -r..=r {
-            for dz in -r..=r {
-                let inside = dx * dx + dz * dz <= r * r + 1;
-                for y in 0..=spike.height + 10 {
-                    if inside && y < spike.height {
-                        grid.set(spike.x + dx, y, spike.z + dz, obsidian);
-                    } else if y > 65 {
-                        grid.set(spike.x + dx, y, spike.z + dz, BLOCKS.air);
-                    }
-                }
-            }
+        for ([x, y, z], block) in spike_blocks(&spike) {
+            grid.set(x, y, z, block);
         }
-        if spike.guarded {
-            for dx in -2..=2i32 {
-                for dz in -2..=2i32 {
-                    if dx.abs() == 2 || dz.abs() == 2 {
-                        for dy in 0..3 {
-                            grid.set(spike.x + dx, spike.height + dy, spike.z + dz, iron_bars);
-                        }
-                    }
-                    grid.set(spike.x + dx, spike.height + 3, spike.z + dz, iron_bars);
-                }
-            }
-        }
-        grid.set(spike.x, spike.height, spike.z, BLOCKS.bedrock);
-        // shortcut: le feu vient du cristal chez BDS (il l'allume à chacun de ses ticks dans l'End) ; le cristal
-        // de mc-rs ne tickant pas, le générateur le pose. À retirer quand les cristaux auront leur tick.
+        // Le feu vient du cristal chez BDS (il l'allume à chacun de ses ticks dans l'End, comme
+        // `DragonFightManager::tick`) ; le cristal n'existant qu'au début du combat, le générateur le pose pour que
+        // les chunks ressemblent à ceux d'un monde de BDS.
         grid.set(spike.x, spike.crystal_y(), spike.z, fire);
     }
 }

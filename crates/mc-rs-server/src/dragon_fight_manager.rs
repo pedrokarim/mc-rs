@@ -7,8 +7,18 @@
 //! `Gateways` (mélange de 0 à 19 par la graine, retiré par la fin). mc-rs garde cet état dans
 //! `worlds/<monde>/dragon_fight.json`, avec les mêmes noms.
 //!
-//! Le vol et l'attaque du dragon viennent de son IA (`AiProfile::Dragon`). Ici : l'apparition du dragon
-//! et des cristaux, le soin par les cristaux, la mort et ses blocs.
+//! Le vol et l'attaque du dragon viennent de son IA (`AiProfile::Dragon`). Ici : l'apparition du dragon
+//! et des cristaux, le soin par les cristaux, la mort et ses blocs, la réapparition du dragon par quatre cristaux
+//! posés autour du portail de sortie.
+//!
+//! Réapparition relevée sur BDS 1.26.66.1 (bot qui tue le dragon puis pose les quatre cristaux) :
+//! dès le quatrième cristal, le portail s'éteint et les quatre cristaux visent (0, 128, 0)
+//! (`BLOCK_TARGET`), le dragon grogne (son `mad`) aux ticks 0, 50 à 52 et 95 à 99, puis chaque pilier, dans
+//! l'ordre de [`end_spikes::end_spikes`], est visé 39 ticks avant d'être refait (explosion de puissance 5 à
+//! son sommet, cristal de puissance 6 s'il en restait un, nouveau cristal qui vise (0, 128, 0)), un toutes les
+//! 40 ticks. Les cristaux visent ensuite à nouveau (0, 128, 0), le dragon grogne aux ticks 1 à 4 et 80 à 99,
+//! et au tick 100 les quatre cristaux explosent sans casser de blocs et le dragon apparaît en (0, 128, 0).
+//! Mêmes étapes et mêmes durées que `DragonRespawnAnimation` de Java.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -16,6 +26,11 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
+use mc_rs_proto::packets::world::LevelSoundEvent;
+
+use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::end_decorate::gateway_blocks;
 use crate::world::end_gateway_exit;
@@ -32,6 +47,15 @@ const HEAL_INTERVAL: u64 = 10;
 /// Dégâts du dragon quand le cristal qui le soigne est détruit (BDS 1.26.66.1 : de 200 à 190 points).
 pub const HEALING_CRYSTAL_DAMAGE: f32 = 10.0;
 const FILE_NAME: &str = "dragon_fight.json";
+/// Point visé par les cristaux pendant la réapparition (`DragonRespawnAnimation` de Java, BDS).
+const SUMMON_TARGET: [i32; 3] = [0, 128, 0];
+/// Grognement du dragon pendant la réapparition (Java `levelEvent(3001)`, son `mad` chez BDS).
+const SOUND_GROWL: &str = "mad";
+/// Puissance de l'explosion au sommet d'un pilier refait et de celle d'un cristal.
+pub const SPIKE_EXPLOSION_POWER: f32 = 5.0;
+pub const CRYSTAL_EXPLOSION_POWER: f32 = 6.0;
+/// Boîte de collision d'un cristal (BDS : `BOUNDING_BOX_WIDTH` et `BOUNDING_BOX_HEIGHT` valent 2).
+pub const CRYSTAL_SIZE: f32 = 2.0;
 
 /// État du combat sauvegardé, champs du `DragonFight` de BDS.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -65,12 +89,78 @@ impl DragonFightData {
     }
 }
 
-/// Cristal de l'End sur un pilier.
+/// Cristal de l'End : sur un pilier, ou posé par un joueur (`spike` à `None`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Crystal {
-    pub spike: usize,
+    pub spike: Option<usize>,
     pub runtime_id: u64,
     pub position: [f32; 3],
+    pub dimension: i32,
+    /// Bloc visé par le rayon (`BLOCK_TARGET`).
+    pub beam_target: Option<[i32; 3]>,
+    /// Pilier refait par la réapparition : le cristal ne se casse pas avant l'apparition du dragon (Java
+    /// `SpikeConfiguration`).
+    pub invulnerable: bool,
+}
+
+impl Crystal {
+    /// Socle visible (drapeau `SHOWBASE` chez BDS) : les cristaux des piliers, pas ceux posés par un joueur.
+    pub fn shows_base(&self) -> bool {
+        self.spike.is_some()
+    }
+
+    /// Métadonnées réseau, clés relevées sur BDS 1.26.66.1 : collision, gravité, immunité au feu et socle pour les
+    /// cristaux des piliers, bloc visé par le rayon, boîte de 2 × 2.
+    // shortcut: BDS envoie 65 clés, mc-rs ces quatre, à compléter avec les autres entités quand les clés communes
+    // auront un module partagé
+    pub fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+        /// `EntityMetadataFlags::SHOWBASE` et `FIRE_IMMUNE` (BedrockProtocol).
+        const SHOWBASE: i64 = 1 << 38;
+        const FIRE_IMMUNE: i64 = 1 << 50;
+        let mut flags = entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY | FIRE_IMMUNE;
+        if self.shows_base() {
+            flags |= SHOWBASE;
+        }
+        vec![
+            (0, 7, MetadataValue::Long(flags)),
+            beam_metadata(self.beam_target),
+            (53, 3, MetadataValue::Float(CRYSTAL_SIZE)),
+            (54, 3, MetadataValue::Float(CRYSTAL_SIZE)),
+        ]
+    }
+
+    /// La boîte du cristal touche-t-elle la boîte de `min` à `max` ? Bords exclus, comme `AABB::intersects`.
+    pub fn intersects(&self, min: [f32; 3], max: [f32; 3]) -> bool {
+        let half = CRYSTAL_SIZE / 2.0;
+        let lo = [
+            self.position[0] - half,
+            self.position[1],
+            self.position[2] - half,
+        ];
+        let hi = [
+            self.position[0] + half,
+            self.position[1] + CRYSTAL_SIZE,
+            self.position[2] + half,
+        ];
+        (0..3).all(|i| lo[i] < max[i] && hi[i] > min[i])
+    }
+}
+
+/// Étape de la réapparition du dragon (`DragonRespawnAnimation` de Java).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RespawnStage {
+    Start,
+    PreparingToSummonPillars,
+    SummoningPillars,
+    SummoningDragon,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Respawn {
+    stage: RespawnStage,
+    time: u32,
+    /// Les quatre cristaux posés autour du portail.
+    crystals: Vec<u64>,
 }
 
 /// Effet à appliquer par la boucle de jeu.
@@ -79,9 +169,26 @@ pub enum DragonFightEffect {
     SpawnDragon {
         position: [f32; 3],
     },
-    SpawnCrystal {
-        spike: usize,
+    /// Cristal à faire apparaître (`runtime_id` à fixer par la boucle de jeu).
+    SpawnCrystal(Crystal),
+    /// Cristal retiré du monde.
+    RemoveCrystal {
+        runtime_id: u64,
+    },
+    /// Nouveau bloc visé par le rayon de chaque cristal (`None` : plus de rayon).
+    Beams(Vec<(u64, Option<[i32; 3]>)>),
+    /// Explosion dans l'End : `crystal`, le cristal qui explose ; `break_blocks` à faux pour les cristaux de la
+    /// réapparition et les sommets refaits.
+    Explode {
         position: [f32; 3],
+        power: f32,
+        crystal: Option<u64>,
+        break_blocks: bool,
+    },
+    /// Paquet à diffuser dans l'End.
+    Packet {
+        id: u32,
+        payload: Vec<u8>,
     },
     /// Soigner le dragon d'un point de vie.
     HealDragon {
@@ -97,8 +204,15 @@ pub struct DragonFightManager {
     started: bool,
     dragon_runtime_id: Option<u64>,
     crystals: Vec<Crystal>,
-    /// Cristal qui soigne le dragon : le plus proche à moins de 32 blocs sur chaque axe.
+    /// Cristal qui soigne le dragon : le plus proche à moins de 32 blocs sur chaque axe.
     healing_crystal: Option<u64>,
+    respawn: Option<Respawn>,
+    /// Un cristal vient d'être posé dans l'End : chercher au prochain tick les quatre de la réapparition.
+    check_respawn: bool,
+    /// La réapparition vient d'être interrompue : rallumer le portail au prochain tick.
+    relight_portal: bool,
+    /// Effets produits hors du tick (destruction d'un cristal), rendus par le tick suivant.
+    pending: Vec<DragonFightEffect>,
     ticks: u64,
     end_world: Arc<Mutex<ChunkCache>>,
     seed: u64,
@@ -121,6 +235,10 @@ impl DragonFightManager {
             dragon_runtime_id: None,
             crystals: Vec::new(),
             healing_crystal: None,
+            respawn: None,
+            check_respawn: false,
+            relight_portal: false,
+            pending: Vec::new(),
             ticks: 0,
             end_world,
             seed,
@@ -170,7 +288,7 @@ impl DragonFightManager {
         end: &mut ChunkCache,
         seed: u64,
     ) -> Vec<DragonFightEffect> {
-        let mut effects = Vec::new();
+        let mut effects = std::mem::take(&mut self.pending);
         self.ticks += 1;
         if !self.started && end_has_players {
             self.started = true;
@@ -182,10 +300,9 @@ impl DragonFightManager {
             }
             for (spike, s) in end_spikes::end_spikes(seed).into_iter().enumerate() {
                 if !self.data.destroyed_crystals.contains(&spike) {
-                    effects.push(DragonFightEffect::SpawnCrystal {
-                        spike,
-                        position: [s.x as f32 + 0.5, s.crystal_y() as f32, s.z as f32 + 0.5],
-                    });
+                    effects.push(DragonFightEffect::SpawnCrystal(spike_crystal(
+                        spike, &s, false,
+                    )));
                 }
             }
             // Le dragon vivant n'est pas sauvegardé : un combat en cours reprend avec un nouveau dragon.
@@ -197,6 +314,18 @@ impl DragonFightManager {
             }
             self.save();
         }
+        if let (true, Some(location)) = (
+            std::mem::take(&mut self.relight_portal),
+            self.data.exit_portal_location,
+        ) {
+            let blocks = portal_without_egg(location, true);
+            effects.push(DragonFightEffect::Blocks(end_podium::place(end, &blocks)));
+        }
+        if std::mem::take(&mut self.check_respawn) {
+            self.try_respawn(end, &mut effects);
+        }
+        self.tick_respawn(end, seed, &mut effects);
+        self.light_crystal_fires(end, &mut effects);
         self.healing_crystal = match (self.dragon_runtime_id, dragon_position) {
             (Some(_), Some(pos)) => self.nearest_crystal(pos),
             _ => None,
@@ -220,6 +349,7 @@ impl DragonFightManager {
         };
         self.crystals
             .iter()
+            .filter(|c| c.dimension == 2)
             .filter(|c| (0..3).all(|i| (c.position[i] - pos[i]).abs() <= HEAL_RANGE))
             .min_by(|a, b| distance2(a).total_cmp(&distance2(b)))
             .map(|c| c.runtime_id)
@@ -234,29 +364,285 @@ impl DragonFightManager {
         self.dragon_runtime_id = Some(runtime_id);
     }
 
-    pub fn on_crystal_spawned(&mut self, spike: usize, runtime_id: u64, position: [f32; 3]) {
+    /// Le cristal d'un effet `SpawnCrystal` est dans le monde, sous l'identifiant `runtime_id`.
+    pub fn on_crystal_spawned(&mut self, runtime_id: u64, crystal: Crystal) {
         self.crystals.push(Crystal {
-            spike,
             runtime_id,
-            position,
+            ..crystal
         });
     }
 
-    /// Un cristal est détruit : il n'apparaîtra plus. Renvoie le cristal (position de l'explosion).
+    /// Cristal posé par un joueur (`EndCrystalItem`) : dans l'End, il peut compléter les quatre de la réapparition.
+    pub fn place_crystal(&mut self, runtime_id: u64, position: [f32; 3], dimension: i32) {
+        self.crystals.push(Crystal {
+            spike: None,
+            runtime_id,
+            position,
+            dimension,
+            beam_target: None,
+            invulnerable: false,
+        });
+        if dimension == 2 {
+            self.check_respawn = true;
+        }
+    }
+
+    /// Un cristal est détruit : celui d'un pilier n'apparaîtra plus, celui de la réapparition l'interrompt. Renvoie
+    /// le cristal (position de l'explosion) ; `None` pour un cristal inconnu ou indestructible.
     pub fn on_crystal_destroyed(&mut self, runtime_id: u64) -> Option<Crystal> {
         let index = self
             .crystals
             .iter()
-            .position(|c| c.runtime_id == runtime_id)?;
+            .position(|c| c.runtime_id == runtime_id && !c.invulnerable)?;
         let crystal = self.crystals.remove(index);
         if self.healing_crystal == Some(runtime_id) {
             self.healing_crystal = None;
         }
-        if !self.data.destroyed_crystals.contains(&crystal.spike) {
-            self.data.destroyed_crystals.push(crystal.spike);
-            self.save();
+        if let Some(spike) = crystal.spike {
+            if !self.data.destroyed_crystals.contains(&spike) {
+                self.data.destroyed_crystals.push(spike);
+                self.save();
+            }
+        }
+        if self
+            .respawn
+            .as_ref()
+            .is_some_and(|r| r.crystals.contains(&runtime_id))
+        {
+            self.abort_respawn();
         }
         Some(crystal)
+    }
+
+    /// Java `EndDragonFight::onCrystalDestroyed` pendant la réapparition : elle s'arrête, les piliers refaits
+    /// redeviennent destructibles et sans rayon, le portail se rallume.
+    // shortcut: interruption reprise de Java, pas relevée sur BDS ; à vérifier par un bot qui casse un des quatre
+    // cristaux pendant la réapparition
+    fn abort_respawn(&mut self) {
+        self.respawn = None;
+        let mut beams = Vec::new();
+        self.reset_spike_crystals(&mut beams);
+        self.pending.push(DragonFightEffect::Beams(beams));
+        self.relight_portal = true;
+    }
+
+    /// Java `EndDragonFight::tryRespawn` : le dragon est mort et un cristal touche chacun des quatre blocs à deux
+    /// blocs du centre, un bloc au-dessus du portail de sortie. Le portail s'éteint (l'œuf reste, BDS n'y touche
+    /// pas) et la réapparition commence.
+    fn try_respawn(&mut self, end: &mut ChunkCache, effects: &mut Vec<DragonFightEffect>) {
+        if !self.data.dragon_killed || self.respawn.is_some() {
+            return;
+        }
+        let Some([x, y, z]) = self.data.exit_portal_location else {
+            return;
+        };
+        let mut found = Vec::new();
+        for (dx, dz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+            let block = [(x + 2 * dx) as f32, (y + 1) as f32, (z + 2 * dz) as f32];
+            let max = [block[0] + 1.0, block[1] + 1.0, block[2] + 1.0];
+            let near: Vec<u64> = self
+                .crystals
+                .iter()
+                .filter(|c| c.dimension == 2 && c.intersects(block, max))
+                .map(|c| c.runtime_id)
+                .collect();
+            if near.is_empty() {
+                return;
+            }
+            found.extend(near);
+        }
+        let blocks = portal_without_egg([x, y, z], false);
+        effects.push(DragonFightEffect::Blocks(end_podium::place(end, &blocks)));
+        self.respawn = Some(Respawn {
+            stage: RespawnStage::Start,
+            time: 0,
+            crystals: found,
+        });
+    }
+
+    /// Un tick de la réapparition (`DragonRespawnAnimation::tick` de Java, durées relevées sur BDS).
+    fn tick_respawn(
+        &mut self,
+        end: &mut ChunkCache,
+        seed: u64,
+        effects: &mut Vec<DragonFightEffect>,
+    ) {
+        let Some(respawn) = self.respawn.as_mut() else {
+            return;
+        };
+        let time = respawn.time;
+        respawn.time += 1;
+        let stage = respawn.stage;
+        let crystals = respawn.crystals.clone();
+        let mut next = None;
+        match stage {
+            RespawnStage::Start => {
+                effects.push(self.aim(&crystals, SUMMON_TARGET));
+                next = Some(RespawnStage::PreparingToSummonPillars);
+            }
+            RespawnStage::PreparingToSummonPillars => {
+                if time >= 100 {
+                    next = Some(RespawnStage::SummoningPillars);
+                } else if time == 0 || (50..=52).contains(&time) || time >= 95 {
+                    effects.push(growl());
+                }
+            }
+            RespawnStage::SummoningPillars => {
+                let (first, last) = (time % 40 == 0, time % 40 == 39);
+                if first || last {
+                    let index = (time / 40) as usize;
+                    match end_spikes::end_spikes(seed).get(index) {
+                        Some(spike) if first => {
+                            effects
+                                .push(self.aim(&crystals, [spike.x, spike.crystal_y(), spike.z]));
+                        }
+                        Some(spike) => self.rebuild_spike(end, index, spike, effects),
+                        None if first => next = Some(RespawnStage::SummoningDragon),
+                        None => {}
+                    }
+                }
+            }
+            RespawnStage::SummoningDragon => {
+                if time >= 100 {
+                    self.finish_respawn(effects);
+                } else if time >= 80 || (1..5).contains(&time) {
+                    effects.push(growl());
+                } else if time == 0 {
+                    effects.push(self.aim(&crystals, SUMMON_TARGET));
+                }
+            }
+        }
+        if let (Some(stage), Some(respawn)) = (next, self.respawn.as_mut()) {
+            respawn.stage = stage;
+            respawn.time = 0;
+        }
+    }
+
+    /// Les cristaux `ids` visent `target` ; l'effet qui l'annonce aux joueurs qui les voient.
+    fn aim(&mut self, ids: &[u64], target: [i32; 3]) -> DragonFightEffect {
+        for crystal in self
+            .crystals
+            .iter_mut()
+            .filter(|c| ids.contains(&c.runtime_id))
+        {
+            crystal.beam_target = Some(target);
+        }
+        DragonFightEffect::Beams(ids.iter().map(|&id| (id, Some(target))).collect())
+    }
+
+    /// Pilier refait (Java `SUMMONING_PILLARS`) : blocs retirés sur 10 blocs autour du sommet, explosion de
+    /// puissance 5 au sommet, qui fait sauter le cristal resté sur le pilier, puis pilier et cristal neufs.
+    // shortcut: les blocs du pilier sont posés avant les explosions (qui ne cassent donc rien) pour n'envoyer que
+    // la différence ; chez Java, l'explosion du cristal restant peut entamer le sol sous un pilier bas, à
+    // reprendre si un relevé de BDS montre des blocs cassés hors de la boîte du pilier
+    fn rebuild_spike(
+        &mut self,
+        end: &mut ChunkCache,
+        index: usize,
+        spike: &end_spikes::EndSpike,
+        effects: &mut Vec<DragonFightEffect>,
+    ) {
+        let mut blocks = Vec::new();
+        for dx in -10..=10 {
+            for dy in -10..=10 {
+                for dz in -10..=10 {
+                    blocks.push(([spike.x + dx, spike.height + dy, spike.z + dz], BLOCKS.air));
+                }
+            }
+        }
+        blocks.extend(end_spikes::spike_blocks(spike));
+        let changed = place_net(end, &blocks);
+        effects.push(DragonFightEffect::Explode {
+            position: [
+                spike.x as f32 + 0.5,
+                spike.height as f32,
+                spike.z as f32 + 0.5,
+            ],
+            power: SPIKE_EXPLOSION_POWER,
+            crystal: None,
+            break_blocks: false,
+        });
+        if let Some(old) = self.crystals.iter().position(|c| c.spike == Some(index)) {
+            let old = self.crystals.remove(old);
+            effects.push(DragonFightEffect::Explode {
+                position: old.position,
+                power: CRYSTAL_EXPLOSION_POWER,
+                crystal: Some(old.runtime_id),
+                break_blocks: false,
+            });
+            effects.push(DragonFightEffect::RemoveCrystal {
+                runtime_id: old.runtime_id,
+            });
+        }
+        effects.push(DragonFightEffect::Blocks(changed));
+        effects.push(DragonFightEffect::SpawnCrystal(spike_crystal(
+            index, spike, true,
+        )));
+        self.data.destroyed_crystals.retain(|&s| s != index);
+    }
+
+    /// Fin de la réapparition (Java `SUMMONING_DRAGON` au tick 100, puis `END`) : les piliers perdent leur rayon et
+    /// redeviennent destructibles, les quatre cristaux explosent sans casser de blocs, le dragon apparaît.
+    fn finish_respawn(&mut self, effects: &mut Vec<DragonFightEffect>) {
+        let Some(respawn) = self.respawn.take() else {
+            return;
+        };
+        let mut beams = Vec::new();
+        self.reset_spike_crystals(&mut beams);
+        for id in respawn.crystals {
+            let Some(index) = self.crystals.iter().position(|c| c.runtime_id == id) else {
+                continue;
+            };
+            let crystal = self.crystals.remove(index);
+            effects.push(DragonFightEffect::Explode {
+                position: crystal.position,
+                power: CRYSTAL_EXPLOSION_POWER,
+                crystal: Some(id),
+                break_blocks: false,
+            });
+            effects.push(DragonFightEffect::RemoveCrystal { runtime_id: id });
+        }
+        self.data.dragon_killed = false;
+        self.data.dragon_spawned = true;
+        self.save();
+        effects.push(DragonFightEffect::SpawnDragon {
+            position: DRAGON_SPAWN,
+        });
+        effects.push(DragonFightEffect::Beams(beams));
+    }
+
+    /// Java `resetSpikeCrystals` : les cristaux des piliers redeviennent destructibles et perdent leur rayon.
+    fn reset_spike_crystals(&mut self, beams: &mut Vec<(u64, Option<[i32; 3]>)>) {
+        for crystal in self.crystals.iter_mut().filter(|c| c.spike.is_some()) {
+            crystal.invulnerable = false;
+            if crystal.beam_target.take().is_some() {
+                beams.push((crystal.runtime_id, None));
+            }
+        }
+    }
+
+    /// Le cristal allume du feu sur son bloc s'il est vide, à chaque tick, dans l'End (BDS : dès le tick qui
+    /// suit la pose, et de nouveau quand le portail éteint l'a retiré).
+    // shortcut: feu limité à l'End comme chez Java ; BDS n'a pas été observé ailleurs, à vérifier par un
+    // cristal posé dans l'overworld
+    fn light_crystal_fires(&self, end: &mut ChunkCache, effects: &mut Vec<DragonFightEffect>) {
+        let fire = BLOCKS.get("minecraft:fire");
+        let mut blocks = Vec::new();
+        for crystal in self.crystals.iter().filter(|c| c.dimension == 2) {
+            let [x, y, z] = crystal.position.map(|v| v.floor() as i32);
+            if end.get_block(x, y, z) == BLOCKS.air {
+                end.set_block(x, y, z, fire);
+                blocks.push(([x, y, z], fire));
+            }
+        }
+        if !blocks.is_empty() {
+            effects.push(DragonFightEffect::Blocks(blocks));
+        }
+    }
+
+    /// La réapparition est-elle en cours ?
+    pub fn is_respawning(&self) -> bool {
+        self.respawn.is_some()
     }
 
     /// Le dragon a disparu du monde (tué) : portail rallumé, œuf au premier dragon tué, prochain portail
@@ -269,7 +655,7 @@ impl DragonFightManager {
             .data
             .exit_portal_location
             .get_or_insert_with(|| end_podium::exit_portal_location(end));
-        let mut blocks = end_podium::exit_portal_blocks(location, true);
+        let mut blocks = portal_without_egg(location, true);
         if !self.data.previously_killed {
             blocks.push((
                 end_podium::dragon_egg_position(location),
@@ -304,6 +690,134 @@ impl DragonFightManager {
     }
 }
 
+/// Clé `BLOCK_TARGET` (47, position de bloc) : bloc visé par le rayon d'un cristal, (0, 0, 0) pour aucun, comme
+/// BDS.
+pub fn beam_metadata(target: Option<[i32; 3]>) -> (u32, u32, MetadataValue) {
+    (47, 6, MetadataValue::Pos(target.unwrap_or([0, 0, 0])))
+}
+
+/// Pose les cristaux demandés par les joueurs ce tick (Java `EndCrystalItem::useOn`, seconde moitié) : aucune
+/// entité dans la boîte d'un bloc de large et deux de haut au-dessus du bloc cliqué, puis cristal au centre de cette
+/// boîte, sans socle, et objet retiré.
+// shortcut: joueurs, mobs et cristaux bloquent la pose, pas les objets au sol ni les flèches ; à compléter quand
+// les entités auront des boîtes de collision communes
+pub fn place_requested_crystals(
+    connections: &mut std::collections::HashMap<
+        std::net::SocketAddr,
+        crate::connection::Connection,
+    >,
+    mobs: &crate::mob_entities::MobEntityManager,
+    fight: &mut DragonFightManager,
+) {
+    let requests: Vec<(std::net::SocketAddr, i32, [i32; 3])> = connections
+        .iter_mut()
+        .flat_map(|(addr, conn)| {
+            let dimension = conn.current_dimension;
+            std::mem::take(&mut conn.player.crystal_placements)
+                .into_iter()
+                .map(move |block| (*addr, dimension, block))
+        })
+        .collect();
+    for (addr, dimension, [x, y, z]) in requests {
+        let min = [x as f32, (y + 1) as f32, z as f32];
+        let max = [min[0] + 1.0, min[1] + 2.0, min[2] + 1.0];
+        let touches = |feet: [f32; 3], width: f32, height: f32| {
+            let lo = [feet[0] - width / 2.0, feet[1], feet[2] - width / 2.0];
+            let hi = [
+                feet[0] + width / 2.0,
+                feet[1] + height,
+                feet[2] + width / 2.0,
+            ];
+            (0..3).all(|i| lo[i] < max[i] && hi[i] > min[i])
+        };
+        let player = connections.values().any(|c| {
+            c.is_in_game()
+                && c.current_dimension == dimension
+                && touches(c.feet_position(), 0.6, 1.8)
+        });
+        let mob = mobs.all().any(|m| {
+            let (width, height) = m.kind.size();
+            m.base.dimension == dimension && touches(m.base.position, width, height)
+        });
+        let crystal = fight
+            .crystals()
+            .iter()
+            .any(|c| c.dimension == dimension && c.intersects(min, max));
+        if player || mob || crystal {
+            continue;
+        }
+        let runtime_id = crate::player_registry::next_entity_id() as u64;
+        fight.place_crystal(runtime_id, [min[0] + 0.5, min[1], min[2] + 0.5], dimension);
+        if let Some(conn) = connections.get_mut(&addr) {
+            conn.finish_end_crystal();
+        }
+    }
+}
+
+/// Cristal neuf sur le pilier `index` : rayon vers (0, 128, 0) et indestructible quand il est refait par la
+/// réapparition (`respawned`).
+fn spike_crystal(index: usize, spike: &end_spikes::EndSpike, respawned: bool) -> Crystal {
+    Crystal {
+        spike: Some(index),
+        runtime_id: 0,
+        position: [
+            spike.x as f32 + 0.5,
+            spike.crystal_y() as f32,
+            spike.z as f32 + 0.5,
+        ],
+        dimension: 2,
+        beam_target: respawned.then_some(SUMMON_TARGET),
+        invulnerable: respawned,
+    }
+}
+
+/// Grognement du dragon, depuis (0, 128, 0).
+// shortcut: BDS donne au son l'identifiant d'une entité qui n'est plus dans le monde (le dragon tué ?) ; mc-rs
+// envoie -1, à revoir si le client s'en sert
+fn growl() -> DragonFightEffect {
+    let position = SUMMON_TARGET.map(|v| v as f32);
+    DragonFightEffect::Packet {
+        id: packet_id::LEVEL_SOUND_EVENT,
+        payload: LevelSoundEvent::actor_sound(
+            SOUND_GROWL,
+            position,
+            "minecraft:ender_dragon",
+            -1,
+            false,
+        )
+        .encode(),
+    }
+}
+
+/// Portail de sortie sans la case de l'œuf : BDS ne touche pas à l'œuf quand il éteint ou rallume le portail.
+fn portal_without_egg(location: [i32; 3], active: bool) -> Vec<([i32; 3], u32)> {
+    let egg = end_podium::dragon_egg_position(location);
+    end_podium::exit_portal_blocks(location, active)
+        .into_iter()
+        .filter(|(p, _)| *p != egg)
+        .collect()
+}
+
+/// Pose `blocks` dans l'ordre et renvoie les cases dont le bloc final diffère du bloc de départ.
+fn place_net(end: &mut ChunkCache, blocks: &[([i32; 3], u32)]) -> Vec<([i32; 3], u32)> {
+    let mut before = std::collections::HashMap::new();
+    for &(p, block) in blocks {
+        before
+            .entry(p)
+            .or_insert_with(|| end.get_block(p[0], p[1], p[2]));
+        end.set_block(p[0], p[1], p[2], block);
+    }
+    let mut changed: Vec<([i32; 3], u32)> = before
+        .into_iter()
+        .filter_map(|(p, old)| {
+            let new = end.get_block(p[0], p[1], p[2]);
+            (new != old).then_some((p, new))
+        })
+        .collect();
+    changed.sort_by_key(|&(p, _)| (p[1], p[0], p[2]));
+    changed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,8 +843,8 @@ mod tests {
         }));
         m.on_dragon_spawned(1000);
         for (i, e) in effects.iter().enumerate() {
-            if let DragonFightEffect::SpawnCrystal { spike, position } = e {
-                m.on_crystal_spawned(*spike, 2000 + i as u64, *position);
+            if let DragonFightEffect::SpawnCrystal(crystal) = e {
+                m.on_crystal_spawned(2000 + i as u64, *crystal);
             }
         }
         (m, end)
@@ -384,9 +898,98 @@ mod tests {
     fn destroyed_crystal_stays_destroyed() {
         let (mut m, _) = started();
         let id = m.crystals()[3].runtime_id;
-        let spike = m.on_crystal_destroyed(id).unwrap().spike;
+        let spike = m.on_crystal_destroyed(id).unwrap().spike.unwrap();
         assert!(!m.is_crystal(id));
         assert_eq!(m.data().destroyed_crystals, vec![spike]);
+    }
+
+    /// Combat terminé, puis un cristal posé à chacun des `sides` bords du portail (est, ouest, sud, nord).
+    fn killed_with_crystals(sides: usize) -> (DragonFightManager, ChunkCache, [i32; 3]) {
+        let (mut m, mut end) = started();
+        let location = m.data().exit_portal_location.unwrap();
+        m.on_dragon_died(&mut end);
+        let [x, y, z] = location.map(|v| v as f32);
+        let sides_at = [(3.0, 0.0), (-3.0, 0.0), (0.0, 3.0), (0.0, -3.0)];
+        for (i, (dx, dz)) in sides_at.into_iter().take(sides).enumerate() {
+            m.place_crystal(3000 + i as u64, [x + dx + 0.5, y + 1.0, z + dz + 0.5], 2);
+        }
+        (m, end, location)
+    }
+
+    #[test]
+    fn respawn_needs_the_four_crystals() {
+        let (mut m, mut end, _) = killed_with_crystals(3);
+        m.tick(true, None, &mut end, SEED);
+        assert!(!m.is_respawning());
+        let (mut m, mut end, location) = killed_with_crystals(4);
+        m.tick(true, None, &mut end, SEED);
+        assert!(m.is_respawning());
+        // Portail éteint, œuf gardé (BDS).
+        let [x, y, z] = location;
+        assert_eq!(end.get_block(x + 1, y, z), BLOCKS.air);
+        let egg = end_podium::dragon_egg_position(location);
+        assert_eq!(
+            end.get_block(egg[0], egg[1], egg[2]),
+            BLOCKS.get("minecraft:dragon_egg")
+        );
+    }
+
+    #[test]
+    fn respawn_timeline_matches_bds() {
+        // Relevé BDS 1.26.66.1 : le dragon apparaît 30,16 s (603 ticks) après la pose du quatrième cristal, le
+        // premier pilier est refait 7,01 s (140 ticks) après, puis un pilier toutes les 40 ticks ; 33 grognements.
+        let (mut m, mut end, _) = killed_with_crystals(4);
+        let mut growls = 0;
+        let mut rebuilt = Vec::new();
+        let mut dragon = None;
+        for t in 0..700 {
+            for effect in m.tick(true, None, &mut end, SEED) {
+                match effect {
+                    DragonFightEffect::Packet { .. } => growls += 1,
+                    DragonFightEffect::Explode { power, .. } if power == SPIKE_EXPLOSION_POWER => {
+                        rebuilt.push(t)
+                    }
+                    DragonFightEffect::SpawnDragon { .. } => dragon = Some(t),
+                    DragonFightEffect::SpawnCrystal(c) => m.on_crystal_spawned(4000 + t, c),
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(dragon, Some(603));
+        assert_eq!(rebuilt, (0..10).map(|k| 141 + 40 * k).collect::<Vec<_>>());
+        assert_eq!(growls, 33);
+        assert!(!m.is_respawning() && !m.data().dragon_killed);
+        // Les dix piliers ont un cristal destructible, sans rayon, et les quatre cristaux posés ont sauté.
+        let spikes: Vec<&Crystal> = m.crystals().iter().filter(|c| c.spike.is_some()).collect();
+        assert_eq!(spikes.len(), 10);
+        assert!(spikes
+            .iter()
+            .all(|c| !c.invulnerable && c.beam_target.is_none()));
+        assert_eq!(m.crystals().len(), 10);
+        assert!(m.data().destroyed_crystals.is_empty());
+    }
+
+    #[test]
+    fn destroying_a_respawn_crystal_aborts() {
+        let (mut m, mut end, location) = killed_with_crystals(4);
+        for _ in 0..200 {
+            for effect in m.tick(true, None, &mut end, SEED) {
+                if let DragonFightEffect::SpawnCrystal(c) = effect {
+                    m.on_crystal_spawned(5000, c);
+                }
+            }
+        }
+        // Le pilier refait pendant la réapparition ne se casse pas.
+        assert!(m.on_crystal_destroyed(5000).is_none());
+        assert!(m.on_crystal_destroyed(3001).is_some());
+        assert!(!m.is_respawning());
+        m.tick(true, None, &mut end, SEED);
+        let [x, y, z] = location;
+        assert_eq!(
+            end.get_block(x + 1, y, z),
+            BLOCKS.get("minecraft:end_portal")
+        );
+        assert!(m.on_crystal_destroyed(5000).is_some());
     }
 
     #[test]

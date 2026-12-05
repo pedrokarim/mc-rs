@@ -15,7 +15,8 @@ const INNER: f64 = 2.5;
 /// Distance horizontale maximale du portail de sortie.
 const OUTER: f64 = 3.5;
 
-fn bedrock() -> u32 {
+/// Bedrock où le feu ne s'éteint pas (`infiniburn_bit`) : portail de sortie et sommet des piliers, relevés sur BDS.
+pub fn infiniburn_bedrock() -> u32 {
     block_state_lookup::with_states(BLOCKS.bedrock, &[("infiniburn_bit", "1")])
         .unwrap_or(BLOCKS.bedrock)
 }
@@ -24,7 +25,7 @@ fn bedrock() -> u32 {
 /// bedrock (pierre de l'End au bord), l'anneau de portail entouré de bedrock, l'air au-dessus sur 32 blocs,
 /// la colonne de bedrock de 4 blocs et ses quatre torches.
 pub fn exit_portal_blocks(center: [i32; 3], active: bool) -> Vec<([i32; 3], u32)> {
-    let bedrock = bedrock();
+    let bedrock = infiniburn_bedrock();
     let end_stone = BLOCKS.get("minecraft:end_stone");
     let portal = if active {
         BLOCKS.get("minecraft:end_portal")
@@ -121,7 +122,7 @@ mod tests {
         // Relevé de BDS : socle de 21 blocs de bedrock à y = 59, anneau de 16 blocs de bedrock et colonne
         // à y = 60, 20 blocs de portail, colonne jusqu'à y = 63.
         let blocks = exit_portal_blocks([0, 60, 0], true);
-        let bedrock = bedrock();
+        let bedrock = infiniburn_bedrock();
         assert_eq!(count(&blocks, 59, bedrock), 21);
         assert_eq!(count(&blocks, 60, bedrock), 17);
         assert_eq!(count(&blocks, 60, BLOCKS.get("minecraft:end_portal")), 20);

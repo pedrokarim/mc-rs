@@ -75,7 +75,22 @@ le bot.
   de (0, 0) et n'approche aucun cristal. Il y perd aussi 8 points par coup d'épée en diamant, contre 3 chez
   BDS (8 / 4 + 1, coup sur une aile, règle des parties du dragon de Java), écart à reprendre avec l'agent
   `mobs`.
-- [ ] Réapparition du dragon (quatre cristaux posés sur le portail) : absente.
+- [x] Réapparition du dragon (quatre cristaux posés sur le portail), relevée sur BDS 1.26.66.1 par un bot qui
+  tue le dragon et pose un cristal sur chaque bord du portail de sortie, puis rejouée contre mc-rs par le même
+  scénario. Pose d'un cristal (`EndCrystalItem` de Java) : sur obsidienne ou bedrock, bloc au-dessus vide, aucune
+  entité dans la place, sans socle, feu allumé sur sa case au tick suivant dans l'End. Au quatrième cristal, le
+  portail s'éteint (l'œuf reste), les cristaux visent (0, 128, 0), puis chaque pilier est visé et refait dans
+  l'ordre de leurs positions (explosion de puissance 5 au sommet, le cristal restant saute, nouveau cristal
+  indestructible qui vise (0, 128, 0)), un toutes les 2 s ; le dragon apparaît 603 ticks après la pose,
+  30,16 s chez BDS comme chez mc-rs, quand les quatre cristaux explosent. 33 grognements (`mad`) aux mêmes
+  ticks. Tests `respawn_needs_the_four_crystals`, `respawn_timeline_matches_bds`,
+  `destroying_a_respawn_crystal_aborts`. Le relevé a aussi montré que la bedrock du sommet des piliers porte
+  `infiniburn_bit` chez BDS (hachage réseau des blocs) : corrigé dans la génération.
+  Restent : l'interruption de la réapparition par un cristal cassé (reprise de Java, pas relevée) ; le feu
+  de mc-rs vieillit et envoie un UpdateBlock à chaque tick aléatoire, BDS n'en envoie aucun ; le grognement
+  porte chez BDS l'identifiant d'une entité absente, -1 chez mc-rs ; la particule `LevelEventGeneric` 2026
+  que BDS joint à chaque explosion ; les objets au sol ne bloquent pas la pose d'un cristal ; les cristaux posés
+  ne sont pas sauvegardés.
 - [ ] Œuf du dragon : il ne se téléporte pas au clic (`dragon_egg.rs` reste dormant).
 
 ## Portails

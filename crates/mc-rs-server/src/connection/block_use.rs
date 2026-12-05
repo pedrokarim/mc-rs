@@ -103,6 +103,10 @@ impl Connection {
                 );
                 return;
             }
+            "minecraft:end_crystal" => {
+                self.request_end_crystal(interaction, responses);
+                return;
+            }
             _ => {}
         }
         if self.try_use_bucket(interaction, responses) {
@@ -200,6 +204,38 @@ impl Connection {
             crate::block::state::name(placed.replaced)
         );
         self.sync_used_blocks(clicked, interaction.face, responses);
+    }
+
+    /// Java `EndCrystalItem::useOn`, première moitié : le bloc cliqué (quelle que soit la face) est de l'obsidienne
+    /// ou de la bedrock et le bloc au-dessus est vide. La boucle principale vérifie qu'aucune entité n'occupe la
+    /// place, pose le cristal et retire l'objet ([`Connection::finish_end_crystal`]).
+    fn request_end_crystal(
+        &mut self,
+        interaction: &ItemInteractionData,
+        responses: &mut Vec<Vec<u8>>,
+    ) {
+        let [x, y, z] = interaction.block_position;
+        let fits = self.chunk_cache.lock().ok().is_some_and(|mut cache| {
+            let base = crate::block::state::short_name(cache.get_block(x, y, z));
+            (base == "obsidian" || base == "bedrock")
+                && cache.get_block(x, y + 1, z) == crate::world::block_registry::BLOCKS.air
+        });
+        if fits {
+            self.player.crystal_placements.push([x, y, z]);
+        } else {
+            self.sync_blocks_nearby(
+                interaction.block_position,
+                Some(interaction.face),
+                responses,
+            );
+        }
+    }
+
+    /// Cristal posé par la boucle principale : l'objet tenu est retiré, sauf en créatif.
+    pub(crate) fn finish_end_crystal(&mut self) {
+        if self.gamemode != 1 {
+            self.remove_held_items(1);
+        }
     }
 
     /// Positions dont ce joueur a prédit le changement : la boucle principale ne lui en renverra pas la mise à jour
