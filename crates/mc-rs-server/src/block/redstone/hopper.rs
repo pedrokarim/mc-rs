@@ -18,6 +18,10 @@ use mc_rs_proto::packets::player::ItemStack;
 /// Ticks de jeu entre deux transferts (Allay `TRANSFER_COOLDOWN`).
 pub const TRANSFER_COOLDOWN: u8 = 8;
 
+/// Délai du premier transfert après le déverrouillage : le tick du déverrouillage compte (le délai baisse avant
+/// le transfert), le premier item part deux ticks après.
+const UNLOCK_DELAY: u8 = 3;
+
 /// `hopper`.
 pub struct Hopper;
 
@@ -65,6 +69,14 @@ impl Behavior for Hopper {
         if powered != disabled(id) {
             if let Some(next) = state::with_bool(id, "toggle_bit", powered) {
                 w.set(pos, next);
+            }
+            // Déverrouillé, il ne verse son premier item que deux ticks plus tard (BDS 1.26.66.1 : comparateur
+            // allumé 4 ticks après le déverrouillage derrière un entonnoir, 12 derrière deux ; banc de parité,
+            // `survie-redstone/entonnoir-seul` et `entonnoirs`).
+            if !powered {
+                if let Some(be) = w.block_entity_mut(pos) {
+                    be.transfer_cooldown = be.transfer_cooldown.max(UNLOCK_DELAY);
+                }
             }
         }
     }

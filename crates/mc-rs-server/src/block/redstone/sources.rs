@@ -435,8 +435,27 @@ impl PressurePlate {
         }
     }
 
+    /// `redstone_signal` d'une plaque qui émet `power` : BDS 1.26.66.1 écrit 1 pour une plaque de bois ou de
+    /// pierre enfoncée, qui émet pourtant 15 (banc de parité, `survie-redstone/plaque` et `plaque-bois`) ; les
+    /// plaques pondérées gardent leur puissance.
+    fn stored(id: u32, power: u8) -> u8 {
+        match Self::kind(id) {
+            PlateKind::Wood | PlateKind::Stone => power.min(1),
+            PlateKind::Light | PlateKind::Heavy => power,
+        }
+    }
+
+    /// Puissance émise par la plaque `id`.
+    fn power(id: u32) -> u8 {
+        match Self::kind(id) {
+            PlateKind::Wood | PlateKind::Stone if signal(id) > 0 => MAX_POWER,
+            _ => signal(id),
+        }
+    }
+
     fn update(w: &mut BlockWorld, pos: [i32; 3], id: u32, new: u8) {
         let old = signal(id);
+        let new = Self::stored(id, new);
         if new == old {
             return;
         }
@@ -444,10 +463,16 @@ impl PressurePlate {
             return;
         };
         w.set(pos, new_id);
+        // Son au ras de la plaque (BDS : y + 0,1).
+        let at = [
+            pos[0] as f32 + 0.5,
+            pos[1] as f32 + 0.1,
+            pos[2] as f32 + 0.5,
+        ];
         if new > 0 && old == 0 {
-            w.block_sound("pressure_plate.click_on", pos, new_id);
+            w.block_sound_at("pressure_plate.click_on", at, new_id);
         } else if new == 0 && old > 0 {
-            w.block_sound("pressure_plate.click_off", pos, new_id);
+            w.block_sound_at("pressure_plate.click_off", at, new_id);
         }
     }
 
@@ -493,12 +518,12 @@ impl Behavior for PressurePlate {
     }
 
     fn weak_power(&self, _w: &BlockWorld, _pos: [i32; 3], id: u32, _face: Facing) -> u8 {
-        signal(id)
+        Self::power(id)
     }
 
     fn strong_power(&self, _w: &BlockWorld, _pos: [i32; 3], id: u32, face: Facing) -> u8 {
         if face == Facing::Down {
-            signal(id)
+            Self::power(id)
         } else {
             0
         }

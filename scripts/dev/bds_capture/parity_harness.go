@@ -177,6 +177,9 @@ type compareSpec struct {
 
 	// États de blocs d'une région (bornes incluses), lus dans les chunks reçus en fin de harnais.
 	Blocks *region `json:"blocks"`
+	// Recensement d'une région : nombre de blocs de chaque état, à Tolerance près (absolue). Compare des
+	// règles soumises au hasard (pousse sous ticks aléatoires, feu) sans exiger les mêmes positions.
+	Census *region `json:"census"`
 	// Biomes d'une région.
 	Biomes *region `json:"biomes"`
 	// Surface d'une région : pour chaque colonne (x, z), premier bloc non vide en descendant de To.y à From.y.
@@ -211,6 +214,8 @@ func (c compareSpec) label() string {
 		return fmt.Sprintf("changements %v → %v", c.Changes.From, c.Changes.To)
 	case c.Blocks != nil:
 		return fmt.Sprintf("blocs %v → %v", c.Blocks.From, c.Blocks.To)
+	case c.Census != nil:
+		return fmt.Sprintf("recensement %v → %v", c.Census.From, c.Census.To)
 	case c.Biomes != nil:
 		return fmt.Sprintf("biomes %v → %v", c.Biomes.From, c.Biomes.To)
 	case c.Surface != nil:
@@ -233,7 +238,8 @@ func (c compareSpec) tolerance() float64 {
 }
 
 func (c compareSpec) live() bool {
-	return c.Blocks != nil || c.Biomes != nil || c.Surface != nil || c.Inventory || len(c.Attributes) > 0 || c.Position
+	return c.Blocks != nil || c.Census != nil || c.Biomes != nil || c.Surface != nil || c.Inventory ||
+		len(c.Attributes) > 0 || c.Position
 }
 
 func (h harness) settle() time.Duration {

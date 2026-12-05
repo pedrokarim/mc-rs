@@ -224,7 +224,7 @@ pub fn notify_around(w: &mut BlockWorld, pos: [i32; 3]) {
 /// Un producteur a changé de sortie : ses voisins le verront à la prochaine évaluation du circuit, au premier
 /// tick pair qui suit.
 pub fn notify_source(w: &mut BlockWorld, pos: [i32; 3]) {
-    let due = (w.current_tick() / 2 + 1) * 2;
+    let due = (w.now_tick() / 2 + 1) * 2;
     let state = w.redstone();
     if !state.deferred.iter().any(|&(p, _)| p == pos) {
         state.deferred.push((pos, due));

@@ -208,13 +208,15 @@ mod tests {
         turn_page(&mut cache, pos, 2, [0.5, y as f32 + 1.6, 2.0]);
         run(&mut cache, 1);
         assert!(powered(block(&cache, pos)));
+        // Le fil le voit à l'évaluation suivante du circuit (au plus deux ticks).
+        run(&mut cache, 2);
         assert_eq!(
             state::get_int(block(&cache, [1, y, 0]), "redstone_signal"),
             Some(15)
         );
         let w = BlockWorld::new(&mut cache);
         assert_eq!(comparator_value(&w, pos), 15);
-        run(&mut cache, 5);
+        run(&mut cache, 4);
         assert!(!powered(block(&cache, pos)));
         assert_eq!(
             state::get_int(block(&cache, [1, y, 0]), "redstone_signal"),

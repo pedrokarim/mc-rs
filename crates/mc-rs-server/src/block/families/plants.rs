@@ -127,6 +127,7 @@ impl Behavior for Sapling {
 pub struct Sugarcane;
 
 const SUGARCANE_MAX_AGE: i32 = 15;
+const SUGARCANE_MAX_HEIGHT: i32 = 3;
 
 impl Sugarcane {
     fn is_cane(id: u32) -> bool {
@@ -225,20 +226,36 @@ impl Behavior for Sugarcane {
         true
     }
 
+    /// Le bloc du haut vieillit et pousse d'un bloc à la fois, trois blocs au plus (Java
+    /// `SugarCaneBlock::randomTick`) ; PMMP faisait vieillir le bloc du bas et poussait de deux blocs d'un coup.
+    /// BDS 1.26.66.1 pousse d'un bloc par cycle et n'envoie pas l'âge aux joueurs (banc de parité,
+    /// `survie-cultures/canne-cactus`).
     fn on_random_tick(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         let down = Facing::Down.side(pos);
-        if Self::is_cane(w.get(down)) {
-            return;
-        }
-        if !Self::has_nearby_water(w, down) {
+        if !Self::is_cane(w.get(down)) && !Self::has_nearby_water(w, down) {
             w.break_naturally(pos);
             return;
         }
+        let up = Facing::Up.side(pos);
+        if !w.is_loaded(up) || w.get(up) != BLOCKS.air {
+            return;
+        }
+        let mut height = 1;
+        while Self::is_cane(w.get(add(pos, [0, -height, 0]))) {
+            height += 1;
+        }
+        if height >= SUGARCANE_MAX_HEIGHT {
+            return;
+        }
         let age = state::get_int(id, "age").unwrap_or(0);
-        if age == SUGARCANE_MAX_AGE {
-            Self::grow(w, pos);
-        } else if let Some(older) = state::with_int(id, "age", age + 1) {
-            w.set(pos, older);
+        let next = if age == SUGARCANE_MAX_AGE {
+            w.grow(up, BLOCKS.get("minecraft:reeds"));
+            0
+        } else {
+            age + 1
+        };
+        if let Some(aged) = state::with_int(id, "age", next) {
+            w.set_silently(pos, aged);
         }
     }
 }
@@ -289,17 +306,22 @@ impl Behavior for Cactus {
         while height < CACTUS_MAX_HEIGHT && Self::is_cactus(w.get(add(pos, [0, -height, 0]))) {
             height += 1;
         }
+        // Le bloc du haut d'un cactus de trois blocs ne vieillit plus (BDS 1.26.66.1 : âge 0 après 15 s à
+        // randomTickSpeed 1000, banc de parité `survie-cultures/canne-cactus`).
+        if height >= CACTUS_MAX_HEIGHT {
+            return;
+        }
         let age = state::get_int(id, "age").unwrap_or(0);
         if age == 9 {
             let can_grow_flower = !Facing::HORIZONTAL
                 .iter()
                 .any(|f| physics::is_solid(w.get(f.side(up))));
             if can_grow_flower {
-                let chance = if height >= CACTUS_MAX_HEIGHT { 25 } else { 10 };
-                if w.rand_range(1, 100) <= chance {
+                // PMMP : 25 % sur un cactus de trois blocs, qui ne vieillit plus chez BDS ; 10 % en dessous.
+                if w.rand_range(1, 100) <= 10 {
                     if w.grow(up, BLOCKS.get("minecraft:cactus_flower")) {
                         if let Some(reset) = state::with_int(id, "age", 0) {
-                            w.set_without_update(pos, reset);
+                            w.set_silently(pos, reset);
                         }
                     }
                     return;
@@ -314,8 +336,10 @@ impl Behavior for Cactus {
         } else {
             age + 1
         };
+        // BDS n'envoie pas l'âge du cactus aux joueurs : seul le bloc qui pousse part (banc de parité,
+        // `survie-cultures/canne-cactus`).
         if let Some(aged) = state::with_int(id, "age", next) {
-            w.set_without_update(pos, aged);
+            w.set_silently(pos, aged);
         }
     }
 }
@@ -940,6 +964,41 @@ mod tests {
         run(&mut cache, 3);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
         assert_eq!(block(&cache, [0, y + 2, 0]), BLOCKS.air);
+    }
+
+    #[test]
+    fn sugarcane_grows_one_block_per_cycle_from_the_top() {
+        let mut cache = flat_cache("cane_ticks");
+        let y = ground(&mut cache);
+        cache.set_block(0, y - 1, 0, BLOCKS.get("minecraft:sand"));
+        cache.set_block(1, y - 1, 0, BLOCKS.water);
+        let ripe = state::with_int(BLOCKS.get("minecraft:reeds"), "age", 15).unwrap();
+        cache.set_block(0, y, 0, ripe);
+        // Âge 15 : un seul bloc au-dessus, l'âge revient à 0 sans partir aux joueurs.
+        cache.block_updates.take_effects();
+        Sugarcane.on_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0], ripe);
+        assert_eq!(state::name(block(&cache, [0, y + 1, 0])), "minecraft:reeds");
+        assert_eq!(block(&cache, [0, y + 2, 0]), BLOCKS.air);
+        assert_eq!(state::get_int(block(&cache, [0, y, 0]), "age"), Some(0));
+        let sent: Vec<[i32; 3]> = cache
+            .block_updates
+            .take_effects()
+            .changed
+            .iter()
+            .map(|(pos, _)| *pos)
+            .collect();
+        assert_eq!(sent, vec![[0, y + 1, 0]]);
+        // Le bloc du bas ne vieillit plus, celui du haut pousse le troisième, puis plus rien.
+        let bottom = block(&cache, [0, y, 0]);
+        Sugarcane.on_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0], bottom);
+        assert_eq!(state::get_int(block(&cache, [0, y, 0]), "age"), Some(0));
+        cache.set_block(0, y + 1, 0, ripe);
+        Sugarcane.on_random_tick(&mut BlockWorld::new(&mut cache), [0, y + 1, 0], ripe);
+        assert_eq!(state::name(block(&cache, [0, y + 2, 0])), "minecraft:reeds");
+        cache.set_block(0, y + 2, 0, ripe);
+        Sugarcane.on_random_tick(&mut BlockWorld::new(&mut cache), [0, y + 2, 0], ripe);
+        assert_eq!(block(&cache, [0, y + 3, 0]), BLOCKS.air);
+        assert_eq!(block(&cache, [0, y + 2, 0]), ripe);
     }
 
     #[test]

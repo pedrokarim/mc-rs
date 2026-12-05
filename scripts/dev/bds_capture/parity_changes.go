@@ -11,7 +11,9 @@ import (
 // d'UpdateSubChunkBlocks de la couche 0, dans l'ordre de réception, avec le tick de jeu écoulé depuis le premier
 // changement de la région (50 ms, arrondi). BDS envoie une partie de ses mises à jour programmées (liquides,
 // redstone) en UpdateSubChunkBlocks, mc-rs en UpdateBlock : la comparaison ne voit que les blocs et leurs ticks.
-// Dans un même tick, les changements sont triés par position, l'ordre d'envoi d'un tick n'étant pas fixé.
+// Les changements sont rangés par position, puis par tick : deux changements de positions différentes à un tick
+// d'écart près (parité de l'évaluation du circuit de BDS) restent comparables à `tolerance` près, et l'ordre
+// d'envoi d'un tick, qui n'est pas fixé, ne compte pas.
 
 type blockChange struct {
 	ms    uint64
@@ -70,22 +72,26 @@ func changeObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 	}
 	first := changes[0].ms
 	type item struct {
+		pos   string
 		tick  int
-		key   string
+		block string
 		value any
 	}
 	items := make([]item, 0, len(changes))
 	for _, ch := range changes {
 		tick := int(math.Round(float64(ch.ms-first) / 50))
-		items = append(items, item{tick, fmt.Sprintf("%v %s", ch.pos, ch.block), map[string]any{
+		items = append(items, item{fmt.Sprint(ch.pos), tick, ch.block, map[string]any{
 			"Tick": tick, "Position": []any{int64(ch.pos[0]), int64(ch.pos[1]), int64(ch.pos[2])}, "Block": ch.block,
 		}})
 	}
 	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].pos != items[j].pos {
+			return items[i].pos < items[j].pos
+		}
 		if items[i].tick != items[j].tick {
 			return items[i].tick < items[j].tick
 		}
-		return items[i].key < items[j].key
+		return items[i].block < items[j].block
 	})
 	out := make([]any, 0, len(items))
 	for _, it := range items {

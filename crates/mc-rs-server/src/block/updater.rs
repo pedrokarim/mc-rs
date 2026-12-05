@@ -28,6 +28,10 @@ const MAX_NEIGHBOUR_UPDATES_PER_TICK: usize = 65_536;
 #[derive(Default)]
 pub struct BlockUpdates {
     pub tick: u64,
+    /// Vrai pendant le tick de jeu des blocs. Hors de lui (paquets des joueurs, reçus entre deux ticks), les
+    /// échéances partent du tick qui vient : BDS traite les actions du joueur dans le tick suivant (bouton de
+    /// pierre relâché 20 ticks après l'appui, banc de parité `survie-redstone/bouton-pierre`).
+    pub in_tick: bool,
     /// Échéance, rang d'insertion, position : deux mises à jour du même tick passent dans l'ordre où elles ont
     /// été programmées, comme vanilla (horloge de deux observateurs : 6 ticks sur BDS).
     queue: BinaryHeap<Reverse<(u64, u64, [i32; 3])>>,
@@ -55,13 +59,22 @@ pub struct BlockUpdates {
 impl BlockUpdates {
     /// PMMP `World::scheduleDelayedBlockUpdate` : garde l'échéance la plus proche.
     pub fn schedule(&mut self, pos: [i32; 3], delay: u64) {
-        let at = self.tick + delay;
+        let at = self.now() + delay;
         if self.due.get(&pos).is_some_and(|&t| t <= at) {
             return;
         }
         self.due.insert(pos, at);
         self.scheduled += 1;
         self.queue.push(Reverse((at, self.scheduled, pos)));
+    }
+
+    /// Tick auquel appartient ce qui se passe maintenant : le tick en cours, ou le suivant entre deux ticks.
+    pub fn now(&self) -> u64 {
+        if self.in_tick {
+            self.tick
+        } else {
+            self.tick + 1
+        }
     }
 
     /// Retire la mise à jour programmée d'une position (bloc déplacé ou remplacé).
@@ -97,6 +110,7 @@ impl BlockUpdates {
 /// Un tick de jeu des blocs d'une dimension. `players` : chunks où se trouvent les joueurs de la dimension.
 pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
+    cache.block_updates.in_tick = true;
     // Évaluation du circuit de redstone avant les mises à jour programmées : l'impulsion de 2 ticks d'un
     // observateur y est toujours vue (BDS). Les répéteurs de 1 tick et les comparateurs qui y voient leur entrée
     // changer passent dans les mises à jour programmées qui suivent.
@@ -114,6 +128,7 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     neighbour_updates(cache);
     // PMMP `World::doTick` : la lumière se propage en fin de tick.
     cache.execute_light_updates();
+    cache.block_updates.in_tick = false;
 }
 
 fn scheduled_updates(cache: &mut ChunkCache) {

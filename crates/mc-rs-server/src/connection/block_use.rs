@@ -60,8 +60,8 @@ impl Connection {
         };
         if outcome.handled {
             // BDS n'envoie pas au joueur la porte qu'il ouvre ou ferme : son client l'a prédite (banc de parité,
-            // `survie-blocs/porte`).
-            // shortcut: seules les portes sont mesurées, à étendre aux trappes et portillons après un relevé sur BDS
+            // `survie-blocs/porte`). La trappe, le portillon, le levier et le bouton lui reviennent
+            // (`survie-redstone/trappe-bois`, `portillon`, `bouton-pierre`).
             if crate::block::state::short_name(clicked_id).ends_with("_door") {
                 let top =
                     crate::block::state::get_bool(clicked_id, "upper_block_bit").unwrap_or(false);

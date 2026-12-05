@@ -244,7 +244,8 @@ mod tests {
             0.0,
         );
         assert!(Button::pressed(block(&cache, [0, y, 0])));
-        run(&mut cache, 19);
+        // L'appui, reçu entre deux ticks, appartient au tick qui vient : relâché 20 ticks après lui.
+        run(&mut cache, 20);
         assert!(Button::pressed(block(&cache, [0, y, 0])));
         run(&mut cache, 1);
         assert!(!Button::pressed(block(&cache, [0, y, 0])));

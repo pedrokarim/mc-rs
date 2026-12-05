@@ -278,8 +278,12 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 	}
 	if c.live() {
 		key := fmt.Sprintf("%s#%d", h.Name, index)
+		a, b := ref.live[key], mine.live[key]
+		if c.Census != nil {
+			a, b = fillCensus(a, b), fillCensus(b, a)
+		}
 		var diffs []string
-		diffTrees(toAny(ref.live[key]), toAny(mine.live[key]), "", &diffs, c.tolerance())
+		diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())
 		return prefix(diffs)
 	}
 	window := func(t *targetRun) (uint64, uint64) {
@@ -314,6 +318,27 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 	var diffs []string
 	diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())
 	return prefix(diffs)
+}
+
+// fillCensus ajoute au recensement `obs` les états vus seulement dans `other`, à zéro : un état rare présent
+// d'un seul côté reste dans la tolérance.
+func fillCensus(obs, other []any) []any {
+	if len(obs) != 1 || len(other) != 1 {
+		return obs
+	}
+	counts, ok := obs[0].(map[string]any)
+	others, ok2 := other[0].(map[string]any)
+	if !ok || !ok2 {
+		return obs
+	}
+	filled := map[string]any{}
+	for k := range others {
+		filled[k] = int64(0)
+	}
+	for k, v := range counts {
+		filled[k] = v
+	}
+	return []any{filled}
 }
 
 func toAny(items []any) any {
@@ -521,6 +546,17 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 			}
 			out = append(out, fmt.Sprintf("%d %d %d %s", x, y, z, state))
 		})
+	case c.Census != nil:
+		counts := map[string]any{}
+		each(c.Census, func(x, y, z int32) {
+			state := "inconnu (sous-chunk non reçu)"
+			if id, ok := b.world.block(x, y, z); ok {
+				state = pal.blockState(id, b.hashes)
+			}
+			n, _ := counts[state].(int64)
+			counts[state] = n + 1
+		})
+		out = append(out, counts)
 	case c.Biomes != nil:
 		each(c.Biomes, func(x, y, z int32) {
 			biome := "inconnu"

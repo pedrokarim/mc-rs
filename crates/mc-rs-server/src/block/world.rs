@@ -160,6 +160,11 @@ impl<'a> BlockWorld<'a> {
         self.cache.block_updates.tick
     }
 
+    /// Tick auquel appartient ce qui se passe maintenant (`BlockUpdates::now`).
+    pub fn now_tick(&self) -> u64 {
+        self.cache.block_updates.now()
+    }
+
     pub fn dimension(&self) -> i32 {
         self.cache.dimension()
     }
@@ -210,6 +215,28 @@ impl<'a> BlockWorld<'a> {
         self.cache
             .set_block_without_update(pos[0], pos[1], pos[2], id);
         self.updates().effects.changed.push((pos, id));
+    }
+
+    /// Écrit le bloc sans prévenir les voisins ni l'envoyer aux joueurs : changement interne que BDS 1.26.66.1
+    /// garde pour lui (âge d'un cactus). Si le bloc part déjà aux joueurs dans ce tick, il part dans ce nouvel
+    /// état, comme chez BDS qui envoie en fin de tick l'état du bloc : un cactus qui vient de pousser et vieillit
+    /// dans le même tick arrive à l'âge 1.
+    pub fn set_silently(&mut self, pos: [i32; 3], id: u32) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        self.cache
+            .set_block_without_update(pos[0], pos[1], pos[2], id);
+        if let Some(write) = self
+            .updates()
+            .effects
+            .changed
+            .iter_mut()
+            .rev()
+            .find(|(p, _)| *p == pos)
+        {
+            write.1 = id;
+        }
     }
 
     /// Fixe le liquide de la seconde couche.
@@ -367,6 +394,12 @@ impl<'a> BlockWorld<'a> {
     /// Son lié à un bloc (`extra_data` = runtime ID), comme dragonfly `Session::playSound`.
     pub fn block_sound(&mut self, sound: &'static str, pos: [i32; 3], block: u32) {
         let payload = LevelSoundEvent::block_sound(sound, center(pos), block as i32).encode();
+        self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
+    /// Son d'un bloc joué en `position` plutôt qu'au centre du bloc.
+    pub fn block_sound_at(&mut self, sound: &'static str, position: [f32; 3], block: u32) {
+        let payload = LevelSoundEvent::block_sound(sound, position, block as i32).encode();
         self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
     }
 

@@ -207,8 +207,12 @@ impl Behavior for Fire {
                 }
             }
         }
-        if let Some(new) = result {
-            w.set(pos, new);
+        // BDS 1.26.66.1 n'envoie pas l'âge du feu aux joueurs, seulement son extinction (banc de parité,
+        // `survie-cultures/feu-ticks`, `feu-briquet`).
+        match result {
+            Some(new) if new == BLOCKS.air => w.set(pos, new),
+            Some(new) => w.set_silently(pos, new),
+            None => {}
         }
         let delay = w.rand_range(30, 40) as u64;
         w.schedule(pos, delay);
@@ -222,7 +226,18 @@ impl Behavior for Fire {
         }
     }
 
+    /// Avec `randomTickSpeed` à 0, le feu de BDS 1.26.66.1 ne s'éteint pas (feu allumé au briquet sur de la
+    /// pierre, encore là après 10 s ; éteint après 12 s à la vitesse 1 : banc de parité,
+    /// `survie-cultures/feu-briquet`, `feu-vitesse-1`). Le tick reste programmé pour reprendre quand la vitesse
+    /// remonte.
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if w.rules().random_tick_speed <= 0 {
+            // shortcut: reprise du feu après un retour de randomTickSpeed au-dessus de 0 non mesurée sur BDS, à
+            // relever par un harnais qui remonte la vitesse si un écart apparaît.
+            let delay = w.rand_range(30, 40) as u64;
+            w.schedule(pos, delay);
+            return;
+        }
         self.on_random_tick(w, pos, id);
     }
 }
