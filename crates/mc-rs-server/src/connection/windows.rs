@@ -38,11 +38,7 @@ impl Connection {
         responses: &mut Vec<Vec<u8>>,
     ) {
         let mut out = Vec::new();
-        self.inventory_manager.on_current_window_remove(&mut out);
-        if let Some(PendingOpen::Window(window)) = self.inventory_manager.pending_open.take() {
-            self.inventory_manager.closed_windows.push(window);
-        }
-        self.finish_closed_windows();
+        self.close_before_open(&mut out);
 
         let source = match ui {
             UiRequest::Container => {
@@ -113,12 +109,43 @@ impl Connection {
                     self.inventory_manager.enchant_offer.input = Some(ItemStack::AIR);
                 }
             }
+            // Ouverte par `open_entity_window`, jamais par un bloc.
+            WindowSource::Mount { .. } => return,
         }
         self.inventory_manager
             .on_current_window_change(&self.inventory, window, &mut out);
         for (id, payload) in out {
             responses.push(self.encode_compressed_packet(id, &payload));
         }
+    }
+
+    /// Ferme la fenêtre courante (et celle en attente d'ouverture) avant d'en ouvrir une autre.
+    fn close_before_open(&mut self, out: &mut Vec<(u32, Vec<u8>)>) {
+        self.inventory_manager.on_current_window_remove(out);
+        if let Some(PendingOpen::Window(window)) = self.inventory_manager.pending_open.take() {
+            self.inventory_manager.closed_windows.push(window);
+        }
+        self.finish_closed_windows();
+    }
+
+    /// Ouvre la fenêtre d'une entité (inventaire d'une monture) avec ses cases `items` ; renvoie les
+    /// paquets à envoyer au joueur.
+    pub fn open_entity_window(
+        &mut self,
+        source: WindowSource,
+        items: Vec<ItemStack>,
+    ) -> Vec<(u32, Vec<u8>)> {
+        let mut out = Vec::new();
+        self.close_before_open(&mut out);
+        self.inventory.window = items.into_iter().map(ItemStackWrapper::legacy).collect();
+        let window = OpenWindow {
+            source,
+            pos: self.position.map(|v| v.floor() as i32),
+            window_id: 0,
+        };
+        self.inventory_manager
+            .on_current_window_change(&self.inventory, window, &mut out);
+        out
     }
 
     /// Fermeture des fenêtres côté monde (PMMP `Player::removeCurrentWindow`, `TemporaryInventory::onClose`) :
@@ -154,6 +181,7 @@ impl Connection {
                         chest::animate(&mut w, window.pos, before, false);
                     }
                 }
+                WindowSource::Mount { .. } => {}
             }
         }
     }
@@ -279,6 +307,14 @@ impl Connection {
                 self.drop_xp(xp);
             }
             WindowSource::Station(_) => {}
+            WindowSource::Mount { runtime_id, .. } => {
+                self.entity_link
+                    .requests
+                    .push(crate::entity_interact::PlayerRequest::MountSlots {
+                        runtime_id: *runtime_id,
+                        writes,
+                    });
+            }
         }
     }
 

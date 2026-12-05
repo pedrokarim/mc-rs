@@ -374,6 +374,16 @@ impl Connection {
 
         debug!("[{}] InteractPacket action={}", self.addr, action);
 
+        // Interact 6 visant une autre entité que le joueur : l'inventaire de sa monture (BDS 1.26.66.1,
+        // `horseinv.json`). PMMP n'ouvre que l'inventaire du joueur lui-même.
+        if action == 6 && actor_runtime_id != 0 && actor_runtime_id != self.entity_runtime_id {
+            self.entity_link
+                .requests
+                .push(crate::entity_interact::PlayerRequest::OpenInventory {
+                    target: actor_runtime_id,
+                });
+            return Vec::new();
+        }
         if action == 6 {
             // PMMP 5.42.1 `InventoryManager::onClientOpenMainInventory`, ContainerOpen
             // comme BDS (sans entité, au bloc des yeux du joueur), avec garde

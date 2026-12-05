@@ -152,8 +152,7 @@ coups des espèces autres que le zombie, boules de feu et balles, traction de la
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 
 Absent : slimes et phantoms naturels, baisse de lumière par la pluie, huit règles d'apparition sans
-`MobKind`, guérison du villageois zombie, inventaire des chevaux et des lamas, bateau mené par le
-serveur.
+`MobKind`, guérison du villageois zombie, bateau mené par le serveur.
 
 ## Historique
 

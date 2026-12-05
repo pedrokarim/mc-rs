@@ -142,6 +142,8 @@ pub struct MobState {
     pub sitting: bool,
     pub saddled: bool,
     pub chested: bool,
+    /// Coffre d'un âne, d'un mulet ou d'un lama (`mounts.rs`).
+    pub chest_items: Vec<mc_rs_proto::packets::player::ItemStack>,
     /// Joueur qui tient la laisse.
     pub leash_holder: Option<i64>,
     pub custom_name: Option<String>,

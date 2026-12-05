@@ -96,7 +96,7 @@ bedrock-samples.
   des volants, creaking, dragon, gardien.
 - Combat : butin (`loot_table.rs`), armure naturelle du wither et du dragon, chance de lâcher
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
-- Interactions des joueurs (montures, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
+- Interactions des joueurs (montures et leur inventaire, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
   chantier des entités, voir 07-ENTITY-SYSTEM.
 - Projectiles sans gravité des autres tireurs (boules de feu, crânes du wither, balles du shulker, charges du
   breeze) : réglages de l'ancien tir, jamais relevés sur BDS.
@@ -112,7 +112,7 @@ bedrock-samples.
   `mount_pathing`.
 - Collision entre entités, hitbox en plusieurs parties (dragon, wither), portes dans la recherche de route.
 - Œufs d'apparition sur une cage à monstres.
-- Inventaire des chevaux et des lamas, bateau mené par le serveur (07-ENTITY-SYSTEM).
+- Bateau mené par le serveur (07-ENTITY-SYSTEM).
 
 ## Code dormant
 

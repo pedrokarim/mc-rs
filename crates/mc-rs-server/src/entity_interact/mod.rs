@@ -13,6 +13,7 @@ pub mod animals;
 pub mod armor_stand;
 pub mod eggs;
 pub mod golems;
+pub mod mounts;
 pub mod objects;
 pub mod paintings;
 pub mod plan;
@@ -67,6 +68,13 @@ pub enum PlayerRequest {
     SpawnGolem {
         kind: crate::mob_entities::MobKind,
         position: [f32; 3],
+    },
+    /// Interact 6 (ouvrir l'inventaire) visant une autre entité que le joueur : sa monture.
+    OpenInventory { target: u64 },
+    /// Cases changées dans la fenêtre de la monture `runtime_id`.
+    MountSlots {
+        runtime_id: u64,
+        writes: Vec<(usize, ItemStack)>,
     },
 }
 
@@ -402,6 +410,10 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
             PlayerRequest::SpawnGolem { kind, position } => {
                 golems::spawn(ctx, addr, kind, position)
             }
+            PlayerRequest::OpenInventory { target } => mounts::open(ctx, addr, target),
+            PlayerRequest::MountSlots { runtime_id, writes } => {
+                mounts::apply_writes(ctx, runtime_id, writes)
+            }
         }
     }
     let dismount = ctx
@@ -466,6 +478,8 @@ fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64, click: [f32; 3]) {
         Action::Unleash => animals::unleash(ctx, target, true),
         Action::Saddle => animals::on_saddle(ctx, addr, target),
         Action::AttachChest => animals::on_chest(ctx, addr, target),
+        Action::EquipBody(_) => mounts::on_equip_body(ctx, addr, target),
+        Action::OpenInventory => mounts::on_click_open(ctx, addr, target),
         Action::Trade => trading::open(ctx, addr, target),
         Action::Repair => golems::repair(ctx, addr, target),
     }

@@ -27,6 +27,10 @@ pub enum Action {
     Unleash,
     Saddle,
     AttachChest,
+    /// Armure de cheval ou tapis de lama posé sur le corps (`mounts.rs`).
+    EquipBody(&'static str),
+    /// Inventaire de la monture qu'on chevauche (`mounts.rs`).
+    OpenInventory,
     Trade,
     Repair,
 }
@@ -49,6 +53,8 @@ impl Action {
             Action::Unleash => "action.interact.unleash",
             Action::Saddle => "action.interact.saddle",
             Action::AttachChest => "action.interact.attachchest",
+            Action::EquipBody(text) => text,
+            Action::OpenInventory => "action.interact.opencontainer",
             Action::Trade => "action.interact.trade",
             Action::Repair => "action.interact.repair",
         }
@@ -217,6 +223,14 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
     let adult = !mob.baby;
     let owned = s.owner == Some(clicker.unique_id);
 
+    // BDS 1.26.66.1 (`ownclick.json`) : le cavalier d'un cheval, d'un âne ou d'un lama apprivoisé
+    // ouvre son inventaire d'un clic, quel que soit l'objet en main.
+    if s.riders.contains(&clicker.unique_id)
+        && s.owner.is_some()
+        && super::mounts::has_inventory(kind)
+    {
+        return Some(Action::OpenInventory);
+    }
     // Laisse : un mob tenu se détache, quel que soit l'objet en main.
     if s.leash_holder == Some(clicker.unique_id) {
         return Some(Action::Unleash);
@@ -316,6 +330,15 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
         && matches!(kind, MobKind::Donkey | MobKind::Mule | MobKind::Llama)
     {
         return Some(Action::AttachChest);
+    }
+    // BDS 1.26.66.1 (`llamainv.json`) : armure sur un cheval apprivoisé, tapis sur un lama apprivoisé.
+    if adult && s.owner.is_some() && mob.equipment.body.is_none() {
+        if kind == MobKind::Horse && super::mounts::is_horse_armor(held) {
+            return Some(Action::EquipBody("action.interact.equiphorsearmor"));
+        }
+        if kind == MobKind::Llama && super::mounts::is_llama_carpet(held) {
+            return Some(Action::EquipBody("action.interact.equipcarpet"));
+        }
     }
     if eats(kind, held) && can_eat(mob) {
         return Some(Action::Feed);

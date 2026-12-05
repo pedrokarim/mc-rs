@@ -130,6 +130,34 @@ impl UpdateTrade {
     }
 }
 
+/// UpdateEquip (S→C, 0x51) : ouvre l'inventaire d'une monture (cheval, âne, mulet, lama). Champs dans
+/// l'ordre de PMMP `UpdateEquipPacket`, du schéma Mojang `UpdateEquipPacketPayload.json` (protocole 2269)
+/// et de gophertunnel `packet/update_equip.go` : fenêtre (u8), type (u8), taille (VarInt32), identifiant
+/// unique de l'entité (VarInt64), puis les cases d'équipement en NBT réseau, racine comprise.
+pub struct UpdateEquip {
+    pub window_id: u8,
+    /// 12, `ContainerType::HORSE`, chez BDS 1.26.66.1 pour toutes les montures.
+    pub window_type: u8,
+    /// BDS 1.26.66.1 envoie 0 (`horseinv.json`).
+    pub size: i32,
+    pub entity_unique_id: i64,
+    pub equip_nbt: Vec<u8>,
+}
+
+impl UpdateEquip {
+    pub const WINDOW_TYPE_HORSE: u8 = 12;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(16 + self.equip_nbt.len());
+        w.write_u8(self.window_id);
+        w.write_u8(self.window_type);
+        w.write_var_i32(self.size);
+        w.write_var_i64(self.entity_unique_id);
+        w.write_raw(&self.equip_nbt);
+        w.into_bytes()
+    }
+}
+
 /// SyncActorProperty (S→C, 0xA5) : propriétés d'entité d'un type, envoyées au client avant ses
 /// entités. Charge utile : un compound en NBT réseau, racine comprise (schéma Mojang
 /// `SyncActorPropertyPacketPayload.json`, gophertunnel `packet/sync_actor_property.go`
@@ -172,6 +200,25 @@ impl ActorProperties {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_equip_header_matches_bds() {
+        // Âne de `horseinv2.json` (BDS 1.26.66.1) : fenêtre 3, type 12, taille 0.
+        let bytes = UpdateEquip {
+            window_id: 3,
+            window_type: UpdateEquip::WINDOW_TYPE_HORSE,
+            size: 0,
+            entity_unique_id: -171798691835,
+            equip_nbt: vec![0x0A, 0x00, 0x00],
+        }
+        .encode();
+        let mut r = crate::io::ProtoReader::new(&bytes);
+        assert_eq!(r.read_u8().unwrap(), 3);
+        assert_eq!(r.read_u8().unwrap(), 12);
+        assert_eq!(r.read_var_i32().unwrap(), 0);
+        assert_eq!(r.read_var_i64().unwrap(), -171798691835);
+        assert_eq!(&bytes[bytes.len() - 3..], &[0x0A, 0x00, 0x00]);
+    }
 
     #[test]
     fn actor_properties_layout() {

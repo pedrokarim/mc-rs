@@ -8,7 +8,7 @@
 //!   (emplacement 1, fenêtre 119), puis MobArmourEquipment, avec ce que le mob porte encore une fois
 //!   ses objets lâchés, même pour un mob sans équipement.
 
-use mc_rs_proto::packets::combat::mob_armor_equipment;
+use mc_rs_proto::packets::combat::mob_armor_equipment_with_body;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{ItemStack, ItemStackWrapper, MobEquipment};
 use rand::Rng;
@@ -24,6 +24,8 @@ pub struct Equipment {
     pub offhand: Option<ItemStack>,
     /// Tête, torse, jambes, pieds.
     pub armor: [Option<ItemStack>; 4],
+    /// Corps : armure de cheval, tapis de lama.
+    pub body: Option<ItemStack>,
 }
 
 fn wrapper(item: &Option<ItemStack>) -> ItemStackWrapper {
@@ -55,12 +57,13 @@ impl Equipment {
     }
 
     pub fn has_armor(&self) -> bool {
-        self.armor.iter().any(Option::is_some)
+        self.armor.iter().any(Option::is_some) || self.body.is_some()
     }
 
-    fn armor_packet(&self, runtime_id: u64) -> Vec<u8> {
+    /// MobArmourEquipment : les quatre pièces et le corps.
+    pub fn armor_packet(&self, runtime_id: u64) -> Vec<u8> {
         let pieces = [0, 1, 2, 3].map(|i| wrapper(&self.armor[i]));
-        mob_armor_equipment(runtime_id, &pieces)
+        mob_armor_equipment_with_body(runtime_id, &pieces, &wrapper(&self.body))
     }
 
     /// MobEquipment de la main (emplacement 0, fenêtre 0).

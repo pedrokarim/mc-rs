@@ -2437,8 +2437,10 @@ impl MobEntityManager {
             let dropped = entity
                 .equipment
                 .drop_on_death(actor_type, &mut rand::thread_rng());
+            let carried = crate::entity_interact::mounts::take_on_death(&mut entity);
             if self.mob_loot {
                 drops.extend(dropped);
+                drops.extend(carried);
             }
             equipment_left = Some(entity.equipment.clone());
             (

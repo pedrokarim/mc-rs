@@ -39,7 +39,8 @@ Les paquets arrivent dans `connection/` et sont mis en attente dans `PlayerLink`
 
 - InventoryTransaction « utiliser un objet sur une entité » : clic droit (action 0) ou coup
   (action 1) ;
-- Interact : survol (action 4, texte du bouton), sortie de véhicule (action 3) ;
+- Interact : survol (action 4, texte du bouton), sortie de véhicule (action 3), inventaire de la
+  monture (action 6 qui vise une autre entité que le joueur) ;
 - PlayerAuthInput : position prédite de la monture, saut et accroupissement ;
 - clic sur un bloc avec un objet posable (bateau, wagonnet, porte-armure, peinture) ou citrouille
   qui complète un golem.
@@ -60,6 +61,7 @@ montures, réapprovisionnement, secousse des bateaux). Les formats des paquets a
 | `armor_stand.rs` | habillage du porte-armure, coup et casse |
 | `paintings.rs` | pose, chute et casse des peintures, apparition selon la distance |
 | `golems.rs` | golems de fer et de neige construits, golem de fer réparé au lingot |
+| `mounts.rs` | inventaire des chevaux, ânes, mulets et lamas : selle, armure de cheval, tapis, coffre |
 
 `Ctx::sync_mob(id, keys)` n'envoie que les index de métadonnées donnés, comme BDS, qui n'envoie
 jamais tout l'état d'une entité pour un seul changement.
@@ -126,6 +128,34 @@ La citrouille qui complète un golem retire ses blocs (LevelEvent 2021, particul
 chacun) avant l'AddActor du golem : colonne de deux blocs de neige, ou T de quatre blocs de fer
 aux coins du bas vides.
 
+### Inventaire des montures
+
+Relevé sur BDS 1.26.66.1 (`horseinv2.json`, `llamainv.json`, `ownclick.json`). Le cavalier d'un
+cheval ou d'un âne apprivoisé voit le bouton `action.interact.opencontainer` dès qu'il monte ;
+mc-rs fait de même pour le mulet et le lama. L'inventaire s'ouvre par Interact 6 qui vise la monture ou par un clic sur elle
+(suivi d'Animate, source `interact`). BDS n'envoie pas de ContainerOpen : UpdateEquip (fenêtre
+suivante, type 12, taille 0, identifiant de la monture, cases d'équipement en NBT réseau), puis
+InventoryContent de la fenêtre. Le cheval a 2 cases (selle, armure) ; l'âne et le mulet ont la
+selle puis 15 cases de coffre, le lama le tapis puis 15 cases de coffre. Le NBT reprend le
+composant `minecraft:equippable` de l'entité ; pour l'armure du cheval, BDS a envoyé les noms
+modernes (`minecraft:iron_horse_armor`) dans un relevé et les anciens
+(`minecraft:horsearmoriron`) dans un autre, mc-rs envoie les modernes.
+
+Le client vise les cases d'équipement par le conteneur 27 et celles du coffre par le conteneur 7,
+au numéro de la fenêtre. BDS refuse le conteneur 27 sur une case de coffre, et un objet que la case
+n'accepte pas (une pomme sur la selle), avec le statut 55 ; mc-rs répond 1, son code d'erreur
+unique. Armure ou tapis posé : MobArmourEquipment avec la case du corps, puis le son `armor` à
+mi-hauteur de la monture ; retiré : MobArmourEquipment seul ; selle retirée : drapeaux de la
+monture. Fermeture : ContainerClose type 247. Un clic avec une armure de cheval
+(`action.interact.equiphorsearmor`) ou un tapis sur un lama (`action.interact.equipcarpet`) pose
+la pièce : MobArmourEquipment, Animate, sons `armor` et `armor.equip_generic`. À la mort, la
+monture lâche sa selle, son armure ou son tapis, son coffre et ce qu'il contient.
+
+Écarts restants : après chaque déplacement dans la fenêtre, BDS renvoie aussi la case touchée
+(InventorySlot de la fenêtre), ce que mc-rs ne fait pour aucun conteneur ; à la mort d'un cheval
+armé ou d'un lama qui porte un tapis, BDS envoie deux MobArmourEquipment vides avant l'ActorEvent 3
+(pas pour l'âne qui n'avait qu'un coffre), mc-rs aucun.
+
 ### Peintures
 
 Relevé sur BDS 1.26.66.1 (`objects2.json`). Pose : LevelEvent 1040 sur le bloc cliqué, AddPainting
@@ -176,11 +206,11 @@ essayé avec un vrai client ; le bot ne fait que se déplacer en ligne droite.
 Chacun porte un commentaire `shortcut:` dans le code :
 
 - les cisailles ne s'usent pas ;
-- le coffre d'un âne, d'un mulet ou d'un lama ne s'ouvre pas (pas d'inventaire de monture) ;
+- le coffre d'un lama a 15 cases quelle que soit sa force ;
 - les objets lâchés par un porte-armure cassé prennent la dispersion des objets au sol, pas celle
   de BDS ;
-- après un clic sur le porte-armure, BDS renvoie tout l'inventaire du joueur, mc-rs seulement la case
-  tenue ;
+- après un clic sur le porte-armure, ou une armure de cheval ou un tapis posé d'un clic, BDS renvoie
+  tout l'inventaire du joueur, mc-rs seulement la case tenue ;
 - les peintures ne sont pas sauvegardées avec le monde ;
 - pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
   ou cartes d'exploration sont retirées ;
@@ -191,7 +221,6 @@ Chacun porte un commentaire `shortcut:` dans le code :
 ## Absent
 
 - Guérison du villageois zombie.
-- Inventaire des chevaux, ânes et lamas.
 - Paquets Event de BDS (télémétrie, succès).
 - Bateau mené par le serveur comme sur BDS, si le suivi du client se révèle faux sur un vrai
   client.

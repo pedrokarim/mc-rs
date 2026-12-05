@@ -120,12 +120,22 @@ pub fn animate(action: u8, actor_runtime_id: u64) -> Vec<u8> {
 /// (`ItemStackWrapper`), PMMP `MobArmorEquipmentPacket`, gophertunnel v1.62.0
 /// `mob_armour_equipment.go`. Le corps (armure de cheval, de loup) est vide pour un joueur.
 pub fn mob_armor_equipment(actor_runtime_id: u64, armor: &[ItemStackWrapper; 4]) -> Vec<u8> {
+    mob_armor_equipment_with_body(actor_runtime_id, armor, &ItemStackWrapper::air())
+}
+
+/// MobArmorEquipment avec la case du corps : armure de cheval, tapis de lama (BDS 1.26.66.1,
+/// `llamainv.json`).
+pub fn mob_armor_equipment_with_body(
+    actor_runtime_id: u64,
+    armor: &[ItemStackWrapper; 4],
+    body: &ItemStackWrapper,
+) -> Vec<u8> {
     let mut w = ProtoWriter::with_capacity(64);
     w.write_var_u64(actor_runtime_id);
     for piece in armor {
         piece.encode_descriptor(&mut w);
     }
-    ItemStackWrapper::air().encode_descriptor(&mut w);
+    body.encode_descriptor(&mut w);
     w.into_bytes()
 }
 

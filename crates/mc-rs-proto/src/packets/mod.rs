@@ -125,6 +125,7 @@ pub mod packet_id {
     pub const VOXEL_SHAPES: u32 = 0x151;
     /// Écran de commerce d'un villageois (gophertunnel `IDUpdateTrade`).
     pub const UPDATE_TRADE: u32 = 0x50;
+    pub const UPDATE_EQUIP: u32 = 0x51;
     /// Tableau (gophertunnel `IDAddPainting`).
     pub const ADD_PAINTING: u32 = 0x16;
     /// Message de l'écran de mort (gophertunnel `IDDeathInfo` = 189, PMMP `DeathInfoPacket`).

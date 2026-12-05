@@ -597,16 +597,32 @@ impl InventoryManager {
         self.associate_id_with_key(window_id, key);
         window.window_id = window_id;
         let window_type = window.window_type();
-        out.push((
-            packet_id::CONTAINER_OPEN,
-            ContainerOpen {
-                window_id,
-                window_type,
-                position: window.pos,
-                actor_unique_id: -1,
-            }
-            .encode(),
-        ));
+        out.push(match window.source {
+            // Une monture s'ouvre par UpdateEquip, sans ContainerOpen (BDS 1.26.66.1, `horseinv.json`).
+            crate::station::WindowSource::Mount {
+                unique_id, kind, ..
+            } => (
+                packet_id::UPDATE_EQUIP,
+                mc_rs_proto::packets::entity::UpdateEquip {
+                    window_id,
+                    window_type,
+                    size: 0,
+                    entity_unique_id: unique_id,
+                    equip_nbt: crate::entity_interact::mounts::equip_nbt(kind),
+                }
+                .encode(),
+            ),
+            _ => (
+                packet_id::CONTAINER_OPEN,
+                ContainerOpen {
+                    window_id,
+                    window_type,
+                    position: window.pos,
+                    actor_unique_id: -1,
+                }
+                .encode(),
+            ),
+        });
         self.current_window_type = window_type as i8;
         self.window = Some(window);
         self.sync_contents(inv, key, out);
@@ -1618,6 +1634,19 @@ impl InventoryManager {
             info.slot_id,
         )?;
         let (key, core) = self.locate_window_and_slot(window_id, net_slot)?;
+        if let Some(crate::station::WindowSource::Mount { kind, .. }) =
+            self.window.as_ref().map(|w| &w.source)
+        {
+            if key == InvKey::Window
+                && !crate::entity_interact::mounts::container_matches(
+                    *kind,
+                    core,
+                    info.container_id,
+                )
+            {
+                return None;
+            }
+        }
         // PMMP `slotExists`.
         (core < self.slot_count(key)).then_some((key, core))
     }
@@ -1811,7 +1840,7 @@ impl InventoryManager {
     }
 
     /// Une boîte de Shulker refuse une autre boîte (PMMP `ShulkerBoxInventory::canAddItem`), une case désactivée
-    /// du crafteur reste vide.
+    /// du crafteur reste vide, une case de monture ne prend que ce qu'elle accepte (selle, armure, tapis).
     fn check_window_accepts(
         &self,
         key: InvKey,
@@ -1821,10 +1850,16 @@ impl InventoryManager {
         if key != InvKey::Window || item.is_air() {
             return Ok(());
         }
-        let Some(crate::station::WindowSource::Block { kind, .. }) =
-            self.window.as_ref().map(|w| &w.source)
-        else {
-            return Ok(());
+        let kind = match self.window.as_ref().map(|w| &w.source) {
+            Some(crate::station::WindowSource::Block { kind, .. }) => kind,
+            Some(crate::station::WindowSource::Mount { kind, .. }) => {
+                return if crate::entity_interact::mounts::accepts(*kind, core, item) {
+                    Ok(())
+                } else {
+                    Err("the mount slot does not accept this item".into())
+                };
+            }
+            _ => return Ok(()),
         };
         match kind {
             crate::block_entities::BlockEntityKind::ShulkerBox
