@@ -106,7 +106,9 @@ bds-capture parity [-only <suite>[/<harnais>],…]
   `{"look": [tangage, lacet]}` (regard, en degrés), `{"use_air": true}` (clic dans le vide avec l'objet tenu, joint au
   PlayerAuthInput suivant comme le fait le client), `{"release": true}` et `{"consume": true}` (ReleaseItem : arc,
   trident, fin d'un repas), `{"use_block": [dx, dy, dz, face]}` (clic droit sur le bloc décalé de celui des pieds
-  du bot, joint au PlayerAuthInput suivant), `{"player_action": 6}` (paquet PlayerAction, ici « quitter le lit »).
+  du bot, joint au PlayerAuthInput suivant), `{"player_action": 6}` (paquet PlayerAction, ici « quitter le lit »). `{"credits_end": true}` (ShowCredits de fin, envoyé par le client
+quand le générique de l'End se termine). Le bot ne traverse qu'un seul portail du Nether par session : un
+second passage reste sans réponse de BDS.
   `-name` donne le nom du joueur hors ligne (deux bots à la fois, par exemple un attaquant et sa cible) ; les autres
   joueurs se visent avec `"minecraft:player"` dans `use_on` et `attack`.
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. Scénarios de redstone dans

@@ -1,80 +1,87 @@
-# Dimensions — éléments à faire après (suivis)
+# Dimensions : écarts restants avec BDS
 
-Liste des éléments restants pour finir les dimensions (Nether / End), après le gros
-chantier génération + forteresse + block entities (fait). Réf chantier :
-[`26-DIMENSIONS-CADRAGE.md`](26-DIMENSIONS-CADRAGE.md) ·
-spec génération : [`27-DIMENSIONS-GENERATION-SPEC.md`](27-DIMENSIONS-GENERATION-SPEC.md).
+Ce qui manque pour que le Nether et l'End se comportent comme dans BDS 1.26.66.1, du plus visible au moins
+visible. Chaque point dit ce qui a été mesuré et ce qui ne l'a pas été. Génération :
+[`27-DIMENSIONS-GENERATION-SPEC.md`](27-DIMENSIONS-GENERATION-SPEC.md) ; architecture et séquences réseau :
+[`26-DIMENSIONS-CADRAGE.md`](26-DIMENSIONS-CADRAGE.md).
 
-## Génération du Nether : état mesuré et écarts restants (2026-12-05)
+## Génération du Nether
 
-Mesure : 90 chunks autour de l'origine, graine 4817747595384169343, comparés bloc à bloc avec BDS 1.26.66.1
-(`scripts/dev/dimension_blocks.py`, test ignoré `chunk_cache::tests::dump_dimension_chunks`). La zone ne
-contient que les biomes enfer et forêt carmin.
+Mesure : 90 chunks autour de l'origine, graine 4817747595384169343, comparés bloc à bloc avec BDS
+(`scripts/dev/dimension_blocks.py`). La zone ne contient que les biomes enfer et forêt carmin.
 
 | Partie | Source | Identique à BDS |
 |---|---|---|
-| Relief (netherrack, lave, air) | `nether_terrain.rs`, relevé sur BDS | 98,04 % des classes |
-| Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
-| Biomes | `nether_biomes.rs` | 100 % des colonnes |
-| Surfaces (nylium, sable des âmes…) | `nether_surface.rs` | 96,7 % du nylium carmin |
-| Tous les blocs | | 88,49 % |
+| Relief (netherrack, lave, air) | `nether_terrain.rs`, relevé sur BDS | 98,04 % des classes |
+| Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
+| Biomes | `nether_biomes.rs` | 100 % des colonnes |
+| Surfaces (nylium, sable des âmes…) | `nether_surface.rs` | 96,7 % du nylium carmin |
+| Tous les blocs | | 88,49 % |
 
-Écarts restants, du plus visible au moins visible :
-- [ ] Décoration : `nether_decorate.rs` vient encore de Nukkit (veines de gravier, de sable des âmes et de
+- [ ] Décoration : `nether_decorate.rs` vient encore de Nukkit (veines de gravier, de sable des âmes et de
   magma en trop, pas de veines de blackstone, champignons géants, vignes et glowstone placés ailleurs). À
   remplacer par les `feature_rules` de BDS et le post-traitement de `NetherGenerator` (0x1481ed1f0).
-- [ ] Carvers du Nether (`nether_cave_carver`) : absents ; une partie de l'air de BDS (91,6 % retrouvé)
+- [ ] Carvers du Nether (`nether_cave_carver`) : absents ; une partie de l'air de BDS (91,6 % retrouvé)
   vient de là.
-- [ ] Plaques de `nether_wart_block` des forêts carmin : 3 %. La fréquence par défaut du bruit des variantes
+- [ ] Plaques de `nether_wart_block` des forêts carmin : 3 %. La fréquence par défaut du bruit des variantes
   (0,0625) et la hauteur où il est lu (y = 0) sont supposées.
-- [ ] Surfaces « capped » (vallée des âmes, deltas de basalte) et forêt biscornue : écrites d'après le code
+- [ ] Surfaces « capped » (vallée des âmes, deltas de basalte) et forêt biscornue : écrites d'après le code
   de BDS, jamais comparées (aucun de ces biomes dans la zone). Relever une zone qui les contient.
-- [ ] Forteresses : le générateur actuel n'est pas celui de BDS (pièces fixes à porter).
-- [ ] Bastions : laissés à l'agent `structures`.
+- [ ] Forteresses : `world/nether_fortress.rs` est un générateur procédural écrit pour mc-rs. BDS pose les
+  pièces fixes de Java 1.12 (`NetherBridgePieces`) ; rien n'est porté. Le butin des coffres et les
+  générateurs de blazes, branchés sur ce générateur, resteront à rebrancher sur les nouvelles pièces.
+- [ ] Bastions, portails en ruine, fossiles : laissés à l'agent `structures`.
 
-## ✅ Déjà fait
-- Terrain + biomes Nether/End (calibré Bedrock via Nukkit ; densités, surfaces, ores,
-  végétation, fungi, deltas, glowstone…).
-- End : piliers vanilla + cristaux, chorus, carte complète (centre/anneau/îles externes).
-- **Forteresse du Nether** (générateur procédural) : ponts, couloirs, salles, nether wart.
-- **Sous-système block entities** : persistance LevelDB + sync client.
-- **Coffres de forteresse** : butin `nether_bridge` (consommé à l'ouverture).
-- **Spawners de forteresse** : tick → apparition des blazes.
+## Génération de l'End
 
-## 🔜 À faire après
+Île centrale et piliers à 100 %, îles extérieures à 99,99 % (chorus à 92,9 % et 93,5 %).
 
-### A. Structures du Nether
-- [ ] **Bastion remnant** — piglins, blocs dorés / gilded blackstone, ponts, coffres de
-  butin (`bastion_*`). Géométrie complexe (plusieurs variantes de salles).
-- [ ] **Ruined portals** — portails en ruine (Nether **et** Overworld) : cadre d'obsidienne
-  partiel, crying obsidian, or, lave, netherrack, coffre de butin enterré.
-- [ ] **Nether fossils** — squelettes en `bone_block` dans les soul sand valleys.
+- [ ] Plantes de chorus : 7 % des tiges et 6,5 % des fleurs diffèrent ; cause non trouvée.
+- [ ] Cités de l'End et navires : absents.
 
-### B. Block entities — consolidation
-- [ ] **Persistance du `chest_manager`** : actuellement runtime-only → les coffres
-  (forteresse incluse) se **re-remplissent au redémarrage** et les modifs joueur sont
-  perdues. Persister les inventaires de coffres (clé LevelDB ou via les block entities).
-- [ ] **Spawner générique** : mapping `EntityIdentifier` → `MobKind` (au lieu du blaze
-  codé en dur) pour réutiliser les spawners avec d'autres mobs / structures.
-- [ ] (Option) **Délai par spawner** : registre runtime du compte à rebours (aujourd'hui
-  approximé par proba/tick) pour coller exactement à `MinSpawnDelay`/`MaxSpawnDelay`.
+## Combat du dragon
 
-### C. Mobs
-- [ ] **Vérifier en jeu** le spawn des mobs du Nether (piglin, zombified piglin, ghast,
-  magma cube, blaze, hoglin, strider, enderman) et de l'End.
+Vérifié par un bot contre mc-rs : arrivée, dix cristaux, dragon, mort du dragon (portail de sortie rallumé,
+œuf, portail de l'End en (-29, 75, 91), 62 blocs changés), générique, retour. Formes et positions des blocs
+comparées à la base de BDS après le même combat ; état sauvegardé dans `dragon_fight.json`. Soin du dragon
+par les cristaux : test unitaire seulement. Explosion d'un cristal frappé : écrite, ni testée ni jouée par
+le bot.
 
-### D. End — fin de la dimension
-- [ ] **End gateways** : après la mort du dragon, anneau de gateways (r ≈ 96) → TP vers
-  les îles externes + retour (`end_gateway_return`, exit `[100,50,0]`).
-- [ ] **End city + end ship** : structures des îles externes (butin, elytra, shulkers).
-- [ ] **end_islands seed-exact Java** (LegacyRandom + SimplexNoise vanilla) si on veut la
-  parité de graine exacte (actuel : forme correcte, pas bit-identique).
+- [ ] Phases de vol du dragon : son IA appartient à l'agent `mobs`. La comparaison porte sur l'état du
+  combat, pas sur la trajectoire.
+- [ ] Dégâts des cristaux au dragon (10 points quand un cristal saute près de lui) : non branchés.
+- [ ] Réapparition du dragon (quatre cristaux posés sur le portail) : absente.
+- [ ] Œuf du dragon : il ne se téléporte pas au clic (`dragon_egg.rs` reste dormant).
 
-### E. Polish génération (optionnel)
-- [ ] Surface rules détaillées 100 % data-driven si on veut s'éloigner des passes codées.
-- [ ] Lanternes / chaînes (viennent avec les structures).
+## Portails
 
----
-**Règle de travail rappelée** : pour tout format binaire / NBT / wire, **recouper PMMP ou
-Nukkit avant d'implémenter** — ne jamais écrire de mémoire (cf. divergence `DisplayEntity*`
-du MobSpawner attrapée en re-vérifiant).
+- [x] Portail du Nether : la liste `PortalRecords` de BDS (`world/portal_records.rs`) retrouve le portail
+  d'arrivée à moins de 128 blocs sur chaque axe et y pose le joueur, dans la colonne la plus proche de la
+  cible. Vérifié par un bot contre mc-rs (aller dans un nouveau portail, retour dans le portail de départ).
+- [ ] Emplacement d'un portail neuf : BDS le pose à 14 à 16 blocs de la cible dans les essais relevés ;
+  l'algorithme n'est pas reproduit (mc-rs le pose au sol le plus proche de la cible).
+- [x] Portail de l'End : arrivée en (100, 50, 0), plateforme d'obsidienne 5 × 5 en y = 49, air sur trois
+  blocs au-dessus, comme BDS.
+- [x] Sortie de l'End : générique (ShowCredits) la première fois seulement, puis retour au point de
+  réapparition, avec la suite de paquets de BDS (Respawn, ChangeDimension avec `respawn`, Respawn,
+  MovePlayer, PlayerAction 14).
+- [ ] Portails de l'End du combat : ils ne téléportent pas encore vers les îles extérieures.
+- [ ] Portail de l'End des forts : le remplissage du cadre par les yeux de l'ender et le voyage marchent,
+  mais les forts n'ont pas encore leur salle du portail (pièces du fort, agent `structures`), et l'œil de
+  l'ender lancé en l'air ne vole pas vers le fort.
+- [ ] Changement de dimension : la suite de BDS est reproduite (ChangeDimension à la position des pieds,
+  chunks, MovePlayer « reset », PlayerAction 14, ni StopSound ni PlayStatus) sauf l'`Event` de statistique
+  et le `LevelEventGeneric` des joueurs endormis, que mc-rs n'envoie pas. BDS envoie le MovePlayer environ
+  300 ms après ChangeDimension, quand les chunks autour du joueur sont prêts ; mc-rs l'envoie tout de suite
+  après le premier lot de chunks.
+- [ ] Mort et réapparition d'une dimension à l'autre (`connection/health.rs`) : en place, jamais comparées à
+  BDS.
+- [ ] Météo au changement de dimension : non comparée.
+
+## Monde dans chaque dimension
+
+Les mobs, les objets au sol, les orbes, les projectiles, les sons et les explosions vivent dans leur
+dimension et ne sont montrés qu'aux joueurs de celle-ci.
+
+- [ ] Apparition naturelle des mobs du Nether et de l'End : relève de l'agent `mobs`, non mesurée ici.
+- [ ] Persistance des coffres (`chest_manager`) : les coffres se remplissent de nouveau au redémarrage.

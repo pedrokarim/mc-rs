@@ -51,9 +51,9 @@ son suivi.
   monde réel
 - [`23-BIOME-FEATURES-EXHAUSTIVE.md`](23-BIOME-FEATURES-EXHAUSTIVE.md) : contenu de chaque biome
 - [`25-BLOCK-PALETTE-EXTRACTION.md`](25-BLOCK-PALETTE-EXTRACTION.md) : extraction de la palette de blocs
-- [`26-DIMENSIONS-CADRAGE.md`](26-DIMENSIONS-CADRAGE.md) : cadrage Nether et End
-- [`27-DIMENSIONS-GENERATION-SPEC.md`](27-DIMENSIONS-GENERATION-SPEC.md) : génération Nether et End
-- [`28-DIMENSIONS-SUIVIS.md`](28-DIMENSIONS-SUIVIS.md) : suivis des dimensions
+- [`26-DIMENSIONS-CADRAGE.md`](26-DIMENSIONS-CADRAGE.md) : architecture des dimensions, changement de dimension, portails, combat du dragon
+- [`27-DIMENSIONS-GENERATION-SPEC.md`](27-DIMENSIONS-GENERATION-SPEC.md) : génération du Nether et de l'End relevée sur BDS
+- [`28-DIMENSIONS-SUIVIS.md`](28-DIMENSIONS-SUIVIS.md) : écarts restants avec BDS
 
 ## Items, inventaire et artisanat
 

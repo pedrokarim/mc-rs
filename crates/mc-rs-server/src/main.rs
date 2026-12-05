@@ -311,8 +311,6 @@ pub mod music_disc;
 #[allow(dead_code)]
 pub mod nbt_tags_ext;
 #[allow(dead_code)]
-pub mod nether_biomes;
-#[allow(dead_code)]
 pub mod nether_fortress;
 #[allow(dead_code)]
 pub mod nether_portal;

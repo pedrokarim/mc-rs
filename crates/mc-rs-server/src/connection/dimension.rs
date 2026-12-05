@@ -1,9 +1,10 @@
 //! Changement de dimension côté connexion (overworld ↔ nether ↔ end).
 //!
-//! Séquence wire reproduite de dragonfly `session.go` (valable depuis 1.19.50, où
-//! c'est le **serveur** qui envoie l'ack de fin) :
-//!   ChangeDimension → NetworkChunkPublisherUpdate → (chunks) → StopSound(silent)
-//!   → PlayStatus(PlayerSpawn) → PlayerAction(DIMENSION_CHANGE_ACK).
+//! Séquence relevée sur BDS 1.26.66.1 (arrivée dans l'End, passage d'un portail du Nether) :
+//!   ChangeDimension (position des pieds) → NetworkChunkPublisherUpdate → (chunks)
+//!   → MovePlayer (mode « reset », position des yeux) → PlayerAction(DIMENSION_CHANGE_ACK).
+//! C'est le serveur qui envoie l'ack de fin. BDS envoie aussi un Event (statistique de changement de
+//! dimension) et un LevelEventGeneric (joueurs endormis), que mc-rs n'envoie pas.
 //!
 //! Le cœur du design (DIM-C) : `self.chunk_cache` est réassigné vers le cache de la
 //! dimension cible (`self.worlds.arc(target)`), si bien que tout le code chunk
@@ -12,12 +13,15 @@
 
 use mc_rs_proto::packets::chunks::NetworkChunkPublisherUpdate;
 use mc_rs_proto::packets::dimension::{ChangeDimension, PlayerAction, ShowCredits};
-use mc_rs_proto::packets::login::{PlayStatus, PlayStatusType};
 use mc_rs_proto::packets::packet_id;
-use mc_rs_proto::packets::world::StopSound;
+use mc_rs_proto::packets::player::MovePlayer;
 use tracing::info;
 
 use super::Connection;
+use crate::combat_packets::{self, respawn_state};
+
+/// Position d'attente d'une réapparition dans une autre dimension (ChangeDimension et premier Respawn de BDS).
+const RESPAWN_PENDING_POSITION: [f32; 3] = [0.0, 32767.0, 0.0];
 
 impl Connection {
     /// Transfère le joueur vers `target_dim` à `position` (position des yeux).
@@ -50,6 +54,13 @@ impl Connection {
         let mut responses = Vec::new();
         // La fenêtre d'un bloc de l'ancienne dimension se ferme.
         self.close_current_window(&mut responses);
+        // Retour par réapparition (sortie de l'End après le générique) : BDS 1.26.66.1 envoie d'abord un
+        // Respawn « recherche du point » à la position quittée.
+        if respawn {
+            let searching =
+                combat_packets::encode_respawn(self.position, respawn_state::SEARCHING_FOR_SPAWN);
+            responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &searching));
+        }
 
         // 1. Bascule le monde courant AVANT de calculer la position d'arrivée.
         self.current_dimension = target_dim;
@@ -60,6 +71,8 @@ impl Connection {
             position
         };
         self.position = position;
+        // Les entrées encore en route depuis l'ancienne dimension sont ignorées jusqu'à l'arrivée.
+        self.player.teleport_pending = Some(position);
         self.sent_chunks.clear();
         self.chunk_load_queue.clear();
         self.visible_entities.clear();
@@ -70,15 +83,32 @@ impl Connection {
         self.last_chunk_x = px >> 4;
         self.last_chunk_z = pz >> 4;
 
-        // 2. ChangeDimension — déclenche le loading screen côté client.
+        // 2. ChangeDimension, à la position des pieds (BDS : (100, 50, 0) à l'arrivée dans l'End). Pour une
+        // réapparition, BDS envoie la position d'attente (0, 32767, 0), redite par un second Respawn.
+        let change_position = if respawn {
+            RESPAWN_PENDING_POSITION
+        } else {
+            [
+                position[0],
+                position[1] - super::PLAYER_EYE_HEIGHT,
+                position[2],
+            ]
+        };
         let change = ChangeDimension {
             dimension: target_dim,
-            position,
+            position: change_position,
             respawn,
             loading_screen_id: None,
         };
         responses
             .push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
+        if respawn {
+            let pending = combat_packets::encode_respawn(
+                RESPAWN_PENDING_POSITION,
+                respawn_state::SEARCHING_FOR_SPAWN,
+            );
+            responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &pending));
+        }
 
         // 3. NetworkChunkPublisherUpdate centré sur la nouvelle position.
         let publisher = NetworkChunkPublisherUpdate {
@@ -95,24 +125,35 @@ impl Connection {
         self.chunk_order_countdown = u32::MAX;
         responses.extend(self.send_chunk_batch());
 
-        // 5. StopSound(silent) — coupe l'audio résiduel de l'ancienne dimension.
-        let stop = StopSound {
-            sound_name: String::new(),
-            stop_all: true,
-            stop_legacy_music: false,
-        };
-        responses.push(self.encode_compressed_packet(packet_id::STOP_SOUND, &stop.encode()));
-
-        // 6. PlayStatus(PlayerSpawn) — confirme le spawn dans la nouvelle dimension.
-        let spawn_status = PlayStatus {
-            status: PlayStatusType::PlayerSpawn,
-        };
-        responses
-            .push(self.encode_compressed_packet(packet_id::PLAY_STATUS, &spawn_status.encode()));
-
-        // 7. Ack serveur-pilotée (depuis 1.19.50 le serveur s'auto-ack).
+        // 5. Réapparition : Respawn « prêt » au point trouvé (BDS l'envoie juste avant l'ack).
         let ack = PlayerAction::dimension_change_ack(self.entity_runtime_id);
-        responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
+        if respawn {
+            let ready = combat_packets::encode_respawn(position, respawn_state::READY_TO_SPAWN);
+            responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &ready));
+            responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
+        }
+
+        // 6. MovePlayer (mode « reset ») à la position d'arrivée, puis l'ack (déjà envoyé pour une
+        // réapparition). BDS 1.26.66.1 n'envoie ni StopSound ni PlayStatus(PlayerSpawn) au changement de
+        // dimension.
+        let arrival = MovePlayer {
+            runtime_entity_id: self.entity_runtime_id,
+            position,
+            pitch: self.pitch,
+            yaw: self.yaw,
+            head_yaw: self.head_yaw,
+            mode: 1,
+            on_ground: true,
+            riding_runtime_id: 0,
+            teleport_cause: 0,
+            teleport_source_actor_type: 0,
+            tick: self.tick,
+        };
+        responses.push(self.encode_compressed_packet(packet_id::MOVE_PLAYER, &arrival.encode()));
+
+        if !respawn {
+            responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
+        }
 
         info!(
             "[{}] dimension change → {} at {:?}",
