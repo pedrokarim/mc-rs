@@ -1974,6 +1974,50 @@ mod tests {
         assert!(mgr.flush_pending_updates(&inv).is_empty());
     }
 
+    /// BDS 1.26.66.1 (suite survie-combat, harnais armure) : un plastron enfilé par une demande de pile
+    /// repart dans un InventorySlot de la fenêtre 120 (case 1), avant la réponse.
+    #[test]
+    fn armor_slot_changed_by_a_request_is_sent_back() {
+        let mut mgr = InventoryManager::new();
+        let mut inv = crate::inventory::PlayerInventory::new();
+        let chestplate = crate::item_registry::network_id("minecraft:iron_chestplate").unwrap();
+        mgr.set_slot(&mut inv, InvKey::Main, 1, ItemStack::new(chestplate, 1, 0));
+        let _ = mgr.flush_pending_updates(&inv);
+        let stack_id = mgr.stack_id_of(InvKey::Main, 1);
+        let request = ItemStackRequest {
+            request_id: -1,
+            actions: vec![StackRequestAction::Place {
+                count: 1,
+                source: SlotInfo {
+                    container_id: ui_id::HOTBAR,
+                    slot_id: 1,
+                    stack_id,
+                },
+                destination: SlotInfo {
+                    container_id: ui_id::ARMOR,
+                    slot_id: 1,
+                    stack_id: 0,
+                },
+            }],
+            filter_strings: Vec::new(),
+        };
+        let outcome = mgr.process_item_stack_request(
+            &mut inv,
+            &request,
+            &mut crate::station::CraftContext::default(),
+        );
+        assert!(outcome.accepted);
+        assert_eq!(inv.armor[1].item.id, chestplate);
+        let ids: Vec<u32> = outcome.packets.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            vec![packet_id::INVENTORY_SLOT, packet_id::ITEM_STACK_RESPONSE]
+        );
+        let mut reader = mc_rs_proto::io::ProtoReader::new(&outcome.packets[0].1);
+        assert_eq!(reader.read_var_u32().unwrap(), container_ids::ARMOR as u32);
+        assert_eq!(reader.read_var_u32().unwrap(), 1);
+    }
+
     /// PMMP `openWindowDeferred` : un second E-key pendant que le premier a
     /// enregistré son windowId dynamique déclenche un close + re-ouverture.
     /// Le second ContainerOpen est différé jusqu'au ACK du close.
