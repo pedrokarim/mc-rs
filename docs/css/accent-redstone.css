@@ -1,0 +1,32 @@
+/* Copie de ecosystem-style-guide/tokens : ne pas modifier ici, modifier la source et relancer sync-tokens.mjs. */
+/*
+ * Accent « redstone » : MC-RS.
+ * Les sept jetons d'accent, dans les deux thèmes. Rien d'autre ne change d'un site à l'autre.
+ *
+ * Le rouge de la redstone est presque celui des erreurs (--bad) : contraste de 1,1 entre les deux
+ * en thème sombre. Sur MC-RS, un état ne se dit donc jamais par la couleur seule ; une erreur a
+ * toujours son icône et son libellé (voir colors.md, « Redstone et erreurs »).
+ */
+
+:root,
+[data-theme='dark'] {
+  --accent: #ff7466;
+  --accent-btn: #f04438;
+  --accent-btn-hover: #f5584c;
+  --accent-hi: #ff9a8f;
+  --accent-lo: #8a160d;
+  --accent-ink: #1a0100;
+  --selected: #3d2224;
+  --backdrop-glow: rgb(240 68 56 / 0.1);
+}
+
+[data-theme='light'] {
+  --accent: #a8190f;
+  --accent-btn: #f04438;
+  --accent-btn-hover: #f5584c;
+  --accent-hi: #ffc0b8;
+  --accent-lo: #b3261b;
+  --accent-ink: #1a0100;
+  --selected: #f8d3cf;
+  --backdrop-glow: rgb(240 68 56 / 0.12);
+}

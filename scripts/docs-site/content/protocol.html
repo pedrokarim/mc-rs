@@ -1,0 +1,82 @@
+<!--
+title: Protocole
+description: La version du protocole Bedrock que parle MC-RS, d'où viennent les formats de paquets depuis la fin de PocketMine-MP, et comment le serveur suit une nouvelle version du jeu.
+-->
+<h1>Protocole</h1>
+
+<p class="lead">MC-RS parle le protocole 2225, celui de Minecraft Bedrock 1.26.60 à 1.26.66. Le numéro est écrit à
+un seul endroit, <code>CURRENT_PROTOCOL</code> dans <code>crates/mc-rs-proto/src/lib.rs</code> ; un client d'une
+autre version est refusé dès le premier paquet.</p>
+
+<h2 id="paquets">Les paquets</h2>
+
+<p>Le crate <code>mc-rs-proto</code> lit et écrit chaque paquet : identifiants, entiers à taille variable, NBT
+réseau, compression des lots (zlib, Snappy ou aucune). Les paquets se rangent par domaine :
+connexion, chunks, entités, joueur, combat, commandes, formulaires, postes de travail, monde.</p>
+
+<p>Une règle tient depuis le début du projet : aucun format n'est deviné. Chaque champ vient d'une référence
+lue avant d'écrire le code, et un format qui change avec le jeu se compare à la nouvelle référence, pas à
+l'ancien code.</p>
+
+<h2 id="references">D'où viennent les formats</h2>
+
+<p>PocketMine-MP a été la référence jusqu'au protocole 1001 (Bedrock 1.26.30) ; son développement s'est arrêté en
+juillet 2026. Depuis, chaque format est croisé entre trois sources indépendantes, et retenu quand elles
+concordent :</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Source</th><th>Ce qu'on y lit</th></tr></thead>
+<tbody>
+<tr><td>Schémas JSON publiés par Mojang (<code>bedrock-protocol-docs</code>)</td><td>Le format officiel de chaque paquet, avec les valeurs permises et les contraintes que le jeu vérifie</td></tr>
+<tr><td>gophertunnel</td><td>Une implémentation en Go, la plus suivie</td></tr>
+<tr><td>CloudburstProtocol</td><td>Une implémentation en Java, un fichier par version</td></tr>
+<tr><td>BDS</td><td>Ce que le serveur officiel envoie vraiment, relevé par le banc de parité</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Les données du jeu (liste des blocs, objets, inventaire créatif) viennent de dragonfly, et les recettes de BDS.</p>
+
+<div class="callout" role="note">
+  <!-- icon: info-box -->
+  <div>
+    <p class="callout__title">Le jeu est plus strict qu'un bot</p>
+    <p>Depuis 1.26.45, le jeu vérifie chaque champ contre les contraintes des schémas de Mojang : une valeur hors
+    liste ou un JSON vide suffit à le déconnecter (écran « Block »). Un bot qui se connecte ne prouve donc pas que
+    le jeu se connectera.</p>
+  </div>
+</div>
+
+<h2 id="historique">Versions suivies</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Date</th><th class="num">Protocole</th><th>Bedrock</th><th>Référence principale</th></tr></thead>
+<tbody>
+<tr><td>Février 2026</td><td class="num">924</td><td>1.26.0</td><td>PocketMine-MP</td></tr>
+<tr><td>Avril 2026</td><td class="num">944</td><td>1.26.10</td><td>PocketMine-MP</td></tr>
+<tr><td>Juillet 2026</td><td class="num">1001</td><td>1.26.30</td><td>PocketMine-MP, dernière version prise en charge</td></tr>
+<tr><td>Septembre 2026</td><td class="num">2169</td><td>1.26.45</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>Octobre 2026</td><td class="num">2193</td><td>1.26.51</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>Décembre 2026</td><td class="num">2225</td><td>1.26.60 à 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="monter">Passer à une nouvelle version</h2>
+
+<ol class="steps">
+  <li>Mettre à jour les références et repérer la dernière version publiée du jeu et son numéro de protocole.</li>
+  <li>Lister les paquets modifiés : notes de Mojang, liste des changements de Cloudburst, différences de
+  gophertunnel entre les deux versions.</li>
+  <li>Comparer le code de MC-RS au nouveau format, paquet par paquet.</li>
+  <li>Changer <code>CURRENT_PROTOCOL</code> et <code>MINECRAFT_VERSION</code>.</li>
+  <li>Si la liste des blocs change, regénérer le registre et ajouter une migration : les mondes existants sont
+  convertis à leur prochaine ouverture.</li>
+  <li>Rejouer le banc de parité contre le BDS de la même version, puis essayer avec le jeu.</li>
+</ol>
+
+<p>Les agents de code du dépôt ont cette procédure sous la forme d'un skill, <code>/update-protocol</code>. Le
+détail de chaque montée est dans <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code> et
+<code>37-PROTOCOL-2225.md</code>.</p>

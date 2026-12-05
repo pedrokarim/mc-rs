@@ -73,6 +73,11 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   `worldgen/structures/jigsaw.rs` ; à relancer à chaque nouvelle version de BDS.
 - `dev/bds_load_area.py <dossier BDS> <x1> <z1> <x2> <z2>` : fait générer et enregistrer une zone à BDS
   (`tickingarea`), pour la comparer à mc-rs.
+- `dev/render_surface_map.py` : carte vue du dessus d'une zone, bloc de surface et biome de chaque colonne.
+  `bds -- <copie de la base> "<cx1,cz1,cx2,cz2>" <sortie.json>` lit un monde enregistré par BDS ; la même zone
+  côté mc-rs vient du test ignoré `dump_surface_map` (`MCRS_DUMP_SEED`, `MCRS_DUMP_RECT`, `MCRS_DUMP_OUT`) ;
+  `render` en fait une image PNG, `compare` compte les colonnes identiques. Les cartes du site en viennent.
+  Lancer sans `python -I` : il lui faut `leveldb` et `PIL` du dossier de l'utilisateur.
 - `dev/build_block_liquid.py` : écrit `crates/mc-rs-server/data/block_liquid.json` (blocs qui peuvent contenir de
   l'eau, réaction à l'eau qui coule), d'après le dump de BDS d'Allay.
 - `dev/build_block_collision.py` : écrit `crates/mc-rs-server/data/block_collision.json` (boîtes de collision
@@ -101,3 +106,13 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   d'une classe), pré-script qui désactive des analyseurs, suivi d'une analyse en cours.
 
 Les benchmarks sont dans [`../benchmarks/`](../benchmarks/).
+
+## Site de documentation (`docs-site/`)
+
+`node scripts/docs-site/build.mjs` écrit le site public dans `docs/` à partir des pages de `docs-site/content/`
+(fragments HTML, schémas dans `content/diagrams/`). Il applique la typographie française hors du code, colore les
+blocs de code, construit l'index de la recherche et le formulaire de configuration (`config-schema.mjs`).
+La liste des commandes vient de `commands.json`, écrit par
+`python -I scripts/docs-site/commands-data.py <BDS>/resource_packs/vanilla/texts/fr_FR.lang` : catalogue de BDS,
+commandes exécutées par mc-rs, descriptions françaises du jeu. Les relancer après un changement de commandes ou
+de réglages, puis commiter `docs/`.

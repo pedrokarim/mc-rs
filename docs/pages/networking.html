@@ -1,353 +1,297 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Networking — MC-RS Documentation</title>
-  <link rel="icon" type="image/png" href="../logo-simple.png">
-  <link rel="stylesheet" href="../style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion des joueurs · MC-RS</title>
+<meta name="description" content="Comment un joueur rejoint MC-RS, en NetherNet ou en RakNet, les ports à ouvrir, la clé d'opérateur et les écrans d'erreur du client.">
+<meta property="og:title" content="Connexion des joueurs · MC-RS">
+<meta property="og:description" content="Comment un joueur rejoint MC-RS, en NetherNet ou en RakNet, les ports à ouvrir, la clé d'opérateur et les écrans d'erreur du client.">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/accent-redstone.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+
 </head>
 <body>
-
-<!-- Header -->
+<a class="sr-only" href="#contenu">Aller au contenu</a>
 <header class="site-header">
-  <button class="hamburger" aria-label="Menu">&#9776;</button>
-  <a href="../" class="header-logo">
-    <img src="../logo-clean.png" alt="MC-RS" class="header-logo-img" style="height:34px;width:auto">
-  </a>
-  <div class="search-wrapper">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input type="text" class="search-input" placeholder="Search documentation...">
-    <span class="search-shortcut">/</span>
-    <div class="search-results"></div>
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
-
-<!-- Sidebar -->
-<nav class="sidebar">
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Getting Started</div>
-    <a href="../" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      Home
-    </a>
-    <a href="overview.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-      Overview
-    </a>
-    <a href="architecture.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M8 10h4m0 0v-4m0 4v4m0-4h4"/></svg>
-      Architecture
-    </a>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Core Systems</div>
-    <a href="protocol.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-      Protocol
-    </a>
-    <a href="networking.html" class="sidebar-link active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-      Networking
-    </a>
-    <a href="world.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      World
-    </a>
+</div>
+<div class="docs">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html" aria-current="page">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="contenu">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Réseau</li></ol>
+  <article class="panel prose">
+<h1>Connexion des joueurs</h1>
+
+<p class="lead">Depuis la version 1.26.60, Minecraft ne rejoint plus un serveur que par NetherNet, un transport
+WebRTC. MC-RS sert NetherNet et l'ancien transport RakNet en même temps, sur le même numéro de port.</p>
+
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 330" role="img" aria-labelledby="transports-title transports-desc">
+<title id="transports-title">Les deux transports servis par MC-RS</title>
+<desc id="transports-desc">Le client 1.26.6x passe par NetherNet : signalisation HTTP sur le port TCP du serveur, puis WebRTC. Les bots et les clients jusqu'à 1.26.5x passent par RakNet sur le port UDP. Les deux arrivent dans la même boucle de jeu.</desc>
+<defs>
+<marker id="tr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="tr-arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="30" width="200" height="96"/>
+<text class="d-title" x="26" y="60">Client Bedrock 1.26.6x</text>
+<text class="d-muted" x="26" y="82">Windows, mobile, consoles</text>
+<text class="d-muted" x="26" y="102">ne parle plus que NetherNet</text>
+<rect class="d-box d-box--raised" x="10" y="200" width="200" height="96"/>
+<text class="d-title" x="26" y="230">Bots, clients ≤ 1.26.5x</text>
+<text class="d-muted" x="26" y="252">bds-capture, mc-rs-sim,</text>
+<text class="d-muted" x="26" y="272">anciens clients</text>
+<rect class="d-box d-box--accent" x="280" y="18" width="220" height="120"/>
+<text class="d-accent" x="296" y="46">NetherNet</text>
+<text class="d-text" x="296" y="70">1. HTTP sur le port TCP 19132</text>
+<text class="d-code" x="310" y="90">POST /v1/join/{id}</text>
+<text class="d-text" x="296" y="114">2. WebRTC (DTLS, ICE)</text>
+<text class="d-muted" x="296" y="130">port UDP éphémère par connexion</text>
+<rect class="d-box" x="280" y="188" width="220" height="120"/>
+<text class="d-title" x="296" y="216">RakNet</text>
+<text class="d-text" x="296" y="240">UDP sur le port 19132</text>
+<text class="d-text" x="296" y="262">fiabilité, ordre, découpage</text>
+<text class="d-text" x="296" y="284">chiffrement AES-256-CTR</text>
+<rect class="d-box d-box--raised" x="570" y="104" width="180" height="120"/>
+<text class="d-title" x="586" y="134">Boucle de jeu</text>
+<text class="d-text" x="586" y="158">même file de paquets,</text>
+<text class="d-text" x="586" y="178">mêmes batchs,</text>
+<text class="d-text" x="586" y="198">même compression</text>
+<path class="d-line d-line--accent" d="M210 78 H276" marker-end="url(#tr-arrow-a)"/>
+<path class="d-line" d="M210 248 H276" marker-end="url(#tr-arrow)"/>
+<path class="d-line d-line--accent" d="M500 78 H535 V140 H566" marker-end="url(#tr-arrow-a)"/>
+<path class="d-line" d="M500 248 H535 V188 H566" marker-end="url(#tr-arrow)"/>
+</svg>
+</div>
+<figcaption>Un seul serveur sert les deux transports en même temps, sur le même numéro de port : le TCP pour la signalisation NetherNet, l'UDP pour RakNet.</figcaption>
+</figure>
+
+<h2 id="transports">Deux transports</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th></th><th>NetherNet</th><th>RakNet</th></tr></thead>
+<tbody>
+<tr><td>Utilisé par</td><td>Le jeu, à partir de 1.26.60</td><td>Les bots, les outils, le jeu jusqu'à 1.26.5x</td></tr>
+<tr><td>Ports</td><td>TCP <code>port</code> pour la prise de contact, puis UDP (<code>udp_port</code>, ou un port au hasard par joueur)</td><td>UDP <code>port</code></td></tr>
+<tr><td>Chiffrement</td><td>DTLS, celui de WebRTC</td><td>AES de Minecraft, négocié au login</td></tr>
+<tr><td>Nom, monde et joueurs dans la liste</td><td><code>GET /v1/join</code> sur le port TCP</td><td>Ping RakNet sur le port UDP, au format de BDS</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="arrivee">Ce qui se passe quand un joueur se connecte</h2>
+
+<ol class="steps">
+  <li><strong>Prise de contact.</strong> Le jeu appelle <code>/v1/join</code> en HTTP sur le port TCP du serveur,
+  envoie son offre WebRTC et reçoit celle du serveur, signée par la clé d'opérateur.</li>
+  <li><strong>Canal de données.</strong> Le jeu et le serveur ouvrent une connexion WebRTC directe ; tout le reste
+  y passe.</li>
+  <li><strong>Login.</strong> Le serveur vérifie la version du jeu et lit l'identité du joueur, signée par son
+  compte Xbox.</li>
+  <li><strong>Packs.</strong> Le serveur propose ses packs de ressources ; le jeu télécharge ceux qui lui
+  manquent.</li>
+  <li><strong>Entrée dans le monde.</strong> Données du monde, chunks autour du joueur, puis apparition.</li>
+</ol>
+
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 640" role="img" aria-labelledby="login-title login-desc">
+<title id="login-title">Séquence de connexion d'un joueur</title>
+<desc id="login-desc">Échange de paquets entre le client et MC-RS, de la négociation du réseau jusqu'à l'apparition du joueur, en cinq étapes : réseau, identité, chiffrement, packs, entrée dans le monde.</desc>
+<defs>
+<marker id="lg-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="lg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="150" y="10" width="140" height="40"/>
+<text class="d-title" x="220" y="36" text-anchor="middle">Client</text>
+<rect class="d-box d-box--accent" x="470" y="10" width="140" height="40"/>
+<text class="d-title" x="540" y="36" text-anchor="middle">MC-RS</text>
+<path class="d-line d-line--dash" d="M220 50 V630"/>
+<path class="d-line d-line--dash" d="M540 50 V630"/>
+
+<text class="d-accent" x="10" y="86">Réseau</text>
+<path class="d-line" d="M222 92 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="86">RequestNetworkSettings</text>
+<path class="d-line d-line--accent" d="M538 120 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="114">NetworkSettings (compression)</text>
+
+<text class="d-accent" x="10" y="166">Identité</text>
+<path class="d-line" d="M222 172 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="166">Login (chaîne Xbox, skin)</text>
+<text class="d-muted" x="560" y="176">vérifie la chaîne JWT</text>
+
+<text class="d-accent" x="10" y="226">Chiffrement</text>
+<path class="d-line d-line--accent" d="M538 220 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="214">ServerToClientHandshake</text>
+<path class="d-line" d="M222 250 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="244">ClientToServerHandshake</text>
+<text class="d-muted" x="560" y="238">ECDH P-384, puis</text>
+<text class="d-muted" x="560" y="254">AES-256-CTR (RakNet)</text>
+<path class="d-line d-line--accent" d="M538 280 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="274">PlayStatus : LoginSuccess</text>
+
+<text class="d-accent" x="10" y="326">Packs</text>
+<path class="d-line d-line--accent" d="M538 320 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="314">ResourcePacksInfo</text>
+<path class="d-line" d="M222 350 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="344">ResourcePackClientResponse</text>
+<path class="d-line d-line--accent" d="M538 380 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="374">ResourcePackDataInfo, ChunkData…</text>
+<path class="d-line d-line--accent" d="M538 410 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="404">ResourcePackStack</text>
+<text class="d-muted" x="560" y="384">packs du serveur,</text>
+<text class="d-muted" x="560" y="400">mcrs_ui, Menu Forge</text>
+
+<text class="d-accent" x="10" y="456">Monde</text>
+<path class="d-line d-line--accent" d="M538 450 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="444">JigsawStructureData</text>
+<path class="d-line d-line--accent" d="M538 480 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="474">StartGame (palette, propriétés)</text>
+<path class="d-line d-line--accent" d="M538 510 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="504">ItemRegistry, CraftingData, CreativeContent…</text>
+<path class="d-line d-line--accent" d="M538 540 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="534">LevelChunk × rayon de vue</text>
+<path class="d-line d-line--accent" d="M538 570 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="564">PlayStatus : PlayerSpawn</text>
+<path class="d-line" d="M222 600 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="594">SetLocalPlayerAsInitialized</text>
+<text class="d-muted" x="560" y="604">le joueur est en jeu</text>
+</svg>
+</div>
+<figcaption>Les étapes de la connexion, dans l'ordre où MC-RS les joue. Avec NetherNet, le serveur envoie le ServerToClientHandshake mais ne chiffre pas le jeu : le transport est déjà sous DTLS, comme chez BDS.</figcaption>
+</figure>
+
+<h2 id="cle">La clé d'opérateur</h2>
+
+<p>Au premier démarrage, MC-RS crée une clé dans <code>run/nethernet_identity_key.pem</code> et écrit son empreinte
+dans le journal. La prise de contact se fait en HTTP sans certificat : le jeu demande donc au joueur, à sa
+première connexion, s'il fait confiance à cette clé. Les connexions suivantes passent sans question.</p>
+
+<div class="callout callout--warn" role="note">
+  <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h16v2H5v14h14v2H3V3zm18 0h-2v18h2V3zM11 15h2v2h-2v-2zm2-8h-2v6h2V7z" fill="currentColor"/></svg>
+  <div>
+    <p class="callout__title">Gardez ce fichier</p>
+    <p>Supprimer ou remplacer la clé repose la question à tous les joueurs. Sauvegardez-la avec le monde.</p>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Features</div>
-    <a href="commands.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      Commands
-    </a>
-    <a href="configuration.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      Configuration
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Roadmap</div>
-    <a href="roadmap.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      Roadmap
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Extensions</div>
-    <a href="plugins.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-      Plugins
-    </a>
-    <a href="web-panel.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      Web Panel
-    </a>
-    <a href="resource-packs.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-      Resource Packs &amp; UI
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Links</div>
-    <a href="https://github.com/pedrokarim/mc-rs" class="sidebar-link" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
+</div>
 
-<div class="sidebar-overlay"></div>
+<h2 id="ports">Ouvrir le serveur à Internet</h2>
 
-<!-- Main Content -->
-<main class="main-content">
-  <div class="content-inner">
+<p>Sur un réseau local, il n'y a rien à régler. Derrière une box ou un pare-feu, NetherNet a besoin d'un port UDP
+fixe et de l'adresse publique à annoncer aux joueurs.</p>
 
-    <h1>Networking</h1>
-    <p class="page-subtitle">RakNet UDP transport with encryption, fragmentation, and reliability.</p>
+<figure class="code">
+<figcaption class="code__head"><span title="run/server.toml">run/server.toml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code><span class="tok-k">[server]</span>
+port = <span class="tok-n">19132</span>
 
-    <!-- RakNet Protocol -->
-    <h2>RakNet Protocol</h2>
-    <p>Minecraft Bedrock Edition uses the <strong>RakNet</strong> protocol over <strong>UDP</strong> (default port <code>19132</code>) as its transport layer, rather than the TCP-based networking used by Java Edition. MC-RS implements the full RakNet layer in the <code>mc-rs-raknet</code> crate.</p>
-    <p>RakNet provides several critical features on top of raw UDP datagrams:</p>
-    <ul>
-      <li><strong>Connection handshake</strong> &mdash; Two-phase open connection request/reply exchange that negotiates the Maximum Transmission Unit (MTU) size and establishes the connection.</li>
-      <li><strong>Reliability types</strong> &mdash; Five reliability modes ranging from unreliable (fire-and-forget) to reliable-ordered (guaranteed delivery in sequence). Each packet specifies its required reliability level.</li>
-      <li><strong>Sequence numbers</strong> &mdash; Every reliable frame carries a monotonically increasing sequence number used for ordering and duplicate detection.</li>
-      <li><strong>Fragmentation</strong> &mdash; Large packets that exceed the negotiated MTU are automatically split into fragments, transmitted independently, and reassembled on the receiving side.</li>
-      <li><strong>ACK/NACK</strong> &mdash; The receiver sends acknowledgment (ACK) and negative acknowledgment (NACK) frames back to the sender, enabling retransmission of lost packets.</li>
-      <li><strong>Congestion control</strong> &mdash; Adaptive send rate based on round-trip time estimates and packet loss, preventing network saturation.</li>
-    </ul>
+<span class="tok-k">[nethernet]</span>
+udp_port = <span class="tok-n">19133</span>
+public_ip = <span class="tok-s">"203.0.113.10"</span></code></pre>
+</figure>
 
-    <div class="diagram">
-      <svg viewBox="0 0 820 200" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">
-        <defs>
-          <marker id="arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
-            <polygon points="0 0, 10 3.5, 0 7" fill="#4ecca3" opacity="0.6"/>
-          </marker>
-        </defs>
+<p>Puis, sur la box, redirigez vers la machine du serveur :</p>
 
-        <!-- Boxes -->
-        <rect x="10" y="70" width="120" height="50" rx="6" fill="#4ecca3"/>
-        <text x="70" y="100" text-anchor="middle" fill="#0f0f1a" font-weight="700">UDP Socket</text>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Port</th><th>Protocole</th><th>Pour</th></tr></thead>
+<tbody>
+<tr><td class="num">19132</td><td>TCP</td><td>Prise de contact NetherNet</td></tr>
+<tr><td class="num">19132</td><td>UDP</td><td>Ping de la liste des serveurs, et RakNet</td></tr>
+<tr><td class="num">19133</td><td>UDP</td><td>Données des joueurs en NetherNet</td></tr>
+</tbody>
+</table>
+</div>
 
-        <rect x="170" y="70" width="120" height="50" rx="6" fill="#4ecca3"/>
-        <text x="230" y="100" text-anchor="middle" fill="#0f0f1a" font-weight="700">RakNet</text>
+<p>Avec <code>public_ip</code>, le serveur refuse de démarrer si <code>udp_port</code> vaut 0 : la box doit
+rediriger un port connu. Si la box redirige un autre numéro de port public, donnez-le dans
+<code>public_port</code>. Le <a href="configuration.html">composeur de configuration</a> a un modèle « Serveur
+public derrière un NAT ».</p>
 
-        <rect x="330" y="70" width="120" height="50" rx="6" fill="#4ecca3"/>
-        <text x="390" y="93" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">Decrypt</text>
-        <text x="390" y="108" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">AES-256-CTR</text>
+<p>Sous Windows, autorisez <code>mc-rs-server.exe</code> dans le pare-feu, en TCP et en UDP : une règle sur le
+programme couvre aussi les ports choisis au hasard quand <code>udp_port</code> vaut 0.</p>
 
-        <rect x="490" y="70" width="120" height="50" rx="6" fill="#4ecca3"/>
-        <text x="550" y="93" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">Decompress</text>
-        <text x="550" y="108" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">zlib / snappy</text>
+<h2 id="erreurs">Écrans d'erreur du jeu</h2>
 
-        <rect x="650" y="70" width="150" height="50" rx="6" fill="#4ecca3"/>
-        <text x="725" y="93" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">Batch Split</text>
-        <text x="725" y="108" text-anchor="middle" fill="#0f0f1a" font-weight="600" font-size="11">&amp; Packet Decode</text>
+<p>Quand le jeu ne peut pas se connecter, il affiche un mot (« Terracotta », « Block »…) et un code
+<code>InitialConnection-NNN</code>. Le nombre est la cause, dans la liste <code>DisconnectFailReason</code> de
+Mojang.</p>
 
-        <!-- Arrows -->
-        <line x1="130" y1="95" x2="168" y2="95" stroke="#4ecca3" stroke-width="1.5" opacity="0.5" marker-end="url(#arr)"/>
-        <line x1="290" y1="95" x2="328" y2="95" stroke="#4ecca3" stroke-width="1.5" opacity="0.5" marker-end="url(#arr)"/>
-        <line x1="450" y1="95" x2="488" y2="95" stroke="#4ecca3" stroke-width="1.5" opacity="0.5" marker-end="url(#arr)"/>
-        <line x1="610" y1="95" x2="648" y2="95" stroke="#4ecca3" stroke-width="1.5" opacity="0.5" marker-end="url(#arr)"/>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Écran</th><th>Cause</th><th>Que faire</th></tr></thead>
+<tbody>
+<tr><td>Terracotta, 149</td><td>Transport non pris en charge : le jeu n'a pas trouvé NetherNet</td><td>Vérifier que <code>[nethernet] enabled = true</code> et que le port TCP est joignable (pare-feu, redirection)</td></tr>
+<tr><td>Block, 90</td><td>Paquet refusé par le jeu</td><td>Un champ envoyé ne respecte pas le format attendu : relever la version du jeu et signaler le problème avec le journal du serveur</td></tr>
+<tr><td>Boat, 148</td><td>Données de structures manquantes</td><td>Le serveur n'est pas à la version du jeu : prendre une version de MC-RS qui la gère</td></tr>
+<tr><td>« Incompatible protocol version »</td><td>Version du jeu différente de celle du serveur</td><td>MC-RS accepte le jeu de 1.26.60 à 1.26.66 : mettre le jeu ou le serveur à jour</td></tr>
+</tbody>
+</table>
+</div>
 
-        <!-- Labels -->
-        <text x="70" y="50" text-anchor="middle" fill="#9a9ab0" font-size="11">Raw bytes</text>
-        <text x="230" y="50" text-anchor="middle" fill="#9a9ab0" font-size="11">Reassemble &amp; order</text>
-        <text x="550" y="50" text-anchor="middle" fill="#9a9ab0" font-size="11">Inflate payload</text>
-        <text x="725" y="50" text-anchor="middle" fill="#9a9ab0" font-size="11">Game packets</text>
+<p>Un serveur qui n'apparaît pas du tout dans la liste ne répond pas au ping UDP : port, pare-feu, ou serveur
+arrêté. La liste complète des codes est dans les notes de développement
+(<code>dev-docs/35-CODES-ERREUR-CLIENT.md</code>).</p>
 
-        <text x="410" y="170" text-anchor="middle" fill="#9a9ab0" font-size="12" font-style="italic">Inbound packet pipeline (Client &rarr; Server)</text>
-      </svg>
-    </div>
-
-    <!-- Packet Reliability -->
-    <h2>Packet Reliability</h2>
-    <p>RakNet defines five reliability types. Each outgoing packet specifies which reliability mode to use, which determines how the transport layer handles delivery guarantees and ordering.</p>
-
-    <table>
-      <thead>
-        <tr><th>ID</th><th>Type</th><th>Guaranteed</th><th>Ordered</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>0</code></td>
-          <td><strong>Unreliable</strong></td>
-          <td>No</td>
-          <td>No</td>
-          <td>Fire-and-forget. No acknowledgment, no retransmission. Lowest overhead, suitable for data that is frequently updated (e.g., position updates where a newer packet supersedes older ones).</td>
-        </tr>
-        <tr>
-          <td><code>1</code></td>
-          <td><strong>UnreliableSequenced</strong></td>
-          <td>No</td>
-          <td>Sequenced</td>
-          <td>Unreliable but sequenced: the receiver discards packets that arrive out of order (older sequence numbers are dropped). Useful for real-time data where only the latest value matters.</td>
-        </tr>
-        <tr>
-          <td><code>2</code></td>
-          <td><strong>Reliable</strong></td>
-          <td>Yes</td>
-          <td>No</td>
-          <td>Guaranteed delivery via ACK/retransmission, but no ordering guarantee. Packets may arrive in any order. Suitable for independent events.</td>
-        </tr>
-        <tr>
-          <td><code>3</code></td>
-          <td><strong>ReliableOrdered</strong></td>
-          <td>Yes</td>
-          <td>Yes</td>
-          <td>Guaranteed delivery and in-order processing. The receiver buffers out-of-order packets until the expected sequence arrives. This is the most common reliability type for game packets in Bedrock.</td>
-        </tr>
-        <tr>
-          <td><code>4</code></td>
-          <td><strong>ReliableSequenced</strong></td>
-          <td>Yes</td>
-          <td>Sequenced</td>
-          <td>Guaranteed delivery but sequenced: if a newer packet has already been processed, older packets are discarded on arrival rather than queued.</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="alert alert-info">
-      <strong>Default:</strong> Bedrock game packets are sent with <strong>ReliableOrdered</strong> (type 3) reliability. This ensures every packet arrives and is processed in the correct order, which is critical for state-changing operations like block updates, inventory transactions, and chat messages.
-    </div>
-
-    <!-- Fragmentation -->
-    <h2>Fragmentation</h2>
-    <p>When a packet exceeds the negotiated <strong>MTU</strong> (Maximum Transmission Unit, typically ~1400 bytes after RakNet overhead), it must be split into smaller fragments that each fit within a single UDP datagram. RakNet handles this transparently.</p>
-
-    <h3>Fragment Header</h3>
-    <p>Each fragment carries three additional fields that enable reassembly:</p>
-
-    <pre><code><span class="cm">// Fragment metadata in the RakNet frame header</span>
-<span class="ty">FragmentInfo</span> {
-    compound_id: <span class="ty">u16</span>,    <span class="cm">// Unique ID grouping all fragments of the same packet</span>
-    compound_size: <span class="ty">u32</span>,  <span class="cm">// Total number of fragments in this packet</span>
-    compound_index: <span class="ty">u32</span>, <span class="cm">// This fragment's index (0-based) within the group</span>
-}</code></pre>
-
-    <h3>Reassembly Process</h3>
-    <ol>
-      <li>The sender splits the oversized packet into N fragments, each assigned the same <code>compound_id</code>, with <code>compound_size = N</code> and sequential <code>compound_index</code> values from 0 to N-1.</li>
-      <li>Each fragment is wrapped in a standard RakNet reliability frame and sent independently. Fragments may arrive in any order.</li>
-      <li>The receiver maintains a reassembly buffer keyed by <code>compound_id</code>. As each fragment arrives, it is stored at its <code>compound_index</code> position.</li>
-      <li>Once all <code>compound_size</code> fragments have been received, the receiver concatenates them in index order to reconstruct the original packet payload.</li>
-      <li>Incomplete fragment groups are kept in the buffer until completion or timeout (preventing memory exhaustion from abandoned transmissions).</li>
-    </ol>
-
-    <div class="alert alert-warn">
-      <strong>MTU negotiation:</strong> The MTU is negotiated during the Open Connection Request 1 phase. The client sends padding bytes to test the maximum datagram size the network path supports. The server responds with the agreed-upon MTU in Open Connection Reply 1. Typical values range from 1400 to 1492 bytes.
-    </div>
-
-    <!-- Encryption -->
-    <h2>Encryption</h2>
-    <p>After the initial login JWT exchange, all subsequent Bedrock packets are encrypted using <strong>AES-256-CTR</strong> (Counter mode). The key exchange uses <strong>ECDH (Elliptic Curve Diffie-Hellman)</strong> over the <strong>P-384 (secp384r1)</strong> curve. This is handled by the <code>mc-rs-crypto</code> crate.</p>
-
-    <h3>Key Exchange Flow</h3>
-    <ol>
-      <li><strong>Client Login</strong> &mdash; The client sends a <code>Login</code> packet containing a JWT chain with its identity public key (EC P-384).</li>
-      <li><strong>Server keypair generation</strong> &mdash; The server generates an ephemeral EC P-384 keypair for this session.</li>
-      <li><strong>ECDH shared secret</strong> &mdash; The server computes the ECDH shared secret using the client's public key and the server's private key.</li>
-      <li><strong>Key derivation</strong> &mdash; The shared secret is hashed with <strong>SHA-256</strong> to derive a 256-bit encryption key. The first 16 bytes of the key also serve as the initialization vector (IV).</li>
-      <li><strong>ServerToClientHandshake</strong> &mdash; The server sends a JWT containing its public key. The client performs the same ECDH computation to derive the identical key.</li>
-      <li><strong>ClientToServerHandshake</strong> &mdash; The client confirms encryption is active. From this point, every packet is encrypted.</li>
-    </ol>
-
-    <pre><code><span class="cm">// Encryption key derivation (simplified)</span>
-<span class="kw">let</span> shared_secret = <span class="fn">ecdh_p384</span>(server_private_key, client_public_key);
-<span class="kw">let</span> salt = <span class="cm">/* from JWT claim */</span>;
-<span class="kw">let</span> key_material = <span class="fn">sha256</span>(&amp;[salt, shared_secret].<span class="fn">concat</span>());
-
-<span class="cm">// AES-256-CTR cipher</span>
-<span class="kw">let</span> aes_key: [<span class="ty">u8</span>; <span class="num">32</span>] = key_material;
-<span class="kw">let</span> iv: [<span class="ty">u8</span>; <span class="num">16</span>] = key_material[..<span class="num">16</span>].<span class="fn">try_into</span>().<span class="fn">unwrap</span>();
-
-<span class="cm">// All packets after handshake: encrypt(compress(batch(packets)))</span></code></pre>
-
-    <div class="alert alert-info">
-      <strong>Packet format after encryption:</strong> The encrypted payload includes the compressed batch data followed by a SHA-256 checksum of the packet content. The receiver verifies this checksum after decryption to detect tampering or corruption.
-    </div>
-
-    <!-- Compression -->
-    <h2>Compression</h2>
-    <p>Before encryption, Bedrock packets are compressed to reduce bandwidth usage. The compression algorithm and threshold are negotiated early in the connection via the <code>NetworkSettings</code> packet.</p>
-
-    <h3>Compression Options</h3>
-    <table>
-      <thead>
-        <tr><th>Algorithm</th><th>ID</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Zlib (Deflate)</strong></td>
-          <td><code>0x00</code></td>
-          <td>Standard zlib deflate compression. Best compression ratio. Used by default in MC-RS and most servers.</td>
-        </tr>
-        <tr>
-          <td><strong>Snappy</strong></td>
-          <td><code>0x01</code></td>
-          <td>Google's Snappy compression. Faster than zlib with lower compression ratio. Good for high-throughput scenarios.</td>
-        </tr>
-        <tr>
-          <td><strong>None</strong></td>
-          <td><code>0xFF</code></td>
-          <td>No compression. Raw batch payload. Only useful for debugging or on local networks with no bandwidth constraints.</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <p>The <strong>compression threshold</strong> determines the minimum batch payload size (in bytes) before compression is applied. MC-RS defaults to a threshold of <strong>1 byte</strong>, meaning virtually all packets are compressed. Batches smaller than the threshold are sent with a <code>0xFF</code> compression header byte (uncompressed).</p>
-
-    <p>Compression is applied <strong>per-batch</strong>, not per individual packet. Multiple game packets are first bundled into a single batch, the batch payload is compressed, and then (if encryption is active) the compressed bytes are encrypted.</p>
-
-    <pre><code><span class="cm">// Outbound pipeline order</span>
-<span class="cm">// 1. Encode individual packets</span>
-<span class="cm">// 2. Bundle into batch (length-prefixed sub-packets)</span>
-<span class="cm">// 3. Compress batch payload (zlib/snappy if above threshold)</span>
-<span class="cm">// 4. Encrypt compressed bytes (AES-256-CTR + SHA-256 checksum)</span>
-<span class="cm">// 5. Wrap in RakNet reliability frame</span>
-<span class="cm">// 6. Fragment if exceeds MTU</span>
-<span class="cm">// 7. Send via UDP socket</span></code></pre>
-
-    <!-- Connection Lifecycle -->
-    <h2>Connection Lifecycle</h2>
-    <p>A Bedrock client connection goes through a well-defined sequence of phases, from initial server discovery through active gameplay to disconnection.</p>
-
-    <ol>
-      <li>
-        <strong>Unconnected Ping/Pong (server list)</strong> &mdash; The client broadcasts an Unconnected Ping to discover servers on the LAN or to query a specific address. The server responds with an Unconnected Pong containing the MOTD, player count, max players, and server name. This is used by the server list UI.
-      </li>
-      <li>
-        <strong>Open Connection Request 1 / Reply 1 (MTU negotiation)</strong> &mdash; The client sends a request with padding bytes to probe the maximum MTU. The server responds with the agreed MTU size and its GUID. This is the first step of the RakNet handshake.
-      </li>
-      <li>
-        <strong>Open Connection Request 2 / Reply 2 (connection established)</strong> &mdash; The client confirms the MTU and provides its client address. The server responds with its address and the encryption public key. The RakNet connection is now established.
-      </li>
-      <li>
-        <strong>Connection Request / Connection Request Accepted</strong> &mdash; An internal RakNet handshake that timestamps the connection and exchanges system addresses.
-      </li>
-      <li>
-        <strong>Game packets begin</strong> &mdash; The protocol transitions to game-level packets: <code>RequestNetworkSettings</code>, <code>Login</code>, encryption handshake, resource packs, <code>StartGame</code>, chunk loading, and finally <code>PlayStatus(PlayerSpawn)</code>.
-      </li>
-      <li>
-        <strong>Disconnect or timeout</strong> &mdash; The connection ends via a <code>Disconnect</code> packet (graceful) or by RakNet timeout if no packets are received within the keepalive window (typically 10 seconds).
-      </li>
-    </ol>
-
-    <div class="alert alert-info">
-      <strong>Async I/O:</strong> MC-RS uses tokio for async UDP socket handling. Each client connection is processed in the main task with non-blocking I/O. The RakNet layer manages per-connection state (sequence counters, fragment buffers, ordering channels) without spawning separate tasks per client.
-    </div>
-
-  </div>
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/networking.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/commands.html"><small>Page précédente</small>Commandes</a><a href="../pages/protocol.html"><small>Page suivante</small>Protocole</a></nav>
 </main>
-
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#transports">Deux transports</a></li><li class="toc-2"><a href="#arrivee">Ce qui se passe quand un joueur se connecte</a></li><li class="toc-2"><a href="#cle">La clé d'opérateur</a></li><li class="toc-2"><a href="#ports">Ouvrir le serveur à Internet</a></li><li class="toc-2"><a href="#erreurs">Écrans d'erreur du jeu</a></li></ul></nav></aside>
+</div>
 <footer class="site-footer">
-  MC-RS &mdash; Minecraft Bedrock Edition Server in Rust &mdash; <a href="https://github.com/pedrokarim/mc-rs">GitHub</a> &mdash; MIT License
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
 </footer>
-
-<script src="../nav.js"></script>
-<script src="../search-data.js"></script>
-<script src="../search.js"></script>
+<script>window.SITE_ROOT = '../';</script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 640" role="img" aria-labelledby="login-title login-desc">
+<title id="login-title">Séquence de connexion d'un joueur</title>
+<desc id="login-desc">Échange de paquets entre le client et MC-RS, de la négociation du réseau jusqu'à l'apparition du joueur, en cinq étapes : réseau, identité, chiffrement, packs, entrée dans le monde.</desc>
+<defs>
+<marker id="lg-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="lg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="150" y="10" width="140" height="40"/>
+<text class="d-title" x="220" y="36" text-anchor="middle">Client</text>
+<rect class="d-box d-box--accent" x="470" y="10" width="140" height="40"/>
+<text class="d-title" x="540" y="36" text-anchor="middle">MC-RS</text>
+<path class="d-line d-line--dash" d="M220 50 V630"/>
+<path class="d-line d-line--dash" d="M540 50 V630"/>
+
+<text class="d-accent" x="10" y="86">Réseau</text>
+<path class="d-line" d="M222 92 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="86">RequestNetworkSettings</text>
+<path class="d-line d-line--accent" d="M538 120 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="114">NetworkSettings (compression)</text>
+
+<text class="d-accent" x="10" y="166">Identité</text>
+<path class="d-line" d="M222 172 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="166">Login (chaîne Xbox, skin)</text>
+<text class="d-muted" x="560" y="176">vérifie la chaîne JWT</text>
+
+<text class="d-accent" x="10" y="226">Chiffrement</text>
+<path class="d-line d-line--accent" d="M538 220 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="214">ServerToClientHandshake</text>
+<path class="d-line" d="M222 250 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="244">ClientToServerHandshake</text>
+<text class="d-muted" x="560" y="238">ECDH P-384, puis</text>
+<text class="d-muted" x="560" y="254">AES-256-CTR (RakNet)</text>
+<path class="d-line d-line--accent" d="M538 280 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="274">PlayStatus : LoginSuccess</text>
+
+<text class="d-accent" x="10" y="326">Packs</text>
+<path class="d-line d-line--accent" d="M538 320 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="314">ResourcePacksInfo</text>
+<path class="d-line" d="M222 350 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="344">ResourcePackClientResponse</text>
+<path class="d-line d-line--accent" d="M538 380 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="374">ResourcePackDataInfo, ChunkData…</text>
+<path class="d-line d-line--accent" d="M538 410 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="404">ResourcePackStack</text>
+<text class="d-muted" x="560" y="384">packs du serveur,</text>
+<text class="d-muted" x="560" y="400">mcrs_ui, Menu Forge</text>
+
+<text class="d-accent" x="10" y="456">Monde</text>
+<path class="d-line d-line--accent" d="M538 450 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="444">JigsawStructureData</text>
+<path class="d-line d-line--accent" d="M538 480 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="474">StartGame (palette, propriétés)</text>
+<path class="d-line d-line--accent" d="M538 510 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="504">ItemRegistry, CraftingData, CreativeContent…</text>
+<path class="d-line d-line--accent" d="M538 540 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="534">LevelChunk × rayon de vue</text>
+<path class="d-line d-line--accent" d="M538 570 H224" marker-end="url(#lg-a)"/><text class="d-code" x="300" y="564">PlayStatus : PlayerSpawn</text>
+<path class="d-line" d="M222 600 H536" marker-end="url(#lg-r)"/><text class="d-code" x="300" y="594">SetLocalPlayerAsInitialized</text>
+<text class="d-muted" x="560" y="604">le joueur est en jeu</text>
+</svg>
+</div>
+<figcaption>Les étapes de la connexion, dans l'ordre où MC-RS les joue. Avec NetherNet, le serveur envoie le ServerToClientHandshake mais ne chiffre pas le jeu : le transport est déjà sous DTLS, comme chez BDS.</figcaption>
+</figure>

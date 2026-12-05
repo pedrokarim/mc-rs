@@ -1,186 +1,227 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plugins — MC-RS Documentation</title>
-  <link rel="icon" type="image/png" href="../logo-simple.png">
-  <link rel="stylesheet" href="../style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugins Lua · MC-RS</title>
+<meta name="description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
+<meta property="og:title" content="Plugins Lua · MC-RS">
+<meta property="og:description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/accent-redstone.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+
 </head>
 <body>
-
-<!-- Header -->
+<a class="sr-only" href="#contenu">Aller au contenu</a>
 <header class="site-header">
-  <button class="hamburger" aria-label="Menu">&#9776;</button>
-  <a href="../" class="header-logo">
-    <img src="../logo-clean.png" alt="MC-RS" class="header-logo-img" style="height:34px;width:auto">
-  </a>
-  <div class="search-wrapper">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input type="text" class="search-input" placeholder="Search documentation...">
-    <span class="search-shortcut">/</span>
-    <div class="search-results"></div>
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
-
-<!-- Sidebar -->
-<nav class="sidebar">
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Getting Started</div>
-    <a href="../" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      Home
-    </a>
-    <a href="overview.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-      Overview
-    </a>
-    <a href="architecture.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M8 10h4m0 0v-4m0 4v4m0-4h4"/></svg>
-      Architecture
-    </a>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Core Systems</div>
-    <a href="protocol.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-      Protocol
-    </a>
-    <a href="networking.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-      Networking
-    </a>
-    <a href="world.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      World
-    </a>
+</div>
+<div class="docs">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html" aria-current="page">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="contenu">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Étendre le serveur</li></ol>
+  <article class="panel prose">
+<h1>Plugins Lua</h1>
+
+<p class="lead">Un plugin est un dossier dans <code>plugins/</code> avec un <code>plugin.yml</code> et un script Lua
+5.4. Le serveur les charge au démarrage. Aujourd'hui, un plugin peut ajouter des commandes, lancer celles du
+serveur, planifier des tâches et lire sa configuration.</p>
+
+<div class="callout callout--warn" role="note">
+  <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h16v2H5v14h14v2H3V3zm18 0h-2v18h2V3zM11 15h2v2h-2v-2zm2-8h-2v6h2V7z" fill="currentColor"/></svg>
+  <div>
+    <p class="callout__title">Une API encore courte</p>
+    <p>Les événements (<code>register_event</code>) sont enregistrés mais le serveur ne les déclenche pas encore,
+    et un plugin ne peut pas lire ni modifier le monde autrement qu'en lançant une commande. Ouvrir l'API au
+    contenu et aux mécaniques de jeu est la prochaine grande étape du projet (<a href="roadmap.html">feuille de
+    route</a>).</p>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Features</div>
-    <a href="commands.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      Commands
-    </a>
-    <a href="configuration.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      Configuration
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Roadmap</div>
-    <a href="roadmap.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      Roadmap
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Extensions</div>
-    <a href="plugins.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-      Plugins
-    </a>
-    <a href="web-panel.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      Web Panel
-    </a>
-    <a href="resource-packs.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-      Resource Packs &amp; UI
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Links</div>
-    <a href="https://github.com/pedrokarim/mc-rs" class="sidebar-link" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
+</div>
 
-<div class="sidebar-overlay"></div>
+<h2 id="dossier">Un premier plugin</h2>
 
-<!-- Main Content -->
-<main class="main-content">
-  <div class="content-inner">
+<figure class="code">
+<figcaption class="code__head"><span title="Texte">Texte</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code>plugins/
+  bonjour/
+    plugin.yml
+    main.lua
+    config.yml     (facultatif)</code></pre>
+</figure>
 
-    <h1>Plugins</h1>
-    <p class="page-subtitle">Extend the server with Lua 5.4 plugins — manifests, events, a tick scheduler, and custom commands.</p>
+<figure class="code">
+<figcaption class="code__head"><span title="plugins/bonjour/plugin.yml">plugins/bonjour/plugin.yml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code>name: Bonjour
+version: 1.0.0
+main: main.lua
+api: 1.0.0
+description: <span class="tok-s">"Dit bonjour"</span>
+load: POSTWORLD
 
-    <p>MC-RS ships a plugin runtime built on <a href="https://github.com/mlua-rs/mlua" target="_blank" rel="noopener">mlua</a> (Lua 5.4). Plugins are discovered from a <code>plugin.yml</code> manifest in the PocketMine-MP style, then loaded, enabled, and ticked alongside the server.</p>
+commands:
+  bonjour:
+    description: <span class="tok-s">"Dit bonjour à un joueur"</span>
+    usage: <span class="tok-s">"/bonjour [nom]"</span>
+    aliases: [<span class="tok-s">"salut"</span>]
+    permission: <span class="tok-s">"bonjour.command"</span>
 
-    <div class="alert alert-info">
-      <strong>Today:</strong> the extension story is Lua plus the native Rust command/runtime traits. A sandboxed WASM runtime is not implemented.
-    </div>
+permissions:
+  bonjour.command:
+    description: <span class="tok-s">"Utiliser /bonjour"</span>
+    default: <span class="tok-k">true</span></code></pre>
+</figure>
 
-    <h2>Plugin layout</h2>
-    <pre><code>plugins/
-└── MyPlugin/
-    ├── plugin.yml      <span class="cm"># manifest (name, version, commands, permissions)</span>
-    └── main.lua        <span class="cm"># entry point referenced by `main:`</span></code></pre>
+<figure class="code">
+<figcaption class="code__head"><span title="plugins/bonjour/main.lua">plugins/bonjour/main.lua</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code>save_default_config()
+<span class="tok-k">local</span> config = load_config() <span class="tok-k">or</span> {}
+<span class="tok-k">local</span> prefix = config.prefix <span class="tok-k">or</span> <span class="tok-s">"[Bonjour]"</span>
 
-    <h2>Manifest (plugin.yml)</h2>
-    <pre><code><span class="kw">name</span>: ExampleLua
-<span class="kw">version</span>: 1.0.0
-<span class="kw">main</span>: main.lua
-<span class="kw">api</span>: ["1.0.0"]
-<span class="kw">author</span>: you
-<span class="kw">load</span>: POSTWORLD          <span class="cm"># or STARTUP</span>
-<span class="kw">commands</span>:
-  hello:
-    description: Say hello
-    usage: /hello
-    permission: example.hello
-<span class="kw">permissions</span>:
-  example.hello:
-    default: true</code></pre>
+<span class="tok-k">function</span> on_enable()
+  log(<span class="tok-s">"prêt, essayez /bonjour"</span>)
+<span class="tok-k">end</span>
 
-    <h2>Capabilities</h2>
-    <table>
-      <thead><tr><th>API</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Commands</strong></td><td>Register a Lua handler for each command declared in the manifest.</td></tr>
-        <tr><td><strong>Events</strong></td><td>Subscribe to server events (e.g. <code>PlayerJoin</code>) with a Lua callback.</td></tr>
-        <tr><td><strong>Scheduler</strong></td><td>Schedule a callback to fire after N server ticks.</td></tr>
-        <tr><td><strong>Log / Broadcast</strong></td><td>Write to the server log or broadcast a message to all players.</td></tr>
-      </tbody>
-    </table>
+register_command(<span class="tok-s">"bonjour"</span>, <span class="tok-k">function</span>(sender, args)
+  <span class="tok-k">local</span> cible = args[<span class="tok-n">1</span>] <span class="tok-k">or</span> sender.name
+  broadcast(prefix .. <span class="tok-s">" Bonjour, "</span> .. cible .. <span class="tok-s">" !"</span>)
+  <span class="tok-k">return</span> <span class="tok-s">"Message envoyé."</span>
+<span class="tok-k">end</span>)</code></pre>
+</figure>
 
-    <h2>Example (main.lua)</h2>
-    <pre><code><span class="cm">-- runs when the plugin is enabled</span>
-mcrs.log(<span class="str">"ExampleLua enabled"</span>)
+<p>La valeur rendue par le gestionnaire est envoyée au joueur qui a tapé la commande. Relancez le serveur : la
+commande apparaît dans la complétion du jeu, avec ses alias.</p>
 
-<span class="cm">-- command handler declared in plugin.yml</span>
-mcrs.command(<span class="str">"hello"</span>, <span class="kw">function</span>(sender, args)
-    mcrs.broadcast(<span class="str">"Hello from Lua!"</span>)
-<span class="kw">end</span>)
+<h2 id="plugin-yml">Le fichier plugin.yml</h2>
 
-<span class="cm">-- react to an event</span>
-mcrs.on(<span class="str">"PlayerJoin"</span>, <span class="kw">function</span>(player)
-    mcrs.log(player.name .. <span class="str">" joined"</span>)
-<span class="kw">end</span>)
+<p>Le format reprend celui de PocketMine-MP.</p>
 
-<span class="cm">-- run something 100 ticks (5s) from now</span>
-mcrs.after(<span class="num">100</span>, <span class="kw">function</span>()
-    mcrs.broadcast(<span class="str">"5 seconds later..."</span>)
-<span class="kw">end</span>)</code></pre>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Clé</th><th>Rôle</th></tr></thead>
+<tbody>
+<tr><td><code>name</code>, <code>version</code>, <code>main</code>, <code>api</code></td><td>Obligatoires. <code>main</code> désigne le script Lua.</td></tr>
+<tr><td><code>description</code>, <code>author</code> ou <code>authors</code>, <code>website</code></td><td>Informations sur le plugin.</td></tr>
+<tr><td><code>prefix</code></td><td>Préfixe des messages du plugin dans le journal (son nom par défaut).</td></tr>
+<tr><td><code>load</code></td><td><code>STARTUP</code> ou <code>POSTWORLD</code> (après le chargement du monde).</td></tr>
+<tr><td><code>depend</code>, <code>softdepend</code>, <code>loadbefore</code></td><td>Ordre de chargement entre plugins.</td></tr>
+<tr><td><code>commands</code>, <code>permissions</code></td><td>Commandes déclarées, avec description, usage, alias et permission ; permissions et leur valeur par défaut.</td></tr>
+<tr><td><code>enabled</code></td><td>Propre à MC-RS : <code>false</code> laisse le plugin de côté sans retirer son dossier.</td></tr>
+</tbody>
+</table>
+</div>
 
-    <div class="alert alert-warn">
-      <strong>Note:</strong> the exact Lua host API surface is evolving. Use <code>/plugins</code> in-game to list loaded plugins and <code>/reload</code> to reload them.
-    </div>
+<h2 id="api">L'API</h2>
 
-    <h2>Native command engine</h2>
-    <p>Under the hood, plugin and built-in commands share the same generic engine in <code>mc-rs-command</code> and drive the world through the <code>ServerCommandRuntime</code> trait. See <a href="commands.html">Commands</a> for details.</p>
+<p>Le script appelle des fonctions globales. <code>os</code>, <code>io</code>, <code>debug</code>,
+<code>loadfile</code> et <code>dofile</code> sont retirés : un plugin n'accède ni aux fichiers ni aux programmes de
+la machine.</p>
 
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Fonction</th><th>Effet</th></tr></thead>
+<tbody>
+<tr><td><code>register_command(nom, fonction)</code></td><td>Branche une commande déclarée dans <code>plugin.yml</code>. La fonction reçoit <code>sender</code>, <code>args</code>, <code>raw_args</code> et <code>label</code>.</td></tr>
+<tr><td><code>run_command(ligne)</code></td><td>Lance une commande du serveur (<code>fill</code>, <code>setblock</code>, <code>give</code>…) au nom du joueur, une fois le gestionnaire terminé. Les commandes d'un plugin ne se lancent pas ainsi.</td></tr>
+<tr><td><code>broadcast(message)</code></td><td>Envoie un message à tous les joueurs.</td></tr>
+<tr><td><code>schedule_after(ticks, fonction)</code></td><td>Appelle la fonction plus tard. Le délai compte en ticks du serveur, 100 par seconde : <code>schedule_after(100, f)</code> attend une seconde.</td></tr>
+<tr><td><code>log</code>, <code>warn</code>, <code>error_log</code></td><td>Écrivent dans le journal du serveur, précédés du préfixe du plugin.</td></tr>
+<tr><td><code>save_default_config()</code>, <code>load_config()</code></td><td>Copient le <code>config.yml</code> du plugin dans son dossier de données s'il n'y est pas, puis le lisent en table Lua.</td></tr>
+<tr><td><code>get_plugin_name()</code>, <code>get_data_folder()</code>, <code>get_config_path()</code></td><td>Nom du plugin, dossier de données (<code>run/plugin_data/&lt;plugin&gt;/</code>), chemin de sa configuration.</td></tr>
+<tr><td><code>register_event(nom, fonction)</code></td><td>Enregistre un gestionnaire d'événement. Pas encore appelé par le serveur.</td></tr>
+</tbody>
+</table>
+</div>
 
-  </div>
+<p>Fonctions appelées par le serveur si le script les définit : <code>on_load()</code>, <code>on_enable()</code>,
+<code>on_disable()</code>.</p>
+
+<p><code>sender</code> a les champs <code>name</code>, <code>is_player</code>, <code>is_op</code>, et pour un joueur
+sa position <code>x</code>, <code>y</code>, <code>z</code>.</p>
+
+<h2 id="exemples">Exemples livrés</h2>
+
+<ul>
+  <li><code>plugins/example-lua/</code> : une commande, une configuration, les trois fonctions d'étapes.</li>
+  <li><code>plugins/test-zones/</code> : <code>/testzone &lt;zone&gt;</code> construit un terrain de test devant le
+  joueur avec <code>run_command</code> (minerais, plantes, cultures mûres), <code>/testzone clear</code>
+  l'efface.</li>
+</ul>
+
+<p>Pour envoyer au jeu des blocs, des objets ou des interfaces propres à un serveur, voir
+<a href="resource-packs.html">Packs et interfaces</a> et <a href="menu-forge.html">Menu Forge</a>.</p>
+
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/plugins.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/protocol.html"><small>Page précédente</small>Protocole</a><a href="../pages/resource-packs.html"><small>Page suivante</small>Packs et interfaces</a></nav>
 </main>
-
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#dossier">Un premier plugin</a></li><li class="toc-2"><a href="#plugin-yml">Le fichier plugin.yml</a></li><li class="toc-2"><a href="#api">L'API</a></li><li class="toc-2"><a href="#exemples">Exemples livrés</a></li></ul></nav></aside>
+</div>
 <footer class="site-footer">
-  MC-RS &mdash; Minecraft Bedrock Edition Server in Rust &mdash; <a href="https://github.com/pedrokarim/mc-rs">GitHub</a> &mdash; MIT License
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
 </footer>
-
-<script src="../nav.js"></script>
-<script src="../search-data.js"></script>
-<script src="../search.js"></script>
+<script>window.SITE_ROOT = '../';</script>
 </body>
 </html>

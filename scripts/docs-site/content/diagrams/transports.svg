@@ -1,0 +1,41 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 330" role="img" aria-labelledby="transports-title transports-desc">
+<title id="transports-title">Les deux transports servis par MC-RS</title>
+<desc id="transports-desc">Le client 1.26.6x passe par NetherNet : signalisation HTTP sur le port TCP du serveur, puis WebRTC. Les bots et les clients jusqu'à 1.26.5x passent par RakNet sur le port UDP. Les deux arrivent dans la même boucle de jeu.</desc>
+<defs>
+<marker id="tr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="tr-arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="30" width="200" height="96"/>
+<text class="d-title" x="26" y="60">Client Bedrock 1.26.6x</text>
+<text class="d-muted" x="26" y="82">Windows, mobile, consoles</text>
+<text class="d-muted" x="26" y="102">ne parle plus que NetherNet</text>
+<rect class="d-box d-box--raised" x="10" y="200" width="200" height="96"/>
+<text class="d-title" x="26" y="230">Bots, clients ≤ 1.26.5x</text>
+<text class="d-muted" x="26" y="252">bds-capture, mc-rs-sim,</text>
+<text class="d-muted" x="26" y="272">anciens clients</text>
+<rect class="d-box d-box--accent" x="280" y="18" width="220" height="120"/>
+<text class="d-accent" x="296" y="46">NetherNet</text>
+<text class="d-text" x="296" y="70">1. HTTP sur le port TCP 19132</text>
+<text class="d-code" x="310" y="90">POST /v1/join/{id}</text>
+<text class="d-text" x="296" y="114">2. WebRTC (DTLS, ICE)</text>
+<text class="d-muted" x="296" y="130">port UDP éphémère par connexion</text>
+<rect class="d-box" x="280" y="188" width="220" height="120"/>
+<text class="d-title" x="296" y="216">RakNet</text>
+<text class="d-text" x="296" y="240">UDP sur le port 19132</text>
+<text class="d-text" x="296" y="262">fiabilité, ordre, découpage</text>
+<text class="d-text" x="296" y="284">chiffrement AES-256-CTR</text>
+<rect class="d-box d-box--raised" x="570" y="104" width="180" height="120"/>
+<text class="d-title" x="586" y="134">Boucle de jeu</text>
+<text class="d-text" x="586" y="158">même file de paquets,</text>
+<text class="d-text" x="586" y="178">mêmes batchs,</text>
+<text class="d-text" x="586" y="198">même compression</text>
+<path class="d-line d-line--accent" d="M210 78 H276" marker-end="url(#tr-arrow-a)"/>
+<path class="d-line" d="M210 248 H276" marker-end="url(#tr-arrow)"/>
+<path class="d-line d-line--accent" d="M500 78 H535 V140 H566" marker-end="url(#tr-arrow-a)"/>
+<path class="d-line" d="M500 248 H535 V188 H566" marker-end="url(#tr-arrow)"/>
+</svg>
+</div>
+<figcaption>Un seul serveur sert les deux transports en même temps, sur le même numéro de port : le TCP pour la signalisation NetherNet, l'UDP pour RakNet.</figcaption>
+</figure>

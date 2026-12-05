@@ -1,0 +1,77 @@
+<!--
+title: Parité avec BDS
+description: Comment MC-RS est comparé au serveur officiel de Mojang : un bot joue le même scénario sur les deux serveurs et chaque paquet reçu est comparé.
+-->
+<h1>Parité avec BDS</h1>
+
+<p class="lead">BDS, le serveur dédié de Mojang, est la référence. Pour savoir si MC-RS se comporte comme lui, un
+bot joue le même scénario sur les deux serveurs, avec le même monde, et compare les paquets qu'il reçoit, champ par
+champ.</p>
+
+<!-- include: diagrams/parity.svg -->
+
+<h2 id="deroulement">Comment se passe une comparaison</h2>
+
+<ol class="steps">
+  <li><strong>Deux mondes neufs.</strong> BDS et MC-RS démarrent sur la même graine, avec le même mode de jeu, la
+  même difficulté et la même distance de vue.</li>
+  <li><strong>Le même scénario.</strong> Le bot se connecte à BDS et joue chaque étape : se déplacer, casser un
+  bloc, ouvrir un coffre, taper une commande. Puis il se connecte à MC-RS et refait exactement la même chose.</li>
+  <li><strong>Normalisation.</strong> Ce qui change d'une session à l'autre est remplacé par un repère :
+  identifiants d'entités, de piles d'objets, du joueur. Les blocs deviennent leur nom et leurs états, quel que soit
+  le numéro que leur donne chaque serveur.</li>
+  <li><strong>Comparaison.</strong> Les paquets de chaque étape sont comparés champ par champ ; l'étape réussit si
+  rien ne diffère, à 0,001 près pour les nombres à virgule.</li>
+</ol>
+
+<p>Le bot est <code>bds-capture</code>, écrit en Go sur gophertunnel, dans <code>scripts/dev/bds_capture/</code>.
+Deux lancements donnent les mêmes verdicts, sauf là où les deux serveurs tirent au hasard (déplacements des mobs,
+expérience d'un minerai).</p>
+
+<h2 id="resultats">Où en est MC-RS</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Domaine</th><th class="num">Identique</th><th>Ce qui reste</th></tr></thead>
+<tbody>
+<tr><td>Partie de survie, des premières bûches au Nether</td><td class="num">98 / 107</td><td>Hasard, comportement des mobs (<a href="gameplay.html">détail</a>)</td></tr>
+<tr><td>Commandes : temps, météo, give, tp, setblock, fill, summon, effect, gamerule, xp</td><td class="num">22 / 25</td><td><code>/gamemode</code> suit PocketMine-MP ; <code>/clear</code> ne vide pas la case du curseur</td></tr>
+<tr><td>Postes de travail et conteneurs</td><td class="num">19 / 20</td><td>La meule : BDS refuse la demande du bot</td></tr>
+<tr><td>Inventaire, objets au sol, flèches, mobs</td><td class="num">9 / 12</td><td>Position d'ouverture de l'inventaire, sons d'une flèche, attributs envoyés avec un mob</td></tr>
+<tr><td>Casser des blocs</td><td class="num">3 / 5</td><td>BDS renvoie le bloc plusieurs fois autour de l'action</td></tr>
+<tr><td>Joueur : faim, dégâts, mort</td><td class="num">4 / 5</td><td>La réapparition suit PocketMine-MP</td></tr>
+<tr><td>Connexion et paquets de départ</td><td class="num">4 / 13</td><td>Ordre des paquets, objets et recettes repris de dragonfly ; choix de PocketMine-MP gardés</td></tr>
+<tr><td>Chunks autour du point d'apparition</td><td class="num">1 / 4</td><td>Biomes identiques ; décoration et quelques blocs du sous-sol diffèrent</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Certains écarts sont des choix : là où PocketMine-MP fait autrement que BDS pour une raison (ne pas révéler la
+plateforme d'un joueur, renvoyer tout l'inventaire), MC-RS garde le choix de PocketMine-MP et le banc le note comme
+choix assumé.</p>
+
+<h2 id="autres-mesures">Les autres mesures</h2>
+
+<p>Le banc de paquets ne dit pas tout. Le reste se compare directement sur ce que BDS a produit :</p>
+
+<ul>
+  <li>les mondes : chunks générés par BDS lus dans sa base, comparés bloc par bloc à ceux de MC-RS
+  (<a href="world.html">Monde et génération</a>) ;</li>
+  <li>ce qui tombe des blocs cassés : 20 946 états de bloc cassés sur BDS avec chaque outil, Fortune et Toucher de
+  soie ;</li>
+  <li>les commandes : catalogue des 82 commandes et textes des réponses relevés sur BDS ;</li>
+  <li>les recettes : la liste envoyée par BDS, reprise telle quelle.</li>
+</ul>
+
+<h2 id="lancer">Lancer le banc</h2>
+
+<p>Il faut une copie de BDS 1.26.66.1 dans <code>run/bds/</code>, MC-RS compilé en release et Go pour construire le
+bot. La première connexion demande de lier un compte Microsoft au bot, par un code à saisir sur
+microsoft.com/link.</p>
+
+<pre data-lang="powershell">cargo build --release -p mc-rs-server
+cd scripts\dev\bds_capture; $env:GOARCH = "amd64"; go build -o bds-capture.exe .; cd ..\..\..
+scripts\dev\bds_capture\bds-capture.exe parity</pre>
+
+<p>Toutes les suites prennent une vingtaine de minutes. <code>-only commandes,blocs</code> ne joue que certaines
+suites. Méthode complète, liste des harnais et écarts : <code>dev-docs/38-PARITE-BDS.md</code>.</p>

@@ -1,0 +1,148 @@
+<!--
+title: Monde et génération
+description: Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les structures, le Nether, l'End et la sauvegarde des mondes.
+-->
+<h1>Monde et génération</h1>
+
+<p class="lead">Avec le générateur <code>noise</code>, une graine donne dans MC-RS le même relief, les mêmes
+biomes et les mêmes structures que dans BDS. La décoration (arbres, herbe, fleurs) suit un tirage propre au
+serveur et diffère au bloc près.</p>
+
+<h2 id="comparaison">La même graine dans les deux serveurs</h2>
+
+<p>Les deux cartes ci-dessous montrent la même zone de 272 × 272 blocs vue du dessus (x de 1 552 à 1 823, z de -784
+à -513), pour la graine <code>4817747595384169343</code>. Celle de gauche vient d'un monde généré par BDS 1.26.66.1,
+celle de droite de MC-RS ; les deux passent par le même rendu (<code>scripts/dev/render_surface_map.py</code>).</p>
+
+<div class="compare">
+  <figure>
+    <img class="pixel" src="../img/map-bds.png" width="544" height="544" loading="lazy"
+         alt="Carte vue du dessus d'un monde de BDS : une baie au nord-ouest, une montagne grise au nord, une forêt dense au sud.">
+    <figcaption>BDS 1.26.66.1</figcaption>
+  </figure>
+  <figure>
+    <img class="pixel" src="../img/map-mcrs.png" width="544" height="544" loading="lazy"
+         alt="La même zone générée par MC-RS : même baie, même montagne, même forêt ; les arbres sont à d'autres places.">
+    <figcaption>MC-RS, générateur <code>noise</code></figcaption>
+  </figure>
+</div>
+
+<ul class="stats">
+  <li><strong>99 %</strong><span>des colonnes ont de l'eau ou de la terre des deux côtés</span></li>
+  <li><strong>98 %</strong><span>du sol nu à un bloc près de la même hauteur, 82 % à la même hauteur</span></li>
+  <li><strong>95 %</strong><span>des colonnes dans le même biome, ici à la lisière d'une jungle</span></li>
+</ul>
+
+<p>Les arbres, l'herbe et les fleurs ne tombent pas aux mêmes places : MC-RS les pose avec son propre tirage au
+hasard, en suivant les espèces et les densités de chaque biome.</p>
+
+<h2 id="generateurs">Choisir un générateur</h2>
+
+<p>Le générateur se choisit dans <code>server.toml</code>, section <code>[world]</code>, avant la création du
+monde : un monde déjà généré garde ses chunks.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Valeur</th><th>Ce qu'il produit</th></tr></thead>
+<tbody>
+<tr><td><code>noise</code></td><td>Le terrain de Minecraft depuis 1.18 (fonctions de densité, grottes, aquifères, biomes de 1.18 et suivants), relu dans BDS là où Bedrock diffère de Java. C'est celui qu'il faut pour un monde de BDS.</td></tr>
+<tr><td><code>normal</code></td><td>Le générateur Normal de PocketMine-MP : relief par bruit simplex, 11 biomes, terrain de 0 à 255. C'est encore la valeur par défaut, pour ne pas changer les mondes existants.</td></tr>
+<tr><td><code>flat</code></td><td>Monde plat : bedrock, deux couches de terre, herbe.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Le Nether et l'End ont chacun leur générateur, choisi par le serveur : ils ne se règlent pas.</p>
+
+<pre data-lang="toml" data-file="run/server.toml">[world]
+name = "survie"
+generator = "noise"
+seed = 4817747595384169343</pre>
+
+<h2 id="overworld">L'Overworld</h2>
+
+<p>Chaque mesure compare des chunks générés par BDS et par MC-RS avec la même graine, case par case.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Élément</th><th>Identique à BDS</th></tr></thead>
+<tbody>
+<tr><td>Biomes</td><td><span class="state state--ok">99,4 % des colonnes</span> ; le reste aux frontières, le long des rivières</td></tr>
+<tr><td>Eau et air des cavités (aquifères)</td><td><span class="state state--ok">99,6 %</span></td></tr>
+<tr><td>Couche de bedrock du fond</td><td><span class="state state--ok">100 %</span> sur 891 chunks</td></tr>
+<tr><td>Grottes en tunnels</td><td><span class="state state--ok">98,2 %</span></td></tr>
+<tr><td>Canyons</td><td><span class="state state--warn">Faits sur terre</span>, absents sous l'océan</td></tr>
+<tr><td>Arbres, herbe, fleurs</td><td><span class="state state--warn">Mêmes espèces et densités</span>, à d'autres places</td></tr>
+<tr><td>Écoulement de l'eau et de la lave posées par la génération</td><td><span class="state state--bad">Pas encore</span> : une source posée en falaise ne coule pas</td></tr>
+<tr><td>Bandes de terre cuite des badlands</td><td><span class="state state--bad">Pas encore</span> : terre cuite uniforme</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Manquent aussi les champs de champignons géants, les fleurs hautes de deux blocs, les icebergs et les fossiles.</p>
+
+<h2 id="structures">Structures</h2>
+
+<p>Les structures sont placées comme dans BDS : sur 82 recherches par type, <code>/locate structure</code> rend la
+réponse de BDS 82 fois pour les monuments, avant-postes, ruines sous-marines, portails en ruine et forts, 77 à 84
+fois pour les autres types (sur 84 pour les mines et les villages), 64 fois pour les ruines de sentier. Une fois placées, elles sont construites bloc par
+bloc, avec leurs coffres et leur butin.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Structure</th><th>Comparée à BDS</th></tr></thead>
+<tbody>
+<tr><td>Chambres d'épreuves</td><td><span class="state state--ok">99,75 à 99,95 %</span> des blocs ; générateurs d'épreuves et coffres-forts sans contenu</td></tr>
+<tr><td>Ruines de sentier</td><td><span class="state state--ok">100 %</span> des blocs, gravier suspect compris</td></tr>
+<tr><td>Monuments océaniques</td><td><span class="state state--ok">99,8 à 100 %</span> ; sans gardiens</td></tr>
+<tr><td>Forts</td><td><span class="state state--ok">97,9 à 99,1 %</span></td></tr>
+<tr><td>Épaves, igloos, temples, pyramides</td><td><span class="state state--ok">99 % et plus</span> quand le terrain est à la même hauteur</td></tr>
+<tr><td>Puits de mine</td><td><span class="state state--ok">96 %</span> des blocs au même endroit</td></tr>
+<tr><td>Avant-postes</td><td><span class="state state--ok">95 %</span> ; sans pillards</td></tr>
+<tr><td>Villages</td><td><span class="state state--warn">Pièces à la même place</span>, 74 à 89 % des blocs ; sans villageois ni décor</td></tr>
+<tr><td>Cités antiques</td><td><span class="state state--warn">Pièces à la même place</span>, 75 % des blocs ; sans sculk</td></tr>
+<tr><td>Portails en ruine, ruines sous-marines</td><td><span class="state state--warn">Gabarit et rotation exacts</span>, hauteur parfois décalée</td></tr>
+<tr><td>Manoirs</td><td><span class="state state--bad">Placés</span> (<code>/locate</code>), pas encore construits</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Les créatures des structures (villageois, pillards, gardiens, sorcières) ne sont pas encore créées.</p>
+
+<h2 id="nether">Le Nether</h2>
+
+<p>Mesuré sur trois zones de 100 chunks : 99,8 %, 99,6 % et 98,6 % des blocs sont identiques à ceux de BDS. Relief,
+bedrock et biomes sont exacts ; les forteresses le sont à 99,2 %.</p>
+
+<p>Restent les vestiges de bastion, les piliers de basalte et les fossiles de la vallée des âmes. Les verrues et les
+lianes pleureuses changent de forme d'un serveur à l'autre : BDS décore chaque chunk dans l'ordre où le joueur
+charge ses voisins, un ordre qu'aucune graine ne fixe.</p>
+
+<h2 id="end">L'End</h2>
+
+<p>L'île centrale et ses piliers d'obsidienne sont identiques à BDS, les îles extérieures à 99,99 %, cités de l'End et
+navires compris. Le combat contre le dragon se joue jusqu'au bout : cristaux, mort du dragon, portail de sortie,
+œuf, générique, retour. Le dragon ne réapparaît pas encore quand on repose les cristaux.</p>
+
+<h2 id="voyager">Passer d'une dimension à l'autre</h2>
+
+<p>Les portails du Nether retrouvent le portail d'arrivée comme BDS, à moins de 128 blocs. Un portail neuf est
+construit au sol le plus proche de la cible, alors que BDS le pose à une quinzaine de blocs. Le portail de l'End
+pose le joueur en (100, 50, 0), sur la plateforme d'obsidienne, comme BDS.</p>
+
+<h2 id="sauvegarde">Sauvegarde</h2>
+
+<p>Un monde vit dans <code>run/worlds/&lt;nom&gt;/</code> : une base LevelDB pour les trois dimensions,
+<code>level.dat.json</code> pour le point d'apparition, un fichier par joueur dans <code>players/</code>. Les
+modifications sont écrites toutes les 15 secondes et à l'arrêt par <code>stop</code>.</p>
+
+<p>Les clés de la base suivent celles de Bedrock, mais les chunks sont enregistrés dans un format propre à MC-RS :
+un monde de MC-RS ne s'ouvre pas dans BDS ni dans le jeu, et l'inverse non plus. Quand une mise à jour de
+Minecraft change la liste des blocs, le serveur convertit les anciens chunks à l'ouverture du monde.</p>
+
+<h2 id="temps">Jour, nuit et météo</h2>
+
+<p>Une journée dure 20 minutes, comme dans le jeu ; <code>/time</code> la règle. La météo reste fixe par
+défaut : <code>do_weather_cycle = true</code> fait aller et venir la pluie et l'orage comme dans BDS, et
+<code>/weather</code> les change à la main. <code>do_daylight_cycle = false</code> arrête le soleil (voir
+<a href="configuration.html">Configuration</a>).</p>

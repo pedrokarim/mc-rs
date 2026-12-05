@@ -1,0 +1,147 @@
+<!--
+title: Installer et lancer
+description: Compiler MC-RS, lancer le serveur depuis son dossier d'exécution et s'y connecter avec le client Bedrock 1.26.6x par NetherNet.
+-->
+<h1>Installer et lancer</h1>
+
+<p class="lead">MC-RS se compile avec Cargo et tourne sous Windows comme sous Linux. Il n'existe pas encore de
+binaire publié : on part du dépôt.</p>
+
+<h2>Prérequis</h2>
+
+<ul>
+  <li><a href="https://rustup.rs">Rust</a> en version stable, installé par rustup. Le dépôt fixe le canal dans
+    <code>rust-toolchain.toml</code> ; rustup installe le reste au premier build.</li>
+  <li>Sous Windows : les outils de compilation C++ de Visual Studio (l'installateur de rustup les propose).</li>
+  <li>Git, pour cloner le dépôt.</li>
+  <li>Le client Minecraft Bedrock 1.26.60 à 1.26.66 pour jouer. Les autres versions sont refusées à la
+    connexion.</li>
+</ul>
+
+<h2>Compiler</h2>
+
+<pre data-lang="bash">
+git clone https://github.com/pedrokarim/mc-rs.git
+cd mc-rs
+cargo build --release
+</pre>
+
+<p>Le binaire est <code>target/release/mc-rs-server</code> (<code>mc-rs-server.exe</code> sous Windows). Le
+premier build télécharge et compile toutes les dépendances : comptez quelques minutes.</p>
+
+<h2>Lancer</h2>
+
+<p>Le serveur lit et écrit tout dans son dossier de lancement : <code>server.toml</code>, les mondes, les journaux,
+la base du panneau web. Dans le dépôt, ce dossier est <code>run/</code>, ignoré par git.</p>
+
+<pre data-lang="bash">
+mkdir -p run
+cd run
+RUST_LOG=info ../target/release/mc-rs-server
+</pre>
+
+<p>Au premier lancement, le serveur écrit un <code>server.toml</code> commenté avec les valeurs par défaut,
+crée le monde <code>worlds/world/</code> et la clé d'opérateur NetherNet, puis attend les joueurs. Le démarrage
+prend environ deux secondes :</p>
+
+<pre data-lang="text" data-file="Sortie du serveur">
+INFO mc_rs_server: MC-RS Server starting...
+INFO mc_rs_server::config: Config loaded from server.toml
+  Server: MC-RS Server:19132 (max 20 players)
+  World: "world" (normal, seed=…)
+INFO mc_rs_server: Loaded 2 resource pack(s)
+INFO mc_rs_raknet::server: RakNet server listening on 0.0.0.0:19132
+INFO mc_rs_server::nethernet: NetherNet : signalisation HTTP sur le port TCP 19132, UDP éphémère ; empreinte de la clé d'opérateur (SHA-256) 7A:5D:…
+INFO mc_rs_server: Loaded BDS 1.26.66.1 recipes: 1219 shaped + 2068 shapeless …
+INFO mc_rs_server::world::chunk_workers: 4 workers de chargement et de génération des chunks
+</pre>
+
+<div class="callout" role="note">
+  <!-- icon: info-box -->
+  <div>
+    <p class="callout__title">Le monde le plus proche de BDS</p>
+    <p>Le <code>server.toml</code> généré choisit le générateur <code>normal</code>, l'ancien générateur
+    Simplex. Pour un monde qui suit le terrain de BDS, mettez <code>generator = "noise"</code> dans
+    <code>[world]</code> avant de créer le monde. Détails dans <a href="world.html">Monde et génération</a>.</p>
+  </div>
+</div>
+
+<p>Le dépôt contient aussi des plugins, des packs de ressources et un export Menu Forge d'exemple. Pour que le
+serveur les serve, pointez <code>run/server.toml</code> vers eux :</p>
+
+<pre data-lang="toml" data-file="run/server.toml">
+[plugins]
+directory = "../plugins"
+
+[resource_pack]
+directory = "../resource_packs"
+
+[menu_forge]
+directory = "../menu_forge/export"
+</pre>
+
+<h2>Se connecter</h2>
+
+<ol class="steps">
+  <li>Dans Minecraft, ouvrez <strong>Jouer</strong>, onglet <strong>Serveurs</strong>, puis
+    <strong>Ajouter un serveur</strong>.</li>
+  <li>Adresse : <code>127.0.0.1</code> sur la même machine, sinon l'adresse IP du serveur sur le réseau local.
+    Port : <code>19132</code>.</li>
+  <li>À la première connexion, le client présente la clé d'opérateur du serveur et demande s'il faut lui faire
+    confiance. Comparez son empreinte avec celle de la ligne « NetherNet » du journal, puis acceptez.</li>
+</ol>
+
+<p>Le client 1.26.6x ne rejoint plus un serveur dédié qu'en NetherNet : signalisation HTTP sur le port TCP du
+serveur, puis une connexion WebRTC. MC-RS le sert à côté de RakNet, sans réglage. Sans ce transport, le client
+affiche l'écran « Terracotta ». Le fonctionnement est expliqué dans <a href="networking.html">Connexion des
+joueurs</a>.</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Pare-feu de Windows</p>
+    <p>Pour une autre machine du réseau, autorisez <code>mc-rs-server.exe</code> en TCP et en UDP. Une règle
+    sur le programme couvre les ports UDP éphémères de NetherNet ; une règle sur le seul port 19132 ne suffit
+    pas.</p>
+  </div>
+</div>
+
+<p>Pour un joueur hors du réseau local, derrière un NAT, donnez l'adresse publique et un port UDP fixe dans la
+section <code>[nethernet]</code> (<a href="configuration.html#nethernet">Configuration</a>), puis redirigez le
+port 19132 en TCP et en UDP, et ce port fixe en UDP.</p>
+
+<h2>Administrer</h2>
+
+<p>La console du serveur accepte les mêmes commandes qu'un opérateur en jeu, sans la barre oblique :
+<code>op Steve</code>, <code>time set day</code>, <code>stop</code>. Le panneau web, désactivé par défaut,
+donne la même console dans un navigateur, avec les joueurs connectés et les mesures du serveur
+(<a href="web-panel.html">Panneau web</a>).</p>
+
+<ul>
+  <li><strong>Arrêter :</strong> <code>stop</code> sauvegarde le monde et les joueurs, puis quitte. Le serveur
+    sauvegarde aussi toutes les quinze secondes ; un arrêt brutal (Ctrl+C, processus tué) perd au plus ces
+    quinze secondes.</li>
+  <li><strong>Journaux :</strong> <code>run/logs/server.&lt;date&gt;.log</code>, un fichier par jour, quatorze
+    gardés. <code>RUST_LOG</code> règle la quantité de détails (<code>info</code>, <code>debug</code>).</li>
+  <li><strong>Plantage :</strong> le serveur écrit <code>run/logs/CRASH-&lt;date&gt;.log</code> avec la pile
+    d'appels, lisible si le serveur a été lancé avec <code>RUST_BACKTRACE=full</code>.</li>
+  <li><strong>Blocage :</strong> si la boucle de jeu ne répond plus pendant six secondes, un chien de garde
+    écrit la dernière étape atteinte par la boucle dans <code>run/logs/FREEZE-&lt;date&gt;.log</code>.</li>
+</ul>
+
+<h2>Ce que contient le dossier d'exécution</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Chemin</th><th>Contenu</th></tr></thead>
+<tbody>
+<tr><td><code>server.toml</code></td><td>La configuration, voir <a href="configuration.html">Configuration</a>.</td></tr>
+<tr><td><code>worlds/&lt;monde&gt;/</code></td><td>Le monde : chunks (LevelDB dans <code>db/</code>), <code>level.dat.json</code> avec le point d'apparition, graine, données des joueurs.</td></tr>
+<tr><td><code>logs/</code></td><td>Journaux, rapports de plantage et de blocage.</td></tr>
+<tr><td><code>nethernet_identity_key.pem</code></td><td>Clé d'opérateur NetherNet. La changer fait reposer la question de confiance à tous les joueurs.</td></tr>
+<tr><td><code>server-state.json</code></td><td>Opérateurs, bannissements, liste blanche, réglages modifiés en jeu.</td></tr>
+<tr><td><code>plugin_data/</code></td><td>Configuration et données de chaque plugin.</td></tr>
+<tr><td><code>webui.db</code></td><td>Base SQLite du panneau web : comptes et journal d'audit.</td></tr>
+</tbody>
+</table>
+</div>

@@ -1,0 +1,81 @@
+<!--
+title: Menu Forge
+description: Dessiner les menus du serveur dans le studio Menu Forge et les faire ouvrir par MC-RS sur Bedrock, sans plugin ni JSON d'interface écrit à la main.
+-->
+<h1>Menu Forge</h1>
+
+<p class="lead"><a href="https://pedrokarim.github.io/menu-forge/">Menu Forge</a> est un studio pour dessiner des
+menus de jeu sur la grille d'un coffre : onglets, boutons, listes, textes qui changent. MC-RS lit son export pour
+Bedrock et ouvre ces menus aux joueurs, avec le pack d'interface qui va avec.</p>
+
+<figure class="figure">
+  <img src="../img/menu-forge-studio.png" width="1440" height="900" loading="lazy"
+       alt="Le studio Menu Forge : une boutique à onglets dessinée sur la grille du coffre, la liste des éléments à gauche, l'inspecteur du bouton « Acheter » à droite.">
+  <figcaption>Une boutique dessinée dans le studio. Capture du site de Menu Forge.</figcaption>
+</figure>
+
+<h2 id="fonctionnement">Du studio au jeu</h2>
+
+<!-- include: diagrams/menu-forge.svg -->
+
+<p>Le studio exporte un pack de ressources, qui dessine les menus dans le jeu, et un fichier
+<code>runtime.json</code>, qui décrit ce que fait chaque case. Au démarrage, MC-RS vérifie le fichier, ajoute le
+pack à ceux qu'il envoie aux joueurs et garde le menu en mémoire. Quand un joueur clique, le serveur exécute les
+actions de la case et renvoie le menu à jour.</p>
+
+<h2 id="configurer">Configurer</h2>
+
+<pre data-lang="toml" data-file="run/server.toml">[menu_forge]
+enabled = true
+directory = "../menu_forge/export"
+menu_command = true</pre>
+
+<p><code>directory</code> est le dossier d'export du studio, avec <code>runtime.json</code> et <code>pack/</code>.
+Avec <code>menu_command = true</code>, <code>/menu</code> ouvre le menu Menu Forge du même nom quand il existe. Un
+export absent ou invalide est écrit dans le journal, et le serveur démarre sans les menus.</p>
+
+<h2 id="modifier">Modifier un menu</h2>
+
+<ol class="steps">
+  <li>Ouvrir <code>menu_forge/workspace/</code> comme espace de travail dans le studio.</li>
+  <li>Dans les paramètres, section « Export pour Bedrock », choisir le dossier <code>menu_forge/export/</code>.</li>
+  <li>Modifier le menu, puis cliquer sur Bedrock : le studio exporte et augmente la version du pack.</li>
+  <li>Si l'apparence a changé, relancer le serveur et se reconnecter : le jeu garde un pack en cache tant que sa
+  version ne change pas. Si seules les actions ont changé, <code>/mf reload</code> suffit.</li>
+</ol>
+
+<h2 id="actions">Ce qu'une case peut faire</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Action</th><th>Effet</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>back</code>, <code>close</code></td><td>Ouvrir un autre menu, revenir au précédent, fermer.</td></tr>
+<tr><td><code>setState</code></td><td>Changer une valeur du menu (onglet choisi, quantité), qui change ce qui s'affiche.</td></tr>
+<tr><td><code>nextPage</code>, <code>prevPage</code></td><td>Tourner les pages d'une liste.</td></tr>
+<tr><td><code>command</code></td><td>Lancer une commande, au nom du joueur ou de la console.</td></tr>
+<tr><td><code>sound</code></td><td>Jouer un son au joueur.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Les textes acceptent <code>{viewer.name}</code>, <code>{viewer.uuid}</code> et <code>{mcrs.spawn}</code>, et
+une case peut n'apparaître que pour les opérateurs.</p>
+
+<h2 id="commandes">Commandes</h2>
+
+<ul>
+  <li><code>/mf open &lt;menu&gt;</code> ouvre un menu, <code>/mf list</code> les liste, <code>/mf reload</code>
+  relit <code>runtime.json</code>. Réservées aux opérateurs.</li>
+  <li><code>/menu</code> ouvre le menu principal du serveur ; <code>/menu legacy</code> ouvre l'ancienne version,
+  écrite dans le code.</li>
+</ul>
+
+<h2 id="limites">Limites</h2>
+
+<ul>
+  <li>Les listes restent vides : le serveur n'a pas encore de source de données à leur donner.</li>
+  <li>Les actions <code>custom</code> sont écrites dans le journal, sans effet.</li>
+  <li>Chaque clic referme et rouvre le menu, comme tout formulaire de Bedrock.</li>
+  <li>Le rendu dans le jeu n'a pas encore été validé sur toutes les mises en page.</li>
+</ul>

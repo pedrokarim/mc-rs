@@ -73,7 +73,9 @@ crates/
 - `crates/` : le code (voir ci-dessus) ; `plugins/` et `resource_packs/` : exemples et packs livrés.
 - `dev-docs/` : documentation interne (spécifications, audits, suivis), index dans
   [`dev-docs/README.md`](dev-docs/README.md) ; `dev-docs/archive/` pour les documents périmés.
-- `docs/` : **site public** GitHub Pages (publié depuis `main:/docs`). N'y mettre que des pages du site.
+- `docs/` : **site public** GitHub Pages (publié depuis `main:/docs`), **produit** par
+  `node scripts/docs-site/build.mjs` à partir de `scripts/docs-site/content/` : modifier les sources, jamais les
+  pages de `docs/pages/`, puis relancer la construction.
 - `scripts/` : scripts Python d'import de données et outils de dev (`scripts/dev/`), voir leur README.
 - `benchmarks/rust/` (crate `benchmark` du workspace) et `benchmarks/compare/` (comparaison mc-rs,
   PMMP et BDS en Python).

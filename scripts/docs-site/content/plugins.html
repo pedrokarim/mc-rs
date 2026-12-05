@@ -1,0 +1,123 @@
+<!--
+title: Plugins Lua
+description: Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, configuration, tâches planifiées, et ce que l'API ne fait pas encore.
+-->
+<h1>Plugins Lua</h1>
+
+<p class="lead">Un plugin est un dossier dans <code>plugins/</code> avec un <code>plugin.yml</code> et un script Lua
+5.4. Le serveur les charge au démarrage. Aujourd'hui, un plugin peut ajouter des commandes, lancer celles du
+serveur, planifier des tâches et lire sa configuration.</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Une API encore courte</p>
+    <p>Les événements (<code>register_event</code>) sont enregistrés mais le serveur ne les déclenche pas encore,
+    et un plugin ne peut pas lire ni modifier le monde autrement qu'en lançant une commande. Ouvrir l'API au
+    contenu et aux mécaniques de jeu est la prochaine grande étape du projet (<a href="roadmap.html">feuille de
+    route</a>).</p>
+  </div>
+</div>
+
+<h2 id="dossier">Un premier plugin</h2>
+
+<pre data-lang="text">plugins/
+  bonjour/
+    plugin.yml
+    main.lua
+    config.yml     (facultatif)</pre>
+
+<pre data-lang="yaml" data-file="plugins/bonjour/plugin.yml">name: Bonjour
+version: 1.0.0
+main: main.lua
+api: 1.0.0
+description: "Dit bonjour"
+load: POSTWORLD
+
+commands:
+  bonjour:
+    description: "Dit bonjour à un joueur"
+    usage: "/bonjour [nom]"
+    aliases: ["salut"]
+    permission: "bonjour.command"
+
+permissions:
+  bonjour.command:
+    description: "Utiliser /bonjour"
+    default: true</pre>
+
+<pre data-lang="lua" data-file="plugins/bonjour/main.lua">save_default_config()
+local config = load_config() or {}
+local prefix = config.prefix or "[Bonjour]"
+
+function on_enable()
+  log("prêt, essayez /bonjour")
+end
+
+register_command("bonjour", function(sender, args)
+  local cible = args[1] or sender.name
+  broadcast(prefix .. " Bonjour, " .. cible .. " !")
+  return "Message envoyé."
+end)</pre>
+
+<p>La valeur rendue par le gestionnaire est envoyée au joueur qui a tapé la commande. Relancez le serveur : la
+commande apparaît dans la complétion du jeu, avec ses alias.</p>
+
+<h2 id="plugin-yml">Le fichier plugin.yml</h2>
+
+<p>Le format reprend celui de PocketMine-MP.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Clé</th><th>Rôle</th></tr></thead>
+<tbody>
+<tr><td><code>name</code>, <code>version</code>, <code>main</code>, <code>api</code></td><td>Obligatoires. <code>main</code> désigne le script Lua.</td></tr>
+<tr><td><code>description</code>, <code>author</code> ou <code>authors</code>, <code>website</code></td><td>Informations sur le plugin.</td></tr>
+<tr><td><code>prefix</code></td><td>Préfixe des messages du plugin dans le journal (son nom par défaut).</td></tr>
+<tr><td><code>load</code></td><td><code>STARTUP</code> ou <code>POSTWORLD</code> (après le chargement du monde).</td></tr>
+<tr><td><code>depend</code>, <code>softdepend</code>, <code>loadbefore</code></td><td>Ordre de chargement entre plugins.</td></tr>
+<tr><td><code>commands</code>, <code>permissions</code></td><td>Commandes déclarées, avec description, usage, alias et permission ; permissions et leur valeur par défaut.</td></tr>
+<tr><td><code>enabled</code></td><td>Propre à MC-RS : <code>false</code> laisse le plugin de côté sans retirer son dossier.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="api">L'API</h2>
+
+<p>Le script appelle des fonctions globales. <code>os</code>, <code>io</code>, <code>debug</code>,
+<code>loadfile</code> et <code>dofile</code> sont retirés : un plugin n'accède ni aux fichiers ni aux programmes de
+la machine.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Fonction</th><th>Effet</th></tr></thead>
+<tbody>
+<tr><td><code>register_command(nom, fonction)</code></td><td>Branche une commande déclarée dans <code>plugin.yml</code>. La fonction reçoit <code>sender</code>, <code>args</code>, <code>raw_args</code> et <code>label</code>.</td></tr>
+<tr><td><code>run_command(ligne)</code></td><td>Lance une commande du serveur (<code>fill</code>, <code>setblock</code>, <code>give</code>…) au nom du joueur, une fois le gestionnaire terminé. Les commandes d'un plugin ne se lancent pas ainsi.</td></tr>
+<tr><td><code>broadcast(message)</code></td><td>Envoie un message à tous les joueurs.</td></tr>
+<tr><td><code>schedule_after(ticks, fonction)</code></td><td>Appelle la fonction plus tard. Le délai compte en ticks du serveur, 100 par seconde : <code>schedule_after(100, f)</code> attend une seconde.</td></tr>
+<tr><td><code>log</code>, <code>warn</code>, <code>error_log</code></td><td>Écrivent dans le journal du serveur, précédés du préfixe du plugin.</td></tr>
+<tr><td><code>save_default_config()</code>, <code>load_config()</code></td><td>Copient le <code>config.yml</code> du plugin dans son dossier de données s'il n'y est pas, puis le lisent en table Lua.</td></tr>
+<tr><td><code>get_plugin_name()</code>, <code>get_data_folder()</code>, <code>get_config_path()</code></td><td>Nom du plugin, dossier de données (<code>run/plugin_data/&lt;plugin&gt;/</code>), chemin de sa configuration.</td></tr>
+<tr><td><code>register_event(nom, fonction)</code></td><td>Enregistre un gestionnaire d'événement. Pas encore appelé par le serveur.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Fonctions appelées par le serveur si le script les définit : <code>on_load()</code>, <code>on_enable()</code>,
+<code>on_disable()</code>.</p>
+
+<p><code>sender</code> a les champs <code>name</code>, <code>is_player</code>, <code>is_op</code>, et pour un joueur
+sa position <code>x</code>, <code>y</code>, <code>z</code>.</p>
+
+<h2 id="exemples">Exemples livrés</h2>
+
+<ul>
+  <li><code>plugins/example-lua/</code> : une commande, une configuration, les trois fonctions d'étapes.</li>
+  <li><code>plugins/test-zones/</code> : <code>/testzone &lt;zone&gt;</code> construit un terrain de test devant le
+  joueur avec <code>run_command</code> (minerais, plantes, cultures mûres), <code>/testzone clear</code>
+  l'efface.</li>
+</ul>
+
+<p>Pour envoyer au jeu des blocs, des objets ou des interfaces propres à un serveur, voir
+<a href="resource-packs.html">Packs et interfaces</a> et <a href="menu-forge.html">Menu Forge</a>.</p>

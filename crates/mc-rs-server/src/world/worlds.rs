@@ -15,9 +15,8 @@ use std::sync::{Arc, Mutex};
 use super::chunk_cache::{ChunkCache, SharedStorage};
 use super::portal_records::PortalRecords;
 
-/// Identifiant de générateur pour chaque dimension. Overworld vient de la config ;
-/// nether/end sont fixes (générateurs implémentés en DIM-E / DIM-G — placeholder flat
-/// d'ici là, cf. `ChunkCache::ensure_chunk_loaded`).
+/// Identifiant de générateur pour chaque dimension : celui de l'Overworld vient de la configuration, le Nether et
+/// l'End ont toujours le leur (voir `ChunkCache::ensure_chunk_loaded`).
 const NETHER_GENERATOR: &str = "nether";
 const END_GENERATOR: &str = "end";
 

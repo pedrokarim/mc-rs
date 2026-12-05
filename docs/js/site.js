@@ -1,0 +1,142 @@
+// Comportements communs du site : thème, menus repliés, table des matières, copie du code, recherche.
+(() => {
+  const root = document.documentElement;
+
+  // Thème : le script du <head> l'a déjà posé avant le rendu ; ici, le bouton le change.
+  const themeButton = document.querySelector('[data-theme-toggle]');
+  const labelTheme = () => {
+    themeButton?.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre');
+  };
+  labelTheme();
+  themeButton?.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', root.dataset.theme);
+    labelTheme();
+  });
+
+  // Menu de l'en-tête et menu latéral, repliés sur petit écran.
+  const toggle = (button, target, labels) => {
+    button?.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      if (labels) button.setAttribute('aria-label', open ? labels[1] : labels[0]);
+      target.dataset.open = String(open);
+    });
+  };
+  toggle(document.querySelector('[data-menu]'), document.querySelector('.site-nav'), ['Ouvrir le menu', 'Fermer le menu']);
+  toggle(document.querySelector('[data-sidebar]'), document.querySelector('.docs__sidebar'));
+
+  // Table des matières : la section lue est mise en avant.
+  const tocLinks = [...document.querySelectorAll('.docs__toc a')];
+  if (tocLinks.length) {
+    const targets = tocLinks.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+    const update = () => {
+      const limit = 120;
+      let current = targets[0];
+      for (const t of targets) if (t.getBoundingClientRect().top < limit) current = t;
+      for (const a of tocLinks) a.toggleAttribute('aria-current', a.hash === `#${current?.id}`);
+      for (const a of tocLinks) if (a.hasAttribute('aria-current')) a.setAttribute('aria-current', 'true');
+    };
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
+  // Copie des blocs de code.
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      const code = button.closest('.code').querySelector('code').innerText;
+      await navigator.clipboard.writeText(code);
+      const label = button.querySelector('span');
+      label.textContent = 'Copié';
+      setTimeout(() => (label.textContent = 'Copier'), 2000);
+    });
+  }
+
+  // Recherche : l'index (js/search-index.js) n'est chargé qu'à la première ouverture.
+  const box = document.querySelector('[data-search]');
+  const input = document.getElementById('search-input');
+  const list = document.querySelector('[data-search-results]');
+  let index = null;
+  let selected = -1;
+
+  const loadIndex = () =>
+    new Promise((resolve) => {
+      if (index) return resolve(index);
+      const script = document.createElement('script');
+      script.src = `${window.SITE_ROOT}js/search-index.js`;
+      script.onload = () => resolve((index = window.SEARCH_INDEX));
+      document.head.append(script);
+    });
+
+  const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function excerpt(text, words) {
+    const folded = fold(text);
+    const at = Math.max(0, ...words.map((w) => folded.indexOf(w)));
+    const start = Math.max(0, at - 60);
+    let snippet = escape((start ? '…' : '') + text.slice(start, start + 160) + '…');
+    for (const w of words) {
+      snippet = snippet.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>');
+    }
+    return snippet;
+  }
+
+  function search() {
+    const words = fold(input.value).split(/\s+/).filter((w) => w.length > 1);
+    selected = -1;
+    if (!words.length) {
+      list.innerHTML = '';
+      return;
+    }
+    const hits = index
+      .map((entry) => {
+        const haystack = fold(`${entry.title} ${entry.section} ${entry.text}`);
+        if (!words.every((w) => haystack.includes(w))) return null;
+        const inTitle = words.filter((w) => fold(`${entry.title} ${entry.section}`).includes(w)).length;
+        return { entry, score: inTitle * 10 - haystack.length / 1000 };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12);
+    list.innerHTML = hits.length
+      ? hits
+          .map(({ entry }) => `<li><a href="${window.SITE_ROOT}${entry.url}"><strong>${escape(entry.section || entry.title)}</strong>${entry.section ? `<small>${escape(entry.title)}</small>` : ''}<span>${excerpt(entry.text, words)}</span></a></li>`)
+          .join('')
+      : '<li class="search__empty">Aucune page ne contient ces mots.</li>';
+  }
+
+  async function open() {
+    box.hidden = false;
+    input.focus();
+    await loadIndex();
+    search();
+  }
+
+  const close = () => {
+    box.hidden = true;
+  };
+
+  document.querySelector('[data-search-open]')?.addEventListener('click', open);
+  input?.addEventListener('input', search);
+  box?.addEventListener('click', (event) => {
+    if (event.target === box) close();
+  });
+  addEventListener('keydown', (event) => {
+    if (event.key === '/' && box.hidden && !/input|textarea/i.test(document.activeElement.tagName)) {
+      event.preventDefault();
+      open();
+    } else if (event.key === 'Escape' && !box.hidden) {
+      close();
+    } else if (!box.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      const links = [...list.querySelectorAll('a')];
+      if (!links.length) return;
+      event.preventDefault();
+      selected = (selected + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach((a, i) => a.setAttribute('aria-selected', String(i === selected)));
+      links[selected].scrollIntoView({ block: 'nearest' });
+    } else if (!box.hidden && event.key === 'Enter' && selected >= 0) {
+      list.querySelectorAll('a')[selected].click();
+    }
+  });
+})();

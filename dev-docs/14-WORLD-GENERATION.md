@@ -500,7 +500,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 ## Reste à faire
 
 - Villages : features du décor, créatures, mesure d'un village enneigé.
-- Génération des monuments et des manoirs.
+- Génération des manoirs.
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
@@ -520,6 +520,9 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
   `carver.rs` : `dump_carved_cells` ; de `mineshaft.rs` : `time_mineshaft_pass`.
 - `scripts/dev/bds_load_area.py` (zone chargée et enregistrée par BDS), `world_block_classes.py` (lecture de sa base),
   `chunk_biomes.py`, `deepslate_biomes.mjs`, `build_underground_pass.py`, `build_block_liquid.py`.
+- `scripts/dev/render_surface_map.py` et le test ignoré `chunk_cache::tests::dump_surface_map` : carte vue du
+  dessus d'une zone chez BDS et chez mc-rs (bloc de surface, biome, relief), image PNG et part des colonnes
+  identiques. Mode d'emploi dans `scripts/README.md`.
 
 ## Validation
 

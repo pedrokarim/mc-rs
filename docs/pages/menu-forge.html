@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Forge · MC-RS</title>
+<meta name="description" content="Dessiner les menus du serveur dans le studio Menu Forge et les faire ouvrir par MC-RS sur Bedrock, sans plugin ni JSON d'interface écrit à la main.">
+<meta property="og:title" content="Menu Forge · MC-RS">
+<meta property="og:description" content="Dessiner les menus du serveur dans le studio Menu Forge et les faire ouvrir par MC-RS sur Bedrock, sans plugin ni JSON d'interface écrit à la main.">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/accent-redstone.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+
+</head>
+<body>
+<a class="sr-only" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
+  </div>
+</div>
+<div class="docs">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html" aria-current="page">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="contenu">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Étendre le serveur</li></ol>
+  <article class="panel prose">
+<h1>Menu Forge</h1>
+
+<p class="lead"><a href="https://pedrokarim.github.io/menu-forge/">Menu Forge</a> est un studio pour dessiner des
+menus de jeu sur la grille d'un coffre : onglets, boutons, listes, textes qui changent. MC-RS lit son export pour
+Bedrock et ouvre ces menus aux joueurs, avec le pack d'interface qui va avec.</p>
+
+<figure class="figure">
+  <img src="../img/menu-forge-studio.png" width="1440" height="900" loading="lazy"
+       alt="Le studio Menu Forge : une boutique à onglets dessinée sur la grille du coffre, la liste des éléments à gauche, l'inspecteur du bouton « Acheter » à droite.">
+  <figcaption>Une boutique dessinée dans le studio. Capture du site de Menu Forge.</figcaption>
+</figure>
+
+<h2 id="fonctionnement">Du studio au jeu</h2>
+
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="mf-title mf-desc">
+<title id="mf-title">Du studio Menu Forge au joueur</title>
+<desc id="mf-desc">Le studio exporte un pack Bedrock et un descripteur runtime.json. MC-RS sert le pack à la connexion et exécute le descripteur : quand le joueur ouvre un menu, le serveur compose un formulaire que le pack dessine en menu.</desc>
+<defs>
+<marker id="mf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="mf-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="80" width="150" height="90"/>
+<text class="d-title" x="26" y="110">Studio</text>
+<text class="d-muted" x="26" y="132">Menu Forge, dans</text>
+<text class="d-muted" x="26" y="150">le navigateur</text>
+
+<rect class="d-box" x="220" y="20" width="200" height="80"/>
+<text class="d-code" x="236" y="50">export/pack/</text>
+<text class="d-muted" x="236" y="72">pack JSON UI : dessin</text>
+<text class="d-muted" x="236" y="88">des menus</text>
+<rect class="d-box" x="220" y="150" width="200" height="80"/>
+<text class="d-code" x="236" y="180">export/runtime.json</text>
+<text class="d-muted" x="236" y="202">menus, cases, actions,</text>
+<text class="d-muted" x="236" y="218">conditions</text>
+
+<rect class="d-box d-box--accent" x="480" y="80" width="120" height="90"/>
+<text class="d-title" x="496" y="110">MC-RS</text>
+<text class="d-muted" x="496" y="132">sert le pack,</text>
+<text class="d-muted" x="496" y="150">gère les sessions</text>
+
+<rect class="d-box d-box--raised" x="640" y="80" width="110" height="90"/>
+<text class="d-title" x="656" y="110">Joueur</text>
+<text class="d-muted" x="656" y="132">/menu ouvre</text>
+<text class="d-muted" x="656" y="150">le menu dessiné</text>
+
+<path class="d-line" d="M160 110 L216 62" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M160 140 L216 188" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M420 60 L476 105" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M420 190 L476 145" marker-end="url(#mf-a)"/>
+<path class="d-line d-line--accent" d="M600 112 H636" marker-end="url(#mf-b)"/>
+<path class="d-line d-line--dash" d="M640 142 H604" marker-end="url(#mf-a)"/>
+<text class="d-muted" x="604" y="200">clic</text>
+</svg>
+</div>
+<figcaption>Le pack est envoyé à chaque joueur à la connexion ; le descripteur reste sur le serveur, qui exécute les clics.</figcaption>
+</figure>
+
+<p>Le studio exporte un pack de ressources, qui dessine les menus dans le jeu, et un fichier
+<code>runtime.json</code>, qui décrit ce que fait chaque case. Au démarrage, MC-RS vérifie le fichier, ajoute le
+pack à ceux qu'il envoie aux joueurs et garde le menu en mémoire. Quand un joueur clique, le serveur exécute les
+actions de la case et renvoie le menu à jour.</p>
+
+<h2 id="configurer">Configurer</h2>
+
+<figure class="code">
+<figcaption class="code__head"><span title="run/server.toml">run/server.toml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code><span class="tok-k">[menu_forge]</span>
+enabled = <span class="tok-k">true</span>
+directory = <span class="tok-s">"../menu_forge/export"</span>
+menu_command = <span class="tok-k">true</span></code></pre>
+</figure>
+
+<p><code>directory</code> est le dossier d'export du studio, avec <code>runtime.json</code> et <code>pack/</code>.
+Avec <code>menu_command = true</code>, <code>/menu</code> ouvre le menu Menu Forge du même nom quand il existe. Un
+export absent ou invalide est écrit dans le journal, et le serveur démarre sans les menus.</p>
+
+<h2 id="modifier">Modifier un menu</h2>
+
+<ol class="steps">
+  <li>Ouvrir <code>menu_forge/workspace/</code> comme espace de travail dans le studio.</li>
+  <li>Dans les paramètres, section « Export pour Bedrock », choisir le dossier <code>menu_forge/export/</code>.</li>
+  <li>Modifier le menu, puis cliquer sur Bedrock : le studio exporte et augmente la version du pack.</li>
+  <li>Si l'apparence a changé, relancer le serveur et se reconnecter : le jeu garde un pack en cache tant que sa
+  version ne change pas. Si seules les actions ont changé, <code>/mf reload</code> suffit.</li>
+</ol>
+
+<h2 id="actions">Ce qu'une case peut faire</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Action</th><th>Effet</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>back</code>, <code>close</code></td><td>Ouvrir un autre menu, revenir au précédent, fermer.</td></tr>
+<tr><td><code>setState</code></td><td>Changer une valeur du menu (onglet choisi, quantité), qui change ce qui s'affiche.</td></tr>
+<tr><td><code>nextPage</code>, <code>prevPage</code></td><td>Tourner les pages d'une liste.</td></tr>
+<tr><td><code>command</code></td><td>Lancer une commande, au nom du joueur ou de la console.</td></tr>
+<tr><td><code>sound</code></td><td>Jouer un son au joueur.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Les textes acceptent <code>{viewer.name}</code>, <code>{viewer.uuid}</code> et <code>{mcrs.spawn}</code>, et
+une case peut n'apparaître que pour les opérateurs.</p>
+
+<h2 id="commandes">Commandes</h2>
+
+<ul>
+  <li><code>/mf open &lt;menu&gt;</code> ouvre un menu, <code>/mf list</code> les liste, <code>/mf reload</code>
+  relit <code>runtime.json</code>. Réservées aux opérateurs.</li>
+  <li><code>/menu</code> ouvre le menu principal du serveur ; <code>/menu legacy</code> ouvre l'ancienne version,
+  écrite dans le code.</li>
+</ul>
+
+<h2 id="limites">Limites</h2>
+
+<ul>
+  <li>Les listes restent vides : le serveur n'a pas encore de source de données à leur donner.</li>
+  <li>Les actions <code>custom</code> sont écrites dans le journal, sans effet.</li>
+  <li>Chaque clic referme et rouvre le menu, comme tout formulaire de Bedrock.</li>
+  <li>Le rendu dans le jeu n'a pas encore été validé sur toutes les mises en page.</li>
+</ul>
+
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/menu-forge.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/resource-packs.html"><small>Page précédente</small>Packs et interfaces</a><a href="../pages/web-panel.html"><small>Page suivante</small>Panneau web</a></nav>
+</main>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#fonctionnement">Du studio au jeu</a></li><li class="toc-2"><a href="#configurer">Configurer</a></li><li class="toc-2"><a href="#modifier">Modifier un menu</a></li><li class="toc-2"><a href="#actions">Ce qu'une case peut faire</a></li><li class="toc-2"><a href="#commandes">Commandes</a></li><li class="toc-2"><a href="#limites">Limites</a></li></ul></nav></aside>
+</div>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
+</footer>
+<script>window.SITE_ROOT = '../';</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 300" role="img" aria-labelledby="parity-title parity-desc">
+<title id="parity-title">Le banc de parité</title>
+<desc id="parity-desc">Un harnais décrit un scénario. Le même bot le joue contre BDS puis contre MC-RS, sur un monde neuf de même graine. Les paquets reçus sont normalisés puis comparés champ par champ ; le harnais réussit ou échoue.</desc>
+<defs>
+<marker id="pa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="pa-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="100" width="150" height="100"/>
+<text class="d-title" x="26" y="128">Harnais</text>
+<text class="d-code" x="26" y="152">"/give @s bread"</text>
+<text class="d-code" x="26" y="170">"use_item"</text>
+<text class="d-code" x="26" y="188">"wait 40"</text>
+
+<rect class="d-box" x="230" y="20" width="160" height="90"/>
+<text class="d-title" x="246" y="50">BDS 1.26.66.1</text>
+<text class="d-muted" x="246" y="72">serveur officiel,</text>
+<text class="d-muted" x="246" y="90">la référence</text>
+<rect class="d-box d-box--accent" x="230" y="190" width="160" height="90"/>
+<text class="d-title" x="246" y="220">MC-RS</text>
+<text class="d-muted" x="246" y="242">même graine,</text>
+<text class="d-muted" x="246" y="260">mêmes réglages</text>
+
+<rect class="d-box" x="450" y="100" width="140" height="100"/>
+<text class="d-title" x="466" y="128">Normalisation</text>
+<text class="d-muted" x="466" y="150">identifiants d'entité,</text>
+<text class="d-muted" x="466" y="168">horodatages,</text>
+<text class="d-muted" x="466" y="186">ordre des paquets</text>
+
+<rect class="d-box d-box--raised" x="640" y="100" width="110" height="100"/>
+<text class="d-title" x="656" y="128">Verdict</text>
+<text class="d-text" x="656" y="152">réussi</text>
+<text class="d-text" x="656" y="172">ou écarts</text>
+<text class="d-text" x="656" y="192">champ par champ</text>
+
+<path class="d-line" d="M160 130 L226 76" marker-end="url(#pa-a)"/>
+<path class="d-line d-line--accent" d="M160 170 L226 224" marker-end="url(#pa-b)"/>
+<path class="d-line" d="M390 70 L446 128" marker-end="url(#pa-a)"/>
+<path class="d-line d-line--accent" d="M390 232 L446 174" marker-end="url(#pa-b)"/>
+<path class="d-line" d="M590 150 H636" marker-end="url(#pa-a)"/>
+<text class="d-muted" x="400" y="40">paquets reçus</text>
+<text class="d-muted" x="400" y="270">paquets reçus</text>
+</svg>
+</div>
+<figcaption>Un harnais du banc : le bot de <code>bds-capture</code> joue le même scénario contre les deux serveurs, puis l'outil compare ce que chacun a envoyé.</figcaption>
+</figure>

@@ -1,5 +1,52 @@
 # 99 - Roadmap : Plan de développement
 
+## État au 5 décembre 2026
+
+Le projet a deux étapes. La première, en cours : un serveur qui se comporte comme BDS 1.26.66.1, mesuré contre lui
+par le banc de parité ([`38-PARITE-BDS.md`](38-PARITE-BDS.md)) et par la comparaison des mondes
+([`14-WORLD-GENERATION.md`](14-WORLD-GENERATION.md)). La seconde : une plateforme de plugins qui ajoutent du contenu
+reçu par le joueur à la connexion. La version publique de cette liste est la page Feuille de route du site
+(`scripts/docs-site/content/roadmap.html`).
+
+Les phases plus bas datent de la réécriture depuis PocketMine-MP et restent comme historique ; leurs cases cochées
+ne disent rien de la parité avec BDS.
+
+### Réglages lus mais pas appliqués
+
+- Règles de jeu : envoyées au client, appliquées nulle part (chantier en cours, vague 4 de la survie).
+- `server.online_mode` : un joueur non authentifié entre quand même.
+- `server.max_players` : affiché dans le ping, ne refuse aucune connexion.
+- `gameplay.pvp`, `gameplay.spawn_protection` : sans effet.
+- `server.sub_motd` : la réponse au ping met le nom du monde à cette place, comme BDS.
+- `[query]` : son port par défaut est celui de RakNet ; Query ne démarre pas sans un autre port.
+
+### Jeu
+
+- Mobs : comportements restants (araignée, nage, reproduction, enderman, chevaux, villageois) :
+  [`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
+- Écarts restants du banc de parité : `/clear` et la case du curseur, ouverture de l'inventaire, sons des flèches,
+  attributs d'un mob à son apparition.
+
+### Monde
+
+- Manoirs, vestiges de bastion, entités des structures, block entities des chambres d'épreuves.
+- Écoulement des liquides de la génération, canyons sous-marins, frontières de biomes, décoration de BDS.
+
+### Réseau et serveur
+
+- Essai du vrai client 1.26.65 en NetherNet (un bot passe déjà par ce transport).
+- Ordre des paquets de connexion, registre des objets et inventaire créatif repris de BDS.
+- Arrêt propre sur Ctrl+C (seul `stop` sauvegarde aujourd'hui).
+- Version incompatible : BDS envoie un `PlayStatus`, mc-rs un `Disconnect` en anglais.
+- `schedule_after` des plugins compte en ticks du serveur (100 par seconde), PMMP en ticks de jeu (20).
+
+### Plateforme de plugins
+
+- Déclencher les événements enregistrés par `register_event`, avec annulation.
+- API du monde, des joueurs et des inventaires sans passer par des commandes.
+- Objets, blocs et entités déclarés par un plugin et envoyés au client à la connexion.
+- Menu Forge : sources de données et actions fournies par un plugin.
+
 ## Philosophie
 
 Avancer **phase par phase**, chaque phase est **testable et fonctionnelle** avant de passer à la suivante. On reproduit PocketMine en Rust, pas besoin de réinventer.

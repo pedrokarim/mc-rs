@@ -1,0 +1,81 @@
+<!--
+title: MC-RS, serveur Minecraft Bedrock en Rust
+description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré contre le serveur officiel de Mojang, pensé pour accueillir des plugins qui ajoutent du contenu sans rien installer chez le joueur.
+-->
+<section class="hero">
+  <div class="panel hero__copy">
+    <img class="hero__logo" src="logo-clean.png" width="1071" height="368" alt="MC-RS">
+    <p class="lead">Un serveur Minecraft Bedrock écrit en Rust, qui se comporte comme le serveur officiel de Mojang
+    et le prouve en se comparant à lui.</p>
+    <div class="hero__actions">
+      <a class="btn btn-primary" href="pages/install.html">Installer le serveur</a>
+      <a class="btn" href="pages/overview.html">Lire la documentation</a>
+    </div>
+    <p class="hero__facts">Bedrock 1.26.60 à 1.26.66, protocole 2225. Licence MIT.</p>
+  </div>
+  <figure class="hero__media">
+    <img src="img/map-compare.png" width="1104" height="544"
+         alt="Deux cartes vues du dessus de la même zone : à gauche générée par BDS, à droite par MC-RS. Mêmes côtes, même montagne, même forêt.">
+    <figcaption>La même graine dans BDS, à gauche, et dans MC-RS, à droite : 272 × 272 blocs vus du dessus.</figcaption>
+  </figure>
+</section>
+
+<section class="home-section">
+  <h2>Ce qu'il fait aujourd'hui</h2>
+  <p class="section-intro">Chaque affirmation de cette documentation vient d'une mesure contre BDS 1.26.66.1, ou le
+  dit quand elle n'en vient pas.</p>
+  <div class="features">
+    <article class="panel">
+      <h3><!-- icon: map -->Le monde de BDS</h3>
+      <p>Même graine, même terrain : biomes identiques sur 99,4 % des colonnes, Nether à 98,6 % et plus, île de
+      l'End à 100 %. Villages, forts, monuments et chambres d'épreuves aux places de BDS.</p>
+      <a href="pages/world.html">Monde et génération</a>
+    </article>
+    <article class="panel">
+      <h3><!-- icon: human-run -->Une partie de survie</h3>
+      <p>Des premières bûches au Nether, un bot joue la même partie sur les deux serveurs : 98 vérifications sur 107
+      donnent le même résultat, redstone et cultures comprises.</p>
+      <a href="pages/gameplay.html">Survie et gameplay</a>
+    </article>
+    <article class="panel">
+      <h3><!-- icon: command -->Les commandes du jeu</h3>
+      <p>Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, et des réponses aux textes du jeu.</p>
+      <a href="pages/commands.html">Commandes</a>
+    </article>
+    <article class="panel">
+      <h3><!-- icon: server -->Le transport du jeu 1.26.6x</h3>
+      <p>NetherNet, le transport WebRTC du jeu depuis 1.26.60, servi à côté de RakNet sur le même port.</p>
+      <a href="pages/networking.html">Connexion des joueurs</a>
+    </article>
+    <article class="panel">
+      <h3><!-- icon: sliders -->Une configuration qu'on compose</h3>
+      <p>Tous les réglages de <code>server.toml</code> dans un formulaire, avec l'aperçu du serveur dans la liste du
+      jeu.</p>
+      <a href="pages/configuration.html">Configuration</a>
+    </article>
+    <article class="panel">
+      <h3><!-- icon: dashboard -->Un panneau d'administration</h3>
+      <p>État du serveur, joueurs, console et monde depuis un navigateur, avec comptes et journal des actions.</p>
+      <a href="pages/web-panel.html">Panneau web</a>
+    </article>
+  </div>
+</section>
+
+<section class="home-section">
+  <h2>Deux étapes</h2>
+  <div class="two-steps">
+    <div class="panel hero__copy">
+      <p class="label">En cours</p>
+      <h3>Se comporter comme BDS</h3>
+      <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent les
+      règles de jeu, la plupart des comportements des mobs, les manoirs et les bastions.</p>
+    </div>
+    <div class="panel hero__copy">
+      <p class="label">Ensuite</p>
+      <h3>Une plateforme de plugins</h3>
+      <p>Des plugins qui ajoutent objets, blocs, entités et interfaces, reçus par le joueur à la connexion, sans
+      rien installer. Les plugins Lua, les packs servis par le serveur et Menu Forge en sont les premières briques.</p>
+    </div>
+  </div>
+  <p class="home-section__more"><a href="pages/roadmap.html">Voir la feuille de route</a></p>
+</section>

@@ -1,0 +1,44 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="mf-title mf-desc">
+<title id="mf-title">Du studio Menu Forge au joueur</title>
+<desc id="mf-desc">Le studio exporte un pack Bedrock et un descripteur runtime.json. MC-RS sert le pack à la connexion et exécute le descripteur : quand le joueur ouvre un menu, le serveur compose un formulaire que le pack dessine en menu.</desc>
+<defs>
+<marker id="mf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="mf-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="80" width="150" height="90"/>
+<text class="d-title" x="26" y="110">Studio</text>
+<text class="d-muted" x="26" y="132">Menu Forge, dans</text>
+<text class="d-muted" x="26" y="150">le navigateur</text>
+
+<rect class="d-box" x="220" y="20" width="200" height="80"/>
+<text class="d-code" x="236" y="50">export/pack/</text>
+<text class="d-muted" x="236" y="72">pack JSON UI : dessin</text>
+<text class="d-muted" x="236" y="88">des menus</text>
+<rect class="d-box" x="220" y="150" width="200" height="80"/>
+<text class="d-code" x="236" y="180">export/runtime.json</text>
+<text class="d-muted" x="236" y="202">menus, cases, actions,</text>
+<text class="d-muted" x="236" y="218">conditions</text>
+
+<rect class="d-box d-box--accent" x="480" y="80" width="120" height="90"/>
+<text class="d-title" x="496" y="110">MC-RS</text>
+<text class="d-muted" x="496" y="132">sert le pack,</text>
+<text class="d-muted" x="496" y="150">gère les sessions</text>
+
+<rect class="d-box d-box--raised" x="640" y="80" width="110" height="90"/>
+<text class="d-title" x="656" y="110">Joueur</text>
+<text class="d-muted" x="656" y="132">/menu ouvre</text>
+<text class="d-muted" x="656" y="150">le menu dessiné</text>
+
+<path class="d-line" d="M160 110 L216 62" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M160 140 L216 188" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M420 60 L476 105" marker-end="url(#mf-a)"/>
+<path class="d-line" d="M420 190 L476 145" marker-end="url(#mf-a)"/>
+<path class="d-line d-line--accent" d="M600 112 H636" marker-end="url(#mf-b)"/>
+<path class="d-line d-line--dash" d="M640 142 H604" marker-end="url(#mf-a)"/>
+<text class="d-muted" x="604" y="200">clic</text>
+</svg>
+</div>
+<figcaption>Le pack est envoyé à chaque joueur à la connexion ; le descripteur reste sur le serveur, qui exécute les clics.</figcaption>
+</figure>

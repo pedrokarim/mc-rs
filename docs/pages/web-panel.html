@@ -1,203 +1,175 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Web Admin Panel — MC-RS Documentation</title>
-  <link rel="icon" type="image/png" href="../logo-simple.png">
-  <link rel="stylesheet" href="../style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panneau web · MC-RS</title>
+<meta name="description" content="Le panneau d'administration de MC-RS dans le navigateur : état du serveur, joueurs, console, monde, configuration, comptes et journal des actions.">
+<meta property="og:title" content="Panneau web · MC-RS">
+<meta property="og:description" content="Le panneau d'administration de MC-RS dans le navigateur : état du serveur, joueurs, console, monde, configuration, comptes et journal des actions.">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/accent-redstone.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+
 </head>
 <body>
-
-<!-- Header -->
+<a class="sr-only" href="#contenu">Aller au contenu</a>
 <header class="site-header">
-  <button class="hamburger" aria-label="Menu">&#9776;</button>
-  <a href="../" class="header-logo">
-    <img src="../logo-clean.png" alt="MC-RS" class="header-logo-img" style="height:34px;width:auto">
-  </a>
-  <div class="search-wrapper">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input type="text" class="search-input" placeholder="Search documentation...">
-    <span class="search-shortcut">/</span>
-    <div class="search-results"></div>
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
-
-<!-- Sidebar -->
-<nav class="sidebar">
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Getting Started</div>
-    <a href="../" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      Home
-    </a>
-    <a href="overview.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-      Overview
-    </a>
-    <a href="architecture.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M8 10h4m0 0v-4m0 4v4m0-4h4"/></svg>
-      Architecture
-    </a>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Core Systems</div>
-    <a href="protocol.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-      Protocol
-    </a>
-    <a href="networking.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-      Networking
-    </a>
-    <a href="world.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      World
-    </a>
+</div>
+<div class="docs">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html" aria-current="page">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="contenu">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Étendre le serveur</li></ol>
+  <article class="panel prose">
+<h1>Panneau web</h1>
+
+<p class="lead">MC-RS embarque un panneau d'administration : on suit le serveur, on gère les joueurs et on tape
+des commandes depuis un navigateur, sans accès à la machine. Il est désactivé par défaut.</p>
+
+<figure class="figure">
+  <img src="../img/web-panel-dashboard.png" width="1440" height="900" loading="lazy"
+       alt="Tableau de bord du panneau : 6 joueurs sur 20, 19,8 ticks par seconde, 487 chunks chargés, mémoire, processeur, entités et graphiques des cinq dernières minutes.">
+  <figcaption>Le tableau de bord, avec six joueurs simulés par <code>mc-rs-sim</code>.</figcaption>
+</figure>
+
+<h2 id="activer">L'activer</h2>
+
+<figure class="code">
+<figcaption class="code__head"><span title="run/server.toml">run/server.toml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code><span class="tok-k">[webui]</span>
+enabled = <span class="tok-k">true</span>
+bind = <span class="tok-s">"127.0.0.1:8080"</span></code></pre>
+</figure>
+
+<p>Relancez le serveur et ouvrez <code>http://127.0.0.1:8080</code>. À la première visite, le panneau demande de
+créer le compte administrateur ; les visites suivantes demandent de se connecter. Comptes, sessions et journal
+sont dans <code>run/webui.db</code> (SQLite).</p>
+
+<div class="callout callout--warn" role="note">
+  <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h16v2H5v14h14v2H3V3zm18 0h-2v18h2V3zM11 15h2v2h-2v-2zm2-8h-2v6h2V7z" fill="currentColor"/></svg>
+  <div>
+    <p class="callout__title">Ne l'ouvrez pas au réseau sans HTTPS</p>
+    <p>Avec <code>127.0.0.1</code>, seule la machine du serveur atteint le panneau. Pour y accéder d'ailleurs, mettez
+    un proxy HTTPS devant (Caddy, nginx), ou activez <code>[webui.tls]</code> avec un certificat et sa clé : sans
+    cela, mots de passe et sessions passent en clair.</p>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Features</div>
-    <a href="commands.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      Commands
-    </a>
-    <a href="configuration.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      Configuration
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Roadmap</div>
-    <a href="roadmap.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      Roadmap
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Extensions</div>
-    <a href="plugins.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-      Plugins
-    </a>
-    <a href="web-panel.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      Web Panel
-    </a>
-    <a href="resource-packs.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-      Resource Packs &amp; UI
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Links</div>
-    <a href="https://github.com/pedrokarim/mc-rs" class="sidebar-link" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
+</div>
 
-<div class="sidebar-overlay"></div>
+<h2 id="pages">Les pages</h2>
 
-<!-- Main Content -->
-<main class="main-content">
-  <div class="content-inner">
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Page</th><th>Ce qu'on y fait</th></tr></thead>
+<tbody>
+<tr><td>Dashboard</td><td>Ticks par seconde, joueurs, chunks, entités, mémoire, processeur, monde et heure, avec l'historique des cinq dernières minutes. Mis à jour en direct.</td></tr>
+<tr><td>Joueurs</td><td>Joueurs connectés et leur position ; expulser, donner ou retirer les droits d'opérateur, changer le mode de jeu.</td></tr>
+<tr><td>Console</td><td>Le journal du serveur en direct, et un champ pour taper une commande, exécutée comme depuis la console du serveur.</td></tr>
+<tr><td>Monde</td><td>Boutons pour l'heure, la météo et la difficulté.</td></tr>
+<tr><td>Configuration</td><td>Éditer <code>server.toml</code>. Le fichier est vérifié avant d'être écrit ; le port, la vitesse des ticks et le panneau lui-même ne changent qu'au redémarrage.</td></tr>
+<tr><td>Audit log</td><td>Chaque action faite depuis le panneau : qui, quand, quoi.</td></tr>
+<tr><td>Utilisateurs</td><td>Créer des comptes, changer leur rôle et leur mot de passe.</td></tr>
+</tbody>
+</table>
+</div>
 
-    <h1>Web Admin Panel</h1>
-    <p class="page-subtitle">A built-in web back-office (the <code>mc-rs-webui</code> crate) — real-time monitoring, remote control, player management and an audit trail, served straight from the server binary. No external panel to install.</p>
+<div class="compare">
+  <figure>
+    <img src="../img/web-panel-players.png" width="1440" height="900" loading="lazy"
+         alt="Page Joueurs : six joueurs avec leur position, leur mode de jeu et les boutons Kick, Op, Deop et Gamemode.">
+    <figcaption>Joueurs</figcaption>
+  </figure>
+  <figure>
+    <img src="../img/web-panel-console.png" width="1440" height="900" loading="lazy"
+         alt="Page Console : le journal du serveur avec les réponses aux commandes list, time set day et seed.">
+    <figcaption>Console</figcaption>
+  </figure>
+</div>
 
-    <p>When <code>[webui] enabled = true</code>, the server starts an <a href="https://github.com/tokio-rs/axum" target="_blank" rel="noopener">Axum</a> HTTP server (default <code>http://127.0.0.1:8080</code>) as a separate tokio task. It reads a shared snapshot the game loop pushes ~20&nbsp;times per second, so the panel never blocks gameplay.</p>
+<h2 id="roles">Rôles</h2>
 
-    <!-- Dashboard showcase -->
-    <h2>Dashboard</h2>
-    <p>Live metrics — TPS, players, chunks, memory, CPU, entities, uptime and world state — as headline cards with per-card sparklines, plus 5-minute time-series charts (uPlot) and a live connected-players table and event feed.</p>
-    <figure style="margin:1.5rem 0;text-align:center">
-      <img src="../screenshots/02-dashboard.png" alt="MC-RS web dashboard"
-           style="width:min(420px,95%);height:auto;border-radius:10px;border:1px solid #2a2a45;box-shadow:0 8px 30px rgba(0,0,0,0.4)">
-      <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.5rem">The dashboard: headline cards, 5-minute charts, live players &amp; events.</figcaption>
-    </figure>
+<p>Un compte est administrateur ou modérateur. Seul un administrateur modifie la configuration et gère les comptes.
+Un modérateur a accès au reste, console comprise : il peut lancer n'importe quelle commande, <code>op</code> et
+<code>stop</code> compris. Ne donnez ce rôle qu'à quelqu'un à qui vous confieriez la console du serveur.</p>
 
-    <!-- Screenshot gallery -->
-    <h2>Pages</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.25rem;margin:1.5rem 0">
-      <figure style="margin:0">
-        <img src="../screenshots/03-console.png" alt="Console" style="width:100%;height:auto;border-radius:8px;border:1px solid #2a2a45">
-        <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.4rem"><strong>Console</strong> — live log stream + a command terminal that runs anything you'd type in the server console.</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <img src="../screenshots/04-world.png" alt="World controls" style="width:100%;height:auto;border-radius:8px;border:1px solid #2a2a45">
-        <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.4rem"><strong>World</strong> — one-click time / weather / difficulty controls.</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <img src="../screenshots/05-audit.png" alt="Audit log" style="width:100%;height:auto;border-radius:8px;border:1px solid #2a2a45">
-        <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.4rem"><strong>Audit log</strong> — paginated, immutable history of every admin action (who, when, what).</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <img src="../screenshots/06-users.png" alt="User management" style="width:100%;height:auto;border-radius:8px;border:1px solid #2a2a45">
-        <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.4rem"><strong>Users</strong> — admin-only account CRUD (create / delete / password / role).</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <img src="../screenshots/01-login.png" alt="Login" style="width:100%;height:auto;border-radius:8px;border:1px solid #2a2a45">
-        <figcaption style="color:#9a9ab0;font-size:0.85rem;margin-top:0.4rem"><strong>Login</strong> — JWT sessions, Argon2id passwords, rate-limited. First boot redirects to <code>/setup</code>.</figcaption>
-      </figure>
-    </div>
+<h2 id="base">Base de données</h2>
 
-    <table>
-      <thead><tr><th>Page</th><th>What it does</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Dashboard</strong></td><td>Live metrics (TPS, players, chunks, memory, CPU, entities, uptime) with 5-minute charts and per-card sparklines.</td></tr>
-        <tr><td><strong>Players</strong></td><td>Connected players list with kick / op / deop / gamemode actions.</td></tr>
-        <tr><td><strong>Console</strong></td><td>Live log stream + a command terminal.</td></tr>
-        <tr><td><strong>World</strong></td><td>One-click time / weather / difficulty controls.</td></tr>
-        <tr><td><strong>Configuration</strong></td><td>View &amp; hot-edit <code>server.toml</code> (validated + atomic write).</td></tr>
-        <tr><td><strong>Audit log</strong></td><td>Immutable history of every admin action.</td></tr>
-        <tr><td><strong>Users</strong></td><td>Admin-only user CRUD (create / delete / password / role).</td></tr>
-      </tbody>
-    </table>
+<p>SQLite suffit pour un serveur. Pour PostgreSQL ou MongoDB, compilez le serveur avec
+<code>--features mc-rs-webui/postgres</code> ou <code>mc-rs-webui/mongodb</code>, puis donnez une adresse
+<code>postgres://</code> ou <code>mongodb://</code> dans <code>database_url</code>. La durée
+d'une session se règle par <code>session_duration_hours</code> (24 heures par défaut).</p>
 
-    <!-- How it works -->
-    <h2>How it works</h2>
-    <p>The panel is wired into the server through three lightweight channels — <strong>no duplication of game logic</strong>:</p>
-    <ol>
-      <li><strong>Commands</strong> — every admin action (stop, kick, op, <code>/time</code>, <code>/weather</code>…) is pushed into the same <code>console_tx</code> channel that feeds the server's stdin console, then dispatched via the existing <code>dispatch_command_line</code>. The web layer never reimplements gameplay.</li>
-      <li><strong>State snapshot</strong> — an <code>Arc&lt;RwLock&lt;ServerSnapshot&gt;&gt;</code> is refreshed by the main loop (~20&nbsp;Hz for TPS / players / chunks / world, ~1&nbsp;Hz for system metrics and 5-minute ring buffers) and <strong>pushed over WebSocket</strong> to connected browsers. Zero polling.</li>
-      <li><strong>Events &amp; logs</strong> — server events (join / quit / chat / death / gamemode) and every <code>tracing</code> log line are fanned out over <code>broadcast</code> channels and streamed live to the dashboard and console.</li>
-    </ol>
-
-    <h2>Authentication</h2>
-    <p>Multi-user auth with <strong>Argon2id</strong> password hashing and <strong>JWT</strong> sessions (secret auto-generated and persisted on first boot). Login is rate-limited (5 attempts / 5&nbsp;min / IP) and the session lifetime is configurable (<code>session_duration_hours</code>). On first boot with an empty database the panel redirects to <code>/setup</code> to create the first administrator; afterwards <code>/setup</code> is locked and login is required.</p>
-
-    <h2>Storage &amp; stack</h2>
-    <p>Users and the audit log are persisted via a pluggable database layer: <strong>SQLite</strong> by default (<code>sqlite://webui.db</code>), with <strong>PostgreSQL</strong> and <strong>MongoDB</strong> behind feature flags. Optional <strong>TLS</strong> via the <code>tls</code> feature. The UI is server-rendered (Askama + htmx + Alpine.js + Lucide icons) — no JavaScript build step.</p>
-
-    <h2>Configuration</h2>
-    <pre><code><span class="ty">[webui]</span>
-<span class="kw">enabled</span> = <span class="num">true</span>
-<span class="kw">bind</span> = <span class="str">"127.0.0.1:8080"</span>      <span class="cm"># use 0.0.0.0 to expose on the network</span>
-<span class="kw">database_url</span> = <span class="str">"sqlite://webui.db"</span>
-<span class="kw">session_duration_hours</span> = <span class="num">24</span>
-
-<span class="ty">[webui.tls]</span>
-<span class="kw">enabled</span> = <span class="num">false</span>             <span class="cm"># serve over HTTPS</span>
-<span class="kw">cert_path</span> = <span class="str">""</span>
-<span class="kw">key_path</span> = <span class="str">""</span></code></pre>
-
-    <div class="alert alert-warn">
-      <strong>Exposing the panel:</strong> the panel is off by default. Bind to <code>0.0.0.0</code> only behind TLS and a strong admin password — it is an administrative surface, treat it like SSH.
-    </div>
-
-    <p>See <a href="configuration.html">Configuration</a> for the full option reference.</p>
-
-
-  </div>
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/web-panel.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/menu-forge.html"><small>Page précédente</small>Menu Forge</a><a href="../pages/architecture.html"><small>Page suivante</small>Architecture</a></nav>
 </main>
-
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#activer">L'activer</a></li><li class="toc-2"><a href="#pages">Les pages</a></li><li class="toc-2"><a href="#roles">Rôles</a></li><li class="toc-2"><a href="#base">Base de données</a></li></ul></nav></aside>
+</div>
 <footer class="site-footer">
-  MC-RS &mdash; Minecraft Bedrock Edition Server in Rust &mdash; <a href="https://github.com/pedrokarim/mc-rs">GitHub</a> &mdash; MIT License
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
 </footer>
-
-<script src="../nav.js"></script>
-<script src="../search-data.js"></script>
-<script src="../search.js"></script>
+<script>window.SITE_ROOT = '../';</script>
 </body>
 </html>

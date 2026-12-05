@@ -1,355 +1,665 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Commands — MC-RS Documentation</title>
-  <link rel="icon" type="image/png" href="../logo-simple.png">
-  <link rel="stylesheet" href="../style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commandes · MC-RS</title>
+<meta name="description" content="Les commandes de MC-RS, celles de BDS et celles propres au serveur, avec une liste filtrable, et comment les lancer depuis le jeu, la console ou RCON.">
+<meta property="og:title" content="Commandes · MC-RS">
+<meta property="og:description" content="Les commandes de MC-RS, celles de BDS et celles propres au serveur, avec une liste filtrable, et comment les lancer depuis le jeu, la console ou RCON.">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/accent-redstone.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+<script src="../js/commands.js" defer></script>
 </head>
 <body>
-
-<!-- Header -->
+<a class="sr-only" href="#contenu">Aller au contenu</a>
 <header class="site-header">
-  <button class="hamburger" aria-label="Menu">&#9776;</button>
-  <a href="../" class="header-logo">
-    <img src="../logo-clean.png" alt="MC-RS" class="header-logo-img" style="height:34px;width:auto">
-  </a>
-  <div class="search-wrapper">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input type="text" class="search-input" placeholder="Search documentation...">
-    <span class="search-shortcut">/</span>
-    <div class="search-results"></div>
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
-
-<!-- Sidebar -->
-<nav class="sidebar">
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Getting Started</div>
-    <a href="../" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      Home
-    </a>
-    <a href="overview.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-      Overview
-    </a>
-    <a href="architecture.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M8 10h4m0 0v-4m0 4v4m0-4h4"/></svg>
-      Architecture
-    </a>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Core Systems</div>
-    <a href="protocol.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-      Protocol
-    </a>
-    <a href="networking.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-      Networking
-    </a>
-    <a href="world.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      World
-    </a>
+</div>
+<div class="docs docs--wide">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html" aria-current="page">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="contenu">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Le jeu</li></ol>
+  <article class="panel prose">
+<h1>Commandes</h1>
+
+<p class="lead">MC-RS annonce au client les 82 commandes de BDS 1.26.66.1, avec les mêmes
+paramètres et la même complétion, et en exécute 76. Il ajoute 18 commandes de
+serveur, la plupart héritées de PocketMine-MP.</p>
+
+<h2 id="lancer">Où taper une commande</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Depuis</th><th>Comment</th></tr></thead>
+<tbody>
+<tr><td>Le jeu</td><td>Dans le chat, avec la barre oblique : <code>/time set day</code>. La touche Tab complète les noms, les joueurs et les blocs.</td></tr>
+<tr><td>La console du serveur</td><td>Sans barre oblique : <code>time set day</code>. La console a tous les droits.</td></tr>
+<tr><td>RCON</td><td>Comme la console, depuis un client RCON, une fois <code>[rcon]</code> activé avec un mot de passe (<a href="configuration.html">Configuration</a>).</td></tr>
+<tr><td>Le panneau web</td><td>Page Console, comme la console du serveur (<a href="web-panel.html">Panneau web</a>).</td></tr>
+<tr><td>Un plugin</td><td><code>run_command("…")</code> dans le gestionnaire d'une commande du plugin, au nom du joueur qui l'a tapée (<a href="plugins.html">Plugins Lua</a>).</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>La plupart des commandes sont réservées aux opérateurs. Un joueur le devient par <code>/op &lt;nom&gt;</code>,
+tapé dans la console.</p>
+
+<h2 id="liste">Toutes les commandes</h2>
+
+<div class="cmds" data-commands>
+<div class="cmds__filters">
+  <div class="field">
+    <label class="label" for="cmd-search">Chercher une commande</label>
+    <input class="input" id="cmd-search" type="search" placeholder="tp, bloc, météo…" autocomplete="off" data-cmd-search>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Features</div>
-    <a href="commands.html" class="sidebar-link active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      Commands
-    </a>
-    <a href="configuration.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      Configuration
-    </a>
+  <div class="field">
+    <label class="label" for="cmd-group">Catégorie</label>
+    <select class="input" id="cmd-group" data-cmd-group><option value="">Toutes</option><option value="Affichage">Affichage</option><option value="Blocs">Blocs</option><option value="Chat">Chat</option><option value="Entités">Entités</option><option value="Exécution">Exécution</option><option value="Fonctions">Fonctions</option><option value="Joueurs">Joueurs</option><option value="Monde">Monde</option><option value="Scores">Scores</option><option value="Serveur">Serveur</option><option value="Structures">Structures</option><option value="Téléportation">Téléportation</option><option value="Autres">Autres</option></select>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Roadmap</div>
-    <a href="roadmap.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      Roadmap
-    </a>
+  <div class="field">
+    <label class="label" for="cmd-origin">Provenance</label>
+    <select class="input" id="cmd-origin" data-cmd-origin>
+      <option value="">Toutes</option>
+      <option value="vanilla">Commandes de BDS</option>
+      <option value="mc-rs">Propres à MC-RS</option>
+    </select>
   </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Extensions</div>
-    <a href="plugins.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-      Plugins
-    </a>
-    <a href="web-panel.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      Web Panel
-    </a>
-    <a href="resource-packs.html" class="sidebar-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-      Resource Packs &amp; UI
-    </a>
-  </div>
-  <div class="sidebar-section">
-    <div class="sidebar-section-title">Links</div>
-    <a href="https://github.com/pedrokarim/mc-rs" class="sidebar-link" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
+</div>
+<p class="cmds__count" aria-live="polite" data-cmd-count>100 commandes</p>
+<ul class="cmds__list">
+<li class="cmd" data-group="Joueurs" data-origin="mc-rs" data-handled="true" data-search="ability donne ou retire une capacité à un joueur (vol, muet, constructeur…). joueurs">
+  <div class="cmd__head"><code class="cmd__name">/ability</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Donne ou retire une capacité à un joueur (vol, muet, constructeur…).</p>
+  <div class="cmd__usage"><code>/ability &lt;target&gt; &lt;mayfly|mute|worldbuilder|...&gt; &lt;true|false&gt;</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="aimassist activer l'aide à la visée affichage">
+  <div class="cmd__head"><code class="cmd__name">/aimassist</code></div>
+  <p class="cmd__desc">Activer l'aide à la visée</p>
+  <div class="cmd__usage"><code>/aimassist &lt;players&gt; &lt;clear&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="allowlist whitelist gérer la liste des autorisations du serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/allowlist</code><span class="cmd__aliases">aussi <code>/whitelist</code></span></div>
+  <p class="cmd__desc">Gérer la liste des autorisations du serveur.</p>
+  <div class="cmd__usage"><code>/allowlist &lt;action&gt; [name]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="ban bannit un joueur par son nom. serveur">
+  <div class="cmd__head"><code class="cmd__name">/ban</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Bannit un joueur par son nom.</p>
+  <div class="cmd__usage"><code>/ban &lt;player&gt; [reason]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="ban-ip bannit une adresse ip, ou celle d'un joueur connecté. serveur">
+  <div class="cmd__head"><code class="cmd__name">/ban-ip</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Bannit une adresse IP, ou celle d'un joueur connecté.</p>
+  <div class="cmd__usage"><code>/ban-ip &lt;ip|player&gt;</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="banlist affiche les bannissements. serveur">
+  <div class="cmd__head"><code class="cmd__name">/banlist</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Affiche les bannissements.</p>
+  <div class="cmd__usage"><code>/banlist [players|ips|all]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="mc-rs" data-handled="true" data-search="boss affiche une barre de boss à tous les joueurs et la règle. affichage">
+  <div class="cmd__head"><code class="cmd__name">/boss</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Affiche une barre de boss à tous les joueurs et la règle.</p>
+  <div class="cmd__usage"><code>/boss &lt;show|hide|title|health&gt; [args]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="camera affiche une instruction pour l'appareil photo affichage">
+  <div class="cmd__head"><code class="cmd__name">/camera</code></div>
+  <p class="cmd__desc">Affiche une instruction pour l'appareil photo</p>
+  <div class="cmd__usage"><code>/camera &lt;players&gt; &lt;detach_from_entity&gt;</code><span class="cmd__forms">41 formes</span></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="camerashake applique des secousses à la caméra des joueurs avec une intensité et une durée spécifiées. affichage">
+  <div class="cmd__head"><code class="cmd__name">/camerashake</code></div>
+  <p class="cmd__desc">Applique des secousses à la caméra des joueurs avec une intensité et une durée spécifiées.</p>
+  <div class="cmd__usage"><code>/camerashake &lt;action&gt; [player]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="changesetting modifie un paramètre sur le serveur dédié en cours d'exécution. serveur">
+  <div class="cmd__head"><code class="cmd__name">/changesetting</code></div>
+  <p class="cmd__desc">Modifie un paramètre sur le serveur dédié en cours d'exécution.</p>
+  <div class="cmd__usage"><code>/changesetting &lt;setting&gt; &lt;value&gt;</code><span class="cmd__forms">3 formes</span></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="clear enlève les objets de l'inventaire du joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/clear</code></div>
+  <p class="cmd__desc">Enlève les objets de l'inventaire du joueur.</p>
+  <div class="cmd__usage"><code>/clear [player] [itemName] [data] [maxCount]</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="clearspawnpoint supprime le point d'apparition d'un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/clearspawnpoint</code></div>
+  <p class="cmd__desc">Supprime le point d'apparition d'un joueur.</p>
+  <div class="cmd__usage"><code>/clearspawnpoint [player]</code></div>
+</li>
+<li class="cmd" data-group="Blocs" data-origin="vanilla" data-handled="true" data-search="clone clone les blocs d'un endroit vers un autre. blocs">
+  <div class="cmd__head"><code class="cmd__name">/clone</code></div>
+  <p class="cmd__desc">Clone les blocs d'un endroit vers un autre.</p>
+  <div class="cmd__usage"><code>/clone &lt;begin&gt; &lt;end&gt; &lt;destination&gt; [maskMode] [cloneMode]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="controlscheme définit ou efface le mode de commandes. affichage">
+  <div class="cmd__head"><code class="cmd__name">/controlscheme</code></div>
+  <p class="cmd__desc">Définit ou efface le mode de commandes.</p>
+  <div class="cmd__usage"><code>/controlscheme &lt;players&gt; &lt;clear&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="damage infligez des dégâts aux entités spécifiées. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/damage</code></div>
+  <p class="cmd__desc">Infligez des dégâts aux entités spécifiées.</p>
+  <div class="cmd__usage"><code>/damage &lt;target&gt; &lt;amount&gt; [cause]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="daylock alwaysday verrouille et déverrouille le cycle jour-nuit. monde">
+  <div class="cmd__head"><code class="cmd__name">/daylock</code><span class="cmd__aliases">aussi <code>/alwaysday</code></span></div>
+  <p class="cmd__desc">Verrouille et déverrouille le cycle jour-nuit.</p>
+  <div class="cmd__usage"><code>/daylock [lock]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="defaultgamemode affiche ou change le mode de jeu des nouveaux joueurs. serveur">
+  <div class="cmd__head"><code class="cmd__name">/defaultgamemode</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Affiche ou change le mode de jeu des nouveaux joueurs.</p>
+  <div class="cmd__usage"><code>/defaultgamemode [mode]</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="deop révoque le statut d'opérateur d'un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/deop</code></div>
+  <p class="cmd__desc">Révoque le statut d'opérateur d'un joueur.</p>
+  <div class="cmd__usage"><code>/deop &lt;player&gt;</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="dialogue ouvre la fenêtre de dialogue du pnj pour un joueur. affichage">
+  <div class="cmd__head"><code class="cmd__name">/dialogue</code></div>
+  <p class="cmd__desc">Ouvre la fenêtre de dialogue du PNJ pour un joueur.</p>
+  <div class="cmd__usage"><code>/dialogue &lt;open&gt; &lt;npc&gt; &lt;player&gt; [sceneName]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="difficulty définit le niveau de difficulté. monde">
+  <div class="cmd__head"><code class="cmd__name">/difficulty</code></div>
+  <p class="cmd__desc">Définit le niveau de difficulté.</p>
+  <div class="cmd__usage"><code>/difficulty &lt;difficulty&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Téléportation" data-origin="mc-rs" data-handled="true" data-search="dimension envoie un joueur dans l'overworld, le nether ou l'end. téléportation">
+  <div class="cmd__head"><code class="cmd__name">/dimension</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Envoie un joueur dans l'Overworld, le Nether ou l'End.</p>
+  <div class="cmd__usage"><code>/dimension &lt;overworld|nether|end&gt; [player]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="dumpmemory affiche l'état de la mémoire du serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/dumpmemory</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Affiche l'état de la mémoire du serveur.</p>
+  <div class="cmd__usage"><code>/dumpmemory</code></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="editor-allowlist permet de gérer la liste des autorisations de l'éditeur. autres">
+  <div class="cmd__head"><code class="cmd__name">/editor-allowlist</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Permet de gérer la liste des autorisations de l'éditeur.</p>
+  <div class="cmd__usage"><code>/editor-allowlist &lt;action&gt;</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="effect applique ou annule des effets. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/effect</code></div>
+  <p class="cmd__desc">Applique ou annule des effets.</p>
+  <div class="cmd__usage"><code>/effect &lt;player&gt; &lt;Mode&gt; [effect]</code><span class="cmd__forms">3 formes</span></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="enchant ajoute un enchantement à l'objet sélectionné par un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/enchant</code></div>
+  <p class="cmd__desc">Ajoute un enchantement à l'objet sélectionné par un joueur.</p>
+  <div class="cmd__usage"><code>/enchant &lt;player&gt; &lt;enchantmentName&gt; [level]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Entités" data-origin="vanilla" data-handled="true" data-search="event déclenche un événement pour le ou les objets spécifiés entités">
+  <div class="cmd__head"><code class="cmd__name">/event</code></div>
+  <p class="cmd__desc">Déclenche un événement pour le ou les objets spécifiés</p>
+  <div class="cmd__usage"><code>/event &lt;entity&gt; &lt;target&gt; &lt;eventName&gt;</code></div>
+</li>
+<li class="cmd" data-group="Exécution" data-origin="vanilla" data-handled="true" data-search="execute exécute une commande au nom d'une ou plusieurs entités. exécution">
+  <div class="cmd__head"><code class="cmd__name">/execute</code></div>
+  <p class="cmd__desc">Exécute une commande au nom d'une ou plusieurs entités.</p>
+  <div class="cmd__usage"><code>/execute &lt;subcommand&gt; &lt;command&gt;</code><span class="cmd__forms">18 formes</span></div>
+</li>
+<li class="cmd" data-group="Blocs" data-origin="vanilla" data-handled="true" data-search="fill remplit une zone avec un bloc spécifique. blocs">
+  <div class="cmd__head"><code class="cmd__name">/fill</code></div>
+  <p class="cmd__desc">Remplit une zone avec un bloc spécifique.</p>
+  <div class="cmd__usage"><code>/fill &lt;from&gt; &lt;to&gt; &lt;tileName&gt; [oldBlockHandling]</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="fog ajouter ou supprimer le fichier des paramètres de brouillard affichage">
+  <div class="cmd__head"><code class="cmd__name">/fog</code></div>
+  <p class="cmd__desc">Ajouter ou supprimer le fichier des paramètres de brouillard</p>
+  <div class="cmd__usage"><code>/fog &lt;victim&gt; &lt;mode&gt; &lt;userProvidedId&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Fonctions" data-origin="vanilla" data-handled="true" data-search="function exécuter les commandes trouvées dans le fichier fonction correspondant. fonctions">
+  <div class="cmd__head"><code class="cmd__name">/function</code></div>
+  <p class="cmd__desc">Exécuter les commandes trouvées dans le fichier fonction correspondant.</p>
+  <div class="cmd__usage"><code>/function &lt;name&gt;</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="gamemode définit le mode de jeu d'un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/gamemode</code></div>
+  <p class="cmd__desc">Définit le mode de jeu d'un joueur.</p>
+  <div class="cmd__usage"><code>/gamemode &lt;gameMode&gt; [player]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="gamerule définit ou interroge une valeur de règle de jeu. monde">
+  <div class="cmd__head"><code class="cmd__name">/gamerule</code></div>
+  <p class="cmd__desc">Définit ou interroge une valeur de règle de jeu.</p>
+  <div class="cmd__usage"><code>/gamerule</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="gametest interagit avec gametest. autres">
+  <div class="cmd__head"><code class="cmd__name">/gametest</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Interagit avec gametest.</p>
+  <div class="cmd__usage"><code>/gametest &lt;mode&gt;</code><span class="cmd__forms">10 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="gc explique la gestion de la mémoire en rust (commande héritée de pocketmine-mp). serveur">
+  <div class="cmd__head"><code class="cmd__name">/gc</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Explique la gestion de la mémoire en Rust (commande héritée de PocketMine-MP).</p>
+  <div class="cmd__usage"><code>/gc</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="give donne un objet à un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/give</code></div>
+  <p class="cmd__desc">Donne un objet à un joueur.</p>
+  <div class="cmd__usage"><code>/give &lt;player&gt; &lt;itemName&gt; [amount] [data] [components]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="hud modifie la visibilité des éléments de l'ath. affichage">
+  <div class="cmd__head"><code class="cmd__name">/hud</code></div>
+  <p class="cmd__desc">Modifie la visibilité des éléments de l'ATH.</p>
+  <div class="cmd__usage"><code>/hud &lt;target&gt; &lt;visible&gt; [hud_element]</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="inputpermission définit si l'entrée d'un joueur peut ou non affecter son personnage. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/inputpermission</code></div>
+  <p class="cmd__desc">Définit si l'entrée d'un joueur peut ou non affecter son personnage.</p>
+  <div class="cmd__usage"><code>/inputpermission &lt;option&gt; &lt;targets&gt; &lt;permission&gt; &lt;state&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="kick exclut un joueur du serveur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/kick</code></div>
+  <p class="cmd__desc">Exclut un joueur du serveur.</p>
+  <div class="cmd__usage"><code>/kick &lt;name&gt; &lt;reason&gt;</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="kill tue toutes les entités (joueurs, créatures, etc.). joueurs">
+  <div class="cmd__head"><code class="cmd__name">/kill</code></div>
+  <p class="cmd__desc">Tue toutes les entités (joueurs, créatures, etc.).</p>
+  <div class="cmd__usage"><code>/kill [target]</code></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="list affiche la liste des joueurs en ligne. chat">
+  <div class="cmd__head"><code class="cmd__name">/list</code><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche la liste des joueurs en ligne.</p>
+  <div class="cmd__usage"><code>/list</code></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="locate affiche les coordonnées de la structure ou du biome le plus proche pour un type donné. monde">
+  <div class="cmd__head"><code class="cmd__name">/locate</code></div>
+  <p class="cmd__desc">Affiche les coordonnées de la structure ou du biome le plus proche pour un type donné.</p>
+  <div class="cmd__usage"><code>/locate &lt;subcommand&gt; &lt;biome&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Entités" data-origin="vanilla" data-handled="true" data-search="loot laisse tomber la table de butin donnée dans l’inventaire spécifié ou dans le monde. entités">
+  <div class="cmd__head"><code class="cmd__name">/loot</code></div>
+  <p class="cmd__desc">Laisse tomber la table de butin donnée dans l’inventaire spécifié ou dans le monde.</p>
+  <div class="cmd__usage"><code>/loot &lt;target&gt; &lt;position&gt; &lt;source&gt; &lt;loot_table&gt; [&lt;tool&gt;|mainhand|offhand]</code><span class="cmd__forms">21 formes</span></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="me affiche un message à propos de vous. chat">
+  <div class="cmd__head"><code class="cmd__name">/me</code><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche un message à propos de vous.</p>
+  <div class="cmd__usage"><code>/me &lt;message&gt;</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="mc-rs" data-handled="true" data-search="menu ouvre le menu principal ou un panneau de l'interface. affichage">
+  <div class="cmd__head"><code class="cmd__name">/menu</code><span class="cmd__flag cmd__flag--own">MC-RS</span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Ouvre le menu principal ou un panneau de l'interface.</p>
+  <div class="cmd__usage"><code>/menu [panel]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="mc-rs" data-handled="true" data-search="mf ouvre, liste ou recharge les menus menu forge. affichage">
+  <div class="cmd__head"><code class="cmd__name">/mf</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Ouvre, liste ou recharge les menus Menu Forge.</p>
+  <div class="cmd__usage"><code>/mf &lt;open|list|reload&gt; [menu]</code></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="mobevent contrôle les événements que les créatures peuvent exécuter. monde">
+  <div class="cmd__head"><code class="cmd__name">/mobevent</code></div>
+  <p class="cmd__desc">Contrôle les événements que les créatures peuvent exécuter.</p>
+  <div class="cmd__usage"><code>/mobevent &lt;event&gt; [value]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="music vous permet de contrôler la lecture de morceaux de musique. affichage">
+  <div class="cmd__head"><code class="cmd__name">/music</code></div>
+  <p class="cmd__desc">Vous permet de contrôler la lecture de morceaux de musique.</p>
+  <div class="cmd__usage"><code>/music &lt;action&gt; [fadeSeconds]</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="op donne le statut d'opérateur à un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/op</code></div>
+  <p class="cmd__desc">Donne le statut d'opérateur à un joueur.</p>
+  <div class="cmd__usage"><code>/op &lt;player&gt;</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="packstack affiche dans le chat la pile de packs du client ou du serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/packstack</code><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche dans le chat la pile de packs du client ou du serveur.</p>
+  <div class="cmd__usage"><code>/packstack &lt;stackType&gt; [verbose] [exclude-vanilla]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="pardon lève le bannissement d'un joueur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/pardon</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Lève le bannissement d'un joueur.</p>
+  <div class="cmd__usage"><code>/pardon &lt;player&gt;</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="pardon-ip lève le bannissement d'une adresse ip. serveur">
+  <div class="cmd__head"><code class="cmd__name">/pardon-ip</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Lève le bannissement d'une adresse IP.</p>
+  <div class="cmd__usage"><code>/pardon-ip &lt;ip&gt;</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="particle crée un émetteur de particules affichage">
+  <div class="cmd__head"><code class="cmd__name">/particle</code></div>
+  <p class="cmd__desc">Crée un émetteur de particules</p>
+  <div class="cmd__usage"><code>/particle &lt;effect&gt; [position]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="permission ops recharge et applique les permissions. serveur">
+  <div class="cmd__head"><code class="cmd__name">/permission</code><span class="cmd__aliases">aussi <code>/ops</code></span></div>
+  <p class="cmd__desc">Recharge et applique les permissions.</p>
+  <div class="cmd__usage"><code>/permission &lt;action&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="place place une structure de casse-tête, fonctionnalité ou règle de fonct. dans le monde. autres">
+  <div class="cmd__head"><code class="cmd__name">/place</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Place une structure de casse-tête, fonctionnalité ou règle de fonct. dans le monde.</p>
+  <div class="cmd__usage"><code>/place &lt;action&gt; &lt;feature&gt; [position]</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="playanimation permet à une ou plusieurs entités de jouer une animation unique. suppose que toutes les variables sont configurées correctement. affichage">
+  <div class="cmd__head"><code class="cmd__name">/playanimation</code></div>
+  <p class="cmd__desc">Permet à une ou plusieurs entités de jouer une animation unique. Suppose que toutes les variables sont configurées correctement.</p>
+  <div class="cmd__usage"><code>/playanimation &lt;entity&gt; &lt;animation&gt; [next_state] [blend_out_time] [stop_expression] [controller]</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="playsound joue un son. affichage">
+  <div class="cmd__head"><code class="cmd__name">/playsound</code></div>
+  <p class="cmd__desc">Joue un son.</p>
+  <div class="cmd__usage"><code>/playsound &lt;sound&gt; [player] [position] [volume] [pitch] [minimumVolume]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="plugins liste les plugins chargés. serveur">
+  <div class="cmd__head"><code class="cmd__name">/plugins</code><span class="cmd__flag cmd__flag--own">MC-RS</span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Liste les plugins chargés.</p>
+  <div class="cmd__usage"><code>/plugins</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="recipe débloque une recette dans le livre de recettes d'un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/recipe</code></div>
+  <p class="cmd__desc">Débloque une recette dans le livre de recettes d'un joueur.</p>
+  <div class="cmd__usage"><code>/recipe &lt;give&gt; &lt;player&gt; &lt;recipe&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="reload recharge tous les fichiers de fonction et de script de tous les packs de comportements, ou recharge éventuellement le monde, et toutes les ressources et packs de comportements. serveur">
+  <div class="cmd__head"><code class="cmd__name">/reload</code></div>
+  <p class="cmd__desc">Recharge tous les fichiers de fonction et de script de tous les packs de comportements, ou recharge éventuellement le monde, et toutes les ressources et packs de comportements.</p>
+  <div class="cmd__usage"><code>/reload [all]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="reloadconfig recharge les fichiers de configuration liés aux variables, aux secrets, aux autorisations, etc. serveur">
+  <div class="cmd__head"><code class="cmd__name">/reloadconfig</code></div>
+  <p class="cmd__desc">Recharge les fichiers de configuration liés aux variables, aux secrets, aux autorisations, etc.</p>
+  <div class="cmd__usage"><code>/reloadconfig</code></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="reloadpacketlimitconfig recharge depuis le fichier la limite de paquets par joueur. autres">
+  <div class="cmd__head"><code class="cmd__name">/reloadpacketlimitconfig</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Recharge depuis le fichier la limite de paquets par joueur.</p>
+  <div class="cmd__usage"><code>/reloadpacketlimitconfig</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="replaceitem remplace les objets des inventaires. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/replaceitem</code></div>
+  <p class="cmd__desc">Remplace les objets des inventaires.</p>
+  <div class="cmd__usage"><code>/replaceitem &lt;block&gt; &lt;position&gt; &lt;slotType&gt; &lt;slotId&gt; &lt;itemName&gt; [amount] [data] [components]</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Entités" data-origin="vanilla" data-handled="true" data-search="ride fait chevaucher des entités sur d'autres entités, empêche les entités de chevaucher, permet aux montures d'éjecter les passagers ou invoque des montures ou passagers. entités">
+  <div class="cmd__head"><code class="cmd__name">/ride</code></div>
+  <p class="cmd__desc">Fait chevaucher des entités sur d'autres entités, empêche les entités de chevaucher, permet aux montures d'éjecter les passagers ou invoque des montures ou passagers.</p>
+  <div class="cmd__usage"><code>/ride &lt;riders&gt; &lt;mode&gt;</code><span class="cmd__forms">5 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="save contrôle ou vérifie la sauvegarde des données de la partie sur le disque. serveur">
+  <div class="cmd__head"><code class="cmd__name">/save</code></div>
+  <p class="cmd__desc">Contrôle ou vérifie la sauvegarde des données de la partie sur le disque.</p>
+  <div class="cmd__usage"><code>/save &lt;mode&gt;</code></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="say envoie un message à d'autres joueurs via le tchat. chat">
+  <div class="cmd__head"><code class="cmd__name">/say</code></div>
+  <p class="cmd__desc">Envoie un message à d'autres joueurs via le tchat.</p>
+  <div class="cmd__usage"><code>/say &lt;message&gt;</code></div>
+</li>
+<li class="cmd" data-group="Fonctions" data-origin="vanilla" data-handled="true" data-search="schedule planifie une action à exécuter une fois qu'une zone est chargée ou après un certain temps. fonctions">
+  <div class="cmd__head"><code class="cmd__name">/schedule</code></div>
+  <p class="cmd__desc">Planifie une action à exécuter une fois qu'une zone est chargée ou après un certain temps.</p>
+  <div class="cmd__usage"><code>/schedule &lt;mode&gt; &lt;function&gt;</code><span class="cmd__forms">11 formes</span></div>
+</li>
+<li class="cmd" data-group="Scores" data-origin="vanilla" data-handled="true" data-search="scoreboard suit et affiche les résultats de différents objectifs. scores">
+  <div class="cmd__head"><code class="cmd__name">/scoreboard</code></div>
+  <p class="cmd__desc">Suit et affiche les résultats de différents objectifs.</p>
+  <div class="cmd__usage"><code>/scoreboard &lt;category&gt; &lt;action&gt;</code><span class="cmd__forms">11 formes</span></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="script commandes du débogueur de script. autres">
+  <div class="cmd__head"><code class="cmd__name">/script</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Commandes du débogueur de script.</p>
+  <div class="cmd__usage"><code>/script &lt;mode&gt; &lt;action&gt;</code><span class="cmd__forms">7 formes</span></div>
+</li>
+<li class="cmd" data-group="Fonctions" data-origin="vanilla" data-handled="true" data-search="scriptevent déclenche un scénario avec un id et un message. fonctions">
+  <div class="cmd__head"><code class="cmd__name">/scriptevent</code></div>
+  <p class="cmd__desc">Déclenche un scénario avec un ID et un message.</p>
+  <div class="cmd__usage"><code>/scriptevent &lt;messageId&gt; &lt;message&gt;</code></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="mc-rs" data-handled="true" data-search="seed affiche la graine du monde. monde">
+  <div class="cmd__head"><code class="cmd__name">/seed</code><span class="cmd__flag cmd__flag--own">MC-RS</span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche la graine du monde.</p>
+  <div class="cmd__usage"><code>/seed</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="sendshowstoreoffer demande au joueur visé d'afficher une offre de la boutique. affichage">
+  <div class="cmd__head"><code class="cmd__name">/sendshowstoreoffer</code></div>
+  <p class="cmd__desc">Demande au joueur visé d'afficher une offre de la boutique.</p>
+  <div class="cmd__usage"><code>/sendshowstoreoffer &lt;player&gt; &lt;redirectType&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Autres" data-origin="vanilla" data-handled="false" data-search="serveridentity gère la clé d'identité du serveur. utilisez enregistrer, supprimer ou état. autres">
+  <div class="cmd__head"><code class="cmd__name">/serveridentity</code><span class="cmd__flag cmd__flag--off">Annoncée, pas exécutée</span></div>
+  <p class="cmd__desc">Gère la clé d'identité du serveur. Utilisez enregistrer, supprimer ou état.</p>
+  <div class="cmd__usage"><code>/serveridentity &lt;action&gt;</code></div>
+</li>
+<li class="cmd" data-group="Blocs" data-origin="vanilla" data-handled="true" data-search="setblock remplace un bloc par un autre. blocs">
+  <div class="cmd__head"><code class="cmd__name">/setblock</code></div>
+  <p class="cmd__desc">Remplace un bloc par un autre.</p>
+  <div class="cmd__usage"><code>/setblock &lt;position&gt; &lt;tileName&gt; [oldBlockHandling]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="setmaxplayers définit le nombre maximum de joueurs pour cette session de jeu. serveur">
+  <div class="cmd__head"><code class="cmd__name">/setmaxplayers</code></div>
+  <p class="cmd__desc">Définit le nombre maximum de joueurs pour cette session de jeu.</p>
+  <div class="cmd__usage"><code>/setmaxplayers &lt;maxPlayers&gt;</code></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="setworldspawn définit le point d'apparition du monde. monde">
+  <div class="cmd__head"><code class="cmd__name">/setworldspawn</code></div>
+  <p class="cmd__desc">Définit le point d'apparition du monde.</p>
+  <div class="cmd__usage"><code>/setworldspawn [spawnPoint]</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="spawnpoint définit le point d'apparition d'un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/spawnpoint</code></div>
+  <p class="cmd__desc">Définit le point d'apparition d'un joueur.</p>
+  <div class="cmd__usage"><code>/spawnpoint [player] [spawnPos]</code></div>
+</li>
+<li class="cmd" data-group="Téléportation" data-origin="vanilla" data-handled="true" data-search="spreadplayers téléporte les entités dans des endroits aléatoires. téléportation">
+  <div class="cmd__head"><code class="cmd__name">/spreadplayers</code></div>
+  <p class="cmd__desc">Téléporte les entités dans des endroits aléatoires.</p>
+  <div class="cmd__usage"><code>/spreadplayers &lt;x&gt; &lt;z&gt; &lt;spreadDistance&gt; &lt;maxRange&gt; &lt;victim&gt; [maxHeight]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="status affiche l'état du serveur : joueurs, mémoire, ticks. serveur">
+  <div class="cmd__head"><code class="cmd__name">/status</code><span class="cmd__flag cmd__flag--own">MC-RS</span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche l'état du serveur : joueurs, mémoire, ticks.</p>
+  <div class="cmd__usage"><code>/status</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="stop arrête le serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/stop</code></div>
+  <p class="cmd__desc">Arrête le serveur.</p>
+  <div class="cmd__usage"><code>/stop</code></div>
+</li>
+<li class="cmd" data-group="Affichage" data-origin="vanilla" data-handled="true" data-search="stopsound arrête un son. affichage">
+  <div class="cmd__head"><code class="cmd__name">/stopsound</code></div>
+  <p class="cmd__desc">Arrête un son.</p>
+  <div class="cmd__usage"><code>/stopsound &lt;player&gt; [sound]</code></div>
+</li>
+<li class="cmd" data-group="Structures" data-origin="vanilla" data-handled="true" data-search="structure enregistre ou charge une structure dans le monde. structures">
+  <div class="cmd__head"><code class="cmd__name">/structure</code></div>
+  <p class="cmd__desc">Enregistre ou charge une structure dans le monde.</p>
+  <div class="cmd__usage"><code>/structure &lt;action&gt; &lt;name&gt;</code><span class="cmd__forms">5 formes</span></div>
+</li>
+<li class="cmd" data-group="Entités" data-origin="vanilla" data-handled="true" data-search="summon fait apparaître une entité. entités">
+  <div class="cmd__head"><code class="cmd__name">/summon</code></div>
+  <p class="cmd__desc">Fait apparaître une entité.</p>
+  <div class="cmd__usage"><code>/summon &lt;entityType&gt; &lt;nameTag&gt; [spawnPos]</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Scores" data-origin="vanilla" data-handled="true" data-search="tag gère les étiquettes contenues dans les entités. scores">
+  <div class="cmd__head"><code class="cmd__name">/tag</code></div>
+  <p class="cmd__desc">Gère les étiquettes contenues dans les entités.</p>
+  <div class="cmd__usage"><code>/tag &lt;entity&gt; &lt;action&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Téléportation" data-origin="vanilla" data-handled="true" data-search="teleport tp téléporte des entités (joueurs, créatures, etc.). téléportation">
+  <div class="cmd__head"><code class="cmd__name">/teleport</code><span class="cmd__aliases">aussi <code>/tp</code></span></div>
+  <p class="cmd__desc">Téléporte des entités (joueurs, créatures, etc.).</p>
+  <div class="cmd__usage"><code>/teleport &lt;destination&gt;</code><span class="cmd__forms">10 formes</span></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="tell w msg envoie un message à un ou plusieurs joueurs. chat">
+  <div class="cmd__head"><code class="cmd__name">/tell</code><span class="cmd__aliases">aussi <code>/w</code>, <code>/msg</code></span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Envoie un message à un ou plusieurs joueurs.</p>
+  <div class="cmd__usage"><code>/tell &lt;target&gt; &lt;message&gt;</code></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="tellraw envoie un message json aux joueurs. chat">
+  <div class="cmd__head"><code class="cmd__name">/tellraw</code></div>
+  <p class="cmd__desc">Envoie un message JSON aux joueurs.</p>
+  <div class="cmd__usage"><code>/tellraw &lt;target&gt; &lt;raw json message&gt;</code></div>
+</li>
+<li class="cmd" data-group="Scores" data-origin="vanilla" data-handled="true" data-search="testfor compte les entités (joueurs, créatures, objets, etc.) qui correspondent aux conditions indiquées. scores">
+  <div class="cmd__head"><code class="cmd__name">/testfor</code></div>
+  <p class="cmd__desc">Compte les entités (joueurs, créatures, objets, etc.) qui correspondent aux conditions indiquées.</p>
+  <div class="cmd__usage"><code>/testfor &lt;victim&gt;</code></div>
+</li>
+<li class="cmd" data-group="Blocs" data-origin="vanilla" data-handled="true" data-search="testforblock teste si un bloc se trouve dans un endroit spécifié. blocs">
+  <div class="cmd__head"><code class="cmd__name">/testforblock</code></div>
+  <p class="cmd__desc">Teste si un bloc se trouve dans un endroit spécifié.</p>
+  <div class="cmd__usage"><code>/testforblock &lt;position&gt; &lt;tileName&gt; [blockStates]</code></div>
+</li>
+<li class="cmd" data-group="Blocs" data-origin="vanilla" data-handled="true" data-search="testforblocks teste si les blocs de deux zones correspondent. blocs">
+  <div class="cmd__head"><code class="cmd__name">/testforblocks</code></div>
+  <p class="cmd__desc">Teste si les blocs de deux zones correspondent.</p>
+  <div class="cmd__usage"><code>/testforblocks &lt;begin&gt; &lt;end&gt; &lt;destination&gt; [mode]</code></div>
+</li>
+<li class="cmd" data-group="Fonctions" data-origin="vanilla" data-handled="true" data-search="tickingarea ajouter, supprimer ou afficher les zones persistantes. fonctions">
+  <div class="cmd__head"><code class="cmd__name">/tickingarea</code></div>
+  <p class="cmd__desc">Ajouter, supprimer ou afficher les zones persistantes.</p>
+  <div class="cmd__usage"><code>/tickingarea &lt;mode&gt;</code><span class="cmd__forms">8 formes</span></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="time modifie ou affiche l'heure du monde du jeu. monde">
+  <div class="cmd__head"><code class="cmd__name">/time</code></div>
+  <p class="cmd__desc">Modifie ou affiche l'heure du monde du jeu.</p>
+  <div class="cmd__usage"><code>/time &lt;mode&gt;</code><span class="cmd__forms">12 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="timings mesure le temps passé dans chaque étape du tick du serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/timings</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Mesure le temps passé dans chaque étape du tick du serveur.</p>
+  <div class="cmd__usage"><code>/timings [report|reset]</code></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="title contrôle les titres sur l'écran. chat">
+  <div class="cmd__head"><code class="cmd__name">/title</code></div>
+  <p class="cmd__desc">Contrôle les titres sur l'écran.</p>
+  <div class="cmd__usage"><code>/title &lt;player&gt; &lt;clear&gt;</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Chat" data-origin="vanilla" data-handled="true" data-search="titleraw contrôle les titres sur l'écran avec des messages json. chat">
+  <div class="cmd__head"><code class="cmd__name">/titleraw</code></div>
+  <p class="cmd__desc">Contrôle les titres sur l'écran avec des messages JSON.</p>
+  <div class="cmd__usage"><code>/titleraw &lt;player&gt; &lt;clear&gt;</code><span class="cmd__forms">4 formes</span></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="toggledownfall inverse la météo. monde">
+  <div class="cmd__head"><code class="cmd__name">/toggledownfall</code></div>
+  <p class="cmd__desc">Inverse la météo.</p>
+  <div class="cmd__usage"><code>/toggledownfall</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="transfer transfert un joueur vers un autre serveur. serveur">
+  <div class="cmd__head"><code class="cmd__name">/transfer</code></div>
+  <p class="cmd__desc">Transfert un joueur vers un autre serveur.</p>
+  <div class="cmd__usage"><code>/transfer &lt;pfidOrMSA&gt; &lt;server&gt; [port]</code></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="version affiche la version du serveur et du protocole. serveur">
+  <div class="cmd__head"><code class="cmd__name">/version</code><span class="cmd__flag cmd__flag--own">MC-RS</span><span class="cmd__flag">Tous les joueurs</span></div>
+  <p class="cmd__desc">Affiche la version du serveur et du protocole.</p>
+  <div class="cmd__usage"><code>/version</code></div>
+</li>
+<li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="weather définit la météo. monde">
+  <div class="cmd__head"><code class="cmd__name">/weather</code></div>
+  <p class="cmd__desc">Définit la météo.</p>
+  <div class="cmd__usage"><code>/weather &lt;query&gt;</code><span class="cmd__forms">2 formes</span></div>
+</li>
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="wsserver connect tente de se connecter au serveur websocket à l'url indiquée. serveur">
+  <div class="cmd__head"><code class="cmd__name">/wsserver</code><span class="cmd__aliases">aussi <code>/connect</code></span></div>
+  <p class="cmd__desc">Tente de se connecter au serveur WebSocket à l'URL indiquée.</p>
+  <div class="cmd__usage"><code>/wsserver &lt;serverUri&gt;</code></div>
+</li>
+<li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="xp donne ou enlève de l'expérience à un joueur. joueurs">
+  <div class="cmd__head"><code class="cmd__name">/xp</code></div>
+  <p class="cmd__desc">Donne ou enlève de l'expérience à un joueur.</p>
+  <div class="cmd__usage"><code>/xp &lt;amount&gt; [player]</code><span class="cmd__forms">2 formes</span></div>
+</li>
+</ul>
+<p class="cmds__empty" data-cmd-empty hidden>Aucune commande ne correspond.</p>
+</div>
 
-<div class="sidebar-overlay"></div>
+<h2 id="reponses">Réponses et erreurs</h2>
 
-<!-- Main Content -->
-<main class="main-content">
-  <div class="content-inner">
+<p>Les commandes de BDS répondent avec les textes du jeu, traduits par le client dans sa langue : un joueur en
+français lit « Heure fixée à 1000 ». Les clés et les paramètres de chaque réponse ont été relevés sur BDS
+par le banc de parité, comme les messages d'erreur de syntaxe.</p>
 
-    <h1>Commands</h1>
-    <p class="page-subtitle">65 built-in commands with tab-complete, entity selectors and relative coordinates.</p>
+<p>Les six commandes annoncées sans être exécutées (<code>/editor-allowlist</code>, <code>/gametest</code>,
+<code>/place</code>, <code>/reloadpacketlimitconfig</code>, <code>/script</code>, <code>/serveridentity</code>)
+répondent « Non intégré » : elles dépendent de l'éditeur, des tests ou des scripts de Mojang, que MC-RS
+n'a pas.</p>
 
-    <!-- Command Reference -->
-    <h2>Command Reference</h2>
-    <p>All commands are prefixed with <code>/</code> and executed from in-game chat (or the server console / RCON). Arguments in <code>&lt;angle brackets&gt;</code> are required, arguments in <code>[square brackets]</code> are optional. Each command is a faithful port of its PocketMine-MP / vanilla counterpart.</p>
+<h2 id="plugins">Commandes des plugins</h2>
 
-    <h3>World &amp; blocks</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/setblock</code></td><td>Place a block at a position</td></tr>
-        <tr><td><code>/fill</code></td><td>Fill a region with a block</td></tr>
-        <tr><td><code>/clone</code></td><td>Copy a region of blocks to another location</td></tr>
-        <tr><td><code>/locate</code></td><td>Locate the nearest structure</td></tr>
-        <tr><td><code>/setworldspawn</code></td><td>Set the world spawn point</td></tr>
-        <tr><td><code>/spawnpoint</code></td><td>Set a player's personal spawn point</td></tr>
-        <tr><td><code>/spreadplayers</code></td><td>Scatter players randomly around a center</td></tr>
-        <tr><td><code>/seed</code></td><td>Show the world seed</td></tr>
-        <tr><td><code>/setblock</code>, <code>/fill</code>, <code>/clone</code></td><td>Support <code>~</code> relative and block-state arguments</td></tr>
-      </tbody>
-    </table>
+<p>Un plugin Lua déclare ses commandes dans son code ; elles rejoignent la liste envoyée au client, avec leur
+complétion, au chargement du plugin.</p>
 
-    <h3>Player &amp; inventory</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/tp</code></td><td>Teleport to coordinates or another entity (relative <code>~</code> supported)</td></tr>
-        <tr><td><code>/gamemode</code></td><td>Change a player's game mode</td></tr>
-        <tr><td><code>/defaultgamemode</code></td><td>Set the default game mode for new players</td></tr>
-        <tr><td><code>/give</code></td><td>Give an item to a player</td></tr>
-        <tr><td><code>/clear</code></td><td>Clear a player's inventory</td></tr>
-        <tr><td><code>/replaceitem</code></td><td>Replace an item in an inventory slot</td></tr>
-        <tr><td><code>/effect</code></td><td>Add or remove a status effect</td></tr>
-        <tr><td><code>/enchant</code></td><td>Enchant the held item</td></tr>
-        <tr><td><code>/xp</code></td><td>Grant or remove experience</td></tr>
-        <tr><td><code>/damage</code></td><td>Deal damage to an entity</td></tr>
-        <tr><td><code>/kill</code></td><td>Kill an entity or player</td></tr>
-        <tr><td><code>/ability</code></td><td>Toggle a player ability</td></tr>
-        <tr><td><code>/menu</code></td><td>Open the custom UI hub (and <code>/menu &lt;panel&gt;</code> for each layout)</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Entities</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/summon</code></td><td>Spawn an entity</td></tr>
-        <tr><td><code>/loot</code></td><td>Generate loot from a loot table</td></tr>
-        <tr><td><code>/tag</code></td><td>Manage entity tags</td></tr>
-        <tr><td><code>/testfor</code></td><td>Count entities matching a selector</td></tr>
-        <tr><td><code>/testforblock</code></td><td>Test whether a block matches at a position</td></tr>
-      </tbody>
-    </table>
-
-    <h3>World rules &amp; environment</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/time</code></td><td>Set or query the world time</td></tr>
-        <tr><td><code>/weather</code></td><td>Set the weather (clear / rain / thunder)</td></tr>
-        <tr><td><code>/difficulty</code></td><td>Set the world difficulty</td></tr>
-        <tr><td><code>/gamerule</code></td><td>Get or set a game rule</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Chat &amp; social</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/say</code></td><td>Broadcast a message to all players</td></tr>
-        <tr><td><code>/me</code></td><td>Broadcast an action message</td></tr>
-        <tr><td><code>/tell</code></td><td>Send a private message</td></tr>
-        <tr><td><code>/tellraw</code></td><td>Send a raw JSON message</td></tr>
-        <tr><td><code>/title</code></td><td>Show a title / subtitle / actionbar</td></tr>
-        <tr><td><code>/list</code></td><td>Show all online players</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Audio &amp; effects</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/playsound</code></td><td>Play a sound event</td></tr>
-        <tr><td><code>/stopsound</code></td><td>Stop a playing sound</td></tr>
-        <tr><td><code>/music</code></td><td>Control background music</td></tr>
-        <tr><td><code>/particle</code></td><td>Spawn a particle effect</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Scoreboard &amp; display</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/scoreboard</code></td><td>Manage objectives, scores and display slots</td></tr>
-        <tr><td><code>/boss</code></td><td>Manage a boss bar</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Moderation &amp; permissions</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/op</code> / <code>/deop</code></td><td>Grant or revoke operator status</td></tr>
-        <tr><td><code>/ban</code> / <code>/pardon</code></td><td>Ban or unban a player by name</td></tr>
-        <tr><td><code>/ban-ip</code> / <code>/pardon-ip</code></td><td>Ban or unban an IP address</td></tr>
-        <tr><td><code>/banlist</code></td><td>List banned players / IPs</td></tr>
-        <tr><td><code>/kick</code></td><td>Kick a player</td></tr>
-        <tr><td><code>/whitelist</code></td><td>Manage the whitelist</td></tr>
-        <tr><td><code>/transferserver</code></td><td>Send a player to another server</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Server administration</h3>
-    <table>
-      <thead><tr><th>Command</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><code>/stop</code></td><td>Stop the server gracefully</td></tr>
-        <tr><td><code>/save</code> / <code>/save-on</code> / <code>/save-off</code></td><td>Save the world / toggle auto-save</td></tr>
-        <tr><td><code>/reload</code></td><td>Reload configuration and plugins</td></tr>
-        <tr><td><code>/status</code></td><td>Show server status (uptime, TPS, players)</td></tr>
-        <tr><td><code>/timings</code></td><td>Profiling / timings report</td></tr>
-        <tr><td><code>/version</code></td><td>Show server version and protocol</td></tr>
-        <tr><td><code>/plugins</code></td><td>List loaded plugins</td></tr>
-        <tr><td><code>/gc</code></td><td>Trigger a memory cleanup pass</td></tr>
-        <tr><td><code>/dumpmemory</code></td><td>Dump memory diagnostics</td></tr>
-        <tr><td><code>/event</code></td><td>Fire a test event (plugin debugging)</td></tr>
-        <tr><td><code>/help</code></td><td>List commands or show details about one</td></tr>
-      </tbody>
-    </table>
-
-    <div class="alert alert-info">
-      <strong>Note:</strong> command availability per player is filtered by permission, and the <code>AvailableCommands</code> packet drives client-side tab-completion (including enum arguments such as game modes, difficulties and the <code>/menu</code> panel names).
-    </div>
-
-    <!-- Command engine -->
-    <h2>Command Engine</h2>
-    <p>The generic command engine lives in the <code>mc-rs-command</code> crate: the command map, argument parser, permission registry, and entity selectors. The 65 handlers themselves live in <code>mc-rs-server/src/commands/</code> &mdash; one file per command, mirroring PocketMine's <code>src/command/defaults/</code> layout &mdash; and drive the world through a <code>ServerCommandRuntime</code> trait:</p>
-
-    <pre><code><span class="kw">pub trait</span> <span class="ty">ServerCommandRuntime</span> {
-    <span class="kw">fn</span> teleport_player(&amp;<span class="kw">mut</span> self, addr: SocketAddr, pos: [f32; 3]);
-    <span class="kw">fn</span> set_player_gamemode(&amp;<span class="kw">mut</span> self, addr: SocketAddr, mode: i32);
-    <span class="kw">fn</span> give_item(&amp;<span class="kw">mut</span> self, addr: SocketAddr, item: ItemStack) -&gt; <span class="ty">Result</span>&lt;(), String&gt;;
-    <span class="kw">fn</span> set_time(&amp;<span class="kw">mut</span> self, time: i32);
-    <span class="cm">// … one method per side-effect a command needs</span>
-}</code></pre>
-
-    <p>This keeps the engine reusable and testable: handlers are pure functions over the runtime trait, and a mock runtime backs the command unit tests.</p>
-
-    <!-- Relative Coordinates -->
-    <h2>Relative Coordinates</h2>
-    <p>The <code>/tp</code> command supports Minecraft's tilde (<code>~</code>) notation for relative coordinates. Each axis can independently be absolute or relative to the player's current position:</p>
-
-    <table>
-      <thead>
-        <tr><th>Example</th><th>Meaning</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>/tp 100 64 200</code></td><td>Teleport to absolute position (100, 64, 200)</td></tr>
-        <tr><td><code>/tp ~ ~10 ~</code></td><td>Teleport 10 blocks up from current position</td></tr>
-        <tr><td><code>/tp ~5 ~ ~-3</code></td><td>Move 5 blocks on X, stay at same Y, move -3 on Z</td></tr>
-        <tr><td><code>/tp ~ 100 ~</code></td><td>Keep X and Z, set Y to 100</td></tr>
-      </tbody>
-    </table>
-
-    <div class="alert alert-info">
-      <strong>Tip:</strong> Using <code>~</code> alone (without a number) is equivalent to <code>~0</code> &mdash; it keeps the player's current coordinate on that axis.
-    </div>
-
-    <!-- Game Modes -->
-    <h2>Game Modes</h2>
-    <p>The <code>/gamemode</code> command accepts either a numeric ID or a name:</p>
-
-    <table>
-      <thead>
-        <tr><th>ID</th><th>Name</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>0</code></td><td><code>survival</code></td><td>Survival mode &mdash; gather resources, health, hunger</td></tr>
-        <tr><td><code>1</code></td><td><code>creative</code></td><td>Creative mode &mdash; unlimited blocks, flying, no damage</td></tr>
-        <tr><td><code>2</code></td><td><code>adventure</code></td><td>Adventure mode &mdash; cannot break/place blocks freely</td></tr>
-        <tr><td><code>3</code></td><td><code>spectator</code></td><td>Spectator mode &mdash; invisible, fly through blocks</td></tr>
-      </tbody>
-    </table>
-
-    <!-- Time Values -->
-    <h2>Time Values</h2>
-    <p>The <code>/time set</code> command accepts named presets or a numeric tick value (0&ndash;24000):</p>
-
-    <table>
-      <thead>
-        <tr><th>Preset</th><th>Tick Value</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>day</code></td><td>1000</td><td>Early morning, sun is up</td></tr>
-        <tr><td><code>noon</code></td><td>6000</td><td>Midday, sun at highest point</td></tr>
-        <tr><td><code>sunset</code></td><td>12000</td><td>Sun setting, mobs begin spawning</td></tr>
-        <tr><td><code>night</code></td><td>13000</td><td>Night time, full darkness</td></tr>
-      </tbody>
-    </table>
-
-    <p>You can also pass any integer value directly: <code>/time set 18000</code> sets midnight.</p>
-
-    <!-- Difficulty -->
-    <h2>Difficulty Levels</h2>
-    <p>The <code>/difficulty</code> command accepts either a numeric ID or a name:</p>
-
-    <table>
-      <thead>
-        <tr><th>ID</th><th>Name</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>0</code></td><td><code>peaceful</code></td><td>No hostile mobs, health regenerates</td></tr>
-        <tr><td><code>1</code></td><td><code>easy</code></td><td>Hostile mobs deal less damage</td></tr>
-        <tr><td><code>2</code></td><td><code>normal</code></td><td>Standard difficulty</td></tr>
-        <tr><td><code>3</code></td><td><code>hard</code></td><td>Hostile mobs deal more damage, hunger can kill</td></tr>
-      </tbody>
-    </table>
-
-    <!-- Weather Types -->
-    <h2>Weather Types</h2>
-    <p>The <code>/weather</code> command accepts one of three weather types:</p>
-
-    <table>
-      <thead>
-        <tr><th>Type</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>clear</code></td><td>Clear skies, no precipitation</td></tr>
-        <tr><td><code>rain</code></td><td>Rain (or snow in cold biomes)</td></tr>
-        <tr><td><code>thunder</code></td><td>Thunderstorm with lightning</td></tr>
-      </tbody>
-    </table>
-
-    <div class="alert alert-warn">
-      <strong>Note:</strong> Weather changes require <code>do_weather_cycle</code> to be enabled in the server configuration, or the weather will reset on the next cycle tick.
-    </div>
-
-  </div>
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/commands.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/gameplay.html"><small>Page précédente</small>Survie et gameplay</a><a href="../pages/networking.html"><small>Page suivante</small>Connexion des joueurs</a></nav>
 </main>
 
+</div>
 <footer class="site-footer">
-  MC-RS &mdash; Minecraft Bedrock Edition Server in Rust &mdash; <a href="https://github.com/pedrokarim/mc-rs">GitHub</a> &mdash; MIT License
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
 </footer>
-
-<script src="../nav.js"></script>
-<script src="../search-data.js"></script>
-<script src="../search.js"></script>
+<script>window.SITE_ROOT = '../';</script>
 </body>
 </html>

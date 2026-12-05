@@ -1,0 +1,147 @@
+/* Copie de ecosystem-style-guide/tokens : ne pas modifier ici, modifier la source et relancer sync-tokens.mjs. */
+/*
+ * Écosystème MCInfo, Menu Forge, MC-RS : jetons communs.
+ *
+ * Source unique des jetons partagés par les trois sites. Chaque site charge ce fichier, puis
+ * UN fichier d'accent (accent-gold.css, accent-diamond.css ou accent-redstone.css), puis
+ * components.css. Une couleur écrite en dur dans un composant casse l'un des deux thèmes :
+ * tout passe par un jeton d'ici ou de l'accent.
+ *
+ * Thème choisi par `data-theme` sur <html> (« dark » par défaut, « light »), posé avant le
+ * premier rendu pour éviter un éclair du mauvais thème.
+ *
+ * Valeurs reprises de MCInfo (apps/web/src/app.css), elles-mêmes reprises de Menu Forge.
+ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #1b1c21;
+  --grid-line: #24252c;
+  --backdrop-opacity: 0.55;
+
+  --panel: #26272e;
+  --raised: #2e2f37;
+  --sunken: #1c1d22;
+  --field: #101115;
+  --edge: #0b0b0e;
+  --divider: #34353e;
+  --hover: #2f3038;
+
+  --ink: #e6e3ec;
+  --ink-strong: #f7f5fb;
+  --muted: #aeabb9;
+  --faint: #9d9aa8;
+
+  --btn: #3c3d46;
+  --btn-hover: #484954;
+  --btn-hi: #5c5d68;
+  --btn-lo: #22232a;
+  --btn-ink: #eceaf2;
+
+  --panel-hi: #44454f;
+  --panel-lo: #1f2026;
+  --sunken-hi: #2c2d34;
+  --sunken-lo: #060608;
+
+  --ok: #4cd07d;
+  --warn: #ffb45c;
+  --bad: #ff7a7a;
+  --info: #8fc7ff;
+
+  --focus: #f7f5fb;
+  --scrim: rgba(5, 5, 8, 0.72);
+  --shadow-pop: 0 0 0 2px var(--edge), 0 8px 0 rgba(0, 0, 0, 0.3);
+
+  /* Coloration du code : sobre, l'accent n'y entre pas (voir colors.md). */
+  --code-keyword: #c9b8ff;
+  --code-string: #9fe0a6;
+  --code-number: #ffcf8a;
+  --code-comment: #8a8796;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #e3e5e9;
+  --grid-line: #d5d8de;
+  --backdrop-opacity: 0.7;
+
+  --panel: #f1f2f4;
+  --raised: #fafafb;
+  --sunken: #dadde2;
+  --field: #ffffff;
+  --edge: #3b3d45;
+  --divider: #c4c7cf;
+  --hover: #e9eaee;
+
+  --ink: #23252c;
+  --ink-strong: #111217;
+  --muted: #4c505d;
+  --faint: #575b69;
+
+  --btn: #cbcdd3;
+  --btn-hover: #d8dadf;
+  --btn-hi: #ffffff;
+  --btn-lo: #8b8e98;
+  --btn-ink: #15161b;
+
+  --panel-hi: #ffffff;
+  --panel-lo: #a9acb6;
+  --sunken-hi: #ffffff;
+  --sunken-lo: #9a9ea8;
+
+  --ok: #0e6635;
+  --warn: #844c00;
+  --bad: #b3261e;
+  --info: #1d5f99;
+
+  --focus: #111217;
+  --scrim: rgba(20, 22, 28, 0.55);
+  --shadow-pop: 0 0 0 2px var(--edge), 0 8px 0 rgba(0, 0, 0, 0.18);
+
+  --code-keyword: #5b3fb0;
+  --code-string: #1f6b2a;
+  --code-number: #8a4b00;
+  --code-comment: #5f6270;
+}
+
+:root {
+  /* Polices. Pixelify Sans et Atkinson Hyperlegible sont servies par le site (fichiers locaux
+     ou Google Fonts) ; la police Minecraft est un fichier local du site. */
+  --font-ui: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Pixelify Sans', system-ui, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-mc: 'Minecraft', var(--font-ui);
+
+  /* Reliefs : traits de 2 px, clair en haut à gauche, sombre en bas à droite. */
+  --bevel-raised: inset 2px 2px 0 var(--btn-hi), inset -2px -2px 0 var(--btn-lo);
+  --bevel-pressed: inset 2px 2px 0 var(--sunken-lo), inset -2px -2px 0 var(--sunken-hi);
+  --bevel-panel: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  --bevel-sunken: inset 2px 2px 0 var(--sunken-lo), inset -2px -2px 0 var(--sunken-hi);
+  --bevel-accent: inset 2px 2px 0 var(--accent-hi), inset -2px -2px 0 var(--accent-lo);
+  --bevel-slot: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff;
+
+  /* Éléments qui imitent le jeu : identiques dans les deux thèmes. */
+  --mc-list: #131418;
+  --mc-slot: #8b8b8b;
+  --mc-slot-hover: #9b9b9b;
+
+  /* Espacement : une seule échelle. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+  --s6: 48px;
+  --s7: 72px;
+
+  --page: min(1180px, calc(100% - 2.5rem));
+  --prose: 72ch;
+  --header-h: 64px;
+  --sidebar-w: 260px;
+  --toc-w: 220px;
+
+  --ease: 120ms ease;
+}

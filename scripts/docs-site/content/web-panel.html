@@ -1,0 +1,77 @@
+<!--
+title: Panneau web
+description: Le panneau d'administration de MC-RS dans le navigateur : état du serveur, joueurs, console, monde, configuration, comptes et journal des actions.
+-->
+<h1>Panneau web</h1>
+
+<p class="lead">MC-RS embarque un panneau d'administration : on suit le serveur, on gère les joueurs et on tape
+des commandes depuis un navigateur, sans accès à la machine. Il est désactivé par défaut.</p>
+
+<figure class="figure">
+  <img src="../img/web-panel-dashboard.png" width="1440" height="900" loading="lazy"
+       alt="Tableau de bord du panneau : 6 joueurs sur 20, 19,8 ticks par seconde, 487 chunks chargés, mémoire, processeur, entités et graphiques des cinq dernières minutes.">
+  <figcaption>Le tableau de bord, avec six joueurs simulés par <code>mc-rs-sim</code>.</figcaption>
+</figure>
+
+<h2 id="activer">L'activer</h2>
+
+<pre data-lang="toml" data-file="run/server.toml">[webui]
+enabled = true
+bind = "127.0.0.1:8080"</pre>
+
+<p>Relancez le serveur et ouvrez <code>http://127.0.0.1:8080</code>. À la première visite, le panneau demande de
+créer le compte administrateur ; les visites suivantes demandent de se connecter. Comptes, sessions et journal
+sont dans <code>run/webui.db</code> (SQLite).</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Ne l'ouvrez pas au réseau sans HTTPS</p>
+    <p>Avec <code>127.0.0.1</code>, seule la machine du serveur atteint le panneau. Pour y accéder d'ailleurs, mettez
+    un proxy HTTPS devant (Caddy, nginx), ou activez <code>[webui.tls]</code> avec un certificat et sa clé : sans
+    cela, mots de passe et sessions passent en clair.</p>
+  </div>
+</div>
+
+<h2 id="pages">Les pages</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Page</th><th>Ce qu'on y fait</th></tr></thead>
+<tbody>
+<tr><td>Dashboard</td><td>Ticks par seconde, joueurs, chunks, entités, mémoire, processeur, monde et heure, avec l'historique des cinq dernières minutes. Mis à jour en direct.</td></tr>
+<tr><td>Joueurs</td><td>Joueurs connectés et leur position ; expulser, donner ou retirer les droits d'opérateur, changer le mode de jeu.</td></tr>
+<tr><td>Console</td><td>Le journal du serveur en direct, et un champ pour taper une commande, exécutée comme depuis la console du serveur.</td></tr>
+<tr><td>Monde</td><td>Boutons pour l'heure, la météo et la difficulté.</td></tr>
+<tr><td>Configuration</td><td>Éditer <code>server.toml</code>. Le fichier est vérifié avant d'être écrit ; le port, la vitesse des ticks et le panneau lui-même ne changent qu'au redémarrage.</td></tr>
+<tr><td>Audit log</td><td>Chaque action faite depuis le panneau : qui, quand, quoi.</td></tr>
+<tr><td>Utilisateurs</td><td>Créer des comptes, changer leur rôle et leur mot de passe.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="compare">
+  <figure>
+    <img src="../img/web-panel-players.png" width="1440" height="900" loading="lazy"
+         alt="Page Joueurs : six joueurs avec leur position, leur mode de jeu et les boutons Kick, Op, Deop et Gamemode.">
+    <figcaption>Joueurs</figcaption>
+  </figure>
+  <figure>
+    <img src="../img/web-panel-console.png" width="1440" height="900" loading="lazy"
+         alt="Page Console : le journal du serveur avec les réponses aux commandes list, time set day et seed.">
+    <figcaption>Console</figcaption>
+  </figure>
+</div>
+
+<h2 id="roles">Rôles</h2>
+
+<p>Un compte est administrateur ou modérateur. Seul un administrateur modifie la configuration et gère les comptes.
+Un modérateur a accès au reste, console comprise : il peut lancer n'importe quelle commande, <code>op</code> et
+<code>stop</code> compris. Ne donnez ce rôle qu'à quelqu'un à qui vous confieriez la console du serveur.</p>
+
+<h2 id="base">Base de données</h2>
+
+<p>SQLite suffit pour un serveur. Pour PostgreSQL ou MongoDB, compilez le serveur avec
+<code>--features mc-rs-webui/postgres</code> ou <code>mc-rs-webui/mongodb</code>, puis donnez une adresse
+<code>postgres://</code> ou <code>mongodb://</code> dans <code>database_url</code>. La durée
+d'une session se règle par <code>session_duration_hours</code> (24 heures par défaut).</p>

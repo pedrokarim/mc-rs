@@ -1,0 +1,53 @@
+<!--
+title: Configuration
+description: Composer le server.toml de MC-RS dans le navigateur, avec un aperçu du serveur dans la liste du jeu, et la référence de chaque réglage.
+layout: wide
+scripts: config-schema, config
+-->
+<h1>Configuration</h1>
+
+<p class="lead">Tout se règle dans <code>server.toml</code>, dans le dossier de lancement du serveur. Le
+fichier est créé au premier lancement ; une section ou une clé absente prend sa valeur par défaut.</p>
+
+<p>Composez votre fichier ci-dessous : chaque changement met à jour le fichier et l'aperçu du serveur tel qu'il
+apparaîtra dans l'onglet Serveurs du jeu. Rien ne quitte votre navigateur. Copiez ensuite le résultat dans
+<code>run/server.toml</code> et relancez le serveur.</p>
+
+<!-- config-composer -->
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Un fichier illisible repart des valeurs par défaut</p>
+    <p>Si <code>server.toml</code> contient une erreur de syntaxe, le serveur démarre avec toutes les valeurs par
+    défaut, donc sur le monde <code>world</code>, et l'écrit en avertissement au démarrage. Relisez le journal
+    après chaque modification à la main.</p>
+  </div>
+</div>
+
+<h2>Référence des réglages</h2>
+
+<p>Les réglages marqués « Sans effet pour l'instant » sont lus par le serveur mais pas encore appliqués :
+ils sont listés dans la <a href="roadmap.html">feuille de route</a>.</p>
+
+<!-- config-reference -->
+
+<h2>Variables d'environnement</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Variable</th><th>Effet</th></tr></thead>
+<tbody>
+<tr><td><code>RUST_LOG</code></td><td>Niveau des journaux, au format de <code>env_logger</code> (<code>info</code>, <code>debug,mc_rs_raknet=trace</code>). Prend le dessus sur <code>[logging] level</code>.</td></tr>
+<tr><td><code>RUST_BACKTRACE=full</code></td><td>Pile d'appels complète, avec les noms des fonctions, dans les rapports de plantage.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Ce qui se règle en jeu</h2>
+
+<p>Une partie de l'état du serveur ne vient pas de <code>server.toml</code> mais des commandes, et se garde dans
+<code>server-state.json</code> : opérateurs (<code>/op</code>), bannissements (<code>/ban</code>,
+<code>/ban-ip</code>), liste blanche (<code>/allowlist</code>), mode de jeu par défaut
+(<code>/defaultgamemode</code>) et difficulté (<code>/difficulty</code>). Voir
+<a href="commands.html">Commandes</a>.</p>

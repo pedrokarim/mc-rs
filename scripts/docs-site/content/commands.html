@@ -1,0 +1,49 @@
+<!--
+title: Commandes
+description: Les commandes de MC-RS, celles de BDS et celles propres au serveur, avec une liste filtrable, et comment les lancer depuis le jeu, la console ou RCON.
+layout: wide
+scripts: commands
+-->
+<h1>Commandes</h1>
+
+<p class="lead">MC-RS annonce au client les {{commands.vanilla}} commandes de BDS 1.26.66.1, avec les mêmes
+paramètres et la même complétion, et en exécute {{commands.handled}}. Il ajoute {{commands.extra}} commandes de
+serveur, la plupart héritées de PocketMine-MP.</p>
+
+<h2 id="lancer">Où taper une commande</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Depuis</th><th>Comment</th></tr></thead>
+<tbody>
+<tr><td>Le jeu</td><td>Dans le chat, avec la barre oblique : <code>/time set day</code>. La touche Tab complète les noms, les joueurs et les blocs.</td></tr>
+<tr><td>La console du serveur</td><td>Sans barre oblique : <code>time set day</code>. La console a tous les droits.</td></tr>
+<tr><td>RCON</td><td>Comme la console, depuis un client RCON, une fois <code>[rcon]</code> activé avec un mot de passe (<a href="configuration.html">Configuration</a>).</td></tr>
+<tr><td>Le panneau web</td><td>Page Console, comme la console du serveur (<a href="web-panel.html">Panneau web</a>).</td></tr>
+<tr><td>Un plugin</td><td><code>run_command("…")</code> dans le gestionnaire d'une commande du plugin, au nom du joueur qui l'a tapée (<a href="plugins.html">Plugins Lua</a>).</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>La plupart des commandes sont réservées aux opérateurs. Un joueur le devient par <code>/op &lt;nom&gt;</code>,
+tapé dans la console.</p>
+
+<h2 id="liste">Toutes les commandes</h2>
+
+<!-- commands-list -->
+
+<h2 id="reponses">Réponses et erreurs</h2>
+
+<p>Les commandes de BDS répondent avec les textes du jeu, traduits par le client dans sa langue : un joueur en
+français lit « Heure fixée à 1000 ». Les clés et les paramètres de chaque réponse ont été relevés sur BDS
+par le banc de parité, comme les messages d'erreur de syntaxe.</p>
+
+<p>Les six commandes annoncées sans être exécutées (<code>/editor-allowlist</code>, <code>/gametest</code>,
+<code>/place</code>, <code>/reloadpacketlimitconfig</code>, <code>/script</code>, <code>/serveridentity</code>)
+répondent « Non intégré » : elles dépendent de l'éditeur, des tests ou des scripts de Mojang, que MC-RS
+n'a pas.</p>
+
+<h2 id="plugins">Commandes des plugins</h2>
+
+<p>Un plugin Lua déclare ses commandes dans son code ; elles rejoignent la liste envoyée au client, avec leur
+complétion, au chargement du plugin.</p>

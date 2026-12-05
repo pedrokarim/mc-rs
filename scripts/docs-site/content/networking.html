@@ -1,0 +1,109 @@
+<!--
+title: Connexion des joueurs
+description: Comment un joueur rejoint MC-RS, en NetherNet ou en RakNet, les ports à ouvrir, la clé d'opérateur et les écrans d'erreur du client.
+-->
+<h1>Connexion des joueurs</h1>
+
+<p class="lead">Depuis la version 1.26.60, Minecraft ne rejoint plus un serveur que par NetherNet, un transport
+WebRTC. MC-RS sert NetherNet et l'ancien transport RakNet en même temps, sur le même numéro de port.</p>
+
+<!-- include: diagrams/transports.svg -->
+
+<h2 id="transports">Deux transports</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th></th><th>NetherNet</th><th>RakNet</th></tr></thead>
+<tbody>
+<tr><td>Utilisé par</td><td>Le jeu, à partir de 1.26.60</td><td>Les bots, les outils, le jeu jusqu'à 1.26.5x</td></tr>
+<tr><td>Ports</td><td>TCP <code>port</code> pour la prise de contact, puis UDP (<code>udp_port</code>, ou un port au hasard par joueur)</td><td>UDP <code>port</code></td></tr>
+<tr><td>Chiffrement</td><td>DTLS, celui de WebRTC</td><td>AES de Minecraft, négocié au login</td></tr>
+<tr><td>Nom, monde et joueurs dans la liste</td><td><code>GET /v1/join</code> sur le port TCP</td><td>Ping RakNet sur le port UDP, au format de BDS</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="arrivee">Ce qui se passe quand un joueur se connecte</h2>
+
+<ol class="steps">
+  <li><strong>Prise de contact.</strong> Le jeu appelle <code>/v1/join</code> en HTTP sur le port TCP du serveur,
+  envoie son offre WebRTC et reçoit celle du serveur, signée par la clé d'opérateur.</li>
+  <li><strong>Canal de données.</strong> Le jeu et le serveur ouvrent une connexion WebRTC directe ; tout le reste
+  y passe.</li>
+  <li><strong>Login.</strong> Le serveur vérifie la version du jeu et lit l'identité du joueur, signée par son
+  compte Xbox.</li>
+  <li><strong>Packs.</strong> Le serveur propose ses packs de ressources ; le jeu télécharge ceux qui lui
+  manquent.</li>
+  <li><strong>Entrée dans le monde.</strong> Données du monde, chunks autour du joueur, puis apparition.</li>
+</ol>
+
+<!-- include: diagrams/login.svg -->
+
+<h2 id="cle">La clé d'opérateur</h2>
+
+<p>Au premier démarrage, MC-RS crée une clé dans <code>run/nethernet_identity_key.pem</code> et écrit son empreinte
+dans le journal. La prise de contact se fait en HTTP sans certificat : le jeu demande donc au joueur, à sa
+première connexion, s'il fait confiance à cette clé. Les connexions suivantes passent sans question.</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Gardez ce fichier</p>
+    <p>Supprimer ou remplacer la clé repose la question à tous les joueurs. Sauvegardez-la avec le monde.</p>
+  </div>
+</div>
+
+<h2 id="ports">Ouvrir le serveur à Internet</h2>
+
+<p>Sur un réseau local, il n'y a rien à régler. Derrière une box ou un pare-feu, NetherNet a besoin d'un port UDP
+fixe et de l'adresse publique à annoncer aux joueurs.</p>
+
+<pre data-lang="toml" data-file="run/server.toml">[server]
+port = 19132
+
+[nethernet]
+udp_port = 19133
+public_ip = "203.0.113.10"</pre>
+
+<p>Puis, sur la box, redirigez vers la machine du serveur :</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Port</th><th>Protocole</th><th>Pour</th></tr></thead>
+<tbody>
+<tr><td class="num">19132</td><td>TCP</td><td>Prise de contact NetherNet</td></tr>
+<tr><td class="num">19132</td><td>UDP</td><td>Ping de la liste des serveurs, et RakNet</td></tr>
+<tr><td class="num">19133</td><td>UDP</td><td>Données des joueurs en NetherNet</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Avec <code>public_ip</code>, le serveur refuse de démarrer si <code>udp_port</code> vaut 0 : la box doit
+rediriger un port connu. Si la box redirige un autre numéro de port public, donnez-le dans
+<code>public_port</code>. Le <a href="configuration.html">composeur de configuration</a> a un modèle « Serveur
+public derrière un NAT ».</p>
+
+<p>Sous Windows, autorisez <code>mc-rs-server.exe</code> dans le pare-feu, en TCP et en UDP : une règle sur le
+programme couvre aussi les ports choisis au hasard quand <code>udp_port</code> vaut 0.</p>
+
+<h2 id="erreurs">Écrans d'erreur du jeu</h2>
+
+<p>Quand le jeu ne peut pas se connecter, il affiche un mot (« Terracotta », « Block »…) et un code
+<code>InitialConnection-NNN</code>. Le nombre est la cause, dans la liste <code>DisconnectFailReason</code> de
+Mojang.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Écran</th><th>Cause</th><th>Que faire</th></tr></thead>
+<tbody>
+<tr><td>Terracotta, 149</td><td>Transport non pris en charge : le jeu n'a pas trouvé NetherNet</td><td>Vérifier que <code>[nethernet] enabled = true</code> et que le port TCP est joignable (pare-feu, redirection)</td></tr>
+<tr><td>Block, 90</td><td>Paquet refusé par le jeu</td><td>Un champ envoyé ne respecte pas le format attendu : relever la version du jeu et signaler le problème avec le journal du serveur</td></tr>
+<tr><td>Boat, 148</td><td>Données de structures manquantes</td><td>Le serveur n'est pas à la version du jeu : prendre une version de MC-RS qui la gère</td></tr>
+<tr><td>« Incompatible protocol version »</td><td>Version du jeu différente de celle du serveur</td><td>MC-RS accepte le jeu de 1.26.60 à 1.26.66 : mettre le jeu ou le serveur à jour</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Un serveur qui n'apparaît pas du tout dans la liste ne répond pas au ping UDP : port, pare-feu, ou serveur
+arrêté. La liste complète des codes est dans les notes de développement
+(<code>dev-docs/35-CODES-ERREUR-CLIENT.md</code>).</p>

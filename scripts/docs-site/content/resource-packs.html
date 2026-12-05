@@ -1,0 +1,74 @@
+<!--
+title: Packs et interfaces
+description: Servir des packs de ressources aux joueurs depuis MC-RS, et changer l'apparence des menus du serveur sans que le joueur installe quoi que ce soit.
+-->
+<h1>Packs et interfaces</h1>
+
+<p class="lead">Les packs posés dans <code>resource_packs/</code> partent vers chaque joueur à la connexion. Le jeu
+les télécharge, vérifie leur empreinte et les applique le temps de la partie. Le joueur n'installe rien.</p>
+
+<h2 id="ajouter">Ajouter un pack</h2>
+
+<p>Déposez le pack dans le dossier des packs, en dossier ou en fichier <code>.mcpack</code>, puis relancez le
+serveur :</p>
+
+<pre data-lang="text">resource_packs/
+  mcrs_ui/            (dossier : le serveur le compresse au démarrage)
+    manifest.json
+    pack_icon.png
+    ui/…
+  mon_pack.mcpack     (fichier : envoyé tel quel)</pre>
+
+<p>Le serveur lit <code>manifest.json</code> pour l'identifiant et la version du pack, et écrit au démarrage le
+nombre de packs chargés. Le dossier se règle dans <code>[resource_pack]</code> (<a
+href="configuration.html#resource_pack">Configuration</a>).</p>
+
+<div class="callout" role="note">
+  <!-- icon: info-box -->
+  <div>
+    <p class="callout__title">Laissez les packs obligatoires</p>
+    <p>Avec <code>must_accept = true</code> (par défaut), un joueur qui refuse les packs ne peut pas entrer. Sans
+    cette option, le jeu peut appliquer ses propres interfaces par-dessus celles du pack.</p>
+  </div>
+</div>
+
+<h2 id="menus">Des menus à l'apparence du serveur</h2>
+
+<p>Un serveur ouvre ses menus avec les formulaires du jeu : une liste de boutons, ou des champs à remplir. Le pack
+<code>mcrs_ui</code>, livré avec MC-RS, remplace l'écran de ces formulaires. Le serveur glisse un code invisible au
+début du titre (<code>§m§a</code>, <code>§m§f</code>…), et le pack choisit la mise en page d'après ce code.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Code</th><th>Mise en page</th></tr></thead>
+<tbody>
+<tr><td><code>§m§a</code></td><td>Grille de boutons</td></tr>
+<tr><td><code>§m§b</code></td><td>Boutons à gauche, description à droite</td></tr>
+<tr><td><code>§m§c</code></td><td>Bannière en haut, liste de boutons en bas</td></tr>
+<tr><td><code>§m§d</code></td><td>Grille d'images avec leur titre</td></tr>
+<tr><td><code>§m§e</code></td><td>Image carrée et description</td></tr>
+<tr><td><code>§m§f</code></td><td>Message du jour : bannière, texte et boutons</td></tr>
+<tr><td><code>§m§0</code></td><td>Boutique : onglets de catégories et grille de produits</td></tr>
+<tr><td><code>§m§1</code></td><td>Défilement d'images, lien et boutons</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Sans le pack, le joueur voit le formulaire ordinaire du jeu, avec le même contenu : un menu reste utilisable
+partout. <code>/menu</code> ouvre le menu du serveur, avec une démonstration des huit mises en page. Le pack change aussi l'écran des
+coffres, le HUD et le tableau des scores.</p>
+
+<p>Pour dessiner ces menus sans écrire le JSON d'interface à la main, voir <a href="menu-forge.html">Menu
+Forge</a>.</p>
+
+<h2 id="outils">Outils</h2>
+
+<ul>
+  <li><code>dump_pack</code> compresse un dossier de pack en <code>.zip</code>, comme le fait le serveur, pour
+  l'inspecter.</li>
+  <li><code>decrypt_pack</code> déchiffre un pack chiffré dont on a la clé, pour lire le contenu d'un pack qu'on a
+  le droit d'utiliser.</li>
+</ul>
+
+<p>Le fonctionnement détaillé du pipeline et de chaque mise en page est dans
+<code>dev-docs/16-RESOURCE-PACK-PIPELINE.md</code> et <code>dev-docs/17-UI-LAYOUTS.md</code>.</p>

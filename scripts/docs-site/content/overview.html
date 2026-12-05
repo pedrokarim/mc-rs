@@ -1,0 +1,83 @@
+<!--
+title: Présentation
+description: MC-RS est un serveur Minecraft Bedrock Edition écrit en Rust, qui reproduit le comportement du serveur officiel, mesuré paquet par paquet.
+-->
+<h1>Présentation</h1>
+
+<p class="lead">MC-RS est un serveur Minecraft Bedrock Edition écrit en Rust. Il accueille le client officiel, génère
+son monde et fait tourner le jeu en survie, et il vise un comportement identique à celui du serveur officiel
+de Mojang, BDS (Bedrock Dedicated Server).</p>
+
+<p>Le projet est né comme une réécriture de PocketMine-MP, le serveur Bedrock en PHP : sa logique (inventaires,
+cassage des blocs, combat) a servi de modèle, fichier par fichier. Depuis que PocketMine-MP s'est arrêté au
+protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en jeu par un banc de tests.</p>
+
+<h2>Deux étapes</h2>
+
+<ol class="steps">
+  <li><strong>Un serveur qui se comporte comme BDS.</strong> Chaque mécanique est mesurée contre BDS 1.26.66.1 :
+    même scénario joué par le même bot sur les deux serveurs, mêmes paquets attendus. C'est le travail en
+    cours, suivi sur la page <a href="parity.html">Parité avec BDS</a>.</li>
+  <li><strong>Une plateforme de plugins et de mods.</strong> C'est la raison d'être du projet. Un plugin doit
+    pouvoir ajouter du contenu que le client reçoit à la connexion (objets, blocs, entités, textes), changer les
+    interfaces et changer les règles du jeu, sans que le joueur installe quoi que ce soit. Les premières briques
+    existent déjà : <a href="plugins.html">plugins Lua</a>, <a href="resource-packs.html">packs servis par le
+    serveur</a> et <a href="menu-forge.html">menus Menu Forge</a>.</li>
+</ol>
+
+<p>La parité passe d'abord : un contenu ajouté se construit sur un jeu de base fidèle.</p>
+
+<h2>Ce qui marche aujourd'hui</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Domaine</th><th>État</th><th>Détail</th></tr></thead>
+<tbody>
+<tr><td>Connexion</td><td><span class="state state--ok">Fait</span></td><td>RakNet et NetherNet servis ensemble, chiffrement, authentification Xbox. Le client 1.26.6x ne parle plus que NetherNet ; un bot s'y connecte, l'essai avec le vrai client 1.26.65 reste à faire. <a href="networking.html">Connexion des joueurs</a></td></tr>
+<tr><td>Monde de l'Overworld</td><td><span class="state state--ok">Proche de BDS</span></td><td>Générateur <code>noise</code> des density functions de 1.18+ : biomes identiques à BDS sur 99,4 % des colonnes, eau sur 99,6 %. <a href="world.html">Monde et génération</a></td></tr>
+<tr><td>Nether et End</td><td><span class="state state--ok">Proche de BDS</span></td><td>Nether identique à BDS sur 98,6 à 99,8 % des blocs mesurés, île centrale de l'End à 100 %. Portails, forteresses, cités de l'End, combat du dragon.</td></tr>
+<tr><td>Structures</td><td><span class="state state--warn">En cours</span></td><td>Villages, chambres d'épreuves, cités antiques, forts, puits de mine, temples, épaves, avant-postes… Monuments océaniques ajoutés le 5 décembre ; restent les manoirs et les bastions.</td></tr>
+<tr><td>Survie</td><td><span class="state state--ok">Mesurée</span></td><td>Faim, chute, noyade, lave, feu, mort, coffres, fours, lits, pêche, armure, liquides, redstone et cultures, rejoués contre BDS. <a href="gameplay.html">Survie et gameplay</a></td></tr>
+<tr><td>Mobs</td><td><span class="state state--warn">En cours</span></td><td>Déplacement, apparition, disparition et combat mesurés contre BDS (zombie, squelette, creeper). La plupart des comportements restent à faire.</td></tr>
+<tr><td>Commandes</td><td><span class="state state--ok">Fait</span></td><td>Les 82 commandes du catalogue de BDS 1.26.66.1, dont 76 exécutées, plus 18 commandes propres au serveur. <a href="commands.html">Commandes</a></td></tr>
+<tr><td>Règles de jeu</td><td><span class="state state--bad">Manquant</span></td><td>Les 39 règles sont envoyées au client comme le fait BDS, mais le serveur n'en applique aucune.</td></tr>
+<tr><td>Plugins</td><td><span class="state state--warn">Débuts</span></td><td>Plugins Lua : commandes, tâches planifiées, configuration. Les événements ne sont pas encore déclenchés. <a href="plugins.html">Plugins Lua</a></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Le choix de Rust</h2>
+
+<p>Un serveur Minecraft fait tourner sa boucle de jeu vingt fois par seconde, et chaque tour doit tenir dans ses
+50 ms quelle que soit la charge. Rust donne des performances proches du C sans ramasse-miettes, donc sans
+pause imprévue au milieu d'un tick, et son compilateur refuse les accès concurrents non protégés entre la
+boucle de jeu, les threads de génération des chunks et le réseau.</p>
+
+<p>Le serveur tourne à 100 ticks par seconde pour le réseau et à 20 pour le jeu : un tick de jeu toutes les cinq
+boucles, comme le tick de 50 ms de Minecraft.</p>
+
+<h2>Comparaison</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th></th><th>BDS</th><th>PocketMine-MP</th><th>MC-RS</th></tr></thead>
+<tbody>
+<tr><td>Langage</td><td>C++</td><td>PHP</td><td>Rust</td></tr>
+<tr><td>Code source</td><td>fermé</td><td>ouvert (LGPL)</td><td>ouvert (MIT)</td></tr>
+<tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.60 à 1.26.66 (protocole 2225)</td></tr>
+<tr><td>Comportement du jeu</td><td>la référence</td><td>réécrit à la main</td><td>mesuré contre BDS</td></tr>
+<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua, en construction</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>En chiffres</h2>
+
+<ul class="stats">
+  <li><strong>9</strong><span>crates dans le workspace</span></li>
+  <li><strong>173 000</strong><span>lignes de Rust</span></li>
+  <li><strong>2225</strong><span>numéro du protocole servi</span></li>
+  <li><strong>4 756</strong><span>recettes reprises de BDS</span></li>
+</ul>
+
+<p>Pour essayer le serveur : <a href="install.html">Installer et lancer</a>.</p>
