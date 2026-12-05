@@ -44,7 +44,7 @@
     {
       "name": "avant-depart",
       "domain": "sauvegarde",
-      "known": "Faim : effet Faim 20 fois trop fort chez mc-rs (chantier parity). Commandes : /damage use le casque chez mc-rs, pas chez BDS.",
+      "known": "Faim : effet Faim 20 fois trop fort chez mc-rs (chantier parity).",
       "description": "État de référence juste avant la déconnexion.",
       "steps": [{"wait": "500ms"}],
       "compare": [
@@ -56,7 +56,7 @@
     {
       "name": "reconnexion",
       "domain": "sauvegarde",
-      "known": "Faim (voir avant-depart). BDS renvoie les effets à la reconnexion en MODIFY (2), mc-rs en ADD (1) comme PMMP.",
+      "known": "Faim (voir avant-depart). Niveau : après la reconnexion, BDS donne à l'attribut minecraft:player.level une valeur par défaut égale au niveau retrouvé (5), mc-rs 0.",
       "description": "Déconnexion, 2 s, reconnexion : inventaire, armure, santé, faim, XP, effet et position retrouvés.",
       "steps": [{"reconnect": "2s"}, {"wait": "2s"}],
       "compare": [
@@ -102,7 +102,6 @@
     {
       "name": "point-de-reapparition",
       "domain": "sauvegarde",
-      "known": "Après le redémarrage, BDS fait réapparaître le joueur à sa dernière position (1,5 ; -0,5) au lieu du point fixé par /spawnpoint ; mc-rs le garde, comme PMMP. Cause côté BDS non relevée.",
       "description": "Mort après le redémarrage : réapparition au point fixé avant (3, 200, 3).",
       "steps": [{"command": "/kill @s"}, {"wait": "2s"}, {"respawn": true}, {"wait": "3s"}],
       "compare": [
