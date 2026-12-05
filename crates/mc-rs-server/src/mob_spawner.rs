@@ -101,6 +101,19 @@ fn excluded(kind: MobKind) -> bool {
     matches!(kind, MobKind::Phantom | MobKind::Slime)
 }
 
+/// Les feuilles ne sont pas un sol d'apparition et ne comptent pas dans la colonne : le sol sous un
+/// arbre reste un point de surface. Relevé sur BDS 1.26.66.1 (monde plat, nuit, 5 min, une couche de
+/// feuilles de chêne à 4 blocs au-dessus de l'herbe sur la moitié de l'anneau) : 0 mob sur les
+/// feuilles, 19 dessous, 21 sur la moitié à découvert ; mc-rs en faisait 22, 78 et 17, le sol sous
+/// les feuilles comptant comme une grotte.
+// shortcut: seules les feuilles sont relevées ; verre, glace et autres blocs que Bedrock refuse
+// peut-être comme sol restent des sols, à mesurer de la même façon si un écart apparaît.
+fn is_skipped_ground(runtime_id: u32) -> bool {
+    BLOCKS
+        .name_for(runtime_id)
+        .is_some_and(|name| name.ends_with("_leaves") || name.ends_with("_leaves_flowered"))
+}
+
 /// Le bloc a-t-il un dessus plein (une boîte de collision qui couvre toute sa face du haut) ?
 fn has_full_top(runtime_id: u32) -> bool {
     collision_boxes(runtime_id).iter().any(|b| {
@@ -219,6 +232,10 @@ impl Pass<'_> {
         let mut above = self.cache.get_block(x, top + 1, z);
         for y in (min_y..=top).rev() {
             let block = self.cache.get_block(x, y, z);
+            if is_skipped_ground(block) {
+                above = block;
+                continue;
+            }
             if has_full_top(block) && collision_boxes(above).is_empty() {
                 self.attempt_at(rng, [x, y + 1, z], block, above, place);
                 place = SpawnPlace::Cave;
@@ -517,6 +534,14 @@ pub fn tick_spawners<R: Rng>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leaves_are_not_spawn_ground() {
+        let id = |name: &str| crate::block::state::default_state(name).expect(name);
+        assert!(is_skipped_ground(id("minecraft:oak_leaves")));
+        assert!(is_skipped_ground(id("minecraft:azalea_leaves_flowered")));
+        assert!(!is_skipped_ground(id("minecraft:grass_block")));
+    }
 
     #[test]
     fn spawn_rules_without_a_mob_kind() {
