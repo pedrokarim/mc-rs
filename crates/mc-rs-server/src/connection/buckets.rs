@@ -76,11 +76,14 @@ impl Connection {
         };
         if layer == 0 {
             cache.set_block(pos[0], pos[1], pos[2], BLOCKS.air);
+            drop(cache);
+            self.broadcast_block_layer(pos, BLOCKS.air, layer, responses);
         } else {
-            cache.set_liquid(pos[0], pos[1], pos[2], BLOCKS.air);
+            // Seconde couche : envoyée en fin de tick, après les blocs renvoyés au joueur, comme BDS 1.26.66.1
+            // (banc de parité, `survie-liquides/dalle-videe`) ; l'eau qui coulait autour sèche.
+            crate::block::world::BlockWorld::new(&mut cache).set_liquid(pos, BLOCKS.air);
+            drop(cache);
         }
-        drop(cache);
-        self.broadcast_block_layer(pos, BLOCKS.air, layer, responses);
         let sound = match kind {
             Kind::Water => LevelSoundEvent::BUCKET_FILL_WATER,
             Kind::Lava => LevelSoundEvent::BUCKET_FILL_LAVA,
@@ -145,12 +148,15 @@ impl Connection {
             return false;
         };
         if layer == 1 {
-            cache.set_liquid(pos[0], pos[1], pos[2], source);
+            // Seconde couche : envoyée en fin de tick, après les blocs renvoyés au joueur, puis l'eau coule hors du
+            // bloc noyé, comme chez BDS 1.26.66.1 (banc de parité, `survie-liquides/dalle-noyee`).
+            crate::block::world::BlockWorld::new(&mut cache).set_liquid(pos, source);
+            drop(cache);
         } else {
             cache.set_block(pos[0], pos[1], pos[2], source);
+            drop(cache);
+            self.broadcast_block_layer(pos, source, layer, responses);
         }
-        drop(cache);
-        self.broadcast_block_layer(pos, source, layer, responses);
         let sound = match kind {
             Kind::Water => LevelSoundEvent::BUCKET_EMPTY_WATER,
             Kind::Lava => LevelSoundEvent::BUCKET_EMPTY_LAVA,

@@ -161,10 +161,29 @@ fn dispense(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     w.update_around(pos);
 }
 
-/// Sons et particules d'un tir réussi (Allay `spawnDispenseEffects`, `ShootParticle`).
-fn effects(w: &mut BlockWorld, pos: [i32; 3], face: Facing, sound: &'static str) {
+/// BedrockProtocol `LevelEvent::SOUND_SHOOT`, envoyé par BDS 1.26.66.1 avant les particules d'une flèche tirée.
+const SOUND_SHOOT: i32 = 1002;
+
+/// Donnée du `SOUND_SHOOT` d'une flèche chez BDS 1.26.66.1 (banc de parité, `survie-redstone/distributeur`).
+const SOUND_SHOOT_ARROW_DATA: i32 = 78_642;
+
+/// Ce qui part du bloc, pour les sons du tir.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Shot {
+    /// Flèche : `SOUND_SHOOT` avant les particules.
+    Projectile,
+    /// Item lancé ou action sur le bloc d'en face.
+    Item,
+    /// Item lâché par un dropper : un second clic au coin du bloc.
+    Dropped,
+}
+
+/// Sons et particules d'un tir réussi, dans l'ordre de BDS 1.26.66.1 (banc de parité, `survie-redstone` :
+/// `distributeur`, `distributeur-galet`, `dropper`) : particules (Allay `ShootParticle`) puis `block.click` à leur
+/// position, devant la face. Pour une flèche, un `SOUND_SHOOT` précède les particules ; un dropper qui lance un
+/// item ajoute un `block.click` au coin nord-ouest du bas du bloc (sa position entière).
+fn effects(w: &mut BlockWorld, pos: [i32; 3], face: Facing, shot: Shot) {
     let c = center(pos);
-    w.world_sound(sound, c);
     // Allay `PacketEncoder::ShootParticle` : direction codée sur 0..8 et position décalée vers la face.
     let (data, offset) = match face {
         Facing::Down => (4, [0.0, -0.9, 0.0]),
@@ -174,11 +193,15 @@ fn effects(w: &mut BlockWorld, pos: [i32; 3], face: Facing, sound: &'static str)
         Facing::West => (3, [-0.7, -0.2, 0.0]),
         Facing::East => (5, [0.7, -0.2, 0.0]),
     };
-    w.level_event(
-        PARTICLE_SHOOT,
-        [c[0] + offset[0], c[1] + offset[1], c[2] + offset[2]],
-        data,
-    );
+    let shoot = [c[0] + offset[0], c[1] + offset[1], c[2] + offset[2]];
+    if shot == Shot::Projectile {
+        w.level_event(SOUND_SHOOT, shoot, SOUND_SHOOT_ARROW_DATA);
+    }
+    w.level_event(PARTICLE_SHOOT, shoot, data);
+    w.world_sound("block.click", shoot);
+    if shot == Shot::Dropped {
+        w.world_sound("block.click", [pos[0] as f32, pos[1] as f32, pos[2] as f32]);
+    }
 }
 
 /// Loi normale centrée réduite (Box-Muller), pour l'écart aléatoire des tirs (Java `nextGaussian`).
@@ -227,7 +250,7 @@ fn default_dispense(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &Item
     // shortcut: l'armure n'est pas mise sur l'entité qui se tient devant (Allay `tryEquipArmor`), elle est lancée
     // comme un autre item ; à faire quand les blocs pourront équiper une entité de la boucle principale.
     throw(w, pos, face, item);
-    effects(w, pos, face, "block.click");
+    effects(w, pos, face, Shot::Item);
     Some(None)
 }
 
@@ -245,7 +268,7 @@ fn drop_into(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemStack) 
         }
     }
     throw(w, pos, face, item);
-    effects(w, pos, face, "block.click");
+    effects(w, pos, face, Shot::Dropped);
     Some(None)
 }
 
@@ -270,7 +293,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
                 position: [c[0] + dx, c[1] + o[1] as f32, c[2] + dz],
                 motion,
             });
-            effects(w, pos, face, "bow");
+            effects(w, pos, face, Shot::Projectile);
             Some(None)
         }
         "tnt" => {
@@ -286,7 +309,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
                 fuse: TNT_FUSE,
                 works_underwater: false,
             });
-            effects(w, pos, face, "block.click");
+            effects(w, pos, face, Shot::Item);
             Some(None)
         }
         "flint_and_steel" => {
@@ -303,7 +326,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             if !used {
                 return default_dispense(w, pos, face, item);
             }
-            effects(w, pos, face, "block.click");
+            effects(w, pos, face, Shot::Item);
             Some(Some(damaged(item)))
         }
         "bucket" => {
@@ -311,7 +334,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             match Liquid::from_id(w.get(front)).filter(|l| l.is_source()) {
                 Some(liquid) => {
                     w.set(front, BLOCKS.air);
-                    effects(w, pos, face, "block.click");
+                    effects(w, pos, face, Shot::Item);
                     let name = match liquid.kind {
                         Kind::Water => "minecraft:water_bucket",
                         Kind::Lava => "minecraft:lava_bucket",
@@ -333,7 +356,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             }
             let source = Liquid::new(kind, 0, false).id();
             w.set(front, source);
-            effects(w, pos, face, "block.click");
+            effects(w, pos, face, Shot::Item);
             Some(item_stack("minecraft:bucket", 1))
         }
         "bone_meal" => {
@@ -349,7 +372,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             let handled =
                 behavior::of(target).is_some_and(|b| b.on_interact(w, front, target, &mut ctx));
             if handled && matches!(ctx.item_change, ItemChange::Consume(_)) {
-                effects(w, pos, face, "block.click");
+                effects(w, pos, face, Shot::Item);
                 Some(None)
             } else {
                 None

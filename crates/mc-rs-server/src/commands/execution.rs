@@ -2252,7 +2252,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                         position: pos,
                         runtime_id: block,
                         flags,
-                        synced_entity_unique_id: 0,
+                        synced_entity_unique_id: mc_rs_proto::packets::world::NO_SYNCED_ENTITY,
                         synced_type: 0,
                     },
                 );

@@ -239,13 +239,15 @@ impl<'a> BlockWorld<'a> {
         }
     }
 
-    /// Fixe le liquide de la seconde couche.
+    /// Fixe le liquide de la seconde couche, envoyé aux joueurs en fin de tick ; le bloc et ses voisins sont
+    /// prévenus, pour que l'eau coule ou que celle qui coulait sèche.
     pub fn set_liquid(&mut self, pos: [i32; 3], id: u32) {
         if !self.is_loaded(pos) {
             return;
         }
         self.cache.set_liquid(pos[0], pos[1], pos[2], id);
         self.updates().effects.liquid_changed.push(pos);
+        self.update_around(pos);
     }
 
     /// Retire le bloc : il reste l'eau qu'il contenait (waterlogging), sinon de l'air.

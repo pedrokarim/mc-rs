@@ -1,6 +1,6 @@
 {
   "suite": "survie-redstone",
-  "description": "Redstone mesurée contre BDS : chaque rangée de la plateforme (z pair de 2 à 48) porte un montage posé par /setblock dans la mise en place, déclenché par un levier, un bouton, une plaque, un bloc posé. Les changements de blocs sont comparés avec leur tick depuis le premier ; hors du harnais fil, la région commence après le levier, dont le délai jusqu'au circuit varie de 1 à 3 ticks chez BDS.",
+  "description": "Redstone mesurée contre BDS : chaque rangée de la plateforme (z pair de 2 à 50) porte un montage posé par /setblock dans la mise en place, déclenché par un levier, un bouton, une plaque, un bloc posé. Les changements de blocs sont comparés avec leur tick depuis le premier ; hors du harnais fil, la région commence après le levier, dont le délai jusqu'au circuit varie de 1 à 3 ticks chez BDS.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -99,6 +99,9 @@
     {"command": "/setblock 2 200 48 dispenser [\"facing_direction\"=5]"},
     {"command": "/replaceitem block 2 200 48 slot.container 0 arrow 3"},
     {"command": "/setblock 1 200 48 lever [\"lever_direction\"=\"up_north_south\",\"open_bit\"=false]"},
+    {"command": "/setblock 2 200 50 dispenser [\"facing_direction\"=5]"},
+    {"command": "/replaceitem block 2 200 50 slot.container 0 cobblestone 3"},
+    {"command": "/setblock 1 200 50 lever [\"lever_direction\"=\"up_north_south\",\"open_bit\"=false]"},
     {"command": "/setblock 2 200 36 trapdoor"},
     {"command": "/setblock 2 200 38 fence_gate"},
     {"wait": "2s"}
@@ -383,7 +386,9 @@
       ],
       "compare": [
         {"changes": {"from": [2, 199, 28], "to": [4, 202, 28]}, "tolerance": 1},
-        {"packets": ["AddItemActor"], "fields": ["Item.Stack.ItemType.NetworkID", "Item.Stack.Count"]}
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.ItemType.NetworkID", "Item.Stack.Count"]},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 199, 28], "to": [4, 202, 28]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "where": {"EntityType": ""}, "within": {"from": [2, 199, 28], "to": [4, 202, 28]}, "fields": ["SoundType", "Position"], "order": "any"}
       ]
     },
     {
@@ -521,7 +526,26 @@
       ],
       "compare": [
         {"changes": {"from": [2, 199, 48], "to": [3, 202, 48]}, "tolerance": 1},
-        {"packets": ["AddActor"], "fields": ["EntityType"]}
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 199, 48], "to": [4, 202, 48]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "where": {"EntityType": ""}, "within": {"from": [2, 199, 48], "to": [4, 202, 48]}, "fields": ["SoundType", "Position"], "order": "any"}
+      ]
+    },
+    {
+      "name": "distributeur-galet",
+      "domain": "redstone",
+      "description": "Levier allumé : le distributeur tourné vers l'est lance un galet.",
+      "steps": [
+        {"command": "/tp @s -0.5 200 50.5"},
+        {"wait": "500ms"},
+        {"use": [1, 200, 50], "face": 1},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"changes": {"from": [2, 199, 50], "to": [4, 202, 50]}, "tolerance": 1},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.ItemType.NetworkID", "Item.Stack.Count"]},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 199, 50], "to": [4, 202, 50]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "where": {"EntityType": ""}, "within": {"from": [2, 199, 50], "to": [4, 202, 50]}, "fields": ["SoundType", "Position"], "order": "any"}
       ]
     },
     {

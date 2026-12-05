@@ -221,7 +221,7 @@ fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
                 position,
                 runtime_id,
                 flags: 3,
-                synced_entity_unique_id: 0,
+                synced_entity_unique_id: mc_rs_proto::packets::world::NO_SYNCED_ENTITY,
                 synced_type: 0,
             },
         )

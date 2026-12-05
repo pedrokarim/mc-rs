@@ -14,8 +14,12 @@
 //! liquide qui tombe garde le déclin du liquide au-dessus de lui (`liquid_depth` = déclin + 8, 11 sous une eau
 //! de déclin 3), et un seau vidé sur un liquide le pose sur la face cliquée, sans remplacer ce liquide.
 //!
-//! Écarts connus avec BDS, à observer : l'eau des blocs gorgés d'eau (seconde couche) ne coule pas, le courant
-//! ne pousse pas les entités, pas de son de grésillement quand la lave durcit.
+//! L'eau d'un bloc noyé (seconde couche) est une source qui coule comme une autre et que ses voisins voient
+//! (Java `FlowingFluid`, mesuré sur BDS 1.26.66.1 : banc de parité, `survie-liquides/dalle-noyee` et
+//! `dalle-videe`) ; le bloc lui-même ne se change jamais en liquide.
+//!
+//! Écarts connus avec BDS, à observer : le courant ne pousse pas les entités, pas de son de grésillement quand la
+//! lave durcit.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -157,14 +161,27 @@ fn get(w: &BlockWorld, p: [i32; 3]) -> Option<u32> {
     w.is_loaded(p).then(|| w.get(p))
 }
 
+/// Liquide d'une position : le bloc lui-même, sinon l'eau de sa seconde couche (bloc noyé).
+fn liquid_at(w: &BlockWorld, p: [i32; 3]) -> Option<Liquid> {
+    let id = get(w, p)?;
+    Liquid::from_id(id).or_else(|| Liquid::from_id(w.get_liquid(p)))
+}
+
+/// Vrai si la position porte un liquide dans sa seconde couche sous un bloc qui n'en est pas un (bloc noyé).
+pub fn is_waterlogged(w: &BlockWorld, p: [i32; 3]) -> bool {
+    get(w, p).is_some_and(|id| Liquid::from_id(id).is_none())
+        && Liquid::from_id(w.get_liquid(p)).is_some()
+}
+
 /// PMMP `Liquid::onNearbyBlockChange`.
 pub fn nearby_block_change(w: &mut BlockWorld, pos: [i32; 3]) {
-    let Some(liquid) = get(w, pos).and_then(Liquid::from_id) else {
+    let Some(liquid) = liquid_at(w, pos) else {
         return;
     };
     // Nether : l'eau s'évapore (dragonfly `Water::NeighbourUpdateTick`, `WaterEvaporates` ; les particules
     // sont produites par le client).
-    if is_nether(w) && liquid.kind == Kind::Water {
+    // shortcut: l'eau d'un bloc noyé ne s'évapore pas dans le Nether, à mesurer sur BDS avec un bloc noyé posé là.
+    if is_nether(w) && liquid.kind == Kind::Water && !is_waterlogged(w, pos) {
         w.set(pos, BLOCKS.air);
         return;
     }
@@ -188,7 +205,7 @@ fn can_flow_into(w: &BlockWorld, p: [i32; 3]) -> bool {
 
 /// PMMP `Liquid::onScheduledUpdate`.
 pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
-    let Some(mut this) = get(w, pos).and_then(Liquid::from_id) else {
+    let Some(mut this) = liquid_at(w, pos) else {
         return;
     };
     let kind = this.kind;
@@ -200,7 +217,7 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
         let mut smallest = -100i32;
         for side in [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]] {
             // PMMP `getSmallestFlowDecay`.
-            let Some(l) = get(w, side).and_then(Liquid::from_id) else {
+            let Some(l) = liquid_at(w, side) else {
                 continue;
             };
             if l.kind != kind {
@@ -225,10 +242,7 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
             new_decay = -1;
         }
         // Liquide au-dessus : chute, avec le déclin de ce liquide (Nukkit `topFlowDecay | 0x08`).
-        if let Some(above) = get(w, [x, y + 1, z])
-            .and_then(Liquid::from_id)
-            .filter(|l| l.kind == kind)
-        {
+        if let Some(above) = liquid_at(w, [x, y + 1, z]).filter(|l| l.kind == kind) {
             new_decay = above.decay as i32;
             falling = true;
         }
@@ -236,9 +250,8 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
         if kind == Kind::Water && adjacent_sources >= 2 {
             let below = get(w, [x, y - 1, z]);
             let solid = below.is_some_and(block_liquid::is_solid);
-            let source = below
-                .and_then(Liquid::from_id)
-                .is_some_and(|l| l.kind == kind && l.is_source());
+            let source =
+                liquid_at(w, [x, y - 1, z]).is_some_and(|l| l.kind == kind && l.is_source());
             if solid || source {
                 new_decay = 0;
                 falling = false;
@@ -323,11 +336,7 @@ fn flow_into_block(
 fn adjacent_source_count(w: &BlockWorld, pos: [i32; 3], kind: Kind) -> usize {
     HORIZONTAL
         .iter()
-        .filter(|&&d| {
-            get(w, add(pos, d))
-                .and_then(Liquid::from_id)
-                .is_some_and(|l| l.kind == kind && l.is_source())
-        })
+        .filter(|&&d| liquid_at(w, add(pos, d)).is_some_and(|l| l.kind == kind && l.is_source()))
         .count()
 }
 
@@ -500,6 +509,29 @@ mod tests {
             0,
             "l'écoulement doit se stabiliser"
         );
+    }
+
+    /// Bloc noyé : l'eau de sa seconde couche s'étale comme une source, le bloc reste ; reprise, l'eau sèche.
+    #[test]
+    fn waterlogged_block_spreads_and_dries() {
+        let mut cache = flat_cache("waterlogged");
+        let y = ground(&mut cache);
+        let slab = BLOCKS.get("minecraft:oak_slab");
+        cache.set_block(0, y, 0, slab);
+        crate::block::world::BlockWorld::new(&mut cache).set_liquid([0, y, 0], IDS.water);
+        run(&mut cache, 200);
+        assert_eq!(cache.get_block(0, y, 0), slab);
+        for d in 1..=7 {
+            let l = Liquid::from_id(cache.get_block(d, y, 0))
+                .unwrap_or_else(|| panic!("pas d'eau à {d}"));
+            assert_eq!(l.decay, d as u8, "déclin à {d}");
+        }
+        crate::block::world::BlockWorld::new(&mut cache).set_liquid([0, y, 0], BLOCKS.air);
+        run(&mut cache, 400);
+        assert_eq!(cache.get_block(0, y, 0), slab);
+        for d in 1..=8 {
+            assert_eq!(cache.get_block(d, y, 0), BLOCKS.air, "eau restante à {d}");
+        }
     }
 
     /// Retirer la source : l'eau qui coulait disparaît.

@@ -175,6 +175,41 @@
         {"blocks": {"from": [-15, 199, -3], "to": [-9, 202, 3]}},
         {"inventory": true}
       ]
+    },
+    {
+      "name": "dalle-noyee",
+      "domain": "liquides",
+      "description": "Seau d'eau vidé sur une dalle de chêne en (12, 200, 0) : la dalle est noyée (seconde couche), puis l'eau s'étale autour d'elle. Paquets de blocs comparés : UpdateBlock ou UpdateSubChunkBlocks, couche et drapeaux.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s water_bucket"},
+        {"command": "/setblock 12 200 0 oak_slab"},
+        {"command": "/tp @s 10.5 200 0.5"},
+        {"wait": "1s"},
+        {"hotbar": 0},
+        {"use": [12, 200, 0], "face": 1},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"label": "paquets de blocs", "packets": ["UpdateBlock", "UpdateSubChunkBlocks"], "within": {"from": [0, 192, 0], "to": [14, 201, 2]}, "names": true},
+        {"label": "UpdateBlock", "packets": ["UpdateBlock"], "within": {"from": [10, 199, -2], "to": [14, 201, 2]}, "fields": ["Position", "NewBlockRuntimeID", "Layer", "Flags"]},
+        {"label": "seconde couche", "packets": ["UpdateSubChunkBlocks"], "within": {"from": [0, 192, 0], "to": [0, 192, 0]}, "each": "Extra", "fields": ["BlockPos", "BlockRuntimeID", "Flags"]},
+        {"blocks": {"from": [10, 199, -2], "to": [14, 201, 2]}}
+      ]
+    },
+    {
+      "name": "dalle-videe",
+      "domain": "liquides",
+      "description": "Seau vide sur la dalle noyée : l'eau est reprise, celle qui coulait autour sèche. Seuls la seconde couche et l'état final sont comparés : l'eau qui sèche ne passe pas par les mêmes déclins, dans le même tick, chez les deux serveurs.",
+      "steps": [
+        {"hotbar": 0},
+        {"use": [12, 200, 0], "face": 1},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "seconde couche", "packets": ["UpdateBlock"], "where": {"Layer": 1}, "within": {"from": [10, 199, -2], "to": [14, 201, 2]}, "fields": ["Position", "NewBlockRuntimeID", "Flags"]},
+        {"blocks": {"from": [10, 199, -2], "to": [15, 201, 2]}}
+      ]
     }
   ]
 }

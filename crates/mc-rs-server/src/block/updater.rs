@@ -155,6 +155,10 @@ fn scheduled_updates(cache: &mut ChunkCache) {
             crate::liquid_flow::scheduled_update(&mut world, pos);
         } else {
             behavior::on_scheduled_update(&mut world, pos, id);
+            // L'eau d'un bloc noyé coule aussi, à la même mise à jour programmée.
+            if crate::liquid_flow::is_waterlogged(&world, pos) {
+                crate::liquid_flow::scheduled_update(&mut world, pos);
+            }
         }
         // Les observateurs voient le changement tout de suite, avant la mise à jour programmée suivante (Allay :
         // pendant `setBlockState`).
@@ -210,6 +214,9 @@ fn neighbour_updates(cache: &mut ChunkCache) {
             crate::liquid_flow::nearby_block_change(&mut world, pos);
         } else {
             behavior::on_nearby_block_change(&mut world, pos, id);
+            if crate::liquid_flow::is_waterlogged(&world, pos) {
+                crate::liquid_flow::nearby_block_change(&mut world, pos);
+            }
         }
     }
 }

@@ -584,10 +584,14 @@ pub struct SubChunkBlockChange {
     pub position: [i32; 3],
     pub runtime_id: u32,
     pub flags: u32,
-    /// Entité de la transition bloc ↔ entité (bloc qui tombe), 0 sinon.
+    /// Entité de la transition bloc ↔ entité (bloc qui tombe), sinon `NO_SYNCED_ENTITY` comme BDS 1.26.66.1.
     pub synced_entity_unique_id: u64,
     pub synced_type: u32,
 }
+
+/// `synced_entity_unique_id` d'un changement sans entité : -1 (tous les bits à 1) chez BDS 1.26.66.1, banc de
+/// parité, suite `survie-liquides`.
+pub const NO_SYNCED_ENTITY: u64 = u64::MAX;
 
 /// Blocs changés d'un même sous-chunk, en un paquet (Mojang `UpdateSubChunkBlocksPacket`, gophertunnel
 /// `update_sub_chunk_blocks.go`) : origine du sous-chunk en coordonnées de bloc, puis les changements de
