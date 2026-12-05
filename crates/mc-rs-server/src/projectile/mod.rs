@@ -5,6 +5,7 @@
 //! téléportation, effets de potion, ramassage) passent par [`World`] après le tick.
 
 pub mod cloud;
+pub mod eye_of_ender;
 pub mod firework;
 pub mod fishing;
 pub mod ray;
@@ -1133,6 +1134,7 @@ pub struct ProjectileManager {
     clouds: Vec<EffectCloud>,
     fireworks: Vec<Firework>,
     hooks: Vec<FishingHook>,
+    ender_eyes: Vec<eye_of_ender::EnderEye>,
     accumulator: u32,
 }
 
@@ -1154,6 +1156,18 @@ impl ProjectileManager {
             .map(|p| (p.dimension, to_f32(p.position)))
     }
 
+    /// Un tick de jeu des yeux de l'Ender : vol, diffusion, puis l'objet ou l'œil brisé à la fin.
+    fn tick_ender_eyes(&mut self, world: &mut World) {
+        for eye in &mut self.ender_eyes {
+            let ending = eye.update();
+            eye.sync(world);
+            if let Some(ending) = ending {
+                eye_of_ender::EnderEye::end(world, eye.dimension(), ending);
+            }
+        }
+        self.ender_eyes.retain(|e| !e.despawn);
+    }
+
     /// Un tick serveur : prend les projectiles lancés par les joueurs (`spawnToAll`), et tous
     /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
     /// Un tick du serveur. `raining` : la pluie de l'Overworld (attente des poissons).
@@ -1161,11 +1175,17 @@ impl ProjectileManager {
         let mut launched = std::mem::take(&mut self.queued);
         let mut fireworks = Vec::new();
         let mut hooks = Vec::new();
+        let mut eyes = Vec::new();
         for conn in world.connections.values_mut() {
             launched.append(&mut conn.player.launched);
             fireworks.append(&mut conn.player.fireworks);
             hooks.extend(conn.player.cast_hook.take());
+            eyes.append(&mut conn.player.ender_eyes);
         }
+        for eye in &mut eyes {
+            eye.sync(world);
+        }
+        self.ender_eyes.append(&mut eyes);
         if !launched.is_empty() {
             for projectile in &mut launched {
                 sync(world, projectile);
@@ -1186,6 +1206,7 @@ impl ProjectileManager {
             return;
         }
         self.accumulator = 0;
+        self.tick_ender_eyes(world);
         if self.projectiles.is_empty()
             && self.clouds.is_empty()
             && self.fireworks.is_empty()

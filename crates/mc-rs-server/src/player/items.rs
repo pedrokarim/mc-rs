@@ -272,6 +272,8 @@ pub enum ItemUse {
     FishingRod,
     /// Fusée d'artifice : dans le vide, seulement en vol plané (dragonfly `Firework::Use`).
     Firework,
+    /// Œil de l'Ender : part vers le fort le plus proche (BDS `EnderEyeItem::use`).
+    EnderEye,
     /// Objet sans usage dans le vide (`Item::onClickAir` renvoie `NONE`).
     None,
 }
@@ -293,6 +295,7 @@ pub fn item_use(name: &str) -> ItemUse {
         "minecraft:crossbow" => ItemUse::Crossbow,
         "minecraft:firework_rocket" => ItemUse::Firework,
         "minecraft:fishing_rod" => ItemUse::FishingRod,
+        "minecraft:ender_eye" => ItemUse::EnderEye,
         _ => throwable(name).map_or(ItemUse::None, ItemUse::Throw),
     }
 }

@@ -281,6 +281,7 @@ impl Connection {
             | ItemUse::Throw(_)
             | ItemUse::Firework
             | ItemUse::FishingRod
+            | ItemUse::EnderEye
             | ItemUse::None => false,
         };
         self.set_using_item(releasable);
@@ -387,6 +388,7 @@ impl Connection {
                 self.player.out.to_viewers.push((packet_id::ANIMATE, swing));
                 UseResult::Success
             }
+            ItemUse::EnderEye => self.throw_ender_eye(item),
             ItemUse::Consume(_)
             | ItemUse::Spyglass
             | ItemUse::Bow
@@ -395,6 +397,54 @@ impl Connection {
             | ItemUse::Firework
             | ItemUse::None => UseResult::None,
         }
+    }
+
+    /// BDS `EnderEyeItem::use` dans le vide : sans fort trouvé (hors de l'Overworld), rien ne se passe ; sinon le
+    /// bras se balance (ActorEvent 4), l'œil part et le son `throw` vient du point de lâcher du joueur, 0,3 sous
+    /// les yeux et 0,15 devant (`getAttachPos(DropAttachPoint)`, relevé avec un regard vers +z).
+    fn throw_ender_eye(&mut self, item: &mut ItemStack) -> UseResult {
+        if self.current_dimension != 0 {
+            return UseResult::None;
+        }
+        let seed = match self.chunk_cache.lock() {
+            Ok(cache) => cache.seed(),
+            Err(_) => return UseResult::None,
+        };
+        let eyes = self.position;
+        let origin = (eyes[0].floor() as i32, eyes[2].floor() as i32);
+        let Some(stronghold) =
+            crate::world::worldgen::structures::stronghold::locate(seed, origin.0, origin.1)
+        else {
+            return UseResult::None;
+        };
+        self.broadcast_actor_event(crate::combat_packets::actor_event::ARM_SWING, 0);
+        let mut thrown = item.clone();
+        thrown.count = 1;
+        let survives = rand::thread_rng().gen_range(0..5) > 0;
+        self.player
+            .ender_eyes
+            .push(projectile::eye_of_ender::EnderEye::new(
+                thrown,
+                eyes,
+                stronghold,
+                self.current_dimension,
+                survives,
+            ));
+        let yaw = self.yaw.to_radians();
+        let drop_point = [
+            eyes[0] - 0.15 * yaw.sin(),
+            eyes[1] - 0.3,
+            eyes[2] + 0.15 * yaw.cos(),
+        ];
+        self.broadcast_sound_all(LevelSoundEvent::actor_sound(
+            LevelSoundEvent::THROW,
+            drop_point,
+            "minecraft:player",
+            self.entity_runtime_id as i64,
+            false,
+        ));
+        *item = popped(item);
+        UseResult::Success
     }
 
     /// `Player::consumeHeldItem`.
@@ -557,6 +607,7 @@ impl Connection {
             | ItemUse::Crossbow
             | ItemUse::Firework
             | ItemUse::FishingRod
+            | ItemUse::EnderEye
             | ItemUse::None => UseResult::None,
         }
     }

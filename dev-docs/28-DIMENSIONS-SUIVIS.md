@@ -87,8 +87,16 @@ le bot.
   sont générés dans la boucle principale, et un portail naturel est appairé au premier passage d'un joueur,
   pas au premier tick de son block entity.
 - [ ] Portail de l'End des forts : le remplissage du cadre par les yeux de l'ender et le voyage marchent,
-  mais les forts n'ont pas encore leur salle du portail (pièces du fort, agent `structures`), et l'œil de
-  l'ender lancé en l'air ne vole pas vers le fort.
+  mais les forts n'ont pas encore leur salle du portail (pièces du fort, agent `structures`).
+- [x] Œil de l'ender lancé en l'air (`projectile/eye_of_ender.rs`) : vol, orientation, fin (objet quatre
+  fois sur cinq, sinon particules 2003 et son 1041) et paquets lus dans BDS 1.26.52.3 (`EnderEyeItem::use`,
+  `EyeOfEnder::signalTo`, tick de l'œil). Les 79 MoveActorDelta d'un lancer relevé sur BDS 1.26.66.1 sont
+  retrouvés à moins de 1e-3 bloc (test `flight_matches_bds`), et un bot reçoit de mc-rs les mêmes paquets
+  que de BDS (AddActor, deltas, `Ticks` à 0 sous 11 blocs environ, son `throw` au point de lâcher, objet
+  rendu au même endroit). Restent la hauteur visée à moins de 12 blocs du fort (32, relevée sur un seul
+  fort ; BDS vise la pièce de départ, que mc-rs ne génère pas), la poussée de l'œil par le joueur qu'il
+  traverse, les 58 métadonnées de l'AddActor que mc-rs n'envoie pas, et l'arrondi des angles (BDS tronque
+  vers zéro, `angle_byte` arrondit : un cran d'écart sur certains deltas).
 - [ ] Changement de dimension : la suite de BDS est reproduite (ChangeDimension à la position des pieds,
   chunks, MovePlayer « reset », PlayerAction 14, ni StopSound ni PlayStatus) sauf l'`Event` de statistique
   et le `LevelEventGeneric` des joueurs endormis, que mc-rs n'envoie pas. BDS envoie le MovePlayer environ
