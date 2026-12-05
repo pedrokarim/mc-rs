@@ -44,7 +44,7 @@
     {
       "name": "avant-depart",
       "domain": "sauvegarde",
-      "known": "Faim : effet Faim 20 fois trop fort chez mc-rs (chantier parity).",
+      "known": "Casque : BDS n'envoie pas au joueur le casque usé par /damage (Damage 0 chez le bot jusqu'à la reconnexion), mc-rs l'envoie aussitôt.",
       "description": "État de référence juste avant la déconnexion.",
       "steps": [{"wait": "500ms"}],
       "compare": [
@@ -56,7 +56,7 @@
     {
       "name": "reconnexion",
       "domain": "sauvegarde",
-      "known": "Faim (voir avant-depart). Niveau : après la reconnexion, BDS donne à l'attribut minecraft:player.level une valeur par défaut égale au niveau retrouvé (5), mc-rs 0.",
+      "known": "Niveau : après la reconnexion, BDS donne à l'attribut minecraft:player.level une valeur par défaut égale au niveau retrouvé (5), mc-rs 0.",
       "description": "Déconnexion, 2 s, reconnexion : inventaire, armure, santé, faim, XP, effet et position retrouvés.",
       "steps": [{"reconnect": "2s"}, {"wait": "2s"}],
       "compare": [

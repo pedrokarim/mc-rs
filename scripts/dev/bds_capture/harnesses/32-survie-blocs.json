@@ -200,11 +200,12 @@
     {
       "name": "peche",
       "domain": "survie",
-      "description": "Canne à pêche lancée vers la source en (4, 199, 0), puis ramenée : flotteur ajouté puis retiré.",
+      "description": "Canne à pêche lancée vers la source en (4, 199, 0), puis ramenée : flotteur ajouté puis retiré. L'inventaire est vidé d'abord : les objets ramassés après la culture varient d'un lancement à l'autre et la canne changeait de case.",
       "steps": [
+        {"command": "/clear @s"},
         {"command": "/give @s fishing_rod"},
         {"wait": "500ms"},
-        {"hotbar": 1},
+        {"hotbar": 0},
         {"look": [25, -90]},
         {"use_air": true},
         {"wait": "3s"},

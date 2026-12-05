@@ -236,7 +236,7 @@
     {
       "name": "four",
       "domain": "postes",
-      "known": "Banc et inventaire (chantier parity) : les InventorySlot que mc-rs envoie après une demande de pile acceptée font diverger le modèle d'inventaire du bot (les lingots repris manquent chez BDS). L'XP dépend du hasard de minerais.",
+      "known": "Hasard : l'XP reprend celle du charbon de minerais, et la part fractionnaire de l'XP de fonte (0,7 par lingot) se tire au hasard chez les deux serveurs.",
       "description": "Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), fer brut et charbon dedans, trois lingots repris après cuisson.",
       "steps": [
         {"command": "/give @s cobblestone 8"},

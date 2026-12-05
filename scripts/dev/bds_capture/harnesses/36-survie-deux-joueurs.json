@@ -1,12 +1,13 @@
 {
   "suite": "survie-deux-joueurs",
-  "description": "Partie de survie, septième chapitre : un second joueur (« Survivant2 », hors ligne) rejoint la partie. Les deux joueurs se voient, discutent, se frappent et échangent un objet lâché. BDS passe par RakNet, seul transport où il accepte un joueur sans compte Xbox ; seuls les paquets reçus par le premier joueur sont comparés.",
+  "description": "Partie de survie, septième chapitre : un second joueur (« Survivant2 », hors ligne) rejoint la partie. Les deux joueurs se voient, discutent, se frappent et échangent un objet lâché. BDS passe par RakNet, seul transport où il accepte un joueur sans compte Xbox ; seuls les paquets reçus par le premier joueur sont comparés. La régénération naturelle est coupée : elle rend un point toutes les 4 s, à un moment différent sur chaque serveur, et faussait la santé relevée 1 s après le coup de poing.",
   "world": {"transport": "raknet", "difficulty": "normal"},
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
     {"console": "gamerule doMobSpawning false"},
     {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule naturalRegeneration false"},
     {"wait_chunks": 2},
     {"command": "/fill -6 199 -6 6 199 6 stone"},
     {"command": "/fill -6 200 -6 6 205 6 air"},

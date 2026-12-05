@@ -154,7 +154,7 @@
     {
       "name": "pierre",
       "domain": "liquides",
-      "description": "Seau d'eau vidé dans un trou du sol en (-12, 199, 0), seau de lave vidé sous un bloc deux cases au-dessus : la lave tombe sur l'eau.",
+      "description": "Seau d'eau vidé dans un trou du sol en (-12, 199, 0), seau de lave vidé sous un bloc deux cases au-dessus : la lave tombe sur l'eau, qui devient de la pierre (3 s), puis s'étale à l'étage du dessus. Instantané avant la vague suivante (4,5 s), où la lave qui tombe de l'étage et celle qui s'étale du centre se disputent les mêmes cases dans un ordre qui diffère entre les deux serveurs.",
       "steps": [
         {"command": "/clear @s"},
         {"command": "/give @s water_bucket"},
@@ -168,8 +168,9 @@
         {"wait": "500ms"},
         {"hotbar": 1},
         {"use": [-12, 202, 0], "face": 0},
-        {"wait": "5s"}
+        {"wait": "3500ms"}
       ],
+      "settle": "200ms",
       "compare": [
         {"blocks": {"from": [-15, 199, -3], "to": [-9, 202, 3]}},
         {"inventory": true}

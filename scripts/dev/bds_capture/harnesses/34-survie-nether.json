@@ -72,7 +72,7 @@
     {
       "name": "retour",
       "domain": "dimensions",
-      "known": "Chez BDS, le joueur perd 6 points au Nether (monde de BDS différent de celui de mc-rs autour du portail d'arrivée).",
+      "known": "Monde du Nether différent entre BDS et mc-rs autour du portail d'arrivée : chez BDS, le joueur sorti du portail étouffe dans un bloc (cause 4), brûle (causes 6 et 7) et perd des points. Certains lancements, BDS le repousse hors du bloc et le /tp de retour le pose à côté du portail, sans ChangeDimension.",
       "description": "Sortie du portail d’arrivée (deux blocs vers le sud, perpendiculairement à son plan, celui du portail de départ), retour dedans, 8 s : passage à l'Overworld.",
       "steps": [
         {"command": "/tp @s ~ ~ ~2"},
