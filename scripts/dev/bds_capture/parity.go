@@ -244,10 +244,28 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 			results = append(results, res)
 			continue
 		}
+		// Un incident d'étape vu des deux côtés (une commande qui reste sans réponse chez BDS comme chez mc-rs)
+		// est un même comportement : seuls ceux d'un seul serveur sont des écarts.
+		seen := map[string]int{}
+		for _, inc := range mine.steps[h.Name] {
+			seen[inc]++
+		}
 		for _, inc := range ref.steps[h.Name] {
+			if seen[inc] > 0 {
+				seen[inc]--
+				continue
+			}
 			res.Diffs = append(res.Diffs, "BDS : "+inc)
 		}
+		shared := map[string]int{}
+		for _, inc := range ref.steps[h.Name] {
+			shared[inc]++
+		}
 		for _, inc := range mine.steps[h.Name] {
+			if shared[inc] > 0 {
+				shared[inc]--
+				continue
+			}
 			res.Diffs = append(res.Diffs, "mc-rs : "+inc)
 		}
 		for i, c := range h.Compare {

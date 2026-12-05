@@ -884,7 +884,7 @@ impl Connection {
     }
 
     /// Point de réapparition, comme BDS 1.26.66.1 (banc de parité, `survie-regles` : `rayon-zero`,
-    /// `rayon-trois`, `reapparition-immediate`) : le bloc annoncé en `SEARCHING_FOR_SPAWN` et la position des
+    /// `rayon-deux`, `reapparition-immediate`) : le bloc annoncé en `SEARCHING_FOR_SPAWN` et la position des
     /// yeux où le joueur revient. Avec un point propre (lit, `/spawnpoint`), ce point. Sinon le point du monde :
     /// annoncé à la hauteur 32 767 si le monde n'en garde pas la hauteur ; `spawnRadius` à 0, le joueur revient
     /// sur ce bloc, sans le centrer ; au-delà, sur le dessus d'une colonne tirée dans le carré de ce rayon autour

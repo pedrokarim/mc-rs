@@ -295,18 +295,20 @@
       ]
     },
     {
-      "name": "rayon-trois",
+      "name": "rayon-deux",
       "domain": "regles",
-      "description": "spawnRadius à 3 : réapparition tirée à trois blocs au plus du point du monde.",
+      "description": "spawnRadius à 2, point du monde en (0, 200, 0) : réapparition sur une colonne tirée à deux blocs au plus du point, toutes sur la plateforme. La colonne tirée diffère d'un serveur à l'autre : la tolérance couvre la diagonale du carré, la hauteur reste exacte.",
       "steps": [
-        {"console": "gamerule spawnRadius 3"},
+        {"console": "gamerule spawnRadius 2"},
+        {"command": "/setworldspawn 0 200 0"},
+        {"wait": "500ms"},
         {"command": "/kill @s"},
         {"wait": "2s"},
         {"respawn": true},
         {"wait": "2s"},
         {"console": "gamerule spawnRadius 10"}
       ],
-      "compare": [{"position": true, "tolerance": 4.3}]
+      "compare": [{"position": true, "tolerance": 5.7}]
     },
     {
       "name": "sans-drops-de-blocs",

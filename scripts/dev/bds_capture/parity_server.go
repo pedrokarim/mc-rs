@@ -335,12 +335,15 @@ enabled = false
 	return startProc("mc-rs", m.exe, m.dir, logPath, "Server listening on", []string{"RUST_BACKTRACE=full", "RUST_LOG=info"})
 }
 
-// isBackgroundLine : ligne du journal de mc-rs qui ne répond pas à une commande de la console.
+// mcrsLogLine : ligne du journal de mc-rs (tracing) : heure, niveau, cible du message.
+var mcrsLogLine = regexp.MustCompile(`^\d\d:\d\d:\d\d\.\d+\s+(?:TRACE|DEBUG|INFO|WARN|ERROR)\s+(\S+): `)
+
+// isBackgroundLine : ligne du journal de mc-rs qui ne répond pas à une commande de la console. Les réponses
+// viennent des modules de commandes ; la ligne « [CMD] Console: » n'est que l'écho de la commande.
 func isBackgroundLine(line string) bool {
-	for _, mark := range []string{"[CMD] Console: ", " watchdog: ", "chunk_cache: Saved ", " recv pkt "} {
-		if strings.Contains(line, mark) {
-			return true
-		}
+	m := mcrsLogLine.FindStringSubmatch(line)
+	if m == nil {
+		return false
 	}
-	return false
+	return !strings.HasPrefix(m[1], "mc_rs_server::commands") || strings.Contains(line, "[CMD] ")
 }
