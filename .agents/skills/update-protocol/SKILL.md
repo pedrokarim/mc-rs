@@ -55,11 +55,20 @@ Procédure complète et leçons déjà payées : `dev-docs/31-PROTOCOL-2169.md`
      une vingtaine de minutes).
 
 7. Vérifier :
-   `cargo fmt && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`,
+   - Vérifier d'abord que le vrai client peut joindre le serveur : les bots se connectent en RakNet sans
+     passer par la liste de serveurs et ne voient pas ce blocage. Lancer une copie de BDS de la nouvelle
+     version avec ses réglages par défaut et lire son démarrage : transport par défaut (`transport=` dans
+     `server.properties`) et toute ligne `ERROR` sur le transport ou la connexion des joueurs. BDS
+     1.26.66.1 refuse RakNet (« NetherNet is the only supported transport type »).
+   - Le transport que BDS impose est celui du vrai client : mc-rs doit le servir, et un bot doit se
+     connecter à mc-rs par ce transport (`bds-capture -network nethernet`). Sinon, s'arrêter et le dire
+     avant d'annoncer la montée comme prête à essayer. Lire aussi le changelog Mojang de la version pour
+     tout changement de transport, de liste de serveurs ou de ping (`additional_docs/`, `developer_notes/`).
+   - Puis `cargo fmt && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`,
    puis un essai réel : le serveur (skill `launch`) et
    `mc-rs-sim --players 3 --behavior active --webui off`, puis `--mode probe`. Un bot qui se connecte
    ne prouve pas que le vrai client accepte les paquets (voir `AGENTS.md`, notes techniques).
 
-8. Rendre compte à l'utilisateur, en français : ancienne et nouvelle version, fichiers modifiés,
+9. Rendre compte à l'utilisateur, en français : ancienne et nouvelle version, fichiers modifiés,
    changements cassants, tests, désaccords entre références qui demandent un essai avec le vrai client.
    Proposer le skill `restart` pour essayer.

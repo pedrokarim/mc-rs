@@ -9,7 +9,8 @@ La table ci-dessous associe chaque cause à son mot-code. Elle est extraite de B
 « Terracotta ») et indexée sur l'énumération de la release 1.26.51. Les causes absentes du fichier affichent
 le repli.
 
-Causes déjà rencontrées sur mc-rs : `BadPacket` (90, « Block », montée 2169 :
+Causes déjà rencontrées sur mc-rs : `UnsupportedTransport` (149, « Terracotta », client 1.26.65 : voir sous
+la table), `BadPacket` (90, « Block », montée 2169 :
 [`31-PROTOCOL-2169.md`](31-PROTOCOL-2169.md) § 5) et `MissingStructureData` (148, « Boat », montée 2193 :
 [`34-BDS-RETRO-INGENIERIE.md`](34-BDS-RETRO-INGENIERIE.md) § 7).
 
@@ -153,3 +154,12 @@ Causes déjà rencontrées sur mc-rs : `BadPacket` (90, « Block », montée 216
 | 146 | `NotAuthenticatedFastFail` | Guardian |
 | 147 | `EditorNotAllowed` | Emerald |
 | 148 | `MissingStructureData` | Boat |
+| 149 | `UnsupportedTransport` | Terracotta (repli) |
+| 150 | `SubClientLoginNotBound` | Terracotta (repli) |
+
+Les indices 149 et 150 viennent de l'énumération de la release 1.26.65, absente du fichier de BDS 1.26.52.3.
+`UnsupportedTransport` (149) a été rencontrée le 2026-12-05 avec le client 1.26.65 : depuis 1.26.6x, le
+client ne se connecte plus qu'en NetherNet (signalisation HTTP `GET /v1/join` sur le port TCP du serveur,
+puis WebRTC). Un serveur qui ne parle que RakNet ne reçoit alors aucun paquet, même pas le ping de la liste
+de serveurs, et le client affiche « Terracotta » avec `NetworkType: 2`. BDS 1.26.66.1 lancé en
+`transport=raknet` l'écrit au démarrage : « NetherNet is the only supported transport type ».
