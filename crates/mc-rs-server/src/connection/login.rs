@@ -185,6 +185,31 @@ impl Connection {
             return Vec::new();
         };
 
+        // NetherNet : la clé du Login doit être celle qui a signé les empreintes DTLS de l'offre
+        // (gophertunnel `publicKeyConn`), sinon c'est un Login rejoué sur une autre connexion.
+        if let mc_rs_raknet::PeerTransport::NetherNet { identity_key } = &self.transport {
+            let same = match (
+                ecdh::parse_client_public_key(identity_key),
+                ecdh::parse_client_public_key(client_pub_b64),
+            ) {
+                (Ok(a), Ok(b)) => a == b,
+                _ => false,
+            };
+            if !same {
+                warn!(
+                    "[{}] NetherNet : clé du Login différente de celle de l'offre",
+                    self.addr
+                );
+                let disconnect = Disconnect {
+                    reason: DisconnectReason::NotAuthenticated,
+                    message: None,
+                };
+                return vec![
+                    self.encode_compressed_packet(packet_id::DISCONNECT, &disconnect.encode())
+                ];
+            }
+        }
+
         let client_pub_key = match ecdh::parse_client_public_key(client_pub_b64) {
             Ok(key) => key,
             Err(e) => {
@@ -234,8 +259,13 @@ impl Connection {
         _reader: &mut ProtoReader,
     ) -> Vec<Vec<u8>> {
         info!(
-            "[{}] ClientToServerHandshake received -- encryption verified",
-            self.addr
+            "[{}] ClientToServerHandshake received ({})",
+            self.addr,
+            if self.encryption.is_some() {
+                "encryption verified"
+            } else {
+                "NetherNet, no game encryption"
+            }
         );
 
         // Send PlayStatus(LOGIN_SUCCESS)

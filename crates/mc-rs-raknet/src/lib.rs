@@ -6,5 +6,5 @@ pub mod server;
 pub mod session;
 
 pub use protocol::datagram::Reliability;
-pub use server::{RakNetPeer, RakNetServer};
+pub use server::{PeerTransport, RakNetPeer, RakNetServer};
 pub use session::SessionEvent;

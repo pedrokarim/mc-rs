@@ -1,9 +1,10 @@
 /// MOTD configuration for the server list.
 ///
-/// Format from PocketMine (RakLibInterface.php):
-/// MCPE;name;protocol;version;online;max;guid;world_name;gamemode;
-///
-/// Note: No port fields! The client gets the port from the UDP source.
+/// Réponse au ping relevée sur BDS 1.26.66.1 (`transport=raknet`) :
+/// `MCPE;Dedicated Server;2225;1.26.66;0;10;<guid>;<monde>;Survival;1;19132;19133;0;1;0;`.
+/// Après le mode de jeu (CloudburstProtocol `BedrockPong`) : `1` quand le serveur n'est pas réservé
+/// à la Nintendo Switch, puis les ports IPv4 et IPv6. Les trois champs suivants (`0;1;0`) sont
+/// recopiés de BDS : aucune référence n'en donne le sens (Cloudburst les range dans `extras`).
 #[derive(Debug, Clone)]
 pub struct Motd {
     pub name: String,
@@ -14,21 +15,38 @@ pub struct Motd {
     pub server_guid: i64,
     pub world_name: String,
     pub gamemode: String,
+    pub port_v4: u16,
+    pub port_v6: u16,
 }
 
 impl Motd {
     pub fn to_string_payload(&self) -> String {
         format!(
-            "MCPE;{};{};{};{};{};{};{};{};",
+            "MCPE;{};{};{};{};{};{};{};{};1;{};{};0;1;0;",
             self.name,
             self.protocol_version,
             self.version_string,
             self.online_players,
             self.max_players,
-            self.server_guid,
+            // BDS et CloudburstProtocol écrivent le GUID non signé.
+            self.server_guid as u64,
             self.world_name,
             self.gamemode,
+            self.port_v4,
+            self.port_v6,
         )
+    }
+
+    /// Mode de jeu en nombre (`gameType` de la signalisation NetherNet : 0 survie, 1 créatif,
+    /// 2 aventure, 6 spectateur, valeurs de l'énumération `GameType` de Mojang).
+    pub fn game_type(&self) -> i32 {
+        match self.gamemode.as_str() {
+            "Survival" => 0,
+            "Creative" => 1,
+            "Adventure" => 2,
+            "Spectator" => 6,
+            _ => 0,
+        }
     }
 }
 
@@ -43,6 +61,8 @@ impl Default for Motd {
             server_guid: 0,
             world_name: "world".to_string(),
             gamemode: "Survival".to_string(),
+            port_v4: 19132,
+            port_v6: 19133,
         }
     }
 }
@@ -54,21 +74,20 @@ mod tests {
     #[test]
     fn test_motd_format() {
         let motd = Motd {
-            name: "Test Server".to_string(),
+            name: "Dedicated Server".to_string(),
             protocol_version: 2225,
             version_string: "1.26.66".to_string(),
             online_players: 0,
-            max_players: 20,
-            server_guid: 12345,
-            world_name: "world".to_string(),
+            max_players: 10,
+            server_guid: -2,
+            world_name: "Bedrock level".to_string(),
             gamemode: "Survival".to_string(),
+            port_v4: 19132,
+            port_v6: 19133,
         };
-        let s = motd.to_string_payload();
         assert_eq!(
-            s,
-            "MCPE;Test Server;2225;1.26.66;0;20;12345;world;Survival;"
+            motd.to_string_payload(),
+            "MCPE;Dedicated Server;2225;1.26.66;0;10;18446744073709551614;Bedrock level;Survival;1;19132;19133;0;1;0;"
         );
-        // Count semicolons: should be 9 (8 separators + trailing)
-        assert_eq!(s.chars().filter(|&c| c == ';').count(), 9);
     }
 }

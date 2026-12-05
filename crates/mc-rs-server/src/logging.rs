@@ -63,7 +63,20 @@ pub fn init(
     cfg: &LoggingSection,
     webui_log_tx: Option<broadcast::Sender<mc_rs_webui::LogLine>>,
 ) -> LogGuard {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&cfg.level));
+    let mut filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&cfg.level));
+    let source = std::env::var("RUST_LOG").unwrap_or_else(|_| cfg.level.clone());
+    // Bibliothèques WebRTC de NetherNet : réduites aux erreurs, sauf si le filtre les nomme.
+    if !mc_rs_nethernet::LOG_TARGETS
+        .iter()
+        .any(|target| source.contains(target))
+    {
+        for target in mc_rs_nethernet::LOG_TARGETS {
+            if let Ok(directive) = format!("{target}=error").parse() {
+                filter = filter.add_directive(directive);
+            }
+        }
+    }
 
     let stdout_layer = cfg.stdout.then(|| {
         fmt::layer()

@@ -1,0 +1,19 @@
+[package]
+name = "mc-rs-nethernet"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+mc-rs-raknet = { path = "../mc-rs-raknet" }
+mc-rs-crypto = { path = "../mc-rs-crypto" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+p384 = { workspace = true, features = ["pem"] }
+sha2 = { workspace = true }
+rand = { workspace = true }
+bytes = { workspace = true }
+axum = "0.7"
+webrtc = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

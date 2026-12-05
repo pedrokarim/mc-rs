@@ -136,6 +136,9 @@ pub struct Connection {
     pub encryption: Option<EncryptionContext>,
     /// Encryption key waiting to be activated AFTER current batch is sent.
     pub(super) pending_encryption_key: Option<[u8; 32]>,
+    /// En NetherNet, pas de chiffrement du jeu (le transport chiffre déjà) et clé d'identité attendue
+    /// dans le Login.
+    pub(super) transport: mc_rs_raknet::PeerTransport,
     pub compression_algo: CompressionAlgorithm,
 
     // Player identity (set after login)
@@ -301,6 +304,7 @@ impl Connection {
             state: ConnectionState::SessionStart,
             encryption: None,
             pending_encryption_key: None,
+            transport: mc_rs_raknet::PeerTransport::RakNet,
             compression_algo: CompressionAlgorithm::Zlib,
             display_name: None,
             uuid: None,
@@ -675,11 +679,18 @@ impl Connection {
 
         // Activate pending encryption AFTER sending this packet
         if let Some(key) = self.pending_encryption_key.take() {
-            debug!("[{}] Encryption now active", self.addr);
-            self.encryption = Some(EncryptionContext::new(key));
+            if self.transport == mc_rs_raknet::PeerTransport::RakNet {
+                debug!("[{}] Encryption now active", self.addr);
+                self.encryption = Some(EncryptionContext::new(key));
+            }
         }
 
         result
+    }
+
+    /// Transport du pair (RakNet par défaut).
+    pub fn set_transport(&mut self, transport: mc_rs_raknet::PeerTransport) {
+        self.transport = transport;
     }
 }
 

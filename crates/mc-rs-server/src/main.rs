@@ -318,6 +318,7 @@ pub mod nether_portal;
 pub mod nether_portal_spawn;
 #[allow(dead_code)]
 pub mod netherite_scrap;
+pub mod nethernet;
 #[allow(dead_code)]
 pub mod ominous_item;
 #[allow(dead_code)]
@@ -637,6 +638,9 @@ async fn main() {
         server_guid,
         world_name: config.world.name.clone(),
         gamemode: config.gameplay.gamemode_display().to_string(),
+        // mc-rs n'ouvre qu'un socket IPv4 : il annonce ce port dans les deux champs de BDS.
+        port_v4: config.server.port,
+        port_v6: config.server.port,
     };
 
     // Bind RakNet server
@@ -650,6 +654,7 @@ async fn main() {
     };
 
     info!("Server listening on {} — waiting for connections", addr);
+    let mut nethernet = crate::nethernet::start(&config, &raknet).await;
 
     // Connection tracking
     let mut connections: HashMap<SocketAddr, Connection> = HashMap::new();
@@ -1013,6 +1018,28 @@ async fn main() {
             info!("World and player data saved.");
             break;
         }
+        // Pairs RakNet créés au tour précédent et connexions NetherNet inscrites.
+        crate::watchdog::checkpoint(2); // accept_peers
+        while let Some(peer) = raknet.accept() {
+            let addr = peer.addr;
+            info!("New peer: {}", addr);
+            let mut conn = Connection::new(
+                addr,
+                Arc::clone(&server_keypair),
+                worlds.clone(),
+                Arc::clone(&conn_config),
+                server_state.world_spawn,
+                server_state.effective_default_gamemode(conn_config.default_gamemode),
+                server_state.effective_difficulty(conn_config.difficulty),
+                server_state.game_rules.clone(),
+                false,
+                Arc::clone(&event_manager),
+                Arc::clone(&resource_packs),
+            );
+            conn.set_transport(peer.transport.clone());
+            connections.insert(addr, conn);
+            peers.insert(addr, peer);
+        }
         tokio::select! {
             // Receive UDP packets (this awaits until data arrives)
             result = raknet.recv_and_process() => {
@@ -1021,28 +1048,6 @@ async fn main() {
                 let _phase = crate::timings::phase("network_receive");
                 if !result {
                     continue;
-                }
-
-                // Accept new peers
-                crate::watchdog::checkpoint(2); // accept_peers
-                while let Some(peer) = raknet.accept() {
-                    let addr = peer.addr;
-                    info!("New peer: {}", addr);
-                    let conn = Connection::new(
-                        addr,
-                        Arc::clone(&server_keypair),
-                        worlds.clone(),
-                        Arc::clone(&conn_config),
-                        server_state.world_spawn,
-                        server_state.effective_default_gamemode(conn_config.default_gamemode),
-                        server_state.effective_difficulty(conn_config.difficulty),
-                        server_state.game_rules.clone(),
-                        false,
-                        Arc::clone(&event_manager),
-                        Arc::clone(&resource_packs),
-                    );
-                    connections.insert(addr, conn);
-                    peers.insert(addr, peer);
                 }
 
                 // Process events from all peers
@@ -2192,6 +2197,11 @@ async fn main() {
                         console_input_open = false;
                     }
                 }
+            }
+
+            // NetherNet : connexion WebRTC établie, acceptée en haut du tour suivant.
+            Some(peer) = crate::nethernet::accept(&mut nethernet) => {
+                crate::nethernet::attach(&mut raknet, peer);
             }
 
             rcon_cmd = async {

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
@@ -73,10 +73,23 @@ fn disable_udp_conn_reset(socket: &UdpSocket) {
 #[cfg(not(windows))]
 fn disable_udp_conn_reset(_socket: &UdpSocket) {}
 
+/// Transport par lequel un pair est arrivé.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PeerTransport {
+    RakNet,
+    /// NetherNet (WebRTC, sous DTLS) : comme BDS, le serveur envoie `ServerToClientHandshake` sans
+    /// chiffrer ensuite les batchs. `identity_key` est la clé publique (DER, base64) qui a signé les
+    /// empreintes DTLS de l'offre : le Login doit porter la même (gophertunnel `publicKeyConn`).
+    NetherNet {
+        identity_key: String,
+    },
+}
+
 /// A connected peer that the consumer can interact with.
 pub struct RakNetPeer {
     pub addr: SocketAddr,
     pub event_rx: mpsc::UnboundedReceiver<SessionEvent>,
+    pub transport: PeerTransport,
 }
 
 impl RakNetPeer {
@@ -90,8 +103,12 @@ impl RakNetPeer {
 pub struct RakNetServer {
     socket: Arc<UdpSocket>,
     server_guid: i64,
-    motd: Motd,
+    /// Partagé avec la signalisation NetherNet, qui répond `GET /v1/join` avec les mêmes valeurs.
+    motd: Arc<RwLock<Motd>>,
     sessions: HashMap<SocketAddr, RakNetSession>,
+    /// Pairs d'un autre transport (NetherNet) : leurs paquets partent dans ce canal au lieu d'une
+    /// session RakNet. Retirés quand le transport ferme le canal.
+    external: HashMap<SocketAddr, mpsc::UnboundedSender<Vec<u8>>>,
     pending_peers: Vec<RakNetPeer>,
 }
 
@@ -111,8 +128,9 @@ impl RakNetServer {
         Ok(Self {
             socket: Arc::new(socket),
             server_guid,
-            motd,
+            motd: Arc::new(RwLock::new(motd)),
             sessions: HashMap::new(),
+            external: HashMap::new(),
             pending_peers: Vec::new(),
         })
     }
@@ -174,6 +192,29 @@ impl RakNetServer {
             self.sessions.remove(&addr);
             debug!("Session removed: {}", addr);
         }
+        self.external.retain(|_, outbound| !outbound.is_closed());
+    }
+
+    /// Ajoute un pair arrivé par un autre transport : il sort ensuite de `accept` comme un pair
+    /// RakNet, et `send_to_session` lui envoie ses paquets par `outbound`. Refusé (`false`) si
+    /// l'adresse est déjà celle d'un pair.
+    pub fn attach_peer(
+        &mut self,
+        addr: SocketAddr,
+        outbound: mpsc::UnboundedSender<Vec<u8>>,
+        event_rx: mpsc::UnboundedReceiver<SessionEvent>,
+        transport: PeerTransport,
+    ) -> bool {
+        if self.sessions.contains_key(&addr) || self.external.contains_key(&addr) {
+            return false;
+        }
+        self.external.insert(addr, outbound);
+        self.pending_peers.push(RakNetPeer {
+            addr,
+            event_rx,
+            transport,
+        });
+        true
     }
 
     /// Send a payload to a specific session.
@@ -186,6 +227,8 @@ impl RakNetServer {
     ) {
         if let Some(session) = self.sessions.get_mut(addr) {
             session.send_payload(payload, reliability, immediate);
+        } else if let Some(outbound) = self.external.get(addr) {
+            let _ = outbound.send(payload);
         }
     }
 
@@ -223,7 +266,7 @@ impl RakNetServer {
         let Some((send_time, _)) = offline::decode_unconnected_ping(packet) else {
             return;
         };
-        let motd_string = self.motd.to_string_payload();
+        let motd_string = self.motd().to_string_payload();
         // Ping broadcast fire 1/s/interface → trop bruyant même en debug. Muted.
         let pong = offline::encode_unconnected_pong(send_time, self.server_guid, &motd_string);
         let _ = self.socket.send_to(&pong, addr).await;
@@ -278,22 +321,31 @@ impl RakNetServer {
         self.sessions.insert(addr, session);
 
         // Create peer for the consumer
-        self.pending_peers.push(RakNetPeer { addr, event_rx });
+        self.pending_peers.push(RakNetPeer {
+            addr,
+            event_rx,
+            transport: PeerTransport::RakNet,
+        });
     }
 
     /// Update the MOTD.
     pub fn set_motd(&mut self, motd: Motd) {
-        self.motd = motd;
+        *self.motd.write().unwrap_or_else(|e| e.into_inner()) = motd;
     }
 
     /// MOTD courant (réponse aux pings).
-    pub fn motd(&self) -> &Motd {
-        &self.motd
+    pub fn motd(&self) -> Motd {
+        self.motd.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Get active session count.
+    /// MOTD partagé, pour un autre transport qui annonce le serveur (NetherNet `GET /v1/join`).
+    pub fn motd_handle(&self) -> Arc<RwLock<Motd>> {
+        Arc::clone(&self.motd)
+    }
+
+    /// Nombre de pairs actifs, tous transports confondus.
     pub fn session_count(&self) -> usize {
-        self.sessions.len()
+        self.sessions.len() + self.external.len()
     }
 
     /// Get the socket for external use.

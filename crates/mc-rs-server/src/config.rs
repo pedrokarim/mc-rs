@@ -182,6 +182,41 @@ pub struct ServerConfig {
     pub resource_pack: ResourcePackSection,
     #[serde(default)]
     pub menu_forge: MenuForgeSection,
+    #[serde(default)]
+    pub nethernet: NetherNetSection,
+}
+
+/// Section `[nethernet]` : transport WebRTC servi à côté de RakNet (crate `mc-rs-nethernet`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct NetherNetSection {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    /// Port UDP partagé par les connexions WebRTC ; `0` : un port éphémère par connexion.
+    #[serde(default)]
+    pub udp_port: u16,
+    #[serde(default = "default_nethernet_key_file")]
+    pub key_file: String,
+    #[serde(default = "default_nethernet_domain")]
+    pub domain: String,
+}
+
+fn default_nethernet_key_file() -> String {
+    "nethernet_identity_key.pem".to_string()
+}
+
+fn default_nethernet_domain() -> String {
+    "self".to_string()
+}
+
+impl Default for NetherNetSection {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            udp_port: 0,
+            key_file: default_nethernet_key_file(),
+            domain: default_nethernet_domain(),
+        }
+    }
 }
 
 /// Section `[plugins]`. Les données des plugins restent dans `plugin_data/`, dans le dossier d'exécution.
@@ -483,6 +518,7 @@ impl Default for ServerConfig {
             plugins: PluginsSection::default(),
             resource_pack: ResourcePackSection::default(),
             menu_forge: MenuForgeSection::default(),
+            nethernet: NetherNetSection::default(),
         }
     }
 }

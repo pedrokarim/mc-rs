@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/mc-rs-proto",
     "crates/mc-rs-raknet",
+    "crates/mc-rs-nethernet",
     "crates/mc-rs-crypto",
     "crates/mc-rs-command",
     "crates/mc-rs-nbt",
