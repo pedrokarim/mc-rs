@@ -15,6 +15,52 @@ use crate::world::worldgen::noise_chunk::{grid_index, MAX_Y, MIN_Y};
 /// à cette hauteur, eau à la place des blocs de données jusqu'à cette hauteur comprise).
 pub(crate) const BDS_SEA_LEVEL: i32 = 63;
 
+/// Bloc du terrain avant la décoration : BDS pose ses structures avant les arbres, la végétation et les
+/// coraux (portail en ruine : herbe et fleurs jamais posées sur le netherrack, coraux et herbiers posés dessus ;
+/// manoir : fondations de pierre taillée là où mc-rs a des arbres). Le générateur de mc-rs décore d'abord ; une
+/// structure lit donc la décoration comme de l'air, ou de l'eau pour la flore aquatique.
+/// shortcut: décoration reconnue à son nom et à l'absence de collision, sans l'eau sous les arbres ni les
+/// blocs que la décoration a remplacés (terre sous les troncs), à reprendre quand le générateur exposera sa
+/// grille d'avant la décoration.
+pub(crate) fn undecorated(b: u32) -> u32 {
+    if b == BLOCKS.air || b == BLOCKS.water || b == BLOCKS.lava {
+        return b;
+    }
+    let name = BLOCKS
+        .name_for(b)
+        .map_or("", |n| n.strip_prefix("minecraft:").unwrap_or(n));
+    let aquatic = name.contains("coral") || matches!(name, "kelp" | "seagrass" | "sea_pickle");
+    if aquatic {
+        return BLOCKS.water;
+    }
+    let decoration = name.ends_with("_log")
+        || name.ends_with("_wood")
+        || name.ends_with("leaves")
+        || name.ends_with("mushroom_block")
+        || name.ends_with("mangrove_roots")
+        || matches!(
+            name,
+            "vine"
+                | "cocoa"
+                | "bee_nest"
+                | "pumpkin"
+                | "melon_block"
+                | "cactus"
+                | "bamboo"
+                | "azalea"
+                | "flowering_azalea"
+                | "snow_layer"
+        )
+        || (name != "flowing_water"
+            && name != "flowing_lava"
+            && !crate::block::physics::is_solid(b));
+    if decoration {
+        BLOCKS.air
+    } else {
+        b
+    }
+}
+
 /// Grille du chunk en cours et ce qu'y ajoutent les structures.
 pub(crate) struct Canvas<'a> {
     grid: &'a mut [u32],
@@ -99,15 +145,24 @@ impl<'a> Canvas<'a> {
 
     /// Calcule les états de voisinage des blocs posés, une fois toutes les structures du chunk posées : les
     /// angles des escaliers d'abord, puis les raccords des barrières et des vitres, qui dépendent de la face
-    /// que présente un escalier voisin.
+    /// que présente un escalier voisin, puis les murets de haut en bas (le poteau d'un muret dépend de celui
+    /// du muret posé dessus).
     pub(crate) fn finish_shapes(&mut self) {
-        let shaped = std::mem::take(&mut self.shaped);
-        for stairs_pass in [true, false] {
+        let mut shaped = std::mem::take(&mut self.shaped);
+        shaped.sort_by_key(|&(_, y, _)| std::cmp::Reverse(y));
+        for pass in 0..3 {
             for &(x, y, z) in &shaped {
                 let Some(id) = self.get(x, y, z) else {
                     continue;
                 };
-                if super::shapes::is_stairs(id) != stairs_pass {
+                let kind = if super::shapes::is_stairs(id) {
+                    0
+                } else if super::shapes::is_wall(id) {
+                    2
+                } else {
+                    1
+                };
+                if kind != pass {
                     continue;
                 }
                 let mut around = [[BLOCKS.air; 3]; 3];
@@ -118,8 +173,13 @@ impl<'a> Canvas<'a> {
                         }
                     }
                 }
-                let new = super::shapes::refresh(id, |dx, _, dz| {
-                    around[(dx + 1) as usize][(dz + 1) as usize]
+                let above = self.neighbour(x, y + 1, z);
+                let new = super::shapes::refresh(id, |dx, dy, dz| {
+                    if dy == 1 {
+                        above
+                    } else {
+                        around[(dx + 1) as usize][(dz + 1) as usize]
+                    }
                 });
                 if new != id {
                     let i = self.index(x, y, z).expect("bloc du chunk");

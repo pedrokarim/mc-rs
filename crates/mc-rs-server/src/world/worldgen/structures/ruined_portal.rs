@@ -31,7 +31,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use super::canvas::Canvas;
+use super::canvas::{undecorated, Canvas};
 use super::place::fill_loot;
 use super::template::{self, Rotation, Template, BLOCK_TABLE};
 use crate::block::physics;
@@ -199,48 +199,6 @@ impl View {
             }
         }
         MIN_Y
-    }
-}
-
-/// Bloc du terrain avant la décoration : BDS pose le portail avant les arbres, la végétation et les coraux
-/// (relevé sur la graine de référence : herbe et fleurs jamais posées sur le netherrack, coraux et herbiers
-/// posés dessus). Le générateur de mc-rs décore d'abord ; le portail lit donc la décoration comme de l'air,
-/// ou de l'eau pour la flore aquatique.
-/// shortcut: décoration reconnue à son nom et à l'absence de collision, sans l'eau sous les arbres ni les
-/// blocs que la décoration a remplacés (terre sous les troncs), à reprendre quand le générateur exposera sa
-/// grille d'avant la décoration.
-fn undecorated(b: u32) -> u32 {
-    if b == BLOCKS.air || b == BLOCKS.water || b == BLOCKS.lava {
-        return b;
-    }
-    let name = short_name(b);
-    let aquatic = name.contains("coral") || matches!(name, "kelp" | "seagrass" | "sea_pickle");
-    if aquatic {
-        return BLOCKS.water;
-    }
-    let decoration = name.ends_with("_log")
-        || name.ends_with("_wood")
-        || name.ends_with("leaves")
-        || name.ends_with("mushroom_block")
-        || name.ends_with("mangrove_roots")
-        || matches!(
-            name,
-            "vine"
-                | "cocoa"
-                | "bee_nest"
-                | "pumpkin"
-                | "melon_block"
-                | "cactus"
-                | "bamboo"
-                | "azalea"
-                | "flowering_azalea"
-                | "snow_layer"
-        )
-        || (name != "flowing_water" && name != "flowing_lava" && !physics::is_solid(b));
-    if decoration {
-        BLOCKS.air
-    } else {
-        b
     }
 }
 

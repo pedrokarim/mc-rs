@@ -221,7 +221,8 @@ de 200 chunks.
 Le candidat est ensuite soumis au test de biome de `isFeatureChunk` : tous les biomes d'un carré autour du centre du
 chunk (`BiomeSource::containsOnly`), à la hauteur lue au coin nord-ouest du chunk. Rayons : village 2 blocs (0x4fbb850),
 trésor enfoui 3, monument 16 puis 29 blocs d'océan ou de rivière (0x4e5e7b0), épave un biome uniforme sur 20 blocs
-(10 sur une plage, 0x4e9d1f0), les autres 0. La cité antique lit y = -27 au coin du chunk (0x4e3e390).
+(10 sur une plage, 0x4e9d1f0), manoir 32 (0x50bc500), les autres 0. La cité antique lit y = -27 au coin du chunk
+(0x4e3e390).
 
 `/locate structure` rend le premier candidat accepté du premier anneau de régions, dans l'ordre rx puis rz croissants,
 comme BDS. Réponses identiques à celles de BDS :
@@ -232,13 +233,17 @@ comme BDS. Réponses identiques à celles de BDS :
 | mine | 84 / 84 |
 | temple, trésor enfoui | 81 / 82 |
 | village | 83 / 84 |
+| manoir | 10 / 10 |
 | épave, cité antique | 77 / 82 |
 | chambres d'épreuves (position exacte) | 78 / 82 |
 | ruines de sentier (position exacte) | 64 / 82 |
-| manoir | 9 / 10 |
 
-Raccourcis : le manoir lit son biome au seul centre, à la hauteur réelle du terrain (avec le rayon de 32 blocs de BDS,
-la carte de mc-rs voit du marais près des 10 manoirs relevés). Les ruines de sentier lisent leur biome au point de
+Le manoir lit son biome 32 blocs au-dessus de la surface préliminaire de mc-rs. BDS calcule sa propre surface
+préliminaire (0x5288760 : densité initiale balayée par cellules de 8 blocs depuis y = 248, seuil 50) ; sur 32
+candidats jugés par `/locate` de BDS, choisis là où cette hauteur change le verdict (13 acceptés, 19 refusés), seul
+un décalage de 32 à 35 blocs rend les 32 verdicts (test `mansion_candidates_match_bds`). Le même décalage appliqué
+aux villages fait passer leurs réponses de 83 à 81 sur 84 : il reste propre au manoir tant que 0x5286980 (décalage
+et facteur du terrain de BDS) n'est pas porté. Les ruines de sentier lisent leur biome au point de
 génération, comme les chambres d'épreuves ; parmi leurs 18 réponses différentes, une seule vient d'un candidat que
 mc-rs refuse (grottes luxuriantes à y = 49 sous le chunk -169, -87) ; pour les 17 autres, mc-rs accepte aussi le
 candidat de BDS mais en rend un autre, accepté avant lui dans l'ordre des régions. Les chambres d'épreuves lisent leur biome au point de génération (centre de la pièce de départ, à
@@ -250,8 +255,8 @@ tirée reste loin des marges), c'est donc la deep dark de la carte de mc-rs qui 
 
 Une structure est posée pendant la génération de chaque chunk qu'elle touche : le chunk rejoue la structure avec le
 générateur du chunk qui la construit chez BDS, et `Canvas` ne garde que ses propres blocs. Les états ajoutés en
-1.26.50 (angle des escaliers, raccords des barrières, vitres et barreaux) sont recalculés d'après les voisins une fois
-la structure posée, comme BDS. Les coffres reçoivent leur butin à la génération (`place::fill_loot`, table de butin de
+1.26.50 (angle des escaliers, raccords des barrières, vitres et barreaux) et la forme des murets sont recalculés
+d'après les voisins une fois la structure posée, comme BDS. Les coffres reçoivent leur butin à la génération (`place::fill_loot`, table de butin de
 la structure) et deviennent des block entities enregistrées avec le chunk, lues par `block::container` (test
 `buried_treasure::tests::generated_chest_is_a_container`). BDS ne tire le butin qu'à l'ouverture du coffre, à partir
 d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
@@ -275,7 +280,7 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
 | Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardiens et grand gardien ; les 25 blocs restants sont du terrain sous un pilier |
-| Manoir | placement seulement | génération des pièces |
+| Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | évocateurs, vindicateurs et allays |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
@@ -448,6 +453,36 @@ Mesure (graine 4817747595384169343, monuments des chunks -8, -51 et 67, 8, test 
 restants sont sous un pilier du second monument, que mc-rs prolonge plus bas parce que son fond marin y est creux là
 où celui de BDS est plein.
 
+#### Manoirs
+
+`woodland_mansion.rs` porte `WoodlandMansionFeature` et les pièces du manoir de BDS. Le test de placement
+(0x50bc500) lit le biome sur 32 blocs autour du centre du chunk, à la hauteur de la surface préliminaire du coin
+nord-ouest, souvent sous le relief ; la liste de BDS compte donc des biomes de grotte (jardin pâle, forêt noire et sa
+variante 157, grottes de spéléothèmes, grottes luxuriantes, `sulfur_caves`).
+
+La création (0x50bc760) garde le générateur du test de placement, après ses quatre tirages : rotation `nextInt(4)`,
+puis hauteur prise au plus bas de quatre colonnes du chunk de départ (juste au-dessus du plus haut bloc solide, 62
+au moins), plus un. Le plan suit `MansionGrid` avec trois écarts à Java : les directions des couloirs se tirent dans
+l'ordre nord, sud, ouest, est ; les cases d'un étage se mélangent par `j = nextInt(k)` pour `k` de `n - 1` à 1 ; le
+tour des murs extérieurs saute le dernier mur quand il revient sur la case de départ tournée au sud. Le miroir d'une
+pièce s'applique avant sa rotation (`place::Mirror`).
+
+Le `postProcess` du départ (0x50bf5b0) comble de pierre taillée le dessous du plancher le plus bas, puis pose deux
+volées de marches devant l'entrée (0x50bfd00) : chaque marche descend d'un bloc tant que la suivante tombe dans
+l'air, et la volée s'arrête au bord du chunk qui la pose. BDS pose les arbres après les structures ; fondations et
+marches traversent donc les arbres de mc-rs (`canvas::undecorated`, partagé avec le portail en ruine).
+
+Les gabarits du manoir, sans `DataVersion`, ont des noms d'avant Java 1.13 que BDS lit à sa façon : `stone_stairs` est
+l'escalier de pierre taillée, toute `wooden_slab` devient une dalle de chêne, la citrouille orientée reste une
+citrouille (`build_structure_blocks.py`, `undated_state`).
+
+Mesure (graine 4817747595384169343, manoirs des chunks 352, 114 et 419, 337, outil `dump_mansion` puis comparaison
+des chunks) : 99,24 et 99,99 % des blocs du manoir identiques, 98,82 et 99,78 % états compris. Les écarts d'état
+restants sont des murets et des vitres : BDS recalcule leurs raccords à chaque pose d'un bloc voisin, dans l'ordre du
+gabarit, et un muret posé sous un muret devenu haut ensuite reste bas ; mc-rs les calcule une fois le manoir posé
+(`shapes::wall_shape`, règles relevées sur les 1 500 murets des deux manoirs). Les écarts de blocs du premier manoir
+viennent du terrain sous ses fondations.
+
 ## Lacs de lave
 
 BDS pose ses lacs dans `OverworldGenerator::postProcess` (0x517cd10), avant les donjons et les `feature_rules`,
@@ -500,7 +535,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 ## Reste à faire
 
 - Villages : features du décor, créatures, mesure d'un village enneigé.
-- Génération des manoirs.
+- Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).

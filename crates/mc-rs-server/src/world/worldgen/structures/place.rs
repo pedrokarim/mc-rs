@@ -56,6 +56,37 @@ impl TemplateSink for Canvas<'_> {
     }
 }
 
+/// Miroir d'un gabarit, appliqué avant la rotation (`Mirror` de Java) : `LeftRight` inverse z (nord et sud
+/// échangés), `FrontBack` inverse x (est et ouest échangés).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Mirror {
+    #[default]
+    None,
+    LeftRight,
+    FrontBack,
+}
+
+impl Mirror {
+    /// Position locale passée au miroir, avant la rotation.
+    pub(crate) fn apply(self, x: i32, z: i32) -> (i32, i32) {
+        match self {
+            Mirror::None => (x, z),
+            Mirror::LeftRight => (x, -z),
+            Mirror::FrontBack => (-x, z),
+        }
+    }
+
+    /// État Bedrock de l'état `state` de la table, passé au miroir puis tourné de `rot`. La table donne le
+    /// miroir est-ouest ; le miroir nord-sud est ce miroir suivi d'un demi-tour.
+    pub(crate) fn block(self, state: usize, rot: Rotation) -> u32 {
+        match self {
+            Mirror::None => BLOCK_TABLE.block(state, rot, false),
+            Mirror::FrontBack => BLOCK_TABLE.block(state, rot, true),
+            Mirror::LeftRight => BLOCK_TABLE.block(state, rot.then(Rotation::Clockwise180), true),
+        }
+    }
+}
+
 /// Bloc de données d'un gabarit posé : position dans le monde et texte (`metadata`).
 pub(crate) struct Marker {
     pub pos: (i32, i32, i32),
@@ -87,14 +118,30 @@ pub(crate) fn place_template(
     placement: &Placement,
     rng: &mut BedrockRandom,
 ) -> Vec<Marker> {
+    place_template_mirrored(canvas, tpl, origin, placement, Mirror::None, rng)
+}
+
+/// [`place_template`] avec un miroir appliqué avant la rotation.
+pub(crate) fn place_template_mirrored(
+    canvas: &mut impl TemplateSink,
+    tpl: &Template,
+    origin: (i32, i32, i32),
+    placement: &Placement,
+    mirror: Mirror,
+    rng: &mut BedrockRandom,
+) -> Vec<Marker> {
+    let local = |(x, y, z): (i32, i32, i32)| {
+        let (mx, mz) = mirror.apply(x, z);
+        world_pos(origin, placement.rotation, (mx, y, mz))
+    };
     let mut swapped: HashMap<u32, u32> = HashMap::new();
     for b in &tpl.blocks {
-        let mut id = BLOCK_TABLE.block(b.state, placement.rotation, false);
+        let mut id = mirror.block(b.state, placement.rotation);
         if placement.ignore_air && id == BLOCKS.air {
             continue;
         }
         let kind = container_kind(id);
-        let (x, y, z) = world_pos(origin, placement.rotation, b.pos);
+        let (x, y, z) = local(b.pos);
         // Seuls les coffres (type de block entity `Chest` de BDS, piégés compris) tirent une graine.
         let loot_seed = match kind {
             Some(BlockEntityKind::Chest | BlockEntityKind::TrappedChest)
@@ -129,7 +176,7 @@ pub(crate) fn place_template(
     tpl.markers
         .iter()
         .map(|m| Marker {
-            pos: world_pos(origin, placement.rotation, m.pos),
+            pos: local(m.pos),
             metadata: m.metadata.clone(),
         })
         .collect()

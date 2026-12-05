@@ -27,6 +27,7 @@ mod swamp_hut;
 pub mod template;
 pub(crate) mod terrain_adjustment;
 mod village;
+mod woodland_mansion;
 
 use super::noise_chunk::BiomeProbe;
 use placement::GridStructure;
@@ -70,7 +71,15 @@ fn allowed_biomes(kind: GridStructure) -> &'static [&'static str] {
             "deep_lukewarm_ocean",
             "deep_ocean",
         ],
-        GridStructure::Mansion => &["dark_forest", "pale_garden"],
+        // Liste de BDS 1.26.52.3 (0x50bbe49, identifiants Bedrock 193, 29, 157, 188, 187, 194) : les biomes de
+        // grotte y sont, car le biome est lu à la surface préliminaire du coin du chunk, souvent sous le relief.
+        GridStructure::Mansion => &[
+            "pale_garden",
+            "dark_forest",
+            "dripstone_caves",
+            "lush_caves",
+            "sulfur_caves",
+        ],
         GridStructure::Shipwreck => &[
             "cold_ocean",
             "deep_cold_ocean",
@@ -159,9 +168,7 @@ fn biome_radius(kind: GridStructure) -> i32 {
         GridStructure::Village => 2,
         GridStructure::BuriedTreasure => 3,
         GridStructure::Monument => 16,
-        // shortcut: BDS teste 32 blocs (0x4fbc500), mais les 10 manoirs relevés sur BDS ont du marais à moins de
-        // 32 blocs dans la carte de mc-rs (frontières de biomes encore imprécises) ; centre seul en attendant.
-        GridStructure::Mansion => 0,
+        GridStructure::Mansion => 32,
         _ => 0,
     }
 }
@@ -177,14 +184,16 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
         return true;
     }
     let (x, z) = (cx * 16 + 8, cz * 16 + 8);
-    let corner = probe.surface_y(cx * 16, cz * 16);
-    let y = match kind {
-        // shortcut: hauteur du terrain au centre, faute de savoir ce que lit le fournisseur de hauteurs de
-        // BDS ; la surface préliminaire du coin tombe dans les grottes sous les plateaux (manoir du chunk
-        // 352, 114 : y = 8 en lush_caves, terrain à y = 107). À reprendre avec la génération des manoirs.
-        GridStructure::Mansion => probe.terrain_y(x, z),
-        _ => corner,
-    };
+    let mut y = probe.surface_y(cx * 16, cz * 16);
+    if kind == GridStructure::Mansion {
+        // BDS lit sa propre surface préliminaire (0x5288760 : densité initiale balayée par cellules de 8 blocs
+        // depuis y = 248, seuil 50, à partir du décalage et du facteur du terrain, 0x5286980). Sur 32
+        // candidats jugés par `/locate` de BDS, elle vaut celle de mc-rs plus 32 blocs (fenêtre compatible :
+        // 32 à 35). Le même décalage appliqué aux villages les éloigne de BDS (81/84 au lieu de 83/84).
+        // shortcut: décalage mesuré, pas porté ; à reprendre en portant 0x5286980 si un manoir de BDS manque
+        // ou si un candidat accepté par mc-rs est refusé par BDS.
+        y += 32;
+    }
     match kind {
         // Biome au point de génération : centre de la pièce de départ, à la hauteur de départ.
         GridStructure::TrialChambers => {
@@ -406,6 +415,61 @@ mod tests {
         }
         for (k, (ok, n)) in same {
             println!("{k}: locate identique à BDS {ok}/{n}");
+        }
+    }
+
+    /// Candidats de manoir jugés par `/locate structure mansion` de BDS 1.26.66, lancé au centre de chacun :
+    /// 13 acceptés, 19 refusés, choisis là où la hauteur du test de biome change le verdict.
+    #[test]
+    fn mansion_candidates_match_bds() {
+        let probe = BiomeProbe::new(4_817_747_595_384_169_343);
+        let accepted = [
+            (352, 114),
+            (419, 337),
+            (-1234, 24),
+            (-391, -1241),
+            (-4702, -2442),
+            (-4705, 4174),
+            (-4512, 911),
+            (-4449, 2916),
+            (-4076, -2702),
+            (-3114, -3498),
+            (-1661, -4771),
+            (-1646, -1867),
+            (1769, 1954),
+        ];
+        let refused = [
+            (133, 209),
+            (651, -1401),
+            (1143, -60),
+            (-3591, -2763),
+            (-3414, -3812),
+            (-2282, -4133),
+            (-1784, -1411),
+            (2435, 1718),
+            (-19903, 2914),
+            (-14057, 11890),
+            (-2684, -13483),
+            (3559, 12436),
+            (5867, -3712),
+            (6689, -12193),
+            (12341, -7090),
+            (13147, -1737),
+            (13302, -14046),
+            (18508, -8627),
+            (19959, -3732),
+        ];
+        for (cx, cz) in accepted {
+            assert!(
+                biome_ok(&probe, GridStructure::Mansion, cx, cz),
+                "manoir refusé en {cx}, {cz}"
+            );
+        }
+        for (cx, cz) in refused {
+            assert!(
+                !biome_ok(&probe, GridStructure::Mansion, cx, cz),
+                "manoir accepté en {cx}, {cz}"
+            );
         }
     }
 

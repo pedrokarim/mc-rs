@@ -12,7 +12,8 @@ Sources :
 - états de voisinage de Bedrock 1.26.50 (`minecraft:corner`, `minecraft:connection_*`), absents de la table
   1.26.0, déduits des propriétés Java (`neighbour_states`) ;
 - quelques noms d'avant l'aplatissement de Java 1.13 (`planks[variant=oak]`…), renommés ici selon
-  l'aplatissement de Java (table `LEGACY` ci-dessous).
+  l'aplatissement de Java (`legacy` ci-dessous), et les écarts de BDS pour les gabarits sans `DataVersion`
+  (`undated_state`).
 
 Les états Bedrock produits sont vérifiés côté Rust contre la palette 1.26.50 (test
 `structures::template::tests::block_table_resolves`). Un état sans correspondance est écrit `null` et
@@ -75,7 +76,8 @@ def legacy(name, props):
                 'cracked_stonebrick': 'cracked_stone_bricks',
                 'chiseled_stonebrick': 'chiseled_stone_bricks'}.get(v), {}
     if name == 'stone_slab':
-        return {'cobblestone': 'cobblestone_slab', 'stone': 'smooth_stone_slab', 'sandstone': 'sandstone_slab',
+        return {'cobblestone': 'cobblestone_slab', 'stone': 'smooth_stone_slab', 'smoothstone': 'smooth_stone_slab',
+                'sandstone': 'sandstone_slab',
                 'brick': 'brick_slab', 'stone_brick': 'stone_brick_slab'}.get(v), {'type': p.get('half', 'bottom')}
     if name == 'double_stone_slab':
         return {'smoothstone': 'smooth_stone_slab', 'stone': 'smooth_stone_slab',
@@ -109,6 +111,8 @@ def legacy(name, props):
         return f'attached_{name}', {'facing': p['facing']}
     if name == 'pumpkin' and 'facing' in p:
         return 'carved_pumpkin', {'facing': p['facing']}
+    if name == 'anvil' and 'damage' in p:
+        return {'0': 'anvil', '1': 'chipped_anvil', '2': 'damaged_anvil'}[p.pop('damage')], p
     if name == 'skull':
         f = p.get('facing', 'up')
         return ('skeleton_skull', {}) if f == 'up' else ('skeleton_wall_skull', {'facing': f})
@@ -123,9 +127,22 @@ def legacy(name, props):
     return name, props
 
 
-def java_state(name, props):
+def undated_state(short, props):
+    """Noms des gabarits sans `DataVersion` (manoir), tels que BDS 1.26.66 les pose (relevé sur deux manoirs) :
+    `stone_stairs` y est l'escalier de pierre taillée d'avant l'aplatissement (`cobblestone_stairs`), et toute
+    dalle de bois `wooden_slab` devient une dalle de chêne, quelle que soit sa variante."""
+    if short == 'stone_stairs':
+        return 'cobblestone_stairs', props
+    if short == 'wooden_slab':
+        return short, {**props, 'variant': 'oak'}
+    return short, props
+
+
+def java_state(name, props, undated=False):
     """Nom court et propriétés complètes (état par défaut de Java pour celles qui manquent), ou None."""
     short = name.removeprefix('minecraft:')
+    if undated:
+        short, props = undated_state(short, props)
     # Nom ancien, ou nom resté le même avec des propriétés d'avant 1.13 (`purpur_slab[half=top,variant=…]`).
     if short not in java_blocks or any(k not in java_blocks[short][0] for k in props):
         short, props = legacy(short, props)
@@ -260,10 +277,10 @@ table = {}
 missing = set()
 
 
-def variants(raw):
+def variants(raw, undated=False):
     """Huit états Bedrock (indices dans `specs`) : rotations 0, 90, 180, 270 sans miroir, puis avec miroir."""
     name, props = parse_state(raw)
-    st = java_state(name, props)
+    st = java_state(name, props, undated)
     if st is None:
         missing.add(raw)
         return None
@@ -282,6 +299,10 @@ def variants(raw):
                 missing.add(key)
                 out.append(-1)
             else:
+                if undated and name == 'minecraft:pumpkin':
+                    # Citrouille orientée d'avant l'aplatissement : BDS pose une citrouille Bedrock (qui a une
+                    # face) dans l'orientation de la citrouille sculptée de Java (manoir, BDS 1.26.66).
+                    target = target.replace('minecraft:carved_pumpkin', 'minecraft:pumpkin')
                 spec = bedrock_spec(neighbour_states(short, p, target))
                 if spec not in spec_index:
                     spec_index[spec] = len(specs)
@@ -292,12 +313,16 @@ def variants(raw):
 
 
 raws = set()
+undated = set()  # états lus dans un gabarit sans `DataVersion`
+dated = set()
 for path in sorted(TEMPLATES.rglob('*.nbt')):
     nbt = nbtlib.load(path)
     palette = nbt.get('palette') or (nbt['palettes'][0] if 'palettes' in nbt else [])
     for entry in palette:
         props = {k: str(v) for k, v in entry.get('Properties', {}).items()}
-        raws.add(f"{entry['Name']}[{','.join(f'{k}={props[k]}' for k in sorted(props))}]")
+        raw = f"{entry['Name']}[{','.join(f'{k}={props[k]}' for k in sorted(props))}]"
+        raws.add(raw)
+        (dated if 'DataVersion' in nbt else undated).add(raw)
     for block in nbt.get('blocks', []):
         final = block.get('nbt', {}).get('final_state')
         if final is not None:
@@ -308,7 +333,10 @@ for extra in EXTRA:
     raws.add(f"{n}[{','.join(f'{k}={p[k]}' for k in sorted(p))}]")
 
 for raw in sorted(raws):
-    table[raw] = variants(raw)
+    table[raw] = variants(raw, raw in undated)
+    if raw in undated and raw in dated:
+        # La clé de la table est l'état Java seul : les deux lectures doivent donner les mêmes blocs.
+        assert table[raw] == variants(raw), f'{raw} : conversion différente selon DataVersion'
 
 OUT.write_text(json.dumps({'states': specs, 'blocks': table}, separators=(',', ':'), sort_keys=True) + '\n',
                encoding='utf-8')
