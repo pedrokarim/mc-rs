@@ -627,10 +627,21 @@ impl Connection {
             arrow.set_on_fire(arrow.fire_ticks / 20 + 100);
         }
         self.player.launched.push(arrow);
+        // BDS 1.26.66.1 (`fleches/tir-arc`) : `bow` sans type à 0,9 bloc au-dessus des pieds, puis
+        // `disappeared` au type de la flèche à 0,9 bloc au-dessus des yeux. PMMP jouait `bow` aux pieds.
+        let feet = self.feet_position();
         self.broadcast_sound_all(LevelSoundEvent::non_actor(
             LevelSoundEvent::BOW,
-            self.feet_position(),
+            [feet[0], feet[1] + 0.9, feet[2]],
         ));
+        let eyes = self.position;
+        self.broadcast(
+            packet_id::LEVEL_SOUND_EVENT,
+            projectile::arrow_sound(
+                LevelSoundEvent::DISAPPEARED,
+                [eyes[0], eyes[1] + 0.9, eyes[2]],
+            ),
+        );
         if finite {
             // shortcut: PMMP consomme la flèche même avec Infinité pour les flèches à effet, qu'il ne gère pas ;
             // pareil ici tant que les flèches à effet ne sont pas portées.

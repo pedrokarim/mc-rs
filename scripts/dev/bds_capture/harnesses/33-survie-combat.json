@@ -186,6 +186,30 @@
         {"packets": ["MobArmourEquipment"]},
         {"inventory": true}
       ]
+    },
+    {
+      "name": "squelette-tir",
+      "domain": "combat",
+      "description": "Nuit (pas de feu du soleil), squelette invoqué à 8 blocs en (8,5 ; 200 ; 0,5), sans coup du joueur : tirs à l'arc pendant 8 s. Sons du tir (disappeared, undefined, bow), du vol (reappeared) et de l'impact (bow.hit) des flèches ; les autres sons du squelette (apparition, ambiance) sont hors de ce harnais.",
+      "steps": [
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/time set 18000"},
+        {"wait": "500ms"},
+        {"command": "/summon skeleton 8.5 200 0.5"},
+        {"wait": "8s"},
+        {"command": "/kill @e[type=skeleton]"},
+        {"command": "/kill @e[type=arrow]"},
+        {"command": "/time set 6000"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"label": "sons de la flèche", "packets": ["LevelSoundEvent"], "where": {"EntityType": "minecraft:arrow"}, "fields": ["SoundType"], "order": "set"},
+        {"label": "sons sans type", "packets": ["LevelSoundEvent"], "where": {"EntityType": ""}, "fields": ["SoundType"], "order": "set"},
+        {"label": "son de l'arc", "packets": ["LevelSoundEvent"], "where": {"SoundType": "bow"}, "fields": ["EntityType"], "order": "set"},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}
+      ]
     }
   ]
 }

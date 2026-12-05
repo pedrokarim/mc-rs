@@ -22,7 +22,6 @@
       "name": "tir-arc",
       "domain": "entites",
       "description": "L'arc est tendu 1 s puis relâché, le regard 30° sous l'horizon vers +z : la flèche part et se plante dans la pierre.",
-      "known": "Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP.",
       "settle": "3s",
       "steps": [{"use_air": true}, {"wait": "1s"}, {"release": true}],
       "compare": [

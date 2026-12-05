@@ -1321,6 +1321,11 @@ impl LevelSoundEvent {
     pub const THROW: &'static str = "throw";
     pub const BOW: &'static str = "bow";
     pub const BOW_HIT: &'static str = "bow.hit";
+    /// Tir d'une flèche par un squelette, relevé sur BDS 1.26.66.1 (noms de gophertunnel
+    /// `SoundEventDisappeared`, `SoundEventReappeared`, `SoundEventUndefined`).
+    pub const DISAPPEARED: &'static str = "disappeared";
+    pub const REAPPEARED: &'static str = "reappeared";
+    pub const UNDEFINED: &'static str = "undefined";
     pub const POP: &'static str = "pop";
     pub const GLASS: &'static str = "glass";
     pub const SPLASH: &'static str = "splash";

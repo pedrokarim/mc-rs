@@ -10,6 +10,10 @@
 
 use std::collections::HashMap;
 
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::world::LevelSoundEvent;
+
+use crate::combat_packets::{actor_event, encode_actor_event};
 use crate::entity::{living_metadata, EntityBase};
 use crate::mob_entities::is_supporting_block;
 use crate::world::chunk_cache::ChunkCache;
@@ -29,6 +33,9 @@ const ARROW_MAX_LIFE: u32 = 600 * SERVER_TICKS_PER_GAME_TICK;
 const ARROW_HIT_RADIUS: f32 = 0.8;
 /// Grâce anti-auto-collision du tireur (~5 game-ticks → ticks serveur).
 const ARROW_SELF_HIT_GRACE: u32 = 5 * SERVER_TICKS_PER_GAME_TICK;
+/// Ticks serveur avant le son `reappeared` d'une flèche de mob.
+const ARROW_REAPPEARED_AFTER: u32 =
+    crate::projectile::ARROW_REAPPEARED_TICKS * SERVER_TICKS_PER_GAME_TICK;
 /// Agilité du virage des projectiles à tête chercheuse (lerp par tick serveur ;
 /// vanilla ~0.25/game-tick → 1−(1−0.25)^(1/5) ≈ 0.056 pour un virage équivalent).
 const HOMING_STEER: f32 = 0.056;
@@ -134,6 +141,26 @@ pub struct ArrowTickResult {
     pub movement_updates: Vec<ArrowMovementUpdate>,
     pub despawned: Vec<ArrowEntity>,
     pub hits: Vec<ArrowHit>,
+    /// Sons et secousses des flèches (identifiant de paquet, contenu), à diffuser dans la dimension
+    /// après les coups et les retraits.
+    pub packets: Vec<(u32, Vec<u8>)>,
+}
+
+/// Sons du tir d'une flèche par un mob, dans l'ordre de BDS 1.26.66.1 (squelette, harnais
+/// `survie-combat/squelette` et `squelette-tir`) : `disappeared` au type de la flèche à 0,9 bloc
+/// au-dessus des pieds du tireur, puis `undefined` sans type et `bow` au type du tireur à 0,95 bloc.
+pub fn mob_shot_sounds(shooter_type: &'static str, feet: [f32; 3]) -> [Vec<u8>; 3] {
+    let at = |height: f32| [feet[0], feet[1] + height, feet[2]];
+    [
+        crate::projectile::arrow_sound(LevelSoundEvent::DISAPPEARED, at(0.9)),
+        LevelSoundEvent::world_sound(LevelSoundEvent::UNDEFINED, at(0.95)).encode(),
+        LevelSoundEvent::actor_sound(LevelSoundEvent::BOW, at(0.95), shooter_type, -1, false)
+            .encode(),
+    ]
+}
+
+fn sound_packet(sound: LevelSoundEvent) -> (u32, Vec<u8>) {
+    (packet_id::LEVEL_SOUND_EVENT, sound.encode())
 }
 
 pub struct ArrowEntityManager {
@@ -235,6 +262,21 @@ impl ArrowEntityManager {
             }
 
             arrow.life += 1;
+            // Position après les pas du délai, en vol ou plantée.
+            if arrow.sticky
+                && arrow.shooter_runtime_id != 0
+                && arrow.life == ARROW_REAPPEARED_AFTER + 1
+            {
+                // shortcut: seules les flèches de mob sont relevées, celles du distributeur n'ont pas de
+                // tireur ; à mesurer avec un harnais de distributeur.
+                result.packets.push((
+                    packet_id::LEVEL_SOUND_EVENT,
+                    crate::projectile::arrow_sound(
+                        LevelSoundEvent::REAPPEARED,
+                        arrow.base.position,
+                    ),
+                ));
+            }
             if arrow.life >= ARROW_MAX_LIFE {
                 if let Some(a) = self.arrows.remove(&id) {
                     result.despawned.push(a);
@@ -294,6 +336,18 @@ impl ArrowEntityManager {
                 }
             }
             if let Some((pid, pos)) = hit_player {
+                // Flèche plantée dans un joueur : `bow.hit` sans type au point d'impact, après le coup
+                // et le retrait de la flèche (BDS 1.26.66.1, harnais `survie-combat/squelette`).
+                // shortcut: boules de feu et balles de shulker gardent le son `hit`, non relevé sur BDS ;
+                // à mesurer avec un harnais blaze ou shulker.
+                let sound = if arrow.sticky {
+                    LevelSoundEvent::BOW_HIT
+                } else {
+                    LevelSoundEvent::HIT
+                };
+                result
+                    .packets
+                    .push(sound_packet(LevelSoundEvent::world_sound(sound, pos)));
                 result.hits.push(ArrowHit {
                     target_runtime_id: pid,
                     damage: arrow.damage,
@@ -311,7 +365,8 @@ impl ArrowEntityManager {
             let bx = end[0].floor() as i32;
             let by = end[1].floor() as i32;
             let bz = end[2].floor() as i32;
-            if is_supporting_block(chunk_cache.get_block(bx, by, bz)) {
+            let block = chunk_cache.get_block(bx, by, bz);
+            if is_supporting_block(block) {
                 crate::block::redstone::sources::projectile_hit(
                     chunk_cache,
                     [bx, by, bz],
@@ -320,6 +375,31 @@ impl ArrowEntityManager {
                     arrow.sticky,
                 );
                 if arrow.sticky {
+                    // Flèche plantée : `bow.hit` sans type au point d'entrée dans le bloc, puis la
+                    // secousse de 7 ticks (BDS 1.26.66.1, harnais `survie-combat/squelette-tir` ; PMMP
+                    // `Arrow::onHit` et `Arrow::onHitBlock`).
+                    let to_f64 = |v: [f32; 3]| v.map(f64::from);
+                    let point = crate::projectile::ray::block_intercept(
+                        block,
+                        [bx, by, bz],
+                        to_f64(start),
+                        to_f64(end),
+                    )
+                    .map_or(end, |hit| hit.point.map(|c| c as f32));
+                    result
+                        .packets
+                        .push(sound_packet(LevelSoundEvent::world_sound(
+                            LevelSoundEvent::BOW_HIT,
+                            point,
+                        )));
+                    result.packets.push((
+                        packet_id::ACTOR_EVENT,
+                        encode_actor_event(
+                            arrow.base.entity_runtime_id,
+                            actor_event::ARROW_SHAKE,
+                            7,
+                        ),
+                    ));
                     arrow.base.velocity = [0.0, 0.0, 0.0];
                     arrow.grounded = true; // plantée jusqu'au despawn par vie
                     continue;
@@ -398,6 +478,47 @@ mod tests {
             }
         }
         assert!(hit, "la flèche doit toucher le joueur sur sa trajectoire");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn sounds(packets: &[(u32, Vec<u8>)]) -> Vec<String> {
+        packets
+            .iter()
+            .filter(|(id, _)| *id == packet_id::LEVEL_SOUND_EVENT)
+            .map(|(_, bytes)| {
+                let mut r = mc_rs_proto::io::ProtoReader::new(bytes);
+                r.read_string().unwrap()
+            })
+            .collect()
+    }
+
+    /// Sons relevés sur BDS 1.26.66.1 : `reappeared` deux ticks de jeu après le tir, `bow.hit` et
+    /// secousse quand la flèche se plante, `bow.hit` quand elle touche un joueur.
+    #[test]
+    fn mob_arrow_sounds_follow_bds() {
+        let (mut cache, dir) = temp_cache("arrow-sounds");
+        let mut mgr = ArrowEntityManager::new();
+        mgr.spawn(0, [0.5, 10.0, 0.5], [0.0, -0.5, 0.0], 4.0, 999);
+        let mut packets = Vec::new();
+        let mut reappeared_at = None;
+        for tick in 1..=400 {
+            let r = mgr.tick(&mut cache, &[]);
+            if reappeared_at.is_none() && sounds(&r.packets).iter().any(|s| s == "reappeared") {
+                reappeared_at = Some(tick);
+            }
+            packets.extend(r.packets);
+        }
+        assert_eq!(reappeared_at, Some(ARROW_REAPPEARED_AFTER + 1));
+        assert_eq!(sounds(&packets), ["reappeared", "bow.hit"]);
+        assert!(packets.iter().any(|(id, _)| *id == packet_id::ACTOR_EVENT));
+
+        mgr.spawn(0, [0.0, 65.0, 0.0], [1.5, 0.0, 0.0], 4.0, 999);
+        let players = vec![(7u64, [3.0, 64.0, 0.0])];
+        let r = (0..6)
+            .map(|_| mgr.tick(&mut cache, &players))
+            .find(|r| !r.hits.is_empty())
+            .expect("la flèche touche le joueur");
+        assert_eq!(sounds(&r.packets), ["bow.hit"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

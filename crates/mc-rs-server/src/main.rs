@@ -1851,22 +1851,21 @@ async fn main() {
                                 // Spawn dans le manager : l'AddActor est broadcast
                                 // par la diffusion de mouvement cullée au tick suivant.
                                 arrow_manager.spawn(tick_dim, from, velocity, damage, shooter_runtime_id);
-                                // Son de tir à l'arc.
-                                let shoot = mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
-                                    mc_rs_proto::packets::world::LevelSoundEvent::SHOOT,
-                                    from,
-                                    "minecraft:skeleton",
-                                    -1,
-                                    false,
-                                )
-                                .encode();
-                                broadcast_packet_dim(
-                                    &mut connections,
-                                    &mut raknet,
-                                    tick_dim,
-                                    packet_id::LEVEL_SOUND_EVENT,
-                                    &shoot,
-                                );
+                                if let Some(shooter) = mob_entities.get(shooter_runtime_id) {
+                                    let sounds = crate::arrow_entity::mob_shot_sounds(
+                                        shooter.kind.actor_type(),
+                                        shooter.base.position,
+                                    );
+                                    for sound in &sounds {
+                                        broadcast_packet_dim(
+                                            &mut connections,
+                                            &mut raknet,
+                                            tick_dim,
+                                            packet_id::LEVEL_SOUND_EVENT,
+                                            sound,
+                                        );
+                                    }
+                                }
                             }
                             crate::ai::AiEffect::ShootFireball {
                                 shooter_runtime_id,
@@ -1995,29 +1994,8 @@ async fn main() {
                             dimension: arrow_ticked_dim,
                         });
                     }
-                    for arrow in ar.despawned {
-                        let remove_bytes = arrow.remove_packet();
-                        broadcast_entity_remove_culled(
-                            &mut connections,
-                            &mut raknet,
-                            arrow.base.entity_unique_id,
-                            &remove_bytes,
-                        );
-                    }
+                    // Ordre de BDS 1.26.66.1 : le coup, le retrait de la flèche, puis son son.
                     for hit in ar.hits {
-                        // Son d'impact de flèche.
-                        let thud = mc_rs_proto::packets::world::LevelSoundEvent::world_sound(
-                            mc_rs_proto::packets::world::LevelSoundEvent::HIT,
-                            hit.from_position,
-                        )
-                        .encode();
-                        broadcast_packet_dim(
-                            &mut connections,
-                            &mut raknet,
-                            tick_dim,
-                            packet_id::LEVEL_SOUND_EVENT,
-                            &thud,
-                        );
                         apply_mob_attack_to_player(
                             &mut connections,
                             &mut raknet,
@@ -2030,6 +2008,24 @@ async fn main() {
                             crate::event::entity::DamageCause::Projectile,
                             hit.damage * dmg_mult,
                             Some(hit.motion),
+                        );
+                    }
+                    for arrow in ar.despawned {
+                        let remove_bytes = arrow.remove_packet();
+                        broadcast_entity_remove_culled(
+                            &mut connections,
+                            &mut raknet,
+                            arrow.base.entity_unique_id,
+                            &remove_bytes,
+                        );
+                    }
+                    for (id, payload) in &ar.packets {
+                        broadcast_packet_dim(
+                            &mut connections,
+                            &mut raknet,
+                            arrow_ticked_dim,
+                            *id,
+                            payload,
                         );
                     }
                 }

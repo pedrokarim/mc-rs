@@ -41,6 +41,15 @@ const MOTION_THRESHOLD: f64 = 0.000_01;
 const OWNER_GRACE_TICKS: u32 = 5;
 /// Une flèche plantée disparaît après une minute (`Arrow::entityBaseTick`).
 const ARROW_STUCK_TICKS: u32 = 1200;
+/// Ticks de jeu entre le tir d'une flèche et son son `reappeared`, qu'elle vole encore ou soit déjà
+/// plantée (BDS 1.26.66.1 : arc du joueur dans `fleches/tir-arc`, squelette dans
+/// `survie-combat/squelette-tir`). Ni PMMP ni Allay n'ont ce son.
+pub const ARROW_REAPPEARED_TICKS: u32 = 2;
+
+/// Son `disappeared` (au tir) ou `reappeared` d'une flèche, au type `minecraft:arrow` comme chez BDS.
+pub fn arrow_sound(sound: &'static str, position: [f32; 3]) -> Vec<u8> {
+    LevelSoundEvent::actor_sound(sound, position, "minecraft:arrow", -1, false).encode()
+}
 /// `ParticleIds::ITEM_BREAK` et `SNOWBALL_POOF`.
 const PARTICLE_ITEM_BREAK: i32 = 14;
 const PARTICLE_SNOWBALL_POOF: i32 = 15;
@@ -561,6 +570,15 @@ impl Projectile {
         }
         self.update_movement();
         self.base_tick(cache);
+        // shortcut: seul l'arc est relevé, l'arbalète garde le comportement de PMMP ; à mesurer avec un
+        // harnais d'arbalète.
+        if self.kind == ProjectileKind::Arrow
+            && !self.crossbow
+            && self.ticks_lived == ARROW_REAPPEARED_TICKS
+        {
+            let payload = arrow_sound(LevelSoundEvent::REAPPEARED, to_f32(self.position));
+            self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+        }
     }
 
     /// Retour d'un trident fidèle (Allay `updateReturningMotion`, `applyMotionNoClip`) : vers les
