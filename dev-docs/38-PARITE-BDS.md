@@ -112,7 +112,7 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 
 | Étape | Effet |
 |---|---|
-| `{"console": "…"}` | commande à la console du serveur (sortie non comparée) ; celles qui ouvrent la mise en place partent avant la connexion du bot |
+| `{"console": "…"}` | commande à la console du serveur (sortie non comparée) ; celles qui ouvrent la mise en place partent avant la connexion du bot |
 | `{"command": "/…"}` | commande du joueur, avec attente de la réponse |
 | `{"wait": "2s"}` | attente (durée Go) |
 | `{"wait_chunks": 2}` | attente des chunks autour du joueur, rayon en chunks |
@@ -400,7 +400,7 @@ commande `/tp` de sortie est arrivée deux secondes trop tard), il est mort et l
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**54 harnais, 26 réussis, 28 échoués.**
+**84 harnais, 62 réussis, 22 échoués.**
 
 ### Suite `connexion`
 
@@ -408,18 +408,18 @@ Séquence de connexion et paquets de départ, monde neuf en survie. Fichier : `
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `paquets-de-connexion` | réseau | **échoué** | ordre des paquets (40 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack) (31 écarts) |
-| `startgame` | réseau | **échoué** | StartGame : [0].LimitedWorldDepth : BDS = 16, mc-rs = 0 (11 écarts) |
+| `paquets-de-connexion` | réseau | **échoué** | Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData. ordre des paquets (40 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack) (26 écarts) |
+| `startgame` | réseau | **échoué** | Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs). StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4 (6 écarts) |
 | `item-registry` | réseau | **échoué** | Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs). ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat" (4631 écarts) |
 | `creative-content` | objets | **échoué** | Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS. CreativeContent : [0].Groups[5].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]" (103 écarts) |
 | `crafting-data` | objets | **échoué** | Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge. CraftingData : [0].ShapedRecipes[0].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1 (13330 écarts) |
-| `biome-definitions` | génération | **échoué** | Génération : choix documenté dans connection/spawn.rs, mc-rs n'envoie pas BiomeDefinitionList (une liste vide déconnecte le client) ; la liste complète reste à faire. BiomeDefinitionList : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (2 écarts) |
-| `commandes-disponibles` | commandes | **échoué** | AvailableCommands : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs (6 écarts) |
-| `attributs-initiaux` | réseau | **échoué** | UpdateAttributes : [0].Attributes : 57 élément(s) chez BDS, 17 chez mc-rs (87 écarts) |
-| `capacites` | réseau | **échoué** | UpdateAdventureSettings : [0].ShowNameTags : BDS = false, mc-rs = true |
-| `liste-des-joueurs` | réseau | **échoué** | PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1 (4 écarts) |
-| `inventaire-initial` | réseau | **échoué** | InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs (19 écarts) |
-| `metadonnees-joueur` | entités | **échoué** | Entités : BDS envoie 73 clés de métadonnées pour le joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742) ; dans ce SetActorData, BDS n'a pas non plus le drapeau BREATHING (bit 35). SetActorData : [0].EntityMetadata.0 : BDS = 844424930656256, mc-rs = 844459290394624 (67 écarts) |
+| `biome-definitions` | génération | réussi |  |
+| `commandes-disponibles` | commandes | **échoué** | Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf). AvailableCommands, commandes : 82 valeur(s) chez BDS, 100 chez mc-rs (19 écarts) |
+| `attributs-initiaux` | réseau | réussi |  |
+| `capacites` | réseau | réussi |  |
+| `liste-des-joueurs` | réseau | **échoué** | Choix assumé : plateforme inconnue (-1) comme PMMP (PlayerListEntry::createAdditionEntry sans plateforme ; Human::sendSpawnPacket la tait aussi, pour ne pas divulguer le système du joueur) ; BDS renvoie celle du client. Couleur du joueur : gris 237 chez BDS, blanc chez mc-rs, attribution par BDS non relevée (un seul joueur). PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1 (4 écarts) |
+| `inventaire-initial` | réseau | **échoué** | Choix assumé : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements, emplacement tenu par MobEquipment. BDS envoie un InventoryContent par fenêtre, l'interface entière (57), 5 emplacements d'armure et PlayerHotBar. InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs (19 écarts) |
+| `metadonnees-joueur` | entités | **échoué** | Entités : BDS envoie 73 clés de métadonnées dans le premier SetActorData du joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742). SetActorData : [0].EntityMetadata.0 : BDS = 844424930656256, mc-rs = 844459290394624 (67 écarts) |
 | `reglages-initiaux` | réseau | réussi |  |
 
 ### Suite `chunks`
@@ -428,10 +428,10 @@ Contenu des chunks autour de (0, 0) : blocs, surface et biomes, graine 481774759
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `surface` | génération | **échoué** | Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes. La surface de mc-rs change aussi d'un lancement à l'autre sur quelques colonnes (herbe ou terre en (-16, 7), en bordure de chunk), cause non identifiée : ordre de génération des chunks ou ticks aléatoires avant la mise en place. surface [-16 -64 -16] → [31 319 31] : [1] : BDS = "-16 -15 : y = 68 minecraft:grass_block", mc-rs = "-16 -15 : y = 69 minecraft:short_grass" (1574 écarts) |
-| `colonne-0-0` | génération | **échoué** | Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs) et écarts de relief. blocs [0 -64 0] → [15 319 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]" (8531 écarts) |
+| `surface` | génération | **échoué** | Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes. surface [-16 -64 -16] → [31 319 31] : [1] : BDS = "-16 -15 : y = 68 minecraft:grass_block", mc-rs = "-16 -15 : y = 69 minecraft:short_grass" (1574 écarts) |
+| `colonne-0-0` | génération | **échoué** | Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs) et écarts de relief. blocs [0 -64 0] → [15 319 15] : [61] : BDS = "0 -3 0 minecraft:sulfur", mc-rs = "0 -3 0 minecraft:deepslate[pillar_axis=\"y\"]" (4800 écarts) |
 | `biomes` | génération | réussi |  |
-| `bedrock` | génération | **échoué** | Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs). blocs [0 -64 0] → [15 -60 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]" (658 écarts) |
+| `bedrock` | génération | **échoué** | Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs). blocs [0 -64 0] → [15 -60 15] : [477] : BDS = "5 -62 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "5 -62 15 minecraft:tuff" (38 écarts) |
 
 ### Suite `commandes`
 
@@ -446,18 +446,18 @@ Commandes courantes lancées par le joueur (opérateur) : réponse au joueur et 
 | `weather-rain` | commandes | réussi |  |
 | `weather-thunder` | commandes | réussi |  |
 | `weather-clear` | commandes | réussi |  |
-| `gamemode-creative` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":1} (4 écarts) |
-| `gamemode-survival` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":0} (4 écarts) |
+| `gamemode-creative` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs (6 écarts) |
+| `gamemode-survival` | commandes | **échoué** | Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client. SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs (6 écarts) |
 | `give` | commandes | réussi |  |
 | `give-empile` | commandes | réussi |  |
-| `clear` | commandes | réussi |  |
+| `clear` | commandes | **échoué** | Inventaire : après /clear, BDS vide la case du curseur (InventorySlot) puis renvoie tout l'inventaire, un InventoryContent par fenêtre (0, 119, 120, 124) ; mc-rs le renvoie aussi en entier, au format de PMMP (InventoryManager::syncAll : chaque fenêtre vidée puis renvoyée, curseur et grille de l'interface 124 par InventorySlot). synchronisation de l'inventaire : en trop chez mc-rs : InventoryContent (après (début)) (8 écarts) |
 | `tp` | commandes | réussi |  |
 | `setblock` | commandes | réussi |  |
 | `fill` | commandes | réussi |  |
 | `summon` | commandes | réussi |  |
 | `kill` | commandes | réussi |  |
 | `effect` | commandes | réussi |  |
-| `effect-clear` | commandes | **échoué** | Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot. MobEffect : [0].Amplifier : BDS = 1, mc-rs = 0 (3 écarts) |
+| `effect-clear` | commandes | réussi |  |
 | `gamerule` | commandes | réussi |  |
 | `gamerule-query` | commandes | réussi |  |
 | `difficulty` | commandes | réussi |  |
@@ -471,11 +471,11 @@ Pose et cassage de blocs par le joueur en survie, sur une plateforme de pierre e
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `pose-terre` | blocs | **échoué** | Banc : BDS refuse la pose du bot (terre rendue à l'inventaire, air renvoyé à la place), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, la pose n'est donc pas encore comparée. UpdateBlock : (liste) : 6 élément(s) chez BDS, 1 chez mc-rs (8 écarts) |
-| `casse-terre-main-nue` | blocs | **échoué** | Banc : chez BDS la terre n'a pas été posée (pose du bot refusée, voir pose-terre), il n'y a rien à casser. UpdateBlock : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
-| `casse-pierre-pioche` | blocs | **échoué** | Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé. AddItemActor : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
-| `casse-pierre-main-nue` | blocs | **échoué** | Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé. blocs [-3 199 0] → [-3 199 0] : [0] : BDS = "-3 199 0 minecraft:stone", mc-rs = "-3 199 0 minecraft:air" |
-| `casse-creatif` | blocs | **échoué** | Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé. blocs [3 199 3] → [3 199 3] : [0] : BDS = "3 199 3 minecraft:stone", mc-rs = "3 199 3 minecraft:air" |
+| `pose-terre` | blocs | **échoué** | Blocs : autour de la pose, BDS renvoie le bloc cliqué, le bloc posé et leurs voisins du dessus et du dessous (7 UpdateBlock) ; mc-rs n'envoie que le bloc posé, comme PMMP. UpdateBlock : (liste) : 7 élément(s) chez BDS, 1 chez mc-rs (6 écarts) |
+| `casse-terre-main-nue` | blocs | **échoué** | Blocs : BDS renvoie plusieurs fois l'air du bloc cassé et de ses voisins (9 UpdateBlock) ; mc-rs n'envoie que le bloc cassé, comme PMMP. UpdateBlock : (liste) : 9 élément(s) chez BDS, 1 chez mc-rs (4 écarts) |
+| `casse-pierre-pioche` | blocs | réussi |  |
+| `casse-pierre-main-nue` | blocs | réussi |  |
+| `casse-creatif` | blocs | réussi |  |
 
 ### Suite `joueur`
 
@@ -484,8 +484,8 @@ Attributs, faim, dégâts, mort et réapparition du joueur en survie, sur une pl
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
 | `attributs-au-repos` | réseau | réussi |  |
-| `faim-effet` | joueur | **échoué** | Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect). attributs : [1].Value : BDS = 20, mc-rs = 0 (2 écarts) |
-| `degats` | joueur | **échoué** | Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs. CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP." (9 écarts) |
+| `faim-effet` | joueur | réussi |  |
+| `degats` | joueur | réussi |  |
 | `mort` | joueur | réussi |  |
 | `reapparition` | joueur | **échoué** | Choix assumé : mc-rs suit PMMP (Player::respawn téléporte le joueur, d'où un MovePlayer) ; BDS n'envoie pas de MovePlayer à la réapparition. MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 
@@ -495,14 +495,74 @@ Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitu
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs (20 écarts) |
-| `cochons-errants` | entités | **échoué** | Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla). fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 7.96/s par entité (836 paquets, 5 entités), mc-rs 3.07/s (258 paquets, 4 entités) |
+| `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs (20 écarts) |
+| `cochons-errants` | entités | réussi |  |
+
+### Suite `postes`
+
+Postes de travail et conteneurs ouverts par le joueur en survie, sur une plateforme de pierre en y = 199 posée avant la téléportation (BDS fait tomber le joueur, mc-rs non). Le bâton de la case 8 reste en main pour tous les clics : BDS refuse un clic dont l'objet tenu ne correspond pas à celui qu'il connaît, et aucune demande de pile ne touche cette case. Fichier : `harnesses/08-postes.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `coffre-ouvre` | postes | réussi |  |
+| `coffre-depose` | postes | réussi |  |
+| `coffre-ferme` | postes | réussi |  |
+| `crafteur-ouvre` | postes | réussi |  |
+| `crafteur-case` | postes | réussi |  |
+| `crafteur-ferme` | postes | réussi |  |
+| `enclume-renomme` | postes | réussi |  |
+| `enchantement` | postes | réussi |  |
+| `meule` | postes | **échoué** | Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 2, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée par /enchant. La demande du vrai client reste à relever. ItemStackResponse : [1].Responses[0].ContainerInfo : 0 élément(s) chez BDS, 2 chez mc-rs (5 écarts) |
+| `tailleur` | postes | réussi |  |
+| `metier` | postes | réussi |  |
+| `forge` | postes | réussi |  |
+| `four` | postes | réussi |  |
+| `balise` | postes | réussi |  |
+| `tonneau-ouvre` | postes | réussi |  |
+| `tonneau-ferme` | postes | réussi |  |
+| `ender-ouvre` | postes | réussi |  |
+| `ender-ferme` | postes | réussi |  |
+| `shulker-ouvre` | postes | réussi |  |
+| `shulker-ferme` | postes | réussi |  |
+
+### Suite `inventaire`
+
+Gestes dans l'inventaire et artisanat dans la grille 2 × 2, par demandes de pile (ItemStackRequest) comme le client. Fichier : `harnesses/09-inventaire.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `ouvrir-inventaire` | objets | **échoué** | Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv). ContainerOpen : [0].ContainerEntityUniqueID : BDS = "$entity", mc-rs = "$self" (2 écarts) |
+| `deplacer-pile` | objets | réussi |  |
+| `partager-pile` | objets | réussi |  |
+| `planches` | artisanat | réussi |  |
+| `fermer-inventaire` | objets | réussi |  |
+
+### Suite `objets-au-sol`
+
+Objets au sol en survie, sur une plateforme de pierre en y = 199 : objet jeté, drop d'un bloc cassé, ramassage. Fichier : `harnesses/10-objets-au-sol.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `jeter-objet` | objets | réussi |  |
+| `ramasser-objet-jete` | objets | réussi |  |
+| `drop-du-bloc-casse` | objets | réussi |  |
+
+### Suite `fleches`
+
+Tir à l'arc en survie, sur une plateforme de pierre en y = 199 : flèche tirée vers le bas, sa chute et son ramassage. Fichier : `harnesses/11-fleches.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `tir-arc` | entites | **échoué** | Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP. LevelSoundEvent : (liste) : 4 élément(s) chez BDS, 2 chez mc-rs (3 écarts) |
+| `ramasser-fleche` | entites | réussi |  |
 
 ### Détail des écarts
 
 #### `connexion/paquets-de-connexion`
 
 Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.
+
+Écart connu : Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData.
 
 ```text
 ordre des paquets (40 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack)
@@ -512,12 +572,9 @@ ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAdventureSettings 
 ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAbilities (après UpdateAdventureSettings)
 ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après GameRulesChanged)
 ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAbilities (après PlayerList)
-ordre des paquets (40 types suivis) : absent de mc-rs : BiomeDefinitionList (après UpdateAbilities)
 ordre des paquets (40 types suivis) : absent de mc-rs : PlayerFog (après AvailableActorIdentifiers)
-ordre des paquets (40 types suivis) : absent de mc-rs : CameraPresets (après PlayerFog)
 ordre des paquets (40 types suivis) : absent de mc-rs : CameraAimAssistPresets (après CameraPresets)
 ordre des paquets (40 types suivis) : absent de mc-rs : CameraSpline (après CameraAimAssistPresets)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : AvailableCommands (après UpdateAttributes)
 ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAbilities (après UpdateAttributes)
 ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAdventureSettings (après UpdateAttributes)
 ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après UpdateAttributes)
@@ -529,24 +586,24 @@ ordre des paquets (40 types suivis) : en trop chez mc-rs : CreativeContent (apr�
 ordre des paquets (40 types suivis) : en trop chez mc-rs : TrimData (après InventoryContent)
 ordre des paquets (40 types suivis) : absent de mc-rs : PlayerHotBar (après InventoryContent)
 ordre des paquets (40 types suivis) : en trop chez mc-rs : PlayerList (après CraftingData)
-ordre des paquets (40 types suivis) : absent de mc-rs : AvailableCommands (après CraftingData)
-… 6 écart(s) de plus
+ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après AvailableCommands)
+ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après Respawn)
+ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAttributes (après Respawn)
+ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après ChunkRadiusUpdated)
+… 1 écart(s) de plus
 ```
 
 #### `connexion/startgame`
 
 Champs de StartGame, hors identifiants, graines et heure du monde propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.
 
+Écart connu : Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs).
+
 ```text
-StartGame : [0].LimitedWorldDepth : BDS = 16, mc-rs = 0
-StartGame : [0].LimitedWorldWidth : BDS = 16, mc-rs = 0
-StartGame : [0].MSAGamerTagsOnly : BDS = true, mc-rs = false
-StartGame : [0].NewNether : BDS = false, mc-rs = true
 StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4
 StartGame : [0].PlayerGameMode : BDS = 5, mc-rs = 0
 StartGame : [0].PlayerPermissions : BDS = 2, mc-rs = 1
 StartGame : [0].ServerAuthoritativeInventory : BDS = true, mc-rs = false
-StartGame : [0].UserDefinedBiomeName : BDS = "minecraft:plains", mc-rs = ""
 StartGame : [0].WorldSeed : BDS = 4817747595384169343, mc-rs = 0
 StartGame : [0].XBLBroadcastMode : BDS = 0, mc-rs = 4
 ```
@@ -656,74 +713,39 @@ CraftingData : [0].ShapedRecipes[17].UnlockRequirement.val.Ingredients : 1 élé
 … 13305 écart(s) de plus
 ```
 
-#### `connexion/biome-definitions`
-
-Définitions des biomes (BiomeDefinitionList).
-
-Écart connu : Génération : choix documenté dans connection/spawn.rs, mc-rs n'envoie pas BiomeDefinitionList (une liste vide déconnecte le client) ; la liste complète reste à faire.
-
-```text
-BiomeDefinitionList : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-BiomeDefinitionList : [0] : seulement chez BDS : {"BiomeDefinitions":[{"BiomeID":-1,"ChunkGeneration":{"set":false,"val":{"CappedSurface":{"set":false,"val":{"BeachBlock":{"set":false,"val":0},"CeilingBlocks":[],"FloorBlocks":[],"FoundationBlock":{"… (279374 car.)
-```
-
 #### `connexion/commandes-disponibles`
 
 Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.
 
-```text
-AvailableCommands : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
-AvailableCommands : [0].Commands : 82 élément(s) chez BDS, 0 chez mc-rs
-AvailableCommands : [0].Commands[0] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.aimassist.description","Flags":0,"Name":"aimassist","Overloads":[{},{}],"PermissionLevel":1}
-AvailableCommands : [0].Commands[1] : seulement chez BDS : {"AliasesOffset":253,"ChainedSubcommandOffsets":[],"Description":"commands.allowlist.description","Flags":0,"Name":"allowlist","Overloads":[{}],"PermissionLevel":4}
-AvailableCommands : [0].Commands[2] : seulement chez BDS : {"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"commands.camera.description","Flags":0,"Name":"camera","Overloads":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}… (285 car.)
-AvailableCommands : [1] : seulement chez mc-rs : {"Commands":[{"AliasesOffset":4294967295,"ChainedSubcommandOffsets":[],"Description":"Show available commands","Flags":0,"Name":"help","Overloads":[{}],"PermissionLevel":0},{"AliasesOffset":4294967295… (11134 car.)
-```
-
-#### `connexion/attributs-initiaux`
-
-Attributs du joueur envoyés à la connexion.
+Écart connu : Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf).
 
 ```text
-UpdateAttributes : [0].Attributes : 57 élément(s) chez BDS, 17 chez mc-rs
-UpdateAttributes : [0].Attributes[0].AttributeValue.Name : BDS = "minecraft:health", mc-rs = "minecraft:player.hunger"
-UpdateAttributes : [0].Attributes[1].AttributeValue.Max : BDS = 16, mc-rs = 20
-UpdateAttributes : [0].Attributes[1].AttributeValue.Name : BDS = "minecraft:absorption", mc-rs = "minecraft:player.saturation"
-UpdateAttributes : [0].Attributes[1].AttributeValue.Value : BDS = 0, mc-rs = 5
-UpdateAttributes : [0].Attributes[1].Default : BDS = 0, mc-rs = 5
-UpdateAttributes : [0].Attributes[1].DefaultMax : BDS = 16, mc-rs = 20
-UpdateAttributes : [0].Attributes[2].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 20
-UpdateAttributes : [0].Attributes[2].AttributeValue.Name : BDS = "minecraft:movement", mc-rs = "minecraft:player.exhaustion"
-UpdateAttributes : [0].Attributes[2].AttributeValue.Value : BDS = 0.10000000149011612, mc-rs = 0
-UpdateAttributes : [0].Attributes[2].Default : BDS = 0.10000000149011612, mc-rs = 0
-UpdateAttributes : [0].Attributes[2].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 20
-UpdateAttributes : [0].Attributes[3].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 24791
-UpdateAttributes : [0].Attributes[3].AttributeValue.Name : BDS = "minecraft:underwater_movement", mc-rs = "minecraft:player.level"
-UpdateAttributes : [0].Attributes[3].AttributeValue.Value : BDS = 0.019999999552965164, mc-rs = 0
-UpdateAttributes : [0].Attributes[3].Default : BDS = 0.019999999552965164, mc-rs = 0
-UpdateAttributes : [0].Attributes[3].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 24791
-UpdateAttributes : [0].Attributes[4].AttributeValue.Max : BDS = 3.4028234663852886e+38, mc-rs = 1
-UpdateAttributes : [0].Attributes[4].AttributeValue.Name : BDS = "minecraft:lava_movement", mc-rs = "minecraft:player.experience"
-UpdateAttributes : [0].Attributes[4].AttributeValue.Value : BDS = 0.019999999552965164, mc-rs = 0
-UpdateAttributes : [0].Attributes[4].Default : BDS = 0.019999999552965164, mc-rs = 0
-UpdateAttributes : [0].Attributes[4].DefaultMax : BDS = 3.4028234663852886e+38, mc-rs = 1
-UpdateAttributes : [0].Attributes[5].AttributeValue.Max : BDS = 1024, mc-rs = 20
-UpdateAttributes : [0].Attributes[5].AttributeValue.Min : BDS = -1024, mc-rs = 0
-UpdateAttributes : [0].Attributes[5].AttributeValue.Name : BDS = "minecraft:luck", mc-rs = "minecraft:health"
-… 62 écart(s) de plus
-```
-
-#### `connexion/capacites`
-
-Capacités du joueur (UpdateAbilities) et réglages d'aventure.
-
-```text
-UpdateAdventureSettings : [0].ShowNameTags : BDS = false, mc-rs = true
+AvailableCommands, commandes : 82 valeur(s) chez BDS, 100 chez mc-rs
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ability"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban-ip"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"banlist"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"boss"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"defaultgamemode"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dimension"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dumpmemory"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"gc"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"menu"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"mf"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"pardon"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"pardon-ip"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"plugins"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"seed"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"status"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"timings"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"version"}
 ```
 
 #### `connexion/liste-des-joueurs`
 
 Entrée du joueur dans PlayerList (skin exclue).
+
+Écart connu : Choix assumé : plateforme inconnue (-1) comme PMMP (PlayerListEntry::createAdditionEntry sans plateforme ; Human::sendSpawnPacket la tait aussi, pour ne pas divulguer le système du joueur) ; BDS renvoie celle du client. Couleur du joueur : gris 237 chez BDS, blanc chez mc-rs, attribution par BDS non relevée (un seul joueur).
 
 ```text
 PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1
@@ -735,6 +757,8 @@ PlayerList : [0].Entries[0].PlayerColour.R : BDS = 237, mc-rs = 255
 #### `connexion/inventaire-initial`
 
 Contenu des fenêtres envoyé à la connexion.
+
+Écart connu : Choix assumé : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements, emplacement tenu par MobEquipment. BDS envoie un InventoryContent par fenêtre, l'interface entière (57), 5 emplacements d'armure et PlayerHotBar.
 
 ```text
 InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs
@@ -760,9 +784,9 @@ InventoryContent : [5] : seulement chez mc-rs : {"Container":{"ContainerID":1,"D
 
 #### `connexion/metadonnees-joueur`
 
-Métadonnées du joueur (dernier SetActorData le concernant).
+Métadonnées du joueur : premier SetActorData le concernant, le seul complet (BDS n'envoie ensuite que des clés modifiées).
 
-Écart connu : Entités : BDS envoie 73 clés de métadonnées pour le joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742) ; dans ce SetActorData, BDS n'a pas non plus le drapeau BREATHING (bit 35).
+Écart connu : Entités : BDS envoie 73 clés de métadonnées dans le premier SetActorData du joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742).
 
 ```text
 SetActorData : [0].EntityMetadata.0 : BDS = 844424930656256, mc-rs = 844459290394624
@@ -797,7 +821,7 @@ SetActorData : [0].EntityMetadata.128 : absent chez mc-rs, BDS = 0
 
 Premier bloc non vide de chaque colonne des chunks -1 à 1 (48 × 48 colonnes, de y = 319 à -64).
 
-Écart connu : Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes. La surface de mc-rs change aussi d'un lancement à l'autre sur quelques colonnes (herbe ou terre en (-16, 7), en bordure de chunk), cause non identifiée : ordre de génération des chunks ou ticks aléatoires avant la mise en place.
+Écart connu : Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes.
 
 ```text
 surface [-16 -64 -16] → [31 319 31] : [1] : BDS = "-16 -15 : y = 68 minecraft:grass_block", mc-rs = "-16 -15 : y = 69 minecraft:short_grass"
@@ -835,32 +859,32 @@ Tous les blocs du chunk (0, 0), de y = -64 à 319.
 Écart connu : Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs) et écarts de relief.
 
 ```text
-blocs [0 -64 0] → [15 319 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]"
 blocs [0 -64 0] → [15 319 15] : [61] : BDS = "0 -3 0 minecraft:sulfur", mc-rs = "0 -3 0 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 319 15] : [62] : BDS = "0 -2 0 minecraft:sulfur", mc-rs = "0 -2 0 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [62] : BDS = "0 -2 0 minecraft:sulfur", mc-rs = "0 -2 0 minecraft:deepslate_iron_ore"
 blocs [0 -64 0] → [15 319 15] : [63] : BDS = "0 -1 0 minecraft:sulfur", mc-rs = "0 -1 0 minecraft:deepslate[pillar_axis=\"y\"]"
 blocs [0 -64 0] → [15 319 15] : [64] : BDS = "0 0 0 minecraft:sulfur", mc-rs = "0 0 0 minecraft:deepslate[pillar_axis=\"y\"]"
 blocs [0 -64 0] → [15 319 15] : [65] : BDS = "0 1 0 minecraft:sulfur", mc-rs = "0 1 0 minecraft:stone"
 blocs [0 -64 0] → [15 319 15] : [66] : BDS = "0 2 0 minecraft:sulfur", mc-rs = "0 2 0 minecraft:stone"
 blocs [0 -64 0] → [15 319 15] : [67] : BDS = "0 3 0 minecraft:sulfur", mc-rs = "0 3 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [68] : BDS = "0 4 0 minecraft:sulfur", mc-rs = "0 4 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [69] : BDS = "0 5 0 minecraft:cinnabar", mc-rs = "0 5 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [70] : BDS = "0 6 0 minecraft:cinnabar", mc-rs = "0 6 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [71] : BDS = "0 7 0 minecraft:cinnabar", mc-rs = "0 7 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [72] : BDS = "0 8 0 minecraft:cinnabar", mc-rs = "0 8 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [73] : BDS = "0 9 0 minecraft:cinnabar", mc-rs = "0 9 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [74] : BDS = "0 10 0 minecraft:cinnabar", mc-rs = "0 10 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [75] : BDS = "0 11 0 minecraft:cinnabar", mc-rs = "0 11 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [98] : BDS = "0 34 0 minecraft:diorite", mc-rs = "0 34 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [99] : BDS = "0 35 0 minecraft:diorite", mc-rs = "0 35 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [100] : BDS = "0 36 0 minecraft:diorite", mc-rs = "0 36 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [101] : BDS = "0 37 0 minecraft:diorite", mc-rs = "0 37 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [102] : BDS = "0 38 0 minecraft:diorite", mc-rs = "0 38 0 minecraft:stone"
-blocs [0 -64 0] → [15 319 15] : [103] : BDS = "0 39 0 minecraft:diorite", mc-rs = "0 39 0 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [68] : BDS = "0 4 0 minecraft:sulfur", mc-rs = "0 4 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [69] : BDS = "0 5 0 minecraft:cinnabar", mc-rs = "0 5 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [70] : BDS = "0 6 0 minecraft:cinnabar", mc-rs = "0 6 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [71] : BDS = "0 7 0 minecraft:cinnabar", mc-rs = "0 7 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [72] : BDS = "0 8 0 minecraft:cinnabar", mc-rs = "0 8 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [73] : BDS = "0 9 0 minecraft:cinnabar", mc-rs = "0 9 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [74] : BDS = "0 10 0 minecraft:cinnabar", mc-rs = "0 10 0 minecraft:granite"
+blocs [0 -64 0] → [15 319 15] : [75] : BDS = "0 11 0 minecraft:cinnabar", mc-rs = "0 11 0 minecraft:granite"
 blocs [0 -64 0] → [15 319 15] : [104] : BDS = "0 40 0 minecraft:dirt", mc-rs = "0 40 0 minecraft:stone"
 blocs [0 -64 0] → [15 319 15] : [105] : BDS = "0 41 0 minecraft:dirt", mc-rs = "0 41 0 minecraft:stone"
 blocs [0 -64 0] → [15 319 15] : [129] : BDS = "0 65 0 minecraft:dirt", mc-rs = "0 65 0 minecraft:stone"
-… 8506 écart(s) de plus
+blocs [0 -64 0] → [15 319 15] : [133] : BDS = "0 69 0 minecraft:air", mc-rs = "0 69 0 minecraft:short_grass"
+blocs [0 -64 0] → [15 319 15] : [445] : BDS = "0 -3 1 minecraft:sulfur", mc-rs = "0 -3 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [446] : BDS = "0 -2 1 minecraft:sulfur", mc-rs = "0 -2 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [447] : BDS = "0 -1 1 minecraft:sulfur", mc-rs = "0 -1 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [448] : BDS = "0 0 1 minecraft:sulfur", mc-rs = "0 0 1 minecraft:deepslate[pillar_axis=\"y\"]"
+blocs [0 -64 0] → [15 319 15] : [449] : BDS = "0 1 1 minecraft:sulfur", mc-rs = "0 1 1 minecraft:stone"
+blocs [0 -64 0] → [15 319 15] : [450] : BDS = "0 2 1 minecraft:sulfur", mc-rs = "0 2 1 minecraft:stone"
+… 4775 écart(s) de plus
 ```
 
 #### `chunks/bedrock`
@@ -870,32 +894,32 @@ Couche de bedrock du chunk (0, 0), de y = -64 à -60.
 Écart connu : Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs).
 
 ```text
-blocs [0 -64 0] → [15 -60 15] : [1] : BDS = "0 -63 0 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 0 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [6] : BDS = "0 -63 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 1 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [7] : BDS = "0 -62 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 1 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [8] : BDS = "0 -61 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 1 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [9] : BDS = "0 -60 1 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 1 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [11] : BDS = "0 -63 2 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 2 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [12] : BDS = "0 -62 2 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 2 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [16] : BDS = "0 -63 3 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 3 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [21] : BDS = "0 -63 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 4 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [22] : BDS = "0 -62 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 4 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [23] : BDS = "0 -61 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 4 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [24] : BDS = "0 -60 4 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 4 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [26] : BDS = "0 -63 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 5 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [27] : BDS = "0 -62 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 5 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [28] : BDS = "0 -61 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 5 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [29] : BDS = "0 -60 5 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 5 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [31] : BDS = "0 -63 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 6 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [32] : BDS = "0 -62 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 6 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [33] : BDS = "0 -61 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 6 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [34] : BDS = "0 -60 6 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 6 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [36] : BDS = "0 -63 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 7 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [37] : BDS = "0 -62 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -62 7 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [38] : BDS = "0 -61 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -61 7 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [39] : BDS = "0 -60 7 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -60 7 minecraft:deepslate[pillar_axis=\"y\"]"
-blocs [0 -64 0] → [15 -60 15] : [41] : BDS = "0 -63 8 minecraft:bedrock[infiniburn_bit=0]", mc-rs = "0 -63 8 minecraft:deepslate[pillar_axis=\"y\"]"
-… 633 écart(s) de plus
+blocs [0 -64 0] → [15 -60 15] : [477] : BDS = "5 -62 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "5 -62 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [478] : BDS = "5 -61 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "5 -61 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [547] : BDS = "6 -62 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -62 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [548] : BDS = "6 -61 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -61 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [549] : BDS = "6 -60 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -60 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [557] : BDS = "6 -62 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -62 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [558] : BDS = "6 -61 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -61 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [559] : BDS = "6 -60 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "6 -60 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [623] : BDS = "7 -61 12 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -61 12 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [624] : BDS = "7 -60 12 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -60 12 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [627] : BDS = "7 -62 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -62 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [628] : BDS = "7 -61 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -61 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [629] : BDS = "7 -60 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -60 13 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [633] : BDS = "7 -61 14 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -61 14 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [634] : BDS = "7 -60 14 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -60 14 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [638] : BDS = "7 -61 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -61 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [639] : BDS = "7 -60 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "7 -60 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [703] : BDS = "8 -61 12 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "8 -61 12 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [704] : BDS = "8 -60 12 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "8 -60 12 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [714] : BDS = "8 -60 14 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "8 -60 14 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [719] : BDS = "8 -60 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "8 -60 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [794] : BDS = "9 -60 14 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "9 -60 14 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [798] : BDS = "9 -61 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "9 -61 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [799] : BDS = "9 -60 15 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "9 -60 15 minecraft:tuff"
+blocs [0 -64 0] → [15 -60 15] : [869] : BDS = "10 -60 13 minecraft:deepslate[pillar_axis=\"y\"]", mc-rs = "10 -60 13 minecraft:tuff"
+… 13 écart(s) de plus
 ```
 
 #### `commandes/gamemode-creative`
@@ -903,8 +927,10 @@ blocs [0 -64 0] → [15 -60 15] : [41] : BDS = "0 -63 8 minecraft:bedrock[infini
 Écart connu : Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.
 
 ```text
+SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
 SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":1}
-SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":1,"PlayerUniqueID":"$self","Tick":0}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":1,"PlayerUniqueID":"$self","Tick":322}
+SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":1,"PlayerUniqueID":"$self","Tick":1382}}
 UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":28159,"VerticalFlySpeed":1,"WalkSpeed":0.100000001490116… (228 car.)
 ```
@@ -914,114 +940,55 @@ UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissio
 Écart connu : Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.
 
 ```text
+SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
 SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":0}
-SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":0,"PlayerUniqueID":"$self","Tick":0}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":0,"PlayerUniqueID":"$self","Tick":349}
+SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":0,"PlayerUniqueID":"$self","Tick":1409}}
 UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":255,"VerticalFlySpeed":1,"WalkSpeed":0.10000000149011612… (226 car.)
 ```
 
-#### `commandes/effect-clear`
+#### `commandes/clear`
 
-Écart connu : Réseau : le MobEffect de retrait porte chez BDS l'amplificateur, les particules et la durée de l'effet ; mc-rs les met à zéro, comme PMMP (MobEffectPacket::remove). Durée restante ou initiale : le banc ne permet pas de trancher, BDS ne faisant pas vivre le joueur du bot.
+Écart connu : Inventaire : après /clear, BDS vide la case du curseur (InventorySlot) puis renvoie tout l'inventaire, un InventoryContent par fenêtre (0, 119, 120, 124) ; mc-rs le renvoie aussi en entier, au format de PMMP (InventoryManager::syncAll : chaque fenêtre vidée puis renvoyée, curseur et grille de l'interface 124 par InventorySlot).
 
 ```text
-MobEffect : [0].Amplifier : BDS = 1, mc-rs = 0
-MobEffect : [0].Duration : BDS = 600, mc-rs = 0
-MobEffect : [0].Particles : BDS = true, mc-rs = false
+synchronisation de l'inventaire : en trop chez mc-rs : InventoryContent (après (début))
+synchronisation de l'inventaire : en trop chez mc-rs : InventoryContent (après (début))
+synchronisation de l'inventaire : absent de mc-rs : InventorySlot (après (début))
+synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
+synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
+synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
+synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
+synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
 ```
 
 #### `blocs/pose-terre`
 
 Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).
 
-Écart connu : Banc : BDS refuse la pose du bot (terre rendue à l'inventaire, air renvoyé à la place), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, la pose n'est donc pas encore comparée.
+Écart connu : Blocs : autour de la pose, BDS renvoie le bloc cliqué, le bloc posé et leurs voisins du dessus et du dessous (7 UpdateBlock) ; mc-rs n'envoie que le bloc posé, comme PMMP.
 
 ```text
-UpdateBlock : (liste) : 6 élément(s) chez BDS, 1 chez mc-rs
+UpdateBlock : (liste) : 7 élément(s) chez BDS, 1 chez mc-rs
 UpdateBlock : [0].NewBlockRuntimeID : BDS = "minecraft:air", mc-rs = "minecraft:dirt"
 UpdateBlock : [0].Position[1] : BDS = 198, mc-rs = 200
-UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
-UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
-UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,201,0]}
-blocs [2 200 0] → [2 200 0] : [0] : BDS = "2 200 0 minecraft:air", mc-rs = "2 200 0 minecraft:dirt"
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
+UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,201,0]}
+UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:dirt","Position":[2,200,0]}
+UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:dirt","Position":[2,200,0]}
 ```
 
 #### `blocs/casse-terre-main-nue`
 
-La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé.
+La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé : le joueur passe sur le bloc cassé, où l'objet est à sa portée quel que soit son point de chute, puis revient.
 
-Écart connu : Banc : chez BDS la terre n'a pas été posée (pose du bot refusée, voir pose-terre), il n'y a rien à casser.
-
-```text
-UpdateBlock : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-UpdateBlock : [0] : seulement chez mc-rs : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
-AddItemActor : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-AddItemActor : [0] : seulement chez mc-rs : {"Item":{"Stack":{"BlockRuntimeID":"minecraft:dirt","BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":1,"ItemType":{"MetadataValue":0,"NetworkID":3},"NBTData":{"compound":{}}}}}
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
-```
-
-#### `blocs/casse-pierre-pioche`
-
-Pierre cassée avec une pioche en fer : drop de pierre taillée (cobblestone).
-
-Écart connu : Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.
+Écart connu : Blocs : BDS renvoie plusieurs fois l'air du bloc cassé et de ses voisins (9 UpdateBlock) ; mc-rs n'envoie que le bloc cassé, comme PMMP.
 
 ```text
-AddItemActor : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-AddItemActor : [0] : seulement chez mc-rs : {"Item":{"Stack":{"BlockRuntimeID":"minecraft:cobblestone","BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":1,"ItemType":{"MetadataValue":0,"NetworkID":4},"NBTData":{"compound":{}}}}}
-blocs [-2 199 0] → [-2 199 0] : [0] : BDS = "-2 199 0 minecraft:stone", mc-rs = "-2 199 0 minecraft:air"
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:dirt x4 (bloc minecraft:dirt)", mc-rs = "fenêtre 0, slot 0 : minecraft:dirt x3 (bloc minecraft:dirt)"
-inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:0])", mc-rs = "fenêtre 0, slot 1 : minecraft:iron_pickaxe x1 (nbt map[Damage:1])"
-```
-
-#### `blocs/casse-pierre-main-nue`
-
-Pierre cassée à la main (7,5 s) : aucun drop.
-
-Écart connu : Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.
-
-```text
-blocs [-3 199 0] → [-3 199 0] : [0] : BDS = "-3 199 0 minecraft:stone", mc-rs = "-3 199 0 minecraft:air"
-```
-
-#### `blocs/casse-creatif`
-
-En créatif, un bloc cassé disparaît sans drop.
-
-Écart connu : Banc : BDS refuse le cassage du bot (bloc intact), alors que la téléportation est acquittée et le regard tourné vers la face ; cause non trouvée, le cassage n'est donc pas encore comparé.
-
-```text
-blocs [3 199 3] → [3 199 3] : [0] : BDS = "3 199 3 minecraft:stone", mc-rs = "3 199 3 minecraft:air"
-```
-
-#### `joueur/faim-effet`
-
-Effet de faim niveau 100 pendant 4 s : épuisement, saturation puis faim qui baissent.
-
-Écart connu : Banc : BDS ne fait pas vivre le joueur du bot. Un poison de 5 s ne lui retire aucun point de vie et n'expire pas en 7 s, l'effet de faim ne touche ni la faim ni la saturation. mc-rs applique l'effet comme PMMP (HungerEffect).
-
-```text
-attributs : [1].Value : BDS = 20, mc-rs = 0
-attributs : [2].Value : BDS = 5, mc-rs = 0
-```
-
-#### `joueur/degats`
-
-/damage de 5 points : santé et paquets de dégâts.
-
-Écart connu : Joueur : BDS refuse ici /damage @s 5 (commands.damage.failed, santé inchangée) ; cause non identifiée, à relever sur BDS avant de changer mc-rs.
-
-```text
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Message : BDS = "commands.damage.failed", mc-rs = "Damaged 1 player(s) for 5 HP."
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters : 1 élément(s) chez BDS, 0 chez mc-rs
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Parameters[0] : seulement chez BDS : "$player"
-CommandOutput, Text : [0].CommandOutput.OutputMessages[0].Success : BDS = false, mc-rs = true
-CommandOutput, Text : [0].CommandOutput.SuccessCount : BDS = 0, mc-rs = 1
-ActorEvent : (liste) : 0 élément(s) chez BDS, 2 chez mc-rs
-ActorEvent : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","EventData":0,"EventType":2,"FireAtPosition":{"set":false,"val":[0,0,0]}}
-ActorEvent : [1] : seulement chez mc-rs : {"EntityRuntimeID":"$self","EventData":0,"EventType":2,"FireAtPosition":{"set":false,"val":[0,0,0]}}
-attributs : [0].Value : BDS = 20, mc-rs = 13
+UpdateBlock : (liste) : 9 élément(s) chez BDS, 1 chez mc-rs
+UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
 ```
 
 #### `joueur/reapparition`
@@ -1042,36 +1009,63 @@ Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).
 Écart connu : Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob.
 
 ```text
-AddActor : [0].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [0].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
+AddActor : [0].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
 AddActor : [0].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
 AddActor : [0].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [0].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
-AddActor : [1].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [1].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
+AddActor : [1].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
 AddActor : [1].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
 AddActor : [1].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [1].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
-AddActor : [2].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [2].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
+AddActor : [2].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
 AddActor : [2].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
 AddActor : [2].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [2].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
-AddActor : [3].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [3].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
+AddActor : [3].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
 AddActor : [3].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
 AddActor : [3].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [3].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
-AddActor : [4].Attributes : 9 élément(s) chez BDS, 2 chez mc-rs
+AddActor : [4].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
+AddActor : [4].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
 AddActor : [4].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
 AddActor : [4].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [4].Attributes[4] : seulement chez BDS : {"Max":16,"Min":0,"Name":"minecraft:absorption","Value":0}
 ```
 
-#### `mobs/cochons-errants`
+#### `postes/meule`
 
-Les cinq cochons errent 20 s : fréquence des paquets de mouvement par cochon.
+La pioche enchantée passe à la meule : enchantements retirés et orbes d'expérience.
 
-Écart connu : Entités (IA des mobs) : pendant un déplacement, mc-rs envoie comme BDS un MoveActorDelta par tick de jeu, mais ses cochons restent plus longtemps immobiles et ne tournent pas la tête au repos (behavior.random_look_around et look_at_player de vanilla).
+Écart connu : Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 2, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée par /enchant. La demande du vrai client reste à relever.
 
 ```text
-fréquence MoveActorDelta, MoveActorAbsolute, SetActorMotion : MoveActorDelta : BDS 7.96/s par entité (836 paquets, 5 entités), mc-rs 3.07/s (258 paquets, 4 entités)
+ItemStackResponse : [1].Responses[0].ContainerInfo : 0 élément(s) chez BDS, 2 chez mc-rs
+ItemStackResponse : [1].Responses[0].ContainerInfo[0] : seulement chez mc-rs : {"Container":{"ContainerID":50,"DynamicContainerID":{"set":false,"val":0}},"SlotInfo":[{"Count":0,"CustomName":"","DurabilityCorrection":0,"FilteredCustomName":{"set":false,"val":""},"HotbarSlot":16,"… (230 car.)
+ItemStackResponse : [1].Responses[0].ContainerInfo[1] : seulement chez mc-rs : {"Container":{"ContainerID":28,"DynamicContainerID":{"set":false,"val":0}},"SlotInfo":[{"Count":1,"CustomName":"","DurabilityCorrection":0,"FilteredCustomName":{"set":false,"val":""},"HotbarSlot":2,"S… (235 car.)
+ItemStackResponse : [1].Responses[0].Status : BDS = 9, mc-rs = 0
+AddActor : [0] : BDS = "0 paquet(s)", mc-rs = "1 paquet(s)"
+```
+
+#### `inventaire/ouvrir-inventaire`
+
+Touche d'inventaire : Interact « ouvrir l'inventaire », réponse ContainerOpen du serveur.
+
+Écart connu : Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv).
+
+```text
+ContainerOpen : [0].ContainerEntityUniqueID : BDS = "$entity", mc-rs = "$self"
+ContainerOpen : [0].ContainerPosition[1] : BDS = 201, mc-rs = 0
+```
+
+#### `fleches/tir-arc`
+
+L'arc est tendu 1 s puis relâché, le regard 30° sous l'horizon vers +z : la flèche part et se plante dans la pierre.
+
+Écart connu : Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP.
+
+```text
+LevelSoundEvent : (liste) : 4 élément(s) chez BDS, 2 chez mc-rs
+LevelSoundEvent : [2] : seulement chez BDS : {"EntityType":"minecraft:arrow","SoundType":"disappeared"}
+LevelSoundEvent : [3] : seulement chez BDS : {"EntityType":"minecraft:arrow","SoundType":"reappeared"}
 ```
 
 <!-- parity:fin -->
