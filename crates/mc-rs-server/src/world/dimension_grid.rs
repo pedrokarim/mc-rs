@@ -1,4 +1,4 @@
-//! Grille de blocs pleine hauteur d'un chunk du Nether ou de l'End : le terrain y est posé, puis la
+//! Grille de blocs pleine hauteur d'un chunk du Nether ou de l'End : le terrain y est posé, puis la
 //! décoration et les structures, avant la sérialisation réseau.
 
 use super::block_registry::BLOCKS;
@@ -7,6 +7,7 @@ use super::chunk_serializer;
 /// Grille de blocs pleine hauteur d'un chunk, exposée à la décoration par dimension.
 /// `set` accepte des coords MONDE et clippe hors du chunk (pour poser des features
 /// dont le centre est dans un chunk voisin sans déborder).
+#[derive(Clone)]
 pub struct DimGrid {
     cells: Vec<u32>,
     min_y: i32,
@@ -27,7 +28,7 @@ impl DimGrid {
         }
     }
 
-    /// Payload réseau du chunk : les sous-chunks de la grille, puis une section de biomes par sous-chunk,
+    /// Payload réseau du chunk : les sous-chunks de la grille, puis une section de biomes par sous-chunk,
     /// avec un biome par colonne de blocs (`biomes[x * 16 + z]`) sur toute la hauteur, et le compte des
     /// blocs de bordure.
     pub fn serialize(&self, biomes: &[u32; 256]) -> Vec<u8> {
@@ -104,7 +105,12 @@ impl DimGrid {
         self.get(lx as usize, wy, lz as usize)
     }
 
-    /// Grille de test : sol plein `block` de `min_y` à `floor_top`, air au-dessus.
+    /// Coin du chunk, en coordonnées monde.
+    pub fn base(&self) -> (i32, i32) {
+        (self.base_x, self.base_z)
+    }
+
+    /// Grille de test : sol plein `block` de `min_y` à `floor_top`, air au-dessus.
     #[cfg(test)]
     pub fn test_floor(
         base_x: i32,
@@ -125,7 +131,7 @@ impl DimGrid {
         g
     }
 
-    /// Grille de test « caverne » : sol plein jusqu'à `floor_top`, vide, puis toit
+    /// Grille de test « caverne » : sol plein jusqu'à `floor_top`, vide, puis toit
     /// plein de `roof_bottom` au sommet (pour tester plafonds/glowstone).
     #[cfg(test)]
     pub fn test_cavern(
@@ -151,5 +157,60 @@ impl DimGrid {
     #[cfg(test)]
     pub fn count(&self, block: u32) -> usize {
         self.cells.iter().filter(|&&b| b == block).count()
+    }
+}
+
+/// Carré de chunks voisins, pour les features qui lisent et écrivent au-delà de leur chunk source,
+/// comme la décoration de BDS qui reçoit une `BlockSource` couvrant les voisins.
+pub struct DimArea {
+    grids: Vec<DimGrid>,
+    chunk_x0: i32,
+    chunk_z0: i32,
+    size: i32,
+}
+
+impl DimArea {
+    /// Assemble `size × size` grilles, rangées `x` puis `z` à partir du chunk `(chunk_x0, chunk_z0)`.
+    pub fn new(chunk_x0: i32, chunk_z0: i32, size: i32, grids: Vec<DimGrid>) -> Self {
+        debug_assert_eq!(grids.len(), (size * size) as usize);
+        Self {
+            grids,
+            chunk_x0,
+            chunk_z0,
+            size,
+        }
+    }
+
+    fn index(&self, chunk_x: i32, chunk_z: i32) -> Option<usize> {
+        let (dx, dz) = (chunk_x - self.chunk_x0, chunk_z - self.chunk_z0);
+        ((0..self.size).contains(&dx) && (0..self.size).contains(&dz))
+            .then(|| (dx * self.size + dz) as usize)
+    }
+
+    /// Bloc à des coordonnées monde (air hors du carré ou hors hauteur).
+    pub fn get(&self, x: i32, y: i32, z: i32) -> u32 {
+        match self.index(x >> 4, z >> 4) {
+            Some(i) => self.grids[i].get_world(x, y, z),
+            None => BLOCKS.air,
+        }
+    }
+
+    /// Pose un bloc à des coordonnées monde (ignoré hors du carré ou hors hauteur).
+    pub fn set(&mut self, x: i32, y: i32, z: i32, block: u32) {
+        if let Some(i) = self.index(x >> 4, z >> 4) {
+            self.grids[i].set(x, y, z, block);
+        }
+    }
+
+    /// Grille d'un chunk du carré.
+    pub fn grid_mut(&mut self, chunk_x: i32, chunk_z: i32) -> &mut DimGrid {
+        let i = self.index(chunk_x, chunk_z).expect("chunk hors du carré");
+        &mut self.grids[i]
+    }
+
+    /// Rend la grille d'un chunk du carré.
+    pub fn take(mut self, chunk_x: i32, chunk_z: i32) -> DimGrid {
+        let i = self.index(chunk_x, chunk_z).expect("chunk hors du carré");
+        self.grids.swap_remove(i)
     }
 }

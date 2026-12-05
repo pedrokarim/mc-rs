@@ -1,24 +1,75 @@
-//! Générateur du Nether : relief, bedrock et biomes de BDS ([`super::nether_terrain`],
-//! [`super::nether_biomes`]), surfaces des biomes ([`super::nether_surface`]), puis forteresses et
-//! décoration.
+//! Générateur du Nether : relief, bedrock et biomes de BDS ([`super::nether_terrain`],
+//! [`super::nether_biomes`]), surfaces des biomes ([`super::nether_surface`]), grottes
+//! ([`super::nether_caves`]), puis forteresses et décoration ([`super::nether_decorate`]).
+//!
+//! La décoration d'un chunk source écrit jusqu'à 31 blocs plus loin et lit les voisins : le chunk
+//! demandé reçoit celle des chunks sources voisins, jouée sur un carré de 5 × 5 chunks de terrain
+//! brut. Le terrain brut (avant structures et décoration) est gardé en cache.
 
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use super::dimension_grid::DimGrid;
+use super::dimension_grid::{DimArea, DimGrid};
 use super::nether_biomes::NetherBiomeSource;
 use super::nether_surface::NetherSurfaces;
 use super::nether_terrain::NetherTerrain;
 
-/// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities)`.
+/// Chunks sources dont la décoration peut atteindre le chunk demandé : de −1 à +1 autour de lui.
+const SOURCE_RADIUS: i32 = 1;
+/// Rayon du carré de terrain brut : les sources lisent une case au-delà de leurs écritures.
+const AREA_RADIUS: i32 = SOURCE_RADIUS + 1;
+/// Chunks de terrain brut gardés en cache (128 Kio chacun).
+const BASE_CACHE: usize = 192;
+
+/// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities)`.
 pub fn generate_nether_chunk(
     chunk_x: i32,
     chunk_z: i32,
     seed: u64,
 ) -> (u32, Vec<u8>, Vec<crate::block_entities::BlockEntity>) {
-    let (base_x, base_z) = (chunk_x * 16, chunk_z * 16);
+    let side = 2 * AREA_RADIUS + 1;
+    let (ax, az) = (chunk_x - AREA_RADIUS, chunk_z - AREA_RADIUS);
+    let mut grids = Vec::with_capacity((side * side) as usize);
+    for dx in 0..side {
+        for dz in 0..side {
+            grids.push(base_chunk(seed, ax + dx, az + dz).as_ref().clone());
+        }
+    }
+    let mut area = DimArea::new(ax, az, side, grids);
+    // Pour chaque source, ses structures puis sa décoration, comme `NetherGenerator::postProcess` de
+    // BDS ; les blocs d'entité ne sont gardés que pour le chunk demandé.
+    let mut block_entities = Vec::new();
+    for sx in chunk_x - SOURCE_RADIUS..=chunk_x + SOURCE_RADIUS {
+        for sz in chunk_z - SOURCE_RADIUS..=chunk_z + SOURCE_RADIUS {
+            let mut entities = Vec::new();
+            super::nether_fortress::place_in_chunk(
+                area.grid_mut(sx, sz),
+                sx,
+                sz,
+                seed,
+                &mut entities,
+            );
+            if (sx, sz) == (chunk_x, chunk_z) {
+                block_entities = entities;
+            }
+            super::nether_decorate::decorate(&mut area, sx, sz, seed);
+        }
+    }
+    let grid = area.take(chunk_x, chunk_z);
+    let biomes = noises(seed).biomes.chunk_biomes(chunk_x, chunk_z);
+    let payload = grid.serialize(&biomes);
+    (
+        (super::nether_terrain::HEIGHT / 16) as u32,
+        payload,
+        block_entities,
+    )
+}
+
+/// Terrain brut d'un chunk : relief, bedrock, surfaces et grottes.
+fn build_base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> DimGrid {
     let noises = noises(seed);
     let biomes = noises.biomes.chunk_biomes(chunk_x, chunk_z);
-    let mut grid = DimGrid::new(base_x, base_z, 0, super::nether_terrain::HEIGHT);
+    let mut grid = DimGrid::new(chunk_x * 16, chunk_z * 16, 0, super::nether_terrain::HEIGHT);
     noises.terrain.fill(&mut grid, chunk_x, chunk_z);
     let mut random = super::nether_terrain::chunk_random(chunk_x, chunk_z);
     super::nether_terrain::place_bedrock(&mut grid, chunk_x, chunk_z, &mut random);
@@ -30,16 +81,40 @@ pub fn generate_nether_chunk(
         &noises.terrain,
         &mut random,
     );
-    // Les structures passent avant la décoration, comme dans `NetherGenerator::postProcess` de BDS.
-    let mut block_entities = Vec::new();
-    super::nether_fortress::place_in_chunk(&mut grid, chunk_x, chunk_z, seed, &mut block_entities);
-    super::nether_decorate::decorate(&mut grid, base_x, base_z, &biomes, seed);
-    let payload = grid.serialize(&biomes);
-    (
-        (super::nether_terrain::HEIGHT / 16) as u32,
-        payload,
-        block_entities,
-    )
+    // Grottes (passe `pregeneration_pass`), après les surfaces : mesuré contre BDS, 99,37 % des
+    // classes solide, air, lave identiques contre 99,26 % en creusant avant les surfaces.
+    super::nether_caves::carve(&mut grid, seed, chunk_x, chunk_z);
+    grid
+}
+
+/// Terrain brut d'un chunk, depuis le cache ou construit.
+fn base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> Arc<DimGrid> {
+    type Cache = (
+        HashMap<(u64, i32, i32), Arc<DimGrid>>,
+        VecDeque<(u64, i32, i32)>,
+    );
+    static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
+    let key = (seed, chunk_x, chunk_z);
+    if let Some(grid) = CACHE
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|(map, _)| map.get(&key).cloned())
+    {
+        return grid;
+    }
+    let grid = Arc::new(build_base_chunk(seed, chunk_x, chunk_z));
+    let mut guard = CACHE.lock().unwrap();
+    let (map, order) = guard.get_or_insert_with(Default::default);
+    if map.insert(key, grid.clone()).is_none() {
+        order.push_back(key);
+        while order.len() > BASE_CACHE {
+            if let Some(old) = order.pop_front() {
+                map.remove(&old);
+            }
+        }
+    }
+    grid
 }
 
 /// Bruits du relief, des biomes et des surfaces d'une graine.

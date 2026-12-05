@@ -400,7 +400,7 @@ static SIN_TABLE: LazyLock<Box<[f32]>> = LazyLock::new(|| {
 });
 
 /// `mce::Math::sin` : l'angle converti en indice de table (`· 10430,378`).
-pub(super) fn mce_sin(a: f32) -> f32 {
+pub(crate) fn mce_sin(a: f32) -> f32 {
     SIN_TABLE[((a * 10_430.378) as i32 & 0xffff) as usize]
 }
 
@@ -425,77 +425,119 @@ enum Cell {
     Unknown,
 }
 
-/// `OreFeature::place` (`0xd2f38d0`). Tous les calculs en `f32`, dans l'ordre de BDS.
+/// Géométrie d'un filon de `OreFeature::place` (`0xd2f38d0`) : sphères le long d'un segment tiré au hasard,
+/// et leur boîte. Tous les calculs en `f32`, dans l'ordre de BDS ; partagée par l'overworld et le Nether.
+#[derive(Clone)]
+pub(crate) struct OreBlob {
+    spheres: Vec<Sphere>,
+    /// Boîte des blocs à tester, coins compris (y borné à `[y_min, y_max]`).
+    pub x0: i32,
+    pub x1: i32,
+    pub y0: i32,
+    pub y1: i32,
+    pub z0: i32,
+    pub z1: i32,
+}
+
+impl OreBlob {
+    /// Tire le filon de `count` sphères posé depuis `(px, py, pz)` ; `None` s'il ne garde aucune sphère.
+    pub(crate) fn new(
+        r: &mut BedrockRandom,
+        count: i32,
+        (px, py, pz): (i32, i32, i32),
+        (y_min, y_max): (i32, i32),
+    ) -> Option<Self> {
+        let countf = count as f32;
+        let angle = r.next_float() * std::f32::consts::PI;
+        let f = countf * 0.125;
+        let dx = mce_sin(angle) * f;
+        let dz = mce_cos(angle) * f;
+        let x0 = dx + 8.0 + px as f32;
+        let z0 = dz + 8.0 + pz as f32;
+        let y0 = r.next_int(3) as f32 + -2.0 + py as f32;
+        let x1 = (8.0 - dx) + px as f32;
+        let z1 = pz as f32 + (8.0 - dz);
+        let y1 = r.next_int(3) as f32 + -2.0 + py as f32;
+        let (vx, vy, vz) = (x1 - x0, y1 - y0, z1 - z0);
+        let inv = 1.0 / countf;
+        let step = inv * std::f32::consts::PI;
+        let mut spheres: Vec<Sphere> = Vec::with_capacity(count.max(0) as usize);
+        for i in 0..count {
+            let t = i as f32;
+            let rr = r.next_float();
+            let v = ((mce_sin(t * step) + 1.0) * rr * countf * 0.0625 + 1.0) * 0.5;
+            let r2 = v * v;
+            spheres.push(Sphere {
+                x: inv * t * vx + x0,
+                y: inv * t * vy + y0,
+                z: vz * t * inv + z0,
+                r2,
+                r: r2.sqrt(),
+            });
+        }
+        // Les sphères contenues dans une sphère suivante sont écartées (la réunion ne change pas).
+        let kept: Vec<Sphere> = (0..spheres.len())
+            .filter(|&i| {
+                let a = spheres[i];
+                !spheres[i + 1..].iter().any(|b| {
+                    a.r <= b.r
+                        && ((b.z - a.z) * (b.z - a.z)
+                            + (b.x - a.x) * (b.x - a.x)
+                            + (b.y - a.y) * (b.y - a.y))
+                            .sqrt()
+                            + a.r
+                            < b.r
+                })
+            })
+            .map(|i| spheres[i])
+            .collect();
+        if kept.is_empty() {
+            return None;
+        }
+        let lo = |c: fn(&Sphere) -> f32| {
+            kept.iter()
+                .map(|s| (c(s) - s.r).floor() as i32)
+                .min()
+                .unwrap_or(0)
+        };
+        let hi = |c: fn(&Sphere) -> f32| {
+            kept.iter()
+                .map(|s| (c(s) + s.r).floor() as i32)
+                .max()
+                .unwrap_or(0)
+        };
+        Some(Self {
+            x0: lo(|s| s.x),
+            x1: hi(|s| s.x),
+            y0: lo(|s| s.y).max(y_min),
+            y1: hi(|s| s.y).min(y_max),
+            z0: lo(|s| s.z),
+            z1: hi(|s| s.z),
+            spheres: kept,
+        })
+    }
+
+    /// Le centre du bloc `(x, y, z)` est-il dans une sphère ?
+    pub(crate) fn contains(&self, x: i32, y: i32, z: i32) -> bool {
+        let (fx, fy, fz) = (x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5);
+        self.spheres.iter().any(|s| {
+            (fz - s.z) * (fz - s.z) + (fx - s.x) * (fx - s.x) + (fy - s.y) * (fy - s.y) < s.r2
+        })
+    }
+}
+
+/// `OreFeature::place` (`0xd2f38d0`) dans le chunk de l'overworld en cours.
 fn place_ore(
     grid: &mut [u32],
     target: &Target,
     rule: &Rule,
     r: &mut BedrockRandom,
-    (px, py, pz): (i32, i32, i32),
+    pos: (i32, i32, i32),
 ) {
-    let count = rule.count;
-    let countf = count as f32;
-    let angle = r.next_float() * std::f32::consts::PI;
-    let f = countf * 0.125;
-    let dx = mce_sin(angle) * f;
-    let dz = mce_cos(angle) * f;
-    let x0 = dx + 8.0 + px as f32;
-    let z0 = dz + 8.0 + pz as f32;
-    let y0 = r.next_int(3) as f32 + -2.0 + py as f32;
-    let x1 = (8.0 - dx) + px as f32;
-    let z1 = pz as f32 + (8.0 - dz);
-    let y1 = r.next_int(3) as f32 + -2.0 + py as f32;
-    let (vx, vy, vz) = (x1 - x0, y1 - y0, z1 - z0);
-    let inv = 1.0 / countf;
-    let step = inv * std::f32::consts::PI;
-    let mut spheres: Vec<Sphere> = Vec::with_capacity(count.max(0) as usize);
-    for i in 0..count {
-        let t = i as f32;
-        let rr = r.next_float();
-        let v = ((mce_sin(t * step) + 1.0) * rr * countf * 0.0625 + 1.0) * 0.5;
-        let r2 = v * v;
-        spheres.push(Sphere {
-            x: inv * t * vx + x0,
-            y: inv * t * vy + y0,
-            z: vz * t * inv + z0,
-            r2,
-            r: r2.sqrt(),
-        });
-    }
-    // Les sphères contenues dans une sphère suivante sont écartées (la réunion ne change pas).
-    let kept: Vec<Sphere> = (0..spheres.len())
-        .filter(|&i| {
-            let a = spheres[i];
-            !spheres[i + 1..].iter().any(|b| {
-                a.r <= b.r
-                    && ((b.z - a.z) * (b.z - a.z)
-                        + (b.x - a.x) * (b.x - a.x)
-                        + (b.y - a.y) * (b.y - a.y))
-                        .sqrt()
-                        + a.r
-                        < b.r
-            })
-        })
-        .map(|i| spheres[i])
-        .collect();
-    if kept.is_empty() {
+    let Some(blob) = OreBlob::new(r, rule.count, pos, (MIN_Y, MAX_Y - 1)) else {
         return;
-    }
-    let lo = |c: fn(&Sphere) -> f32| {
-        kept.iter()
-            .map(|s| (c(s) - s.r).floor() as i32)
-            .min()
-            .unwrap_or(0)
     };
-    let hi = |c: fn(&Sphere) -> f32| {
-        kept.iter()
-            .map(|s| (c(s) + s.r).floor() as i32)
-            .max()
-            .unwrap_or(0)
-    };
-    let (bx0, bx1) = (lo(|s| s.x), hi(|s| s.x));
-    let (by0, by1) = (lo(|s| s.y).max(MIN_Y), hi(|s| s.y).min(MAX_Y - 1));
-    let (bz0, bz1) = (lo(|s| s.z), hi(|s| s.z));
+    let (bx0, bx1, by0, by1, bz0, bz1) = (blob.x0, blob.x1, blob.y0, blob.y1, blob.z0, blob.z1);
     let touches =
         bx1 >= target.x0 && bx0 <= target.x0 + 15 && bz1 >= target.z0 && bz0 <= target.z0 + 15;
     let draws = rule.discard > 0.0 && rule.discard < 1.0;
@@ -516,16 +558,9 @@ fn place_ore(
         )
     };
     for x in bx0..=bx1 {
-        let fx = x as f32 + 0.5;
         for z in bz0..=bz1 {
-            let fz = z as f32 + 0.5;
             for y in by0..=by1 {
-                let fy = y as f32 + 0.5;
-                let inside = kept.iter().any(|s| {
-                    (fz - s.z) * (fz - s.z) + (fx - s.x) * (fx - s.x) + (fy - s.y) * (fy - s.y)
-                        < s.r2
-                });
-                if !inside {
+                if !blob.contains(x, y, z) {
                     continue;
                 }
                 let cell = match target.index(x, y, z) {
