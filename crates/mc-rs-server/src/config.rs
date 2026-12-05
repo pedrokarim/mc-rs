@@ -36,7 +36,8 @@ tick_rate = 10
 # Nom du dossier monde (stocké dans worlds/<name>/)
 name = "world"
 
-# Générateur de terrain : "normal" ou "flat"
+# Générateur de terrain : "noise" (terrain de BDS, density functions de 1.18+),
+# "normal" (ancien générateur Simplex) ou "flat". À choisir avant de créer le monde.
 generator = "normal"
 
 # Seed du monde (0 = aléatoire). Même seed = même terrain.
@@ -158,6 +159,24 @@ directory = "menu_forge/export"
 # /menu ouvre les menus Menu Forge quand ils existent ; sinon, et avec
 # `false`, les anciens formulaires (`/menu legacy` les rouvre toujours).
 menu_command = true
+
+[nethernet]
+# Transport du client Bedrock 1.26.6x, servi à côté de RakNet : signalisation
+# HTTP sur le port TCP de [server] port, puis WebRTC. Sans lui, ce client ne
+# peut pas se connecter (écran « Terracotta »).
+enabled = true
+
+# Port UDP des connexions WebRTC ; 0 = un port éphémère par connexion.
+udp_port = 0
+
+# Joueurs hors du réseau local, derrière un NAT : adresse publique annoncée et
+# port public redirigé vers udp_port (udp_port doit alors être fixé).
+# public_ip = "203.0.113.10"
+public_port = 0
+
+# Clé d'opérateur ES384, créée au premier démarrage. La changer fait reposer
+# la question de confiance à tous les joueurs.
+key_file = "nethernet_identity_key.pem"
 "#;
 
 #[derive(Debug, Deserialize)]
@@ -646,7 +665,17 @@ impl ServerConfig {
 
         let config = match std::fs::read_to_string(path) {
             Ok(content) => {
-                let parsed: Self = toml::from_str(&content).unwrap_or_default();
+                // Une erreur de syntaxe laisse le serveur démarrer sur les valeurs par défaut, mais le dit :
+                // sinon il ouvrirait sans prévenir un autre monde (`world`) que celui de la configuration.
+                let parsed: Self = match toml::from_str(&content) {
+                    Ok(parsed) => parsed,
+                    Err(e) => {
+                        notes.warn.push(format!(
+                            "{path} is invalid, every setting falls back to its default: {e}"
+                        ));
+                        Self::default()
+                    }
+                };
                 notes.info.push(format!(
                     "Config loaded from {}\n  Server: {}:{} (max {} players)\n  World: \"{}\" ({}, seed={})\n  Gameplay: {}, {}, daylight={}, weather={}",
                     path,
@@ -727,5 +756,24 @@ impl ServerConfig {
             world_seed,
             resource_pack_must_accept: self.resource_pack.must_accept,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Le `server.toml` écrit au premier lancement se relit sans erreur, et ses valeurs sont celles des défauts
+    /// du code pour NetherNet.
+    #[test]
+    fn generated_config_parses() {
+        let config: ServerConfig =
+            toml::from_str(DEFAULT_CONFIG_TOML).expect("server.toml généré invalide");
+        assert!(config.nethernet.enabled);
+        assert_eq!(config.nethernet.udp_port, 0);
+        assert_eq!(config.nethernet.public_port, 0);
+        assert_eq!(config.nethernet.public_ip, None);
+        assert_eq!(config.nethernet.key_file, default_nethernet_key_file());
+        assert_eq!(config.world.generator, "normal");
     }
 }
