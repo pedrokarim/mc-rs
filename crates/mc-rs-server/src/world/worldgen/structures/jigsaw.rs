@@ -61,6 +61,26 @@ impl BoundingBox {
         o.x0 <= self.x0 && self.x1 <= o.x1 && o.z0 <= self.z0 && self.z1 <= o.z1
     }
 
+    /// La boîte contient-elle `o` entière (bornes comprises) ?
+    pub fn contains_box(&self, o: &BoundingBox) -> bool {
+        self.x0 <= o.x0
+            && o.x1 <= self.x1
+            && self.y0 <= o.y0
+            && o.y1 <= self.y1
+            && self.z0 <= o.z0
+            && o.z1 <= self.z1
+    }
+
+    /// Les deux boîtes se touchent-elles sur les trois axes (bornes comprises) ?
+    pub fn intersects(&self, o: &BoundingBox) -> bool {
+        !(self.x1 < o.x0
+            || o.x1 < self.x0
+            || self.y1 < o.y0
+            || o.y1 < self.y0
+            || self.z1 < o.z0
+            || o.z1 < self.z0)
+    }
+
     /// La boîte touche-t-elle la colonne du chunk `(cx, cz)` ?
     pub fn touches_chunk(&self, cx: i32, cz: i32) -> bool {
         let (x0, z0) = (cx * 16, cz * 16);
@@ -87,26 +107,49 @@ impl BoundingBox {
     }
 }
 
-/// Prédicat d'une règle de processeur : type de bloc (tous ses états), avec une probabilité pour
-/// `StructurePoolBlockPredicateBlockMatchRandom`.
+/// Blocs testés par un prédicat de règle.
+#[derive(Debug, Clone)]
+pub(super) enum BlockMatch {
+    /// Type de bloc, tous ses états (`BlockMatch`, `BlockMatchRandom`).
+    Block(String),
+    /// État exact parmi des états par défaut (`TrueIfFound`, 0xd333750 : ensemble de `Block*`).
+    In(Vec<u32>),
+    /// Tout état hors d'une liste d'états par défaut (`AlwaysTrueExcept`, 0xd333da0).
+    NotIn(Vec<u32>),
+}
+
+/// Prédicat d'une règle de processeur : blocs testés, avec une probabilité.
 #[derive(Debug, Clone)]
 pub(super) struct BlockPredicate {
-    pub block: String,
+    pub blocks: BlockMatch,
     pub probability: Option<f32>,
 }
 
 impl BlockPredicate {
+    /// Le bloc `id` est-il de ceux du prédicat (sans tirage) ?
+    pub fn matches(&self, id: u32) -> bool {
+        match &self.blocks {
+            BlockMatch::Block(name) => BLOCKS.name_for(id) == Some(name.as_str()),
+            BlockMatch::In(list) => list.contains(&id),
+            BlockMatch::NotIn(list) => !list.contains(&id),
+        }
+    }
+
     /// Test de BDS : `BlockMatch` compare le type (0xd334240) ; `BlockMatchRandom` (0xd334670) ne tire
-    /// `nextFloat < p` que si le type correspond, et pas du tout pour `p >= 1` (0x49cab20).
+    /// `nextFloat < p` que si le type correspond, et pas du tout pour `p >= 1` (0x49cab20). `TrueIfFound` et
+    /// `AlwaysTrueExcept` tirent `nextFloat <= p` (0x49cab60), sauf pour `p >= 1`.
     fn test(&self, id: u32, rng: &mut BedrockRandom) -> bool {
-        if BLOCKS.name_for(id) != Some(self.block.as_str()) {
+        if !self.matches(id) {
             return false;
         }
+        let strict = matches!(self.blocks, BlockMatch::Block(_));
         match self.probability {
             None => true,
-            Some(p) if p <= 0.0 => false,
             Some(p) if p >= 1.0 => true,
-            Some(p) => rng.next_float() < p,
+            Some(p) if strict && p <= 0.0 => false,
+            Some(p) if !strict && p <= -f32::EPSILON => false,
+            Some(p) if strict => rng.next_float() < p,
+            Some(p) => rng.next_float() <= p,
         }
     }
 }
@@ -495,9 +538,27 @@ fn str_at(v: &Value, i: usize) -> String {
     v[i].as_str().unwrap_or_default().to_string()
 }
 
+/// Prédicat `{block, probability}`, `{in: [...], probability}` ou `{not_in: [...], probability}`.
 fn predicate(v: &Value) -> Option<BlockPredicate> {
+    let states = |list: &Value| -> Vec<u32> {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|b| BLOCKS.get(b))
+            .collect()
+    };
+    let blocks = if let Some(block) = v["block"].as_str() {
+        BlockMatch::Block(block.to_string())
+    } else if v["in"].is_array() {
+        BlockMatch::In(states(&v["in"]))
+    } else if v["not_in"].is_array() {
+        BlockMatch::NotIn(states(&v["not_in"]))
+    } else {
+        return None;
+    };
     Some(BlockPredicate {
-        block: v["block"].as_str()?.to_string(),
+        blocks,
         probability: v["probability"].as_f64().map(|p| p as f32),
     })
 }
@@ -564,7 +625,7 @@ impl Piece {
 }
 
 /// Mélange de Fisher-Yates « en avant » des mélanges de l'assemblage.
-fn shuffle<T>(items: &mut [T], rng: &mut BedrockRandom) {
+pub(super) fn shuffle<T>(items: &mut [T], rng: &mut BedrockRandom) {
     for i in 1..items.len() {
         let j = (rng.next_u32() % (i as u32 + 1)) as usize;
         if j != i {
@@ -574,7 +635,7 @@ fn shuffle<T>(items: &mut [T], rng: &mut BedrockRandom) {
 }
 
 /// Quatre rotations mélangées (0xd3b3520).
-fn shuffled_rotations(rng: &mut BedrockRandom) -> [Rotation; 4] {
+pub(super) fn shuffled_rotations(rng: &mut BedrockRandom) -> [Rotation; 4] {
     let mut r = [1usize, 2, 3, 0];
     if rng.next_u32() & 1 == 0 {
         r.swap(0, 1);

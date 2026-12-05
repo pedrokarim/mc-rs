@@ -602,10 +602,7 @@ fn apply_rules(rules: &[Rule], block: u32, world: u32, pos: (i32, i32, i32)) -> 
         let test =
             |p: &Option<super::jigsaw::BlockPredicate>, id: u32, rng: &mut JavaRandom| match p {
                 None => true,
-                Some(p) => {
-                    BLOCKS.name_for(id) == Some(p.block.as_str())
-                        && p.probability.is_none_or(|pr| rng.next_float() < pr)
-                }
+                Some(p) => p.matches(id) && p.probability.is_none_or(|pr| rng.next_float() < pr),
             };
         if test(&rule.input, block, &mut rng) && test(&rule.location, world, &mut rng) {
             return rule.output;

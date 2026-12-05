@@ -112,6 +112,9 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     let outposts = starts_near(&probe, seed, GridStructure::PillagerOutpost, cx, cz, reach);
     super::outpost::build(&mut canvas, &seeds, &outposts);
     super::mineshaft::build(&mut canvas, &probe, &seeds);
+    let reach = super::ancient_city::REACH;
+    let cities = starts_near(&probe, seed, GridStructure::AncientCity, cx, cz, reach);
+    super::ancient_city::build(&mut canvas, &seeds, &cities);
     // shortcut: la chambre d'épreuves efface la mine qu'elle croise ; chez BDS, la mine ne creuse rien dans la
     // chambre mais pose son plancher dans le vide des salles (une centaine de blocs sur la chambre relevée qui
     // croise une mine). À reprendre en marquant les blocs de la chambre dans `Canvas`.

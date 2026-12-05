@@ -79,7 +79,8 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `structures/template.rs`, `place.rs`, `shapes.rs` | gabarits `.nbt`, pose (`LegacyStructureTemplate::placeInWorld`), états de voisinage de 1.26.50 |
 | `structures/piece.rs` | boîtes et primitives des pièces (`StructurePiece` de BDS) |
 | `structures/jigsaw.rs` | assemblage par blocs puzzle de BDS, pools, processeurs ; `village.rs` s'en sert |
-| `structures/jigsaw_structure.rs` | structures puzzle reprises de Java (`JigsawPlacement`) : chambres d'épreuves |
+| `structures/jigsaw_placement.rs` | assemblage par blocs puzzle à file de priorité de Bedrock (`JigsawPlacement`) ; `ancient_city.rs` s'en sert |
+| `structures/jigsaw_structure.rs` | structures puzzle reprises de Java (`JigsawPlacement`) : chambres d'épreuves, ruines de sentier |
 | `structures/terrain_adjustment.rs` | adaptation du terrain aux pièces des structures puzzle (barbes de BDS et de Java) |
 | `structures/*.rs` (une par structure) | épave, igloo, pyramide, temple de la jungle, cabane de sorcière, trésor, ruines sous-marines, avant-poste, portail en ruine, mine (`mineshaft.rs`, `mineshaft_pieces.rs`), fort (`stronghold.rs`, placement seul) |
 
@@ -271,7 +272,8 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), créatures, villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris | block entities des générateurs d'épreuves, des coffres-forts et des pots ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
-| Monument, manoir, cité antique, fort | placement seulement | génération des pièces |
+| Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
+| Monument, manoir, fort | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
@@ -295,7 +297,8 @@ pour la pièce de départ, `y0` plus la hauteur du bloc puzzle raccordé à la m
 noyau de 24 × 24 × 24 de 0xd2ec2f0. La hauteur du bloc puzzle se vérifie sur les relevés : avec un sol à `y0 + 1`
 pour toutes les pièces, les blocs identiques tombent de 82,7 à 64,6 % (plaines) et de 75,8 à 59,1 % (seconde
 plaine). Les surface rules et la décoration lisent la surface adaptée ; les hauteurs de pose des pièces et les
-biomes de surface lisent celle du bruit seul. Restent les barbes des types 1 et 2 (cités antiques, bastions).
+biomes de surface lisent celle du bruit seul. Le type 1 (cités antiques) est décrit plus bas ; reste le type 2
+(bastions).
 
 #### Chambres d'épreuves
 
@@ -355,6 +358,47 @@ Mesure (graine 4817747595384169343, ruines aux blocs 615, -827 ; 1847, -1403 ;
 1170, 1090 et 1422 blocs de ruine, tous identiques à ceux de BDS ; 89,5 à 92,0 % de toute la boîte (terrain,
 grottes et végétation compris).
 
+#### Cités antiques
+
+Les cités passent par l'assemblage à file de priorité de Bedrock (`JigsawPlacement`, construit en 0xd3b12c0),
+porté dans `jigsaw_placement.rs`, avec les pools écrits en dur dans BDS et relevés dans `pools/ancient_city.json`.
+Les 57 gabarits viennent du pack `vanilla` (`structures/ancient_city/`). Le départ (0x4f3e5b0 puis 0xd3aad50) tire
+dans le générateur du test de la grille la rotation (`r(4)`), puis l'élément de `ancient_city/city_center`. La pièce
+de départ est ancrée par son bloc puzzle `minecraft:city_anchor` sur le coin du chunk et posée pour que l'ancre soit
+à y = -28 (hauteur des pièces de cité -27, 0xd3ac670). L'assemblage va jusqu'à la profondeur 7, dans 128 blocs autour
+du centre de la pièce de départ.
+
+L'assemblage de Bedrock s'écarte de celui de Java sur trois points. Les blocs puzzle d'une pièce sont mélangés puis
+triés par priorité de sélection, et le pool de repli n'est essayé que si le pool n'a rien posé. Chaque pièce porte un
+indice d'espace libre : une pièce raccordée hors de la boîte de sa mère reste dans l'espace de sa mère ; pour un
+raccord qui part dans la boîte de la mère, chaque candidat qui se raccorde avance l'indice d'un cran, et l'espace
+de cet indice reçoit la boîte de la mère comme boîte permise. Enfin, une pièce est posée si une boîte permise de son
+espace la contient et si elle ne touche aucune boîte prise, sur les trois axes, bornes comprises.
+
+Le relevé des pools avait manqué l'élément vide, créé sans nom (0xd3283c0) : poids 7 en tête de
+`ancient_city/structures` (0x514f2ce), poids 1 après la feature du sculk dans `ancient_city/sculk`. Sans lui, le premier
+bâtiment tiré est un autre et la cité diverge dès la dix-septième pièce.
+
+Les trois listes de processeurs (0x5157d70) enchaînent leurs règles comme celles des villages : briques et tuiles de
+deepslate fissurées (30 %), lanternes des âmes ôtées (5 %), dalles de tuiles ôtées (30 %, murs seulement), un bloc de
+deepslate sur vingt ôté (bâtiments et murs). Leur prédicat de lieu (`AlwaysTrueExcept`) épargne onze blocs du monde
+(bedrock, deepslate renforcée, générateur, capteur sculk, redstone). `TrueIfFound` et `AlwaysTrueExcept` tirent
+`nextFloat <= p`, `BlockMatchRandom` tire `nextFloat < p`. Les gabarits n'ont pas de blocs d'air : une pièce de
+cité ne vide rien autour d'elle. Aucun écart de blocs fissurés ne reste sur les deux cités relevées.
+
+Le terrain s'adapte par la barbe du type 1 (`terrain_adjustment.rs`, entrée 0xd30bbd0, contribution 0xd2ee730) :
+noyau des villages pondéré par `1,5 − d / r`, `d` la distance au centre de la boîte élargie, `r` son demi-côté plus
+1 sous le sol, plus 5 au-dessus. Elle creuse la grande salle de la cité : dans la boîte de la cité du chunk 105, -41
+élargie de 12 blocs, hors blocs de la cité, le terrain solide ou vide est le même que chez BDS dans 99,74 % des
+cases, contre 78,36 % sans elle (99,14 % pour la seconde cité).
+
+Mesure (graine 4817747595384169343, cités des chunks 105, -41 et 124, 27, 84 et 87 pièces, test ignoré
+`list_city_pieces` et relevé de BDS) : toutes les pièces sont à la place et dans la rotation de BDS ; 76,45 et
+74,50 % des blocs de la cité identiques, 94,97 et 94,17 % de toute la boîte. L'écart restant est le sculk (un peu
+plus de 8 000 blocs de chaque cité recouverts chez BDS, plus les capteurs et les hurleurs) : le bloc `sculk_catalyst`
+et ses plaques (`sculk_catalyst_with_patches_city`, `SculkPatchFeature` de BDS, 0xd402240) ne sont pas posés. Restent
+aussi une trentaine de fils de redstone sans leurs états de raccord.
+
 ## Lacs de lave
 
 BDS pose ses lacs dans `OverworldGenerator::postProcess` (0x517cd10), avant les donjons et les `feature_rules`,
@@ -407,7 +451,9 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 ## Reste à faire
 
 - Villages : features du décor, créatures, mesure d'un village enneigé.
-- Génération des monuments, manoirs, cités antiques, forts.
+- Génération des monuments, manoirs, forts.
+- Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
+  raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
 - Entités des structures.
 - Canyons sous-marins.

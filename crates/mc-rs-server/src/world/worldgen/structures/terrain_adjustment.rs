@@ -3,14 +3,23 @@
 //!
 //! Chaque pièce posée par l'assemblage et projetée `rigid` (vtable + 0x28 de l'élément à faux, 0xd337a80)
 //! inscrit une entrée dans tous les chunks à 12 blocs au plus de sa boîte (0xd2ec770), selon le type d'ajustement
-//! de la pièce (vtable + 0x88) : 0 pour les villages (0xd3801e0), 1 pour les cités antiques et les bastions.
-//! Entrée du type 0 (0xd30b6e0) : la boîte élargie de 2 blocs en X et en Z, et le niveau du sol, `y0` plus le
-//! décalage de la pièce (1 pour la pièce de départ, 0xd3b370d ; pour les autres, la hauteur du bloc puzzle de
-//! la pièce qui l'a raccordée à sa mère, 0xd3b49d3).
+//! de la pièce (vtable + 0x88) : 0 pour les villages (0xd3801e0), 1 pour les cités antiques (0xd3ac6b0), 2 pour
+//! les bastions. Entrée du type 0 (0xd30b6e0) : la boîte élargie de 2 blocs en X et en Z, et le niveau du sol,
+//! `y0` plus le décalage de la pièce (1 pour la pièce de départ, 0xd3b370d ; pour les autres, la hauteur du
+//! bloc puzzle de la pièce qui l'a raccordée à sa mère, 0xd3b49d3). Entrée du type 1 (0xd2edca0, puis
+//! 0xd30bbd0) : la même boîte et le même sol, le centre de la boîte élargie (`x0 − 2 + (x1 − x0 + 5) / 2`,
+//! division entière), son demi-côté `R = max(x1 − x0 + 5, z1 − z0 + 5) × 0,5` et deux rayons ajoutés, 1 sous le
+//! sol et 5 au-dessus (0x11983f0, 0x1198988).
 //!
 //! En chaque bloc du chunk, la contribution (0xd2ee730) s'ajoute à la densité du terrain après le `squeeze`
-//! (0x5288b10) : pour chaque entrée, `0,8 × K(dx, y − sol, dz)`, où `dx` et `dz` sont les distances à la boîte
-//! élargie (0 dedans) et `K` le noyau de 24 × 24 × 24 de 0xd2ec2f0, en flottants simple précision.
+//! (0x5288b10), en flottants simple précision, entrées du type 1 d'abord :
+//! - type 1 : `dy = y − sol` sous le sol, 0 jusqu'au haut de la boîte, `y − y1` au-dessus ; `d` la distance
+//!   du bloc au centre (avec `dy` en hauteur) et `r = R + 1` ou `R + 5` selon que `y` est au plus au sol ou
+//!   au-dessus ; l'entrée ajoute `K(dx, dy, dz) × (1,5 − d / r)` si `d ≤ r` (0x119858c) ;
+//! - type 0 : `0,8 × K(dx, y − sol, dz)` ;
+//!
+//! où `dx` et `dz` sont les distances à la boîte élargie (0 dedans) et `K` le noyau de 24 × 24 × 24 de
+//! 0xd2ec2f0.
 //!
 //! Les structures portées de Java (`br::worldgen`, chambres d'épreuves, ruines de sentier) ont leur propre barbe
 //! (0xd2f06a0), ajoutée au même endroit, en double précision : `Beardifier` de Java, avec des tables
@@ -20,11 +29,12 @@
 //! plus son décalage). Chaque raccord entre deux pièces ajoute `0,4 × K(dx, dy, dz)`, `dy` mesuré depuis le sol
 //! du raccord.
 //!
-//! shortcut: types 1 et 2 de Bedrock (cités antiques, bastions) et types `beard_thin`, `beard_box` de la barbe
-//! de Java non portés, à reprendre avec ces structures.
+//! shortcut: type 2 de Bedrock (bastions) et types `beard_thin`, `beard_box` de la barbe de Java non portés, à
+//! reprendre avec ces structures.
 
 use std::sync::LazyLock;
 
+use super::ancient_city;
 use super::generate::starts_near;
 use super::jigsaw::{BoundingBox, Projection};
 use super::jigsaw_structure::{self, Adaptation};
@@ -84,6 +94,70 @@ struct Entry {
     ground: i32,
 }
 
+/// Entrée du type 1 (cités antiques).
+#[derive(Debug, Clone, Copy)]
+struct BoxEntry {
+    /// Boîte élargie de 2 blocs en X et en Z.
+    bb: BoundingBox,
+    ground: i32,
+    centre_x: i32,
+    centre_z: i32,
+    /// Demi-côté de la boîte élargie.
+    half: f32,
+}
+
+/// Rayons ajoutés au demi-côté d'une entrée du type 1 : au plus au niveau du sol, puis au-dessus.
+const BOX_BELOW: f32 = 1.0;
+const BOX_ABOVE: f32 = 5.0;
+/// Constante du poids d'une entrée du type 1 (0x119858c).
+const BOX_FALLOFF: f32 = 1.5;
+
+impl BoxEntry {
+    fn new(b: BoundingBox, ground: i32) -> Self {
+        let (w, d) = (b.x1 - b.x0 + 5, b.z1 - b.z0 + 5);
+        Self {
+            bb: BoundingBox {
+                x0: b.x0 - 2,
+                z0: b.z0 - 2,
+                x1: b.x1 + 2,
+                z1: b.z1 + 2,
+                ..b
+            },
+            ground,
+            centre_x: w / 2 + b.x0 - 2,
+            centre_z: d / 2 + b.z0 - 2,
+            half: (w as f32 * 0.5).max(d as f32 * 0.5),
+        }
+    }
+
+    /// Contribution au bloc `(x, y, z)` (première boucle de 0xd2ee730).
+    fn at(&self, x: i32, y: i32, z: i32) -> f32 {
+        let b = &self.bb;
+        let above = y > self.ground;
+        // `y` borné à `[sol, y1]`, la borne haute appliquée en dernier comme BDS.
+        let clamped = if y > b.y1 {
+            b.y1
+        } else if above {
+            y
+        } else {
+            self.ground
+        };
+        let dy = y - clamped;
+        let dx = (x - b.x1).max(b.x0 - x).max(0);
+        let dz = (z - b.z1).max(b.z0 - z).max(0);
+        let (cx, cz) = ((x - self.centre_x) as f32, (z - self.centre_z) as f32);
+        let fy = dy as f32;
+        let dist = (cx * cx + fy * fy + cz * cz).sqrt();
+        let r = if above { BOX_ABOVE } else { BOX_BELOW } + self.half;
+        let weight = if r > 0.0 && dist <= r {
+            BOX_FALLOFF - dist / r
+        } else {
+            0.0
+        };
+        kernel(dx, dy, dz) * weight
+    }
+}
+
 /// Table `T` de la barbe de Java (0xd2ef960), indexée `[a][c][b]` pour `a, b, c` de 0 à 11 :
 /// `clampedMap(√((a/2)² + (b/2)² + (c/2)²), 0, 6, 1, 0)` arrondi en simple précision.
 static JAVA_TABLE: LazyLock<Box<[f32]>> = LazyLock::new(|| {
@@ -131,6 +205,8 @@ struct JunctionEntry {
 #[derive(Debug, Default)]
 pub(crate) struct TerrainAdjustment {
     entries: Vec<Entry>,
+    /// Entrées du type 1.
+    boxes: Vec<BoxEntry>,
     /// Pièces rigides des structures portées de Java.
     rigid: Vec<RigidEntry>,
     junctions: Vec<JunctionEntry>,
@@ -174,6 +250,32 @@ impl TerrainAdjustment {
                 });
             }
         }
+        let mut boxes = Vec::new();
+        let starts = starts_near(
+            &probe,
+            seed,
+            GridStructure::AncientCity,
+            cx,
+            cz,
+            ancient_city::REACH,
+        );
+        for (sx, sz) in starts {
+            let Some(city) = ancient_city::layout(seed, sx, sz) else {
+                continue;
+            };
+            for p in &city.pieces {
+                let b = p.bb;
+                if p.element.projection != Projection::Rigid
+                    || cx < (b.x0 - HALF) >> 4
+                    || cx > (b.x1 + HALF) >> 4
+                    || cz < (b.z0 - HALF) >> 4
+                    || cz > (b.z1 + HALF) >> 4
+                {
+                    continue;
+                }
+                boxes.push(BoxEntry::new(b, b.y0 + p.ground_delta));
+            }
+        }
         let mut rigid = Vec::new();
         let mut junctions = Vec::new();
         let (x0, z0) = (cx * 16 - HALF, cz * 16 - HALF);
@@ -212,6 +314,7 @@ impl TerrainAdjustment {
         let y_min = entries
             .iter()
             .map(|e| e.ground - HALF)
+            .chain(boxes.iter().map(|e| e.ground - HALF))
             .chain(rigid.iter().map(|r| match r.adaptation {
                 Adaptation::Encapsulate => r.bb.y0 - HALF + 1,
                 Adaptation::Bury => r.ground - HALF + 1,
@@ -222,6 +325,7 @@ impl TerrainAdjustment {
         let y_max = entries
             .iter()
             .map(|e| e.ground + HALF - 1)
+            .chain(boxes.iter().map(|e| e.bb.y1.max(e.ground) + HALF - 1))
             .chain(rigid.iter().map(|r| match r.adaptation {
                 Adaptation::Encapsulate => r.bb.y1 + HALF - 1,
                 Adaptation::Bury => r.ground + HALF - 1,
@@ -231,6 +335,7 @@ impl TerrainAdjustment {
             .unwrap_or(-1);
         Self {
             entries,
+            boxes,
             rigid,
             junctions,
             y_min,
@@ -240,16 +345,22 @@ impl TerrainAdjustment {
 
     /// Vrai si aucune entrée ne touche le chunk.
     pub(crate) fn is_empty(&self) -> bool {
-        self.entries.is_empty() && self.rigid.is_empty() && self.junctions.is_empty()
+        self.entries.is_empty()
+            && self.boxes.is_empty()
+            && self.rigid.is_empty()
+            && self.junctions.is_empty()
     }
 
-    /// Contribution au bloc `(x, y, z)` : barbe de Bedrock (0xd2ee730, boucle du type 0), puis barbe de Java
-    /// (0xd2f06a0).
+    /// Contribution au bloc `(x, y, z)` : barbe de Bedrock (0xd2ee730, boucles des types 1 et 0), puis barbe
+    /// de Java (0xd2f06a0).
     pub(crate) fn at(&self, x: i32, y: i32, z: i32) -> f64 {
         if y < self.y_min || y > self.y_max {
             return 0.0;
         }
         let mut sum = 0.0f32;
+        for e in &self.boxes {
+            sum += e.at(x, y, z);
+        }
         for e in &self.entries {
             let dx = (e.bb.x0 - x).max(x - e.bb.x1).max(0);
             let dz = (e.bb.z0 - z).max(z - e.bb.z1).max(0);

@@ -1,11 +1,13 @@
 //! Structures de l'overworld : placement (identique à BDS), `/locate`, génération.
 
+mod ancient_city;
 mod buried_treasure;
 pub(crate) mod canvas;
 mod desert_pyramid;
 pub(crate) mod generate;
 mod igloo;
 mod jigsaw;
+mod jigsaw_placement;
 mod jigsaw_structure;
 mod jungle_temple;
 pub mod mineshaft;
