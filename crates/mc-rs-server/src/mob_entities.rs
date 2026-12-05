@@ -1411,11 +1411,11 @@ impl MobKind {
 pub struct MobEntity {
     pub base: EntityBase,
     pub kind: MobKind,
-    /// Ticks de jeu depuis l'apparition ou le dernier coup reçu : un mob ne disparaît au hasard qu'après
-    /// 30 s sans coup (Java `noActionTime`, remis à zéro à l'apparition). Relevé sur BDS 1.26.66.1
-    /// (`mobs_spawn.json`) : 8 mobs naturels sur 199 retirés dans leurs 5 premières secondes ; avec un
-    /// compteur qui partait de l'infini, mc-rs en retirait 61 sur 307.
-    ticks_since_hurt: u32,
+    /// Ticks de jeu « sans action » (`NoActionTimeComponent` de BDS, `noActionTime` de Java) : remis à
+    /// zéro à l'apparition, par un coup reçu et tant qu'un joueur est à 32 blocs ou moins. Un mob ne
+    /// disparaît au hasard qu'au-delà de 30 s. Relevé sur BDS 1.26.66.1 (`mobs_spawn.json`) : aucun des
+    /// 65 mobs retirés au hasard ne l'a été avant 30 s passées sans interruption à plus de 32 blocs.
+    no_action_ticks: u32,
     /// Lieu d'apparition, pour un mob du spawner naturel : il compte dans le plafond de surface ou de
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
@@ -1472,7 +1472,7 @@ impl MobEntity {
         let mut mob = Self {
             base,
             kind,
-            ticks_since_hurt: 0,
+            no_action_ticks: 0,
             natural: None,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -1564,11 +1564,27 @@ pub struct TickResult {
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
 /// 44 blocs du joueur le plus proche, tout de suite ; au-delà de 32 blocs, une chance sur 800 par tick
-/// s'ils sont là depuis 30 s sans avoir été blessés.
+/// après 30 s sans action (voir `MobEntity::no_action_ticks`).
 const DESPAWN_INSTANT_DIST_SQ: f64 = 44.0 * 44.0;
 const DESPAWN_RANDOM_DIST_SQ: f64 = 32.0 * 32.0;
 const DESPAWN_RANDOM_CHANCE: u32 = 800;
-const DESPAWN_HURT_GRACE_TICKS: u32 = 30 * 20;
+const DESPAWN_INACTIVITY_TICKS: u32 = 30 * 20;
+/// Décision de disparition d'un mob naturel à `nearest_sq` (distance au carré) du joueur le plus proche,
+/// après l'incrément du tick de `no_action_ticks` ; remet ce compteur à zéro si un joueur est proche.
+fn should_despawn<R: rand::Rng>(no_action_ticks: &mut u32, nearest_sq: f64, rng: &mut R) -> bool {
+    if nearest_sq > DESPAWN_INSTANT_DIST_SQ {
+        return true;
+    }
+    if nearest_sq <= DESPAWN_RANDOM_DIST_SQ {
+        *no_action_ticks = 0;
+        return false;
+    }
+    // shortcut: BDS a aussi un système qui accélère ce compteur pour les monstres en pleine lumière
+    // (`noActionTime += 2` de Java) ; seuil non relevé, à ajouter avec une mesure de monstres de surface
+    // le jour.
+    *no_action_ticks >= DESPAWN_INACTIVITY_TICKS && rng.gen_range(0..DESPAWN_RANDOM_CHANCE) == 0
+}
+
 /// Hauteur de chute (blocs) sans dégât ; au-delà : 1 dégât par bloc supplémentaire.
 const FALL_DAMAGE_THRESHOLD: f32 = 3.0;
 /// Reproduction : durée du mode amour (~30 s), cooldown après reproduction
@@ -1776,7 +1792,7 @@ impl MobEntityManager {
         attacker_runtime_id: Option<u64>,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
-        entity.ticks_since_hurt = 0;
+        entity.no_action_ticks = 0;
         let max_health = entity.kind.max_health();
         let current = entity
             .base
@@ -1929,7 +1945,7 @@ impl MobEntityManager {
             }
 
             // --- Disparition loin des joueurs (mobs du spawner naturel seulement) ---
-            entity.ticks_since_hurt = entity.ticks_since_hurt.saturating_add(1);
+            entity.no_action_ticks = entity.no_action_ticks.saturating_add(1);
             if entity.natural.is_some()
                 && entity.kind.can_despawn()
                 && !entity.state.persistent()
@@ -1944,12 +1960,11 @@ impl MobEntityManager {
                         dx * dx + dy * dy + dz * dz
                     })
                     .fold(f64::MAX, f64::min);
-                if nearest_sq > DESPAWN_INSTANT_DIST_SQ
-                    || (nearest_sq > DESPAWN_RANDOM_DIST_SQ
-                        && entity.ticks_since_hurt >= DESPAWN_HURT_GRACE_TICKS
-                        && rand::Rng::gen_range(&mut rand::thread_rng(), 0..DESPAWN_RANDOM_CHANCE)
-                            == 0)
-                {
+                if should_despawn(
+                    &mut entity.no_action_ticks,
+                    nearest_sq,
+                    &mut rand::thread_rng(),
+                ) {
                     to_despawn.push(entity_id);
                     continue;
                 }
@@ -2332,7 +2347,7 @@ pub(crate) fn is_supporting_block(runtime_id: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supporting_block, MobEntity, MobEntityManager, MobKind};
+    use super::{is_supporting_block, should_despawn, MobEntity, MobEntityManager, MobKind};
     use crate::item_registry;
     use crate::world::block_registry::BLOCKS;
     use crate::world::chunk_cache::ChunkCache;
@@ -2346,6 +2361,40 @@ mod tests {
     }
 
     /// Disparition selon `minecraft:despawn` de la définition vanilla.
+    /// Compteur d'inactivité de BDS : remis à zéro près d'un joueur, disparition au hasard seulement après
+    /// 30 s passées au-delà de 32 blocs, tout de suite au-delà de 44.
+    #[test]
+    fn despawn_waits_for_thirty_seconds_away_from_players() {
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        let far = 36.0_f64 * 36.0;
+        let mut ticks = 0;
+        // 29 s au loin, puis un passage à 20 blocs : le compteur repart de zéro.
+        for _ in 0..29 * 20 {
+            ticks += 1;
+            assert!(!should_despawn(&mut ticks, far, &mut rng));
+        }
+        ticks += 1;
+        assert!(!should_despawn(&mut ticks, 20.0 * 20.0, &mut rng));
+        assert_eq!(ticks, 0);
+        for _ in 0..30 * 20 - 1 {
+            ticks += 1;
+            assert!(!should_despawn(&mut ticks, far, &mut rng));
+        }
+        // Au-delà de 30 s : une chance sur 800 par tick, soit en moyenne 40 s.
+        let mut waited = 0;
+        loop {
+            ticks += 1;
+            waited += 1;
+            if should_despawn(&mut ticks, far, &mut rng) {
+                break;
+            }
+            assert!(waited < 20_000);
+        }
+        let mut ticks = 0;
+        assert!(should_despawn(&mut ticks, 45.0 * 45.0, &mut rng));
+    }
+
     #[test]
     fn despawn_follows_the_vanilla_definition() {
         for kind in [MobKind::Cow, MobKind::Sheep, MobKind::Zombie, MobKind::Bat] {
