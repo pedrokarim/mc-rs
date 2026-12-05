@@ -56,6 +56,9 @@ pub struct Memory {
     pub walk: Option<crate::mob_physics::WalkIntent>,
     /// Saut demandé pour ce tick.
     pub jump: bool,
+    /// Mèche du creeper : ticks restants avant l'explosion, `None` hors amorçage. Recopié par
+    /// `mob_entities` dans les métadonnées (drapeau IGNITED, clé 55).
+    pub fuse: Option<u32>,
 }
 
 impl Memory {

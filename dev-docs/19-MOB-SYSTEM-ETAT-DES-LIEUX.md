@@ -38,6 +38,8 @@ bedrock-samples.
 | Coups du zombie | portée en boîte (1,44 bloc du centre du joueur), un coup toutes les 20 ticks : harnais `survie-combat/zombie-attaque` réussi | `ai/executor.rs` |
 | Tir du squelette | marche vers le joueur environ 1 s, s'arrête, une flèche toutes les 3 s | `ai/executor.rs`, `ai/species.rs` |
 | Feu au soleil | premier point dès l'apparition, puis un par seconde | `mob_entities.rs` |
+| Mèche du creeper | drapeau IGNITED et clé 55 de 29 à 0, son « fuse », explosion au tick suivant | `ai/executor.rs`, `mob_entities.rs` |
+| Hauteur des sons d'un mob | 0,85 fois sa hauteur | `mob_entities.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris | `mob_entities.rs` |
 
@@ -58,7 +60,7 @@ bedrock-samples.
 - Nage et physique dans l'eau, mobs volants, glace et blocs collants, mobs plus larges qu'un bloc.
 - Comportements : fuite (`panic`), nourriture tenue (`tempt`), reproduction (`breed`), tir des autres
   espèces qui ont `ranged_attack` (sorcière, vagabond, pillard…), lu dans leur définition comme pour le
-  squelette, mèche du creeper (durée et distance), coups au corps à corps des autres espèces, comportements
+  squelette, distances d'amorçage du creeper, coups au corps à corps des autres espèces, comportements
   des volants, creaking, dragon, gardien.
 - Combat : butin (`loot_table.rs`), armure naturelle des mobs autres que le zombie, chance de lâcher
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.

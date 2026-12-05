@@ -173,6 +173,8 @@ pub struct CreeperSwellExecutor {
     speed: f32,
     max_sense_range_sq: f64,
     ignite_range_sq: f64,
+    /// Distance au-delà de laquelle une mèche allumée s'éteint (`swell.stop_distance`).
+    stop_range_sq: f64,
     fuse_max: u32,
     fuse_tick: u32,
 }
@@ -183,9 +185,17 @@ impl CreeperSwellExecutor {
             speed,
             max_sense_range_sq: max_sense_range * max_sense_range,
             ignite_range_sq: ignite_range * ignite_range,
+            stop_range_sq: ignite_range * ignite_range,
             fuse_max,
             fuse_tick: 0,
         }
+    }
+
+    /// Distances de `minecraft:behavior.swell` : amorçage sous `start`, extinction au-delà de `stop`.
+    pub fn with_distances(mut self, start: f64, stop: f64) -> Self {
+        self.ignite_range_sq = start * start;
+        self.stop_range_sq = stop.max(start) * stop.max(start);
+        self
     }
 }
 
@@ -209,21 +219,31 @@ impl Executor for CreeperSwellExecutor {
 
         ctx.memory.look_target = Some([tpos[0] as f64, (tpos[1] + 1.62) as f64, tpos[2] as f64]);
 
-        if d2 <= self.ignite_range_sq {
-            // À portée : on s'arrête et on amorce.
+        let in_range = if self.fuse_tick > 0 {
+            d2 <= self.stop_range_sq
+        } else {
+            d2 <= self.ignite_range_sq
+        };
+        if in_range {
+            // À portée : on s'arrête et on amorce. Sur BDS 1.26.66.1 (mobs_movement.json, étape
+            // creeper), la clé 55 vaut 29 au tick de l'amorçage, descend d'un par tick jusqu'à 0, et
+            // l'explosion a lieu au tick suivant : 30 ticks en tout.
             ctx.memory.move_target = None;
             ctx.memory.clear_move_direction();
             self.fuse_tick += 1;
-            if self.fuse_tick >= self.fuse_max {
+            if self.fuse_tick > self.fuse_max {
+                ctx.memory.fuse = None;
                 ctx.effects.push(AiEffect::Explode {
                     attacker_runtime_id: ctx.base.entity_runtime_id,
                     center: ctx.base.position,
                 });
                 return false; // explose → le mob sera retiré
             }
+            ctx.memory.fuse = Some(self.fuse_max - self.fuse_tick);
         } else {
             // Joueur hors de portée : on désamorce et on continue de traquer.
             self.fuse_tick = 0;
+            ctx.memory.fuse = None;
             ctx.memory
                 .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
         }
@@ -233,6 +253,7 @@ impl Executor for CreeperSwellExecutor {
 
     fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
         self.fuse_tick = 0;
+        memory.fuse = None;
         memory.move_target = None;
         memory.look_target = None;
         memory.clear_move_direction();
@@ -1630,7 +1651,8 @@ mod tests {
         }];
         let mut effects = Vec::new();
         let mut alive = true;
-        for _ in 0..3 {
+        let mut fuses = Vec::new();
+        for _ in 0..4 {
             let mut ctx = ExecCtx {
                 base: &mut base,
                 kind: MobKind::Creeper,
@@ -1639,7 +1661,10 @@ mod tests {
                 effects: &mut effects,
             };
             alive = exec.execute(&mut ctx);
+            fuses.push(memory.fuse);
         }
+        // Comme BDS : mèche de 2 à 0, explosion au tick suivant.
+        assert_eq!(fuses, vec![Some(2), Some(1), Some(0), None]);
         assert!(!alive, "explose à la fin du fuse → behavior terminé");
         assert_eq!(effects.len(), 1, "un effet Explode émis");
         assert!(matches!(effects[0], AiEffect::Explode { .. }));

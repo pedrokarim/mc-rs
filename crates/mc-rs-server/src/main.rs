@@ -1889,6 +1889,15 @@ async fn main() {
                         }
                     }
                     // Corps des mobs morts, au bout de l'animation de mort : RemoveActor, puis XP.
+                    for (dimension, bytes) in tick_result.sounds {
+                        broadcast_packet_dim(
+                            &mut connections,
+                            &mut raknet,
+                            dimension,
+                            packet_id::LEVEL_SOUND_EVENT,
+                            &bytes,
+                        );
+                    }
                     for corpse in tick_result.corpses_removed {
                         broadcast_entity_remove_culled(
                             &mut connections,
@@ -2063,7 +2072,7 @@ async fn main() {
                         .map(|m| {
                             let sound = mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
                                 mc_rs_proto::packets::world::LevelSoundEvent::AMBIENT,
-                                m.base.position,
+                                m.kind.sound_position(m.base.position),
                                 m.kind.actor_type(),
                                 m.base.entity_unique_id,
                                 false,
@@ -2557,7 +2566,7 @@ fn apply_mob_damage_broadcast(
         .find(|e| e.base.entity_runtime_id == runtime_id)
         .map(|e| {
             (
-                e.base.position,
+                e.kind.sound_position(e.base.position),
                 e.kind.actor_type(),
                 e.base.entity_unique_id,
                 e.base.dimension,
@@ -2689,10 +2698,16 @@ fn apply_mob_explosion(
     let air = BLOCKS.air;
 
     // Effets audiovisuels : particule + son d'explosion (IDs BedrockProtocol).
+    // Donnée 3 pour un creeper, relevée sur BDS 1.26.66.1 (mobs_movement.json) ; autres sources non
+    // relevées.
+    let particle_data = match source {
+        crate::explosion::ExplosionSource::Creeper => 3,
+        _ => 0,
+    };
     let particle = LevelEvent {
         event_id: LevelEvent::PARTICLE_EXPLODE,
         position: center,
-        event_data: 0,
+        event_data: particle_data,
     }
     .encode();
     let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());

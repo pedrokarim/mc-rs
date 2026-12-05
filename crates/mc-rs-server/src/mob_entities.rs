@@ -1188,6 +1188,19 @@ impl MobKind {
         self.desc().category
     }
 
+    /// Hauteur, au-dessus des pieds, des sons du mob : 0,85 × sa hauteur. Relevé sur les sons
+    /// « spawn » de BDS 1.26.66.1 (mobs_summon.json) : 1,105 pour la vache (1,3), 1,615 pour le zombie
+    /// et le squelette (1,9), 1,53 pour le creeper (1,8).
+    // shortcut: exceptions relevées non portées (ghast et happy ghast 2, dragon 1, poisson-globe et endermite 0), à reprendre avec les sons de ces mobs.
+    pub fn sound_height(self) -> f32 {
+        self.size().1 * 0.85
+    }
+
+    /// Position des sons du mob dont les pieds sont en `feet`.
+    pub fn sound_position(self, feet: [f32; 3]) -> [f32; 3] {
+        [feet[0], feet[1] + self.sound_height(), feet[2]]
+    }
+
     pub fn ai_profile(self) -> AiProfile {
         self.desc().profile
     }
@@ -1641,6 +1654,8 @@ pub struct TickResult {
     pub despawned: Vec<MobEntity>,
     /// Corps arrivés au bout de l'animation de mort : RemoveActor et XP.
     pub corpses_removed: Vec<Corpse>,
+    /// LevelSoundEvent à diffuser dans une dimension (mèche du creeper).
+    pub sounds: Vec<(i32, Vec<u8>)>,
     /// SetActorData à diffuser (changement de flag, ex ONFIRE) : (unique_id, bytes).
     pub metadata_updates: Vec<(i64, Vec<u8>)>,
     /// Dégâts environnementaux à appliquer (feu, chute) : (runtime_id, montant).
@@ -1808,6 +1823,30 @@ pub struct MobEntityManager {
     ai: HashMap<u64, AiComponent>,
     /// Mobs morts dont le corps reste affiché le temps de l'animation de mort.
     corpses: Vec<Corpse>,
+}
+
+/// Valeur de la mèche (clé 55) au tick où BDS joue le son « fuse » : 27, deux ticks après l'amorçage.
+const FUSE_SOUND_AT: u32 = 27;
+/// Clé de métadonnée de la mèche (PMMP `EntityMetadataProperties::FUSE_LENGTH`, int).
+const FUSE_LENGTH_KEY: u32 = 55;
+
+/// Recopie la mèche de l'IA dans les métadonnées et renvoie le SetActorData à envoyer. Relevé sur BDS
+/// 1.26.66.1 : au tick de l'amorçage, un paquet porte les drapeaux (IGNITED) et la clé 55 ; ensuite,
+/// la clé 55 seule, à chaque tick.
+fn sync_fuse(base: &mut crate::entity::EntityBase, fuse: Option<u32>) -> Option<Vec<u8>> {
+    use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
+    let flag_changed = base.set_entity_flag(entity_flags::IGNITED, fuse.is_some());
+    let fuse_changed = match fuse {
+        Some(left) => base.set_metadata(FUSE_LENGTH_KEY, 2, MetadataValue::Int(left as i32)),
+        // shortcut: désamorçage non relevé sur BDS (drapeau retiré, clé 55 remise à -1 comme dans l'AddActor) ; à relever avec un creeper que le joueur fuit.
+        None if flag_changed => base.set_metadata(FUSE_LENGTH_KEY, 2, MetadataValue::Int(-1)),
+        None => false,
+    };
+    match (flag_changed, fuse_changed) {
+        (false, false) => None,
+        (true, _) => Some(base.metadata_delta_packet(&[0, FUSE_LENGTH_KEY])),
+        (false, true) => Some(base.metadata_delta_packet(&[FUSE_LENGTH_KEY])),
+    }
 }
 
 /// Ticks de jeu entre la mort d'un mob et son RemoveActor. Relevé sur BDS 1.26.66.1 : 1,06 s pour un
@@ -2205,6 +2244,7 @@ impl MobEntityManager {
     ) -> TickResult {
         self.births.append(&mut self.pending_births);
         let mut attack_requests = Vec::new();
+        let mut sounds = Vec::new();
         let mut to_despawn = Vec::new();
         let mut metadata_updates = Vec::new();
         let mut damage_requests = Vec::new();
@@ -2341,6 +2381,23 @@ impl MobEntityManager {
                     chunk_cache,
                     &mut attack_requests,
                 );
+                if let Some(update) = sync_fuse(&mut entity.base, ai.memory.fuse) {
+                    metadata_updates.push((entity.base.entity_unique_id, update));
+                }
+                // Son de la mèche, deux ticks après l'amorçage comme chez BDS.
+                if ai.memory.fuse == Some(FUSE_SOUND_AT) {
+                    sounds.push((
+                        entity.base.dimension,
+                        mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                            mc_rs_proto::packets::world::LevelSoundEvent::FUSE,
+                            entity.kind.sound_position(entity.base.position),
+                            entity.kind.actor_type(),
+                            entity.base.entity_unique_id,
+                            entity.baby,
+                        )
+                        .encode(),
+                    ));
+                }
             }
 
             let old_position = entity.base.position;
@@ -2534,6 +2591,7 @@ impl MobEntityManager {
             attack_requests,
             despawned,
             corpses_removed,
+            sounds,
             metadata_updates,
             damage_requests,
             block_changes,
@@ -3305,6 +3363,26 @@ mod tests {
         }
         assert!(far > before + 0.3, "recul : {before} -> {far}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn creeper_fuse_metadata_follows_bds() {
+        use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
+        let mut creeper = MobEntity::spawn(MobKind::Creeper, [0.0, 64.0, 0.0]);
+        let first = super::sync_fuse(&mut creeper.base, Some(29)).expect("amorçage envoyé");
+        let flags = creeper
+            .base
+            .metadata
+            .iter()
+            .find(|(k, _, _)| *k == 0)
+            .unwrap();
+        assert!(matches!(flags.2, MetadataValue::Long(f) if f & entity_flags::IGNITED != 0));
+        let next = super::sync_fuse(&mut creeper.base, Some(28)).expect("mèche envoyée");
+        // Le premier paquet porte drapeaux et mèche, les suivants la mèche seule.
+        assert!(first.len() > next.len());
+        assert!(super::sync_fuse(&mut creeper.base, Some(28)).is_none());
+        assert!(super::sync_fuse(&mut creeper.base, None).is_some());
+        assert!(super::sync_fuse(&mut creeper.base, None).is_none());
     }
 
     #[test]

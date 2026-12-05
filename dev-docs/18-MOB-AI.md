@@ -238,6 +238,16 @@ de cible, suivante 3,05 s plus tard (`attack_interval` de 3 s). Il ne recule pas
 espèces qui déclarent `ranged_attack` lisent leurs valeurs de la même façon, sans mesure ; celles qui n'en
 ont pas gardent l'ancien tir qui garde ses distances.
 
+Mèche du creeper, relevée sur BDS (`mobs_movement.json`, étape creeper) : au tick de l'amorçage, un
+SetActorData porte le drapeau IGNITED et la clé 55 (`FUSE_LENGTH`) à 29 ; la clé 55 seule descend ensuite d'un
+par tick jusqu'à 0, le son « fuse » part au tick où elle vaut 27, et l'explosion a lieu au tick qui suit le 0
+(LevelEvent 2025 de donnée 3, dégâts de cause 11 au joueur). mc-rs envoie la même suite, vérifiée avec un
+scénario d'un creeper invoqué à 6 blocs du joueur. Les distances d'amorçage et d'extinction (2,5 et 6) viennent
+de `swell` dans la définition, sans mesure.
+
+Les sons d'un mob partent de 0,85 fois sa hauteur au-dessus des pieds, comme ceux de BDS (sons « spawn » du
+scénario `mobs_summon.json`) ; mc-rs les plaçait aux pieds.
+
 Écarts qui restent : un zombie en feu met parfois le joueur en feu chez BDS (règle non relevée) ; les coups du
 bot ne touchent pas le squelette de BDS ; l'armure naturelle des mobs autres que le zombie n'est pas lue.
 
@@ -275,7 +285,7 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `IdleLookExecutor` | `look_at_player`, `random_look_around` | tous les mobs qui les déclarent | tête qui tourne au repos, voir « Regard au repos » |
 | `FlatRandomRoamExecutor` | `random_stroll` (intervalle 120 ticks, 10 blocs) | tous les mobs au sol | vitesse oui ; durée des pauses non |
 | `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | zombie : poursuite, portée en boîte et cadence (voir « Combat ») ; autres espèces non |
-| `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite oui ; mèche et distance non |
+| `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite et mèche (voir « Combat ») ; distances non |
 | `BowAttackExecutor` | `ranged_attack` | Bow | squelette (voir « Combat ») ; autres espèces non |
 | `PanicFleeExecutor` | `panic` | Passive | non |
 | `TemptExecutor` | `tempt` | Passive | non |

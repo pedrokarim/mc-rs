@@ -268,12 +268,23 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             )
         }
         AiProfile::CreeperSwell => {
-            let combat = combat_behavior(Box::new(CreeperSwellExecutor::new(
+            let mut swell = CreeperSwellExecutor::new(
                 beh_speed(kind, &["melee_attack"]),
                 kind.sight_range(),
                 CREEPER_IGNITE_RANGE,
                 CREEPER_FUSE_TICKS,
-            )));
+            );
+            // shortcut: distances de `swell` lues dans la définition (2,5 et 6 pour le creeper), non relevées sur BDS ; à mesurer avec un joueur qui recule devant un creeper amorcé.
+            if let Some(b) = crate::mob_definitions::get(kind.actor_type())
+                .and_then(|d| d.behaviors.get("swell"))
+            {
+                let start = b.get("start_distance").and_then(|v| v.as_f64());
+                let stop = b.get("stop_distance").and_then(|v| v.as_f64());
+                if let (Some(start), Some(stop)) = (start, stop) {
+                    swell = swell.with_distances(start, stop);
+                }
+            }
+            let combat = combat_behavior(Box::new(swell));
             BehaviorGroup::new(
                 idle_look(kind),
                 vec![combat, roam()],

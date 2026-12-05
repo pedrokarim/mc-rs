@@ -2057,6 +2057,8 @@ pub mod entity_flags {
     pub const TEMPTED: i64 = 1 << 6;
     pub const IN_LOVE: i64 = 1 << 7;
     pub const SADDLED: i64 = 1 << 8;
+    /// Creeper amorcé (PMMP `EntityMetadataFlags::IGNITED` = 10).
+    pub const IGNITED: i64 = 1 << 10;
     pub const BABY: i64 = 1 << 11; // PMMP EntityMetadataFlags::BABY = 11
     pub const SITTING: i64 = 1 << 24;
     pub const ANGRY: i64 = 1 << 25;

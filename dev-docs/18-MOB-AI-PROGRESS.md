@@ -124,7 +124,8 @@ un zombie en feu prend parfois feu chez BDS, jamais chez mc-rs.
 - drapeaux NO_AI et BREATHING de l'AddActor.
 
 Non mesuré, à relever sur BDS avant d'y toucher : nage et physique dans l'eau, mobs volants, durée des pauses
-de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette, mèche du creeper,
+de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette, distances
+d'amorçage du creeper,
 coups des espèces autres que le zombie, flèches et boules de feu (encore au tick serveur), traction de la
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 

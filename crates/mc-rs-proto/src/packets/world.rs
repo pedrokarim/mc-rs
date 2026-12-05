@@ -1297,6 +1297,8 @@ impl LevelSoundEvent {
     pub const HURT: &'static str = "hurt";
     pub const ATTACK: &'static str = "attack";
     pub const EXPLODE: &'static str = "explode";
+    /// Mèche du creeper (relevé sur BDS 1.26.66.1 ; PMMP `LevelSoundEvent::FUSE`).
+    pub const FUSE: &'static str = "fuse";
     pub const SHOOT: &'static str = "shoot";
     /// Feu éteint (gophertunnel `SoundEventExtinguishFire`).
     pub const EXTINGUISH_FIRE: &'static str = "extinguish.fire";

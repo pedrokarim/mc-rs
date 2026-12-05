@@ -124,6 +124,36 @@ impl EntityBase {
         false
     }
 
+    /// Pose la métadonnée `key` (ajoutée si absente). Vrai si la valeur a changé.
+    pub fn set_metadata(&mut self, key: u32, ty: u32, value: MetadataValue) -> bool {
+        match self.metadata.iter_mut().find(|(k, _, _)| *k == key) {
+            Some((_, _, current)) if *current == value => false,
+            Some((_, _, current)) => {
+                *current = value;
+                true
+            }
+            None => {
+                self.metadata.push((key, ty, value));
+                true
+            }
+        }
+    }
+
+    /// SetActorData qui ne porte que les clés `keys`, comme ceux que BDS envoie à chaque changement.
+    pub fn metadata_delta_packet(&self, keys: &[u32]) -> Vec<u8> {
+        SetActorData {
+            runtime_entity_id: self.entity_runtime_id,
+            metadata: self
+                .metadata
+                .iter()
+                .filter(|(k, _, _)| keys.contains(k))
+                .cloned()
+                .collect(),
+            tick: 0,
+        }
+        .encode()
+    }
+
     /// Met à l'échelle l'entité (clé métadonnée 38, Float). Pour les bébés (0.5)
     /// et le retour à l'adulte (1.0).
     pub fn set_scale(&mut self, scale: f32) {
