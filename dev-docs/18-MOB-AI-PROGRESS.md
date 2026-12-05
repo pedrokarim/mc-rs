@@ -52,8 +52,8 @@ Corrections, chacune motivée par un écart de cette mesure :
   l'ancien spawner faisait apparaître slimes et phantoms partout, aucun animal la nuit, rien en grotte.
 - plafond et `density_limit` vérifiés à chaque membre du troupeau (chauves-souris par huit,
   zombies par trois en moyenne avant).
-- `/spreadplayers` posait le joueur à y = 128 ; le bot restait en l'air, hors de portée du
-  spawner.
+- mesure faussée un temps par `/spreadplayers`, qui posait le joueur à y = 128 (le bot restait en l'air, hors
+  de portée du spawner) ; corrigé depuis dans le chantier des commandes, qui pose le joueur au sol.
 - un mob ne disparaît au hasard qu'après 30 s sans coup reçu, compté depuis son apparition (61
   des 307 mobs retirés l'étaient dans leurs cinq premières secondes, 8 sur 199 chez BDS) ; les animaux
   disparaissent aussi, comme chez BDS (28 des 38 animaux apparus retirés sans `/kill`).
