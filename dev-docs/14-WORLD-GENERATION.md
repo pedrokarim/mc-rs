@@ -46,10 +46,12 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
    d'un chunk restent en cache (`ore_features::cached_biomes`) pour la passe souterraine de ses voisins.
 3. Règles de surface (`surface.rs`), puis couche de bedrock du fond (`place_bedrock_floor`).
 4. Canyons (`canyon.rs`), puis grottes en tunnels (`carver.rs`), à travers l'aquifère.
+   Les étapes 1 à 4 forment le terrain avant features (`noise_chunk::terrain_grid`). Viennent ensuite les lacs
+   de lave de surface (`lakes.rs`), rejoués sur les 3 × 3 chunks autour, qui relisent ce terrain chez les voisins.
 5. Passe souterraine (`ore_features.rs`) : filons de ce chunk et des voisins qui débordent chez lui.
 6. Arbres, rejoués sur les 3 × 3 chunks autour (seuls les blocs du chunk sont écrits).
 7. Décoration (`decoration.rs`, `disks.rs`) : herbe, fleurs, lianes, plantes aquatiques, coraux, disques, géodes,
-   spéléothèmes, grottes luxuriantes, sculk, lacs de lave, donjons, puits du désert.
+   spéléothèmes, grottes luxuriantes, sculk, donjons, puits du désert.
 8. Structures (`structures/generate.rs`), qui rendent aussi leurs block entities (coffres, générateurs de monstres).
 9. Seconde couche d'eau des blocs posés dans une source, sérialisation des sous-chunks et des biomes 3D.
 
@@ -69,6 +71,7 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `surface.rs` | règles de surface de Java, couche de bedrock de Bedrock |
 | `carver.rs`, `canyon.rs` | grottes en tunnels et canyons de BDS |
 | `ore_features.rs` | passe souterraine de BDS |
+| `lakes.rs` | lacs de lave de surface de BDS (`LakeFeature`) |
 | `features.rs`, `decoration.rs`, `trees.rs`, `disks.rs` | décoration par biome lue dans les données Java, formes d'arbres d'Allay |
 | `dim_noise.rs` | forme commune du Nether et de l'End |
 | `structures/placement.rs` | grilles de régions, sels, candidats ; `mod.rs` : tests de biome et `/locate structure` |
@@ -352,12 +355,35 @@ Mesure (graine 4817747595384169343, ruines aux blocs 615, -827 ; 1847, -1403 ;
 1170, 1090 et 1422 blocs de ruine, tous identiques à ceux de BDS ; 89,5 à 92,0 % de toute la boîte (terrain,
 grottes et végétation compris).
 
+## Lacs de lave
+
+BDS pose ses lacs dans `OverworldGenerator::postProcess` (0x517cd10), avant les donjons et les `feature_rules`,
+avec le générateur du chunk de la passe des structures. Le lac d'eau n'est tiré que si un test sur la version du
+monde passe, ce qui n'est pas le cas d'un monde neuf : avec ce tirage, les deux lacs de lave relevés près du point
+d'apparition ne tombent plus à leur place. Le lac de lave est tiré une fois sur 8 par chunk, à
+`y = nextInt(nextInt(120) + 8)`, gardé si y ≥ 60 et si y ≤ 63 ou une fois sur 10 : il n'y a donc de lacs de lave
+qu'en surface. Il n'y a pas de lac de lave souterrain chez BDS (le `lake_lava_underground` de Java n'existe pas en
+Bedrock), et celui que posait `decoration.rs` est retiré.
+
+`LakeFeature` (0x51ce620, 0x51ce810) reprend celui de Java 1.17 en flottants 32 bits : descente sur la colonne
+du coin de la boîte tant qu'elle est de l'air, 4 à 7 ellipsoïdes dans une boîte de 16 × 8 × 16, refus si une case
+du bord est liquide au niveau 4 ou au-dessus, ou ni solide ni lave en dessous ; lave sous le niveau 4, air
+au-dessus, herbe sur la terre et la terre stérile que le ciel voit, pierre sur les cases solides du bord (toujours
+sous le niveau 4, une fois sur deux au-dessus). Les blocs nommés par le code de BDS (lave, pierre, terre, terre
+stérile, herbe) sont lus dans les FNV-1 que BDS écrit à son initialisation. Un lac déborde sur les chunks voisins :
+il est décidé sur le terrain avant features des chunks que touche sa boîte, le même pour chacun d'eux.
+
+Mesure (graine 4817747595384169343, 10 × 10 chunks autour du point d'apparition) : BDS y a deux lacs de lave, aux
+chunks -3, -1 et 1, -1 ; mc-rs pose les mêmes, 98 et 101 blocs de lave tous à la même place (tests
+`lakes::tests`), et aucun autre. Les autres écarts dans leurs boîtes viennent du terrain (pierre chez BDS, terre chez
+mc-rs, hors des cases du lac) et de la végétation.
+
 ## Décoration
 
 Densités lues dans les données Java (`biome.features`, `placed_feature`, `configured_feature`) : herbe, fleurs,
 fougères, lianes, bambou, canne à sucre, cactus, arbustes morts, citrouilles, melons, champignons, lichen luisant,
 litière de feuilles, buissons, baies, nénuphars, varech, herbe marine, coraux et cornichons de mer, géodes, spéléothèmes,
-grottes luxuriantes, deep dark, lacs de lave. Les arbres suivent la composition vanilla de chaque biome
+grottes luxuriantes, deep dark. Les arbres suivent la composition vanilla de chaque biome
 (`random_selector`) et les formes d'arbres d'Allay (`trees.rs`).
 
 Tout cela utilise un aléa propre à mc-rs, et non les features et les graines de BDS : la décoration n'est pas

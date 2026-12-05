@@ -494,41 +494,6 @@ fn decorate_geode(grid: &mut [u32], pal: &Pal, rng: &mut Random) {
     }
 }
 
-/// Lac de lave souterrain (`lake_lava_underground`, 1/9) : petite cuvette de
-/// lave dans une grotte.
-fn decorate_lava_lake(grid: &mut [u32], pal: &Pal, rng: &mut Random) {
-    if rng.next_bounded_int(9) != 0 {
-        return;
-    }
-    // Cherche un sol de grotte souterrain.
-    for _ in 0..32 {
-        let lx = rng.next_bounded_int(16);
-        let lz = rng.next_bounded_int(16);
-        let wy = MIN_Y + 6 + rng.next_bounded_int(60); // profond (~ -58..2)
-        if at(grid, lx, wy, lz) == pal.air && is_rock(pal, at(grid, lx, wy - 1, lz)) {
-            // Cuvette : lave en bas, air au-dessus, dans un petit ellipsoïde.
-            for dx in -4..=4i32 {
-                for dz in -4..=4i32 {
-                    for dy in -2..=2i32 {
-                        if dx * dx + dz * dz + dy * dy * 4 > 16 {
-                            continue;
-                        }
-                        let (x, y, z) = (lx + dx, wy + dy, lz + dz);
-                        let cur = at(grid, x, y, z);
-                        if !is_rock(pal, cur) && cur != pal.air {
-                            continue;
-                        }
-                        if let Some(i) = idx_ok(x, y, z) {
-                            grid[i] = if dy <= 0 { pal.lava } else { pal.air };
-                        }
-                    }
-                }
-            }
-            return;
-        }
-    }
-}
-
 /// Biome 3D (cellule 4×4×4) à une position locale.
 fn cave_biome<'a>(
     biome3d: &[[[u16; 4]; 4]],
@@ -844,11 +809,10 @@ pub fn decorate(
     // ── Aquatique : kelp / seagrass / coraux ──
     decorate_aquatic(grid, &pal, biome_idx, biome_names, surfaces, &mut rng);
 
-    // ── Features de grottes : glow lichen, dripstone, géodes, lacs de lave ──
+    // ── Features de grottes : glow lichen, dripstone, géodes ──
     decorate_glow_lichen(grid, &pal, &mut rng);
     decorate_dripstone(grid, &pal, &mut rng);
     decorate_geode(grid, &pal, &mut rng);
-    decorate_lava_lake(grid, &pal, &mut rng);
 
     // ── Biomes 3D de grottes : lush caves (mousse/azalée/lianes) & deep dark (sculk) ──
     decorate_lush(grid, &pal, biome3d, biome_names, &mut rng);

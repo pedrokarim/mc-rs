@@ -358,14 +358,39 @@ pub(crate) type ChunkGrid = (
 /// carte de biomes 3D, et les blocs gorgés d'eau (même index que la grille : bloc posé dans de l'eau par la
 /// décoration et capable de la garder, comme l'herbe marine ; l'eau va dans la seconde couche du
 /// sous-chunk). Séparé de la sérialisation pour pouvoir l'inspecter (tests / diagnostics).
-pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> ChunkGrid {
+/// Terrain d'un chunk avant les features : forme, aquifères, surface rules, bedrock du fond, canyons et grottes.
+struct BaseTerrain {
+    grid: Box<[u32]>,
+    /// Plus haut bloc de densité positive du bruit seul, par colonne `[x][z]`.
+    surfaces: [[i32; 16]; 16],
+    /// Même chose sur le terrain adapté aux structures puzzle.
+    ground: [[i32; 16]; 16],
+    /// Biome de surface de chaque colonne.
+    biome_idx: [[u16; 16]; 16],
+    /// Biomes 3D du chunk (`ore_features::ChunkBiomes`).
+    own_biomes: std::sync::Arc<super::ore_features::ChunkBiomes>,
+    /// Cases d'eau juste après le remplissage (eau gardée par les blocs posés ensuite).
+    water_before: Box<[bool]>,
+}
+
+/// Blocs du chunk `(cx, cz)` avant les features (voir [`BaseTerrain`]), pour les features de BDS qui lisent le
+/// terrain des chunks voisins (`lakes`).
+pub(super) fn terrain_grid(seed: u64, cx: i32, cz: i32) -> Box<[u32]> {
+    let router = with_router(seed, |r| r.clone());
+    let climate = super::climate::ClimateSampler::from_router(&router);
+    base_terrain(seed, cx, cz, &router, &climate).grid
+}
+
+fn base_terrain(
+    seed: u64,
+    chunk_x: i32,
+    chunk_z: i32,
+    router: &NoiseRouter,
+    climate: &super::climate::ClimateSampler,
+) -> BaseTerrain {
     let base_x = chunk_x * 16;
     let base_z = chunk_z * 16;
-
-    // Router cloné hors du Mutex (partage d'`Arc<Df>`, peu coûteux).
-    let router = with_router(seed, |r| r.clone());
-    let corners = sample_corners(base_x, base_z, &router);
-    let climate = super::climate::ClimateSampler::from_router(&router);
+    let corners = sample_corners(base_x, base_z, router);
 
     // Surfaces (plus haut bloc solide = densité > 0), calculées AVANT le
     // remplissage : nécessaires à l'aquifère et au placement des biomes.
@@ -410,7 +435,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // différents ; à toutes les hauteurs, comme vanilla (aquifères perchés compris).
     use crate::world::worldgen::aquifer::Fluid;
     let lava = BLOCKS.get("minecraft:lava");
-    let mut aquifer = crate::world::worldgen::aquifer::Aquifer::new(&router, seed);
+    let mut aquifer = crate::world::worldgen::aquifer::Aquifer::new(router, seed);
     let mut grid = vec![BLOCKS.air; GRID_LEN].into_boxed_slice();
     // Au-dessus de `dry`, un vide est forcément de l'air (raccourci exact, `Aquifer::dry_above`).
     let dry = aquifer.dry_above(base_x, base_z, base_x + 15, base_z + 15);
@@ -455,9 +480,8 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 4×4×4). En profondeur, `depth` est élevé → biomes de grottes (lush_caves,
     // dripstone_caves, deep_dark). `biome3d[sub_idx][cx][cz]` = index Java.
     let own_biomes = super::ore_features::cached_biomes(seed, chunk_x, chunk_z, || {
-        chunk_biomes(&climate, base_x, base_z)
+        chunk_biomes(climate, base_x, base_z)
     });
-    let biome3d: Vec<[[u16; 4]; 4]> = own_biomes.to_vec();
 
     // 3) Surface rules vanilla (par biome) : grass/dirt/sable/grès/gravier/
     // terracotta + bedrock/deepslate.
@@ -477,6 +501,36 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // la surface : l'herbe creusée se reporte sur la terre du dessous.
     super::canyon::carve_canyons(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
     super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
+
+    BaseTerrain {
+        grid,
+        surfaces,
+        ground,
+        biome_idx,
+        own_biomes,
+        water_before,
+    }
+}
+
+pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> ChunkGrid {
+    let base_x = chunk_x * 16;
+    let base_z = chunk_z * 16;
+
+    // Router cloné hors du Mutex (partage d'`Arc<Df>`, peu coûteux).
+    let router = with_router(seed, |r| r.clone());
+    let climate = super::climate::ClimateSampler::from_router(&router);
+    let BaseTerrain {
+        mut grid,
+        surfaces,
+        ground,
+        biome_idx,
+        own_biomes,
+        water_before,
+    } = base_terrain(seed, chunk_x, chunk_z, &router, &climate);
+    let biome3d: Vec<[[u16; 4]; 4]> = own_biomes.to_vec();
+
+    // 3c) Lacs de lave de surface, avant la passe souterraine comme chez BDS (`lakes`).
+    super::lakes::place(&mut grid, seed, chunk_x, chunk_z);
 
     // 4) Passe souterraine de Bedrock : minerais, granite, diorite, andésite, tuf, gravier et argile,
     // venus de ce chunk et des voisins dont les filons débordent ici (`ore_features`).
