@@ -265,9 +265,10 @@ fn reconstruct(came_from: &HashMap<Pos, Pos>, end: Pos, start: Pos) -> Vec<[f64;
 }
 
 /// Bloc qui porte un mob (sol, mur), pour [`find_ground_path`] : un bloc qui a une boîte de collision. Une
-/// toile, une fleur ou de l'eau se traversent.
+/// toile, une fleur ou de l'eau se traversent. Un chunk pas encore chargé ne porte rien, ce qui le rend
+/// infranchissable : le lire le générait sur place, dans la boucle principale (40-PERFORMANCE.md).
 pub fn solid_block(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
-    !collision_boxes(cache.get_block(x, y, z)).is_empty()
+    cache.is_loaded(x, z) && !collision_boxes(cache.get_block(x, y, z)).is_empty()
 }
 
 #[cfg(test)]

@@ -43,7 +43,7 @@ generator = "normal"
 # Seed du monde (0 = aléatoire). Même seed = même terrain.
 seed = 0
 
-# Threads de chargement et de génération des chunks (0 = automatique : cœurs moins deux, entre 1 et 4)
+# Threads de chargement et de génération des chunks (0 = automatique : cœurs moins deux, au moins un)
 generation_threads = 0
 
 [gameplay]

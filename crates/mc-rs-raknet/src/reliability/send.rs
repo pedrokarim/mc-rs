@@ -30,13 +30,15 @@ pub struct SendLayer {
     /// seq_number → list of reliable packets in that datagram
     reliable_cache: BTreeMap<u32, Vec<EncapsulatedPacket>>,
 
-    // ── Reliable window (used for flow control, TODO)
-    #[allow(dead_code)]
+    // ── Fenêtre des messages fiables (RakLib `SendReliabilityLayer`) ──
+    /// Plus petit index de message pas encore acquitté.
     reliable_window_start: u32,
-    #[allow(dead_code)]
+    /// Premier index qui ne peut pas encore partir : le client jette un message fiable hors de sa fenêtre.
     reliable_window_end: u32,
-    #[allow(dead_code)]
-    reliable_acked: BTreeMap<u32, bool>,
+    /// Index de message envoyé → acquitté.
+    reliable_window: BTreeMap<u32, bool>,
+    /// Messages fiables au-delà de la fenêtre, envoyés quand elle avance (`reliableBacklog`).
+    reliable_backlog: BTreeMap<u32, EncapsulatedPacket>,
 
     // ── Retransmission timing ──
     /// seq_number → timestamp when sent
@@ -61,7 +63,8 @@ impl SendLayer {
             reliable_cache: BTreeMap::new(),
             reliable_window_start: 0,
             reliable_window_end: SEND_RELIABLE_WINDOW_SIZE,
-            reliable_acked: BTreeMap::new(),
+            reliable_window: BTreeMap::new(),
+            reliable_backlog: BTreeMap::new(),
             datagram_timestamps: BTreeMap::new(),
         }
     }
@@ -133,10 +136,22 @@ impl SendLayer {
     fn queue_encapsulated(&mut self, mut pkt: EncapsulatedPacket) {
         // Assign message index for reliable packets
         if pkt.reliability.is_reliable() {
-            pkt.message_index = Some(self.send_message_index);
+            let index = self.send_message_index;
+            pkt.message_index = Some(index);
             self.send_message_index += 1;
+            // RakLib `addToQueue` : au-delà de la fenêtre, le client jetterait le message, qui partirait
+            // ensuite en renvoi après chaque délai. Il attend dans le backlog que la fenêtre avance.
+            if index >= self.reliable_window_end {
+                self.reliable_backlog.insert(index, pkt);
+                return;
+            }
+            self.reliable_window.insert(index, false);
         }
+        self.pack(pkt);
+    }
 
+    /// Range un paquet dans le datagramme en cours, qui part dès qu'il atteindrait la MTU.
+    fn pack(&mut self, pkt: EncapsulatedPacket) {
         let pkt_size = pkt.total_size();
 
         // Check if adding to current datagram would exceed MTU
@@ -181,8 +196,32 @@ impl SendLayer {
     /// Handle ACK: mark sequence numbers as acknowledged.
     pub fn on_ack(&mut self, seq_numbers: &[u32]) {
         for &seq in seq_numbers {
-            self.reliable_cache.remove(&seq);
+            if let Some(packets) = self.reliable_cache.remove(&seq) {
+                for index in packets.iter().filter_map(|p| p.message_index) {
+                    if let Some(acked) = self.reliable_window.get_mut(&index) {
+                        *acked = true;
+                    }
+                }
+            }
             self.datagram_timestamps.remove(&seq);
+        }
+        // RakLib `updateReliableWindow` : la fenêtre avance sur les messages acquittés sans trou.
+        while self.reliable_window.get(&self.reliable_window_start) == Some(&true) {
+            self.reliable_window.remove(&self.reliable_window_start);
+            self.reliable_window_start += 1;
+            self.reliable_window_end += 1;
+        }
+    }
+
+    /// Envoie les messages du backlog que la fenêtre admet désormais (RakLib `update`).
+    pub fn release_backlog(&mut self) {
+        while let Some(entry) = self.reliable_backlog.first_entry() {
+            if *entry.key() >= self.reliable_window_end {
+                break;
+            }
+            let (index, pkt) = entry.remove_entry();
+            self.reliable_window.insert(index, false);
+            self.pack(pkt);
         }
     }
 
@@ -199,22 +238,19 @@ impl SendLayer {
     }
 
     /// Check for timed-out reliable datagrams (no ACK received within timeout).
+    ///
+    /// Les dates d'envoi croissent avec le numéro de séquence : chaque tick de session envoie toute sa file
+    /// à la même date, les renvois d'abord sous de nouveaux numéros. Le parcours s'arrête donc au premier
+    /// datagramme encore dans les temps, au lieu de relire à chaque tick tous ceux qui attendent un ACK.
     pub fn check_timeouts(&mut self, current_time: f64) {
-        let timeout = RETRANSMIT_TIMEOUT_SECS;
-        let timed_out: Vec<u32> = self
-            .datagram_timestamps
-            .iter()
-            .filter(|(_, &ts)| current_time - ts >= timeout)
-            .map(|(&seq, _)| seq)
-            .collect();
-
-        for seq in timed_out {
-            if let Some(packets) = self.reliable_cache.remove(&seq) {
-                for pkt in packets {
-                    self.resend_queue.push_back(pkt);
-                }
+        while let Some((&seq, &ts)) = self.datagram_timestamps.first_key_value() {
+            if current_time - ts < RETRANSMIT_TIMEOUT_SECS {
+                break;
             }
             self.datagram_timestamps.remove(&seq);
+            if let Some(packets) = self.reliable_cache.remove(&seq) {
+                self.resend_queue.extend(packets);
+            }
         }
     }
 
@@ -271,6 +307,7 @@ impl SendLayer {
         !self.send_queue.is_empty()
             || !self.resend_queue.is_empty()
             || !self.current_datagram.is_empty()
+            || !self.reliable_backlog.is_empty()
     }
 
     /// Flush everything and return all pending.
@@ -313,6 +350,70 @@ mod tests {
         assert_eq!(datagrams[0].packets[0].body, vec![1, 2, 3]);
         assert_eq!(datagrams[0].packets[0].message_index, Some(0));
         assert_eq!(datagrams[0].packets[0].order_index, Some(0));
+    }
+
+    #[test]
+    fn timeouts_resend_only_expired_datagrams() {
+        let reliable = |body: u8| EncapsulatedPacket {
+            reliability: Reliability::Reliable,
+            message_index: None,
+            sequence_index: None,
+            order_index: None,
+            order_channel: None,
+            split: None,
+            body: vec![body],
+        };
+        let mut layer = SendLayer::new(1400);
+        layer.add_packet(reliable(1), true);
+        assert_eq!(layer.flush_all(0.0).len(), 1);
+        layer.add_packet(reliable(2), true);
+        assert_eq!(layer.flush_all(1.5).len(), 1);
+
+        layer.check_timeouts(2.1);
+        let resent = layer.flush_all(2.1);
+        assert_eq!(resent.len(), 1);
+        assert_eq!(resent[0].packets[0].body, vec![1]);
+
+        layer.check_timeouts(3.6);
+        let resent = layer.flush_all(3.6);
+        assert_eq!(resent.len(), 1);
+        assert_eq!(resent[0].packets[0].body, vec![2]);
+    }
+
+    #[test]
+    fn reliable_window_holds_messages_until_acked() {
+        let reliable = || EncapsulatedPacket {
+            reliability: Reliability::Reliable,
+            message_index: None,
+            sequence_index: None,
+            order_index: None,
+            order_channel: None,
+            split: None,
+            body: vec![7],
+        };
+        let mut layer = SendLayer::new(1400);
+        let total = SEND_RELIABLE_WINDOW_SIZE as usize + 10;
+        for _ in 0..total {
+            layer.add_packet(reliable(), true);
+        }
+        let first = layer.flush_all(0.0);
+        assert_eq!(first.len(), SEND_RELIABLE_WINDOW_SIZE as usize);
+
+        // Rien ne part tant que le premier message n'est pas acquitté.
+        layer.on_ack(&[1]);
+        layer.release_backlog();
+        assert!(layer.flush_all(0.1).is_empty());
+
+        layer.on_ack(&[0]);
+        layer.release_backlog();
+        let released = layer.flush_all(0.2);
+        let indexes: Vec<u32> = released
+            .iter()
+            .flat_map(|d| &d.packets)
+            .filter_map(|p| p.message_index)
+            .collect();
+        let end = SEND_RELIABLE_WINDOW_SIZE;
+        assert_eq!(indexes, vec![end, end + 1]);
     }
 
     #[test]

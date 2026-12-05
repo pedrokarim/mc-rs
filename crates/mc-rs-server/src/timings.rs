@@ -59,7 +59,55 @@ pub struct Timings {
     pub total_game_ticks: u64,
     /// Début de la fenêtre des phases (dernière remise à zéro).
     phases_since: Instant,
+    /// Durée de chaque tick serveur depuis la dernière remise à zéro, et s'il portait le tick de jeu.
+    tick_samples: Vec<(Duration, bool)>,
+    /// Plus long traitement des paquets reçus depuis la dernière remise à zéro : la boucle ne tique pas
+    /// pendant ce temps.
+    longest_receive: Duration,
 }
+
+/// Répartition des durées d'une suite de ticks.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct TickDistribution {
+    pub count: usize,
+    pub mean: Duration,
+    pub p50: Duration,
+    pub p99: Duration,
+    pub max: Duration,
+}
+
+impl TickDistribution {
+    fn of(mut samples: Vec<Duration>) -> Self {
+        if samples.is_empty() {
+            return Self::default();
+        }
+        samples.sort_unstable();
+        let count = samples.len();
+        let rank = |q: f64| samples[((count as f64 * q).ceil() as usize).clamp(1, count) - 1];
+        Self {
+            count,
+            mean: samples.iter().sum::<Duration>() / count as u32,
+            p50: rank(0.50),
+            p99: rank(0.99),
+            max: samples[count - 1],
+        }
+    }
+
+    fn line(&self, label: &str) -> String {
+        let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+        format!(
+            "{label} : {} ticks, moyenne {:.3} ms, p50 {:.3} ms, p99 {:.3} ms, max {:.2} ms",
+            self.count,
+            ms(self.mean),
+            ms(self.p50),
+            ms(self.p99),
+            ms(self.max)
+        )
+    }
+}
+
+/// Ticks serveur gardés au plus pour les répartitions : vingt minutes à 100 ticks par seconde.
+const MAX_TICK_SAMPLES: usize = 120_000;
 
 impl Timings {
     fn new() -> Self {
@@ -72,6 +120,8 @@ impl Timings {
             skipped_server_ticks: 0,
             total_game_ticks: 0,
             phases_since: now,
+            tick_samples: Vec::new(),
+            longest_receive: Duration::ZERO,
         }
     }
 
@@ -108,6 +158,35 @@ impl Timings {
                 break;
             }
         }
+    }
+
+    /// Un tick serveur a duré `duration` ; `game_tick` : il portait aussi le tick de jeu.
+    pub fn on_server_tick(&mut self, end: Instant, duration: Duration, game_tick: bool) {
+        self.on_busy(end, duration);
+        if self.tick_samples.len() < MAX_TICK_SAMPLES {
+            self.tick_samples.push((duration, game_tick));
+        }
+    }
+
+    /// Les paquets reçus ont occupé la boucle pendant `duration`.
+    pub fn on_receive(&mut self, end: Instant, duration: Duration) {
+        self.on_busy(end, duration);
+        self.longest_receive = self.longest_receive.max(duration);
+    }
+
+    /// Répartition des ticks de jeu et des autres ticks serveur depuis la dernière remise à zéro.
+    pub fn tick_distributions(&self) -> (TickDistribution, TickDistribution) {
+        let pick = |game: bool| {
+            self.tick_samples
+                .iter()
+                .filter(|(_, g)| *g == game)
+                .map(|(d, _)| *d)
+                .collect()
+        };
+        (
+            TickDistribution::of(pick(true)),
+            TickDistribution::of(pick(false)),
+        )
     }
 
     /// Ticks de jeu par seconde sur les `window` dernières secondes : intervalles entre le premier tick de la
@@ -183,6 +262,8 @@ impl Timings {
     pub fn reset_phases(&mut self) {
         self.phases.clear();
         self.phases_since = Instant::now();
+        self.tick_samples.clear();
+        self.longest_receive = Duration::ZERO;
     }
 
     /// Lignes de TPS de `/status` (PMMP `StatusCommand` : durée de fonctionnement, TPS actuel et moyen avec la
@@ -246,6 +327,13 @@ impl Timings {
             self.usage() * 100.0,
             window_s
         )];
+        let (game, other) = self.tick_distributions();
+        lines.push(game.line("Ticks de jeu"));
+        lines.push(other.line("Autres ticks serveur"));
+        lines.push(format!(
+            "Plus long traitement des paquets reçus : {:.2} ms",
+            self.longest_receive.as_secs_f64() * 1000.0
+        ));
         for (name, stats) in sorted {
             lines.push(format!(
                 "{name} : {:.1} % du temps, {:.3} ms par appel, max {:.2} ms, {} appels",
@@ -323,6 +411,21 @@ mod tests {
         assert_eq!(phases[0].1.average(), Duration::from_millis(3));
         t.reset_phases();
         assert!(t.phases().0.is_empty());
+    }
+
+    #[test]
+    fn tick_distribution_ranks() {
+        let samples: Vec<Duration> = (1..=100).map(Duration::from_millis).collect();
+        let d = TickDistribution::of(samples);
+        assert_eq!(d.count, 100);
+        assert_eq!(d.p50, Duration::from_millis(50));
+        assert_eq!(d.p99, Duration::from_millis(99));
+        assert_eq!(d.max, Duration::from_millis(100));
+        assert_eq!(d.mean, Duration::from_micros(50_500));
+        assert_eq!(
+            TickDistribution::of(Vec::new()),
+            TickDistribution::default()
+        );
     }
 
     #[test]

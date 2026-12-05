@@ -685,7 +685,7 @@ async fn main() {
                     &mut dragon_fight,
                 );
                 drop(_phase);
-                crate::timings::get().on_busy(std::time::Instant::now(), recv_start.elapsed());
+                crate::timings::get().on_receive(std::time::Instant::now(), recv_start.elapsed());
             }
 
             // Tick sessions periodically
@@ -814,7 +814,7 @@ async fn main() {
                 drop(webui_phase);
                 crate::watchdog::checkpoint(5); // raknet.tick_sessions
                 let phase = crate::timings::phase("raknet");
-                raknet.tick_sessions().await;
+                raknet.tick_sessions();
                 drop(phase);
                 let phase = crate::timings::phase("world_time");
 
@@ -1163,10 +1163,13 @@ async fn main() {
                 }
 
                 drop(phase);
-                // Tick-based chunk sending (rate limited, spiral order)
+                // Tick-based chunk sending (rate limited, spiral order). Une fois par tick de jeu, comme
+                // `Player::doChunkRequests` de PMMP : 4 chunks par joueur et par tick, soit 80 par seconde.
+                // À chaque tick serveur (100 par seconde), un joueur en recevait jusqu'à 400 ; avec trente
+                // joueurs en vol, le p99 des commandes est passé de 2,9 à 1,4 s (40-PERFORMANCE.md).
                 let phase = crate::timings::phase("chunk_send");
                 for (addr, conn) in connections.iter_mut() {
-                    if conn.should_stream_chunks() {
+                    if game_tick && conn.should_stream_chunks() {
                         let chunk_responses = conn.send_queued_chunks();
                         for resp in chunk_responses {
                             let prepared = conn.prepare_for_send(resp);
@@ -1743,15 +1746,13 @@ async fn main() {
                 drop(phase);
                 crate::watchdog::checkpoint(11); // autosave
                 let phase = crate::timings::phase("autosave");
-                // Auto-save every 1500 ticks (~15 s at 100 TPS). Raccourci de
-                // 30000→1500 car save_chunk_now par-édition a été retiré
-                // (flush LevelDB synchrone sous guard = hazard de gel) : on
-                // s'appuie maintenant uniquement sur le dirty-tracking +
-                // autosave batché pour la persistance.
+                // Sauvegarde automatique toutes les 1500 ticks serveur (15 s) des chunks modifiés. Seule la
+                // sérialisation reste dans la boucle : l'écriture dans la LevelDB et son flush (jusqu'à
+                // 800 ms quand des joueurs explorent, 40-PERFORMANCE.md) passent au thread d'écriture.
                 auto_save_counter += 1;
                 if server_state.auto_save_enabled && auto_save_counter >= 1500 {
                     auto_save_counter = 0;
-                    worlds.save_all_dirty();
+                    worlds.save_all_dirty_in_background();
                 }
 
                 drop(phase);
@@ -1794,7 +1795,11 @@ async fn main() {
                 projectiles.tick(&worlds, &mut world, world_state.is_raining);
                 world.flush();
                 drop(phase);
-                crate::timings::get().on_busy(std::time::Instant::now(), tick_start.elapsed());
+                crate::timings::get().on_server_tick(
+                    std::time::Instant::now(),
+                    tick_start.elapsed(),
+                    game_tick,
+                );
             }
 
             console_line = console_rx.recv(), if console_input_open => {

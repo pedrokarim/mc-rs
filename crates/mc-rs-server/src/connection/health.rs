@@ -1453,6 +1453,12 @@ impl Connection {
             for x in min[0].floor() as i32..=max[0].floor() as i32 {
                 for y in min[1].floor() as i32..=max[1].floor() as i32 {
                     for z in min[2].floor() as i32..=max[2].floor() as i32 {
+                        // Chunk pas encore arrivé : de l'air, comme `World::getBlockAt` de PMMP. Le lire
+                        // le générait sur place, dans la boucle principale, à chaque pas d'un joueur
+                        // qui devance ses chunks (40-PERFORMANCE.md).
+                        if !cache.is_loaded(x, z) {
+                            continue;
+                        }
                         let id = cache.get_block(x, y, z);
                         if let Some(name) = blocks::state_name(id) {
                             found.push((id, name));

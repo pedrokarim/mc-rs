@@ -307,10 +307,12 @@ impl Connection {
         let feet_y = (self.position[1] - 1.62).floor() as i32;
         let eye_y = self.position[1].floor() as i32;
 
+        // Chunk pas encore arrivé (juste après une téléportation) : pas de portail, sans le générer.
         let in_portal = {
             let mut cache = self.chunk_cache.lock().unwrap();
-            is_portal_block(&mut cache, fx, feet_y, fz)
-                || is_portal_block(&mut cache, fx, eye_y, fz)
+            cache.is_loaded(fx, fz)
+                && (is_portal_block(&mut cache, fx, feet_y, fz)
+                    || is_portal_block(&mut cache, fx, eye_y, fz))
         };
 
         if !in_portal {
@@ -505,10 +507,12 @@ impl Connection {
         let feet_y = (self.position[1] - 1.62).floor() as i32;
         let eye_y = self.position[1].floor() as i32;
 
+        // Chunk pas encore arrivé (juste après une téléportation) : pas de portail, sans le générer.
         let in_portal = {
             let mut cache = self.chunk_cache.lock().unwrap();
-            is_end_portal_block(&mut cache, fx, feet_y, fz)
-                || is_end_portal_block(&mut cache, fx, eye_y, fz)
+            cache.is_loaded(fx, fz)
+                && (is_end_portal_block(&mut cache, fx, feet_y, fz)
+                    || is_end_portal_block(&mut cache, fx, eye_y, fz))
         };
         if !in_portal {
             return Vec::new();

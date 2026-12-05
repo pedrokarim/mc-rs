@@ -21,6 +21,7 @@ mlua = { version = "0.10", features = ["lua54", "vendored", "send"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "signal", "io-util", "io-std"] }
 bytes = "1"
+socket2 = "0.6"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "ansi"] }
 tracing-appender = "0.2"

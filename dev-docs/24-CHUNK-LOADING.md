@@ -155,7 +155,7 @@ Ce qui est en place :
 
 - `world/chunk_workers.rs` : `ChunkWorkers`, des threads (`chunk-worker-N`) qui exécutent les tâches d'une
   file partagée par les trois dimensions. Nombre : `[world] generation_threads` dans `server.toml`, 0 par
-  défaut, soit les cœurs moins deux comme l'`async-workers: auto` de PMMP (`Server.php`), entre 1 et 4.
+  défaut, soit les cœurs moins deux comme l'`async-workers: auto` de PMMP (`Server.php`), au moins un.
   Ils sont branchés au démarrage (`Worlds::start_chunk_workers`, appelé dans `main.rs`).
 - `ChunkCache::request_chunk(cx, cz)` : vrai si le chunk est en mémoire. Sinon, il est confié une seule fois
   aux workers (ensemble `pending`, l'équivalent de `REQUESTED_GENERATION`), et la réponse est faux. Sans
@@ -181,6 +181,20 @@ Restent synchrones, dans le thread qui les appelle : toute lecture de bloc (`get
 un chunk absent, c'est-à-dire le spawn et les téléportations (recherche d'un sol sûr sur quelques chunks),
 les entités (mobs, objets, flèches) qui sortent de la zone chargée, et les commandes. PMMP ne fait pas
 bouger les entités dans un chunk non chargé ; ce n'est pas encore le cas ici.
+
+Mesures sous charge et corrections de décembre 2026 ([`40-PERFORMANCE.md`](40-PERFORMANCE.md)) :
+
+- Un mouvement qui mène dans un chunk pas encore chargé est refusé et le joueur renvoyé à sa position
+  (PMMP `Player::handleMovement`, `isInLoadedTerrain`) ; les entrées parties avant la correction sont
+  ignorées. Avant, les lectures faites après le mouvement (blocs traversés, portails) généraient le chunk
+  dans la boucle principale, jusqu'à 4 s de gel avec dix joueurs en vol.
+- Les blocs traversés, les portails et la recherche de chemin des mobs (`ai/route.rs`) lisent de l'air, ou
+  un sol infranchissable, dans un chunk absent, au lieu de le générer.
+- Les chunks partent une fois par tick de jeu (4 par joueur, 80 par seconde), comme
+  `Player::doChunkRequests`, et non plus à chaque tick serveur (100 par seconde).
+- Le worker écrit lui-même un chunk généré dans la LevelDB (sans flush) ; la sauvegarde automatique ne
+  sérialise plus que les chunks modifiés, et l'écriture passe par un thread `chunk-saver`.
+- Le nombre de workers suit PMMP (cœurs moins deux, sans plafond).
 
 ---
 

@@ -26,29 +26,41 @@ pub struct ChunkWorkers {
 impl ChunkWorkers {
     /// Lance `threads` workers (au moins un). Ils s'arrêtent quand le dernier `ChunkWorkers` est détruit.
     pub fn start(threads: usize) -> Self {
+        let threads = threads.max(1);
+        info!("{threads} workers de chargement et de génération des chunks");
+        Self::spawn(threads, "chunk-worker")
+    }
+
+    /// Lance le thread unique d'écriture des chunks dans la LevelDB. Un seul thread garde l'ordre des
+    /// sauvegardes : une sauvegarde plus ancienne d'un chunk ne peut pas passer après une plus récente.
+    pub fn start_saver() -> Self {
+        Self::spawn(1, "chunk-saver")
+    }
+
+    fn spawn(threads: usize, name: &str) -> Self {
         let (sender, receiver) = mpsc::channel::<Job>();
         let receiver = Arc::new(Mutex::new(receiver));
-        let threads = threads.max(1);
         for index in 0..threads {
             let receiver = Arc::clone(&receiver);
             let spawned = std::thread::Builder::new()
-                .name(format!("chunk-worker-{index}"))
+                .name(format!("{name}-{index}"))
                 .spawn(move || run(&receiver));
             if let Err(e) = spawned {
-                error!("Impossible de lancer le worker de chunks {index} : {e}");
+                error!("Impossible de lancer le thread {name}-{index} : {e}");
             }
         }
-        info!("{threads} workers de chargement et de génération des chunks");
         Self { sender }
     }
 
-    /// Nombre de workers par défaut : les cœurs moins deux (la boucle principale et RakNet), entre 1 et 4,
-    /// comme l'`async-workers: auto` de PMMP (cœurs moins deux), plafonné pour laisser la machine libre.
+    /// Nombre de workers par défaut : les cœurs moins deux (la boucle principale et RakNet), au moins un,
+    /// comme l'`async-workers: auto` de PMMP (`Server.php`). L'ancien plafond de 4 limitait le générateur
+    /// « noise » (150 à 200 ms par chunk) à une vingtaine de chunks par seconde pour tout le serveur : dix
+    /// joueurs en vol attendaient leurs chunks (40-PERFORMANCE.md).
     pub fn default_threads() -> usize {
         std::thread::available_parallelism()
             .map(|n| n.get().saturating_sub(2))
             .unwrap_or(1)
-            .clamp(1, 4)
+            .max(1)
     }
 
     /// Poste une tâche ; faux si tous les workers sont arrêtés.

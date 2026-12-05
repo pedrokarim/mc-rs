@@ -11,6 +11,10 @@ use crate::motd::Motd;
 use crate::protocol::datagram::Reliability;
 use crate::protocol::{id, offline};
 use crate::session::{RakNetSession, SessionEvent};
+use crate::udp_io::UdpIo;
+
+/// Datagrammes traités d'affilée par `recv_and_process` (RakLib `Server::tickProcessor` : 100).
+const RECV_BATCH: usize = 100;
 
 /// Désactive `SIO_UDP_CONNRESET` sur le socket UDP (Windows uniquement).
 ///
@@ -101,7 +105,7 @@ impl RakNetPeer {
 
 /// The RakNet server — manages UDP socket and all sessions.
 pub struct RakNetServer {
-    socket: Arc<UdpSocket>,
+    io: UdpIo,
     server_guid: i64,
     /// Partagé avec la signalisation NetherNet, qui répond `GET /v1/join` avec les mêmes valeurs.
     motd: Arc<RwLock<Motd>>,
@@ -126,7 +130,7 @@ impl RakNetServer {
         disable_udp_conn_reset(&socket);
         info!("RakNet server listening on {}", addr);
         Ok(Self {
-            socket: Arc::new(socket),
+            io: UdpIo::start(socket),
             server_guid,
             motd: Arc::new(RwLock::new(motd)),
             sessions: HashMap::new(),
@@ -140,49 +144,29 @@ impl RakNetServer {
         self.pending_peers.pop()
     }
 
-    /// Receive and process one UDP packet. Awaits until a packet arrives or timeout.
-    /// Returns true if a packet was processed.
+    /// Attend un datagramme puis traite aussi ceux déjà arrivés, jusqu'à 100 d'affilée, comme RakLib
+    /// (`Server::tickProcessor`). Faux si la tâche de lecture du socket s'est arrêtée.
     pub async fn recv_and_process(&mut self) -> bool {
-        let mut buf = [0u8; 2048];
-        match self.socket.recv_from(&mut buf).await {
-            Ok((len, addr)) => {
-                if len > 0 {
-                    self.handle_packet(&buf[..len], addr).await;
-                }
-                true
-            }
-            Err(e) => {
-                // Visibilité : log rate-limité (1er + tous les 500) de
-                // l'erreur EXACTE (kind + code OS brut) pour diagnostiquer le
-                // spin recv. trace! était filtré par RUST_LOG=info → invisible.
-                use std::sync::atomic::{AtomicU64, Ordering};
-                static ERR_COUNT: AtomicU64 = AtomicU64::new(0);
-                let n = ERR_COUNT.fetch_add(1, Ordering::Relaxed);
-                if n == 0 || n.is_multiple_of(500) {
-                    tracing::warn!(
-                        "recv_from error #{n}: kind={:?} raw_os={:?} msg={}",
-                        e.kind(),
-                        e.raw_os_error(),
-                        e
-                    );
-                }
-                // Garde-fou anti-spin : si une erreur recv_from persiste, ne
-                // PAS rendre la main instantanément (sinon l'arm `recv` du
-                // select! monopolise le runtime et affame `tick_timer`). Petit
-                // backoff au lieu d'un simple yield (yield seul ne suffit pas
-                // si l'erreur est instantanée et continue).
-                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-                false
-            }
+        let Some((data, addr)) = self.io.recv().await else {
+            tracing::error!("Lecture du socket UDP arrêtée : plus aucun datagramme reçu");
+            return std::future::pending().await;
+        };
+        self.handle_packet(&data, addr);
+        for _ in 1..RECV_BATCH {
+            let Some((data, addr)) = self.io.try_recv() else {
+                break;
+            };
+            self.handle_packet(&data, addr);
         }
+        true
     }
 
     /// Tick all sessions (flush ACKs, send pending, check timeouts).
-    pub async fn tick_sessions(&mut self) {
+    pub fn tick_sessions(&mut self) {
         let mut disconnected = Vec::new();
 
         for (addr, session) in &mut self.sessions {
-            session.tick().await;
+            session.tick();
             if session.is_disconnected() {
                 disconnected.push(*addr);
             }
@@ -232,7 +216,7 @@ impl RakNetServer {
         }
     }
 
-    async fn handle_packet(&mut self, packet: &[u8], addr: SocketAddr) {
+    fn handle_packet(&mut self, packet: &[u8], addr: SocketAddr) {
         let packet_id = packet[0];
         trace!(
             "Received 0x{:02X} ({} bytes) from {}",
@@ -243,13 +227,13 @@ impl RakNetServer {
 
         match packet_id {
             id::UNCONNECTED_PING | id::UNCONNECTED_PING_OPEN => {
-                self.handle_unconnected_ping(packet, addr).await;
+                self.handle_unconnected_ping(packet, addr);
             }
             id::OPEN_CONNECTION_REQUEST_1 => {
-                self.handle_open_connection_request_1(packet, addr).await;
+                self.handle_open_connection_request_1(packet, addr);
             }
             id::OPEN_CONNECTION_REQUEST_2 => {
-                self.handle_open_connection_request_2(packet, addr).await;
+                self.handle_open_connection_request_2(packet, addr);
             }
             _ if id::is_ack(packet_id) || id::is_nack(packet_id) || id::is_datagram(packet_id) => {
                 if let Some(session) = self.sessions.get_mut(&addr) {
@@ -262,17 +246,17 @@ impl RakNetServer {
         }
     }
 
-    async fn handle_unconnected_ping(&self, packet: &[u8], addr: SocketAddr) {
+    fn handle_unconnected_ping(&self, packet: &[u8], addr: SocketAddr) {
         let Some((send_time, _)) = offline::decode_unconnected_ping(packet) else {
             return;
         };
         let motd_string = self.motd().to_string_payload();
         // Ping broadcast fire 1/s/interface → trop bruyant même en debug. Muted.
         let pong = offline::encode_unconnected_pong(send_time, self.server_guid, &motd_string);
-        let _ = self.socket.send_to(&pong, addr).await;
+        self.io.send(pong, addr);
     }
 
-    async fn handle_open_connection_request_1(&self, packet: &[u8], addr: SocketAddr) {
+    fn handle_open_connection_request_1(&self, packet: &[u8], addr: SocketAddr) {
         let Some((protocol, mtu_size)) = offline::decode_open_connection_request_1(packet) else {
             return;
         };
@@ -284,16 +268,16 @@ impl RakNetServer {
 
         if protocol != RAKNET_PROTOCOL_VERSION {
             let reply = offline::encode_incompatible_protocol(self.server_guid);
-            let _ = self.socket.send_to(&reply, addr).await;
+            self.io.send(reply, addr);
             return;
         }
 
         let reply_mtu = mtu_size.min(MAX_MTU_SIZE);
         let reply = offline::encode_open_connection_reply_1(self.server_guid, reply_mtu);
-        let _ = self.socket.send_to(&reply, addr).await;
+        self.io.send(reply, addr);
     }
 
-    async fn handle_open_connection_request_2(&mut self, packet: &[u8], addr: SocketAddr) {
+    fn handle_open_connection_request_2(&mut self, packet: &[u8], addr: SocketAddr) {
         let Some((_, mtu_size, client_guid)) = offline::decode_open_connection_request_2(packet)
         else {
             return;
@@ -307,12 +291,12 @@ impl RakNetServer {
         );
 
         let reply = offline::encode_open_connection_reply_2(self.server_guid, &addr, mtu);
-        let _ = self.socket.send_to(&reply, addr).await;
+        self.io.send(reply, addr);
 
         // Create session with event channel
         let (event_tx, event_rx) = mpsc::unbounded_channel();
         let session =
-            RakNetSession::new(addr, client_guid, mtu, Arc::clone(&self.socket), event_tx);
+            RakNetSession::new(addr, client_guid, mtu, self.io.outbound.clone(), event_tx);
 
         info!(
             "Session created for {} (guid={}, mtu={})",
@@ -346,10 +330,5 @@ impl RakNetServer {
     /// Nombre de pairs actifs, tous transports confondus.
     pub fn session_count(&self) -> usize {
         self.sessions.len() + self.external.len()
-    }
-
-    /// Get the socket for external use.
-    pub fn socket(&self) -> &Arc<UdpSocket> {
-        &self.socket
     }
 }

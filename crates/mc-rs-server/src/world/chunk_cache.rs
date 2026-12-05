@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{mpsc, Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
 use tracing::{debug, error, info};
 
 use super::block_registry::BLOCKS;
@@ -205,6 +206,80 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
     }
 }
 
+/// Un chunk sérialisé au format de la LevelDB, prêt à être écrit.
+struct ChunkRecord {
+    cx: i32,
+    cz: i32,
+    sub_chunks: Vec<Vec<u8>>,
+    biome_data: Vec<u8>,
+    block_entities: Vec<u8>,
+}
+
+impl ChunkRecord {
+    fn of(cx: i32, cz: i32, chunk: &ChunkColumn) -> Self {
+        let kept_sub_chunks = usize::min(chunk.sub_chunks.len(), chunk.sub_chunk_count as usize);
+        Self {
+            cx,
+            cz,
+            sub_chunks: chunk
+                .sub_chunks
+                .iter()
+                .take(kept_sub_chunks)
+                .map(SubChunk::serialize)
+                .collect(),
+            biome_data: chunk.biome_data.clone(),
+            block_entities: crate::block_entities::serialize_le(&chunk.block_entities),
+        }
+    }
+
+    fn write(&self, storage: &mut WorldStorage, dim: i32) {
+        let (cx, cz) = (self.cx, self.cz);
+        storage.save_chunk_version(dim, cx, cz);
+        storage.save_finalization(dim, cx, cz);
+        storage.save_biome_data(dim, cx, cz, &self.biome_data);
+        storage.save_block_entities(dim, cx, cz, &self.block_entities);
+        for (i, serialized) in self.sub_chunks.iter().enumerate() {
+            storage.save_sub_chunk(dim, cx, cz, i as u8, serialized);
+        }
+        let max_sub_chunks = crate::dimensions::DimensionId::from_id(dim)
+            .map(|d| d.sub_chunk_count() as usize)
+            .unwrap_or(24);
+        for y_index in self.sub_chunks.len()..max_sub_chunks {
+            storage.delete_sub_chunk(dim, cx, cz, y_index as u8);
+        }
+    }
+}
+
+/// Les chunks modifiés d'une dimension, sérialisés, à écrire dans la LevelDB partagée.
+struct DirtySave {
+    storage: SharedStorage,
+    dimension: i32,
+    records: Vec<ChunkRecord>,
+    serialized_in: Duration,
+}
+
+impl DirtySave {
+    fn write(self) {
+        let started = Instant::now();
+        let Ok(mut storage) = self.storage.lock() else {
+            error!("LevelDB empoisonnée : sauvegarde perdue");
+            return;
+        };
+        for record in &self.records {
+            record.write(&mut storage, self.dimension);
+        }
+        storage.flush();
+        if !self.records.is_empty() {
+            info!(
+                "Saved {} dirty chunks (sérialisés en {} ms, écrits en {} ms)",
+                self.records.len(),
+                self.serialized_in.as_millis(),
+                started.elapsed().as_millis()
+            );
+        }
+    }
+}
+
 /// Lien d'un cache vers les workers : la file des tâches et le cache lui-même (en référence faible, pour
 /// que les tâches en attente n'empêchent pas sa destruction).
 struct WorkerLink {
@@ -278,6 +353,8 @@ pub struct ChunkCache {
     structure_mobs: Vec<super::worldgen::structures::StructureMob>,
     /// Workers de chargement et de génération ; sans eux, `request_chunk` charge sur place.
     workers: Option<WorkerLink>,
+    /// Thread d'écriture des sauvegardes, commun aux trois dimensions ; sans lui, elles s'écrivent sur place.
+    pub(super) saver: Option<ChunkWorkers>,
     /// Mises à jour programmées, file des voisins, règles et effets des blocs de cette dimension
     /// (`crate::block::updater`).
     pub block_updates: crate::block::updater::BlockUpdates,
@@ -365,31 +442,6 @@ impl LightStore for CacheLightStore<'_> {
 }
 
 impl ChunkCache {
-    fn persist_chunk(storage: &mut WorldStorage, dim: i32, cx: i32, cz: i32, chunk: &ChunkColumn) {
-        storage.save_chunk_version(dim, cx, cz);
-        storage.save_finalization(dim, cx, cz);
-        storage.save_biome_data(dim, cx, cz, &chunk.biome_data);
-        storage.save_block_entities(
-            dim,
-            cx,
-            cz,
-            &crate::block_entities::serialize_le(&chunk.block_entities),
-        );
-
-        let kept_sub_chunks = usize::min(chunk.sub_chunks.len(), chunk.sub_chunk_count as usize);
-        for (i, sub) in chunk.sub_chunks.iter().take(kept_sub_chunks).enumerate() {
-            let serialized = sub.serialize();
-            storage.save_sub_chunk(dim, cx, cz, i as u8, &serialized);
-        }
-
-        let max_sub_chunks = crate::dimensions::DimensionId::from_id(dim)
-            .map(|d| d.sub_chunk_count() as usize)
-            .unwrap_or(24);
-        for y_index in kept_sub_chunks..max_sub_chunks {
-            storage.delete_sub_chunk(dim, cx, cz, y_index as u8);
-        }
-    }
-
     /// Open the shared LevelDB at `world_dir`, or `None` if it can't be opened
     /// (the server then runs purely generative, no persistence).
     pub fn open_shared_storage(world_dir: &Path) -> Option<SharedStorage> {
@@ -431,6 +483,7 @@ impl ChunkCache {
             pending: HashSet::new(),
             structure_mobs: Vec::new(),
             workers: None,
+            saver: None,
             block_updates: Default::default(),
             sky_light_update: LightUpdate::new(LightKind::Sky),
             block_light_update: LightUpdate::new(LightKind::Block),
@@ -472,7 +525,20 @@ impl ChunkCache {
                     load_or_generate(storage.as_ref(), dim, &generator, seed, cx, cz);
                 // Compression faite ici plutôt qu'au premier envoi, dans la boucle principale.
                 column.level_chunk_zlib_batch(dim);
-                (column, generated)
+                // Un chunk généré est aussi écrit ici : la sauvegarde automatique, dans la boucle
+                // principale, ne sérialise plus que les chunks modifiés (224 ms pour 197 chunks générés,
+                // 40-PERFORMANCE.md). Pas de flush : l'écriture est dans le journal de la LevelDB.
+                let written = generated
+                    && storage
+                        .as_ref()
+                        .is_some_and(|storage| match storage.lock() {
+                            Ok(mut storage) => {
+                                ChunkRecord::of(cx, cz, &column).write(&mut storage, dim);
+                                true
+                            }
+                            Err(_) => false,
+                        });
+                (column, generated && !written)
             }));
             let Some(cache) = target.upgrade() else {
                 return;
@@ -482,7 +548,7 @@ impl ChunkCache {
             };
             cache.pending.remove(&(cx, cz));
             match built {
-                Ok((column, generated)) => cache.insert_column(cx, cz, column, generated),
+                Ok((column, unsaved)) => cache.insert_column(cx, cz, column, unsaved),
                 Err(_) => error!(
                     "Échec du chargement du chunk ({cx}, {cz}) de la dimension {dim}, redemandé au prochain envoi"
                 ),
@@ -498,14 +564,14 @@ impl ChunkCache {
     }
 
     /// Insère un chunk chargé ou généré, sauf s'il est déjà en mémoire (chargé sur place entre-temps, et
-    /// peut-être déjà modifié : on garde celui-là).
-    fn insert_column(&mut self, cx: i32, cz: i32, mut column: ChunkColumn, generated: bool) {
+    /// peut-être déjà modifié : on garde celui-là). `unsaved` : généré et pas encore écrit dans la LevelDB.
+    fn insert_column(&mut self, cx: i32, cz: i32, mut column: ChunkColumn, unsaved: bool) {
         if self.chunks.contains_key(&(cx, cz)) {
             return;
         }
         self.structure_mobs.append(&mut column.structure_mobs);
         self.chunks.insert((cx, cz), column);
-        if generated && self.storage.is_some() {
+        if unsaved && self.storage.is_some() {
             self.dirty.insert((cx, cz));
         }
     }
@@ -1056,7 +1122,7 @@ impl ChunkCache {
 
         {
             let mut storage = storage_arc.lock().unwrap();
-            Self::persist_chunk(&mut storage, dim, cx, cz, chunk);
+            ChunkRecord::of(cx, cz, chunk).write(&mut storage, dim);
             storage.flush();
         }
         self.dirty.remove(&(cx, cz));
@@ -1069,32 +1135,71 @@ impl ChunkCache {
     }
 
     /// Save all dirty chunks to LevelDB.
+    /// Sauvegarde les chunks modifiés et attend qu'ils soient écrits (arrêt du serveur, `/save-all`). Avec un
+    /// thread d'écriture, la sauvegarde passe derrière celles qu'il a déjà en file.
     pub fn save_dirty(&mut self) {
-        if self.dirty.is_empty() {
-            return;
-        }
-
-        let dim = self.dimension;
-        let Some(storage_arc) = self.storage.clone() else {
-            self.dirty.clear();
+        let Some(save) = self.take_dirty_save() else {
             return;
         };
-
-        let dirty_coords: Vec<(i32, i32)> = self.dirty.drain().collect();
-        let mut saved = 0;
-
-        let mut storage = storage_arc.lock().unwrap();
-        for (cx, cz) in &dirty_coords {
-            if let Some(chunk) = self.chunks.get(&(*cx, *cz)) {
-                Self::persist_chunk(&mut storage, dim, *cx, *cz, chunk);
-                saved += 1;
+        match &self.saver {
+            Some(saver) => {
+                let (done, written) = mpsc::channel();
+                let submitted = saver.submit(Box::new(move || {
+                    save.write();
+                    let _ = done.send(());
+                }));
+                if submitted {
+                    let _ = written.recv();
+                } else {
+                    error!("Thread d'écriture des chunks arrêté : sauvegarde perdue");
+                }
             }
+            None => save.write(),
         }
+    }
 
-        storage.flush();
-        if saved > 0 {
-            info!("Saved {} dirty chunks", saved);
+    /// Sauvegarde les chunks modifiés sans attendre leur écriture, confiée au thread d'écriture (écrits sur
+    /// place sans lui). Les chunks ne quittent jamais le cache : un chunk en attente d'écriture n'est donc
+    /// jamais relu depuis la LevelDB.
+    pub fn save_dirty_in_background(&mut self) {
+        // shortcut: aucun chunk n'est déchargé, à revoir quand le cache en déchargera (attendre l'écriture
+        // d'un chunk avant de le relire).
+        let Some(save) = self.take_dirty_save() else {
+            return;
+        };
+        match &self.saver {
+            Some(saver) => {
+                if !saver.submit(Box::new(move || save.write())) {
+                    error!("Thread d'écriture des chunks arrêté : sauvegarde perdue");
+                }
+            }
+            None => save.write(),
         }
+    }
+
+    /// Sérialise les chunks modifiés et vide la liste ; `None` sans LevelDB. Une sauvegarde sans chunk
+    /// modifié vide quand même le journal de la LevelDB, où les workers écrivent les chunks générés.
+    fn take_dirty_save(&mut self) -> Option<DirtySave> {
+        let Some(storage) = self.storage.clone() else {
+            self.dirty.clear();
+            return None;
+        };
+        let started = Instant::now();
+        let records: Vec<ChunkRecord> = self
+            .dirty
+            .drain()
+            .filter_map(|(cx, cz)| {
+                self.chunks
+                    .get(&(cx, cz))
+                    .map(|chunk| ChunkRecord::of(cx, cz, chunk))
+            })
+            .collect();
+        Some(DirtySave {
+            storage,
+            dimension: self.dimension,
+            records,
+            serialized_in: started.elapsed(),
+        })
     }
 
     /// Get the number of cached chunks.

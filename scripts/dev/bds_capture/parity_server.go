@@ -195,6 +195,8 @@ type bdsServer struct {
 	port, portV6, udpPort int
 	levelName             string
 	viewDistance          int
+	// Joueurs admis (0 : 10, valeur du banc de parité) ; le banc de charge (load.go) en connecte davantage.
+	maxPlayers int
 }
 
 func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
@@ -217,6 +219,7 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 		"allow-list":                           "false",
 		"default-player-permission-level":      "operator",
 		"view-distance":                        fmt.Sprint(b.viewDistance),
+		"max-players":                          fmt.Sprint(max(b.maxPlayers, 10)),
 		"tick-distance":                        "4",
 		"client-side-chunk-generation-enabled": "false",
 		"enable-lan-visibility":                "false",
@@ -263,6 +266,8 @@ type mcrsServer struct {
 	port         int
 	viewDistance int
 	world        string
+	// Joueurs admis (0 : 4, valeur du banc de parité) ; le banc de charge (load.go) en connecte davantage.
+	maxPlayers int
 }
 
 func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverProc, error) {
@@ -279,7 +284,7 @@ func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverP
 motd = "mc-rs parity"
 sub_motd = "parity"
 port = %d
-max_players = 4
+max_players = %d
 online_mode = false
 view_distance = %d
 tick_rate = 10
@@ -318,7 +323,7 @@ must_accept = false
 
 [menu_forge]
 enabled = false
-`, m.port, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
+`, m.port, max(m.maxPlayers, 4), m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

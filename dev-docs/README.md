@@ -41,6 +41,8 @@ son suivi.
 - [`11-PLUGIN-SYSTEM.md`](11-PLUGIN-SYSTEM.md) : plugins
 - [`12-COMMAND-SYSTEM.md`](12-COMMAND-SYSTEM.md) : commandes
 - [`13-SCHEDULER-ASYNC.md`](13-SCHEDULER-ASYNC.md) : planificateur et tâches asynchrones
+- [`40-PERFORMANCE.md`](40-PERFORMANCE.md) : mc-rs sous charge contre BDS (`bds-capture load`), ce qui
+  bloquait la boucle principale, corrections et méthode pour rejouer la mesure
 
 ## Monde et génération
 

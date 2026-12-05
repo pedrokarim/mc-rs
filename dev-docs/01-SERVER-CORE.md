@@ -132,7 +132,7 @@ avant) ; il attend maintenant cette seconde.
 
 ### Chunks hors de la boucle (`world/chunk_workers.rs`)
 
-Un chunk absent est confié aux workers (cœurs moins deux, entre 1 et 4), qui le lisent dans la LevelDB ou le
+Un chunk absent est confié aux workers (cœurs moins deux, au moins un), qui le lisent dans la LevelDB ou le
 génèrent, calculent sa lumière (`world/light.rs`) et compressent son paquet sans tenir le verrou du cache, puis
 l'insèrent. Voir `dev-docs/06-BLOCK-SYSTEM.md` pour la lumière.
 

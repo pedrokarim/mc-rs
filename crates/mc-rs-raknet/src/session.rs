@@ -1,8 +1,6 @@
 use std::net::SocketAddr;
-use std::sync::Arc;
 use std::time::Instant;
 
-use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tracing::{debug, trace, warn};
 
@@ -12,6 +10,7 @@ use crate::protocol::online::*;
 use crate::protocol::{datagram, id};
 use crate::reliability::recv::ReceiveLayer;
 use crate::reliability::send::SendLayer;
+use crate::udp_io::Outbound;
 
 /// Session state in the RakNet connection lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,7 +39,7 @@ pub struct RakNetSession {
     pub mtu: u16,
     pub state: SessionState,
 
-    socket: Arc<UdpSocket>,
+    outbound: Outbound,
     recv_layer: ReceiveLayer,
     send_layer: SendLayer,
 
@@ -65,7 +64,7 @@ impl RakNetSession {
         addr: SocketAddr,
         client_guid: i64,
         mtu: u16,
-        socket: Arc<UdpSocket>,
+        outbound: Outbound,
         event_tx: mpsc::UnboundedSender<SessionEvent>,
     ) -> Self {
         Self {
@@ -73,7 +72,7 @@ impl RakNetSession {
             client_guid,
             mtu,
             state: SessionState::Connecting,
-            socket,
+            outbound,
             recv_layer: ReceiveLayer::new(),
             send_layer: SendLayer::new(mtu),
             start_time: Instant::now(),
@@ -258,7 +257,7 @@ impl RakNetSession {
 
     /// Tick the session: flush ACKs/NACKs, send pending datagrams, check timeouts.
     /// Should be called regularly (e.g., every 10ms).
-    pub async fn tick(&mut self) {
+    pub fn tick(&mut self) {
         let now_secs = self.start_time.elapsed().as_secs_f64();
 
         // Check session timeout
@@ -360,12 +359,13 @@ impl RakNetSession {
 
         // Check retransmission timeouts
         self.send_layer.check_timeouts(now_secs);
+        self.send_layer.release_backlog();
 
         // Flush send layer
         self.send_layer.flush_current_datagram();
         while let Some(dg) = self.send_layer.next_datagram(now_secs) {
             let encoded = dg.encode();
-            let _ = self.socket.send_to(&encoded, self.addr).await;
+            let _ = self.outbound.send((encoded, self.addr));
         }
 
         // Force-advance the receive window past any NACKed-but-unrecovered
@@ -379,7 +379,7 @@ impl RakNetSession {
         if !self.recv_layer.ack_queue.is_empty() {
             let ack_pkt = datagram::encode_ack_nack(id::ACK, &mut self.recv_layer.ack_queue);
             if !ack_pkt.is_empty() {
-                let _ = self.socket.send_to(&ack_pkt, self.addr).await;
+                let _ = self.outbound.send((ack_pkt, self.addr));
             }
             self.recv_layer.ack_queue.clear();
         }
@@ -388,7 +388,7 @@ impl RakNetSession {
         if !self.recv_layer.nack_queue.is_empty() {
             let nack_pkt = datagram::encode_ack_nack(id::NACK, &mut self.recv_layer.nack_queue);
             if !nack_pkt.is_empty() {
-                let _ = self.socket.send_to(&nack_pkt, self.addr).await;
+                let _ = self.outbound.send((nack_pkt, self.addr));
             }
             self.recv_layer.nack_queue.clear();
         }

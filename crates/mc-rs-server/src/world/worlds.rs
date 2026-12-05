@@ -100,8 +100,12 @@ impl Worlds {
             threads
         };
         let workers = super::chunk_workers::ChunkWorkers::start(threads);
+        let saver = super::chunk_workers::ChunkWorkers::start_saver();
         for cache in self.all() {
             ChunkCache::attach_workers(cache, workers.clone());
+            if let Ok(mut c) = cache.lock() {
+                c.saver = Some(saver.clone());
+            }
         }
     }
 
@@ -110,6 +114,16 @@ impl Worlds {
         for cache in [&self.overworld, &self.nether, &self.end] {
             if let Ok(mut c) = cache.lock() {
                 c.save_dirty();
+            }
+        }
+    }
+
+    /// Sauvegarde automatique : les chunks modifiés sont sérialisés ici, puis écrits dans la LevelDB par le
+    /// thread d'écriture, sans retenir l'appelant (la boucle principale).
+    pub fn save_all_dirty_in_background(&self) {
+        for cache in [&self.overworld, &self.nether, &self.end] {
+            if let Ok(mut c) = cache.lock() {
+                c.save_dirty_in_background();
             }
         }
     }

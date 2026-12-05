@@ -2386,6 +2386,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "rand 0.8.5",
+ "socket2 0.6.2",
  "thiserror 2.0.18",
  "tokio",
  "tracing",

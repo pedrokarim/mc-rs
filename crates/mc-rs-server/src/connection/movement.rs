@@ -85,92 +85,127 @@ impl Connection {
             (pkt.input_flags >> 27) & 1 == 1,
         );
 
-        // Épuisement du déplacement (PMMP `Player::processMostRecentMovements` : 0.01 par bloc
-        // en sprint, rien en marchant).
-        let horizontal = {
-            let dx = pkt.position[0] - self.position[0];
-            let dz = pkt.position[2] - self.position[2];
-            (dx * dx + dz * dz).sqrt()
-        };
-        if horizontal > 0.0 && self.is_sprinting {
-            self.hunger.exhaust(&mut self.attributes, 0.01 * horizontal);
-        }
-        let moved_dy = pkt.position[1] - self.position[1];
-
-        // Update player position
-        // Au sol : collision verticale sans montée (drapeau `VerticalCollision`, gophertunnel
-        // `InputFlagVerticalCollision` = 50 ; heurter un plafond en montant ne compte pas).
-        let vertical_collision = (pkt.input_flags >> 50) & 1 == 1;
-        self.on_ground = vertical_collision && pkt.position[1] <= self.position[1];
-        self.position = pkt.position;
-        self.pitch = pkt.pitch;
-        self.yaw = pkt.yaw;
-        self.head_yaw = pkt.head_yaw;
-        self.tick += 1;
-        // Blocs traversés et chute (`connection/health.rs`).
-        self.on_player_moved(moved_dy);
-        // En selle, la monture porte le joueur : pas de chute.
-        if riding != 0 {
-            self.player.fall_distance = 0.0;
-        }
-
-        // Broadcast MovePlayer to all other players
-        let move_pkt = MovePlayer {
-            runtime_entity_id: self.entity_runtime_id,
-            position: self.position,
-            pitch: self.pitch,
-            yaw: self.yaw,
-            head_yaw: self.head_yaw,
-            mode: 0, // normal
-            on_ground: true,
-            riding_runtime_id: riding,
-            teleport_cause: 0,
-            teleport_source_actor_type: 0,
-            tick: self.tick,
-        };
-        self.broadcasts
-            .push((packet_id::MOVE_PLAYER, move_pkt.encode()));
-
-        // Check if player moved to a new chunk -- queue chunks for tick-based sending
+        // PMMP `Player::handleMovement` : un mouvement qui mène dans un chunk pas encore chargé est annulé
+        // (`isInLoadedTerrain`) et l'envoi des chunks relancé. Sans cela, chaque lecture de bloc faite après
+        // le mouvement (blocs traversés, portails) générait le chunk sur place, dans la boucle principale :
+        // jusqu'à 4 s pour dix joueurs qui devancent leurs chunks (40-PERFORMANCE.md).
         let mut responses = Vec::new();
-        let chunk_x = (self.position[0] as i32) >> 4;
-        let chunk_z = (self.position[2] as i32) >> 4;
+        let destination_loaded = self
+            .chunk_cache
+            .lock()
+            .map(|cache| {
+                cache.is_loaded(
+                    pkt.position[0].floor() as i32,
+                    pkt.position[2].floor() as i32,
+                )
+            })
+            .unwrap_or(true);
+        if !destination_loaded {
+            self.chunk_order_countdown = 0;
+            // `NetworkSession::syncMovement` lève `forceMoveSync` : les mouvements partis avant la correction
+            // sont ignorés jusqu'à ce que le client revienne à cette position.
+            self.player.teleport_pending = Some(self.position);
+            let reset = MovePlayer {
+                runtime_entity_id: self.entity_runtime_id,
+                position: self.position,
+                pitch: self.pitch,
+                yaw: self.yaw,
+                head_yaw: self.head_yaw,
+                mode: 1, // reset
+                on_ground: self.on_ground,
+                riding_runtime_id: 0,
+                teleport_cause: 0,
+                teleport_source_actor_type: 0,
+                tick: self.tick,
+            };
+            responses.push(self.encode_compressed_packet(packet_id::MOVE_PLAYER, &reset.encode()));
+        } else {
+            // Épuisement du déplacement (PMMP `Player::processMostRecentMovements` : 0.01 par bloc
+            // en sprint, rien en marchant).
+            let horizontal = {
+                let dx = pkt.position[0] - self.position[0];
+                let dz = pkt.position[2] - self.position[2];
+                (dx * dx + dz * dz).sqrt()
+            };
+            if horizontal > 0.0 && self.is_sprinting {
+                self.hunger.exhaust(&mut self.attributes, 0.01 * horizontal);
+            }
+            let moved_dy = pkt.position[1] - self.position[1];
 
-        if chunk_x != self.last_chunk_x || chunk_z != self.last_chunk_z {
-            self.last_chunk_x = chunk_x;
-            self.last_chunk_z = chunk_z;
+            // Update player position
+            // Au sol : collision verticale sans montée (drapeau `VerticalCollision`, gophertunnel
+            // `InputFlagVerticalCollision` = 50 ; heurter un plafond en montant ne compte pas).
+            let vertical_collision = (pkt.input_flags >> 50) & 1 == 1;
+            self.on_ground = vertical_collision && pkt.position[1] <= self.position[1];
+            self.position = pkt.position;
+            self.pitch = pkt.pitch;
+            self.yaw = pkt.yaw;
+            self.head_yaw = pkt.head_yaw;
+            self.tick += 1;
+            // Blocs traversés et chute (`connection/health.rs`).
+            self.on_player_moved(moved_dy);
+            // En selle, la monture porte le joueur : pas de chute.
+            if riding != 0 {
+                self.player.fall_distance = 0.0;
+            }
 
-            // CRITICAL: Tell client the new center of the chunk render area.
-            let ncpu = NetworkChunkPublisherUpdate {
-                position: [
+            // Broadcast MovePlayer to all other players
+            let move_pkt = MovePlayer {
+                runtime_entity_id: self.entity_runtime_id,
+                position: self.position,
+                pitch: self.pitch,
+                yaw: self.yaw,
+                head_yaw: self.head_yaw,
+                mode: 0, // normal
+                on_ground: true,
+                riding_runtime_id: riding,
+                teleport_cause: 0,
+                teleport_source_actor_type: 0,
+                tick: self.tick,
+            };
+            self.broadcasts
+                .push((packet_id::MOVE_PLAYER, move_pkt.encode()));
+
+            // Check if player moved to a new chunk -- queue chunks for tick-based sending
+            let chunk_x = (self.position[0] as i32) >> 4;
+            let chunk_z = (self.position[2] as i32) >> 4;
+
+            if chunk_x != self.last_chunk_x || chunk_z != self.last_chunk_z {
+                self.last_chunk_x = chunk_x;
+                self.last_chunk_z = chunk_z;
+
+                // CRITICAL: Tell client the new center of the chunk render area.
+                let ncpu = NetworkChunkPublisherUpdate {
+                    position: [
+                        self.position[0] as i32,
+                        self.position[1] as i32,
+                        self.position[2] as i32,
+                    ],
+                    radius: (self.view_distance * 16) as u32,
+                };
+                responses.push(self.encode_compressed_packet(
+                    packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
+                    &ncpu.encode(),
+                ));
+
+                info!(
+                    "[{}] NCPU sent: pos=({},{},{}), radius={} blocks, chunk=({},{})",
+                    self.addr,
                     self.position[0] as i32,
                     self.position[1] as i32,
                     self.position[2] as i32,
-                ],
-                radius: (self.view_distance * 16) as u32,
-            };
-            responses.push(self.encode_compressed_packet(
-                packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
-                &ncpu.encode(),
-            ));
+                    self.view_distance * 16,
+                    chunk_x,
+                    chunk_z,
+                );
 
-            info!(
-                "[{}] NCPU sent: pos=({},{},{}), radius={} blocks, chunk=({},{})",
-                self.addr,
-                self.position[0] as i32,
-                self.position[1] as i32,
-                self.position[2] as i32,
-                self.view_distance * 16,
-                chunk_x,
-                chunk_z,
-            );
-
-            // PMMP: nextChunkOrderRun = 0 on chunk change
-            self.chunk_order_countdown = 0;
-        } else {
-            // PMMP: nextChunkOrderRun = min(current, 20) on normal movement
-            if self.chunk_order_countdown > 20 {
-                self.chunk_order_countdown = 20;
+                // PMMP: nextChunkOrderRun = 0 on chunk change
+                self.chunk_order_countdown = 0;
+            } else {
+                // PMMP: nextChunkOrderRun = min(current, 20) on normal movement
+                if self.chunk_order_countdown > 20 {
+                    self.chunk_order_countdown = 20;
+                }
             }
         }
 
