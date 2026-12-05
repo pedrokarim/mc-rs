@@ -2,8 +2,26 @@
 
 ## Vision
 
-Réécrire PocketMine-MP (serveur Minecraft Bedrock Edition en PHP) entièrement en Rust.
-Objectif : un serveur performant, sûr (memory-safe), et extensible via un système de plugins.
+Le projet a deux étapes, dans cet ordre.
+
+1. Un serveur complet, fidèle au serveur officiel. mc-rs doit se comporter comme BDS, la référence de
+   Mojang : mêmes paquets, même génération du monde, mêmes règles de jeu. La fidélité se mesure contre BDS
+   avec le banc de parité ([`38-PARITE-BDS.md`](38-PARITE-BDS.md)). PocketMine-MP est la référence de la
+   logique serveur jusqu'au protocole 1001.
+2. Une plateforme de plugins et de mods, le but réel du projet. Sur cette base fidèle, un plugin doit
+   pouvoir :
+   - ajouter du contenu que le client reçoit en se connectant, sans rien installer : objets, blocs,
+     entités, textes, sons, textures ;
+   - changer les interfaces (formulaires, menus, écrans, affichage en jeu) ;
+   - changer la façon dont le jeu fonctionne (règles, comportements, nouvelles mécaniques).
+
+   Ce qui existe déjà pour cette étape : les plugins Lua ([`11-PLUGIN-SYSTEM.md`](11-PLUGIN-SYSTEM.md)), les
+   packs envoyés par le serveur ([`16-RESOURCE-PACK-PIPELINE.md`](16-RESOURCE-PACK-PIPELINE.md)), les
+   interfaces pilotées par le serveur ([`17-UI-LAYOUTS.md`](17-UI-LAYOUTS.md)) et Menu Forge
+   ([`32-MENU-FORGE.md`](32-MENU-FORGE.md)).
+
+La deuxième étape commence quand la première est solide : un contenu ajouté se construit sur un jeu de
+base fidèle.
 
 ## Protocole cible
 

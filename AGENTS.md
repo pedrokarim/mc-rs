@@ -6,6 +6,18 @@ Réécriture complète de PocketMine-MP (serveur Minecraft Bedrock PHP) en Rust.
 Protocol version 2225 (Minecraft Bedrock 1.26.60 à 1.26.66). Source unique : `CURRENT_PROTOCOL` /
 `MINECRAFT_VERSION` dans `crates/mc-rs-proto/src/lib.rs` (ne jamais recopier la valeur ailleurs).
 
+But du projet, en deux temps :
+1. Un serveur complet qui se comporte exactement comme le serveur officiel (BDS) : c'est la campagne en
+   cours, mesurée contre BDS par le banc de parité.
+2. Ensuite, et c'est la raison d'être du projet : une plateforme de plugins et de mods. Un plugin doit pouvoir
+   ajouter du contenu que le client reçoit à la connexion (objets, blocs, entités, textes), changer les
+   interfaces et changer la façon dont le jeu fonctionne, sans que le joueur installe quoi que ce soit.
+   Briques déjà là : plugins Lua, packs servis par le serveur
+   ([`dev-docs/16-RESOURCE-PACK-PIPELINE.md`](dev-docs/16-RESOURCE-PACK-PIPELINE.md)), Menu Forge
+   ([`dev-docs/32-MENU-FORGE.md`](dev-docs/32-MENU-FORGE.md)).
+
+La parité avec BDS passe avant : un contenu ajouté se construit sur un jeu de base fidèle.
+
 ## Référence
 
 Le code source de PocketMine-MP est dans `.reference/PocketMine-MP/`. Il reste LA référence pour la logique
@@ -151,14 +163,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   20 946 états sur 22 091 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), PMMP pour
   le reste ; restent les drops lus dans la tuile et les effets : [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
-- IA des mobs : framework générique inspiré d'Allay dans `crates/mc-rs-server/src/ai/`
-  (sensors → behaviors priorisés → controllers, mémoire typée, navigation A\* au sol).
-  Hostiles traquent le joueur via A\* (step-up/saut) : **zombie** mêlée, **skeleton** tir à
-  l'arc (entité flèche `arrow_entity.rs`, kite + visée balistique), **creeper** explosion
-  (`explosion.rs` : destruction de blocs + dégâts radiaux). Passifs errent et fuient quand
-  blessés. Collision horizontale + step-up dans la physique des mobs. Réf = Allay
-  (`.reference/Allay/.../entity/ai/`), car PMMP n'a pas d'IA de mobs. **Doc : `dev-docs/18-MOB-AI.md`**.
-  Follow-ups restants : son/particule (explosion/flèche), dégâts par difficulté, lissage de chemin.
+- Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
+  `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).
+  Combat comme BDS : armure des mobs, 10 ticks d'invulnérabilité avec recul, séquence de mort et orbe d'XP,
+  zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper. Restent la plupart
+  des comportements (araignée, nage, reproduction, enderman, chevaux…) : [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
+  [`dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 
 ### Bugs connus
 - **Gel per-connexion** : RÉSOLU (2026-05-19). Cause = fenêtre reliable RakNet
