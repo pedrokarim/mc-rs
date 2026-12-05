@@ -74,6 +74,8 @@ type scenarioStep struct {
 	Action   *int32  `json:"player_action,omitempty"`
 	Crafter  []int32 `json:"toggle_crafter,omitempty"`
 	Credits  bool    `json:"credits_end,omitempty"`
+	// Close : fenêtre et type de conteneur fermés par le joueur (ContainerClose du client).
+	Close []int32 `json:"close_container,omitempty"`
 }
 
 type stackAction struct {
@@ -133,6 +135,8 @@ type scenarioState struct {
 	teleportAck bool
 	// stacks : identifiant de pile connu par (conteneur, emplacement), d'après l'inventaire et les réponses.
 	stacks map[[2]byte]int32
+	// window : piles de la dernière fenêtre ouverte, par case.
+	window map[byte]int32
 	// offers : identifiants réseau des offres du dernier UpdateTrade, dans l'ordre.
 	offers    []int32
 	request   *protocol.ItemStackRequest
@@ -328,6 +332,13 @@ func scenario(args []string) {
 						st.inventory[uint32(i)] = it
 						st.noteInventoryStack(uint32(i), it.StackNetworkID)
 					}
+				} else if p.WindowID < protocol.WindowIDArmour {
+					// Fenêtre ouverte (inventaire d'une monture, UpdateEquip) : ses piles servent aux conteneurs
+					// sans identifiant connu (cases du cheval, 27, et de son coffre).
+					st.window = map[byte]int32{}
+					for i, it := range p.Content {
+						st.window[byte(i)] = it.StackNetworkID
+					}
 				}
 			case *packet.InventorySlot:
 				if p.WindowID == protocol.WindowIDInventory {
@@ -510,7 +521,12 @@ func scenario(args []string) {
 				st.requestID = 1
 			}
 			st.requestID -= 2
-			stackOf := func(container, slot byte) int32 { return st.stacks[[2]byte{container, slot}] }
+			stackOf := func(container, slot byte) int32 {
+				if id, ok := st.stacks[[2]byte{container, slot}]; ok {
+					return id
+				}
+				return st.window[slot]
+			}
 			req := buildStackRequest(st.requestID, step.Stack, stackOf, st.offers, nil)
 			st.request = &req
 			st.mu.Unlock()
@@ -545,6 +561,8 @@ func scenario(args []string) {
 			st.mu.Unlock()
 		case step.Action != nil:
 			_ = conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: conn.GameData().EntityRuntimeID, ActionType: *step.Action})
+		case len(step.Close) == 2:
+			_ = conn.WritePacket(&packet.ContainerClose{WindowID: byte(step.Close[0]), ContainerType: byte(step.Close[1])})
 		case step.Credits:
 			_ = conn.WritePacket(&packet.ShowCredits{PlayerRuntimeID: conn.GameData().EntityRuntimeID, StatusType: packet.ShowCreditsStatusEnd})
 		case len(step.Crafter) == 5:
