@@ -1,194 +1,46 @@
 #[allow(dead_code)]
-pub mod achievements;
-#[allow(dead_code)]
-pub mod achievements_map;
-#[allow(dead_code)]
-pub mod advancement_tree;
-#[allow(dead_code)]
 pub mod advancements;
-#[allow(dead_code)]
-pub mod adventure_mode;
 pub mod ai;
 #[allow(dead_code)]
-pub mod amethyst;
-#[allow(dead_code)]
-pub mod amethyst_resonance;
-#[allow(dead_code)]
-pub mod ancient_debris;
-#[allow(dead_code)]
-pub mod animation_defs;
-#[allow(dead_code)]
 pub mod armor;
-#[allow(dead_code)]
-pub mod armor_dye;
-#[allow(dead_code)]
-pub mod armor_stand;
-#[allow(dead_code)]
-pub mod armor_tier;
 pub mod arrow_entity;
 #[allow(dead_code)]
-pub mod async_task_pool;
-#[allow(dead_code)]
 pub mod attribute;
-#[allow(dead_code)]
-pub mod azalea;
-#[allow(dead_code)]
-pub mod bad_omen;
-#[allow(dead_code)]
-pub mod badlands_biome;
-#[allow(dead_code)]
-pub mod bamboo_jungle;
-#[allow(dead_code)]
-pub mod banner;
-#[allow(dead_code)]
-pub mod banner_blocks;
-#[allow(dead_code)]
-pub mod banner_color;
-#[allow(dead_code)]
-pub mod banner_pattern;
-#[allow(dead_code)]
-pub mod bastion_remnant;
-#[allow(dead_code)]
-pub mod bat;
 pub mod bds_packets;
-#[allow(dead_code)]
-pub mod bed_color;
-#[allow(dead_code)]
-pub mod beehive;
-#[allow(dead_code)]
-pub mod binary_stream;
-#[allow(dead_code)]
-pub mod biome_color;
-#[allow(dead_code)]
-pub mod biome_spawning;
 #[allow(dead_code)]
 pub mod biomes_registry;
 pub mod biomes_vanilla;
-#[allow(dead_code)]
-pub mod blaze_loot;
 pub mod block;
 pub mod block_attachment;
 #[allow(dead_code)]
-pub mod block_behaviors;
-#[allow(dead_code)]
 pub mod block_break;
-#[allow(dead_code)]
-pub mod block_comparison;
 #[allow(dead_code)]
 pub mod block_entities;
 pub mod block_liquid;
 #[allow(dead_code)]
-pub mod book;
-#[allow(dead_code)]
 pub mod boss;
 #[allow(dead_code)]
-pub mod boss_bar;
-#[allow(dead_code)]
-pub mod bounding_box;
-#[allow(dead_code)]
-pub mod breeze_rod;
-#[allow(dead_code)]
 pub mod brewing;
-#[allow(dead_code)]
-pub mod bubble_column;
-#[allow(dead_code)]
-pub mod bundle;
-#[allow(dead_code)]
-pub mod candle;
-#[allow(dead_code)]
-pub mod carrot_on_stick;
-#[allow(dead_code)]
-pub mod cauldron;
-#[allow(dead_code)]
-pub mod cave_vines;
-#[allow(dead_code)]
-pub mod chat_cooldown;
-#[allow(dead_code)]
-pub mod chat_filter;
-#[allow(dead_code)]
-pub mod chatchannels;
-#[allow(dead_code)]
-pub mod cherry_grove;
-#[allow(dead_code)]
-pub mod chiseled_bookshelf;
-#[allow(dead_code)]
-pub mod chorus_fruit;
-#[allow(dead_code)]
-pub mod chunk_radius;
-#[allow(dead_code)]
-pub mod chunk_request;
-#[allow(dead_code)]
-pub mod chunk_serializer_ext;
-#[allow(dead_code)]
-pub mod chunk_serializer_formats;
-#[allow(dead_code)]
-pub mod chunk_ticket;
-#[allow(dead_code)]
-pub mod climb;
 #[allow(dead_code)]
 pub mod combat_packets;
 #[allow(dead_code)]
 mod commands;
 #[allow(dead_code)]
-pub mod compass;
-#[allow(dead_code)]
-pub mod composter;
-#[allow(dead_code)]
-pub mod conduit;
-#[allow(dead_code)]
-pub mod conduit_power;
-#[allow(dead_code)]
 mod config;
-#[allow(dead_code)]
-pub mod config_loader;
 #[allow(dead_code)]
 mod connection;
 #[allow(dead_code)]
-pub mod copper_oxidation;
-#[allow(dead_code)]
-pub mod coral;
-#[allow(dead_code)]
 pub mod crafting;
-#[allow(dead_code)]
-pub mod crash_report;
 pub mod creative_content;
 #[allow(dead_code)]
-pub mod creative_inventory;
-#[allow(dead_code)]
-pub mod crossbow;
-#[allow(dead_code)]
-pub mod custom_nameplate;
-#[allow(dead_code)]
-pub mod decorated_pot;
-#[allow(dead_code)]
-pub mod deep_dark;
-#[allow(dead_code)]
-pub mod deepslate;
-#[allow(dead_code)]
-pub mod difficulty;
-#[allow(dead_code)]
 pub mod dimensions;
-#[allow(dead_code)]
-pub mod dragon_egg;
 pub mod dragon_fight_manager;
 #[allow(dead_code)]
-pub mod dripleaf;
-#[allow(dead_code)]
-pub mod dripstone_caves;
-#[allow(dead_code)]
-pub mod drop_reasons;
-#[allow(dead_code)]
 pub mod durability;
-#[allow(dead_code)]
-pub mod dye_colors;
-#[allow(dead_code)]
-pub mod dye_recipes;
 #[allow(dead_code)]
 pub mod dyes;
 #[allow(dead_code)]
 pub mod effects;
-#[allow(dead_code)]
-pub mod emotes;
 #[allow(dead_code)]
 pub mod enchantments;
 #[allow(dead_code)]
@@ -196,8 +48,6 @@ pub mod entities_vanilla;
 #[allow(dead_code)]
 mod entity;
 pub mod entity_culling;
-#[allow(dead_code)]
-pub mod entity_ids;
 mod entity_interact;
 pub mod entity_moves;
 pub mod entity_properties;
@@ -206,83 +56,27 @@ pub mod event;
 #[allow(dead_code)]
 pub mod explosion;
 #[allow(dead_code)]
-pub mod fireball;
-#[allow(dead_code)]
-pub mod fish;
-#[allow(dead_code)]
-pub mod fletching;
-#[allow(dead_code)]
-pub mod flower_pot;
-#[allow(dead_code)]
 pub mod form_api;
 #[allow(dead_code)]
 pub mod game_rules;
-#[allow(dead_code)]
-pub mod gamemode;
-#[allow(dead_code)]
-pub mod glow_berry;
-#[allow(dead_code)]
-pub mod heavy_core;
-#[allow(dead_code)]
-pub mod honey_block;
 #[allow(dead_code)]
 pub mod inventory;
 #[allow(dead_code)]
 pub mod inventory_manager;
 #[allow(dead_code)]
-pub mod item_attributes;
-#[allow(dead_code)]
 mod item_entities;
 pub mod item_extra_data;
 #[allow(dead_code)]
-pub mod item_frame;
-#[allow(dead_code)]
 mod item_migration_data;
-#[allow(dead_code)]
-pub mod item_properties;
 mod item_registry;
-#[allow(dead_code)]
-pub mod item_tags;
 mod item_upgrade;
 pub mod items_vanilla;
-#[allow(dead_code)]
-pub mod jukebox;
-#[allow(dead_code)]
-pub mod keepalive;
-#[allow(dead_code)]
-pub mod kick_disconnect;
-#[allow(dead_code)]
-pub mod ladder;
-#[allow(dead_code)]
-pub mod language;
 pub mod level_dat;
-#[allow(dead_code)]
-pub mod level_db_keys;
-#[allow(dead_code)]
-pub mod lightning;
 #[allow(dead_code)]
 pub mod liquid_flow;
 pub mod liquids;
-#[allow(dead_code)]
-pub mod locale_messages;
-#[allow(dead_code)]
-pub mod lodestone;
 pub mod logging;
-#[allow(dead_code)]
-pub mod loot_context;
 pub mod loot_table;
-#[allow(dead_code)]
-pub mod lush_caves;
-#[allow(dead_code)]
-pub mod mace;
-#[allow(dead_code)]
-pub mod magma_block;
-#[allow(dead_code)]
-pub mod mangrove_swamp;
-#[allow(dead_code)]
-pub mod map_rendering;
-#[allow(dead_code)]
-pub mod maps;
 #[allow(dead_code)]
 mod menu_forge;
 #[allow(dead_code)]
@@ -302,236 +96,56 @@ pub mod mob_spawner;
 #[allow(dead_code)]
 pub mod mob_xp;
 #[allow(dead_code)]
-pub mod moss;
-#[allow(dead_code)]
-pub mod movement_control;
-#[allow(dead_code)]
-pub mod mushroom_biome;
-#[allow(dead_code)]
-pub mod music_disc;
-#[allow(dead_code)]
-pub mod nbt_tags_ext;
-#[allow(dead_code)]
 pub mod nether_portal;
-#[allow(dead_code)]
-pub mod nether_portal_spawn;
-#[allow(dead_code)]
-pub mod netherite_scrap;
 pub mod nethernet;
-#[allow(dead_code)]
-pub mod ominous_item;
-#[allow(dead_code)]
-pub mod ops_list;
 #[allow(dead_code)]
 pub mod pack_encoder;
 #[allow(dead_code)]
-pub mod packet_compression;
-#[allow(dead_code)]
-pub mod packet_loss;
-#[allow(dead_code)]
-pub mod painting;
-#[allow(dead_code)]
-pub mod pale_garden;
-#[allow(dead_code)]
-pub mod particles_registry;
-#[allow(dead_code)]
 pub mod passive_entities;
 #[allow(dead_code)]
-pub mod permissions;
-#[allow(dead_code)]
-pub mod piglin_bartering;
-#[allow(dead_code)]
-pub mod ping_system;
-#[allow(dead_code)]
-pub mod pitcher_plant;
-#[allow(dead_code)]
 pub mod player;
-#[allow(dead_code)]
-pub mod player_abilities;
 pub mod player_data;
-#[allow(dead_code)]
-pub mod player_inventory_slots;
-#[allow(dead_code)]
-pub mod player_list_packet;
 #[allow(dead_code)]
 pub mod player_registry;
 #[allow(dead_code)]
-pub mod player_stats;
-#[allow(dead_code)]
 mod plugin;
 #[allow(dead_code)]
-pub mod pointed_dripstone;
-#[allow(dead_code)]
 pub mod position;
-#[allow(dead_code)]
-pub mod potion_container;
-#[allow(dead_code)]
-pub mod powder_snow_bucket;
-#[allow(dead_code)]
-pub mod powdered_snow;
 pub mod projectile;
 #[allow(dead_code)]
 pub mod query_protocol;
 #[allow(dead_code)]
-pub mod raid;
-#[allow(dead_code)]
-pub mod raytrace;
-#[allow(dead_code)]
 pub mod rcon;
-#[allow(dead_code)]
-pub mod recipe_book;
-#[allow(dead_code)]
-pub mod recipe_unlock;
 pub mod recipes_bds;
 #[allow(dead_code)]
 pub mod resource_pack;
-pub mod respawn_anchor;
-#[allow(dead_code)]
-pub mod rotation;
-#[allow(dead_code)]
-pub mod scaffolding;
-#[allow(dead_code)]
-pub mod scheduler;
-#[allow(dead_code)]
-pub mod scheduler_api;
 #[allow(dead_code)]
 pub mod scoreboard;
 #[allow(dead_code)]
-pub mod sculk;
-#[allow(dead_code)]
-pub mod sculk_sensor;
-#[allow(dead_code)]
-pub mod sculk_vein;
-#[allow(dead_code)]
-pub mod sea_pickle;
-#[allow(dead_code)]
-pub mod server_settings;
-#[allow(dead_code)]
 mod server_state;
-#[allow(dead_code)]
-pub mod sheep_color;
-#[allow(dead_code)]
-pub mod shield;
-#[allow(dead_code)]
-pub mod shield_decoration;
-#[allow(dead_code)]
-pub mod sign_editor;
 pub mod sign_storage;
-#[allow(dead_code)]
-pub mod sign_text;
-#[allow(dead_code)]
-pub mod signals;
 #[allow(dead_code)]
 pub mod skins;
 #[allow(dead_code)]
-pub mod skull;
-#[allow(dead_code)]
 pub mod sleep;
-#[allow(dead_code)]
-pub mod slime_block;
-#[allow(dead_code)]
-pub mod smoke_pillar;
-#[allow(dead_code)]
-pub mod soul_speed;
-#[allow(dead_code)]
-pub mod sound_category;
-#[allow(dead_code)]
-pub mod sound_events;
-#[allow(dead_code)]
-pub mod sounds_library;
-#[allow(dead_code)]
-pub mod spawn_chunks;
-#[allow(dead_code)]
-pub mod spawn_egg_list;
-#[allow(dead_code)]
-pub mod spawn_eggs;
 pub mod spawn_rules_vanilla;
-#[allow(dead_code)]
-pub mod spawner;
-#[allow(dead_code)]
-pub mod spectator_mode;
-#[allow(dead_code)]
-pub mod splash_damage;
-#[allow(dead_code)]
-pub mod spore_blossom;
 #[allow(dead_code)]
 pub mod stack_sizes;
 pub mod station;
-#[allow(dead_code)]
-pub mod statistics;
-#[allow(dead_code)]
-pub mod stray_loot;
-#[allow(dead_code)]
-pub mod suspicious_sand;
-#[allow(dead_code)]
-pub mod swift_sneak;
-#[allow(dead_code)]
-pub mod tab_list;
-#[allow(dead_code)]
-pub mod text_colors;
 pub mod tick_clock;
 pub mod timings;
 #[allow(dead_code)]
-pub mod title_packet;
-#[allow(dead_code)]
 pub mod torch;
-#[allow(dead_code)]
-pub mod torchflower;
-#[allow(dead_code)]
-pub mod transfer;
-#[allow(dead_code)]
-pub mod trap_chest_loot;
-#[allow(dead_code)]
-pub mod trial_loot;
 pub mod trim_data;
 #[allow(dead_code)]
-pub mod uuid_utils;
-#[allow(dead_code)]
-pub mod vanilla_registries;
-#[allow(dead_code)]
-pub mod vault;
-#[allow(dead_code)]
 pub mod vector_math;
-#[allow(dead_code)]
-pub mod villager_gossip;
-#[allow(dead_code)]
-pub mod villages;
 #[allow(dead_code)]
 pub mod visuals;
 #[allow(dead_code)]
 pub mod watchdog;
-pub mod water_physics;
-#[allow(dead_code)]
-pub mod weather;
-#[allow(dead_code)]
-pub mod weather_damage;
-#[allow(dead_code)]
-pub mod weather_state;
-#[allow(dead_code)]
-pub mod wet_sponge;
-#[allow(dead_code)]
-pub mod whitelist;
-#[allow(dead_code)]
-pub mod wind_charge;
-#[allow(dead_code)]
-pub mod wither_skeleton_loot;
-#[allow(dead_code)]
-pub mod wolf_armor;
 #[allow(dead_code)]
 mod world;
-#[allow(dead_code)]
-pub mod world_border;
-#[allow(dead_code)]
-pub mod world_border_damage;
 mod world_clock;
-#[allow(dead_code)]
-pub mod world_events;
-#[allow(dead_code)]
-pub mod world_events_map;
-#[allow(dead_code)]
-pub mod world_time;
-#[allow(dead_code)]
-pub mod written_book;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
