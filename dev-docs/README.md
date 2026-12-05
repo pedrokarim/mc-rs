@@ -15,6 +15,7 @@ son suivi.
 ## Réseau et protocole
 
 - [`02-NETWORK-RAKNET.md`](02-NETWORK-RAKNET.md) : RakNet
+- [`39-NETHERNET.md`](39-NETHERNET.md) : NetherNet, seul transport du client 1.26.6x (signalisation HTTP, WebRTC)
 - [`03-PROTOCOL-PACKETS.md`](03-PROTOCOL-PACKETS.md) : paquets
 - [`04-LOGIN-FLOW.md`](04-LOGIN-FLOW.md) : séquence de connexion
 - [`24-CHUNK-LOADING.md`](24-CHUNK-LOADING.md) : chargement et envoi des chunks

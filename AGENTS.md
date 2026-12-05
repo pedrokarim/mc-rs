@@ -135,9 +135,11 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 ## État actuel
 
 ### Ce qui marche
-- Connexion complète en RakNet (chiffrement Xbox Live, login) : bots et clients jusqu'à 1.26.5x. **Le client
-  1.26.6x ne peut pas se connecter** : il n'accepte plus que NetherNet (voir les notes techniques)
-- MOTD dans la liste de serveurs (clients RakNet seulement)
+- Connexion complète (chiffrement Xbox Live, login) par deux transports servis ensemble : RakNet (bots, clients
+  jusqu'à 1.26.5x) et NetherNet (client 1.26.6x), [`dev-docs/39-NETHERNET.md`](dev-docs/39-NETHERNET.md). Un
+  bot rejoint mc-rs en NetherNet et le banc donne les mêmes résultats par les deux ; **pas encore confirmé avec
+  le vrai client 1.26.65**
+- MOTD dans la liste de serveurs, ping RakNet au format de BDS 1.26.66.1
 - Terrain généré (Simplex 3D, 11 biomes, arbres, minerais, eau)
 - Chat + 16 commandes avec tab-complete (/tp, /time, /weather, /gamemode, /stop, etc.)
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)
@@ -193,11 +195,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Protocole 2168+ (« Cereal ») : optionnels précédés d'un booléen, variantes taguées par un index
   VarUInt32 ; les optionnels « doubles » de 2168 sont redevenus simples en 2193
 - **Depuis 1.26.6x, le vrai client ne se connecte plus qu'en NetherNet** (signalisation HTTP `/v1/join` sur
-  le port TCP du serveur, puis WebRTC) ; mc-rs ne parle encore que RakNet et reste injoignable par lui
+  le port TCP du serveur, puis WebRTC). Sans NetherNet, mc-rs lui est injoignable
   (écran « Terracotta », `InitialConnection-149` = `UnsupportedTransport`). Les bots, en RakNet, ne le voient
   pas. Avant de demander un essai au vrai client : un bot doit s'être connecté à mc-rs **par le transport du
   client**, et le démarrage de BDS de la même version ne doit afficher aucune erreur de transport.
-  Spécification : `.reference/bedrock-protocol-docs/additional_docs/NetherNetOnboardingGuide.md`.
+  Spécification : `.reference/bedrock-protocol-docs/additional_docs/NetherNetOnboardingGuide.md` ; transport de
+  mc-rs : [`dev-docs/39-NETHERNET.md`](dev-docs/39-NETHERNET.md).
 - **Le vrai client (1.26.45 et suivants) vérifie les contraintes du schéma Mojang, gophertunnel non.** Un bot qui se
   connecte ne prouve rien. Valeur d'énumération hors liste (ex. `BuildPlatform = 0`), `Json::Value` qui
   n'est pas du JSON (ex. géométrie de skin `""`), taille d'image incohérente : écran « Block » (code 90,
