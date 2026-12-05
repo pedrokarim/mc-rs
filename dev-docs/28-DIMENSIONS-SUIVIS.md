@@ -66,6 +66,15 @@ le bot.
   réapparition, avec la suite de paquets de BDS (Respawn, ChangeDimension avec `respawn`, Respawn,
   MovePlayer, PlayerAction 14).
 - [ ] Portails de l'End du combat : ils ne téléportent pas encore vers les îles extérieures.
+  Relevé sur BDS (monde de référence, portail (-29, 75, 91), premier passage) : téléportation (MovePlayer
+  mode 2) en (-281,5, 60, 912,5) ; le block entity `EndGateway` reçoit `ExitPortal` (-282, 59, 912) ; un
+  portail de retour est posé en (-282, 68, 912) avec `ExitPortal` (-29, 56, 91), le bloc le plus haut de la
+  colonne du portail de départ. À l'arrêt, BDS a enregistré `ExitPortal` (-281, 58, 913) pour le portail de
+  départ (`EndGatewayBadPosChecked` : 1). La recherche de Java 1.12 (`findExitPortal`, chunk à 1 024 blocs
+  dans la direction du portail, pierre de l'End la plus proche de l'origine) appliquée au relief de mc-rs
+  donne (-273, 57, 912) : BDS cherche autrement, un seul relevé ne suffit pas à dire comment. Un bloc
+  `end_gateway` ne se pose pas par commande dans BDS (« Syntax error ») ; le relevé part du monde où le
+  dragon a été tué.
 - [ ] Portail de l'End des forts : le remplissage du cadre par les yeux de l'ender et le voyage marchent,
   mais les forts n'ont pas encore leur salle du portail (pièces du fort, agent `structures`), et l'œil de
   l'ender lancé en l'air ne vole pas vers le fort.
