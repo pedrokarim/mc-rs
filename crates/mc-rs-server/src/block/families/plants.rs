@@ -306,19 +306,16 @@ impl Behavior for Cactus {
         while height < CACTUS_MAX_HEIGHT && Self::is_cactus(w.get(add(pos, [0, -height, 0]))) {
             height += 1;
         }
-        // Le bloc du haut d'un cactus de trois blocs ne vieillit plus (BDS 1.26.66.1 : âge 0 après 15 s à
-        // randomTickSpeed 1000, banc de parité `survie-cultures/canne-cactus`).
-        if height >= CACTUS_MAX_HEIGHT {
-            return;
-        }
         let age = state::get_int(id, "age").unwrap_or(0);
         if age == 9 {
             let can_grow_flower = !Facing::HORIZONTAL
                 .iter()
                 .any(|f| physics::is_solid(w.get(f.side(up))));
             if can_grow_flower {
-                // PMMP : 25 % sur un cactus de trois blocs, qui ne vieillit plus chez BDS ; 10 % en dessous.
-                if w.rand_range(1, 100) <= 10 {
+                // BDS 1.26.66.1 fait fleurir le haut d'un cactus de trois blocs (banc de parité,
+                // `survie-cultures/canne-cactus`).
+                let chance = if height >= CACTUS_MAX_HEIGHT { 25 } else { 10 };
+                if w.rand_range(1, 100) <= chance {
                     if w.grow(up, BLOCKS.get("minecraft:cactus_flower")) {
                         if let Some(reset) = state::with_int(id, "age", 0) {
                             w.set_silently(pos, reset);

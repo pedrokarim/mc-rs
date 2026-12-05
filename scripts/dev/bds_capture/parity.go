@@ -552,6 +552,9 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 			state := "inconnu (sous-chunk non reçu)"
 			if id, ok := b.world.block(x, y, z); ok {
 				state = pal.blockState(id, b.hashes)
+				if c.Census.NamesOnly {
+					state, _, _ = strings.Cut(state, "[")
+				}
 			}
 			n, _ := counts[state].(int64)
 			counts[state] = n + 1

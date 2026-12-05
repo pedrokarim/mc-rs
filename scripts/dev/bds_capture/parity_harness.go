@@ -197,6 +197,8 @@ type region struct {
 	To   [3]int32 `json:"to"`
 	// Pas entre deux points lus (défaut 1) : grandes régions échantillonnées.
 	Step int32 `json:"step"`
+	// Recensement par nom de bloc, états ignorés (âge que le serveur ne transmet pas toujours).
+	NamesOnly bool `json:"names_only"`
 }
 
 func (c compareSpec) label() string {

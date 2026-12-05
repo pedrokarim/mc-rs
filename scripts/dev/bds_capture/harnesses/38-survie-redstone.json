@@ -467,7 +467,7 @@
     {
       "name": "rail-detecteur",
       "domain": "redstone",
-      "description": "Wagonnet invoqué sur le rail détecteur : le rail s'enfonce, le fil et la lampe s'allument.",
+      "description": "Wagonnet invoqué sur le rail détecteur : le rail s'enfonce, le fil et la lampe s'allument. Le circuit répond 1 à 2 ticks après le rail, et l'invocation fait rattraper des ticks aux serveurs (deux paquets à 11 ms d'écart chez mc-rs), d'où la tolérance de 2.",
       "steps": [
         {"command": "/tp @s -0.5 200 44.5"},
         {"wait": "500ms"},
@@ -475,7 +475,7 @@
         {"wait": "1500ms"}
       ],
       "compare": [
-        {"changes": {"from": [2, 199, 44], "to": [5, 202, 44]}, "tolerance": 1},
+        {"changes": {"from": [2, 199, 44], "to": [5, 202, 44]}, "tolerance": 2},
         {"blocks": {"from": [2, 200, 44], "to": [4, 200, 44]}}
       ]
     },
