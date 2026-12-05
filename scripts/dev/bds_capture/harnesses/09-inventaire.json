@@ -19,8 +19,7 @@
       "domain": "objets",
       "description": "Touche d'inventaire : Interact « ouvrir l'inventaire », réponse ContainerOpen du serveur.",
       "steps": [{"open_inventory": true}],
-      "compare": [{"packets": ["ContainerOpen"]}],
-      "known": "Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv)."
+      "compare": [{"packets": ["ContainerOpen"]}]
     },
     {
       "name": "deplacer-pile",
@@ -68,8 +67,7 @@
       "domain": "objets",
       "description": "Fermeture de l'inventaire par le client (ContainerClose), réponse du serveur.",
       "steps": [{"close": true}],
-      "compare": [{"packets": ["ContainerClose"]}],
-      "known": "Inventaire : BDS confirme la fermeture avec le type de conteneur « aucun » (-9) ; mc-rs renvoie le type de la fenêtre fermée (-1, inventaire), comme PMMP (InventoryManager::onClientRemoveWindow)."
+      "compare": [{"packets": ["ContainerClose"]}]
     }
   ]
 }

@@ -187,8 +187,8 @@ pub struct InventoryManager {
 /// Ouverture en attente de l'accusé de fermeture de la fenêtre précédente.
 #[derive(Debug, Clone)]
 pub enum PendingOpen {
-    /// Inventaire du joueur (touche E), identifiant d'entité du joueur.
-    MainInventory(i64),
+    /// Inventaire du joueur (touche E), bloc où se trouvent ses yeux.
+    MainInventory([i32; 3]),
     Window(crate::station::OpenWindow),
 }
 
@@ -526,22 +526,24 @@ impl InventoryManager {
     ///   2. `openWindowDeferred` — si close pending, store callback et attendre
     ///      le ACK client via `onClientRemoveWindow`
     ///   3. Quand exécuté : `windowId = getNewWindowId()` (dynamique !),
-    ///      `associateIdWithInventory(windowId, mainInv)`,
-    ///      envoyer `ContainerOpenPacket::entityInv(windowId, -1, player.getId())`
-    ///      où `entityInv` utilise `blockPosition = (0,0,0)` (voir PMMP
-    ///      `ContainerOpenPacket.php:47-49`).
-    pub fn on_client_open_main_inventory(&mut self, player_entity_id: i64, out: &mut PacketOut) {
+    ///      `associateIdWithInventory(windowId, mainInv)`, puis ContainerOpen.
+    ///
+    /// Le ContainerOpen suit BDS 1.26.66.1 et pas PMMP (`entityInv` : entité du
+    /// joueur, position 0, 0, 0) : aucune entité (-1) et le bloc des yeux du
+    /// joueur, `eye_block` (relevé debout sur une dalle : yeux en y = 202,12,
+    /// position y = 202).
+    pub fn on_client_open_main_inventory(&mut self, eye_block: [i32; 3], out: &mut PacketOut) {
         self.on_current_window_remove(out);
         if self.pending_close_window_id.is_some() {
-            self.pending_open = Some(PendingOpen::MainInventory(player_entity_id));
+            self.pending_open = Some(PendingOpen::MainInventory(eye_block));
             return;
         }
-        self.do_open_main_inventory(player_entity_id, out);
+        self.do_open_main_inventory(eye_block, out);
     }
 
     /// Partie callback de `onClientOpenMainInventory` (exécutée immédiatement
     /// ou après ACK client selon l'état de pending_close).
-    fn do_open_main_inventory(&mut self, player_entity_id: i64, out: &mut PacketOut) {
+    fn do_open_main_inventory(&mut self, eye_block: [i32; 3], out: &mut PacketOut) {
         let window_id = self.get_new_window_id();
         self.associate_id_with_key(window_id, InvKey::Main);
         self.current_window_type = window_types::INVENTORY;
@@ -549,9 +551,9 @@ impl InventoryManager {
             packet_id::CONTAINER_OPEN,
             ContainerOpen {
                 window_id,
-                window_type: 0xFF,   // -1 = INVENTORY
-                position: [0, 0, 0], // PMMP entityInv fait ça
-                actor_unique_id: player_entity_id,
+                window_type: 0xFF, // -1 = INVENTORY
+                position: eye_block,
+                actor_unique_id: -1,
             }
             .encode(),
         ));
@@ -720,8 +722,8 @@ impl InventoryManager {
             return;
         }
         match self.pending_open.take() {
-            Some(PendingOpen::MainInventory(player_entity_id)) => {
-                self.do_open_main_inventory(player_entity_id, out)
+            Some(PendingOpen::MainInventory(eye_block)) => {
+                self.do_open_main_inventory(eye_block, out)
             }
             Some(PendingOpen::Window(window)) => self.do_open_window(inv, window, out),
             None => {}
@@ -1873,16 +1875,14 @@ mod tests {
     use super::*;
     use mc_rs_proto::io::ProtoReader;
 
-    /// PMMP `InventoryManager.php:394-408` :
-    /// WindowID = getNewWindowId() (dynamique, FIRST+1=2 premier appel),
-    /// EntityUniqueID = player.getId(), Position = (0,0,0).
+    /// PMMP `InventoryManager.php:394-408` : WindowID = getNewWindowId() (FIRST+1=2 au premier
+    /// appel). Entité et position comme BDS 1.26.66.1 : -1 et le bloc des yeux du joueur.
     #[test]
-    fn e_key_emits_container_open_pmmp_entity_inv() {
+    fn e_key_emits_container_open_like_bds() {
         let mut mgr = InventoryManager::new();
         let mut out = PacketOut::new();
-        let player_id: i64 = 42;
 
-        mgr.on_client_open_main_inventory(player_id, &mut out);
+        mgr.on_client_open_main_inventory([0, 202, 0], &mut out);
 
         let opens: Vec<_> = out
             .iter()
@@ -1904,8 +1904,8 @@ mod tests {
             "PMMP getNewWindowId() = FIRST+1 = 2 au 1er appel"
         );
         assert_eq!(window_type, 0xFF, "INVENTORY window type = -1");
-        assert_eq!((bx, by, bz), (0, 0, 0), "entityInv utilise pos=(0,0,0)");
-        assert_eq!(actor_id, player_id, "actorUniqueId = player.getId()");
+        assert_eq!((bx, by, bz), (0, 202, 0), "bloc des yeux, comme BDS");
+        assert_eq!(actor_id, -1, "aucune entité, comme BDS");
     }
 
     #[test]
@@ -1981,9 +1981,7 @@ mod tests {
     fn second_e_key_triggers_close_and_defers_open() {
         let mut mgr = InventoryManager::new();
         let mut out = PacketOut::new();
-        let player_id: i64 = 42;
-
-        mgr.on_client_open_main_inventory(player_id, &mut out);
+        mgr.on_client_open_main_inventory([0, 201, 0], &mut out);
         let open_count_1 = out
             .iter()
             .filter(|(pid, _)| *pid == packet_id::CONTAINER_OPEN)
@@ -1991,7 +1989,7 @@ mod tests {
         assert_eq!(open_count_1, 1);
 
         out.clear();
-        mgr.on_client_open_main_inventory(player_id, &mut out);
+        mgr.on_client_open_main_inventory([0, 201, 0], &mut out);
         // Ici PMMP envoie un ContainerClose (pour la window précédente), et diffère l'open
         let close_count = out
             .iter()

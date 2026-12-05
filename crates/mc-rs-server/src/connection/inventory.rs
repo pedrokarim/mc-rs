@@ -373,22 +373,21 @@ impl Connection {
         debug!("[{}] InteractPacket action={}", self.addr, action);
 
         if action == 6 {
-            // PMMP 5.42.1 (protocol 944) `InventoryManager::onClientOpenMainInventory`
-            // (référence confirmée fonctionnelle avec Bedrock 1.26.10) :
-            //   entityInv(windowId=getNewWindowId(), type=INVENTORY=0xFF,
-            //             actorUniqueId=player.getId(), pos=(0,0,0))
-            // avec garde `player_inventory_open` (dragonfly confirme que double
-            // ContainerOpen crashe le client).
+            // PMMP 5.42.1 `InventoryManager::onClientOpenMainInventory`, ContainerOpen
+            // comme BDS (sans entité, au bloc des yeux du joueur), avec garde
+            // `player_inventory_open` (dragonfly confirme que double ContainerOpen crashe
+            // le client).
             if self.player_inventory_open {
                 return Vec::new();
             }
             self.player_inventory_open = true;
 
             let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
+            let eye_block = self.position.map(|v| v.floor() as i32);
             self.inventory_manager
-                .on_client_open_main_inventory(self.entity_runtime_id as i64, &mut out);
+                .on_client_open_main_inventory(eye_block, &mut out);
             info!(
-                "[{}] on_client_open_main_inventory (PMMP entityInv): {} packet(s)",
+                "[{}] on_client_open_main_inventory: {} packet(s)",
                 self.addr,
                 out.len(),
             );
