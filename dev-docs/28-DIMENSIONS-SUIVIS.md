@@ -63,7 +63,18 @@ le bot.
 
 - [ ] Phases de vol du dragon : son IA appartient à l'agent `mobs`. La comparaison porte sur l'état du
   combat, pas sur la trajectoire.
-- [ ] Dégâts des cristaux au dragon (10 points quand un cristal saute près de lui) : non branchés.
+- [x] Dégâts des cristaux au dragon : le cristal qui le soigne (le plus proche à moins de 32 blocs sur chaque
+  axe) lui retire 10 points quand il est détruit, les autres rien. Relevé sur BDS 1.26.66.1 par un bot qui
+  blesse le dragon puis détruit les cristaux : de 200 à 190 points pour le plus proche (9,6 blocs), aucun dégât pour
+  un cristal plus lointain, soin de 2 points par seconde. Test `nearest_crystal_is_the_healing_one`.
+  Restent les dégâts de l'explosion elle-même aux mobs (le dragon perd 1,25 point à 12 blocs chez BDS,
+  rien chez mc-rs) et la recherche du cristal, à chaque tick chez mc-rs, une fois sur dix au hasard chez
+  Java. Un cristal posé par le combat d'un monde neuf ne se casse pas chez BDS tant que le monde n'a pas
+  été rechargé : non reproduit.
+  Le même scénario contre mc-rs ne prouve pas la règle : le dragon de mc-rs tourne vers y = 139 au-dessus
+  de (0, 0) et n'approche aucun cristal. Il y perd aussi 8 points par coup d'épée en diamant, contre 3 chez
+  BDS (8 / 4 + 1, coup sur une aile, règle des parties du dragon de Java), écart à reprendre avec l'agent
+  `mobs`.
 - [ ] Réapparition du dragon (quatre cristaux posés sur le portail) : absente.
 - [ ] Œuf du dragon : il ne se téléporte pas au clic (`dragon_egg.rs` reste dormant).
 

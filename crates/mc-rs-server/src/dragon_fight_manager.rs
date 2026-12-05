@@ -26,8 +26,11 @@ use crate::world::end_spikes;
 pub const DRAGON_SPAWN: [f32; 3] = [0.0, 128.0, 0.0];
 /// Portée du soin par un cristal (boîte de 32 blocs autour du dragon, Java 1.12).
 const HEAL_RANGE: f32 = 32.0;
-/// Le dragon reprend 1 point de vie tous les 10 ticks de jeu près d'un cristal.
+/// Le dragon reprend 1 point de vie tous les 10 ticks de jeu près d'un cristal (BDS 1.26.66.1 : 2 points par
+/// seconde dans la barre de boss pendant le soin).
 const HEAL_INTERVAL: u64 = 10;
+/// Dégâts du dragon quand le cristal qui le soigne est détruit (BDS 1.26.66.1 : de 200 à 190 points).
+pub const HEALING_CRYSTAL_DAMAGE: f32 = 10.0;
 const FILE_NAME: &str = "dragon_fight.json";
 
 /// État du combat sauvegardé, champs du `DragonFight` de BDS.
@@ -94,6 +97,8 @@ pub struct DragonFightManager {
     started: bool,
     dragon_runtime_id: Option<u64>,
     crystals: Vec<Crystal>,
+    /// Cristal qui soigne le dragon : le plus proche à moins de 32 blocs sur chaque axe.
+    healing_crystal: Option<u64>,
     ticks: u64,
     end_world: Arc<Mutex<ChunkCache>>,
     seed: u64,
@@ -115,6 +120,7 @@ impl DragonFightManager {
             started: false,
             dragon_runtime_id: None,
             crystals: Vec::new(),
+            healing_crystal: None,
             ticks: 0,
             end_world,
             seed,
@@ -191,18 +197,37 @@ impl DragonFightManager {
             }
             self.save();
         }
-        if let (Some(runtime_id), Some(pos)) = (self.dragon_runtime_id, dragon_position) {
-            if self.ticks.is_multiple_of(HEAL_INTERVAL) && self.crystal_near(pos) {
+        self.healing_crystal = match (self.dragon_runtime_id, dragon_position) {
+            (Some(_), Some(pos)) => self.nearest_crystal(pos),
+            _ => None,
+        };
+        if let (Some(runtime_id), Some(_)) = (self.dragon_runtime_id, self.healing_crystal) {
+            if self.ticks.is_multiple_of(HEAL_INTERVAL) {
                 effects.push(DragonFightEffect::HealDragon { runtime_id });
             }
         }
         effects
     }
 
-    fn crystal_near(&self, pos: [f32; 3]) -> bool {
+    /// Cristal le plus proche de `pos` parmi ceux à moins de 32 blocs sur chaque axe.
+    // shortcut: le cristal est recalculé à chaque tick ; Java ne le recherche qu'une fois sur dix au hasard, BDS
+    // n'a pas été observé d'assez près pour trancher, à revoir si un relevé montre un soin décalé
+    fn nearest_crystal(&self, pos: [f32; 3]) -> Option<u64> {
+        let distance2 = |c: &Crystal| {
+            (0..3)
+                .map(|i| (c.position[i] - pos[i]).powi(2))
+                .sum::<f32>()
+        };
         self.crystals
             .iter()
-            .any(|c| (0..3).all(|i| (c.position[i] - pos[i]).abs() <= HEAL_RANGE))
+            .filter(|c| (0..3).all(|i| (c.position[i] - pos[i]).abs() <= HEAL_RANGE))
+            .min_by(|a, b| distance2(a).total_cmp(&distance2(b)))
+            .map(|c| c.runtime_id)
+    }
+
+    /// Le cristal `runtime_id` soigne-t-il le dragon{N}? Sa destruction retire alors 10 points au dragon.
+    pub fn is_healing_crystal(&self, runtime_id: u64) -> bool {
+        self.healing_crystal == Some(runtime_id)
     }
 
     pub fn on_dragon_spawned(&mut self, runtime_id: u64) {
@@ -224,6 +249,9 @@ impl DragonFightManager {
             .iter()
             .position(|c| c.runtime_id == runtime_id)?;
         let crystal = self.crystals.remove(index);
+        if self.healing_crystal == Some(runtime_id) {
+            self.healing_crystal = None;
+        }
         if !self.data.destroyed_crystals.contains(&crystal.spike) {
             self.data.destroyed_crystals.push(crystal.spike);
             self.save();
@@ -331,6 +359,25 @@ mod tests {
             .filter(|e| matches!(e, DragonFightEffect::HealDragon { .. }))
             .count();
         assert_eq!(far, 0);
+    }
+
+    #[test]
+    fn nearest_crystal_is_the_healing_one() {
+        let (mut m, mut end) = started();
+        let target = m.crystals()[2];
+        let beside = [
+            target.position[0] + 2.0,
+            target.position[1],
+            target.position[2],
+        ];
+        m.tick(true, Some(beside), &mut end, SEED);
+        assert!(m.is_healing_crystal(target.runtime_id));
+        let other = m.crystals()[5].runtime_id;
+        assert!(!m.is_healing_crystal(other));
+        m.on_crystal_destroyed(target.runtime_id);
+        assert!(!m.is_healing_crystal(target.runtime_id));
+        m.tick(true, Some([0.0, 300.0, 0.0]), &mut end, SEED);
+        assert!(!m.is_healing_crystal(other));
     }
 
     #[test]

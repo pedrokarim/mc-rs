@@ -3060,19 +3060,35 @@ fn process_peer_events(
                             continue;
                         }
 
-                        // Cristal de l'End : un coup le détruit dans une explosion de puissance 6
-                        // (`EntityEnderCrystal::attackEntityFrom` de Java 1.12).
+                        // Cristal de l'End : un coup le détruit dans une explosion de puissance 6
+                        // (`EntityEnderCrystal::attackEntityFrom` de Java 1.12). Celui qui soignait le dragon
+                        // lui retire 10 points, avant l'explosion (BDS 1.26.66.1 : de 200 à 190 points, cause 10).
+                        let healing = dragon_fight.is_healing_crystal(attack.target_runtime_id);
                         if let Some(crystal) =
                             dragon_fight.on_crystal_destroyed(attack.target_runtime_id)
                         {
+                            if let (true, Some(dragon)) =
+                                (healing, dragon_fight.dragon_runtime_id())
+                            {
+                                apply_mob_damage_broadcast(
+                                    mob_entities,
+                                    connections,
+                                    raknet,
+                                    item_entities,
+                                    dragon,
+                                    crate::dragon_fight_manager::HEALING_CRYSTAL_DAMAGE,
+                                    None,
+                                    crate::event::entity::DamageCause::BlockExplosion,
+                                );
+                            }
                             let uid = crystal.runtime_id as i64;
                             let remove = mc_rs_proto::packets::player::RemoveEntity {
                                 entity_unique_id: uid,
                             }
                             .encode();
                             broadcast_entity_remove_culled(connections, raknet, uid, &remove);
-                            // shortcut: le dragon ne perd pas les 10 points de vie que Java lui retire quand
-                            // le cristal qui le soignait explose ; à faire avec les dégâts d'explosion des mobs.
+                            // shortcut: l'explosion ne blesse pas les mobs (dragon compris), à brancher avec les
+                            // dégâts d'explosion des mobs de l'agent `mobs`
                             apply_mob_explosion(
                                 connections,
                                 raknet,
