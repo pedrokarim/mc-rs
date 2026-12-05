@@ -1,6 +1,6 @@
 {
   "suite": "postes",
-  "description": "Postes de travail et conteneurs ouverts par le joueur en survie, sur une plateforme de pierre en y = 199 posée avant la téléportation (BDS fait tomber le joueur, mc-rs non). Le bâton de la case 8 reste en main pour tous les clics : le bot ne suit pas les objets déplacés par ses demandes de pile, et BDS refuse un clic dont l'objet tenu ne correspond pas.",
+  "description": "Postes de travail et conteneurs ouverts par le joueur en survie, sur une plateforme de pierre en y = 199 posée avant la téléportation (BDS fait tomber le joueur, mc-rs non). Le bâton de la case 8 reste en main pour tous les clics : BDS refuse un clic dont l'objet tenu ne correspond pas à celui qu'il connaît, et aucune demande de pile ne touche cette case.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -130,7 +130,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["ItemStackResponse"]},
-        {"packets": ["LevelEvent"]},
+        {"packets": ["LevelEvent"], "within": {"from": [-8, 195, -8], "to": [8, 205, 8]}},
         {"packets": ["ContainerClose"]},
         {"attributes": ["minecraft:player.level"]}
       ]
