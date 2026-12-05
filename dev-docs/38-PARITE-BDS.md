@@ -375,55 +375,69 @@ Contraintes de BDS dont les suites tiennent compte :
   sous Windows tous les processus) bloquait la boucle principale 100 à 250 ms. Les paquets reçus attendaient,
   puis l'horloge rattrapait les ticks d'un coup : le joueur restait plus de ticks dans la lave que chez BDS.
   La sonde tourne maintenant dans son propre thread.
+- Santé : BDS envoie la santé exacte (14,112 après 7 points de `/damage` portés par un casque de fer), mc-rs
+  l'arrondi supérieur comme PMMP. Ces valeurs ont montré que BDS calcule l'armure comme Java
+  (`CombatRules::getDamageAfterAbsorb`, robustesse comprise) : 7 points contre un casque de fer en perdent 0,112,
+  3 points de zombie contre un plastron de fer 0,54. PMMP retirait 4 % par point d'armure.
+- Repas : après un repas, BDS annonce la saturation avec un maximum égal à la faim (18 après une miche de pain
+  mangée à 13). Il n'envoie pas au mangeur l'`ActorEvent` de repas (57) que PMMP lui adresse aussi.
+- Armure posée : depuis que les demandes de pile acceptées ne renvoient plus d'`InventorySlot` (chantier
+  parity), le plastron posé dans la case de torse n'arrivait plus au bot. BDS renvoie cette case, en un seul
+  `InventorySlot` de la fenêtre 120.
 
 ### Écarts de survie restants
 
 Chaque harnais qui échoue encore porte son explication dans `known`. Par chantier :
 
-- Effets (chantier parity, corrigé sur la branche `agent/parity`, pas encore dans `main`) : l'effet Faim coûte
-  20 fois trop d'épuisement ; `faim-et-repas`, `regeneration`, et la faim de `survie-sauvegarde` en dépendent.
-  Les `InventorySlot` envoyés après une demande de pile acceptée faussent le modèle d'inventaire du bot (`four`).
-- Mobs (chantier mobs) : le zombie invoqué perd des points sans être frappé, meurt avant le sixième coup (BDS
-  survit aux six) ; le squelette ne reçoit aucun coup ; usure de l'épée et du plastron en conséquence.
-- Dimensions (chantier dimensions) : `PlayStatus` 3 envoyé après `ChangeDimension`, absent chez BDS.
+- Mobs (chantier mobs) : le zombie invoqué perd des points sans être frappé et meurt au troisième coup (BDS
+  survit aux six) ; le squelette ne reçoit aucun coup ; l'`ActorEvent` 67 du zombie qui attaque manque chez mc-rs ;
+  usure de l'épée et du plastron en conséquence.
 - Mouvement du joueur : BDS corrige la position du joueur (`CorrectPlayerMovePrediction`) et bascule le
   drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
   0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc (`lit-et-nuit`,
   `reapparition-au-lit`).
+- Casque usé par `/damage` : BDS ne l'envoie pas au joueur, qui ne le retrouve usé qu'à la reconnexion ; mc-rs
+  l'envoie aussitôt (`avant-depart`).
 - Niveau après reconnexion : BDS donne à l'attribut `minecraft:player.level` une valeur par défaut égale au
-  niveau retrouvé, mc-rs 0.
-- Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs ; un instantané pris pendant
-  un écoulement peut différer d'une case pour un tick. BDS envoie les changements d'écoulement en
-  `UpdateSubChunkBlocks`, mc-rs en `UpdateBlock` ; le bot lit les deux. Écart encore ouvert : `pierre`, où la
-  lave qui tombe sur l'eau s'étale moins loin chez BDS que chez mc-rs.
+  niveau retrouvé, mc-rs 0 (`reconnexion`, `redemarrage`).
+- Nether : le monde de BDS diffère de celui de mc-rs autour du portail d'arrivée. Le joueur de BDS y étouffe
+  dans un bloc et brûle ; certains lancements, BDS le repousse hors du bloc et le `/tp` de retour le pose à côté
+  du portail, sans `ChangeDimension` (`retour`).
+- Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs. Les instantanés sont pris
+  entre deux vagues d'écoulement ; BDS envoie ces changements en `UpdateSubChunkBlocks`, mc-rs en `UpdateBlock`,
+  et le bot lit les deux.
 - Blocs prédits : seules les portes sont mesurées ; trappes, portillons et boutons suivent encore PMMP (le bloc
   part aussi au joueur qui l'actionne).
-- Hasard : `culture` (stades donnés par la poudre d'os) et `minerais` (0 à 2 points d'XP du charbon) peuvent
-  échouer d'un lancement à l'autre.
+- Hasard : `culture` (stades donnés par la poudre d'os), `minerais` (0 à 2 points d'XP du charbon) et `four`
+  (part fractionnaire de l'XP de fonte, et XP du charbon reportée) peuvent échouer d'un lancement à l'autre.
+- Mode de jeu du second joueur : 5 (« par défaut ») chez BDS, 0 chez mc-rs, choix assumé (`arrivee`).
 
 ### Résultats
 
-Lancement complet des sept suites le 5 décembre 2026 (branche `agent/survival`, BDS 1.26.66.1), commande
-ci-dessus : 24 harnais réussis sur 47, puis 25 après correction de `mort-et-objets` (ordre de ramassage de deux
-sortes d'objets), `survie-vie` relancée seule.
+Lancement complet des huit suites le 5 décembre 2026 (branche `agent/survival` rebasée sur `main`, BDS
+1.26.66.1), commande ci-dessus, puis `survie-blocs` et `survie-deux-joueurs` relancées après les corrections
+de `peche` et de la régénération : 44 harnais réussis sur 58.
 
 | Suite | Réussis | Échecs expliqués (`known`) |
 |---|---|---|
-| `survie-outils` | 8 / 10 | `minerais` (hasard de l'XP), `four` (InventorySlot, chantier parity) |
-| `survie-vie` | 5 / 7 | `faim-et-repas`, `regeneration` (effet Faim) |
-| `survie-blocs` | 2 / 9 | `coffre`, `porte`, `lit-et-nuit`, `reapparition-au-lit`, `seau-d-eau`, `seau-de-lave`, `culture` |
+| `survie-outils` | 8 / 10 | `minerais`, `four` (hasard de l'XP) |
+| `survie-vie` | 8 / 8 | |
+| `survie-blocs` | 6 / 9 | `lit-et-nuit`, `reapparition-au-lit` (mouvement du joueur), `culture` (hasard) |
 | `survie-combat` | 1 / 5 | les quatre harnais de mobs |
-| `survie-nether` | 2 / 4 | `vers-le-nether` (PlayStatus 3), `retour` (dégâts du joueur de BDS au Nether) |
-| `survie-sauvegarde` | 2 / 6 | `avant-depart`, `reconnexion`, `redemarrage` (effet Faim, /damage), `point-de-reapparition` |
+| `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée) |
+| `survie-sauvegarde` | 3 / 6 | `avant-depart` (casque usé par `/damage`), `reconnexion`, `redemarrage` (niveau par défaut) |
 | `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
+| `survie-liquides` | 10 / 10 | |
 
-Ce qui passe de bout en bout contre BDS : les outils jusqu'à la pioche en fer, chute, noyade, lave, feu,
-torche, pêche, armure, cadre et allumage du portail, coffre retrouvé après reconnexion et après redémarrage,
-chat, déplacement et coups entre deux joueurs, objet lâché ramassé par l'autre joueur.
+Ce qui passe de bout en bout contre BDS : les outils jusqu'à la pioche en fer, faim et repas, potion et seau
+de lait, chute, régénération, noyade, lave, feu, mort et objets, coffre, porte, torche, seaux d'eau et de lave,
+pêche, armure, portail du Nether jusqu'à l'arrivée, coffre et point de réapparition retrouvés après
+reconnexion et après redémarrage, chat, déplacement, coups et échange entre deux joueurs, eau et lave versées,
+étalées et durcies.
 
-`lave` reste fragile chez mc-rs : sur un lancement, le joueur est resté 3 s dans la lave au lieu d'une (la
-commande `/tp` de sortie est arrivée deux secondes trop tard), il est mort et les harnais suivants de
-`survie-vie` ont échoué en cascade. Cause non trouvée.
+L'instabilité de `lave` (sortie de la lave en retard de deux secondes) venait du blocage de la boucle
+principale par la sonde système de l'interface web, corrigé ci-dessus : `lave` a passé chacun des lancements
+qui ont suivi.
 
 ## État
 
