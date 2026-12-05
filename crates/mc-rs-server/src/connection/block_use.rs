@@ -272,16 +272,10 @@ impl Connection {
                 }
             }
         }
-        // PMMP `Human::applyConsumptionResults` : faim et saturation (attributs plafonnés).
+        // PMMP `Human::applyConsumptionResults` : faim, puis saturation bornée par la faim.
         if let Some((food, saturation)) = ctx.food {
-            for (id, amount) in [
-                (crate::attribute::ids::HUNGER, food as f32),
-                (crate::attribute::ids::SATURATION, saturation),
-            ] {
-                let attr = self.attributes.must_get_mut(id);
-                let value = (attr.current_value + amount).min(attr.max_value);
-                attr.set_value(value, true);
-            }
+            self.hunger.add_food(&mut self.attributes, food as f32);
+            self.hunger.add_saturation(&mut self.attributes, saturation);
         }
         for item in ctx.returned {
             self.give_or_drop(item);
