@@ -29,28 +29,39 @@ bedrock-samples.
 | Marche franchie sans sauter | dalle (0,5) oui, six couches de neige (0,75) non | `mob_physics.rs` |
 | Paquets de mouvement | un seul MoveActorDelta avec les composantes changées, aucun SetActorMotion, intervalle selon la distance | `mob_network.rs` |
 | Regard au repos | la tête tourne pendant les pauses (`look_at_player`, `random_look_around`) : 35 paquets « regard seul » en 30 s contre 68 chez BDS, 0 avant | `ai/executor.rs`, `ai/controller.rs` |
-| Attributs de l'AddActor | les neuf attributs de BDS, dans son ordre | `entity.rs` |
+| Attributs de l'AddActor | les neuf attributs de BDS, dans son ordre, puis un UpdateAttributes | `entity.rs`, `mob_entities.rs` |
+| Métadonnées de l'AddActor | modèle relevé par type (61 à 78 clés), aucune clé manquante ni en trop sur les 74 types communs | `mob_metadata.rs` |
+| Propriétés d'entité | SyncActorProperty après StartGame pour les 13 types de BDS, valeurs dans l'AddActor | `entity_properties.rs` |
+| Équipement à l'apparition | table `minecraft:equipment` de la définition ; taux de BDS en Normal (arme : 13 zombies sur 284 ; armure : 130 mobs sur 1 166) | `mob_equipment.rs` |
+| Coup reçu par un mob | ActorEvent 2 avec la cause (7 pour le feu, 2 pour un coup), armure naturelle et portée selon la formule relevée, délai de 10 ticks, recul même pendant ce délai | `mob_entities.rs` |
+| Mort d'un mob | ActorEvent 3, équipement restant, santé à 0, RemoveActor 20 ticks plus tard avec l'XP | `mob_entities.rs`, `mob_equipment.rs` |
+| Coups du zombie | portée en boîte (1,44 bloc du centre du joueur), un coup toutes les 20 ticks : harnais `survie-combat/zombie-attaque` réussi | `ai/executor.rs` |
+| Tir du squelette | marche vers le joueur environ 1 s, s'arrête, une flèche toutes les 3 s | `ai/executor.rs`, `ai/species.rs` |
+| Feu au soleil | premier point dès l'apparition, puis un par seconde | `mob_entities.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
 
-- BDS envoie des SetActorData de propriétés d'entité (variantes de climat de la vache, du cochon, de la
-  poule) et un UpdateAttributes à l'apparition ; mc-rs ne les envoie pas.
-- BDS envoie MobEquipment et MobArmourEquipment pour chaque mob ; mc-rs non.
-- La tête d'un mob de BDS saute parfois d'un coup après un silence (seuil d'envoi des angles non relevé) ;
-  mc-rs envoie chaque changement.
-- La nuit, en surface, mc-rs renouvelle ses mobs deux à trois fois plus que BDS (162 groupes contre 80 en dix
-  minutes) ; les grottes donnent un tiers de groupes de moins ; aucun animal n'apparaît la nuit.
+- Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client) ;
+  BDS envoie BREATHING dans un SetActorData qui suit l'AddActor.
+- La nuit, en surface, un mob de mc-rs disparaît au hasard plus souvent : un toutes les 152 s au-delà de
+  30 s de vie, contre un toutes les 697 s chez BDS, sans cause trouvée.
+- Aucun animal n'apparaît la nuit : ceux de BDS apparaissent autour d'une mare de lave près du point
+  d'apparition, que le générateur de mc-rs ne pose pas.
+- Le joueur frappé par un zombie qui brûle prend parfois feu chez BDS, jamais chez mc-rs (règle non relevée).
+- Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
+  le tuent, pour une raison qui reste à trouver.
 
 ## Présent dans le code, non mesuré
 
 - Nage et physique dans l'eau, mobs volants, glace et blocs collants, mobs plus larges qu'un bloc.
-- Comportements : fuite (`panic`), nourriture tenue (`tempt`), reproduction (`breed`), tir à l'arc, mèche du
-  creeper (durée et distance), cadence et portée des coups, comportements des volants, creaking, dragon,
-  gardien.
-- Combat : dégâts du joueur selon l'arme tenue, recul, mort, butin (`loot_table.rs`), orbes d'expérience
-  (`passive_entities.rs`), feu au soleil, dégâts de chute.
+- Comportements : fuite (`panic`), nourriture tenue (`tempt`), reproduction (`breed`), tir des autres
+  espèces qui ont `ranged_attack` (sorcière, vagabond, pillard…), lu dans leur définition comme pour le
+  squelette, mèche du creeper (durée et distance), coups au corps à corps des autres espèces, comportements
+  des volants, creaking, dragon, gardien.
+- Combat : butin (`loot_table.rs`), armure naturelle des mobs autres que le zombie, chance de lâcher
+  l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
 - Interactions des joueurs (montures, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
   chantier des entités, voir 07-ENTITY-SYSTEM.
 - Flèches et boules de feu (`arrow_entity.rs`), qui tournent encore au tick serveur.

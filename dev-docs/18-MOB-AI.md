@@ -25,6 +25,9 @@ Scénarios dans `scripts/dev/bds_capture/scenarios/`, joués à l'identique sur 
 | `mobs_movement.json` | dalle de pierre 49 × 49 ; vache qui erre 30 s ; vache et zombie frappés une fois ; vache lâchée de 10 blocs ; zombie qui poursuit le joueur derrière un mur d'un bloc ; creeper qui poursuit ; trois vaches à 7, 14 et 23 blocs |
 | `mobs_step.json` | zombie devant une dalle (0,5), puis devant six couches de neige (0,75) |
 | `mobs_spawn.json` | joueur immobile en surface, dix minutes de nuit puis dix de jour, cycle jour/nuit arrêté |
+| `mobs_summon.json` | chaque type de mob invoqué seul dans un monde plat : AddActor, métadonnées, équipement, mort par `/kill` |
+
+Le combat se compare avec la suite de parité `survie-combat` (`bds-capture parity -only survie-combat`).
 
 ```text
 bds-capture scenario -exe <copie BDS>/bedrock_server.exe -network nethernet -addr http://127.0.0.1:<port> -script <scénario> -out <préfixe>
@@ -105,9 +108,24 @@ L'AddActor d'un mob porte les neuf attributs que BDS y met, dans son ordre (`ent
 santé, `movement`, `underwater_movement`, `lava_movement` (vitesses de la définition vanilla, 0,02 par défaut),
 absorption, chance, frottement, rebond, traînée dans l'air.
 
-Écarts connus : BDS envoie aussi des `SetActorData` de propriétés d'entité (variantes de climat), un
-`UpdateAttributes`, `MobEquipment` et `MobArmourEquipment` à l'apparition ; après un silence, la tête de ses
-mobs saute parfois d'un coup (seuil d'envoi des angles non relevé).
+## Apparition d'un mob chez les joueurs
+
+Relevé avec le scénario `mobs_summon.json` (chaque type invoqué seul dans un monde plat, sur BDS puis sur
+mc-rs), dans l'ordre où BDS les envoie :
+
+- juste après StartGame, un `SyncActorProperty` (0xA5) par type qui a des propriétés `client_sync`
+  (13 types) ; l'AddActor porte les valeurs de chaque mob (variante de climat selon les tags du biome, cri) ;
+- l'AddActor, avec les métadonnées du modèle relevé pour son type (`mob_metadata.rs`,
+  `data/mob_metadata_bds.json`, 61 à 78 clés) ; sur les 74 types communs aux deux serveurs, aucune clé ne
+  manque et aucune n'est en trop ;
+- un `UpdateAttributes` ;
+- `MobEquipment` (main, autre main) et `MobArmourEquipment`, avec l'équipement tiré dans la table
+  `minecraft:equipment` de la définition (`mob_equipment.rs`). En Normal, BDS arme 13 zombies sur 284 et
+  équipe d'armure 130 mobs sur 1 166 ; le facteur de difficulté régionale (0,75) est réglé sur ces taux.
+
+Restent le drapeau NO_AI, que mc-rs garde et que BDS n'envoie pas (seul le vrai client dirait s'il gêne), et
+BREATHING, que BDS envoie dans un SetActorData qui suit. Le saut de la tête après un silence, signalé par
+l'audit, n'a pas demandé de seuil d'envoi des angles à la relecture des captures.
 
 ## Regard au repos (`ai/executor.rs`, `ai/controller.rs`)
 
@@ -186,6 +204,43 @@ Mesuré avec `/timings`, 100 zombies et 100 vaches invoqués autour d'un joueur 
 coûte environ trois fois moins qu'avant le passage au tick de jeu. Chiffres et méthode dans
 [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md), section « Coût ».
 
+## Combat
+
+Relevé avec la suite de parité `survie-combat` (`scripts/dev/bds_capture/harnesses/33-survie-combat.json` :
+armure de fer, épée de fer, zombie puis squelette invoqués près du joueur, monde plat en plein jour,
+difficulté normale), jouée sur BDS 1.26.66.1 et sur mc-rs.
+
+Coups reçus par un mob (`MobEntityManager::apply_attack`) :
+
+- chaque coup qui porte envoie un ActorEvent 2 dont la donnée est la cause (`ActorDamageCause` de Mojang :
+  2 pour un coup, 7 pour le feu), puis la santé au tick suivant ;
+- l'armure réduit les dégâts selon `d × (1 − min(20, max(a/5, a − d/(2 + t/4)))/25)` : 7 deviennent 6,888
+  sur un zombie (armure naturelle de 2), 4,34 sur un zombie en casque, plastron et jambières de mailles ;
+- après un coup, 10 ticks d'invulnérabilité (PMMP `Living::attack`) : un coup qui ne dépasse pas le précédent
+  est annulé, un coup plus fort n'inflige que la différence (6,888 après 1 de feu : 5,888 chez BDS comme chez
+  mc-rs). BDS fait reculer le mob même pendant ce délai, PMMP non ; mc-rs suit BDS, sauf pour un coup annulé ;
+- le feu au soleil retire un point dès le premier tick à découvert, puis un par seconde.
+
+Mort : ActorEvent 3, puis `MobEquipment` des deux mains et `MobArmourEquipment` avec l'équipement qui reste
+après le butin (le squelette tué garde son arc, le renard lâche l'objet qu'il tient), puis la santé à 0. Le
+RemoveActor part 20 ticks plus tard (1,06 et 1,07 s relevées) ; les objets tombent à la mort, l'orbe d'XP au
+retrait du corps.
+
+Coups du zombie : BDS frappe à 1,44 bloc du centre du joueur, ce que donne la boîte de
+`melee_box_attack` (demi-largeur 0,3 plus `horizontal_reach` 0,8, plus la demi-largeur du joueur), et
+frappe toutes les 20 ticks. Le zombie se met en marche de 250 à 600 ms après son apparition ; mc-rs cherche
+sa cible toutes les `scan_interval` ticks (10 par défaut), avec une phase tirée au hasard. Le harnais
+`zombie-attaque` est réussi (événements et santé du joueur).
+
+Tir du squelette : il marche vers le joueur tant qu'il ne le voit pas depuis `target_in_sight_time`
+(1 s par défaut, environ 1,1 s de marche relevée), puis s'arrête et tire ; première flèche 3,0 s après la prise
+de cible, suivante 3,05 s plus tard (`attack_interval` de 3 s). Il ne recule pas devant le joueur. Les autres
+espèces qui déclarent `ranged_attack` lisent leurs valeurs de la même façon, sans mesure ; celles qui n'en
+ont pas gardent l'ancien tir qui garde ses distances.
+
+Écarts qui restent : un zombie en feu met parfois le joueur en feu chez BDS (règle non relevée) ; les coups du
+bot ne touchent pas le squelette de BDS ; l'armure naturelle des mobs autres que le zombie n'est pas lue.
+
 ## Framework d'IA (`ai/`)
 
 ```
@@ -219,9 +274,9 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 |---|---|---|---|
 | `IdleLookExecutor` | `look_at_player`, `random_look_around` | tous les mobs qui les déclarent | tête qui tourne au repos, voir « Regard au repos » |
 | `FlatRandomRoamExecutor` | `random_stroll` (intervalle 120 ticks, 10 blocs) | tous les mobs au sol | vitesse oui ; durée des pauses non |
-| `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | vitesse de poursuite oui ; portée et cadence des coups non |
+| `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | zombie : poursuite, portée en boîte et cadence (voir « Combat ») ; autres espèces non |
 | `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite oui ; mèche et distance non |
-| `BowAttackExecutor` | `ranged_attack` | Bow | non |
+| `BowAttackExecutor` | `ranged_attack` | Bow | squelette (voir « Combat ») ; autres espèces non |
 | `PanicFleeExecutor` | `panic` | Passive | non |
 | `TemptExecutor` | `tempt` | Passive | non |
 | `BreedExecutor` | `breed` | Passive | non |

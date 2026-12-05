@@ -80,19 +80,53 @@ partagée avec d'autres compilations (la charge totale variait de 6 à 66 %).
 Sur la médiane des passes, le tick des mobs coûte environ trois fois moins. Le coût de BDS n'est pas
 mesurable de l'extérieur ; seule la cadence d'envoi l'est (section « Mouvement »).
 
+## Deuxième vague (décembre 2026)
+
+### Apparition
+
+Les feuilles ne sont plus un sol d'apparition, et le sol sous un arbre compte comme surface. Monde plat, nuit,
+5 min, feuilles de chêne sur la moitié de l'anneau : mobs sur les feuilles, dessous et à découvert, BDS 0, 19
+et 21 ; mc-rs avant 22, 78 et 17 ; après 0, 21 et 29. Scénario `mobs_spawn.json` (graine 3), groupes la nuit
+en grotte et en surface : BDS 44 et 67 ; mc-rs avant 9 et 114 ; après 50 et 58.
+
+Les animaux de nuit de BDS apparaissent tous autour d'une mare de lave proche du point d'apparition, absente
+du monde de mc-rs : l'écart vient du générateur de terrain, pas du spawner.
+
+### Paquets d'apparition
+
+Propriétés d'entité, métadonnées relevées par type, UpdateAttributes, équipement tiré dans la table de la
+définition : détail et chiffres dans 18-MOB-AI, section « Apparition d'un mob chez les joueurs ».
+
+### Combat
+
+Suite de parité `survie-combat`, cinq harnais :
+
+| Passe | Réussis | Ce qui a changé avant la passe |
+|---|---|---|
+| 1 | 1 (armure) | état de `main` |
+| 5 | 1 | délai de 10 ticks, cause dans l'ActorEvent 2, armure des mobs, mort comme BDS |
+| 7 | 2 (zombie-attaque en plus) | boîte d'attaque du zombie, pieds du joueur pour l'IA, recherche de cible toutes les 10 ticks, coup toutes les 20 ticks (21 avant), feu dès l'apparition, ActorEvent 67 au joueur qui invoque |
+| 8 | 2 | tir du squelette selon `ranged_attack` |
+
+Sur la passe 8, le zombie meurt au troisième coup d'épée des deux côtés, et le squelette tire sa première flèche
+3,2 s après son apparition (3,1 s chez BDS). Les trois harnais en
+échec le sont pour des raisons hors du code des mobs ou non trouvées : ordre des ActorEvent selon le moment des
+coups du bot, coups du bot qui ne touchent pas le squelette de BDS, usure qui en découle. Le joueur que frappe
+un zombie en feu prend parfois feu chez BDS, jamais chez mc-rs.
+
 ## Reste à faire
 
 Écarts mesurés :
 
-- propriétés d'entité (SetActorData), UpdateAttributes, MobEquipment et MobArmourEquipment envoyés par BDS à
-  l'apparition ;
-- seuil d'envoi des angles de BDS (tête qui saute après un silence) ;
-- écarts d'apparition ci-dessus.
+- disparition au hasard la nuit en surface plus fréquente que chez BDS (un mob toutes les 152 s contre 697 s) ;
+- mare de lave et animaux de nuit (générateur de terrain) ;
+- joueur mis en feu par un zombie qui brûle ;
+- drapeaux NO_AI et BREATHING de l'AddActor.
 
 Non mesuré, à relever sur BDS avant d'y toucher : nage et physique dans l'eau, mobs volants, durée des pauses
-de l'errance, fuite, nourriture tenue, reproduction, tir à l'arc, mèche du creeper, cadence des coups,
-flèches et boules de feu (encore au tick serveur), traction de la laisse (réglée pour 100 ticks par seconde
-dans `entity_interact/animals.rs`).
+de l'errance, fuite, nourriture tenue, reproduction, tir des espèces autres que le squelette, mèche du creeper,
+coups des espèces autres que le zombie, flèches et boules de feu (encore au tick serveur), traction de la
+laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 
 Absent : slimes et phantoms naturels, baisse de lumière par la pluie, huit règles d'apparition sans
 `MobKind`, effets de statut sur les mobs (guérison du villageois zombie), peintures, équipement du

@@ -14,6 +14,9 @@ Tout est dans `crates/mc-rs-server/src/`.
 | `entity.rs` | `EntityBase` : identifiants, position, rotation, attributs, métadonnées, dimension, liens de monture envoyés dans AddActor ; `mob_attributes` donne les neuf attributs qu'envoie BDS 1.26.66.1 dans l'AddActor d'un mob |
 | `mob_entities.rs` | `MobEntityManager` et `MobKind` : apparition, physique, IA, mort et butin, reproduction, broutage |
 | `ai/` | capteurs, comportements, contrôleurs ; reproduction et nourriture tenue dans `executor.rs` |
+| `mob_metadata.rs` | métadonnées de l'AddActor d'un mob, d'après le modèle relevé sur BDS pour chaque type |
+| `mob_equipment.rs` | équipement d'un mob : tirage dans la table `minecraft:equipment`, MobEquipment et MobArmourEquipment, objets lâchés à la mort |
+| `entity_properties.rs` | propriétés d'entité (`client_sync`) : SyncActorProperty après StartGame, valeurs de chaque mob |
 | `item_entities.rs` | objets au sol |
 | `passive_entities.rs` | TNT amorcée, bloc qui tombe, orbes d'expérience |
 | `entity_culling.rs` | diffusion des AddActor, mouvements et RemoveActor selon la distance |
