@@ -37,6 +37,9 @@ bedrock-samples.
 | Mort d'un mob | ActorEvent 3, équipement restant, santé à 0, RemoveActor 20 ticks plus tard avec l'XP | `mob_entities.rs`, `mob_equipment.rs` |
 | Coups du zombie | portée en boîte (1,44 bloc du centre du joueur), un coup toutes les 20 ticks : harnais `survie-combat/zombie-attaque` réussi | `ai/executor.rs` |
 | Tir du squelette | marche vers le joueur environ 1 s, s'arrête, une flèche toutes les 3 s | `ai/executor.rs`, `ai/species.rs` |
+| Flèches des mobs | départ un bloc devant le tireur à 1,61 bloc de haut, 1,6 bloc par tick, sons du tir et de l'impact, ordre coup, retrait, `bow.hit` ; un seul moteur de projectiles avec les joueurs | `mob_projectiles.rs`, `projectile/` |
+| Arbalète du pillard | chargement de 25 ticks (métadonnée 22, USING_ITEM, trois sons), CHARGED et `chargedItem`, garde d'une seconde, flèche de 4 points | `mob_crossbow.rs` |
+| Potion de la sorcière | potion jetable toutes les 3 s, choisie selon la cible (lenteur, poison, faiblesse, dégâts), éclaboussure qui touche aussi les mobs | `mob_projectiles.rs`, `projectile/` |
 | Feu au soleil | premier point dès l'apparition, puis un par seconde | `mob_entities.rs` |
 | Mèche du creeper | drapeau IGNITED et clé 55 de 29 à 0, son « fuse », explosion au tick suivant ; amorçage à 3,10 blocs de centre à centre, extinction au-delà de 6,6 | `ai/executor.rs`, `ai/species.rs`, `mob_entities.rs` |
 | Armure naturelle | 2 pour le zombie, le husk, le noyé, le zombie villageois et le piglin zombifié, 3 par taille pour le cube de magma, 0 pour les autres espèces frappées | `mob_entities.rs` |
@@ -69,13 +72,11 @@ bedrock-samples.
 - Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
   le tuent, pour une raison qui reste à trouver.
 
-- Sorcière (`special.json`) : chez BDS, elle jette toutes les 3 s une vraie potion jetable (poison sur un joueur
-  en pleine vie, puis dégâts instantanés), qui retombe et éclabousse le joueur ; chez mc-rs, la potion file en
-  ligne droite sans gravité et ne touche rien.
-- Pillard (`special.json`) : chez BDS, il charge son arbalète en 25 ticks (métadonnée 22 de 0 à 127, sons
-  `crossbow.loading.start`, `middle`, `end`, drapeau CHARGED), tire au bout de 1,1 s une flèche à 1,6 bloc par
-  tick qui retire 4 points, puis recharge ; chez mc-rs, il tire comme un squelette toutes les secondes,
-  2 points.
+- Flèche du squelette : chez BDS, elle retire 6 à 7 points en normal (`difficulty_randomization` de
+  `minecraft:mob_arrow`, formule inconnue), chez mc-rs 4 comme celle du pillard.
+- Potion de la sorcière : BDS lève le tir de 3 à 19° selon la distance, mc-rs vise droit en compensant la chute.
+  Le poison d'une potion jetable dure 900 ticks chez BDS, 675 chez mc-rs (trois quarts, règle de PMMP), et
+  la couleur de l'éclaboussure (LevelEvent 2002) diffère : couleurs d'effets de Java dans mc-rs.
 - Slime : chez BDS, les coups suivent ses sauts (0,5 à 1,3 s d'écart) ; chez mc-rs, un coup par seconde.
 - Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition, chez mc-rs
   tout de suite. Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
@@ -86,14 +87,15 @@ bedrock-samples.
 - Mobs volants, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
-  espèces qui ont `ranged_attack` (sorcière, vagabond, pillard…), lu dans leur définition comme pour le
+  espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le
   squelette, coups au corps à corps des autres espèces, comportements
   des volants, creaking, dragon, gardien.
 - Combat : butin (`loot_table.rs`), armure naturelle du wither et du dragon, chance de lâcher
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
 - Interactions des joueurs (montures, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
   chantier des entités, voir 07-ENTITY-SYSTEM.
-- Flèches et boules de feu (`arrow_entity.rs`), qui tournent encore au tick serveur.
+- Projectiles sans gravité des autres tireurs (boules de feu, crânes du wither, balles du shulker, charges du
+  breeze) : réglages de l'ancien tir, jamais relevés sur BDS.
 
 ## Absent
 

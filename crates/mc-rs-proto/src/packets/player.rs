@@ -2095,6 +2095,8 @@ pub mod entity_flags {
     pub const SITTING: i64 = 1 << 24;
     pub const ANGRY: i64 = 1 << 25;
     pub const INTERESTED: i64 = 1 << 26;
+    /// Arbalète chargée (gophertunnel `EntityDataFlagCharged`).
+    pub const CHARGED: i64 = 1 << 27;
     pub const TAMED: i64 = 1 << 28;
     pub const LEASHED: i64 = 1 << 30;
     pub const CHESTED: i64 = 1 << 36;

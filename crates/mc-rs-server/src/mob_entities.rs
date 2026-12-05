@@ -2702,6 +2702,17 @@ impl MobEntityManager {
                 if let Some(update) = sync_fuse(&mut entity.base, ai.memory.fuse) {
                     metadata_updates.push((entity.base.entity_unique_id, update));
                 }
+                let crossbow = crate::mob_crossbow::sync(
+                    &mut entity.base,
+                    &mut entity.equipment,
+                    ai.memory.crossbow,
+                );
+                for (id, bytes) in crossbow.packets {
+                    viewer_packets.push((entity.base.entity_unique_id, id, bytes));
+                }
+                if let Some(sound) = crossbow.sound {
+                    sounds.push((entity.base.dimension, sound));
+                }
                 if entity.base.set_entity_flag(
                     mc_rs_proto::packets::player::entity_flags::TEMPTED,
                     ai.memory.tempted,

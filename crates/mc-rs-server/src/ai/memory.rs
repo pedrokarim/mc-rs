@@ -69,6 +69,9 @@ pub struct Memory {
     /// Mèche du creeper : ticks restants avant l'explosion, `None` hors amorçage. Recopié par
     /// `mob_entities` dans les métadonnées (drapeau IGNITED, clé 55).
     pub fuse: Option<u32>,
+    /// Arbalète du pillard : étape du chargement et du tir, recopiée par `mob_entities`
+    /// (`mob_crossbow::sync`).
+    pub crossbow: Option<crate::mob_crossbow::Stage>,
 }
 
 impl Memory {

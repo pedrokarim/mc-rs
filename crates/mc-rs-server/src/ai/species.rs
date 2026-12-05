@@ -178,8 +178,14 @@ const CREEPER_FUSE_TICKS: u32 = 30;
 /// on tire entre les deux. Vitesse de flèche et dégâts/cooldown.
 const BOW_MIN_RANGE: f64 = 4.0;
 const BOW_SHOOT_RANGE: f64 = 12.0;
-/// Vitesse de la flèche : 1.4/game-tick × 0.2 = blocs/tick serveur (100 TPS).
-const BOW_ARROW_SPEED: f32 = 1.4 * 0.2;
+/// Vitesse de la flèche par tick de jeu : `power` du groupe `minecraft:mob_arrow` de `arrow.json` ; BDS
+/// 1.26.66.1 (`ranged.json`) : 1,64 à 1,77 pour le squelette, 1,63 pour le pillard.
+const BOW_ARROW_SPEED: f32 = 1.6;
+/// Vitesse des potions de la sorcière (`power` de son `minecraft:shooter`, 0,75 relevé sur BDS).
+const WITCH_POTION_SPEED: f32 = 0.75;
+/// Vitesse des autres projectiles lancés (charge de vent, balle du shulker), par tick de jeu.
+// shortcut: valeur de l'ancien tir, sans référence ; à relever sur BDS avec un breeze et un shulker.
+const THROWN_SPEED: f32 = 1.4;
 const BOW_ARROW_DAMAGE: f32 = 3.0;
 const BOW_COOLDOWN: u32 = 30;
 
@@ -260,6 +266,11 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                     } else {
                         6.0
                     };
+                    let projectile_speed = if matches!(kind, MobKind::Witch) {
+                        WITCH_POTION_SPEED
+                    } else {
+                        THROWN_SPEED
+                    };
                     combat_behavior(Box::new(with_ranged_spec(
                         kind,
                         BowAttackExecutor::with_projectile(
@@ -267,25 +278,33 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                             kind.sight_range(),
                             BOW_MIN_RANGE,
                             BOW_SHOOT_RANGE,
-                            BOW_ARROW_SPEED,
+                            projectile_speed,
                             dmg,
                             BOW_COOLDOWN + 20,
                             Some(proj),
                         ),
                     )))
                 }
-                None => combat_behavior(Box::new(with_ranged_spec(
-                    kind,
-                    BowAttackExecutor::new(
-                        speed,
-                        kind.sight_range(),
-                        BOW_MIN_RANGE,
-                        BOW_SHOOT_RANGE,
-                        BOW_ARROW_SPEED,
-                        BOW_ARROW_DAMAGE,
-                        BOW_COOLDOWN,
-                    ),
-                ))),
+                None => {
+                    let bow = with_ranged_spec(
+                        kind,
+                        BowAttackExecutor::new(
+                            speed,
+                            kind.sight_range(),
+                            BOW_MIN_RANGE,
+                            BOW_SHOOT_RANGE,
+                            BOW_ARROW_SPEED,
+                            BOW_ARROW_DAMAGE,
+                            BOW_COOLDOWN,
+                        ),
+                    );
+                    let bow = if matches!(kind, MobKind::Pillager) {
+                        bow.with_crossbow()
+                    } else {
+                        bow
+                    };
+                    combat_behavior(Box::new(bow))
+                }
             };
             BehaviorGroup::new(
                 idle_look(kind),

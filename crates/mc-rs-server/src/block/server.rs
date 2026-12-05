@@ -66,7 +66,7 @@ pub fn entity_boxes<'a>(
     players: impl Iterator<Item = (i32, [f32; 3])>,
     mobs: impl Iterator<Item = &'a crate::mob_entities::MobEntity>,
     items: impl Iterator<Item = &'a crate::item_entities::ItemEntity>,
-    arrows: impl Iterator<Item = &'a crate::arrow_entity::ArrowEntity>,
+    projectiles: impl Iterator<Item = (i32, [f32; 3])>,
 ) -> Vec<(i32, EntityBox)> {
     let mut out = Vec::new();
     for (dim, feet) in players {
@@ -91,10 +91,10 @@ pub fn entity_boxes<'a>(
         entity.item = Some((item.entity_runtime_id, item.item.clone()));
         out.push((item.dimension, entity));
     }
-    for arrow in arrows {
+    for (dimension, feet) in projectiles {
         out.push((
-            arrow.base.dimension,
-            EntityBox::at_feet(EntityKind::Projectile, arrow.base.position, 0.5, 0.5),
+            dimension,
+            EntityBox::at_feet(EntityKind::Projectile, feet, 0.5, 0.5),
         ));
     }
     out

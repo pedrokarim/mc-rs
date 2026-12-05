@@ -289,12 +289,17 @@ impl Executor for CreeperSwellExecutor {
 // Skeleton : tir à l'arc (kite + visée balistique)
 // ---------------------------------------------------------------------------
 
-/// Hauteur des yeux du tireur (≈ skeleton).
-const SHOOTER_EYE: f32 = 1.62;
-/// Gravité d'une flèche par tick serveur (doit correspondre à
-/// `arrow_entity::ARROW_GRAVITY` = 0.05/game-tick × 0.2), pour compenser la
-/// chute lors de la visée balistique.
-const ARROW_GRAVITY_COMP: f32 = 0.05 * 0.2;
+/// Départ d'une flèche de mob : `eye_height` (0,9 × 1,9 pour le squelette et le pillard) moins 0,1
+/// (`offset` de `arrow.json`), et un bloc devant le tireur. BDS 1.26.66.1 (`ranged.json`) : flèche du
+/// squelette 1,03 bloc devant lui, du pillard 1,0, toutes deux à 1,61 au-dessus des pieds.
+const SHOOTER_EYE: f32 = 1.61;
+const SHOOTER_FORWARD: f32 = 1.0;
+/// Gravité d'une flèche par tick de jeu (`projectile::ProjectileKind::gravity`), pour compenser la chute
+/// lors de la visée balistique.
+const ARROW_GRAVITY_COMP: f32 = 0.05;
+/// Les vitesses des boules de feu sont réglées en blocs par tick serveur (100 par seconde) ; les
+/// projectiles avancent par tick de jeu.
+const SERVER_TICKS_PER_GAME_TICK: f32 = 5.0;
 
 /// Le squelette garde ses distances (recule si trop près, s'approche si trop
 /// loin), vise le joueur et tire des flèches via [`AiEffect::ShootArrow`].
@@ -316,6 +321,8 @@ pub struct BowAttackExecutor {
     see_time: u32,
     /// Ticks avant le prochain tir ; négatif tant que le délai n'est pas tiré (mode `ranged_attack`).
     attack_time: i32,
+    /// Tir à l'arbalète (pillard) : chargement puis garde (`mob_crossbow`) au lieu du délai entre deux tirs.
+    crossbow: bool,
 }
 
 /// Paramètres de `minecraft:behavior.ranged_attack`, en ticks de jeu et en blocs.
@@ -374,6 +381,7 @@ impl BowAttackExecutor {
             ranged: None,
             see_time: 0,
             attack_time: -1,
+            crossbow: false,
         }
     }
 }
@@ -382,6 +390,12 @@ impl BowAttackExecutor {
     /// Tir selon `minecraft:behavior.ranged_attack` de la définition (voir [`RangedSpec`]).
     pub fn with_ranged(mut self, spec: RangedSpec) -> Self {
         self.ranged = Some(spec);
+        self
+    }
+
+    /// Tir à l'arbalète : la garde de l'arbalète chargée dure `attack_interval` (voir `mob_crossbow`).
+    pub fn with_crossbow(mut self) -> Self {
+        self.crossbow = true;
         self
     }
 
@@ -402,6 +416,21 @@ impl BowAttackExecutor {
             ctx.memory
                 .chase([tpos[0] as f64, tpos[1] as f64, tpos[2] as f64]);
         }
+        if self.crossbow {
+            // Rien ne part hors de portée : l'arbalète abaissée attend.
+            if ctx.memory.crossbow == Some(crate::mob_crossbow::Stage::Released)
+                && dist > spec.radius
+            {
+                return;
+            }
+            let (stage, shoot) =
+                crate::mob_crossbow::advance(ctx.memory.crossbow, spec.min_ticks as u32);
+            ctx.memory.crossbow = Some(stage);
+            if shoot {
+                self.shoot(ctx, tpos);
+            }
+            return;
+        }
         let ratio = dist / spec.radius;
         self.attack_time -= 1;
         if self.attack_time == 0 {
@@ -419,10 +448,18 @@ impl BowAttackExecutor {
     }
 
     fn shoot(&mut self, ctx: &mut ExecCtx, tpos: [f32; 3]) {
+        let feet = ctx.base.position;
+        let (to_x, to_z) = (tpos[0] - feet[0], tpos[2] - feet[2]);
+        let horizontal = to_x.hypot(to_z).max(0.001);
+        let forward = if self.thrown.is_none() {
+            SHOOTER_FORWARD
+        } else {
+            0.0
+        };
         let from = [
-            ctx.base.position[0],
-            ctx.base.position[1] + SHOOTER_EYE,
-            ctx.base.position[2],
+            feet[0] + to_x / horizontal * forward,
+            feet[1] + SHOOTER_EYE,
+            feet[2] + to_z / horizontal * forward,
         ];
         let target = [tpos[0], tpos[1] + 1.0, tpos[2]];
         let dx = target[0] - from[0];
@@ -450,13 +487,13 @@ impl BowAttackExecutor {
                     damage: self.damage,
                     actor_type,
                     homing_target,
+                    target: ctx.memory.target(),
                 });
             }
             None => ctx.effects.push(AiEffect::ShootArrow {
                 shooter_runtime_id: ctx.base.entity_runtime_id,
                 from,
                 velocity: [vx, vy, vz],
-                damage: self.damage,
             }),
         }
     }
@@ -521,6 +558,13 @@ impl Executor for BowAttackExecutor {
 
     fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
         self.draw_tick = 0;
+        // shortcut: perte de la cible en plein chargement non relevée sur BDS ; l'arbalète chargée le reste, le chargement en cours est perdu. À relever avec un pillard dont le joueur s'éloigne.
+        if !matches!(
+            memory.crossbow,
+            Some(crate::mob_crossbow::Stage::Charged(_))
+        ) {
+            memory.crossbow = None;
+        }
         memory.move_target = None;
         memory.look_target = None;
         memory.clear_move_direction();
@@ -1123,7 +1167,7 @@ impl Executor for FlyShootExecutor {
                 let dy = target[1] - from[1];
                 let dz = target[2] - from[2];
                 let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
-                let f = self.fireball_speed / dist;
+                let f = self.fireball_speed * SERVER_TICKS_PER_GAME_TICK / dist;
                 ctx.effects.push(AiEffect::ShootFireball {
                     shooter_runtime_id: ctx.base.entity_runtime_id,
                     from,
@@ -1131,6 +1175,7 @@ impl Executor for FlyShootExecutor {
                     damage: self.damage,
                     actor_type: self.fireball_type,
                     homing_target: None,
+                    target: ctx.memory.target(),
                 });
             }
         }
@@ -1416,7 +1461,7 @@ impl Executor for DragonExecutor {
                         let dy = (tpos[1] + 1.0) - from[1];
                         let dz = tpos[2] - from[2];
                         let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
-                        let f = DRAGON_FIREBALL_SPEED / dist;
+                        let f = DRAGON_FIREBALL_SPEED * SERVER_TICKS_PER_GAME_TICK / dist;
                         ctx.effects.push(AiEffect::ShootFireball {
                             shooter_runtime_id: ctx.base.entity_runtime_id,
                             from,
@@ -1424,6 +1469,7 @@ impl Executor for DragonExecutor {
                             damage: 6.0,
                             actor_type: "minecraft:dragon_fireball",
                             homing_target: None,
+                            target: ctx.memory.target(),
                         });
                     }
                     if self.timer >= DRAGON_STRAFE_TICKS {

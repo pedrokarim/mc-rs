@@ -74,6 +74,39 @@ pub fn add(mob: &mut MobEntity, mut effect: EffectInstance) -> Option<Vec<Step>>
     Some(steps)
 }
 
+/// Pose un effet sur un mob depuis le monde (potion jetable) et diffuse la suite : paquets aux joueurs qui le
+/// voient, puis coups.
+pub fn apply_from_world(
+    world: &mut crate::player::world::World,
+    runtime_id: u64,
+    effect: EffectInstance,
+) {
+    let Some(outcome) = world.mob_entities.add_effect(runtime_id, effect) else {
+        return;
+    };
+    for (id, bytes) in &outcome.packets {
+        crate::broadcast_entity_packet_culled(
+            world.connections,
+            world.raknet,
+            runtime_id as i64,
+            *id,
+            bytes,
+        );
+    }
+    for (amount, cause) in outcome.damage {
+        crate::apply_mob_damage_broadcast(
+            world.mob_entities,
+            world.connections,
+            world.raknet,
+            world.item_entities,
+            runtime_id,
+            amount,
+            None,
+            cause,
+        );
+    }
+}
+
 /// Retire un effet ; `None` s'il n'était pas actif.
 pub fn remove(mob: &mut MobEntity, kind: EffectKind) -> Option<Vec<Step>> {
     let Some(EffectAction::Removed(effect)) = mob.effects.remove(kind) else {

@@ -3,7 +3,6 @@ pub mod advancements;
 pub mod ai;
 #[allow(dead_code)]
 pub mod armor;
-pub mod arrow_entity;
 #[allow(dead_code)]
 pub mod attribute;
 pub mod bds_packets;
@@ -79,6 +78,7 @@ pub mod loot_table;
 mod menu_forge;
 #[allow(dead_code)]
 pub mod mineshaft;
+pub mod mob_crossbow;
 pub mod mob_definitions;
 pub mod mob_effects;
 mod mob_entities;
@@ -88,6 +88,7 @@ pub mod mob_hp;
 pub mod mob_metadata;
 pub mod mob_network;
 pub mod mob_physics;
+pub mod mob_projectiles;
 #[allow(dead_code)]
 pub mod mob_spawner;
 pub mod mob_teleport;
@@ -276,7 +277,6 @@ async fn main() {
     let mut item_entities = ItemEntityManager::new();
     let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
-    let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
     let mut sign_manager = crate::sign_storage::SignManager::new();
     let mut crafting_manager = crate::crafting::CraftingManager::default();
     let recipes = crate::recipes_bds::register_all(&mut crafting_manager);
@@ -926,7 +926,7 @@ async fn main() {
                         }),
                         mob_entities.all(),
                         item_entities.all(),
-                        arrow_manager.all(),
+                        projectiles.positions(),
                     );
                     crate::block::server::tick(&worlds, &rules, &players, &entities);
                 }
@@ -937,7 +937,7 @@ async fn main() {
                     &mut connections,
                     &mut raknet,
                     &mut item_entities,
-                    &mut arrow_manager,
+                    &mut projectiles,
                     &mut block_entities,
                     world_gametick_fired,
                 );
@@ -1469,48 +1469,25 @@ async fn main() {
                                     center,
                                 );
                             }
-                            crate::ai::AiEffect::ShootArrow {
-                                shooter_runtime_id,
-                                from,
-                                velocity,
-                                damage,
-                            } => {
-                                // Spawn dans le manager : l'AddActor est broadcast
-                                // par la diffusion de mouvement cullée au tick suivant.
-                                arrow_manager.spawn(tick_dim, from, velocity, damage, shooter_runtime_id);
-                                if let Some(shooter) = mob_entities.get(shooter_runtime_id) {
-                                    let sounds = crate::arrow_entity::mob_shot_sounds(
-                                        shooter.kind.actor_type(),
-                                        shooter.base.position,
-                                    );
-                                    for sound in &sounds {
-                                        broadcast_packet_dim(
-                                            &mut connections,
-                                            &mut raknet,
-                                            tick_dim,
-                                            packet_id::LEVEL_SOUND_EVENT,
-                                            sound,
-                                        );
-                                    }
-                                }
-                            }
-                            crate::ai::AiEffect::ShootFireball {
-                                shooter_runtime_id,
-                                from,
-                                velocity,
-                                damage,
-                                actor_type,
-                                homing_target,
-                            } => {
-                                arrow_manager.spawn_fireball(
+                            shot @ (crate::ai::AiEffect::ShootArrow { .. }
+                            | crate::ai::AiEffect::ShootFireball { .. }) => {
+                                let sounds = crate::mob_projectiles::launch(
+                                    &mut projectiles,
+                                    &mob_entities,
+                                    &connections,
+                                    &shot,
                                     tick_dim,
-                                    actor_type,
-                                    from,
-                                    velocity,
-                                    damage,
-                                    shooter_runtime_id,
-                                    homing_target,
+                                    dmg_mult,
                                 );
+                                for sound in &sounds {
+                                    broadcast_packet_dim(
+                                        &mut connections,
+                                        &mut raknet,
+                                        tick_dim,
+                                        packet_id::LEVEL_SOUND_EVENT,
+                                        sound,
+                                    );
+                                }
                             }
                         }
                     }
@@ -1600,76 +1577,15 @@ async fn main() {
                     }
                 }
 
-                // Tick des flèches (projectiles de squelette) : mouvement,
-                // despawn, et dégâts aux joueurs touchés (réutilise le chemin combat).
-                let arrow_players: Vec<(u64, [f32; 3])> = player_snapshots
-                    .iter()
-                    .filter(|p| p.is_attackable())
-                    .map(|p| (p.runtime_id, p.position))
-                    .collect();
-                let (arrow_result, arrow_ticked_dim) = if let Ok(mut cache) = dim_cache_arc.lock() {
-                    let dim = cache.dimension();
-                    (Some(arrow_manager.tick(&mut cache, &arrow_players)), dim)
-                } else {
-                    (None, 0)
-                };
-                if let Some(ar) = arrow_result {
-                    for update in ar.movement_updates {
-                        pending_moves.push(crate::entity_moves::PendingMove {
-                            add_packet_id: packet_id::ADD_ACTOR,
-                            add_packet: update.add_packet,
-                            move_packet: update.move_packet,
-                            motion_packet: update.motion_packet,
-                            entity_unique_id: update.entity_unique_id,
-                            position: update.entity_position,
-                            dimension: arrow_ticked_dim,
-                        });
-                    }
-                    // Ordre de BDS 1.26.66.1 : le coup, le retrait de la flèche, puis son son.
-                    for hit in ar.hits {
-                        apply_mob_attack_to_player(
-                            &mut connections,
-                            &mut raknet,
-                            &mut item_entities,
-                            &mut passive_entities,
-                            &mut mob_entities,
-                            hit.shooter_runtime_id,
-                            hit.from_position,
-                            hit.target_runtime_id,
-                            crate::event::entity::DamageCause::Projectile,
-                            hit.damage * dmg_mult,
-                            Some(hit.motion),
-                        );
-                    }
-                    for arrow in ar.despawned {
-                        let remove_bytes = arrow.remove_packet();
-                        broadcast_entity_remove_culled(
-                            &mut connections,
-                            &mut raknet,
-                            arrow.base.entity_unique_id,
-                            &remove_bytes,
-                        );
-                    }
-                    for (id, payload) in &ar.packets {
-                        broadcast_packet_dim(
-                            &mut connections,
-                            &mut raknet,
-                            arrow_ticked_dim,
-                            *id,
-                            payload,
-                        );
-                    }
-                }
-                } // fin boucle par dimension (IA mobs + flèches)
+                } // fin boucle par dimension (IA mobs)
                 drop(phase);
-                // Mouvements des mobs, items et flèches : une fois par tick de jeu (`entity_moves.rs`).
+                // Mouvements des mobs et des items : une fois par tick de jeu (`entity_moves.rs`).
                 if game_tick && !pending_moves.is_empty() {
                     let _phase = crate::timings::phase("entity_moves");
                     let alive: std::collections::HashSet<i64> = mob_entities
                         .all()
                         .map(|m| m.base.entity_unique_id)
                         .chain(item_entities.all().map(|i| i.entity_unique_id))
-                        .chain(arrow_manager.all().map(|a| a.base.entity_unique_id))
                         .collect();
                     for m in pending_moves.take(|id| alive.contains(&id)) {
                         broadcast_entity_movement_culled(
@@ -1913,7 +1829,7 @@ fn send_block_effects(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
     item_entities: &mut ItemEntityManager,
-    arrow_manager: &mut crate::arrow_entity::ArrowEntityManager,
+    projectiles: &mut crate::projectile::ProjectileManager,
     block_entities: &mut crate::block::entities::BlockEntities,
     game_tick: bool,
 ) {
@@ -1935,9 +1851,7 @@ fn send_block_effects(
         send_to_dimension_except(connections, raknet, out.dimension, &out.packets, &out.skip);
         for request in out.entities {
             use crate::block::world::EntityRequest;
-            // Vitesses des blocs en blocs par tick de jeu, comme celles des objets au sol ; celles des flèches
-            // par tick du serveur (5 par tick de jeu).
-            let per_server_tick = |m: [f32; 3]| [m[0] * 0.2, m[1] * 0.2, m[2] * 0.2];
+            // Vitesses des blocs en blocs par tick de jeu, comme celles des objets au sol et des projectiles.
             match request {
                 EntityRequest::TakeItem { entity, count } => {
                     if let Some((removed, rest)) = item_entities.take(entity, count) {
@@ -1980,7 +1894,11 @@ fn send_block_effects(
                     );
                 }
                 EntityRequest::Arrow { position, motion } => {
-                    arrow_manager.spawn_in(out.dimension, position, per_server_tick(motion), 2.0);
+                    projectiles.launch(crate::projectile::Projectile::from_dispenser(
+                        position,
+                        motion,
+                        out.dimension,
+                    ));
                 }
                 EntityRequest::BeaconEffects {
                     position,

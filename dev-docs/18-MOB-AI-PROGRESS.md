@@ -147,8 +147,8 @@ Mesuré sur BDS, porté, puis rejoué sur mc-rs avec le même scénario (détail
 - collision entre entités (araignée et zombie qui finissent sur le joueur).
 
 Non mesuré, à relever sur BDS avant d'y toucher : entrée dans l'eau, mobs volants, durée des pauses
-de l'errance, tir des espèces autres que le squelette,
-coups des espèces autres que le zombie, flèches et boules de feu (encore au tick serveur), traction de la
+de l'errance, tir des espèces autres que le squelette, le pillard et la sorcière,
+coups des espèces autres que le zombie, boules de feu et balles, traction de la
 laisse (réglée pour 100 ticks par seconde dans `entity_interact/animals.rs`).
 
 Absent : slimes et phantoms naturels, baisse de lumière par la pluie, huit règles d'apparition sans

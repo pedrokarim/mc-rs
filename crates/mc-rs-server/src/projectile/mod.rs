@@ -96,6 +96,11 @@ pub enum ProjectileKind {
     ExperienceBottle,
     SplashPotion,
     Trident,
+    /// Charge tirée par un mob (boule de feu du ghast et du blaze, balle du shulker, charge de vent du
+    /// breeze, crâne du wither, boule du dragon) : trajet droit, sans gravité ni traînée, dégâts fixes,
+    /// disparaît au premier contact.
+    // shortcut: trajet, dégâts et absence d'explosion repris de l'ancien `arrow_entity.rs`, sans référence (PMMP n'a pas ces entités) ; à relever sur BDS avec un blaze, un ghast et un shulker.
+    Charge(&'static str),
 }
 
 impl ProjectileKind {
@@ -109,6 +114,7 @@ impl ProjectileKind {
             Self::ExperienceBottle => "minecraft:xp_bottle",
             Self::SplashPotion => "minecraft:splash_potion",
             Self::Trident => "minecraft:thrown_trident",
+            Self::Charge(actor_type) => actor_type,
         }
     }
 
@@ -127,12 +133,16 @@ impl ProjectileKind {
             Self::ExperienceBottle => 0.07,
             Self::Trident => 0.1,
             Self::Snowball | Self::Egg | Self::EnderPearl => 0.03,
+            Self::Charge(_) => 0.0,
         }
     }
 
-    /// `getInitialDragMultiplier` : 0,01 pour tous.
+    /// `getInitialDragMultiplier` : 0,01 pour tous, sauf les charges des mobs.
     fn drag(self) -> f64 {
-        0.01
+        match self {
+            Self::Charge(_) => 0.0,
+            _ => 0.01,
+        }
     }
 
     /// Dégâts de base (`Projectile::$damage`).
@@ -153,6 +163,7 @@ impl ProjectileKind {
                 | Self::EnderPearl
                 | Self::ExperienceBottle
                 | Self::SplashPotion
+                | Self::Charge(_)
         )
     }
 }
@@ -214,6 +225,10 @@ pub struct Projectile {
     pending: Vec<(u32, Vec<u8>)>,
     send_move: bool,
     send_motion: bool,
+    /// Cible poursuivie par une charge à tête chercheuse (balle du shulker).
+    homing: Option<u64>,
+    /// Son `reappeared` deux ticks après le tir : flèches hors arbalète du joueur, flèches et potions des mobs.
+    reappears: bool,
 }
 
 /// `Location::getDirectionVector` en double précision.
@@ -320,6 +335,8 @@ enum Event {
         dimension: i32,
         changes: Vec<([i32; 3], u32)>,
     },
+    /// Évènement appliqué après la diffusion des projectiles (retraits compris).
+    AfterSync(Box<Event>),
 }
 
 impl Projectile {
@@ -371,7 +388,48 @@ impl Projectile {
             pending: Vec::new(),
             send_move: false,
             send_motion: false,
+            homing: None,
+            reappears: kind == ProjectileKind::Arrow,
         }
+    }
+
+    /// Projectile sans lanceur joueur, regard tiré du mouvement comme dans `move_by` ; `motion` en blocs par
+    /// tick de jeu.
+    fn aimed(kind: ProjectileKind, position: [f32; 3], motion: [f32; 3], dimension: i32) -> Self {
+        let motion = to_f64(motion);
+        let horizontal = (motion[0] * motion[0] + motion[2] * motion[2]).sqrt();
+        let yaw = motion[0].atan2(motion[2]).to_degrees() as f32;
+        let pitch = motion[1].atan2(horizontal).to_degrees() as f32;
+        let mut projectile = Self::new(kind, to_f64(position), motion, yaw, pitch, 0, dimension);
+        projectile.owner = None;
+        projectile
+    }
+
+    /// Projectile tiré par un mob : flèche, potion jetable ou charge. Une flèche de mob ne se ramasse pas.
+    pub fn from_mob(
+        kind: ProjectileKind,
+        position: [f32; 3],
+        motion: [f32; 3],
+        owner: u64,
+        dimension: i32,
+    ) -> Self {
+        let mut projectile = Self::aimed(kind, position, motion, dimension);
+        projectile.owner = Some(owner);
+        projectile.pickup = Pickup::None;
+        // BDS 1.26.66.1 (`special.json`) : la potion de la sorcière a aussi son `reappeared`.
+        projectile.reappears = matches!(kind, ProjectileKind::Arrow | ProjectileKind::SplashPotion);
+        projectile
+    }
+
+    /// Flèche d'un distributeur, sans lanceur, ramassable par tous.
+    pub fn from_dispenser(position: [f32; 3], motion: [f32; 3], dimension: i32) -> Self {
+        Self::aimed(ProjectileKind::Arrow, position, motion, dimension)
+    }
+
+    /// Charge qui poursuit `target` (balle du shulker).
+    pub fn with_homing(mut self, target: Option<u64>) -> Self {
+        self.homing = target;
+        self
     }
 
     pub fn runtime_id(&self) -> u64 {
@@ -555,6 +613,7 @@ impl Projectile {
         if self.returning {
             self.update_returning(events);
         } else if self.has_movement_update() {
+            self.steer(targets);
             // `Entity::tryChangeMovement`, traînée appliquée avant la gravité.
             let friction = 1.0 - self.kind.drag();
             let my = self.motion[1] * friction - self.kind.gravity();
@@ -572,12 +631,48 @@ impl Projectile {
         self.base_tick(cache);
         // shortcut: seul l'arc est relevé, l'arbalète garde le comportement de PMMP ; à mesurer avec un
         // harnais d'arbalète.
-        if self.kind == ProjectileKind::Arrow
-            && !self.crossbow
-            && self.ticks_lived == ARROW_REAPPEARED_TICKS
-        {
-            let payload = arrow_sound(LevelSoundEvent::REAPPEARED, to_f32(self.position));
+        if self.reappears && !self.crossbow && self.ticks_lived == ARROW_REAPPEARED_TICKS {
+            let payload = LevelSoundEvent::actor_sound(
+                LevelSoundEvent::REAPPEARED,
+                to_f32(self.position),
+                self.kind.actor_type(),
+                -1,
+                false,
+            )
+            .encode();
             self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+        }
+    }
+
+    /// Charge à tête chercheuse : la vitesse garde sa norme et tourne d'un quart vers le centre de la cible à
+    /// chaque tick de jeu.
+    // shortcut: virage d'un quart par tick repris de l'ancien `arrow_entity.rs`, sans référence ; à relever sur BDS avec un shulker.
+    fn steer(&mut self, targets: &[Target]) {
+        let Some(target) = self
+            .homing
+            .and_then(|id| targets.iter().find(|t| t.runtime_id == id))
+        else {
+            return;
+        };
+        let center = [
+            (target.bbox.min[0] + target.bbox.max[0]) / 2.0,
+            (target.bbox.min[1] + target.bbox.max[1]) / 2.0,
+            (target.bbox.min[2] + target.bbox.max[2]) / 2.0,
+        ];
+        let to = [
+            center[0] - self.position[0],
+            center[1] - self.position[1],
+            center[2] - self.position[2],
+        ];
+        let (distance, speed) = (
+            length_squared(to).sqrt(),
+            length_squared(self.motion).sqrt(),
+        );
+        if distance < 1e-6 || speed < 1e-6 {
+            return;
+        }
+        for (m, t) in self.motion.iter_mut().zip(to) {
+            *m += (t / distance * speed - *m) * 0.25;
         }
     }
 
@@ -727,7 +822,21 @@ impl Projectile {
             ProjectileKind::Arrow => {
                 self.critical = false;
                 self.metadata_dirty = true;
-                self.sound(events, LevelSoundEvent::BOW_HIT);
+                if matches!(object, HitObject::Entity(_)) {
+                    // BDS 1.26.66.1 (`survie-combat/squelette`) : flèche plantée dans un joueur, `bow.hit`
+                    // part après le coup et le retrait de la flèche.
+                    let payload =
+                        LevelSoundEvent::non_actor(LevelSoundEvent::BOW_HIT, to_f32(self.position))
+                            .encode();
+                    events.push(Event::AfterSync(Box::new(Event::Broadcast {
+                        dimension: self.dimension,
+                        position: to_f32(self.position),
+                        id: packet_id::LEVEL_SOUND_EVENT,
+                        payload,
+                    })));
+                } else {
+                    self.sound(events, LevelSoundEvent::BOW_HIT);
+                }
             }
             ProjectileKind::Snowball => {
                 for _ in 0..6 {
@@ -782,7 +891,7 @@ impl Projectile {
                 });
             }
             ProjectileKind::SplashPotion => self.splash(object, result, cache, events),
-            ProjectileKind::Trident => {}
+            ProjectileKind::Trident | ProjectileKind::Charge(_) => {}
         }
     }
 
@@ -1000,6 +1109,8 @@ fn side_of(block: [i32; 3], face: u8) -> [i32; 3] {
 #[derive(Default)]
 pub struct ProjectileManager {
     projectiles: Vec<Projectile>,
+    /// Projectiles des mobs et des distributeurs, pris au prochain tick comme ceux des joueurs.
+    queued: Vec<Projectile>,
     clouds: Vec<EffectCloud>,
     fireworks: Vec<Firework>,
     hooks: Vec<FishingHook>,
@@ -1011,11 +1122,24 @@ impl ProjectileManager {
         Self::default()
     }
 
+    /// Projectile tiré par un mob ou un distributeur.
+    pub fn launch(&mut self, projectile: Projectile) {
+        self.queued.push(projectile);
+    }
+
+    /// Dimension et pieds de chaque projectile en vol ou planté (plaques de pression, fil).
+    pub fn positions(&self) -> impl Iterator<Item = (i32, [f32; 3])> + '_ {
+        self.projectiles
+            .iter()
+            .chain(&self.queued)
+            .map(|p| (p.dimension, to_f32(p.position)))
+    }
+
     /// Un tick serveur : prend les projectiles lancés par les joueurs (`spawnToAll`), et tous
     /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
     /// Un tick du serveur. `raining` : la pluie de l'Overworld (attente des poissons).
     pub fn tick(&mut self, worlds: &Worlds, world: &mut World, raining: bool) {
-        let mut launched = Vec::new();
+        let mut launched = std::mem::take(&mut self.queued);
         let mut fireworks = Vec::new();
         let mut hooks = Vec::new();
         for conn in world.connections.values_mut() {
@@ -1158,12 +1282,15 @@ impl ProjectileManager {
             self.pick_up(world, dimension, &targets);
         }
 
+        let mut after_sync = Vec::new();
         for event in events {
-            if let Event::Cloud(mut cloud) = event {
-                cloud.sync(world);
-                self.clouds.push(*cloud);
-            } else {
-                apply(world, event);
+            match event {
+                Event::Cloud(mut cloud) => {
+                    cloud.sync(world);
+                    self.clouds.push(*cloud);
+                }
+                Event::AfterSync(event) => after_sync.push(*event),
+                event => apply(world, event),
             }
         }
 
@@ -1173,6 +1300,11 @@ impl ProjectileManager {
         // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
         for (owner, target) in hook_hits {
             apply_damage(world, Some(owner), target, 0, [0.0; 3], false, false, 0.0);
+        }
+        if !after_sync.is_empty() {
+            // Ordre de BDS pour une flèche plantée dans un joueur : le coup (ActorEvent, santé), le retrait
+            // de la flèche, puis `bow.hit`.
+            world.flush();
         }
 
         for projectile in &mut self.projectiles {
@@ -1193,6 +1325,9 @@ impl ProjectileManager {
                     }
                 }
             }
+        }
+        for event in after_sync {
+            apply(world, event);
         }
         self.projectiles.retain(|p| !p.despawn);
         self.clouds.retain(|c| !c.despawn);
@@ -1549,9 +1684,9 @@ fn apply(world: &mut World, event: Event) {
             direct_hit,
         } => {
             let effects = crate::player::items::potion_effects(u32::from(potion));
-            let hit: Vec<(u64, f64)> = targets_in(world, dimension)
+            let hit: Vec<(u64, bool, f64)> = targets_in(world, dimension)
                 .into_iter()
-                .filter(|t| t.is_player && t.bbox.intersects(&area))
+                .filter(|t| t.bbox.intersects(&area))
                 .filter_map(|t| {
                     let distance = ray::distance_squared(t.eye, position);
                     if distance > 16.0 {
@@ -1562,32 +1697,45 @@ fn apply(world: &mut World, event: Event) {
                     } else {
                         1.0 - distance.sqrt() / 4.0
                     };
-                    Some((t.runtime_id, multiplier))
+                    Some((t.runtime_id, t.is_player, multiplier))
                 })
                 .collect();
-            // shortcut: les mobs de mc-rs n'ont pas d'effets, la potion jetable ne touche que les joueurs ; à
-            // étendre quand les mobs auront un gestionnaire d'effets.
-            for (runtime_id, multiplier) in hit {
+            for (runtime_id, is_player, multiplier) in hit {
+                // Effets durables au trois quarts, réduits avec la distance ; moins d'une seconde : rien.
+                let scaled = effects.iter().filter_map(|effect| {
+                    if effect.kind.is_instant() {
+                        return Some(effect.clone());
+                    }
+                    let duration =
+                        (f64::from(effect.duration_ticks) * 0.75 * multiplier).round() as i32;
+                    (duration >= 20).then(|| {
+                        let mut effect = effect.clone();
+                        effect.duration_ticks = duration;
+                        effect
+                    })
+                });
+                if !is_player {
+                    // BDS 1.26.66.1 (`special.json`) : la sorcière prend aussi le poison de sa propre potion.
+                    // shortcut: un effet instantané frappe un mob à pleine puissance, sans le facteur de distance ; à reprendre avec une potion de dégâts jetée près d'un mob sur BDS.
+                    for effect in scaled {
+                        crate::mob_effects::apply_from_world(world, runtime_id, effect);
+                    }
+                    continue;
+                }
                 let Some(conn) = player_mut(world, runtime_id) else {
                     continue;
                 };
-                for effect in &effects {
+                for effect in scaled {
                     if effect.kind.is_instant() {
-                        conn.apply_instant_effect(effect, multiplier as f32);
+                        conn.apply_instant_effect(&effect, multiplier as f32);
                     } else {
-                        let duration =
-                            (f64::from(effect.duration_ticks) * 0.75 * multiplier).round() as i32;
-                        if duration < 20 {
-                            continue;
-                        }
-                        let mut effect = effect.clone();
-                        effect.duration_ticks = duration;
                         conn.add_effect(effect);
                     }
                 }
             }
         }
         Event::Cloud(_) => {}
+        Event::AfterSync(event) => apply(world, *event),
         Event::GiveTrident {
             owner,
             item,
@@ -1682,8 +1830,12 @@ fn apply_damage(
             .values()
             .find(|c| c.entity_runtime_id == o && c.is_in_game())
     });
-    let attacker = owner_conn.map(|c| c.as_attacker());
     let strength = owner_conn.map_or(0, |c| c.attacker_effect_levels().0);
+    // Lanceur joueur, sinon mob (flèche de squelette, charge de blaze…).
+    let attacker = owner_conn.map(|c| c.as_attacker()).or_else(|| {
+        let mob = owner.and_then(|o| world.mob_entities.get(o))?;
+        Some(world.mob_attacker(mob.base.entity_runtime_id, mob.base.position))
+    });
     let child = ChildProjectile {
         is_trident,
         motion: to_f32(motion),

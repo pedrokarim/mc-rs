@@ -42,9 +42,9 @@ Coût par mob : `/timings` du serveur, 100 zombies et 100 vaches invoqués auto
 ## Cadence
 
 Le serveur tourne à 100 ticks par seconde, le jeu à 20 (un tick de jeu tous les cinq ticks serveur). L'IA, la
-physique, les minuteries et l'envoi du mouvement des mobs tournent au tick de jeu, comme BDS. Les flèches et
-boules de feu (`arrow_entity.rs`) tournent encore au tick serveur, avec des constantes divisées en
-conséquence (non mesuré contre BDS).
+physique, les minuteries et l'envoi du mouvement des mobs tournent au tick de jeu, comme BDS. Les projectiles
+des mobs (flèches, potions de la sorcière, boules de feu, balles du shulker) passent par `projectile/`, comme
+ceux des joueurs, au tick de jeu (voir « Tirs des mobs »).
 
 ## Physique (`mob_physics.rs`)
 
@@ -433,7 +433,37 @@ Régénération 255.
   MoveActorDelta à ForceMove avec deux LevelEvent 1018, au départ puis à l'arrivée, vers un point tiré dans un
   cube de 32 blocs, pas au centre d'un bloc (`mob_teleport.rs`). mc-rs : huit sauts en 20 s de jour. Non relevés :
   la colère quand le joueur le regarde, la téléportation sur coup (le coup du bot n'a pas porté).
-- Sorcière et pillard : relevés, voir les écarts du tableau de 19-MOB-SYSTEM-ETAT-DES-LIEUX.
+- Sorcière et pillard : voir « Tirs des mobs ».
+
+## Tirs des mobs
+
+Relevés avec `ranged.json` (squelette et pillard à 8 blocs, sorcière à 6, la nuit, joueur en survie sous
+Régénération 255) et `special.json`. Les projectiles des mobs passent par `projectile/`, le port de PMMP qui
+sert aussi aux joueurs ; `mob_projectiles.rs` les lance (`ProjectileKind::Charge` pour les boules de feu, les
+crânes et les balles, sans gravité ni traînée).
+
+- Flèche du squelette et du pillard : départ un bloc devant le tireur, à 1,61 bloc au-dessus de ses pieds
+  (`eye_height` moins 0,1), vitesse 1,6 bloc par tick (`power` du groupe `minecraft:mob_arrow` de `arrow.json`).
+  Sons du tir : `disappeared` au type de la flèche, `undefined` sans type, puis `bow` (squelette) ou `shoot`
+  (pillard) ; `reappeared` deux ticks plus tard. Sur un joueur : le coup, le retrait de la flèche, puis
+  `bow.hit`. Le pillard retire 4 points en normal ; mc-rs aussi (formule de PMMP, `ceil(vitesse × 2)`).
+- Arbalète du pillard (`mob_crossbow.rs`) : le chargement commence au tick de la prise de cible et dure
+  25 ticks, drapeau USING_ITEM (bit 4) levé et métadonnée 22 à `127 × t / 25` (5, 10, 15…), sons
+  `crossbow.loading.start`, `middle` et `end` aux ticks 4, 14 et 24. Au tick 25, la métadonnée 22 passe à 127,
+  le drapeau CHARGED (bit 27) se lève et un MobEquipment montre l'arbalète avec `chargedItem` ; au tick
+  suivant, USING_ITEM retombe et la métadonnée 22 revient à 0. Une seconde plus tard (`attack_interval`),
+  un MobEquipment sans `chargedItem` et CHARGED baissé, puis la flèche au tick suivant, en même temps que le
+  chargement suivant : un tir toutes les 2,3 s.
+- Potion de la sorcière : une potion jetable toutes les 3 s, partie 1,15 bloc devant elle et 1,42 au-dessus de
+  ses pieds, à 0,75 bloc par tick, avec les sons `disappeared` (type `splash_potion`), `undefined`, `throw`
+  (sorcière), puis `reappeared`. Le choix suit le `minecraft:shooter` de `witch.json` : Lenteur si la cible
+  est à 8 blocs ou plus, Poison si elle a 8 points de vie ou plus, Faiblesse une fois sur quatre à 3 blocs
+  ou moins, sinon Dégâts instantanés (BDS : poison, dégâts, dégâts, lenteur, dégâts). La sorcière, à moins de
+  4 blocs de l'impact, prend aussi l'effet de sa propre potion : la potion jetable touche maintenant les
+  mobs comme les joueurs.
+
+Le même scénario rejoué sur mc-rs donne les mêmes paquets, dans le même ordre, à un tick près. Écarts : voir
+19-MOB-SYSTEM-ETAT-DES-LIEUX.
 
 ## Fuite, nourriture et reproduction
 

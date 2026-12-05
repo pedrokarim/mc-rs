@@ -75,12 +75,11 @@ pub enum AiEffect {
         center: [f32; 3],
     },
     /// Le mob `shooter_runtime_id` tire une flèche depuis `from` avec la vélocité
-    /// `velocity` (squelette). `main.rs` spawn l'entité flèche correspondante.
+    /// `velocity`, en blocs par tick de jeu (squelette) : `mob_projectiles::launch`.
     ShootArrow {
         shooter_runtime_id: u64,
         from: [f32; 3],
         velocity: [f32; 3],
-        damage: f32,
     },
     /// Le mob tire une boule de feu (ghast/blaze) — trajectoire rectiligne, ou
     /// un projectile à tête chercheuse si `homing_target` est défini (shulker).
@@ -91,6 +90,8 @@ pub enum AiEffect {
         damage: f32,
         actor_type: &'static str,
         homing_target: Option<u64>,
+        /// Joueur visé (choix de la potion de la sorcière).
+        target: Option<u64>,
     },
 }
 

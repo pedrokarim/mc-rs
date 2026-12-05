@@ -63,6 +63,11 @@ impl Equipment {
         mob_armor_equipment(runtime_id, &pieces)
     }
 
+    /// MobEquipment de la main (emplacement 0, fenêtre 0).
+    pub fn mainhand_packet(&self, runtime_id: u64) -> Vec<u8> {
+        hand_packet(runtime_id, &self.mainhand, 0, 0)
+    }
+
     /// Paquets qui montrent l'équipement à un joueur qui découvre le mob, après son AddActor.
     pub fn show_packets(&self, runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
         let mut out = Vec::new();
