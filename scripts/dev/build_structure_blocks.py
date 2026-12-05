@@ -115,7 +115,9 @@ def legacy(name, props):
     renames = {'fence': 'oak_fence', 'wooden_door': 'oak_door', 'trapdoor': 'oak_trapdoor',
                'grass_path': 'dirt_path', 'grass': 'short_grass', 'web': 'cobweb', 'waterlily': 'lily_pad',
                'melon_block': 'melon', 'mob_spawner': 'spawner', 'end_bricks': 'end_stone_bricks',
-               'wall_sign': 'oak_wall_sign', 'wall_banner': 'white_wall_banner'}
+               'wall_sign': 'oak_wall_sign', 'wall_banner': 'white_wall_banner',
+               # Java 1.21.9 : la chaîne devient `iron_chain` (gabarits des chambres d'épreuves).
+               'chain': 'iron_chain'}
     if name in renames:
         return renames[name], p
     return name, props
@@ -212,6 +214,7 @@ def neighbour_states(short, props, target):
     name, _, rest = target.partition('[')
     rest = rest.rstrip(']')
     parts = [r for r in rest.split(',') if r]
+    fixed = {}
     if short in LEGACY_DOORS:
         # Porte d'avant l'aplatissement : comme dans ses anciennes valeurs de données, BDS ne garde que
         # l'orientation et l'ouverture sur le bas, que la charnière sur le haut (haut orienté au sud).
@@ -219,9 +222,26 @@ def neighbour_states(short, props, target):
         fixed = {'door_hinge_bit': None if upper else 'false'}
         if upper:
             fixed.update({'minecraft:cardinal_direction': 'south', 'open_bit': 'false'})
-        parts = [f"{k}={fixed[k]}" if fixed.get(k) is not None else f"{k}={v}"
-                 for k, v in (q.split('=', 1) for q in parts)]
-    if not extra and short not in LEGACY_DOORS:
+    elif short.endswith('copper_door'):
+        # Portes en cuivre des chambres d'épreuves (relevé sur BDS 1.26.66) : le bas garde l'orientation Java
+        # telle quelle, sans charnière ; le haut garde la charnière, orienté d'un quart de tour dans le sens
+        # horaire (charnière à gauche) ou antihoraire (à droite).
+        facing = props['facing']
+        if props.get('half') == 'upper':
+            side = CW[facing] if props.get('hinge') == 'left' else CW[CW[CW[facing]]]
+            fixed = {'minecraft:cardinal_direction': side}
+        else:
+            fixed = {'minecraft:cardinal_direction': facing, 'door_hinge_bit': 'false'}
+    elif short == 'decorated_pot':
+        # BDS oriente le pot à l'opposé de la table de Geyser (chambres d'épreuves, BDS 1.26.66).
+        d = next(int(v) for k, v in (q.split('=', 1) for q in parts) if k == 'direction')
+        fixed = {'direction': str((d + 2) % 4)}
+    elif short == 'hopper':
+        # `toggle_bit` vaut 1 pour un entonnoir bloqué : l'inverse de `enabled` (BDS 1.26.66).
+        fixed = {'toggle_bit': 'false' if props.get('enabled') == 'true' else 'true'}
+    parts = [f"{k}={fixed[k]}" if fixed.get(k) is not None else f"{k}={v}"
+             for k, v in (q.split('=', 1) for q in parts)]
+    if not extra and not fixed:
         return target
     parts += extra
     return f"{name}[{','.join(parts)}]"
@@ -248,6 +268,10 @@ def variants(raw):
         missing.add(raw)
         return None
     short, full = st
+    if short == 'oxidized_copper_trapdoor' and full.get('facing') == 'north':
+        # BDS 1.26.66 convertit cette trappe tournée au nord comme si elle était tournée au sud, avant la
+        # rotation de la pièce (30 trappes de `trial_chambers/chamber/chamber_8`, sous deux rotations).
+        full = {**full, 'facing': 'south'}
     out = []
     for m in (False, True):
         p = mirror(short, full) if m else full

@@ -75,7 +75,7 @@ impl BoundingBox {
         )
     }
 
-    fn shift_y(&mut self, dy: i32) {
+    pub(super) fn shift_y(&mut self, dy: i32) {
         self.y0 += dy;
         self.y1 += dy;
     }
@@ -163,6 +163,9 @@ pub(super) struct PoolElement {
     pub replacements: Vec<(String, String)>,
     /// Liste des créatures remplaçant celles des blocs de données (champ 0xe0, villages abandonnés).
     pub mobs: Option<String>,
+    /// `single_pool_element` des structures portées de Java (chambres d'épreuves) : l'air du gabarit est posé,
+    /// contrairement aux éléments « legacy » des villages.
+    pub single: bool,
 }
 
 /// Bloc puzzle d'un élément posé : position dans le monde, direction tournée, pool visé après remplacement.
@@ -170,8 +173,15 @@ pub(super) struct PoolElement {
 pub(super) struct PlacedJigsaw {
     pub pos: (i32, i32, i32),
     pub facing: Facing,
+    /// Face du haut tournée (format de 1.16).
+    pub top: Facing,
     pub attachment: String,
+    pub name: String,
+    pub target: String,
     pub target_pool: String,
+    pub rollable: bool,
+    pub selection_priority: i32,
+    pub placement_priority: i32,
     /// Indice dans [`BLOCK_TABLE`] du bloc laissé à sa place (`None` pour une feature).
     pub final_state: Option<usize>,
 }
@@ -213,8 +223,14 @@ impl PoolElement {
                     PlacedJigsaw {
                         pos: (pos.0 + a, pos.1 + j.pos.1, pos.2 + b),
                         facing: rot.direction(j.facing),
+                        top: rot.direction(j.top),
                         attachment: j.attachment.clone(),
+                        name: j.name.clone(),
+                        target: j.target.clone(),
                         target_pool: self.replaced(&j.target_pool),
+                        rollable: j.rollable,
+                        selection_priority: j.selection_priority,
+                        placement_priority: j.placement_priority,
                         final_state: Some(j.final_state),
                     }
                 })
@@ -223,8 +239,14 @@ impl PoolElement {
             ElementKind::Feature(_) => vec![PlacedJigsaw {
                 pos,
                 facing: Facing::Down,
+                top: Facing::North,
                 attachment: "minecraft:bottom".to_string(),
+                name: "minecraft:bottom".to_string(),
+                target: "minecraft:empty".to_string(),
                 target_pool: "minecraft:empty".to_string(),
+                rollable: false,
+                selection_priority: 0,
+                placement_priority: 0,
                 final_state: None,
             }],
             ElementKind::Empty | ElementKind::Missing => Vec::new(),
@@ -247,11 +269,63 @@ pub(super) struct Pool {
     pub fallback: Option<String>,
 }
 
+/// Alias de pool d'une structure portée de Java (`pool_aliases`, `PoolAliasBinding`) : un pool visé par un bloc
+/// puzzle est remplacé par une cible tirée une fois par structure.
+#[derive(Debug)]
+pub(super) enum AliasBinding {
+    Direct {
+        alias: String,
+        target: String,
+    },
+    Random {
+        alias: String,
+        targets: Vec<(String, i32)>,
+    },
+    RandomGroup {
+        groups: Vec<(Vec<AliasBinding>, i32)>,
+    },
+}
+
+impl AliasBinding {
+    fn parse(v: &Value) -> Self {
+        let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+        match v["type"].as_str() {
+            Some("random") => Self::Random {
+                alias: text("alias"),
+                targets: v["targets"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|t| (str_at(t, 0), t[1].as_i64().unwrap_or(1) as i32))
+                    .collect(),
+            },
+            Some("random_group") => Self::RandomGroup {
+                groups: v["groups"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|g| {
+                        let list = g[0].as_array().unwrap().iter().map(Self::parse).collect();
+                        (list, g[1].as_i64().unwrap_or(1) as i32)
+                    })
+                    .collect(),
+            },
+            _ => Self::Direct {
+                alias: text("alias"),
+                target: text("target"),
+            },
+        }
+    }
+}
+
 /// Pools, éléments et processeurs d'une famille de structures (`data/structures/pools/*.json`).
 #[derive(Debug)]
 pub(super) struct JigsawData {
     pub pools: HashMap<String, Pool>,
     pub processors: HashMap<String, Vec<Rule>>,
+    /// Blocs du monde qu'une liste de processeurs ne remplace pas (`protected_blocks` de Java).
+    pub protected: HashMap<String, Vec<u32>>,
+    pub aliases: Vec<AliasBinding>,
 }
 
 impl JigsawData {
@@ -299,6 +373,7 @@ impl JigsawData {
                     .and_then(|r| replacements.get(&r).cloned())
                     .unwrap_or_default(),
                 mobs: opt("mobs"),
+                single: e["single"].as_bool() == Some(true),
             };
             elements.insert(name.clone(), Arc::new(element));
         }
@@ -334,7 +409,33 @@ impl JigsawData {
                 .collect();
             processors.insert(name.clone(), rules);
         }
-        Self { pools, processors }
+        let protected = root["protected"]
+            .as_object()
+            .map(|m| {
+                m.iter()
+                    .map(|(k, v)| {
+                        let blocks = v
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .filter_map(|b| b.as_str())
+                            .map(|b| BLOCKS.get(b))
+                            .collect();
+                        (k.clone(), blocks)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let aliases = root["aliases"]
+            .as_array()
+            .map(|a| a.iter().map(AliasBinding::parse).collect())
+            .unwrap_or_default();
+        Self {
+            pools,
+            processors,
+            protected,
+            aliases,
+        }
     }
 
     /// Pool non vide nommé `name`.
@@ -401,7 +502,12 @@ pub(super) struct Piece {
 }
 
 impl Piece {
-    fn new(element: Arc<PoolElement>, pos: (i32, i32, i32), rot: Rotation, depth: i32) -> Self {
+    pub(super) fn new(
+        element: Arc<PoolElement>,
+        pos: (i32, i32, i32),
+        rot: Rotation,
+        depth: i32,
+    ) -> Self {
         let bb = element.bounding_box(pos, rot);
         Self {
             element,
@@ -413,7 +519,7 @@ impl Piece {
         }
     }
 
-    fn shift_y(&mut self, dy: i32) {
+    pub(super) fn shift_y(&mut self, dy: i32) {
         self.pos.1 += dy;
         self.bb.shift_y(dy);
     }

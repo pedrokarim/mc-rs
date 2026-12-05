@@ -6,6 +6,7 @@ mod desert_pyramid;
 pub(crate) mod generate;
 mod igloo;
 mod jigsaw;
+mod jigsaw_structure;
 mod jungle_temple;
 pub mod mineshaft;
 mod mineshaft_pieces;
@@ -174,9 +175,7 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
     let (x, z) = (cx * 16 + 8, cz * 16 + 8);
     let corner = probe.surface_y(cx * 16, cz * 16);
     let y = match kind {
-        // shortcut: hauteur de départ fixée au milieu de `uniform(-40, -20)` de Java, à reprendre avec la
-        // génération des chambres (le tirage de la hauteur précède le test de biome).
-        GridStructure::TrialChambers => -30,
+        GridStructure::TrialChambers => 0,
         // `start_height` absolu -15 projeté sur la surface (`heightmap_projection: world_surface`).
         GridStructure::TrailRuins => probe.surface_y(x, z) - 15,
         // shortcut: hauteur du terrain au centre, faute de savoir ce que lit le fournisseur de hauteurs de
@@ -186,7 +185,13 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
         _ => corner,
     };
     match kind {
-        GridStructure::TrialChambers => return probe.name(x, y, z) != "deep_dark",
+        // Biome au point de génération : centre de la pièce de départ, à la hauteur tirée.
+        GridStructure::TrialChambers => {
+            let seed = probe.seed();
+            return jigsaw_structure::TRIAL_CHAMBERS
+                .generation_point(seed, cx, cz)
+                .is_some_and(|(x, y, z)| probe.name(x, y, z) != "deep_dark");
+        }
         // 0x4e3e390 : coin du chunk, y = -27 (hauteur de départ du puzzle), rayon 0.
         GridStructure::AncientCity => {
             return allowed_biomes(kind).contains(&probe.name(cx * 16, -27, cz * 16))
@@ -247,6 +252,12 @@ pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i3
                 }
                 let (cx, cz) = spread.candidate(seed, rx, rz);
                 if biome_ok(&probe, kind, cx, cz) {
+                    // Les chambres d'épreuves rendent leur point de génération, comme BDS.
+                    if kind == GridStructure::TrialChambers {
+                        return jigsaw_structure::TRIAL_CHAMBERS
+                            .generation_point(seed, cx, cz)
+                            .map(|(x, _, z)| (x, z));
+                    }
                     return Some((cx * 16 + 8, cz * 16 + 8));
                 }
             }
@@ -360,28 +371,31 @@ mod tests {
             let Some(kind) = GridStructure::from_locate_name(e["kind"].as_str().unwrap()) else {
                 continue;
             };
-            if matches!(
-                kind,
-                GridStructure::TrailRuins | GridStructure::TrialChambers
-            ) {
+            if kind == GridStructure::TrailRuins {
                 continue;
             }
             let Some(found) = e["found"].as_array() else {
                 continue;
             };
             let f = (
-                found[0].as_i64().unwrap() as i32 >> 4,
-                found[1].as_i64().unwrap() as i32 >> 4,
+                found[0].as_i64().unwrap() as i32,
+                found[1].as_i64().unwrap() as i32,
             );
+            // Position exacte pour les chambres d'épreuves, chunk pour les autres.
+            let exact = kind == GridStructure::TrialChambers;
+            let f = if exact { f } else { (f.0 >> 4, f.1 >> 4) };
             let (ox, oz) = (
                 e["origin"][0].as_i64().unwrap() as i32,
                 e["origin"][1].as_i64().unwrap() as i32,
             );
-            let got = locate(seed, kind, ox, oz).map(|(x, z)| (x >> 4, z >> 4));
+            let got = locate(seed, kind, ox, oz)
+                .map(|(x, z)| if exact { (x, z) } else { (x >> 4, z >> 4) });
             let st = same.entry(kind.locate_name()).or_default();
             st.1 += 1;
             if got == Some(f) {
                 st.0 += 1;
+            } else {
+                println!("{kind:?} depuis {ox},{oz} : BDS {f:?}, mc-rs {got:?}");
             }
         }
         for (k, (ok, n)) in same {

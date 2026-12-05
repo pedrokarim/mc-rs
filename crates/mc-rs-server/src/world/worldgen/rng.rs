@@ -61,6 +61,43 @@ impl JavaRandom {
             }
         }
     }
+
+    pub fn set_seed(&mut self, seed: u64) {
+        self.state = (seed ^ Self::MULTIPLIER) & Self::MASK;
+    }
+
+    pub fn next_long(&mut self) -> u64 {
+        let hi = self.next(32) as i64;
+        let lo = self.next(32) as i64;
+        (hi << 32).wrapping_add(lo) as u64
+    }
+
+    pub fn next_float(&mut self) -> f32 {
+        self.next(24) as f32 * (1.0 / (1 << 24) as f32)
+    }
+
+    /// `WorldgenRandom.setLargeFeatureSeed` de Java : générateur d'une structure dont le départ est dans le
+    /// chunk `(cx, cz)` (0xd2e1550 chez BDS, structures `br::worldgen`).
+    pub fn set_large_feature_seed(&mut self, seed: u64, cx: i32, cz: i32) {
+        self.set_seed(seed);
+        let a = self.next_long();
+        let b = self.next_long();
+        let mixed = (cx as i64 as u64).wrapping_mul(a) ^ (cz as i64 as u64).wrapping_mul(b) ^ seed;
+        self.set_seed(mixed);
+    }
+
+    /// Générateur propre à une position (`Mth.getSeed`, puis `LegacyRandomSource`). BDS (0xd2be660) fait les
+    /// produits sur 64 bits, là où Java multiplie `x` en 32 bits : les deux diffèrent au-delà de x = ±686.
+    pub fn at_position(x: i32, y: i32, z: i32) -> Self {
+        Self::new(position_seed(x, y, z))
+    }
+}
+
+/// `Mth.getSeed(x, y, z)` tel que BDS le calcule (0xd2be660, 0xd33ec10).
+pub fn position_seed(x: i32, y: i32, z: i32) -> u64 {
+    let l = ((x as i64).wrapping_mul(3_129_871) ^ (z as i64).wrapping_mul(116_129_781) ^ y as i64)
+        as u64;
+    l.wrapping_mul(l.wrapping_mul(42_317_861).wrapping_add(11)) >> 16
 }
 
 /// Source aléatoire Xoroshiro128++ vanilla.
@@ -215,6 +252,9 @@ mod tests {
         // 16 · (3139482720 >> 1) >> 31
         let mut r = JavaRandom::new(0);
         assert_eq!(r.next_int(16), 11);
+        // `new Random(0).nextLong()` : (-1155484576 << 32) + -723955400.
+        let mut r = JavaRandom::new(0);
+        assert_eq!(r.next_long() as i64, -4_962_768_465_676_381_896);
     }
 
     #[test]

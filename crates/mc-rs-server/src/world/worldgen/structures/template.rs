@@ -139,14 +139,28 @@ pub struct TemplateBlock {
     pub nbt: Option<NbtCompound>,
 }
 
-/// Bloc puzzle (`minecraft:jigsaw`) d'un gabarit, format de 1.14 : un bloc puzzle se raccorde à un autre bloc
-/// puzzle tourné vers lui qui porte le même `attachement_type`.
+/// Bloc puzzle (`minecraft:jigsaw`) d'un gabarit. Format de 1.14 (villages) : un bloc puzzle se raccorde à un
+/// autre bloc puzzle tourné vers lui qui porte le même `attachement_type`. Format de 1.16 et suivants
+/// (chambres d'épreuves) : `orientation` (face avant et face du haut), `name`, `target`, `pool`, `joint` et,
+/// depuis 1.20.3, les priorités de sélection et de pose.
 #[derive(Debug, Clone)]
 pub struct Jigsaw {
     pub pos: (i32, i32, i32),
+    /// Face avant (`facing` en 1.14, première moitié de `orientation` ensuite).
     pub facing: Facing,
+    /// Face du haut (seconde moitié de `orientation`) ; `Up` pour le format de 1.14.
+    pub top: Facing,
     pub attachment: String,
+    /// Nom du bloc puzzle (`name`) et nom visé (`target`), format de 1.16.
+    pub name: String,
+    pub target: String,
+    /// Pool visé (`target_pool` en 1.14, `pool` ensuite).
     pub target_pool: String,
+    /// `joint` : `rollable` (vrai) ou `aligned` ; par défaut `aligned` si la face avant est horizontale,
+    /// `rollable` sinon (`JigsawBlockEntity` de Java).
+    pub rollable: bool,
+    pub selection_priority: i32,
+    pub placement_priority: i32,
     /// Indice dans [`BlockTable`] de l'état laissé à la place du bloc puzzle.
     pub final_state: usize,
 }
@@ -339,19 +353,47 @@ fn parse(bytes: &[u8]) -> Option<Template> {
         };
         if name == "minecraft:jigsaw" {
             if let Some(nbt) = nbt {
-                let facing = match &list_props(root, *state as usize, "facing") {
-                    Some(f) => Facing::parse(f).unwrap_or(Facing::Up),
-                    None => Facing::Up,
+                let (facing, top) = match list_props(root, *state as usize, "orientation") {
+                    Some(o) => {
+                        let (front, top) = o.split_once('_').unwrap_or((o.as_str(), "up"));
+                        (
+                            Facing::parse(front).unwrap_or(Facing::Up),
+                            Facing::parse(top).unwrap_or(Facing::Up),
+                        )
+                    }
+                    None => match &list_props(root, *state as usize, "facing") {
+                        Some(f) => (Facing::parse(f).unwrap_or(Facing::Up), Facing::Up),
+                        None => (Facing::Up, Facing::Up),
+                    },
                 };
+                let text = |key: &str| {
+                    string(nbt.get(key))
+                        .unwrap_or("minecraft:empty")
+                        .to_string()
+                };
+                let priority = |key: &str| match nbt.get(key) {
+                    Some(NbtTag::Int(v)) => *v,
+                    _ => 0,
+                };
+                let horizontal = !matches!(facing, Facing::Up | Facing::Down);
                 jigsaws.push(Jigsaw {
                     pos,
                     facing,
-                    attachment: string(nbt.get("attachement_type"))
+                    top,
+                    attachment: text("attachement_type"),
+                    name: text("name"),
+                    target: text("target"),
+                    target_pool: string(nbt.get("pool"))
+                        .or_else(|| string(nbt.get("target_pool")))
                         .unwrap_or("minecraft:empty")
                         .to_string(),
-                    target_pool: string(nbt.get("target_pool"))
-                        .unwrap_or("minecraft:empty")
-                        .to_string(),
+                    rollable: match string(nbt.get("joint")) {
+                        Some("rollable") => true,
+                        Some("aligned") => false,
+                        _ => !horizontal,
+                    },
+                    selection_priority: priority("selection_priority"),
+                    placement_priority: priority("placement_priority"),
                     final_state: table.index(&written_state_key(
                         string(nbt.get("final_state")).unwrap_or("minecraft:air"),
                     )),

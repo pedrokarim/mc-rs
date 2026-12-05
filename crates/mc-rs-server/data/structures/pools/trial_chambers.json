@@ -1,0 +1,2031 @@
+{
+ "_source": "BDS 1.26.52.3 Linux : pools codés en dur (0x5192590, appelée par 0x50d2129), structure (0xd328f81 : profondeur 20, hauteur uniforme de -40 à -20, distance 116, marge 10) ; pools visés par les alias, alias et liste de processeurs (0x50d1930) d'après Java 1.21.9 ; voir dev-docs/14",
+ "pools": {
+  "minecraft:trial_chambers/chamber/end": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/corridor/end_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/end_2",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/entrance_cap": {
+   "fallback": "minecraft:trial_chambers/chamber/entrance_cap",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/entrance_cap",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chambers/end": {
+   "fallback": "minecraft:trial_chambers/hallway/fallback",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/chamber_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/corridor": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/corridor/second_plate#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/intersection/intersection_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/intersection/intersection_2",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/intersection/intersection_3",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/first_plate#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/entrance_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/entrance_2",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/entrance_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/addon": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/addon/full_stacked_walkway#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/full_stacked_walkway_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/full_corner_column#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/grate_bridge#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/hanging_platform#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/short_grate_platform#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/short_platform#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/lower_staircase_down#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/walkway_with_bridge_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/addon/c1_breeze#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/assembly": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/assembly/full_column#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_1#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_2#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_3#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_4#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_5#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_6#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/cover_7#raw",
+     5
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/platform_1#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/spawner_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/hanging_1#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/hanging_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/hanging_3#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/hanging_4#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/hanging_5#raw",
+     4
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/left_staircase_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/left_staircase_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/left_staircase_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/right_staircase_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/right_staircase_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly/right_staircase_3#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/eruption": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/eruption/center_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/breeze_slice_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/slice_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/slice_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/slice_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/quadrant_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/quadrant_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/quadrant_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/quadrant_4#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption/quadrant_5#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/slanted": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/slanted/center#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/hallway_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/hallway_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/hallway_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/hallway_4#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/hallway_5#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_4#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/ramp_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/ramp_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/ramp_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/ramp_4#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/ominous_upper_arm_1#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chamber/pedestal": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chamber/pedestal/center_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/slice_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/slice_2#raw",
+     3
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/slice_3#raw",
+     3
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/slice_4#raw",
+     3
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/slice_5#raw",
+     3
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/ominous_slice_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/quadrant_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/quadrant_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal/quadrant_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted/quadrant_4#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/corridor/slices": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/corridor/straight_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_2",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_3",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_4",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_5",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_6",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_7",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/straight_8",
+     2
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/hallway/fallback": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/hallway/rubble#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble_chamber#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble_thin#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble_chamber_thin#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/hallway": {
+   "fallback": "minecraft:trial_chambers/hallway/fallback",
+   "elements": [
+    [
+     "minecraft:trial_chambers/hallway/corridor_connector_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/upper_hallway_connector",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/lower_hallway_connector",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/chamber/chamber_1",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/chamber_2",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/chamber_4",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/chamber_8",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/assembly",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/eruption",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/slanted",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/chamber/pedestal",
+     150
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble_chamber",
+     10
+    ],
+    [
+     "minecraft:trial_chambers/hallway/rubble_chamber_thin",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/cache_1",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/left_corner",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/right_corner",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/corner_staircase",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/corner_staircase_down",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/long_straight_staircase",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/long_straight_staircase_down",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/straight",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/straight_staircase",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/hallway/straight_staircase_down",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/corridors/addon/lower": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     8
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/staircase#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/wall#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/ladder_to_middle#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/arrow_dispenser#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/bridge_lower#raw",
+     2
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/corridors/addon/middle": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     8
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/open_walkway#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/walled_walkway#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/corridors/addon/middle_upper": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     6
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/open_walkway_upper#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/chandelier_upper#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/decoration_upper#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/head_upper#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/reward_upper#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/atrium": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/corridor/atrium/bogged_relief#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/breeze_relief#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/spiral_relief#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/spider_relief#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/grand_staircase_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/grand_staircase_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/atrium/grand_staircase_3#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/decor": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     22
+    ],
+    [
+     "minecraft:trial_chambers/decor/EMPTY_pot#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/decor/dead_bush_pot#raw",
+     2
+    ],
+    [
+     "minecraft:trial_chambers/decor/undecorated_pot#raw",
+     10
+    ],
+    [
+     "minecraft:trial_chambers/decor/flow_pot#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/guster_pot#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/scrape_pot#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/candle_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/candle_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/candle_3#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/candle_4#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/decor/barrel#raw",
+     2
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/entrance": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/corridor/addon/display_1#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/display_2#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/corridor/addon/display_3#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/decor/chamber": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     4
+    ],
+    [
+     "minecraft:trial_chambers/decor/undecorated_pot#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/reward/all": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/reward/vault#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/reward/ominous_vault": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/reward/ominous_vault#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/reward/contents/default": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/reward/vault#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chests/supply": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chests/connectors/supply#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/chests/contents/supply": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/chests/supply#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/ranged": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/ranged#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/slow_ranged#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/melee": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/melee#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/small_melee": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/small_melee#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/breeze": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/breeze#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/all": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/connectors/ranged#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/connectors/melee#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/connectors/small_melee#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/contents/breeze": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/breeze/breeze#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/dispensers/chamber": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:empty",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/dispensers/chamber#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/dispensers/wall_dispenser#raw",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/dispensers/floor_dispenser#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/ranged/skeleton": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/ranged/skeleton#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/skeleton": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/slow_ranged/skeleton#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/ranged/stray": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/ranged/stray#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/stray": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/slow_ranged/stray#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/ranged/poison_skeleton": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/ranged/poison_skeleton#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/poison_skeleton": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/slow_ranged/poison_skeleton#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/melee/zombie": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/melee/zombie#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/melee/husk": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/melee/husk#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/melee/spider": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/melee/spider#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/small_melee/slime": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/small_melee/slime#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/small_melee/cave_spider": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/small_melee/cave_spider#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/small_melee/silverfish": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/small_melee/silverfish#raw",
+     1
+    ]
+   ]
+  },
+  "minecraft:trial_chambers/spawner/small_melee/baby_zombie": {
+   "fallback": "minecraft:empty",
+   "elements": [
+    [
+     "minecraft:trial_chambers/spawner/small_melee/baby_zombie#raw",
+     1
+    ]
+   ]
+  }
+ },
+ "elements": {
+  "minecraft:empty": {
+   "empty": true
+  },
+  "minecraft:trial_chambers/corridor/end_1": {
+   "location": "minecraft:trial_chambers/corridor/end_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/end_2": {
+   "location": "minecraft:trial_chambers/corridor/end_2",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/entrance_cap": {
+   "location": "minecraft:trial_chambers/chamber/entrance_cap",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/chamber_1": {
+   "location": "minecraft:trial_chambers/chamber/chamber_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/assembly": {
+   "location": "minecraft:trial_chambers/chamber/assembly",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/eruption": {
+   "location": "minecraft:trial_chambers/chamber/eruption",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/slanted": {
+   "location": "minecraft:trial_chambers/chamber/slanted",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/second_plate#raw": {
+   "location": "minecraft:trial_chambers/corridor/second_plate",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/intersection/intersection_1": {
+   "location": "minecraft:trial_chambers/intersection/intersection_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/intersection/intersection_2": {
+   "location": "minecraft:trial_chambers/intersection/intersection_2",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/intersection/intersection_3": {
+   "location": "minecraft:trial_chambers/intersection/intersection_3",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/first_plate#raw": {
+   "location": "minecraft:trial_chambers/corridor/first_plate",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium_1": {
+   "location": "minecraft:trial_chambers/corridor/atrium_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/entrance_1": {
+   "location": "minecraft:trial_chambers/corridor/entrance_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/entrance_2": {
+   "location": "minecraft:trial_chambers/corridor/entrance_2",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/entrance_3": {
+   "location": "minecraft:trial_chambers/corridor/entrance_3",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/addon/full_stacked_walkway#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/full_stacked_walkway",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/full_stacked_walkway_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/full_stacked_walkway_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/full_corner_column#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/full_corner_column",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/grate_bridge#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/grate_bridge",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/hanging_platform#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/hanging_platform",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/short_grate_platform#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/short_grate_platform",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/short_platform#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/short_platform",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/lower_staircase_down#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/lower_staircase_down",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/walkway_with_bridge_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/walkway_with_bridge_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/addon/c1_breeze#raw": {
+   "location": "minecraft:trial_chambers/chamber/addon/c1_breeze",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/full_column#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/full_column",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_5#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_5",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_6#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_6",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/cover_7#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/cover_7",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/platform_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/platform_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/spawner_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/spawner_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/hanging_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/hanging_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/hanging_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/hanging_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/hanging_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/hanging_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/hanging_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/hanging_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/hanging_5#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/hanging_5",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/left_staircase_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/left_staircase_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/left_staircase_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/left_staircase_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/left_staircase_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/left_staircase_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/right_staircase_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/right_staircase_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/right_staircase_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/right_staircase_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/assembly/right_staircase_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/assembly/right_staircase_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/center_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/center_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/breeze_slice_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/breeze_slice_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/slice_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/slice_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/slice_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/slice_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/slice_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/slice_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/quadrant_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/quadrant_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/quadrant_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/quadrant_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/quadrant_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/quadrant_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/quadrant_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/quadrant_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/eruption/quadrant_5#raw": {
+   "location": "minecraft:trial_chambers/chamber/eruption/quadrant_5",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/center#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/center",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/hallway_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/hallway_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/hallway_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/hallway_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/hallway_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/hallway_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/hallway_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/hallway_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/hallway_5#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/hallway_5",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/quadrant_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/quadrant_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/quadrant_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/quadrant_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/quadrant_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/quadrant_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/quadrant_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/quadrant_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/ramp_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/ramp_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/ramp_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/ramp_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/ramp_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/ramp_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/ramp_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/ramp_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/slanted/ominous_upper_arm_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/slanted/ominous_upper_arm_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/center_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/center_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/slice_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/slice_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/slice_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/slice_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/slice_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/slice_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/slice_4#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/slice_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/slice_5#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/slice_5",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/ominous_slice_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/ominous_slice_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/quadrant_1#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/quadrant_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/quadrant_2#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/quadrant_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chamber/pedestal/quadrant_3#raw": {
+   "location": "minecraft:trial_chambers/chamber/pedestal/quadrant_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/straight_1": {
+   "location": "minecraft:trial_chambers/corridor/straight_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_2": {
+   "location": "minecraft:trial_chambers/corridor/straight_2",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_3": {
+   "location": "minecraft:trial_chambers/corridor/straight_3",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_4": {
+   "location": "minecraft:trial_chambers/corridor/straight_4",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_5": {
+   "location": "minecraft:trial_chambers/corridor/straight_5",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_6": {
+   "location": "minecraft:trial_chambers/corridor/straight_6",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_7": {
+   "location": "minecraft:trial_chambers/corridor/straight_7",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/straight_8": {
+   "location": "minecraft:trial_chambers/corridor/straight_8",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/rubble#raw": {
+   "location": "minecraft:trial_chambers/hallway/rubble",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/hallway/rubble_chamber#raw": {
+   "location": "minecraft:trial_chambers/hallway/rubble_chamber",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/hallway/rubble_thin#raw": {
+   "location": "minecraft:trial_chambers/hallway/rubble_thin",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/hallway/rubble_chamber_thin#raw": {
+   "location": "minecraft:trial_chambers/hallway/rubble_chamber_thin",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/hallway/corridor_connector_1#raw": {
+   "location": "minecraft:trial_chambers/hallway/corridor_connector_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/hallway/upper_hallway_connector": {
+   "location": "minecraft:trial_chambers/hallway/upper_hallway_connector",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/lower_hallway_connector": {
+   "location": "minecraft:trial_chambers/hallway/lower_hallway_connector",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/chamber_2": {
+   "location": "minecraft:trial_chambers/chamber/chamber_2",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/chamber_4": {
+   "location": "minecraft:trial_chambers/chamber/chamber_4",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/chamber_8": {
+   "location": "minecraft:trial_chambers/chamber/chamber_8",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/chamber/pedestal": {
+   "location": "minecraft:trial_chambers/chamber/pedestal",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/rubble_chamber": {
+   "location": "minecraft:trial_chambers/hallway/rubble_chamber",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/rubble_chamber_thin": {
+   "location": "minecraft:trial_chambers/hallway/rubble_chamber_thin",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/cache_1": {
+   "location": "minecraft:trial_chambers/hallway/cache_1",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/left_corner": {
+   "location": "minecraft:trial_chambers/hallway/left_corner",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/right_corner": {
+   "location": "minecraft:trial_chambers/hallway/right_corner",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/corner_staircase": {
+   "location": "minecraft:trial_chambers/hallway/corner_staircase",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/corner_staircase_down": {
+   "location": "minecraft:trial_chambers/hallway/corner_staircase_down",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/long_straight_staircase": {
+   "location": "minecraft:trial_chambers/hallway/long_straight_staircase",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/long_straight_staircase_down": {
+   "location": "minecraft:trial_chambers/hallway/long_straight_staircase_down",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/straight": {
+   "location": "minecraft:trial_chambers/hallway/straight",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/straight_staircase": {
+   "location": "minecraft:trial_chambers/hallway/straight_staircase",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/hallway/straight_staircase_down": {
+   "location": "minecraft:trial_chambers/hallway/straight_staircase_down",
+   "projection": "rigid",
+   "single": true,
+   "processors": "minecraft:trial_chambers_copper_bulb_degradation"
+  },
+  "minecraft:trial_chambers/corridor/addon/staircase#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/staircase",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/wall#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/wall",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/ladder_to_middle#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/ladder_to_middle",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/arrow_dispenser#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/arrow_dispenser",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/bridge_lower#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/bridge_lower",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/open_walkway#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/open_walkway",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/walled_walkway#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/walled_walkway",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/open_walkway_upper#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/open_walkway_upper",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/chandelier_upper#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/chandelier_upper",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/decoration_upper#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/decoration_upper",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/head_upper#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/head_upper",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/reward_upper#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/reward_upper",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/bogged_relief#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/bogged_relief",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/breeze_relief#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/breeze_relief",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/spiral_relief#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/spiral_relief",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/spider_relief#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/spider_relief",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/grand_staircase_1#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/grand_staircase_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/grand_staircase_2#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/grand_staircase_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/atrium/grand_staircase_3#raw": {
+   "location": "minecraft:trial_chambers/corridor/atrium/grand_staircase_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/EMPTY_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/EMPTY_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/dead_bush_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/dead_bush_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/undecorated_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/undecorated_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/flow_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/flow_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/guster_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/guster_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/scrape_pot#raw": {
+   "location": "minecraft:trial_chambers/decor/scrape_pot",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/candle_1#raw": {
+   "location": "minecraft:trial_chambers/decor/candle_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/candle_2#raw": {
+   "location": "minecraft:trial_chambers/decor/candle_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/candle_3#raw": {
+   "location": "minecraft:trial_chambers/decor/candle_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/candle_4#raw": {
+   "location": "minecraft:trial_chambers/decor/candle_4",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/decor/barrel#raw": {
+   "location": "minecraft:trial_chambers/decor/barrel",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/display_1#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/display_1",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/display_2#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/display_2",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/corridor/addon/display_3#raw": {
+   "location": "minecraft:trial_chambers/corridor/addon/display_3",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/reward/vault#raw": {
+   "location": "minecraft:trial_chambers/reward/vault",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/reward/ominous_vault#raw": {
+   "location": "minecraft:trial_chambers/reward/ominous_vault",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chests/connectors/supply#raw": {
+   "location": "minecraft:trial_chambers/chests/connectors/supply",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/chests/supply#raw": {
+   "location": "minecraft:trial_chambers/chests/supply",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/connectors/ranged#raw": {
+   "location": "minecraft:trial_chambers/spawner/connectors/ranged",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/connectors/slow_ranged#raw": {
+   "location": "minecraft:trial_chambers/spawner/connectors/slow_ranged",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/connectors/melee#raw": {
+   "location": "minecraft:trial_chambers/spawner/connectors/melee",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/connectors/small_melee#raw": {
+   "location": "minecraft:trial_chambers/spawner/connectors/small_melee",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/connectors/breeze#raw": {
+   "location": "minecraft:trial_chambers/spawner/connectors/breeze",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/breeze/breeze#raw": {
+   "location": "minecraft:trial_chambers/spawner/breeze/breeze",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/dispensers/chamber#raw": {
+   "location": "minecraft:trial_chambers/dispensers/chamber",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/dispensers/wall_dispenser#raw": {
+   "location": "minecraft:trial_chambers/dispensers/wall_dispenser",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/dispensers/floor_dispenser#raw": {
+   "location": "minecraft:trial_chambers/dispensers/floor_dispenser",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/ranged/skeleton#raw": {
+   "location": "minecraft:trial_chambers/spawner/ranged/skeleton",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/skeleton#raw": {
+   "location": "minecraft:trial_chambers/spawner/slow_ranged/skeleton",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/ranged/stray#raw": {
+   "location": "minecraft:trial_chambers/spawner/ranged/stray",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/stray#raw": {
+   "location": "minecraft:trial_chambers/spawner/slow_ranged/stray",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/ranged/poison_skeleton#raw": {
+   "location": "minecraft:trial_chambers/spawner/ranged/poison_skeleton",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/slow_ranged/poison_skeleton#raw": {
+   "location": "minecraft:trial_chambers/spawner/slow_ranged/poison_skeleton",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/melee/zombie#raw": {
+   "location": "minecraft:trial_chambers/spawner/melee/zombie",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/melee/husk#raw": {
+   "location": "minecraft:trial_chambers/spawner/melee/husk",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/melee/spider#raw": {
+   "location": "minecraft:trial_chambers/spawner/melee/spider",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/small_melee/slime#raw": {
+   "location": "minecraft:trial_chambers/spawner/small_melee/slime",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/small_melee/cave_spider#raw": {
+   "location": "minecraft:trial_chambers/spawner/small_melee/cave_spider",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/small_melee/silverfish#raw": {
+   "location": "minecraft:trial_chambers/spawner/small_melee/silverfish",
+   "projection": "rigid",
+   "single": true
+  },
+  "minecraft:trial_chambers/spawner/small_melee/baby_zombie#raw": {
+   "location": "minecraft:trial_chambers/spawner/small_melee/baby_zombie",
+   "projection": "rigid",
+   "single": true
+  }
+ },
+ "processors": {
+  "minecraft:trial_chambers_copper_bulb_degradation": [
+   {
+    "input": {
+     "block": "minecraft:waxed_copper_bulb",
+     "probability": 0.1
+    },
+    "output": "minecraft:waxed_oxidized_copper_bulb[lit=true,powered_bit=false]"
+   },
+   {
+    "input": {
+     "block": "minecraft:waxed_copper_bulb",
+     "probability": 0.33333334
+    },
+    "output": "minecraft:waxed_weathered_copper_bulb[lit=true,powered_bit=false]"
+   },
+   {
+    "input": {
+     "block": "minecraft:waxed_copper_bulb",
+     "probability": 0.5
+    },
+    "output": "minecraft:waxed_exposed_copper_bulb[lit=true,powered_bit=false]"
+   }
+  ]
+ },
+ "protected": {
+  "minecraft:trial_chambers_copper_bulb_degradation": [
+   "minecraft:bedrock",
+   "minecraft:mob_spawner",
+   "minecraft:chest",
+   "minecraft:end_portal_frame",
+   "minecraft:reinforced_deepslate",
+   "minecraft:trial_spawner",
+   "minecraft:vault"
+  ]
+ },
+ "aliases": [
+  {
+   "type": "random_group",
+   "groups": [
+    [
+     [
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/ranged",
+       "target": "minecraft:trial_chambers/spawner/ranged/skeleton"
+      },
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/slow_ranged",
+       "target": "minecraft:trial_chambers/spawner/slow_ranged/skeleton"
+      }
+     ],
+     1
+    ],
+    [
+     [
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/ranged",
+       "target": "minecraft:trial_chambers/spawner/ranged/stray"
+      },
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/slow_ranged",
+       "target": "minecraft:trial_chambers/spawner/slow_ranged/stray"
+      }
+     ],
+     1
+    ],
+    [
+     [
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/ranged",
+       "target": "minecraft:trial_chambers/spawner/ranged/poison_skeleton"
+      },
+      {
+       "type": "direct",
+       "alias": "minecraft:trial_chambers/spawner/contents/slow_ranged",
+       "target": "minecraft:trial_chambers/spawner/slow_ranged/poison_skeleton"
+      }
+     ],
+     1
+    ]
+   ]
+  },
+  {
+   "type": "random",
+   "alias": "minecraft:trial_chambers/spawner/contents/melee",
+   "targets": [
+    [
+     "minecraft:trial_chambers/spawner/melee/zombie",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/melee/husk",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/melee/spider",
+     1
+    ]
+   ]
+  },
+  {
+   "type": "random",
+   "alias": "minecraft:trial_chambers/spawner/contents/small_melee",
+   "targets": [
+    [
+     "minecraft:trial_chambers/spawner/small_melee/slime",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/small_melee/cave_spider",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/small_melee/silverfish",
+     1
+    ],
+    [
+     "minecraft:trial_chambers/spawner/small_melee/baby_zombie",
+     1
+    ]
+   ]
+  }
+ ]
+}

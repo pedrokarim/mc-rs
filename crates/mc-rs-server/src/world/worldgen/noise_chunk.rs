@@ -204,6 +204,10 @@ pub(crate) struct BiomeProbe {
 }
 
 impl BiomeProbe {
+    pub(crate) fn seed(&self) -> u64 {
+        self.seed
+    }
+
     pub(crate) fn new(seed: u64) -> Self {
         let router = with_router(seed, |r| r.clone());
         Self {
@@ -387,7 +391,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         if adjust.is_empty() {
             return d;
         }
-        d + adjust.at(base_x + lx as i32, wy, base_z + lz as i32) as f64
+        d + adjust.at(base_x + lx as i32, wy, base_z + lz as i32)
     };
     let mut ground = surfaces;
     if !adjust.is_empty() {
@@ -788,9 +792,9 @@ mod tests {
         std::fs::write(out, serde_json::Value::Object(result).to_string()).unwrap();
     }
 
-    /// Blocs complets (nom et états, écrits comme l'extraction BDS) des chunks demandés, y = 0 à 127, pour
-    /// comparer les structures : `dump_chunk_states` (mêmes variables d'environnement). Écrit
-    /// `{"cx,cz": {"palette": [...], "ids": [...]}}`, indices dans l'ordre y, x, z.
+    /// Blocs complets (nom et états, écrits comme l'extraction BDS) des chunks demandés, 128 couches à partir
+    /// de `MCRS_DUMP_Y0` (0 par défaut), pour comparer les structures : `dump_chunk_states` (mêmes variables
+    /// d'environnement). Écrit `{"cx,cz": {"palette": [...], "ids": [...]}}`, indices dans l'ordre y, x, z.
     #[test]
     #[ignore]
     fn dump_chunk_states() {
@@ -825,7 +829,8 @@ mod tests {
             let (grid, _, _, bes) = generate_chunk_grid(cx, cz, seed);
             let mut palette: Vec<u32> = Vec::new();
             let mut ids = Vec::with_capacity(128 * 256);
-            for y in 0..128 {
+            let y0: i32 = std::env::var("MCRS_DUMP_Y0").map_or(0, |v| v.parse().unwrap());
+            for y in y0..y0 + 128 {
                 for x in 0..16usize {
                     for z in 0..16usize {
                         let b = grid[grid_index(x, y, z)];
