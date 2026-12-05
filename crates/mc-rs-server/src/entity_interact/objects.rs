@@ -7,7 +7,7 @@
 
 use std::net::SocketAddr;
 
-use mc_rs_proto::packets::player::MetadataValue;
+use mc_rs_proto::packets::player::{ItemStack, MetadataValue};
 
 use super::state::{keys, set_meta, types, VEHICLE_INTEGRITY};
 use super::Ctx;
@@ -29,6 +29,7 @@ pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
     let name = item.strip_prefix("minecraft:")?;
     match name {
         "minecart" => return Some((MobKind::Minecart, 0)),
+        "chest_minecart" => return Some((MobKind::ChestMinecart, 0)),
         "armor_stand" => return Some((MobKind::ArmorStand, 0)),
         _ => {}
     }
@@ -48,12 +49,37 @@ pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
     None
 }
 
+/// Bateau ou wagonnet, détruit sans animation de mort.
+pub fn is_vehicle(kind: MobKind) -> bool {
+    matches!(
+        kind,
+        MobKind::Boat | MobKind::ChestBoat | MobKind::Minecart | MobKind::ChestMinecart
+    )
+}
+
+/// Ce que lâche un véhicule détruit par des dégâts (`/kill`, `/damage`) : son objet, sauf un bateau
+/// tué par `/kill`, puis le contenu de son coffre (BDS 1.26.66.1, `killveh.json`,
+/// `chestents5.json`).
+pub fn death_drops(
+    mob: &mut MobEntity,
+    cause: crate::event::entity::DamageCause,
+) -> Vec<ItemStack> {
+    let boat = matches!(mob.kind, MobKind::Boat | MobKind::ChestBoat);
+    let mut drops = Vec::new();
+    if !(boat && cause == crate::event::entity::DamageCause::Suicide) {
+        drops.extend(item_of(mob).and_then(|n| super::animals::stack(n, 1)));
+    }
+    drops.extend(super::entity_inventory::take_on_death(mob));
+    drops
+}
+
 /// Objet rendu quand l'entité casse.
 pub fn item_of(mob: &MobEntity) -> Option<&'static str> {
     let variant = super::state::meta_int(&mob.base, keys::VARIANT).unwrap_or(0) as usize;
     let wood = BOAT_WOODS.get(variant).copied().unwrap_or("oak");
     let name = match mob.kind {
         MobKind::Minecart => "minecraft:minecart".to_string(),
+        MobKind::ChestMinecart => "minecraft:chest_minecart".to_string(),
         MobKind::ArmorStand => "minecraft:armor_stand".to_string(),
         MobKind::Boat if wood == "bamboo" => "minecraft:bamboo_raft".to_string(),
         MobKind::ChestBoat if wood == "bamboo" => "minecraft:bamboo_chest_raft".to_string(),
@@ -92,7 +118,7 @@ pub fn place_request(
         .unwrap_or("");
     let center = |x: i32, y: i32, z: i32| [x as f32 + 0.5, y as f32, z as f32 + 0.5];
     let position = match kind {
-        MobKind::Minecart => {
+        MobKind::Minecart | MobKind::ChestMinecart => {
             if !clicked.ends_with("rail") {
                 return None;
             }
@@ -208,7 +234,7 @@ pub fn destroy(ctx: &mut Ctx, target: u64, drop: bool) {
             super::riding::dismount(ctx, a);
         }
     }
-    let Some(mob) = ctx.mobs.remove(target) else {
+    let Some(mut mob) = ctx.mobs.remove(target) else {
         return;
     };
     crate::broadcast_entity_remove_culled(
@@ -217,10 +243,18 @@ pub fn destroy(ctx: &mut Ctx, target: u64, drop: bool) {
         mob.base.entity_unique_id,
         &mob.remove_packet(),
     );
-    if drop && ctx.rule("doEntityDrops") {
+    if !ctx.rule("doEntityDrops") {
+        return;
+    }
+    // Cassé en créatif, le wagonnet à coffre rend quand même son objet, pas le bateau à coffre ; le
+    // coffre se vide dans les deux cas, après l'objet (BDS 1.26.66.1, `chestents4.json`).
+    if drop || mob.kind == MobKind::ChestMinecart {
         if let Some(stack) = item_of(&mob).and_then(|n| super::animals::stack(n, 1)) {
             ctx.drop_item(mob.base.dimension, mob.base.position, stack);
         }
+    }
+    for stack in super::entity_inventory::take_on_death(&mut mob) {
+        ctx.drop_item(mob.base.dimension, mob.base.position, stack);
     }
 }
 
@@ -321,5 +355,45 @@ mod tests {
         );
         assert!(boat.base.attributes.is_empty());
         assert_eq!(boat.base.network_position()[1], 0.375);
+    }
+
+    #[test]
+    fn killed_vehicles_drop_like_bds() {
+        use crate::event::entity::DamageCause;
+        let apple = super::super::animals::stack("minecraft:apple", 2).unwrap();
+        let mut cart = MobEntity::spawn(MobKind::ChestMinecart, [0.0; 3]);
+        cart.state.chest_items = vec![ItemStack::AIR, apple.clone()];
+        let drops = death_drops(&mut cart, DamageCause::Suicide);
+        let names: Vec<_> = drops
+            .iter()
+            .filter_map(|s| crate::item_registry::item_name_by_id(s.id))
+            .collect();
+        assert_eq!(names, ["minecraft:chest_minecart", "minecraft:apple"]);
+
+        let mut boat = MobEntity::spawn(MobKind::ChestBoat, [0.0; 3]);
+        boat.state.chest_items = vec![apple];
+        assert_eq!(death_drops(&mut boat, DamageCause::Suicide).len(), 1);
+        let mut boat = MobEntity::spawn(MobKind::Boat, [0.0; 3]);
+        assert!(death_drops(&mut boat, DamageCause::Suicide).is_empty());
+        assert_eq!(death_drops(&mut boat, DamageCause::EntityAttack).len(), 1);
+    }
+
+    #[test]
+    fn chest_vehicles_announce_their_container() {
+        for (kind, container) in [(MobKind::ChestBoat, 34), (MobKind::ChestMinecart, 10)] {
+            let mob = MobEntity::spawn(kind, [0.0; 3]);
+            let meta = |key| {
+                mob.base
+                    .metadata
+                    .iter()
+                    .find(|(k, _, _)| *k == key)
+                    .map(|e| e.2.clone())
+            };
+            assert_eq!(
+                meta(keys::CONTAINER_TYPE),
+                Some(MetadataValue::Byte(container))
+            );
+            assert_eq!(meta(keys::CONTAINER_SIZE), Some(MetadataValue::Int(27)));
+        }
     }
 }

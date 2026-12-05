@@ -130,7 +130,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     if conn.entity_link.vehicle.is_some() {
         return;
     }
-    let (unique, player_rid) = (conn.entity_runtime_id as i64, conn.entity_runtime_id);
+    let unique = conn.entity_runtime_id as i64;
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
@@ -184,8 +184,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
             ctx.player_metadata(first, seat_metadata(kind, 0, 2, true));
         }
     }
-    let swing = crate::combat_packets::arm_swing(player_rid);
-    ctx.send_dimension(dimension, packet_id::ANIMATE, &swing);
+    ctx.swing_interact(addr, target);
     ctx.mob_sound(target, "mount");
     send_link(ctx, dimension, link);
     if flags_changed {

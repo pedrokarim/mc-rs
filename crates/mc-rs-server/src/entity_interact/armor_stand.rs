@@ -126,9 +126,9 @@ pub fn swap(equipment: &mut Equipment, slot: Slot, held: &ItemStack, creative: b
 pub fn interact(ctx: &mut Ctx, addr: SocketAddr, target: u64, click_y: f32) {
     let held = ctx.held(addr);
     let creative = !ctx.survival(addr);
-    let Some(player_rid) = ctx.connections.get(&addr).map(|c| c.entity_runtime_id) else {
+    if !ctx.connections.contains_key(&addr) {
         return;
-    };
+    }
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
@@ -158,8 +158,7 @@ pub fn interact(ctx: &mut Ctx, addr: SocketAddr, target: u64, click_y: f32) {
         // shortcut: seule la case tenue est renvoyée ; BDS renvoie tout l'inventaire (InventoryContent) après le clic, à reprendre si le client se désynchronise.
         ctx.set_held(addr, hand);
     }
-    let swing = crate::combat_packets::arm_swing_from(player_rid, Some("interact"));
-    ctx.send_dimension(dimension, packet_id::ANIMATE, &swing);
+    ctx.swing_interact(addr, target);
     if let Some(sound) = placed.as_ref().and_then(equip_sound) {
         let at = [
             feet[0],

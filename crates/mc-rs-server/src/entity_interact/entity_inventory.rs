@@ -1,5 +1,5 @@
-//! Inventaire des montures : cheval, âne, mulet, lama. Selle, armure de cheval, tapis de lama et
-//! coffre, posés d'un clic ou dans la fenêtre de la monture.
+//! Inventaire des entités : montures (cheval, âne, mulet, lama), bateau et wagonnet à coffre. Selle,
+//! armure de cheval, tapis de lama et coffre, posés d'un clic ou dans la fenêtre de l'entité.
 //!
 //! Relevé sur BDS 1.26.66.1 (`horseinv.json`, `horseinv2.json`, `llamainv.json`) :
 //! - le joueur monté envoie Interact 6 avec l'identifiant de sa monture ; BDS répond UpdateEquip
@@ -14,6 +14,11 @@
 //! - clic avec une armure de cheval ou un tapis : MobArmourEquipment, Animate, sons `armor` et
 //!   `armor.equip_generic` ;
 //! - mort : selle, armure, tapis, coffre et son contenu lâchés.
+//!
+//! Bateau et wagonnet à coffre (`chestents.json`, `chestents2.json`, `chestents3.json`) : 27 cases,
+//! visées par le conteneur 7. Le passager du bateau l'ouvre par Interact 6 ou d'un clic ; le wagonnet
+//! s'ouvre d'un clic sans y monter. BDS envoie ContainerOpen (type 0, identifiant de l'entité, bloc
+//! de ses pieds), InventoryContent, puis Animate pour un clic. `kill` lâche le contenu.
 
 use std::net::SocketAddr;
 
@@ -29,6 +34,8 @@ use crate::mob_entities::{MobEntity, MobKind};
 /// Cases du coffre d'un âne, d'un mulet ou d'un lama (`inventory_size` 16 moins la case
 /// d'équipement).
 pub const CHEST_SLOTS: usize = 15;
+/// Cases du coffre d'un bateau ou d'un wagonnet (index 45 de BDS).
+pub const ENTITY_CHEST_SLOTS: usize = 27;
 /// Hauteur des sons `armor`, en fraction de la taille de la monture (BDS : 0,8 bloc pour le cheval
 /// de 1,6, 0,935 pour le lama de 1,87).
 const ARMOR_SOUND_HEIGHT: f32 = 0.5;
@@ -63,6 +70,42 @@ pub fn has_inventory(kind: MobKind) -> bool {
     )
 }
 
+/// Bateau ou wagonnet à coffre.
+pub fn is_chest_entity(kind: MobKind) -> bool {
+    matches!(kind, MobKind::ChestBoat | MobKind::ChestMinecart)
+}
+
+/// Type de la fenêtre : 12 (cheval) pour une monture, 0 (conteneur) pour un coffre.
+pub fn window_type(kind: MobKind) -> u8 {
+    if has_inventory(kind) {
+        mc_rs_proto::packets::entity::UpdateEquip::WINDOW_TYPE_HORSE
+    } else {
+        crate::station::window_type::CONTAINER
+    }
+}
+
+/// Paquet d'ouverture : UpdateEquip pour une monture (sans ContainerOpen), ContainerOpen qui nomme
+/// l'entité et le bloc de ses pieds pour un coffre.
+pub fn open_packet(kind: MobKind, window_id: u8, pos: [i32; 3], unique_id: i64) -> (u32, Vec<u8>) {
+    if has_inventory(kind) {
+        let packet = mc_rs_proto::packets::entity::UpdateEquip {
+            window_id,
+            window_type: window_type(kind),
+            size: 0,
+            entity_unique_id: unique_id,
+            equip_nbt: equip_nbt(kind),
+        };
+        return (packet_id::UPDATE_EQUIP, packet.encode());
+    }
+    let packet = mc_rs_proto::packets::world::ContainerOpen {
+        window_id,
+        window_type: window_type(kind),
+        position: pos,
+        actor_unique_id: unique_id,
+    };
+    (packet_id::CONTAINER_OPEN, packet.encode())
+}
+
 fn is_llama(kind: MobKind) -> bool {
     kind == MobKind::Llama
 }
@@ -73,6 +116,7 @@ fn is_llama(kind: MobKind) -> bool {
 pub fn window_size(kind: MobKind, chested: bool) -> usize {
     match kind {
         MobKind::Horse => 2,
+        k if is_chest_entity(k) => ENTITY_CHEST_SLOTS,
         _ if chested => 1 + CHEST_SLOTS,
         _ => 1,
     }
@@ -81,6 +125,7 @@ pub fn window_size(kind: MobKind, chested: bool) -> usize {
 /// Rôle de la case `slot` de la fenêtre.
 pub fn role(kind: MobKind, slot: usize) -> Option<Role> {
     match (kind, slot) {
+        (k, n) if is_chest_entity(k) => (n < ENTITY_CHEST_SLOTS).then_some(Role::Chest(n)),
         (MobKind::Horse, 0) => Some(Role::Saddle),
         (MobKind::Horse, 1) => Some(Role::Body),
         (MobKind::Horse, _) => None,
@@ -194,19 +239,32 @@ pub fn window_items(mob: &MobEntity) -> Vec<ItemStack> {
         .collect()
 }
 
-/// Interact 6 du joueur monté sur `target` : ouvre l'inventaire de la monture.
+/// Le joueur peut ouvrir l'inventaire de `mob` : sa monture apprivoisée, son bateau à coffre, ou un
+/// wagonnet à coffre.
+pub fn can_open(mob: &MobEntity, player: i64) -> bool {
+    let riding = mob.state.riders.contains(&player);
+    match mob.kind {
+        MobKind::ChestMinecart => true,
+        MobKind::ChestBoat => riding,
+        k => has_inventory(k) && riding && mob.state.owner.is_some(),
+    }
+}
+
+/// Ouvre l'inventaire de l'entité `target` (Interact 6 ou clic).
 pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(conn) = ctx.connections.get(&addr) else {
         return;
     };
-    let rider = conn.entity_runtime_id as i64;
+    let player = conn.entity_runtime_id as i64;
     let Some(mob) = ctx.mobs.get(target) else {
         return;
     };
-    if !has_inventory(mob.kind) || mob.state.owner.is_none() || !mob.state.riders.contains(&rider) {
+    if !can_open(mob, player) {
         return;
     }
-    let source = crate::station::WindowSource::Mount {
+    // Bloc de la position réseau de l'entité (BDS : wagonnet à y réseau −59,65 → bloc −60).
+    let pos = mob.base.network_position().map(|v| v.floor() as i32);
+    let source = crate::station::WindowSource::Entity {
         runtime_id: target,
         unique_id: mob.base.entity_unique_id,
         kind: mob.kind,
@@ -216,7 +274,7 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(conn) = ctx.connections.get_mut(&addr) else {
         return;
     };
-    let packets = conn.open_entity_window(source, items);
+    let packets = conn.open_entity_window(source, pos, items);
     for (id, payload) in packets {
         ctx.send(addr, id, &payload);
     }
@@ -285,8 +343,8 @@ pub fn apply_writes(ctx: &mut Ctx, runtime_id: u64, writes: Vec<(usize, ItemStac
             }
             Some(Role::Chest(n)) => {
                 if let Some(mob) = ctx.mobs.get_mut(runtime_id) {
-                    if mob.state.chest_items.len() < CHEST_SLOTS {
-                        mob.state.chest_items.resize(CHEST_SLOTS, ItemStack::AIR);
+                    if mob.state.chest_items.len() <= n {
+                        mob.state.chest_items.resize(n + 1, ItemStack::AIR);
                     }
                     mob.state.chest_items[n] = item;
                 }
@@ -294,22 +352,6 @@ pub fn apply_writes(ctx: &mut Ctx, runtime_id: u64, writes: Vec<(usize, ItemStac
             None => {}
         }
     }
-}
-
-/// Bras du joueur qui s'anime après un clic sur la monture (source « interact »).
-fn swing(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
-    let (Some(conn), Some(mob)) = (ctx.connections.get(&addr), ctx.mobs.get(target)) else {
-        return;
-    };
-    let bytes = crate::combat_packets::arm_swing_from(conn.entity_runtime_id, Some("interact"));
-    let dimension = mob.base.dimension;
-    ctx.send_dimension(dimension, packet_id::ANIMATE, &bytes);
-}
-
-/// Clic du cavalier sur sa monture : UpdateEquip, puis le bras qui s'anime.
-pub fn on_click_open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
-    open(ctx, addr, target);
-    swing(ctx, addr, target);
 }
 
 /// Clic avec une armure de cheval ou un tapis : la pièce tenue va sur le corps.
@@ -324,7 +366,7 @@ pub fn on_equip_body(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     // shortcut: seule la case tenue est renvoyée ; BDS renvoie tout l'inventaire après le clic (`llamainv.json`), comme pour le porte-armure, à reprendre avec lui.
     ctx.consume_held(addr, 1);
     show_body(ctx, target);
-    swing(ctx, addr, target);
+    ctx.swing_interact(addr, target);
     armor_sound(ctx, target, "armor");
     armor_sound(ctx, target, "armor.equip_generic");
 }
@@ -332,6 +374,12 @@ pub fn on_equip_body(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
 /// Objets que lâche la monture à sa mort : selle, corps, coffre et son contenu. Les retire de la
 /// monture.
 pub fn take_on_death(mob: &mut MobEntity) -> Vec<ItemStack> {
+    if is_chest_entity(mob.kind) {
+        return std::mem::take(&mut mob.state.chest_items)
+            .into_iter()
+            .filter(|item| !item.is_air())
+            .collect();
+    }
     if !has_inventory(mob.kind) {
         return Vec::new();
     }

@@ -142,7 +142,7 @@ pub struct MobState {
     pub sitting: bool,
     pub saddled: bool,
     pub chested: bool,
-    /// Coffre d'un âne, d'un mulet ou d'un lama (`mounts.rs`).
+    /// Coffre d'un âne, d'un mulet ou d'un lama (`entity_inventory.rs`).
     pub chest_items: Vec<mc_rs_proto::packets::player::ItemStack>,
     /// Joueur qui tient la laisse.
     pub leash_holder: Option<i64>,
@@ -198,8 +198,9 @@ impl MobState {
                     types::STRING,
                     MetadataValue::String(BOAT_BUOYANCY.to_string()),
                 ));
+                push_chest_metadata(kind, base);
             }
-            MobKind::Minecart => {
+            MobKind::Minecart | MobKind::ChestMinecart => {
                 state.integrity = VEHICLE_INTEGRITY;
                 state.hurt_direction = 1;
                 base.attributes.clear();
@@ -212,6 +213,7 @@ impl MobState {
                     .push((keys::DISPLAY_OFFSET, types::INT, MetadataValue::Int(6)));
                 base.metadata
                     .push((keys::CUSTOM_DISPLAY, types::BYTE, MetadataValue::Byte(0)));
+                push_chest_metadata(kind, base);
             }
             MobKind::ArmorStand => {
                 state.integrity = super::armor_stand::SPAWN_INTEGRITY;
@@ -358,6 +360,26 @@ fn vehicle_metadata(kind: MobKind) -> Vec<(u32, u32, MetadataValue)> {
             MetadataValue::Byte(255),
         ),
     ]
+}
+
+/// Coffre d'un bateau ou d'un wagonnet : type de conteneur (BDS : 34 pour le bateau, 10 pour le
+/// wagonnet) et 27 cases, index 44 et 45 de l'AddActor (`chestents3.json`).
+fn push_chest_metadata(kind: MobKind, base: &mut EntityBase) {
+    let container_type = match kind {
+        MobKind::ChestBoat => 34,
+        MobKind::ChestMinecart => 10,
+        _ => return,
+    };
+    base.metadata.push((
+        keys::CONTAINER_TYPE,
+        types::BYTE,
+        MetadataValue::Byte(container_type),
+    ));
+    base.metadata.push((
+        keys::CONTAINER_SIZE,
+        types::INT,
+        MetadataValue::Int(super::entity_inventory::ENTITY_CHEST_SLOTS as i32),
+    ));
 }
 
 /// Remplace le champ de drapeaux (clé 0).

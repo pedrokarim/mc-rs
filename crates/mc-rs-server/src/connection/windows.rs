@@ -110,7 +110,7 @@ impl Connection {
                 }
             }
             // Ouverte par `open_entity_window`, jamais par un bloc.
-            WindowSource::Mount { .. } => return,
+            WindowSource::Entity { .. } => return,
         }
         self.inventory_manager
             .on_current_window_change(&self.inventory, window, &mut out);
@@ -128,11 +128,12 @@ impl Connection {
         self.finish_closed_windows();
     }
 
-    /// Ouvre la fenêtre d'une entité (inventaire d'une monture) avec ses cases `items` ; renvoie les
-    /// paquets à envoyer au joueur.
+    /// Ouvre la fenêtre d'une entité (monture, bateau ou wagonnet à coffre) placée au bloc `pos`, avec
+    /// ses cases `items` ; renvoie les paquets à envoyer au joueur.
     pub fn open_entity_window(
         &mut self,
         source: WindowSource,
+        pos: [i32; 3],
         items: Vec<ItemStack>,
     ) -> Vec<(u32, Vec<u8>)> {
         let mut out = Vec::new();
@@ -140,7 +141,7 @@ impl Connection {
         self.inventory.window = items.into_iter().map(ItemStackWrapper::legacy).collect();
         let window = OpenWindow {
             source,
-            pos: self.position.map(|v| v.floor() as i32),
+            pos,
             window_id: 0,
         };
         self.inventory_manager
@@ -181,7 +182,7 @@ impl Connection {
                         chest::animate(&mut w, window.pos, before, false);
                     }
                 }
-                WindowSource::Mount { .. } => {}
+                WindowSource::Entity { .. } => {}
             }
         }
     }
@@ -307,13 +308,13 @@ impl Connection {
                 self.drop_xp(xp);
             }
             WindowSource::Station(_) => {}
-            WindowSource::Mount { runtime_id, .. } => {
-                self.entity_link
-                    .requests
-                    .push(crate::entity_interact::PlayerRequest::MountSlots {
+            WindowSource::Entity { runtime_id, .. } => {
+                self.entity_link.requests.push(
+                    crate::entity_interact::PlayerRequest::EntitySlots {
                         runtime_id: *runtime_id,
                         writes,
-                    });
+                    },
+                );
             }
         }
     }

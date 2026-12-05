@@ -12,8 +12,8 @@
 pub mod animals;
 pub mod armor_stand;
 pub mod eggs;
+pub mod entity_inventory;
 pub mod golems;
-pub mod mounts;
 pub mod objects;
 pub mod paintings;
 pub mod plan;
@@ -72,7 +72,7 @@ pub enum PlayerRequest {
     /// Interact 6 (ouvrir l'inventaire) visant une autre entité que le joueur : sa monture.
     OpenInventory { target: u64 },
     /// Cases changées dans la fenêtre de la monture `runtime_id`.
-    MountSlots {
+    EntitySlots {
         runtime_id: u64,
         writes: Vec<(usize, ItemStack)>,
     },
@@ -178,6 +178,18 @@ impl Ctx<'_> {
         }
         .encode();
         self.send_viewers(unique, packet_id::SET_ACTOR_DATA, &bytes);
+    }
+
+    /// Bras du joueur qui s'anime après un clic droit réussi sur l'entité `target` (Animate, source
+    /// « interact ») : BDS 1.26.66.1 l'envoie après chaque interaction (`breed2.json`, `llamainv.json`,
+    /// `objects2.json`).
+    pub fn swing_interact(&mut self, addr: SocketAddr, target: u64) {
+        let (Some(conn), Some(mob)) = (self.connections.get(&addr), self.mobs.get(target)) else {
+            return;
+        };
+        let bytes = crate::combat_packets::arm_swing_from(conn.entity_runtime_id, Some("interact"));
+        let dimension = mob.base.dimension;
+        self.send_dimension(dimension, packet_id::ANIMATE, &bytes);
     }
 
     /// ActorEvent d'un mob (cœurs, fumée d'apprivoisement…).
@@ -410,9 +422,9 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
             PlayerRequest::SpawnGolem { kind, position } => {
                 golems::spawn(ctx, addr, kind, position)
             }
-            PlayerRequest::OpenInventory { target } => mounts::open(ctx, addr, target),
-            PlayerRequest::MountSlots { runtime_id, writes } => {
-                mounts::apply_writes(ctx, runtime_id, writes)
+            PlayerRequest::OpenInventory { target } => entity_inventory::open(ctx, addr, target),
+            PlayerRequest::EntitySlots { runtime_id, writes } => {
+                entity_inventory::apply_writes(ctx, runtime_id, writes)
             }
         }
     }
@@ -478,10 +490,14 @@ fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64, click: [f32; 3]) {
         Action::Unleash => animals::unleash(ctx, target, true),
         Action::Saddle => animals::on_saddle(ctx, addr, target),
         Action::AttachChest => animals::on_chest(ctx, addr, target),
-        Action::EquipBody(_) => mounts::on_equip_body(ctx, addr, target),
-        Action::OpenInventory => mounts::on_click_open(ctx, addr, target),
+        Action::EquipBody(_) => entity_inventory::on_equip_body(ctx, addr, target),
+        Action::OpenInventory => entity_inventory::open(ctx, addr, target),
         Action::Trade => trading::open(ctx, addr, target),
         Action::Repair => golems::repair(ctx, addr, target),
+    }
+    // La montée et l'armure posée animent le bras au milieu de leurs paquets, comme BDS.
+    if !matches!(action, Action::Ride(_) | Action::EquipBody(_)) {
+        ctx.swing_interact(addr, target);
     }
     // Le bouton suit l'état après l'action (BDS renvoie le texte suivant ou "").
     let text = action_for(ctx, addr, target)

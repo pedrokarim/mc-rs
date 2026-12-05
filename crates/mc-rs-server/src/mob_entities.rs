@@ -159,6 +159,7 @@ pub enum MobKind {
     Boat,
     ChestBoat,
     Minecart,
+    ChestMinecart,
     ArmorStand,
 }
 
@@ -242,6 +243,7 @@ impl MobKind {
         Self::Boat,
         Self::ChestBoat,
         Self::Minecart,
+        Self::ChestMinecart,
         Self::ArmorStand,
     ];
 
@@ -1062,6 +1064,17 @@ impl MobKind {
             Self::Minecart => d!(
                 "minecraft:minecart",
                 "Minecart",
+                0.98,
+                0.7,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::ChestMinecart => d!(
+                "minecraft:chest_minecart",
+                "Minecart with Chest",
                 0.98,
                 0.7,
                 Object,
@@ -1946,6 +1959,8 @@ pub struct MobEntityManager {
     pending_births: Vec<(u64, u64, u64)>,
     /// Règle `doMobLoot` : butin des mobs tués.
     pub mob_loot: bool,
+    /// Règle `doEntityDrops` : objet et contenu d'un véhicule détruit.
+    pub entity_drops: bool,
     /// Règle `mobGriefing` : le mouton mange l'herbe, le creeper casse les blocs.
     pub mob_griefing: bool,
     /// Composant IA par mob (runtime id) — stocké en parallèle pour garder
@@ -2033,6 +2048,7 @@ impl MobEntityManager {
             births: Vec::new(),
             pending_births: Vec::new(),
             mob_loot: true,
+            entity_drops: true,
             mob_griefing: true,
             ai: HashMap::new(),
             corpses: Vec::new(),
@@ -2396,7 +2412,22 @@ impl MobEntityManager {
         let mut slime_split: Option<(MobKind, [f32; 3], u8)> = None;
         let mut equipment_left = None;
         let death_dimension = entity.base.dimension;
-        let (remove_packet, death_position, drops) = if new_health <= 0.0 {
+        let vehicle = crate::entity_interact::objects::is_vehicle(entity.kind);
+        let (remove_packet, death_position, drops) = if new_health <= 0.0 && vehicle {
+            // Un véhicule détruit disparaît sans animation de mort (BDS 1.26.66.1, `killveh.json`).
+            self.ai.remove(&runtime_entity_id);
+            let mut entity = self.entities.remove(&runtime_entity_id)?;
+            let drops = if self.entity_drops {
+                crate::entity_interact::objects::death_drops(&mut entity, cause)
+            } else {
+                Vec::new()
+            };
+            (
+                Some(entity.remove_packet()),
+                Some(entity.base.position),
+                drops,
+            )
+        } else if new_health <= 0.0 {
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
             // Division du slime au retrait du corps (`split_slime`).
@@ -2437,7 +2468,7 @@ impl MobEntityManager {
             let dropped = entity
                 .equipment
                 .drop_on_death(actor_type, &mut rand::thread_rng());
-            let carried = crate::entity_interact::mounts::take_on_death(&mut entity);
+            let carried = crate::entity_interact::entity_inventory::take_on_death(&mut entity);
             if self.mob_loot {
                 drops.extend(dropped);
                 drops.extend(carried);
@@ -2458,7 +2489,7 @@ impl MobEntityManager {
                 unique: runtime_entity_id as i64,
                 dimension: death_dimension,
                 remove,
-                ticks: CORPSE_TICKS,
+                ticks: if vehicle { 1 } else { CORPSE_TICKS },
                 xp: None,
                 split: slime_split,
             });
@@ -2487,7 +2518,9 @@ impl MobEntityManager {
         // ActorEvent HURT dont la donnée est la cause (`ActorDamageCause` : 2 coup, 7 brûlure), puis
         // ses PV ; à la mort, ActorEvent DEATH, l'équipement qui reste après ce qui est lâché, puis PV
         // à 0.
-        let (hurt_packet, death_packets) = if died {
+        let (hurt_packet, death_packets) = if died && vehicle {
+            (None, Vec::new())
+        } else if died {
             let mut packets = vec![(
                 mc_rs_proto::packets::packet_id::ACTOR_EVENT,
                 crate::combat_packets::death_animation(runtime_entity_id),

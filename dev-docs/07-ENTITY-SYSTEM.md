@@ -57,11 +57,11 @@ montures, réapprovisionnement, secousse des bateaux). Les formats des paquets a
 | `animals.rs` | nourrir, soigner, faire grandir, apprivoiser, assis et debout, tondre, traire, teindre, nommer, laisse, selle et coffre, naissances |
 | `riding.rs` | monter, descendre, position de la monture, wagonnet sur rails, cheval qui se cabre |
 | `trading.rs` | métier pris auprès d'un poste de travail, offres, écran, échange, expérience et niveaux, réapprovisionnement, marchand ambulant |
-| `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures |
+| `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures, véhicules détruits par des dégâts |
 | `armor_stand.rs` | habillage du porte-armure, coup et casse |
 | `paintings.rs` | pose, chute et casse des peintures, apparition selon la distance |
 | `golems.rs` | golems de fer et de neige construits, golem de fer réparé au lingot |
-| `mounts.rs` | inventaire des chevaux, ânes, mulets et lamas : selle, armure de cheval, tapis, coffre |
+| `entity_inventory.rs` | inventaire des chevaux, ânes, mulets et lamas (selle, armure de cheval, tapis, coffre), coffre du bateau et du wagonnet |
 
 `Ctx::sync_mob(id, keys)` n'envoie que les index de métadonnées donnés, comme BDS, qui n'envoie
 jamais tout l'état d'une entité pour un seul changement.
@@ -78,7 +78,9 @@ et que mc-rs reproduit.
 Au survol, BDS envoie au joueur seul un SetActorData avec l'index 100 (texte, par exemple
 `action.interact.ride.boat`, `action.interact.feed`, `action.interact.trade`,
 `action.interact.shear`, `action.interact.leash`) et, depuis le protocole 2225, l'index 141 (octet)
-à 1. Les deux repassent à `""` et 0 après l'action ou quand le regard quitte l'entité.
+à 1. Les deux repassent à `""` et 0 après l'action ou quand le regard quitte l'entité. Chaque
+clic droit qui agit sur l'entité anime ensuite le bras du joueur (Animate, source `interact`),
+montée comprise.
 CloudburstProtocol appelle l'index 141 `UNKNOWN_141`.
 
 ### Montures
@@ -156,6 +158,25 @@ monture lâche sa selle, son armure ou son tapis, son coffre et ce qu'il contien
 armé ou d'un lama qui porte un tapis, BDS envoie deux MobArmourEquipment vides avant l'ActorEvent 3
 (pas pour l'âne qui n'avait qu'un coffre), mc-rs aucun.
 
+### Bateau et wagonnet à coffre
+
+Relevé sur BDS 1.26.66.1 (`chestents.json` à `chestents5.json`, `killveh.json`). Le coffre a 27
+cases, annoncées dans l'AddActor (index 44 : 34 pour le bateau, 10 pour le wagonnet ; index 45 :
+27). Le passager du bateau voit le bouton `action.interact.opencontainer` et ouvre le coffre par
+Interact 6 ou d'un clic ; le wagonnet s'ouvre d'un clic, sans y monter, et Interact 6 sur un
+wagonnet non monté ouvre l'inventaire du joueur. BDS envoie ContainerOpen (type 0, identifiant de
+l'entité, bloc de sa position réseau), puis InventoryContent ; le client vise les cases par le
+conteneur 7.
+
+Un véhicule détruit par des dégâts (`/kill`, `/damage`) disparaît sans animation de mort :
+RemoveActor, puis son objet et le contenu de son coffre. Après `/kill`, le wagonnet rend son objet
+et le bateau garde le sien. Cassé en créatif, le wagonnet à coffre rend son objet et son
+contenu, le bateau à coffre seulement son contenu.
+
+Écarts restants : posé sur la terre, le bateau de BDS est à y réseau −60,625 sur un sol à −60,
+celui de mc-rs à −59,625, et le ContainerOpen du bateau nomme donc un bloc plus haut que celui de
+BDS ; mc-rs envoie le RemoveActor d'un véhicule détruit un tick après ses objets.
+
 ### Peintures
 
 Relevé sur BDS 1.26.66.1 (`objects2.json`). Pose : LevelEvent 1040 sur le bloc cliqué, AddPainting
@@ -221,6 +242,7 @@ Chacun porte un commentaire `shortcut:` dans le code :
 ## Absent
 
 - Guérison du villageois zombie.
+- Wagonnets à entonnoir, à TNT et à bloc de commande.
 - Paquets Event de BDS (télémétrie, succès).
 - Bateau mené par le serveur comme sur BDS, si le suivi du client se révèle faux sur un vrai
   client.

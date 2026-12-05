@@ -140,8 +140,9 @@ pub enum WindowSource {
     EnderChest,
     /// Poste aux cases temporaires.
     Station(Station),
-    /// Inventaire d'une monture (`entity_interact::mounts`), ouvert par UpdateEquip.
-    Mount {
+    /// Inventaire d'une entité (`entity_interact::entity_inventory`) : monture, bateau ou wagonnet à
+    /// coffre.
+    Entity {
         runtime_id: u64,
         unique_id: i64,
         kind: crate::mob_entities::MobKind,
@@ -174,7 +175,7 @@ impl OpenWindow {
             }
             WindowSource::EnderChest => crate::station::chest::ENDER_CHEST_SIZE,
             WindowSource::Station(s) => s.size(),
-            WindowSource::Mount { size, .. } => *size,
+            WindowSource::Entity { size, .. } => *size,
         }
     }
 
@@ -183,8 +184,8 @@ impl OpenWindow {
             WindowSource::Block { kind, .. } => block_window_type(*kind),
             WindowSource::EnderChest => window_type::CONTAINER,
             WindowSource::Station(s) => s.window_type(),
-            WindowSource::Mount { .. } => {
-                mc_rs_proto::packets::entity::UpdateEquip::WINDOW_TYPE_HORSE
+            WindowSource::Entity { kind, .. } => {
+                crate::entity_interact::entity_inventory::window_type(*kind)
             }
         }
     }

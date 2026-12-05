@@ -415,7 +415,7 @@ pub fn on_chest(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         return;
     };
     mob.state.chested = true;
-    mob.state.chest_items = vec![ItemStack::AIR; super::mounts::CHEST_SLOTS];
+    mob.state.chest_items = vec![ItemStack::AIR; super::entity_inventory::CHEST_SLOTS];
     mob.base.set_entity_flag(entity_flags::CHESTED, true);
     ctx.consume_held(addr, 1);
     ctx.sync_mob(target, keys::FLAG_KEYS);

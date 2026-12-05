@@ -374,9 +374,10 @@ impl Connection {
 
         debug!("[{}] InteractPacket action={}", self.addr, action);
 
-        // Interact 6 visant une autre entité que le joueur : l'inventaire de sa monture (BDS 1.26.66.1,
-        // `horseinv.json`). PMMP n'ouvre que l'inventaire du joueur lui-même.
-        if action == 6 && actor_runtime_id != 0 && actor_runtime_id != self.entity_runtime_id {
+        // Interact 6 visant le véhicule du joueur : l'inventaire de sa monture ou de son bateau à coffre
+        // (BDS 1.26.66.1, `horseinv.json`, `chestents.json`). Sur une autre entité (wagonnet à coffre
+        // non monté), BDS ouvre l'inventaire du joueur, comme PMMP.
+        if action == 6 && self.entity_link.vehicle == Some(actor_runtime_id) {
             self.entity_link
                 .requests
                 .push(crate::entity_interact::PlayerRequest::OpenInventory {

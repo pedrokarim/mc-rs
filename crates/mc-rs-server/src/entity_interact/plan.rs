@@ -27,9 +27,9 @@ pub enum Action {
     Unleash,
     Saddle,
     AttachChest,
-    /// Armure de cheval ou tapis de lama posé sur le corps (`mounts.rs`).
+    /// Armure de cheval ou tapis de lama posé sur le corps (`entity_inventory.rs`).
     EquipBody(&'static str),
-    /// Inventaire de la monture qu'on chevauche (`mounts.rs`).
+    /// Inventaire de la monture qu'on chevauche (`entity_inventory.rs`).
     OpenInventory,
     Trade,
     Repair,
@@ -223,12 +223,10 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
     let adult = !mob.baby;
     let owned = s.owner == Some(clicker.unique_id);
 
-    // BDS 1.26.66.1 (`ownclick.json`) : le cavalier d'un cheval, d'un âne ou d'un lama apprivoisé
-    // ouvre son inventaire d'un clic, quel que soit l'objet en main.
-    if s.riders.contains(&clicker.unique_id)
-        && s.owner.is_some()
-        && super::mounts::has_inventory(kind)
-    {
+    // BDS 1.26.66.1 (`ownclick.json`, `chestents2.json`) : le cavalier d'une monture apprivoisée ou
+    // le passager d'un bateau à coffre ouvre son inventaire d'un clic, quel que soit l'objet en main,
+    // comme quiconque clique sur un wagonnet à coffre.
+    if super::entity_inventory::can_open(mob, clicker.unique_id) {
         return Some(Action::OpenInventory);
     }
     // Laisse : un mob tenu se détache, quel que soit l'objet en main.
@@ -333,10 +331,10 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
     }
     // BDS 1.26.66.1 (`llamainv.json`) : armure sur un cheval apprivoisé, tapis sur un lama apprivoisé.
     if adult && s.owner.is_some() && mob.equipment.body.is_none() {
-        if kind == MobKind::Horse && super::mounts::is_horse_armor(held) {
+        if kind == MobKind::Horse && super::entity_inventory::is_horse_armor(held) {
             return Some(Action::EquipBody("action.interact.equiphorsearmor"));
         }
-        if kind == MobKind::Llama && super::mounts::is_llama_carpet(held) {
+        if kind == MobKind::Llama && super::entity_inventory::is_llama_carpet(held) {
             return Some(Action::EquipBody("action.interact.equipcarpet"));
         }
     }

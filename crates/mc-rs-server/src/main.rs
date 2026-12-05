@@ -1324,6 +1324,7 @@ async fn main() {
                 let phase = crate::timings::phase("entity_interact");
                 // Règles de jeu lues par les mobs : butin et dégâts au terrain.
                 mob_entities.mob_loot = server_state.game_rules.bool("doMobLoot");
+                mob_entities.entity_drops = server_state.game_rules.bool("doEntityDrops");
                 mob_entities.mob_griefing = server_state.game_rules.bool("mobGriefing");
                 // Interactions avec les entités : cœurs, laisses, montures, villageois.
                 crate::entity_interact::tick(&mut crate::entity_interact::Ctx {
