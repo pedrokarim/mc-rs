@@ -14,7 +14,6 @@
 
 use crate::dragon_fight::{DragonFight, DragonFightPhase};
 use crate::ender_dragon::{EnderDragon, HP_MAX};
-use crate::obsidian_pillar;
 
 /// Centre de l'île de l'End / portail de sortie (X,Z) et altitude de spawn du dragon.
 pub const FOUNTAIN_XZ: (i32, i32) = (0, 0);
@@ -102,8 +101,8 @@ impl DragonFightManager {
                 position: DRAGON_SPAWN,
             });
             // Un cristal au sommet (height+1) de chaque end spike — coords/hauteurs
-            // vanilla (partagées avec le terrain via `obsidian_pillar::end_spikes`).
-            for s in obsidian_pillar::end_spikes(seed) {
+            // de BDS (partagées avec le terrain via `world::end_spikes::end_spikes`).
+            for s in crate::world::end_spikes::end_spikes(seed) {
                 effects.push(DragonFightEffect::SpawnCrystal {
                     position: [s.x as f32 + 0.5, s.crystal_y() as f32, s.z as f32 + 0.5],
                 });

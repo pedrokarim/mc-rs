@@ -10,6 +10,8 @@ pub mod dimension_grid;
 pub mod end_decorate;
 pub mod end_generator;
 pub mod end_portal_build;
+pub mod end_spikes;
+pub mod end_terrain;
 pub mod feature;
 pub mod flat_generator;
 pub mod legacy_noise;

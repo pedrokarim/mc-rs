@@ -202,8 +202,6 @@ pub mod end_features;
 #[allow(dead_code)]
 pub mod end_gateway;
 #[allow(dead_code)]
-pub mod end_islands;
-#[allow(dead_code)]
 pub mod end_portal;
 #[allow(dead_code)]
 pub mod ender_dragon;
@@ -334,8 +332,6 @@ pub mod nether_portal;
 pub mod nether_portal_spawn;
 #[allow(dead_code)]
 pub mod netherite_scrap;
-#[allow(dead_code)]
-pub mod obsidian_pillar;
 #[allow(dead_code)]
 pub mod ominous_item;
 #[allow(dead_code)]

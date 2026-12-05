@@ -1,5 +1,5 @@
 //! Décoration du Nether par biome — **portage fidèle de Nukkit** (serveur Bedrock),
-//! appliquée après le terrain (`dim_noise`) via le callback `decorate`.
+//! appliquée après le relief et les surfaces de BDS.
 //!
 //! Réf : `.reference/Nukkit/` (`Nether.java`, `biome/impl/nether/*`,
 //! `populator/impl/*`). Les densités sont celles de **Bedrock** (Nukkit), pas les

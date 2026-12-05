@@ -1,150 +1,300 @@
-//! Décoration de l'End : chorus trees sur les **îles externes** (au-delà de
-//! ~1024 blocs du centre, là où vanilla place `end_highlands`/`end_midlands`).
+//! Décoration des îles extérieures de l'End : petites îles flottantes, plantes de chorus et portails de
+//! l'End naturels.
 //!
-//! Bedrock ne distingue pas les biomes de l'End (tout est `the_end`), mais la
-//! distribution des features suit la classification Java : l'île **centrale** est
-//! nue, l'**anneau de vide** (~100..1024) est vide, et les **îles externes** portent
-//! les chorus. On classe chaque colonne par distance + relief généré.
+//! Relevé sur BDS 1.26.52.3 (Windows), `TheEndGenerator::postProcess` (0x148245110), le `populate` de
+//! `ChunkGeneratorEnd` de Java 1.12. Le générateur aléatoire d'un chunk est le Mersenne Twister de la
+//! décoration ([`ChunkSeeds`]). Au-delà de 64 chunks du centre (`cx² + cz² > 4096`) :
+//! - si la hauteur d'île du point (1, 1) du chunk est sous -20, une chance sur 14 de poser une petite île
+//!   (`EndIslandFeature`, 0x144c12ac0) en `(8 + r16, 55 + r16, 8 + r16)`, et une sur 4 d'en reposer une au
+//!   même endroit ;
+//! - si elle dépasse 40 : `r5` plantes de chorus (`ChorusFlowerBlock::generatePlant`, 0x148b29a60) sur les
+//!   colonnes `(8 + r16, 8 + r16)`, puis une chance sur 700 d'un portail de l'End (0x144c120f0).
 //!
-//! Réf : minecraft.wiki/w/The_End + `ChorusPlantFeature` (croissance récursive :
-//! segments verticaux + branches horizontales, fleurs aux extrémités). Les end
-//! gateways (sortie post-dragon vers les îles externes) relèvent de la mécanique de
-//! téléportation, pas de la génération de terrain → suivi séparé.
-
-use std::sync::LazyLock;
+//! Les objets d'un chunk débordent sur ses voisins : un chunk reçoit ceux de ses voisins nord-ouest, nord et
+//! ouest et les siens. Ils sont posés sur une zone de 3 × 3 chunks de relief, dans cet ordre.
 
 use super::block_registry::BLOCKS;
+use super::block_state_lookup;
 use super::dimension_grid::DimGrid;
+use super::end_terrain::{EndTerrain, HEIGHT};
+use super::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
 
-/// Distance² (blocs) au-delà de laquelle commencent les îles externes (~1024).
-const OUTER_DIST2: i64 = 1024 * 1024;
+/// Directions horizontales tirées par `nextInt(4)` : nord, est, sud, ouest (`(dx, dz)`).
+const DIRECTIONS: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+/// Distance horizontale maximale d'une plante de chorus à son pied.
+const CHORUS_REACH: i32 = 8;
 
-struct EndBlocks {
-    air: u32,
+/// Décore le chunk `grid` (relief et piliers déjà posés).
+pub fn decorate(grid: &mut DimGrid, chunk_x: i32, chunk_z: i32, seed: u64, terrain: &EndTerrain) {
+    let seeds = ChunkSeeds::new(seed);
+    let sources = [
+        (chunk_x - 1, chunk_z - 1),
+        (chunk_x - 1, chunk_z),
+        (chunk_x, chunk_z - 1),
+        (chunk_x, chunk_z),
+    ];
+    if !sources.iter().any(|&(x, z)| decorates(terrain, x, z)) {
+        return;
+    }
+    let mut region = Region::new(chunk_x, chunk_z, grid, terrain);
+    for (x, z) in sources {
+        decorate_chunk(
+            &mut region,
+            terrain,
+            x,
+            z,
+            &mut BedrockRandom::new(seeds.at(x, z)),
+        );
+    }
+    region.release(grid);
+}
+
+/// Vrai si le chunk peut recevoir une île ou des chorus (hors de l'île centrale et de son anneau vide).
+fn decorates(terrain: &EndTerrain, chunk_x: i32, chunk_z: i32) -> bool {
+    if !outer(chunk_x, chunk_z) {
+        return false;
+    }
+    let height = terrain.island_height(chunk_x, chunk_z, 1, 1);
+    !(-20.0..=40.0).contains(&height)
+}
+
+fn outer(chunk_x: i32, chunk_z: i32) -> bool {
+    let (x, z) = (chunk_x as i64, chunk_z as i64);
+    (z * z + x * x) as u64 > 4096
+}
+
+/// Décoration d'un chunk, posée dans la zone.
+fn decorate_chunk(
+    region: &mut Region,
+    terrain: &EndTerrain,
+    chunk_x: i32,
+    chunk_z: i32,
+    random: &mut BedrockRandom,
+) {
+    if !outer(chunk_x, chunk_z) {
+        return;
+    }
+    let (base_x, base_z) = (chunk_x * 16, chunk_z * 16);
+    // Un tirage part avant, dans la décoration du biome (appel virtuel de `postProcess`, non décompilé) :
+    // c'est la seule façon de retrouver la première plante de chorus de chaque chunk de BDS.
+    random.next_u32();
+    if terrain.island_height(chunk_x, chunk_z, 1, 1) < -20.0 && random.next_u32().is_multiple_of(14) {
+        let a = random.next_u32();
+        let b = random.next_u32();
+        let c = random.next_u32();
+        let center = [
+            base_x + 8 + (a & 15) as i32,
+            55 + (b & 15) as i32,
+            base_z + 8 + (c & 15) as i32,
+        ];
+        end_island(region, center, random);
+        if random.next_u32() & 3 == 0 {
+            end_island(region, center, random);
+        }
+    }
+    if terrain.island_height(chunk_x, chunk_z, 1, 1) > 40.0 {
+        let count = random.next_u32() % 5;
+        let mut planted = 0;
+        let last = loop {
+            let a = random.next_u32();
+            if planted >= count {
+                break a;
+            }
+            let b = random.next_u32();
+            let x = (base_x | 8) + (a & 15) as i32;
+            let z = (base_z | 8) + (b & 15) as i32;
+            let y = region.height(x, z);
+            if y > 0
+                && region.get(x, y, z) == BLOCKS.air
+                && region.get(x, y - 1, z) == region.end_stone
+            {
+                let root = [x, y, z];
+                region.set(root, region.chorus_plant);
+                grow_chorus(region, root, root, random, 0);
+            }
+            planted += 1;
+        };
+        if last.is_multiple_of(700) {
+            let a = random.next_u32();
+            let b = random.next_u32();
+            let x = (base_x | 8) + (a & 15) as i32;
+            let z = (base_z | 8) + (b & 15) as i32;
+            let y = region.height(x, z);
+            if y > 0 {
+                let y = (y + 3) as u16 as i32 + (random.next_u32() % 7) as i32;
+                // shortcut: BDS renonce au portail si l'un des quatre chunks en diagonale est déjà terminé, ce qui
+                // dépend de l'ordre de génération ; mc-rs le pose toujours. À revoir si un écart apparaît.
+                end_gateway(region, [x, y, z]);
+            }
+        }
+    }
+}
+
+/// Petite île flottante (0x144c12ac0) : des disques de pierre de l'End de rayon `4 + r3`, qui rétrécissent
+/// de `r2 + 0,5` à chaque couche en descendant.
+fn end_island(region: &mut Region, center: [i32; 3], random: &mut BedrockRandom) {
+    let mut radius = (random.next_u32() % 3) as f32 + 4.0;
+    let mut dy = 0;
+    while radius > 0.5 {
+        let low = (-radius).floor() as i32;
+        let high = radius.ceil() as i32;
+        let limit = (radius + 1.0) * (radius + 1.0);
+        for dx in low..=high {
+            for dz in low..=high {
+                if ((dz * dz + dx * dx) as f32) <= limit {
+                    let end_stone = region.end_stone;
+                    region.set([center[0] + dx, center[1] + dy, center[2] + dz], end_stone);
+                }
+            }
+        }
+        radius -= (random.next_u32() % 2) as f32 + 0.5;
+        dy -= 1;
+    }
+}
+
+/// Croissance d'une plante de chorus (0x148b29a60) depuis `pos`, à `depth` embranchements du pied `root`.
+fn grow_chorus(
+    region: &mut Region,
+    pos: [i32; 3],
+    root: [i32; 3],
+    random: &mut BedrockRandom,
+    depth: i32,
+) {
+    let height = (random.next_u32() % 4) as i32 + 1 + i32::from(depth == 0);
+    for j in 1..=height {
+        let p = [pos[0], pos[1] + j, pos[2]];
+        if !region.neighbors_empty(p, None) {
+            return;
+        }
+        let plant = region.chorus_plant;
+        region.set(p, plant);
+    }
+    let top = [pos[0], pos[1] + height, pos[2]];
+    let mut branched = false;
+    if depth < 4 {
+        let tries = (random.next_u32() % 4) as i32 + i32::from(depth == 0);
+        for _ in 0..tries {
+            let (dx, dz) = DIRECTIONS[(random.next_u32() % 4) as usize];
+            let p = [top[0] + dx, top[1], top[2] + dz];
+            if (root[0] - p[0]).abs() < CHORUS_REACH
+                && (root[2] - p[2]).unsigned_abs() < CHORUS_REACH as u32
+                && region.get(p[0], p[1], p[2]) == BLOCKS.air
+                && region.get(p[0], p[1] - 1, p[2]) == BLOCKS.air
+                && region.neighbors_empty(p, Some((-dx, -dz)))
+            {
+                branched = true;
+                let plant = region.chorus_plant;
+                region.set(p, plant);
+                grow_chorus(region, p, root, random, depth + 1);
+            }
+        }
+    }
+    if !branched {
+        let flower_block = region.chorus_flower;
+        region.set(top, flower_block);
+    }
+}
+
+/// Portail de l'End naturel (0x144c120f0) : le bloc de portail entouré d'air, une croix de bedrock dessus
+/// et dessous, et un bloc de bedrock à deux blocs au-dessus et au-dessous.
+fn end_gateway(region: &mut Region, center: [i32; 3]) {
+    let gateway = BLOCKS.get("minecraft:end_gateway");
+    let bedrock = block_state_lookup::with_states(BLOCKS.bedrock, &[("infiniburn_bit", "1")])
+        .unwrap_or(BLOCKS.bedrock);
+    for dx in -1..=1 {
+        for dy in -2..=2i32 {
+            for dz in -1..=1 {
+                let block = if dy == 0 {
+                    if dx == 0 && dz == 0 {
+                        gateway
+                    } else {
+                        BLOCKS.air
+                    }
+                } else if (dx == 0 && dz == 0 && dy.abs() == 2)
+                    || ((dx == 0 || dz == 0) && dy.abs() != 2)
+                {
+                    bedrock
+                } else {
+                    BLOCKS.air
+                };
+                region.set([center[0] + dx, center[1] + dy, center[2] + dz], block);
+            }
+        }
+    }
+}
+
+/// Relief de 3 × 3 chunks autour du chunk décoré, qui est au centre.
+struct Region {
+    min_cx: i32,
+    min_cz: i32,
+    chunks: Vec<DimGrid>,
     end_stone: u32,
     chorus_plant: u32,
     chorus_flower: u32,
 }
 
-static EB: LazyLock<EndBlocks> = LazyLock::new(|| EndBlocks {
-    air: BLOCKS.air,
-    end_stone: BLOCKS.get("minecraft:end_stone"),
-    chorus_plant: BLOCKS.get("minecraft:chorus_plant"),
-    chorus_flower: BLOCKS.get("minecraft:chorus_flower"),
-});
-
-/// RNG positionnel déterministe (splitmix64).
-struct Rng(u64);
-impl Rng {
-    fn new(wx: i32, wz: i32, seed: u64) -> Self {
-        let mut h = seed
-            ^ (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-            ^ (wz as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
-            ^ 0x0E4D_5EED;
-        h ^= h >> 30;
-        Rng(h | 1)
-    }
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-    fn range(&mut self, n: i32) -> i32 {
-        (self.next() % n.max(1) as u64) as i32
-    }
-    fn chance(&mut self, p: f64) -> bool {
-        ((self.next() >> 11) as f64 / ((1u64 << 53) as f64)) < p
-    }
-}
-
-/// Décore un chunk End déjà rempli (terrain + piliers). `base_x/base_z` = coin.
-/// Pose des chorus trees sur la surface end_stone des îles externes.
-pub fn decorate(grid: &mut DimGrid, base_x: i32, base_z: i32, seed: u64) {
-    let eb = &*EB;
-    for lx in 0..16i32 {
-        for lz in 0..16i32 {
-            let wx = base_x + lx;
-            let wz = base_z + lz;
-            // Seules les îles externes portent des chorus (centre nu, anneau vide).
-            let dist2 = (wx as i64) * (wx as i64) + (wz as i64) * (wz as i64);
-            if dist2 < OUTER_DIST2 {
-                continue;
-            }
-            let mut rng = Rng::new(wx, wz, seed);
-            // Surface : premier end_stone (de haut en bas) avec de l'air au-dessus.
-            let mut surface = None;
-            for y in (2..250).rev() {
-                if grid.get_world(wx, y, wz) == eb.end_stone
-                    && grid.get_world(wx, y + 1, wz) == eb.air
-                {
-                    surface = Some(y);
-                    break;
+impl Region {
+    /// Prend la grille du chunk central et génère le relief de ses huit voisins.
+    fn new(chunk_x: i32, chunk_z: i32, center: &mut DimGrid, terrain: &EndTerrain) -> Self {
+        let mut chunks = Vec::with_capacity(9);
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                let (cx, cz) = (chunk_x + dx, chunk_z + dz);
+                let mut grid = DimGrid::new(cx * 16, cz * 16, 0, HEIGHT);
+                if dx == 0 && dz == 0 {
+                    std::mem::swap(&mut grid, center);
+                } else {
+                    terrain.fill(&mut grid, cx, cz);
                 }
-            }
-            if let Some(y) = surface {
-                if rng.chance(0.012) {
-                    grow_chorus(grid, eb, wx, y + 1, wz, &mut rng);
-                }
+                chunks.push(grid);
             }
         }
-    }
-}
-
-/// Chorus tree compact : tronc de `chorus_plant` + quelques branches, extrémités
-/// coiffées de `chorus_flower`.
-fn grow_chorus(grid: &mut DimGrid, eb: &EndBlocks, wx: i32, y0: i32, wz: i32, rng: &mut Rng) {
-    grow_branch(grid, eb, wx, y0, wz, rng, 0);
-}
-
-/// Croissance récursive d'une branche de chorus (réf `ChorusPlantFeature`) : segment
-/// vertical (1..4, +1 à la base) puis 0..3 branches horizontales qui recursent ;
-/// `chorus_flower` aux extrémités qui ne ramifient pas. Profondeur max 4.
-fn grow_branch(
-    grid: &mut DimGrid,
-    eb: &EndBlocks,
-    x: i32,
-    y: i32,
-    z: i32,
-    rng: &mut Rng,
-    iter: i32,
-) {
-    const DIRS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-    // Segment vertical.
-    let mut seg = 1 + rng.range(4); // 1..4
-    if iter == 0 {
-        seg += 1; // tronc un peu plus haut
-    }
-    let mut top = y;
-    for i in 0..seg {
-        let ny = y + i;
-        if grid.get_world(x, ny, z) != eb.air {
-            break;
-        }
-        grid.set(x, ny, z, eb.chorus_plant);
-        top = ny;
-    }
-
-    // Branches horizontales (puis récursion vers le haut).
-    let mut branched = false;
-    if iter < 4 {
-        let n = rng.range(4) + if iter == 0 { 1 } else { 0 }; // 0..3 (+1 à la base)
-        for _ in 0..n {
-            let (dx, dz) = DIRS[rng.range(4) as usize];
-            let (bx, bz) = (x + dx, z + dz);
-            // La branche doit sortir dans le vide (pas posée sur un bloc en dessous).
-            if grid.get_world(bx, top, bz) == eb.air && grid.get_world(bx, top - 1, bz) == eb.air {
-                grid.set(bx, top, bz, eb.chorus_plant);
-                grow_branch(grid, eb, bx, top, bz, rng, iter + 1);
-                branched = true;
-            }
+        let chorus_flower = BLOCKS.get("minecraft:chorus_flower");
+        Self {
+            min_cx: chunk_x - 1,
+            min_cz: chunk_z - 1,
+            chunks,
+            end_stone: BLOCKS.get("minecraft:end_stone"),
+            chorus_plant: BLOCKS.get("minecraft:chorus_plant"),
+            chorus_flower: block_state_lookup::with_states(chorus_flower, &[("age", "5")])
+                .unwrap_or(chorus_flower),
         }
     }
 
-    // Extrémité non ramifiée → fleur de chorus.
-    if !branched && grid.get_world(x, top + 1, z) == eb.air {
-        grid.set(x, top + 1, z, eb.chorus_flower);
+    /// Rend la grille du chunk central.
+    fn release(mut self, center: &mut DimGrid) {
+        std::mem::swap(&mut self.chunks[4], center);
+    }
+
+    fn chunk(&self, x: i32, z: i32) -> Option<usize> {
+        let (dx, dz) = ((x >> 4) - self.min_cx, (z >> 4) - self.min_cz);
+        ((0..3).contains(&dx) && (0..3).contains(&dz)).then_some((dx * 3 + dz) as usize)
+    }
+
+    fn get(&self, x: i32, y: i32, z: i32) -> u32 {
+        self.chunk(x, z)
+            .map_or(BLOCKS.air, |i| self.chunks[i].get_world(x, y, z))
+    }
+
+    fn set(&mut self, [x, y, z]: [i32; 3], block: u32) {
+        if let Some(i) = self.chunk(x, z) {
+            self.chunks[i].set(x, y, z, block);
+        }
+    }
+
+    /// Hauteur de la colonne : le premier y au-dessus du bloc non vide le plus haut (0 si vide).
+    fn height(&self, x: i32, z: i32) -> i32 {
+        (0..HEIGHT)
+            .rev()
+            .find(|&y| self.get(x, y, z) != BLOCKS.air)
+            .map_or(0, |y| y + 1)
+    }
+
+    /// Les quatre voisins horizontaux de `pos` sont de l'air, sauf celui de la direction `except`.
+    fn neighbors_empty(&self, pos: [i32; 3], except: Option<(i32, i32)>) -> bool {
+        DIRECTIONS.iter().all(|&(dx, dz)| {
+            Some((dx, dz)) == except || self.get(pos[0] + dx, pos[1], pos[2] + dz) == BLOCKS.air
+        })
     }
 }
 
@@ -153,27 +303,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_chorus_near_center() {
-        // Une colonne proche du centre (île centrale) ne reçoit pas de chorus.
-        let eb = &*EB;
-        let mut grid = DimGrid::test_floor(0, 0, 0, 256, eb.end_stone, 60);
-        decorate(&mut grid, 0, 0, 42);
-        assert_eq!(grid.count(eb.chorus_plant), 0, "pas de chorus au centre");
-    }
-
-    #[test]
-    fn chorus_on_outer_islands() {
-        // Un large pan d'île externe (dist > 1024) doit porter des chorus.
-        let eb = &*EB;
-        let mut found = 0usize;
-        for cx in 80..96 {
-            for cz in 80..96 {
-                let (bx, bz) = (cx * 16, cz * 16);
-                let mut grid = DimGrid::test_floor(bx, bz, 0, 256, eb.end_stone, 60);
-                decorate(&mut grid, bx, bz, 42);
-                found += grid.count(eb.chorus_flower);
-            }
-        }
-        assert!(found > 0, "chorus attendus sur les îles externes");
+    fn central_island_is_not_decorated() {
+        let terrain = EndTerrain::new(1);
+        let mut grid = DimGrid::new(0, 0, 0, HEIGHT);
+        terrain.fill(&mut grid, 0, 0);
+        let before = grid.count(BLOCKS.get("minecraft:end_stone"));
+        decorate(&mut grid, 0, 0, 1, &terrain);
+        assert_eq!(grid.count(BLOCKS.get("minecraft:end_stone")), before);
+        assert_eq!(grid.count(BLOCKS.get("minecraft:chorus_plant")), 0);
     }
 }

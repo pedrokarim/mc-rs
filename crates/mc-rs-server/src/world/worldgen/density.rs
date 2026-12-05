@@ -128,12 +128,6 @@ pub enum Df {
         lower_bound: i32,
         cell_height: i32,
     },
-    /// Îles de l'End : île centrale `clamp(100 - dist*8)` + îles externes (>1024
-    /// blocs) tirées par un bruit 2D (réf vanilla `EndIslandDensityFunction` /
-    /// deepslate `EndIslands`). Indépendant de Y (heightmap → density).
-    EndIslands {
-        noise: Arc<crate::world::noise::Simplex>,
-    },
 }
 
 impl Df {
@@ -266,41 +260,8 @@ impl Df {
                 }
             }
             Df::Spline(s) => s.apply(x, y, z),
-            Df::EndIslands { noise } => end_islands_compute(noise, x, z),
         }
     }
-}
-
-/// Densité des îles de l'End en un bloc (y-indépendant) : `(height - 8) / 128`.
-fn end_islands_compute(noise: &crate::world::noise::Simplex, x: i32, z: i32) -> f64 {
-    (end_islands_height(noise, x.div_euclid(8), z.div_euclid(8)) - 8.0) / 128.0
-}
-
-/// Hauteur d'île de l'End en coords `/8` (réf deepslate `EndIslands.getHeightValue`).
-fn end_islands_height(noise: &crate::world::noise::Simplex, x: i32, z: i32) -> f64 {
-    let x0 = x.div_euclid(2) as i64;
-    let z0 = z.div_euclid(2) as i64;
-    let x1 = x.rem_euclid(2) as i64;
-    let z1 = z.rem_euclid(2) as i64;
-    // Île centrale (déterministe) : disque dômé centré sur l'origine.
-    let mut f =
-        (100.0 - ((x as f64 * x as f64 + z as f64 * z as f64).sqrt()) * 8.0).clamp(-100.0, 80.0);
-    // Îles externes (>1024 blocs) : grille 25×25 de centres candidats, tirés par bruit.
-    for i in -12..=12i64 {
-        for j in -12..=12i64 {
-            let x2 = x0 + i;
-            let z2 = z0 + j;
-            if x2 * x2 + z2 * z2 <= 4096 || noise.get_noise_2d(x2 as f64, z2 as f64) >= -0.9 {
-                continue;
-            }
-            let f1 = ((x2.abs() * 3439 + z2.abs() * 147) % 13 + 9) as f64;
-            let x3 = (x1 + i * 2) as f64;
-            let z3 = (z1 + j * 2) as f64;
-            let f2 = 100.0 - (x3 * x3 + z3 * z3).sqrt() * f1;
-            f = f.max(f2.clamp(-100.0, 80.0));
-        }
-    }
-    f
 }
 
 #[inline]
@@ -321,8 +282,6 @@ struct Builder {
     noise_cache: HashMap<String, Arc<NormalNoise>>,
     df_cache: HashMap<String, Arc<Df>>,
     blended: Option<Arc<BlendedNoise>>,
-    /// Bruit 2D des îles de l'End (instancié une fois, comme `blended`).
-    end_islands: Option<Arc<crate::world::noise::Simplex>>,
 }
 
 impl Builder {
@@ -478,17 +437,6 @@ impl Builder {
                 Value::Number(n) => Df::Const(n.as_f64().unwrap()),
                 obj => Df::Spline(Arc::new(self.parse_spline(obj))),
             },
-            "minecraft:end_islands" => {
-                if self.end_islands.is_none() {
-                    let mut rng = crate::world::random::Random::new(self.seed as i64);
-                    self.end_islands = Some(Arc::new(crate::world::noise::Simplex::new(
-                        &mut rng, 1, 1.0, 1.0,
-                    )));
-                }
-                Df::EndIslands {
-                    noise: self.end_islands.as_ref().unwrap().clone(),
-                }
-            }
             other => panic!("type de density function non géré: {other}"),
         }
     }
@@ -556,7 +504,6 @@ pub fn build_overworld(seed: u64) -> NoiseRouter {
         noise_cache: HashMap::new(),
         df_cache: HashMap::new(),
         blended: None,
-        end_islands: None,
     };
 
     let mut stage = |key: &str| Arc::new(builder.parse(&router[key]));
@@ -574,54 +521,6 @@ pub fn build_overworld(seed: u64) -> NoiseRouter {
         lava: stage("lava"),
         preliminary_surface_level: stage("preliminary_surface_level"),
     }
-}
-
-/// Router terrain d'une dimension non-overworld (Nether/End) : seul `final_density`
-/// est parsé. Les autres stages (climat multi-noise, aquifère) → `Const(0)`, à
-/// compléter quand les biomes/aquifères de ces dimensions seront branchés.
-pub fn build_dimension_terrain(settings_id: &str, seed: u64) -> NoiseRouter {
-    let settings: Value = serde_json::from_str(
-        data::noise_settings_json(settings_id).unwrap_or_else(|| panic!("{settings_id} settings")),
-    )
-    .expect("settings JSON valide");
-    let router = &settings["noise_router"];
-
-    let deriver = XoroshiroRandom::from_seed(seed).fork_positional();
-    let mut builder = Builder {
-        seed,
-        deriver,
-        noise_cache: HashMap::new(),
-        df_cache: HashMap::new(),
-        blended: None,
-        end_islands: None,
-    };
-    // Parse une étape si présente et non-nulle, sinon `Const(0)` (le Nether n'a
-    // que temperature/vegetation ; l'End n'a que erosion, etc.).
-    let mut stage = |key: &str| -> Arc<Df> {
-        match router.get(key) {
-            Some(v) if !v.is_null() => Arc::new(builder.parse(v)),
-            _ => Arc::new(Df::Const(0.0)),
-        }
-    };
-    NoiseRouter {
-        final_density: stage("final_density"),
-        temperature: stage("temperature"),
-        vegetation: stage("vegetation"),
-        continents: stage("continentalness"),
-        erosion: stage("erosion"),
-        depth: stage("depth"),
-        ridges: stage("ridges"),
-        barrier: stage("barrier"),
-        fluid_level_floodedness: stage("fluid_level_floodedness"),
-        fluid_level_spread: stage("fluid_level_spread"),
-        lava: stage("lava"),
-        preliminary_surface_level: stage("preliminary_surface_level"),
-    }
-}
-
-/// Router terrain de l'End (`noise_settings/end.json`).
-pub fn build_the_end(seed: u64) -> NoiseRouter {
-    build_dimension_terrain("minecraft:end", seed)
 }
 
 #[cfg(test)]
