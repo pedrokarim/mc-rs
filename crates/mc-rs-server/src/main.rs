@@ -3123,6 +3123,12 @@ fn process_peer_events(
                             };
                             ev_mgr.call(&mut ev);
                         }
+                        // PMMP `Player::onPostJoin` : message d'arrivée à tous, comme BDS.
+                        let joined = mc_rs_proto::packets::combat::text_translation(
+                            "§e%multiplayer.player.joined",
+                            std::slice::from_ref(&name),
+                        );
+                        broadcast_packet_all(connections, raknet, packet_id::TEXT, &joined);
 
                         // Au join : envoyer Add seulement pour les entités
                         // dans le rayon de vue du nouveau joueur. Le scan
@@ -3450,8 +3456,10 @@ fn process_peer_events(
 
                     // Entité et entrée de liste retirées tout de suite chez les autres (`player/presence.rs`).
                     crate::player::presence::on_leave(connections, raknet, addr);
+                    let mut left_name = None;
                     if let Some(player_info) = registry.remove(&addr) {
                         info!("[{}] {} left the game", addr, player_info.name);
+                        left_name = Some(player_info.name.clone());
 
                         // PMMP `PlayerQuitEvent` pour les plugins.
                         if let Ok(mut ev_mgr) = event_manager.lock() {
@@ -3488,6 +3496,14 @@ fn process_peer_events(
 
                     connections.remove(&addr);
                     peers.remove(&addr);
+                    // PMMP `Player::onPostDisconnect` : message de départ aux joueurs restants.
+                    if let Some(name) = left_name {
+                        let left = mc_rs_proto::packets::combat::text_translation(
+                            "§e%multiplayer.player.left",
+                            &[name],
+                        );
+                        broadcast_packet_all(connections, raknet, packet_id::TEXT, &left);
+                    }
                     break;
                 }
             }

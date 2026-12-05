@@ -56,7 +56,7 @@ impl Connection {
         responses.push(self.encode_compressed_packet(packet_id::SET_SPAWN_POSITION, &packet));
         // Message du jeu quand le point change (dragonfly `Bed::Activate` ; PMMP n'en envoie pas).
         if changed {
-            let text = combat::text_translation("%tile.bed.respawnSet", &[]);
+            let text = bed_message("tile.bed.respawnSet");
             responses.push(self.encode_compressed_packet(packet_id::TEXT, &text));
         }
 
@@ -77,4 +77,16 @@ impl Connection {
             combat::animate(animate_action::STOP_SLEEP, self.entity_runtime_id),
         ));
     }
+}
+
+/// Message du lit tel que BDS 1.26.66.1 l'envoie (harnais `survie-blocs/lit-et-nuit` de dev-docs/38-PARITE-BDS.md) :
+/// message objet, `{"rawtext":[{"text":"§7"},{"translate":clé}]}` suivi d'un saut de ligne.
+pub(super) fn bed_message(key: &str) -> Vec<u8> {
+    let json = serde_json::json!({"rawtext": [{"text": "§7"}, {"translate": key}]});
+    crate::commands::encode_text(
+        crate::commands::text_type::OBJECT,
+        "",
+        &format!("{json}\n"),
+        "",
+    )
 }

@@ -340,7 +340,7 @@ impl Connection {
             )
         };
 
-        match cells {
+        let lit = match cells {
             Some(cells) => {
                 for c in cells {
                     let update = UpdateBlock {
@@ -358,21 +358,22 @@ impl Connection {
                     "[{}] Nether portal lit at ({},{},{})",
                     self.addr, ax, ay, az
                 );
+                true
             }
-            None => {
-                // Pas de cadre valide : le briquet allume du feu (PMMP `FlintSteel::onInteractBlock`), envoyé
-                // par les effets du système de blocs, et s'use d'un point.
-                let lit = self.chunk_cache.lock().is_ok_and(|mut cache| {
-                    crate::block::families::fire::light(
-                        &mut crate::block::world::BlockWorld::new(&mut cache),
-                        [ax, ay, az],
-                    )
-                });
-                if lit && self.gamemode != 1 {
-                    let unbreaking = self.held_tool().unbreaking;
-                    self.wear_held_tool(1, unbreaking);
-                }
-            }
+            // Pas de cadre valide : le briquet allume du feu (PMMP `FlintSteel::onInteractBlock`), envoyé par les
+            // effets du système de blocs.
+            None => self.chunk_cache.lock().is_ok_and(|mut cache| {
+                crate::block::families::fire::light(
+                    &mut crate::block::world::BlockWorld::new(&mut cache),
+                    [ax, ay, az],
+                )
+            }),
+        };
+        // Le briquet s'use d'un point, portail compris (BDS 1.26.66.1 : `Damage` 1 après l'allumage du harnais
+        // `survie-nether/allumage` de dev-docs/38-PARITE-BDS.md).
+        if lit && self.gamemode != 1 {
+            let unbreaking = self.held_tool().unbreaking;
+            self.wear_held_tool(1, unbreaking);
         }
     }
 

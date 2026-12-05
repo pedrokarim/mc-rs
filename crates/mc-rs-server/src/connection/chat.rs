@@ -44,9 +44,13 @@ impl Connection {
             return Vec::new();
         }
 
-        // Broadcast chat to all players (including self)
-        let chat = Text::chat(&player_name, &chat_message, &xuid);
-        self.broadcasts.push((packet_id::TEXT, chat));
+        // À tous les joueurs, l'auteur compris et sans limite de distance (PMMP `Server::broadcastMessage`) ; BDS
+        // 1.26.66.1 termine le nom de l'auteur par `§r` (harnais `survie-deux-joueurs/chat` de dev-docs/38-PARITE-BDS.md).
+        let chat = Text::chat(&format!("{player_name}§r"), &chat_message, &xuid);
+        self.player
+            .out
+            .requests
+            .push(crate::player::WorldRequest::BroadcastText(chat));
 
         Vec::new()
     }

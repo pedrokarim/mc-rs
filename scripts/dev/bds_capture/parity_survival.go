@@ -37,6 +37,8 @@ type survivalState struct {
 	dimension int32
 	// Second joueur (étape player2), connecté hors ligne.
 	second *botSession
+	// Repas terminé par le serveur (CompletedUsingItem, BDS) depuis le début de l'étape eat.
+	mealCompleted bool
 }
 
 type survEntity struct {
@@ -52,6 +54,8 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		b.surv.entities = map[uint64]*survEntity{}
 	}
 	switch p := pk.(type) {
+	case *packet.CompletedUsingItem:
+		b.surv.mealCompleted = true
 	case *packet.AddActor:
 		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position}
 	case *packet.AddPlayer:
@@ -156,12 +160,23 @@ func (b *botSession) fall() string {
 
 // eat mange l'objet tenu comme le client : clic dans le vide (début d'usage), 32 ticks d'usage, puis second
 // clic dans le vide, qui termine le repas (PMMP : InGamePacketHandler::handleUseItemTransaction, ACTION_CLICK_AIR
-// pendant isUsingItem, consumeHeldItem).
+// pendant isUsingItem, consumeHeldItem). BDS termine le repas lui-même au bout des 32 ticks
+// (CompletedUsingItem) : le second clic y commencerait un autre repas, il n'est donc envoyé que si le serveur
+// n'a rien terminé.
 func (b *botSession) eat() string {
+	b.mu.Lock()
+	b.surv.mealCompleted = false
+	b.mu.Unlock()
 	if inc := b.useItemInAir(); inc != "" {
 		return inc
 	}
 	time.Sleep(1700 * time.Millisecond)
+	b.mu.Lock()
+	completed := b.surv.mealCompleted
+	b.mu.Unlock()
+	if completed {
+		return ""
+	}
 	return b.useItemInAir()
 }
 

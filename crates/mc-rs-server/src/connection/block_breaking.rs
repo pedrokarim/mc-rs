@@ -605,7 +605,8 @@ impl Connection {
         }
         let held_slot = self.inventory.held_slot as usize;
         let mut item = self.inventory.slots[held_slot].item.clone();
-        if crate::durability::durable_info(item.id).is_none() {
+        // Tout objet usable, pas seulement les outils à niveau : le briquet s'use aussi (PMMP `Durable::applyDamage`).
+        if crate::durability::max_durability(&item).is_none() {
             return;
         }
         let broken = crate::durability::apply_damage(&mut item, amount);

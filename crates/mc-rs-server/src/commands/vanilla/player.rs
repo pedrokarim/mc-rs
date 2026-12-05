@@ -344,16 +344,16 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
         _ => (identifier.to_string(), if durable { 0 } else { data }),
     };
     let id = crate::item_registry::network_id(&identifier)?;
-    let block = crate::world::block_registry::BLOCKS.get(&identifier);
-    let block_runtime_id = if block != crate::world::block_registry::BLOCKS.air {
-        block as i32
-    } else {
-        0
-    };
+    // Objets-blocs au sens de BDS : ni le lit ni les portes ne portent de bloc (`inventory::is_block_item`).
+    let block_runtime_id = crate::inventory::item_to_block(id).map_or(0, |b| b as i32);
     let mut stack = ItemStack::new(id, count, block_runtime_id);
     stack.meta = meta.max(0) as u32;
-    if durable && data > 0 {
-        crate::durability::set_damage(&mut stack, data as u32);
+    if durable {
+        // BDS 1.26.66.1 écrit `Damage` même à 0 sur un objet usable donné par /give (harnais `survie-combat/armure`
+        // de dev-docs/38-PARITE-BDS.md).
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| {
+            nbt.insert("Damage".to_string(), mc_rs_nbt::NbtTag::Int(data));
+        });
     }
     Some(stack)
 }
