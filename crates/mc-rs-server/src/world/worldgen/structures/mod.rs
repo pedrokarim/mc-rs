@@ -20,6 +20,7 @@ mod shipwreck;
 pub mod stronghold;
 mod swamp_hut;
 pub mod template;
+pub(crate) mod terrain_adjustment;
 mod village;
 
 use super::noise_chunk::BiomeProbe;

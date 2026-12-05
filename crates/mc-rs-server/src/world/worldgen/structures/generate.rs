@@ -9,7 +9,7 @@ use crate::world::worldgen::bedrock_random::ChunkSeeds;
 use crate::world::worldgen::noise_chunk::BiomeProbe;
 
 /// Chunks candidats de `kind` à `reach` chunks au plus du chunk `(cx, cz)`, acceptés par le test de biome.
-fn starts_near(
+pub(super) fn starts_near(
     probe: &BiomeProbe,
     seed: u64,
     kind: GridStructure,

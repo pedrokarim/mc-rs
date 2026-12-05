@@ -395,6 +395,9 @@ pub(super) struct Piece {
     pub rot: Rotation,
     pub bb: BoundingBox,
     pub depth: i32,
+    /// Hauteur du sol de la pièce au-dessus de `bb.y0`, pour l'adaptation du terrain : 1 pour le départ
+    /// (0xd3b370d), la hauteur dans la pièce de son bloc puzzle raccordé à la mère pour les autres (0xd3b49d3).
+    pub ground_delta: i32,
 }
 
 impl Piece {
@@ -406,6 +409,7 @@ impl Piece {
             rot,
             bb,
             depth,
+            ground_delta: 1,
         }
     }
 
@@ -527,6 +531,7 @@ impl<H: FnMut(i32, i32) -> i32> Assembly<'_, H> {
                     );
                     let mut piece = Piece::new(element.clone(), origin, rot, parent.depth + 1);
                     piece.shift_y(y0 - piece.bb.y0);
+                    piece.ground_delta = cj.pos.1;
                     let fits = if inside {
                         piece.bb.inside_xz(&parent.bb)
                             && !inner.iter().any(|b| b.overlaps_xz(&piece.bb))

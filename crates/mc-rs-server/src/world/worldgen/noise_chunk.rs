@@ -377,6 +377,30 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         }
     }
 
+    // Adaptation du terrain aux pièces des structures puzzle, ajoutée à la densité (`terrain_adjustment`).
+    // `surfaces` reste la surface du bruit seul (hauteurs de pose des pièces, biomes) ; `ground` est celle
+    // du terrain adapté, pour le remplissage, les surface rules et la décoration.
+    let adjust =
+        super::structures::terrain_adjustment::TerrainAdjustment::for_chunk(seed, chunk_x, chunk_z);
+    let density = |lx: usize, wy: i32, lz: usize| {
+        let d = density_at(&corners, lx, wy, lz);
+        if adjust.is_empty() {
+            return d;
+        }
+        d + adjust.at(base_x + lx as i32, wy, base_z + lz as i32) as f64
+    };
+    let mut ground = surfaces;
+    if !adjust.is_empty() {
+        for (lx, col) in ground.iter_mut().enumerate() {
+            for (lz, sy) in col.iter_mut().enumerate() {
+                *sy = (MIN_Y..MAX_Y)
+                    .rev()
+                    .find(|&wy| density(lx, wy, lz) > 0.0)
+                    .unwrap_or(MIN_Y);
+            }
+        }
+    }
+
     // 1) Forme du terrain + aquifères : stone / eau / lave / air. Dans les vides (densité ≤ 0),
     // l'aquifère décide eau, lave, air, ou barrière de pierre entre deux aquifères de niveaux
     // différents ; à toutes les hauteurs, comme vanilla (aquifères perchés compris).
@@ -391,7 +415,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
             let wx = base_x + lx as i32;
             let wz = base_z + lz as i32;
             for wy in MIN_Y..MAX_Y {
-                let d = density_at(&corners, lx, wy, lz);
+                let d = density(lx, wy, lz);
                 if wy > dry {
                     grid[grid_index(lx, wy, lz)] = if d > 0.0 { BLOCKS.stone } else { BLOCKS.air };
                     continue;
@@ -440,7 +464,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         base_z,
         &biome_idx,
         &BIOMES.names,
-        &surfaces,
+        &ground,
     );
     // 3a) Bedrock du fond, propre à Bedrock (2 à 5 blocs par colonne).
     super::surface::place_bedrock_floor(&mut grid, chunk_x, chunk_z);
@@ -568,7 +592,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         chunk_z,
         &biome_idx,
         &BIOMES.names,
-        &surfaces,
+        &ground,
         &biome3d,
     );
 

@@ -1,0 +1,173 @@
+//! Adaptation du terrain aux pièces des structures puzzle (« barbe » de BDS 1.26.52.3, Linux, adresses de
+//! l'image).
+//!
+//! Chaque pièce posée par l'assemblage et projetée `rigid` (vtable + 0x28 de l'élément à faux, 0xd337a80)
+//! inscrit une entrée dans tous les chunks à 12 blocs au plus de sa boîte (0xd2ec770), selon le type d'ajustement
+//! de la pièce (vtable + 0x88) : 0 pour les villages (0xd3801e0), 1 pour les cités antiques et les bastions.
+//! Entrée du type 0 (0xd30b6e0) : la boîte élargie de 2 blocs en X et en Z, et le niveau du sol, `y0` plus le
+//! décalage de la pièce (1 pour la pièce de départ, 0xd3b370d ; pour les autres, la hauteur du bloc puzzle de
+//! la pièce qui l'a raccordée à sa mère, 0xd3b49d3).
+//!
+//! En chaque bloc du chunk, la contribution (0xd2ee730) s'ajoute à la densité du terrain après le `squeeze`
+//! (0x5288b10) : pour chaque entrée, `0,8 × K(dx, y − sol, dz)`, où `dx` et `dz` sont les distances à la boîte
+//! élargie (0 dedans) et `K` le noyau de 24 × 24 × 24 de 0xd2ec2f0, en flottants simple précision.
+//!
+//! shortcut: seul le type 0 (villages) est porté ; les types 1 et 2 (cités antiques, bastions) et la barbe des
+//! structures puzzle décrites par les données (0xd2f06a0, chambres d'épreuves, ruines de sentier) viendront
+//! avec ces structures.
+
+use std::sync::LazyLock;
+
+use super::generate::starts_near;
+use super::jigsaw::{BoundingBox, Projection};
+use super::placement::GridStructure;
+use super::village;
+use crate::world::worldgen::noise_chunk::BiomeProbe;
+
+/// Demi-côté du noyau.
+const HALF: i32 = 12;
+/// Côté du noyau.
+const SIDE: usize = 2 * HALF as usize;
+/// Poids d'une entrée du type 0 (0x11985e4).
+const WEIGHT: f32 = 0.8;
+
+/// Noyau du type 0 (0xd2ec2f0), indexé `[dz + 12][dx + 12][dy + 12]`, calculé comme BDS en simple précision :
+/// `-e × r × 0,5 × E^-(e²/16 + d/16)`, avec `e = dy + 0,5`, `d = dx² + dz²` et `r` la racine carrée inverse
+/// rapide (0x5f3759df, une itération de Newton) de `e²/2 + d/2`.
+static KERNEL: LazyLock<Box<[f32]>> = LazyLock::new(|| {
+    let mut k = vec![0.0f32; SIDE * SIDE * SIDE].into_boxed_slice();
+    for z in 0..SIDE {
+        let iz = z as i32 - HALF;
+        for x in 0..SIDE {
+            let ix = x as i32 - HALF;
+            let d = (ix * ix + iz * iz) as f32;
+            let d16 = d * 0.0625;
+            let d2 = d * 0.5;
+            for y in 0..SIDE {
+                let e = ((y as i32 - HALF) as f64 + 0.5) as f32;
+                let e2 = e * e;
+                // `powf` de la glibc : arrondi correct, retrouvé par le calcul en double précision.
+                let exp = -(e2 * 0.0625 + d16);
+                let g = (std::f32::consts::E as f64).powf(exp as f64) as f32;
+                let s = e2 * 0.5 + d2;
+                let r = f32::from_bits(0x5f37_59df - (s.to_bits() >> 1));
+                let r = (1.5 - s * 0.5 * r * r) * r;
+                k[z * SIDE * SIDE + x * SIDE + y] = -e * r * 0.5 * g;
+            }
+        }
+    }
+    k
+});
+
+/// Valeur du noyau (0xd2ec220) : 0 hors de `[-12, 11]` sur un des trois axes.
+fn kernel(dx: i32, dy: i32, dz: i32) -> f32 {
+    let range = -HALF..HALF;
+    if !range.contains(&dx) || !range.contains(&dy) || !range.contains(&dz) {
+        return 0.0;
+    }
+    let i = (dz + HALF) as usize * SIDE * SIDE + (dx + HALF) as usize * SIDE + (dy + HALF) as usize;
+    KERNEL[i]
+}
+
+/// Entrée du type 0 : boîte élargie de 2 blocs en X et en Z, et niveau du sol.
+#[derive(Debug, Clone, Copy)]
+struct Entry {
+    bb: BoundingBox,
+    ground: i32,
+}
+
+/// Entrées qui touchent un chunk.
+#[derive(Debug, Default)]
+pub(crate) struct TerrainAdjustment {
+    entries: Vec<Entry>,
+    /// Hauteurs hors desquelles aucune entrée ne contribue.
+    y_min: i32,
+    y_max: i32,
+}
+
+impl TerrainAdjustment {
+    /// Entrées des pièces de structures puzzle inscrites dans le chunk `(cx, cz)`.
+    pub(crate) fn for_chunk(seed: u64, cx: i32, cz: i32) -> Self {
+        let probe = BiomeProbe::new(seed);
+        let mut entries = Vec::new();
+        let starts = starts_near(&probe, seed, GridStructure::Village, cx, cz, village::REACH);
+        for (sx, sz) in starts {
+            let Some(v) = village::layout(&probe, seed, sx, sz) else {
+                continue;
+            };
+            for p in &v.pieces {
+                if p.element.projection != Projection::Rigid {
+                    continue;
+                }
+                let b = p.bb;
+                // Chunks inscrits (0xd2ec770) : ceux de la boîte d'origine élargie de 12 blocs.
+                if cx < (b.x0 - HALF) >> 4
+                    || cx > (b.x1 + HALF) >> 4
+                    || cz < (b.z0 - HALF) >> 4
+                    || cz > (b.z1 + HALF) >> 4
+                {
+                    continue;
+                }
+                entries.push(Entry {
+                    bb: BoundingBox {
+                        x0: b.x0 - 2,
+                        z0: b.z0 - 2,
+                        x1: b.x1 + 2,
+                        z1: b.z1 + 2,
+                        ..b
+                    },
+                    ground: b.y0 + p.ground_delta,
+                });
+            }
+        }
+        let y_min = entries.iter().map(|e| e.ground - HALF).min().unwrap_or(0);
+        let y_max = entries
+            .iter()
+            .map(|e| e.ground + HALF - 1)
+            .max()
+            .unwrap_or(-1);
+        Self {
+            entries,
+            y_min,
+            y_max,
+        }
+    }
+
+    /// Vrai si aucune entrée ne touche le chunk.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Contribution au bloc `(x, y, z)` (0xd2ee730, boucle du type 0).
+    pub(crate) fn at(&self, x: i32, y: i32, z: i32) -> f32 {
+        if y < self.y_min || y > self.y_max {
+            return 0.0;
+        }
+        let mut sum = 0.0f32;
+        for e in &self.entries {
+            let dx = (e.bb.x0 - x).max(x - e.bb.x1).max(0);
+            let dz = (e.bb.z0 - z).max(z - e.bb.z1).max(0);
+            sum += kernel(dx, y - e.ground, dz) * WEIGHT;
+        }
+        sum
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kernel_pushes_up_below_ground_and_down_above() {
+        // Sous le sol, le terrain est rehaussé ; au-dessus, creusé ; nul hors du noyau.
+        assert!(kernel(0, -1, 0) > 0.0);
+        assert!(kernel(0, 0, 0) < 0.0);
+        assert_eq!(kernel(12, 0, 0), 0.0);
+        assert_eq!(kernel(0, -13, 0), 0.0);
+        assert!(kernel(0, 11, 0) != 0.0);
+        // e = -0,5 au bloc sous le sol : r ≈ 1 / √0,125, exp(-1/64).
+        let v = kernel(0, -1, 0);
+        let expected = 0.5 * (1.0 / 0.125f64.sqrt()) * 0.5 * (-1.0f64 / 64.0).exp();
+        assert!((v as f64 - expected).abs() < 1e-3, "{v} {expected}");
+    }
+}

@@ -38,8 +38,9 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
 
 `noise_chunk::generate_chunk_grid` remplit une grille de y = -64 à 319, puis `generate_noise_chunk` la sérialise.
 
-1. Forme et aquifère : `final_density` aux coins des cellules (4 × 4 × 8), interpolation trilinéaire, puis
-   l'aquifère décide eau, lave, air ou pierre dans chaque vide. Au-dessus de `Aquifer::dry_above`, un vide est
+1. Forme et aquifère : `final_density` aux coins des cellules (4 × 4 × 8), interpolation trilinéaire, plus
+   l'adaptation du terrain aux structures puzzle (`structures/terrain_adjustment.rs`), puis l'aquifère décide eau,
+   lave, air ou pierre dans chaque vide. Au-dessus de `Aquifer::dry_above`, un vide est
    de l'air sans calcul.
 2. Biomes : biome de surface par colonne, biomes 3D par case de 4 × 4 au centre de chaque sous-chunk. Les biomes 3D
    d'un chunk restent en cache (`ore_features::cached_biomes`) pour la passe souterraine de ses voisins.
@@ -74,6 +75,8 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `structures/generate.rs`, `canvas.rs` | structures qui touchent un chunk, découpage de leurs blocs au chunk |
 | `structures/template.rs`, `place.rs`, `shapes.rs` | gabarits `.nbt`, pose (`LegacyStructureTemplate::placeInWorld`), états de voisinage de 1.26.50 |
 | `structures/piece.rs` | boîtes et primitives des pièces (`StructurePiece` de BDS) |
+| `structures/jigsaw.rs` | assemblage par blocs puzzle de BDS, pools, processeurs ; `village.rs` s'en sert |
+| `structures/terrain_adjustment.rs` | adaptation du terrain aux pièces des structures puzzle (barbe de BDS) |
 | `structures/*.rs` (une par structure) | épave, igloo, pyramide, temple de la jungle, cabane de sorcière, trésor, ruines sous-marines, avant-poste, portail en ruine, mine (`mineshaft.rs`, `mineshaft_pieces.rs`), fort (`stronghold.rs`, placement seul) |
 
 ## Terrain
@@ -254,10 +257,34 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 | wagonnets à coffre, variante de mesa non mesurée |
 | Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
-| Village, monument, manoir, cité antique, fort, ruines de sentier, chambres d'épreuves | placement seulement | génération des pièces |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), créatures, villages enneigés non relevés |
+| Monument, manoir, cité antique, fort, ruines de sentier, chambres d'épreuves | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
+
+#### Structures puzzle
+
+`jigsaw.rs` suit l'assemblage de BDS (0xd3b3cb0, 0xd3b4120) : les blocs puzzle de la pièce mère sont mélangés
+(Fisher-Yates « en avant »), puis les éléments du pool, poids compris, puis les quatre rotations (0xd3b3520) ; les
+collisions ne regardent que X et Z ; à la profondeur maximale, seul le pool de repli est essayé. Deux cas de BDS
+changent la disposition. L'élément vide (`minecraft:empty_element`, 0xd328790) termine les pools de décor des
+villages avec son poids (3 à 10) : le tirer arrête l'essai du pool sans rien poser. Un gabarit absent des packs
+(`plains_acessory_1`, `taiga_lamp_post_01`) reste un élément valide sans bloc puzzle : ses trois tirages de
+rotations sont faits, puis l'essai passe à l'élément suivant. BDS lit le gabarit du pack vanilla le plus récent
+qui le fournit : les places du désert (`desert_meeting_point_1` à `3`) viennent de `vanilla_1.20.0`, et les
+chambres d'épreuves auront besoin de `vanilla_1.21.0`, `1.21.30` et `1.21.50`.
+
+Chaque pièce rigide posée inscrit une barbe dans les chunks à 12 blocs au plus de sa boîte (0xd2ec770). Pour les
+villages (type 0, 0xd3801e0), l'entrée est la boîte élargie de 2 blocs en X et en Z et le niveau du sol : `y0 + 1`
+pour la pièce de départ, `y0` plus la hauteur du bloc puzzle raccordé à la mère pour les autres. En chaque bloc,
+`0,8 × K(dx, y − sol, dz)` s'ajoute à la densité après le `squeeze` (0xd2ee730, appelé par 0x5288b10), avec le
+noyau de 24 × 24 × 24 de 0xd2ec2f0. La hauteur du bloc puzzle se vérifie sur les relevés : avec un sol à `y0 + 1`
+pour toutes les pièces, les blocs identiques tombent de 82,7 à 64,6 % (plaines) et de 75,8 à 59,1 % (seconde
+plaine). Les surface rules et la décoration lisent la surface adaptée ; les hauteurs de pose des pièces et les
+biomes de surface lisent celle du bruit seul. Restent les barbes des types 1 et 2 (cités antiques, bastions) et
+celle des structures décrites par les données (0xd2f06a0, types `bury`, `beard_thin`, `beard_box`, `encapsulate`
+et jonctions de Java).
 
 ## Décoration
 
@@ -287,7 +314,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : assemblage des pièces par blocs puzzle (`JigsawPlacement` de BDS), pools de pièces de BDS.
+- Villages : features du décor, créatures, mesure d'un village enneigé.
 - Génération des monuments, manoirs, cités antiques, forts, ruines de sentier, chambres d'épreuves.
 - Entités des structures.
 - Canyons sous-marins.
