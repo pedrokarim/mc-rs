@@ -9,6 +9,7 @@ const N: usize = 624;
 const M: usize = 397;
 
 /// MT19937, état de 624 mots.
+#[derive(Clone)]
 pub struct BedrockRandom {
     state: Box<[u32; N]>,
     index: usize,

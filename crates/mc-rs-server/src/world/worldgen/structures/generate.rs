@@ -111,6 +111,8 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     let reach = super::outpost::REACH;
     let outposts = starts_near(&probe, seed, GridStructure::PillagerOutpost, cx, cz, reach);
     super::outpost::build(&mut canvas, &seeds, &outposts);
+    // Le fort avant la mine : chez BDS, la mine qui traverse un fort y creuse son couloir.
+    super::stronghold::build(&mut canvas, &probe, &seeds);
     super::mineshaft::build(&mut canvas, &probe, &seeds);
     let reach = super::ancient_city::REACH;
     let cities = starts_near(&probe, seed, GridStructure::AncientCity, cx, cz, reach);

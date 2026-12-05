@@ -82,7 +82,7 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `structures/jigsaw_placement.rs` | assemblage par blocs puzzle à file de priorité de Bedrock (`JigsawPlacement`) ; `ancient_city.rs` s'en sert |
 | `structures/jigsaw_structure.rs` | structures puzzle reprises de Java (`JigsawPlacement`) : chambres d'épreuves, ruines de sentier |
 | `structures/terrain_adjustment.rs` | adaptation du terrain aux pièces des structures puzzle (barbes de BDS et de Java) |
-| `structures/*.rs` (une par structure) | épave, igloo, pyramide, temple de la jungle, cabane de sorcière, trésor, ruines sous-marines, avant-poste, portail en ruine, mine (`mineshaft.rs`, `mineshaft_pieces.rs`), fort (`stronghold.rs`, placement seul) |
+| `structures/*.rs` (une par structure) | épave, igloo, pyramide, temple de la jungle, cabane de sorcière, trésor, ruines sous-marines, avant-poste, portail en ruine, mine (`mineshaft.rs`, `mineshaft_pieces.rs`), fort (`stronghold.rs`, `stronghold_pieces.rs`) |
 
 ## Terrain
 
@@ -273,7 +273,8 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris | block entities des générateurs d'épreuves, des coffres-forts et des pots ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
-| Monument, manoir, fort | placement seulement | génération des pièces |
+| Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
+| Monument, manoir | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
@@ -399,6 +400,30 @@ plus de 8 000 blocs de chaque cité recouverts chez BDS, plus les capteurs et le
 et ses plaques (`sculk_catalyst_with_patches_city`, `SculkPatchFeature` de BDS, 0xd402240) ne sont pas posés. Restent
 aussi une trentaine de fils de redstone sans leurs états de raccord.
 
+#### Forts
+
+`stronghold_pieces.rs` porte la création et la pose des pièces de BDS (`createStructureStart` 0x4fa01a0,
+`generateAndAddPiece` 0x50b07e0, fabrique 0x50af3f0, `postProcess` de chaque pièce). Le générateur de la création est
+celui du chunk de départ (`ChunkSeeds`), dont le premier tirage est perdu : c'est la seule graine qui redonne
+l'orientation de l'escalier de départ et les sorties du premier carrefour des deux forts relevés.
+
+Le déroulé suit celui de Java, avec deux écarts de BDS. `generateAndAddPiece` copie le générateur avant de tirer la
+pièce : les tirages faits pour une sortie (pièce pondérée, constructeur, porte du couloir de remplissage) laissent
+intact celui de la création, que seuls les tirages de l'ordre d'attente consomment. Le couloir de remplissage cherche
+sa longueur sur trois profondeurs de boîte (2, 1 puis 0, avec une boîte vide qui ne teste que X et Z) là où Java
+s'arrête à 1 ; sans la troisième, le fort diverge après une trentaine de pièces. Le fort est ensuite descendu
+(`moveBelowSeaLevel`) avec le générateur de la création.
+
+Chaque chunk rejoue les pièces qui le touchent avec son propre générateur (`stronghold::build`) ; les forts créés
+sont gardés en cache, comme les forts en anneau de chaque graine. Le fort est posé avant la mine : une mine qui le
+traverse y creuse son couloir chez BDS.
+
+Mesure (graine 4817747595384169343, forts des chunks -55, -90 et 18, -123, test `stronghold_layouts_match_bds`) : 184
+et 106 pièces, toutes retrouvées à leur place dans le relevé de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs
+du fort identiques, états compris (81,07 et 93,42 % de toute la boîte, terrain compris). L'écart restant tient aux
+mines qui croisent le fort (planches et toiles d'un côté, air de l'autre) et aux raccords des barrières et des
+barreaux dont le voisin est dans le chunk d'à côté.
+
 ## Lacs de lave
 
 BDS pose ses lacs dans `OverworldGenerator::postProcess` (0x517cd10), avant les donjons et les `feature_rules`,
@@ -451,7 +476,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 ## Reste à faire
 
 - Villages : features du décor, créatures, mesure d'un village enneigé.
-- Génération des monuments, manoirs, forts.
+- Génération des monuments et des manoirs.
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).

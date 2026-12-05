@@ -21,6 +21,7 @@ mod ruined_portal;
 pub(crate) mod shapes;
 mod shipwreck;
 pub mod stronghold;
+mod stronghold_pieces;
 mod swamp_hut;
 pub mod template;
 pub(crate) mod terrain_adjustment;

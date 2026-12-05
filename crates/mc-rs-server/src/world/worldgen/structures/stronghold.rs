@@ -12,10 +12,19 @@
 //!   `cz_c·(-1100435783) + graine + cx_c·(-1683231919) + 0x5d534e7`, où `(cx_c, cz_c)` est le centre de la
 //!   région, tire `50 + nextInt(100)` en x puis en z, et garde le fort si `nextFloat() < 0,25`. Les
 //!   chunks à moins de 10 chunks de l'origine sont exclus.
+//!
+//! Le fort lui-même (pièces, pose dans les chunks) est dans `stronghold_pieces`. Son générateur de création
+//! est celui du chunk de départ ([`ChunkSeeds`]) après un tirage perdu : `isFeatureChunk` ne touche pas à
+//! l'objet que lui passe BDS, à la différence des mines.
+
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use super::biome_ok;
+use super::canvas::Canvas;
 use super::placement::GridStructure;
-use crate::world::worldgen::bedrock_random::BedrockRandom;
+use super::stronghold_pieces::{self, Stronghold};
+use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
 use crate::world::worldgen::noise_chunk::BiomeProbe;
 
 /// Côté d'une région de la grille, en chunks.
@@ -24,6 +33,11 @@ const REGION: i32 = 200;
 /// Régions de la grille parcourues par `/locate` autour de celle de l'origine : BDS s'en tient aux huit
 /// voisines (avec deux anneaux de régions, une réponse de BDS sur 82 n'est plus retrouvée).
 const LOCATE_RANGE: i32 = 1;
+
+/// Chunks au plus entre le chunk de départ et une pièce : une sortie est abandonnée à plus de 112 blocs du
+/// coin de l'escalier de départ (`16 cx + 2`), et la pièce qui part de là s'étend encore de 15 blocs au plus
+/// (salle du portail), soit 129 blocs.
+const REACH: i32 = 8;
 
 /// Table de sinus de `mce::Math` (65 536 valeurs sur un tour).
 fn table_sin(index: i32) -> f32 {
@@ -74,6 +88,22 @@ pub(crate) fn ring(probe: &BiomeProbe, seed: u64) -> Vec<(i32, i32)> {
     found
 }
 
+type RingCache = HashMap<u64, Arc<Vec<(i32, i32)>>>;
+/// Forts en anneau déjà calculés, par graine : chaque chunk en a besoin, le calcul teste des milliers de
+/// chunks de village.
+static RINGS: LazyLock<Mutex<RingCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Les forts en anneau de la graine, calculés au premier appel. Le verrou reste pris pendant le calcul : les
+/// autres fils de génération attendent son résultat au lieu de le refaire.
+fn ring_cached(probe: &BiomeProbe, seed: u64) -> Arc<Vec<(i32, i32)>> {
+    RINGS
+        .lock()
+        .unwrap()
+        .entry(seed)
+        .or_insert_with(|| Arc::new(ring(probe, seed)))
+        .clone()
+}
+
 /// Fort de la grille dans la région `(rx, rz)`, si la région en a une.
 fn grid_candidate(seed: u64, rx: i32, rz: i32) -> Option<(i32, i32)> {
     let (cx, cz) = (rx * REGION + REGION / 2, rz * REGION + REGION / 2);
@@ -112,11 +142,104 @@ pub fn locate(seed: u64, x: i32, z: i32) -> Option<(i32, i32)> {
         .map(|(cx, cz)| (cx * 16 + 2, cz * 16 + 2))
 }
 
+type LayoutCache = HashMap<(u64, i32, i32), Arc<Stronghold>>;
+/// Forts déjà créés : chaque chunk d'un fort rejoue sa pose, la création ne se fait qu'une fois.
+static LAYOUTS: LazyLock<Mutex<LayoutCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+/// Forts gardés au plus en mémoire.
+const LAYOUT_CAPACITY: usize = 64;
+
+/// Fort du chunk de départ `(cx, cz)`, créé au premier appel.
+fn layout(seed: u64, cx: i32, cz: i32) -> Arc<Stronghold> {
+    if let Some(f) = LAYOUTS.lock().unwrap().get(&(seed, cx, cz)) {
+        return f.clone();
+    }
+    let mut rng = BedrockRandom::new(ChunkSeeds::new(seed).at(cx, cz));
+    rng.next_u32();
+    let fort = Arc::new(stronghold_pieces::create(&mut rng, cx, cz));
+    let mut cache = LAYOUTS.lock().unwrap();
+    if cache.len() >= LAYOUT_CAPACITY {
+        cache.clear();
+    }
+    cache.insert((seed, cx, cz), fort.clone());
+    fort
+}
+
+/// Chunks de départ des forts (anneau et grille) dont les pièces peuvent atteindre le chunk `(cx, cz)`.
+fn starts_near(probe: &BiomeProbe, seed: u64, cx: i32, cz: i32) -> Vec<(i32, i32)> {
+    let near = |&(sx, sz): &(i32, i32)| (sx - cx).abs() <= REACH && (sz - cz).abs() <= REACH;
+    let mut starts: Vec<(i32, i32)> = ring_cached(probe, seed)
+        .iter()
+        .copied()
+        .filter(near)
+        .collect();
+    let regions = |c: i32| (c - REACH).div_euclid(REGION)..=(c + REACH).div_euclid(REGION);
+    for rx in regions(cx) {
+        for rz in regions(cz) {
+            if let Some(s) = grid_candidate(seed, rx, rz) {
+                if near(&s) && !starts.contains(&s) {
+                    starts.push(s);
+                }
+            }
+        }
+    }
+    starts
+}
+
+/// Pose dans le chunk du `canvas` les forts dont la boîte le touche, avec le générateur du chunk.
+pub(super) fn build(canvas: &mut Canvas, probe: &BiomeProbe, seeds: &ChunkSeeds) {
+    let (cx, cz) = (canvas.chunk_x, canvas.chunk_z);
+    let mut rng = None;
+    for (sx, sz) in starts_near(probe, canvas.seed, cx, cz) {
+        let fort = layout(canvas.seed, sx, sz);
+        if !fort.bounds.touches_chunk(cx, cz) {
+            continue;
+        }
+        let rng = rng.get_or_insert_with(|| BedrockRandom::new(seeds.at(cx, cz)));
+        stronghold_pieces::place(canvas, rng, &fort);
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::super::jigsaw::BoundingBox;
     use super::*;
 
     const SEED: u64 = 4_817_747_595_384_169_343;
+
+    /// Forts du chunk -55, -90 (grille) et 18, -123 (anneau), relevés sur BDS 1.26.66.1 : nombre de pièces de
+    /// mc-rs (toutes retrouvées dans le relevé, hors une pièce recouverte par un donjon), escalier de départ
+    /// descendu à la hauteur relevée, salle du portail à la place de ses cadres.
+    #[test]
+    fn stronghold_layouts_match_bds() {
+        let a = layout(SEED, -55, -90);
+        assert_eq!(a.pieces.len(), 184);
+        let start = a.pieces[0].bb;
+        assert_eq!(
+            (start.x0, start.y0, start.z0, start.y1),
+            (-878, -11, -1438, -1)
+        );
+        assert!(a.pieces.iter().any(|p| p.bb
+            == BoundingBox {
+                x0: -868,
+                y0: -15,
+                z0: -1472,
+                x1: -858,
+                y1: -8,
+                z1: -1457
+            }));
+        let b = layout(SEED, 18, -123);
+        assert_eq!(b.pieces.len(), 106);
+        assert_eq!((b.pieces[0].bb.y0, b.pieces[0].bb.y1), (30, 40));
+        assert!(b.pieces.iter().any(|p| p.bb
+            == BoundingBox {
+                x0: 293,
+                y0: 28,
+                z0: -1923,
+                x1: 303,
+                y1: 35,
+                z1: -1908
+            }));
+    }
 
     /// Forts rendus par `/locate structure stronghold` de BDS : deux de la grille, deux de l'anneau.
     #[test]
