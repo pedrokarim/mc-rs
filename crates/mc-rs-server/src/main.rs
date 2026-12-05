@@ -3297,7 +3297,9 @@ fn process_peer_events(
                         info!("[{}] Disconnected", addr);
                     }
 
-                    connections.remove(&addr);
+                    if let Some(conn) = connections.remove(&addr) {
+                        conn.leave_roster();
+                    }
                     peers.remove(&addr);
                     // PMMP `Player::onPostDisconnect` : message de départ aux joueurs restants.
                     if let Some(name) = left_name {
@@ -3321,7 +3323,9 @@ fn process_peer_events(
                 conn.stop_sleep();
                 conn.close_current_window(&mut Vec::new());
             }
-            connections.remove(&addr);
+            if let Some(conn) = connections.remove(&addr) {
+                conn.leave_roster();
+            }
             peers.remove(&addr);
         }
     }

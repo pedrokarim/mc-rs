@@ -708,6 +708,11 @@ impl Connection {
             .out
             .to_self
             .push((packet_id::DEATH_INFO, combat::death_info(&key, &params)));
+        let sleeping = self.sleeping_players_packet();
+        self.player
+            .out
+            .to_self
+            .push((packet_id::LEVEL_EVENT_GENERIC, sleeping));
         info!("[{}] mort : {} {:?}", self.addr, key, params);
     }
 
@@ -872,15 +877,24 @@ impl Connection {
         if state != respawn_state::CLIENT_READY_TO_SPAWN {
             return Vec::new();
         }
+        // Mort hors de l'Overworld : passage dans l'Overworld avant les Respawn, comme BDS, puis le point y est
+        // cherché.
+        let mut out = Vec::new();
+        let leaving = self.current_dimension != 0 && !self.is_alive();
+        if leaving {
+            self.enter_overworld_for_respawn(&mut out);
+        }
         let (spawn_block, position) = self.respawn_target();
+        if leaving {
+            self.send_respawn_dimension_change(spawn_block, &mut out);
+        }
         self.pending_respawn = Some(position);
         let searching =
             combat_packets::encode_respawn(spawn_block, respawn_state::SEARCHING_FOR_SPAWN);
         let ready = combat_packets::encode_respawn(position, respawn_state::READY_TO_SPAWN);
-        vec![
-            self.encode_compressed_packet(packet_id::RESPAWN, &searching),
-            self.encode_compressed_packet(packet_id::RESPAWN, &ready),
-        ]
+        out.push(self.encode_compressed_packet(packet_id::RESPAWN, &searching));
+        out.push(self.encode_compressed_packet(packet_id::RESPAWN, &ready));
+        out
     }
 
     /// Point de réapparition, comme BDS 1.26.66.1 (banc de parité, `survie-regles` : `rayon-zero`,

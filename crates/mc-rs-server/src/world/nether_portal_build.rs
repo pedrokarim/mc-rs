@@ -6,8 +6,9 @@
 //!
 //! - [`try_ignite`] : à partir du bloc d'air où le feu est posé (flint&steel sur
 //!   obsidienne), détecte un cadre valide et remplit l'intérieur de portail.
-//! - [`create_portal`] : pose un portail 4×5 (intérieur 2×3) à la destination.
-//! - [`is_portal_block`] / [`find_ground`] : utilitaires runtime.
+//! - [`create_portal`] : pose un portail 4×5 (intérieur 2×3) à l'emplacement libre le plus proche de la
+//!   destination, comme dragonfly.
+//! - [`is_portal_block`] : utilitaire runtime.
 
 use super::block_registry::BLOCKS;
 use super::chunk_cache::ChunkCache;
@@ -170,54 +171,149 @@ fn detect_axis(
     Some(cells)
 }
 
-/// Construit un portail 4×5 (intérieur 2 large × 3 haut, plan X-Y) avec le sol à
-/// `floor_y`, et renvoie la position d'arrivée (intérieur bas, position des pieds).
-pub fn create_portal(cache: &mut ChunkCache, x: i32, floor_y: i32, z: i32) -> [f32; 3] {
-    let obs = obsidian();
-    let pid = oriented_portal(Axis::X);
-    let air = BLOCKS.air;
+/// Rayon de la recherche d'un emplacement autour du point visé (dragonfly `CreateNetherPortal`).
+const CREATE_RADIUS: i32 = 16;
 
-    // Cadre : murs (x-1 et x+2), sol (floor_y-1) et plafond (floor_y+3).
-    for w in -1..=2 {
-        cache.set_block(x + w, floor_y - 1, z, obs);
-        cache.set_block(x + w, floor_y + 3, z, obs);
+/// Bloc d'air exigé au-dessus d'un sol plein, pour la place d'un portail.
+fn clear_at(cache: &mut ChunkCache, pos: [i32; 3], height: i32) -> bool {
+    let id = cache.get_block(pos[0], pos[1], pos[2]);
+    if height < 0 {
+        crate::block::physics::is_full_cube(id)
+    } else {
+        id == BLOCKS.air
     }
-    for h in 0..3 {
-        cache.set_block(x - 1, floor_y + h, z, obs);
-        cache.set_block(x + 2, floor_y + h, z, obs);
-    }
-    // Intérieur : portail (2×3), et on dégage l'air devant/derrière pour ne pas
-    // être suffoqué par le terrain de la dimension cible.
-    for w in 0..2 {
-        for h in 0..3 {
-            cache.set_block(x + w, floor_y + h, z, pid);
-            cache.set_block(x + w, floor_y + h, z - 1, air);
-            cache.set_block(x + w, floor_y + h, z + 1, air);
-        }
-    }
-
-    [x as f32 + 0.5, floor_y as f32, z as f32 + 0.5]
 }
 
-/// Cherche un Y de sol solide à (x,z) dans `cache` (de haut en bas), pour y poser
-/// un portail destination. Renvoie le Y du premier bloc d'air au-dessus d'un solide.
-pub fn find_ground(cache: &mut ChunkCache, dim: i32, x: i32, z: i32) -> i32 {
-    let air = BLOCKS.air;
+/// Place large (quatre directions) : 3 rangs de 4 colonnes, sol plein sous chacune, 4 blocs d'air au-dessus.
+fn roomy(cache: &mut ChunkCache, pos: [i32; 3], direction: u32) -> bool {
+    let (mut c1, mut c2) = ((direction % 2) as i32, 1 - (direction % 2) as i32);
+    if direction % 4 >= 2 {
+        c1 = -c1;
+        c2 = -c2;
+    }
+    for across in 0..3 {
+        for along in -1..3 {
+            for height in -1..4 {
+                let at = [
+                    pos[0] + along * c1 + across * c2,
+                    pos[1] + height,
+                    pos[2] + along * c2 - across * c1,
+                ];
+                if !clear_at(cache, at, height) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+/// Place étroite (deux directions), quand aucune place large n'existe : 3 colonnes dans l'axe.
+fn narrow(cache: &mut ChunkCache, pos: [i32; 3], direction: u32) -> bool {
+    let (c1, c2) = ((direction % 2) as i32, 1 - (direction % 2) as i32);
+    for along in 0..3 {
+        for height in -1..4 {
+            let at = [pos[0] + along * c1, pos[1] + height, pos[2] + along * c2];
+            if !clear_at(cache, at, height) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Emplacement le plus proche de `target` dans un carré de 33 blocs : dans chaque colonne, de haut en bas, chaque
+/// bloc d'air posé sur un bloc qui n'est pas de l'air, essayé dans `directions` directions à partir de `start`.
+/// La première direction refusée arrête l'essai de la colonne, et la distance compte la hauteur.
+fn search_site(
+    cache: &mut ChunkCache,
+    target: [i32; 3],
+    (min_y, top): (i32, i32),
+    start: u32,
+    directions: u32,
+    fits: fn(&mut ChunkCache, [i32; 3], u32) -> bool,
+) -> Option<([i32; 3], u32)> {
+    let mut best: Option<(f64, [i32; 3], u32)> = None;
+    for x in target[0] - CREATE_RADIUS..=target[0] + CREATE_RADIUS {
+        let dx = f64::from(x - target[0]) + 0.5;
+        for z in target[2] - CREATE_RADIUS..=target[2] + CREATE_RADIUS {
+            let dz = f64::from(z - target[2]) + 0.5;
+            let mut y = top - 1;
+            while y >= min_y {
+                if cache.get_block(x, y, z) != BLOCKS.air {
+                    y -= 1;
+                    continue;
+                }
+                while y > min_y && cache.get_block(x, y - 1, z) == BLOCKS.air {
+                    y -= 1;
+                }
+                for direction in start..start + directions {
+                    if !fits(cache, [x, y, z], direction) {
+                        break;
+                    }
+                    let dy = f64::from(y - target[1]) + 0.5;
+                    let distance = dx * dx + dy * dy + dz * dz;
+                    if best.is_none_or(|(d, _, _)| distance < d) {
+                        best = Some((distance, [x, y, z], direction % directions));
+                    }
+                }
+                y -= 1;
+            }
+        }
+    }
+    best.map(|(_, pos, direction)| (pos, direction))
+}
+
+/// Pose un portail neuf près de `target` (bloc des pieds dans la dimension d'arrivée) et renvoie le bloc des
+/// pieds de son premier bloc de portail. Algorithme de dragonfly `CreateNetherPortal`, repris de Java 1.12
+/// (`Teleporter::makePortal`) : place large la plus proche, sinon place étroite, sinon plateforme d'obsidienne
+/// en l'air (y entre 70 et le haut de la dimension moins 10). Cadre de 4 × 5, intérieur de 2 × 3, orienté par la
+/// direction retenue. `start` (0 à 3) est la direction essayée en premier, tirée au hasard par l'appelant.
+// shortcut: algorithme de dragonfly, cohérent avec les portails de BDS posés à 14 et 16 blocs de la cible, mais
+// pas relevé sur BDS (direction de départ tirée par BDS, sol « plein » pris comme cube complet) ; à mesurer en
+// comparant la place choisie par BDS et par mc-rs sur un même terrain
+pub fn create_portal(cache: &mut ChunkCache, dim: i32, target: [i32; 3], start: u32) -> [i32; 3] {
     let (min_y, max_y) = crate::dimensions::DimensionId::from_id(dim)
         .map(|d| (d.min_y(), d.max_y()))
         .unwrap_or((-64, 320));
-    let mut y = max_y - 4;
-    while y > min_y + 1 {
-        if cache.get_block(x, y, z) == air && cache.get_block(x, y - 1, z) != air {
-            return y;
-        }
-        y -= 1;
+    // `max_y` est exclu chez mc-rs, inclus chez dragonfly (`Range::Max`).
+    let top = max_y - 1;
+    let target = [target[0], target[1].clamp(min_y, top), target[2]];
+    let found = search_site(cache, target, (min_y, top), start, 4, roomy)
+        .or_else(|| search_site(cache, target, (min_y, top), start, 2, narrow));
+
+    let (mut base, direction) = found.unwrap_or((target, 0));
+    let (mut c1, mut c2) = ((direction % 2) as i32, 1 - (direction % 2) as i32);
+    if direction % 4 >= 2 {
+        c1 = -c1;
+        c2 = -c2;
     }
-    // Rien trouvé : pose une dalle d'obsidienne et bâtit dessus.
-    let base = ((min_y + max_y) / 2).clamp(min_y + 2, max_y - 6);
-    for dx in -1..=2 {
-        for dz in -1..=1 {
-            cache.set_block(x + dx, base - 1, z + dz, obsidian());
+    let axis = if c1 == 0 { Axis::Z } else { Axis::X };
+    let obs = obsidian();
+
+    if found.is_none() {
+        base[1] = base[1].max(70).min(top - 10);
+        for side in -1..=1 {
+            for along in 0..2 {
+                for height in -1..3 {
+                    let at = [
+                        base[0] + along * c1 + side * c2,
+                        base[1] + height,
+                        base[2] + along * c2 - side * c1,
+                    ];
+                    let id = if height < 0 { obs } else { BLOCKS.air };
+                    cache.set_block(at[0], at[1], at[2], id);
+                }
+            }
+        }
+    }
+
+    let portal = oriented_portal(axis);
+    for along in -1..3 {
+        for height in -1..4 {
+            let at = [base[0] + along * c1, base[1] + height, base[2] + along * c2];
+            let frame = along == -1 || along == 2 || height == -1 || height == 3;
+            cache.set_block(at[0], at[1], at[2], if frame { obs } else { portal });
         }
     }
     base
@@ -264,11 +360,41 @@ mod tests {
         assert!(try_ignite(&mut cache, 0, 70, 0).is_none());
     }
 
+    /// Sol plat : la colonne la plus proche est essayée la première à distance égale, soit celle de -0,5 bloc.
+    fn flat_ground(cache: &mut ChunkCache, x: i32, z: i32) -> i32 {
+        let mut y = 100;
+        while cache.get_block(x, y - 1, z) == BLOCKS.air {
+            y -= 1;
+        }
+        y
+    }
+
     #[test]
-    fn create_portal_places_portal_blocks() {
-        let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 1);
-        let arrival = create_portal(&mut cache, 10, 64, 10);
-        assert!(is_portal_block(&mut cache, 10, 64, 10));
-        assert_eq!(arrival, [10.5, 64.0, 10.5]);
+    fn create_portal_picks_the_nearest_site() {
+        let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 0);
+        let ground = flat_ground(&mut cache, 10, 10);
+        // Direction 0 : cadre le long de +Z, portail « z ».
+        let base = create_portal(&mut cache, 0, [10, ground, 10], 0);
+        assert_eq!(base, [9, ground, 9]);
+        assert!(is_portal_block(&mut cache, 9, ground, 10));
+        assert!(is_portal_block(&mut cache, 9, ground + 2, 9));
+        assert_eq!(cache.get_block(9, ground, 8), obsidian());
+        assert_eq!(cache.get_block(9, ground, 11), obsidian());
+        assert_eq!(cache.get_block(9, ground + 3, 9), obsidian());
+        let id = cache.get_block(9, ground, 9);
+        assert_eq!(crate::block::state::get_str(id, "portal_axis"), Some("z"));
+    }
+
+    #[test]
+    fn create_portal_follows_the_start_direction() {
+        let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 0);
+        let ground = flat_ground(&mut cache, 40, 40);
+        // Direction 1 : cadre le long de +X, portail « x ».
+        let base = create_portal(&mut cache, 0, [40, ground + 5, 40], 1);
+        assert_eq!(base, [39, ground, 39]);
+        assert!(is_portal_block(&mut cache, 40, ground, 39));
+        assert_eq!(cache.get_block(38, ground, 39), obsidian());
+        let id = cache.get_block(39, ground, 39);
+        assert_eq!(crate::block::state::get_str(id, "portal_axis"), Some("x"));
     }
 }

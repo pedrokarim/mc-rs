@@ -34,6 +34,9 @@ impl Connection {
         // shortcut: pas d'événement `PlayerBedEnterEvent` pour les plugins, à ajouter avec les événements de lit
         self.set_bed_occupied(head, true);
         self.player.sleeping = Some(head);
+        self.worlds
+            .roster()
+            .set_sleeping(self.entity_runtime_id, true);
         self.player.metadata_dirty = true;
 
         // `Player::setSpawn` puis `NetworkSession::syncPlayerSpawnPoint`. BDS 1.26.66.1 ne prend pas la tête du
@@ -85,6 +88,9 @@ impl Connection {
         let Some(pos) = self.player.sleeping.take() else {
             return;
         };
+        self.worlds
+            .roster()
+            .set_sleeping(self.entity_runtime_id, false);
         if stand_up {
             self.stand_up_beside(pos);
         }

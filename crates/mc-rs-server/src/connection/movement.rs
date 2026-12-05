@@ -341,35 +341,44 @@ impl Connection {
             )
         };
 
-        let lit = match cells {
-            Some(cells) => {
-                for c in cells {
-                    let update = UpdateBlock {
-                        position: c,
-                        runtime_id: portal_id,
-                        flags: 3,
-                        layer: 0,
+        let lit =
+            match cells {
+                Some(cells) => {
+                    for c in cells {
+                        let update = UpdateBlock {
+                            position: c,
+                            runtime_id: portal_id,
+                            flags: 3,
+                            layer: 0,
+                        };
+                        let payload = update.encode();
+                        responses
+                            .push(self.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload));
+                        self.broadcasts.push((packet_id::UPDATE_BLOCK, payload));
+                    }
+                    info!(
+                        "[{}] Nether portal lit at ({},{},{})",
+                        self.addr, ax, ay, az
+                    );
+                    let built = mc_rs_proto::packets::dimension::PortalBuiltEvent {
+                        actor_unique_id: self.entity_runtime_id as i64,
+                        dimension: self.current_dimension,
                     };
-                    let payload = update.encode();
-                    responses
-                        .push(self.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload));
-                    self.broadcasts.push((packet_id::UPDATE_BLOCK, payload));
+                    responses.push(self.encode_compressed_packet(
+                        packet_id::LEGACY_TELEMETRY_EVENT,
+                        &built.encode(),
+                    ));
+                    true
                 }
-                info!(
-                    "[{}] Nether portal lit at ({},{},{})",
-                    self.addr, ax, ay, az
-                );
-                true
-            }
-            // Pas de cadre valide : le briquet allume du feu (PMMP `FlintSteel::onInteractBlock`), envoyé par les
-            // effets du système de blocs.
-            None => self.chunk_cache.lock().is_ok_and(|mut cache| {
-                crate::block::families::fire::light(
-                    &mut crate::block::world::BlockWorld::new(&mut cache),
-                    [ax, ay, az],
-                )
-            }),
-        };
+                // Pas de cadre valide : le briquet allume du feu (PMMP `FlintSteel::onInteractBlock`), envoyé par les
+                // effets du système de blocs.
+                None => self.chunk_cache.lock().is_ok_and(|mut cache| {
+                    crate::block::families::fire::light(
+                        &mut crate::block::world::BlockWorld::new(&mut cache),
+                        [ax, ay, az],
+                    )
+                }),
+            };
         // Le briquet s'use d'un point, portail compris (BDS 1.26.66.1 : `Damage` 1 après l'allumage du harnais
         // `survie-nether/allumage` de dev-docs/38-PARITE-BDS.md).
         if lit && self.gamemode != 1 {

@@ -140,6 +140,11 @@ impl Connection {
     pub(super) fn send_pre_spawn_packets(&mut self) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
 
+        // Compte des joueurs endormis, premier paquet du lot de StartGame chez BDS 1.26.66.1.
+        self.worlds.roster().join(self.entity_runtime_id);
+        let sleeping = self.sleeping_players_packet();
+        responses.push(self.encode_compressed_packet(packet_id::LEVEL_EVENT_GENERIC, &sleeping));
+
         // Horloge du monde : état avant StartGame, registre après ItemRegistry (ordre de BDS, voir
         // `world_clock`).
         let time = crate::world_clock::current_time();

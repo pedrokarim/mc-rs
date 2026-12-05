@@ -651,7 +651,9 @@ impl ExecutionContext<'_> {
         crate::player::presence::on_leave(self.connections, self.raknet, addr);
         self.registry.remove(&addr);
 
-        self.connections.remove(&addr);
+        if let Some(conn) = self.connections.remove(&addr) {
+            conn.leave_roster();
+        }
         self.peers.remove(&addr);
     }
 }

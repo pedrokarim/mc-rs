@@ -3,8 +3,9 @@
 //! Séquence relevée sur BDS 1.26.66.1 (arrivée dans l'End, passage d'un portail du Nether) :
 //!   ChangeDimension (position des pieds) → NetworkChunkPublisherUpdate → (chunks)
 //!   → MovePlayer (mode « reset », position des yeux) → PlayerAction(DIMENSION_CHANGE_ACK).
-//! C'est le serveur qui envoie l'ack de fin. BDS envoie aussi un Event (statistique de changement de
-//! dimension) et un LevelEventGeneric (joueurs endormis), que mc-rs n'envoie pas.
+//! C'est le serveur qui envoie l'ack de fin. Par un portail, BDS envoie avant ChangeDimension un `Event`
+//! `PortalUsed` (départ, arrivée) ; après ChangeDimension vient toujours le compte des joueurs endormis
+//! (`LevelEventGeneric` 9801), qu'il envoie aussi à la connexion et à la mort.
 //!
 //! Le cœur du design (DIM-C) : `self.chunk_cache` est réassigné vers le cache de la
 //! dimension cible (`self.worlds.arc(target)`), si bien que tout le code chunk
@@ -12,7 +13,9 @@
 //! automatiquement sur le bon monde.
 
 use mc_rs_proto::packets::chunks::NetworkChunkPublisherUpdate;
-use mc_rs_proto::packets::dimension::{ChangeDimension, PlayerAction, ShowCredits};
+use mc_rs_proto::packets::dimension::{
+    ChangeDimension, PlayerAction, PortalUsedEvent, ShowCredits,
+};
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::MovePlayer;
 use tracing::info;
@@ -36,17 +39,39 @@ impl Connection {
         position: [f32; 3],
         safe_scan: bool,
     ) -> Vec<Vec<u8>> {
-        self.change_dimension_as(target_dim, position, safe_scan, false)
+        self.change_dimension_as(target_dim, position, safe_scan, false, false)
     }
 
-    /// [`Self::change_dimension`], avec le drapeau `respawn` de ChangeDimension : BDS le met à la sortie de
-    /// l'End, qui renvoie au point de réapparition.
+    /// Passage par un portail (Nether, entrée dans l'End) : [`Self::change_dimension`] précédé de l'`Event`
+    /// `PortalUsed`, comme BDS.
+    fn change_dimension_through_portal(
+        &mut self,
+        target_dim: i32,
+        position: [f32; 3],
+    ) -> Vec<Vec<u8>> {
+        self.change_dimension_as(target_dim, position, false, false, true)
+    }
+
+    /// Compte des joueurs endormis (`LevelEventGeneric` 9801), envoyé par BDS après chaque ChangeDimension, à la
+    /// connexion et à la mort.
+    pub(super) fn sleeping_players_packet(&self) -> Vec<u8> {
+        self.worlds.roster().sleeping_players().encode()
+    }
+
+    /// Le joueur quitte le serveur : il sort du compte des joueurs.
+    pub fn leave_roster(&self) {
+        self.worlds.roster().leave(self.entity_runtime_id);
+    }
+
+    /// [`Self::change_dimension`], avec le drapeau `respawn` de ChangeDimension (BDS le met à la sortie de
+    /// l'End, qui renvoie au point de réapparition) et `portal` pour un passage de portail.
     fn change_dimension_as(
         &mut self,
         target_dim: i32,
         position: [f32; 3],
         safe_scan: bool,
         respawn: bool,
+        portal: bool,
     ) -> Vec<Vec<u8>> {
         if target_dim == self.current_dimension {
             return Vec::new();
@@ -60,6 +85,16 @@ impl Connection {
             let searching =
                 combat_packets::encode_respawn(self.position, respawn_state::SEARCHING_FOR_SPAWN);
             responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &searching));
+        }
+        if portal {
+            let event = PortalUsedEvent {
+                actor_unique_id: self.entity_runtime_id as i64,
+                from_dimension: self.current_dimension,
+                to_dimension: target_dim,
+            };
+            responses.push(
+                self.encode_compressed_packet(packet_id::LEGACY_TELEMETRY_EVENT, &event.encode()),
+            );
         }
 
         // 1. Bascule le monde courant AVANT de calculer la position d'arrivée.
@@ -94,14 +129,21 @@ impl Connection {
                 position[2],
             ]
         };
+        // Écran de chargement numéroté par joueur (0, 1, 2 chez BDS 1.26.66.1), aucun pour une réapparition.
+        let loading_screen_id = (!respawn).then(|| {
+            self.loading_screens += 1;
+            self.loading_screens - 1
+        });
         let change = ChangeDimension {
             dimension: target_dim,
             position: change_position,
             respawn,
-            loading_screen_id: None,
+            loading_screen_id,
         };
         responses
             .push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
+        let sleeping = self.sleeping_players_packet();
+        responses.push(self.encode_compressed_packet(packet_id::LEVEL_EVENT_GENERIC, &sleeping));
         if respawn {
             let pending = combat_packets::encode_respawn(
                 RESPAWN_PENDING_POSITION,
@@ -160,6 +202,58 @@ impl Connection {
             self.addr, target_dim, position
         );
         responses
+    }
+
+    /// Joueur mort hors de l'Overworld qui clique sur « Réapparaître » : avant les deux Respawn, BDS 1.26.66.1
+    /// le fait passer dans l'Overworld (harnais `dimensions/mort-dans-le-nether`). Premier temps : le joueur
+    /// passe dans l'Overworld, pour que le point de réapparition y soit cherché (`respawn_target`, `spawnRadius`).
+    pub(super) fn enter_overworld_for_respawn(&mut self, responses: &mut Vec<Vec<u8>>) {
+        self.close_current_window(responses);
+        self.current_dimension = 0;
+        self.chunk_cache = self.worlds.arc(0);
+        self.sent_chunks.clear();
+        self.chunk_load_queue.clear();
+        self.visible_entities.clear();
+        self.last_chunk_x = (self.position[0].floor() as i32) >> 4;
+        self.last_chunk_z = (self.position[2].floor() as i32) >> 4;
+    }
+
+    /// Second temps de [`Self::enter_overworld_for_respawn`] : ChangeDimension au bloc annoncé par le Respawn
+    /// « recherche du point », sans drapeau `respawn`, suivi du compte des joueurs endormis, des chunks autour de
+    /// la position de la mort et de l'ack. Pas de MovePlayer : la réapparition déplace le joueur.
+    pub(super) fn send_respawn_dimension_change(
+        &mut self,
+        spawn_block: [f32; 3],
+        responses: &mut Vec<Vec<u8>>,
+    ) {
+        let [px, py, pz] = self.position.map(|v| v.floor() as i32);
+        let change = ChangeDimension {
+            dimension: 0,
+            position: spawn_block,
+            respawn: false,
+            loading_screen_id: None,
+        };
+        responses
+            .push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
+        let sleeping = self.sleeping_players_packet();
+        responses.push(self.encode_compressed_packet(packet_id::LEVEL_EVENT_GENERIC, &sleeping));
+        let publisher = NetworkChunkPublisherUpdate {
+            position: [px, py, pz],
+            radius: (self.view_distance * 16) as u32,
+        };
+        responses.push(self.encode_compressed_packet(
+            packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
+            &publisher.encode(),
+        ));
+        self.order_chunks();
+        self.chunk_order_countdown = u32::MAX;
+        responses.extend(self.send_chunk_batch());
+        let ack = PlayerAction::dimension_change_ack(self.entity_runtime_id);
+        responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
+        info!(
+            "[{}] réapparition dans l'Overworld depuis la dimension quittée",
+            self.addr
+        );
     }
 
     /// Trouve une position d'arrivée sûre à (x,z) dans `dim` : descend depuis le
@@ -239,7 +333,7 @@ impl Connection {
     /// avec une position d'arrivée exacte (à l'intérieur du portail destination).
     fn nether_portal_teleport(&mut self, target_dim: i32) -> Vec<Vec<u8>> {
         use crate::nether_portal::translate_position;
-        use crate::world::nether_portal_build::{create_portal, find_ground};
+        use crate::world::nether_portal_build::create_portal;
         use crate::world::portal_records::record_at;
 
         let from = crate::dimensions::DimensionId::from_id(self.current_dimension)
@@ -274,26 +368,31 @@ impl Connection {
             None => {
                 let target_arc = self.worlds.arc(target_dim);
                 let mut cache = target_arc.lock().unwrap();
-                // shortcut: BDS choisit un emplacement libre près du point visé (portail créé à 14 et 16 blocs
-                // dans les relevés) ; mc-rs le pose au point visé. Relever l'algorithme de BDS pour s'aligner.
-                let floor_y = find_ground(&mut cache, target_dim, fx, fz);
-                let feet = create_portal(&mut cache, fx, floor_y, fz);
-                if let Some(record) = record_at(&mut cache, target_dim, fx, floor_y, fz) {
-                    portals.add(record);
+                // Bloc des pieds au point visé ; la hauteur est ramenée dans la dimension par `create_portal`.
+                let feet_y = (translated[1] - super::PLAYER_EYE_HEIGHT).floor() as i32;
+                let start = rand::random::<u32>() % 4;
+                let base = create_portal(&mut cache, target_dim, [fx, feet_y, fz], start);
+                match record_at(&mut cache, target_dim, base[0], base[1], base[2]) {
+                    Some(record) => {
+                        let [x, _, z] = record.arrival([fx, fz]);
+                        let feet = [x, record.tp_y as f32, z];
+                        portals.add(record);
+                        feet
+                    }
+                    None => [base[0] as f32 + 0.5, base[1] as f32, base[2] as f32 + 0.5],
                 }
-                feet
             }
         };
         drop(portals);
 
         let eye = [arrival_feet[0], arrival_feet[1] + 1.62, arrival_feet[2]];
-        self.change_dimension(target_dim, eye, false)
+        self.change_dimension_through_portal(target_dim, eye)
     }
 
     /// Sortie de l'End par le portail : retour au point de réapparition de l'overworld.
     fn leave_end(&mut self) -> Vec<Vec<u8>> {
         let spawn = self.spawn_position;
-        self.change_dimension_as(0, spawn, true, true)
+        self.change_dimension_as(0, spawn, true, true, true)
     }
 
     /// ShowCredits du client : fin du générique, le joueur quitte l'End.
@@ -441,7 +540,7 @@ impl Connection {
                 crate::world::end_portal_build::create_end_platform(&mut cache)
             };
             let eye = [arrival_feet[0], arrival_feet[1] + 1.62, arrival_feet[2]];
-            self.change_dimension(2, eye, false)
+            self.change_dimension_through_portal(2, eye)
         }
     }
 }

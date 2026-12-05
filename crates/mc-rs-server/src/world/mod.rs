@@ -34,6 +34,7 @@ pub mod noise;
 pub mod ore;
 pub mod palette_migration;
 pub mod palette_migration_data;
+pub mod player_roster;
 pub mod portal_records;
 pub mod random;
 pub mod storage;

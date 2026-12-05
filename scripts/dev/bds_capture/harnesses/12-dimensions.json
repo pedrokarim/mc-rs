@@ -1,0 +1,367 @@
+{
+  "suite": "dimensions",
+  "description": "Changements de dimension : passage au Nether par commande sous la pluie, mort dans le Nether et réapparition dans l'Overworld, puis portail du Nether allumé au briquet. Le joueur, protégé par Résistance et Résistance au feu, arrive sur une plateforme d'obsidienne entourée d'air posée autour de (0, 100, 0) dans le Nether ; le point d'apparition (0, 200, 0) de l'Overworld est sur une dalle de pierre. Les paquets Event des commandes (statistiques, absentes de mc-rs) ne sont pas comparés.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -4 199 -4 4 199 4 stone"
+    },
+    {
+      "command": "/fill -4 200 -4 4 204 4 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/setworldspawn 0 200 0"
+    },
+    {
+      "command": "/spawnpoint @s 0 200 0"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "command": "/give @s flint_and_steel"
+    },
+    {
+      "hotbar": 0
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "portail-vers-le-nether",
+      "domain": "dimensions",
+      "description": "Cadre d'obsidienne en (-1..2, 200..204, 3) allumé au briquet, joueur placé dans le portail pendant 8 s : Event PortalBuilt à l'allumage, Event PortalUsed avant ChangeDimension, compte des joueurs endormis après. L'emplacement du portail d'arrivée n'est pas comparé.",
+      "steps": [
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/fill -1 200 3 2 204 3 obsidian"
+        },
+        {
+          "command": "/fill 0 201 3 1 203 3 air"
+        },
+        {
+          "use": [
+            0,
+            200,
+            3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s 0.5 201 3.5"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "Event"
+          ],
+          "where": {
+            "Event.DimensionID": 0
+          },
+          "fields": [
+            "Event.DimensionID"
+          ]
+        },
+        {
+          "packets": [
+            "Event"
+          ],
+          "where": {
+            "Event.FromDimensionID": 0
+          },
+          "fields": [
+            "Event.FromDimensionID",
+            "Event.ToDimensionID"
+          ]
+        },
+        {
+          "packets": [
+            "ChangeDimension"
+          ],
+          "fields": [
+            "Dimension",
+            "Respawn",
+            "LoadingScreenID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEventGeneric"
+          ],
+          "fields": [
+            "EventID",
+            "SerialisedEventData"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pluie-puis-nether",
+      "domain": "dimensions",
+      "description": "Retour dans l'Overworld par /execute in overworld run tp, pluie lancée, puis passage au Nether par /execute in nether run tp : ChangeDimension, météo du Nether, compte des joueurs endormis (LevelEventGeneric 9801).",
+      "steps": [
+        {
+          "command": "/execute in overworld run tp @s 0.5 200 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/weather rain"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/effect @s resistance 120 255 true"
+        },
+        {
+          "command": "/effect @s fire_resistance 120 0 true"
+        },
+        {
+          "command": "/execute in nether run tp @s 0.5 100 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "command": "/fill -3 99 -3 3 99 3 obsidian"
+        },
+        {
+          "command": "/fill -3 100 -3 3 103 3 air"
+        },
+        {
+          "command": "/tp @s 0.5 100 0.5"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "packets": [
+            "ChangeDimension"
+          ],
+          "fields": [
+            "Dimension",
+            "Position",
+            "Respawn",
+            "LoadingScreenID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3001
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3002
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3003
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3004
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEventGeneric"
+          ],
+          "fields": [
+            "EventID",
+            "SerialisedEventData"
+          ]
+        },
+        {
+          "packets": [
+            "PlayStatus"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "mort-dans-le-nether",
+      "domain": "dimensions",
+      "description": "Mort dans le Nether (/kill), réapparition au point d'apparition de l'Overworld où il pleut toujours : ChangeDimension au clic sur « Réapparaître », Respawn, compte des joueurs endormis, position.",
+      "steps": [
+        {
+          "command": "/kill @s"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "respawn": true
+        },
+        {
+          "wait": "4s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "packets": [
+            "Respawn"
+          ],
+          "fields": [
+            "State",
+            "Position"
+          ]
+        },
+        {
+          "packets": [
+            "ChangeDimension"
+          ],
+          "fields": [
+            "Dimension",
+            "Position",
+            "Respawn",
+            "LoadingScreenID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3001
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3002
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3003
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 3004
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEventGeneric"
+          ],
+          "fields": [
+            "EventID",
+            "SerialisedEventData"
+          ]
+        },
+        {
+          "attributes": [
+            "minecraft:health"
+          ]
+        },
+        {
+          "position": true
+        }
+      ],
+      "known": "Le bot du banc répond au ChangeDimension de la réapparition (écran de chargement sans identifiant, PlayerAction 14) et BDS le déconnecte (49, UnexpectedPacket) : ce harnais reste le dernier de la suite."
+    }
+  ]
+}

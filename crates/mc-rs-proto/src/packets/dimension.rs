@@ -226,9 +226,142 @@ impl PlayerAction {
     }
 }
 
+// ── LegacyTelemetryEvent (S→C, 65), variante PortalUsed ──
+//
+// VarInt64  acteur visé (ActorUniqueID)
+// VarInt32  type d'événement (3, PortalUsed)
+// bool      Use Player ID
+// VarUInt32 indice de la variante (3, PortalUsed)
+// VarInt32  dimension de départ
+// VarInt32  dimension d'arrivée
+// Schéma Mojang `LegacyTelemetryEventPacketPayload` et `PortalUsed`, gophertunnel `Event` et `PortalUsedEvent`.
+
+/// Statistique d'un passage de portail, que BDS 1.26.66.1 envoie au joueur juste avant le ChangeDimension
+/// d'un portail du Nether, de l'entrée dans l'End et de sa sortie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PortalUsedEvent {
+    pub actor_unique_id: i64,
+    pub from_dimension: i32,
+    pub to_dimension: i32,
+}
+
+impl PortalUsedEvent {
+    /// `LegacyTelemetryEventPacketPayload::Type::PortalUsed`, et rang de la variante dans `Event Data`.
+    const PORTAL_USED: u32 = 3;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(16);
+        w.write_var_i64(self.actor_unique_id);
+        w.write_var_i32(Self::PORTAL_USED as i32);
+        w.write_bool(true);
+        w.write_var_u32(Self::PORTAL_USED);
+        w.write_var_i32(self.from_dimension);
+        w.write_var_i32(self.to_dimension);
+        w.into_bytes()
+    }
+}
+
+/// Statistique d'un portail du Nether allumé (variante `PortalCreated`, type et rang 2) : VarInt32 de la
+/// dimension. BDS 1.26.66.1 l'envoie au joueur qui allume le cadre, après les blocs du portail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PortalBuiltEvent {
+    pub actor_unique_id: i64,
+    pub dimension: i32,
+}
+
+impl PortalBuiltEvent {
+    /// `LegacyTelemetryEventPacketPayload::Type::PortalCreated`, et rang de la variante dans `Event Data`.
+    const PORTAL_CREATED: u32 = 2;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(12);
+        w.write_var_i64(self.actor_unique_id);
+        w.write_var_i32(Self::PORTAL_CREATED as i32);
+        w.write_bool(true);
+        w.write_var_u32(Self::PORTAL_CREATED);
+        w.write_var_i32(self.dimension);
+        w.into_bytes()
+    }
+}
+
+// ── LevelEventGeneric 9801, joueurs endormis ──
+//
+// VarInt32 identifiant (9801, `LevelEvent::SleepingPlayers`)
+// composé NBT réseau sans en-tête : trois TAG_Int dans l'ordre alphabétique, puis TAG_End.
+
+/// Compte des joueurs endormis, que BDS 1.26.66.1 envoie à la connexion, à chaque changement de dimension et à
+/// chaque mort. Corps relevé sur BDS : `ableToSleep`, `overworldPlayerCount`, `sleepingPlayerCount`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SleepingPlayers {
+    pub able_to_sleep: i32,
+    pub overworld_player_count: i32,
+    pub sleeping_player_count: i32,
+}
+
+impl SleepingPlayers {
+    pub const EVENT_ID: i32 = 9801;
+
+    /// Corps du paquet `LevelEventGeneric`.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(64);
+        w.write_var_i32(Self::EVENT_ID);
+        for (name, value) in [
+            ("ableToSleep", self.able_to_sleep),
+            ("overworldPlayerCount", self.overworld_player_count),
+            ("sleepingPlayerCount", self.sleeping_player_count),
+        ] {
+            /// `TAG_Int`.
+            const TAG_INT: u8 = 3;
+            w.write_u8(TAG_INT);
+            w.write_string(name);
+            w.write_var_i32(value);
+        }
+        w.write_u8(0);
+        w.into_bytes()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Octets d'un passage de portail relevé sur BDS 1.26.66.1 (Overworld vers Nether, 10 octets).
+    #[test]
+    fn portal_used_event_matches_bds() {
+        let event = PortalUsedEvent {
+            actor_unique_id: -17179869183,
+            from_dimension: dimension_ids::OVERWORLD,
+            to_dimension: dimension_ids::NETHER,
+        };
+        assert_eq!(
+            event.encode(),
+            [0xfd, 0xff, 0xff, 0xff, 0x7f, 0x06, 0x01, 0x03, 0x00, 0x02]
+        );
+    }
+
+    #[test]
+    fn portal_built_event_layout() {
+        let event = PortalBuiltEvent {
+            actor_unique_id: -1,
+            dimension: dimension_ids::NETHER,
+        };
+        assert_eq!(event.encode(), [0x01, 0x04, 0x01, 0x02, 0x02]);
+    }
+
+    /// Corps relevé sur BDS 1.26.66.1 avec un seul joueur connecté.
+    #[test]
+    fn sleeping_players_matches_bds() {
+        let mut expected = vec![0x92, 0x99, 0x01];
+        expected.extend_from_slice(b"\x03\x0bableToSleep\x02");
+        expected.extend_from_slice(b"\x03\x14overworldPlayerCount\x02");
+        expected.extend_from_slice(b"\x03\x13sleepingPlayerCount\x00\x00");
+        let event = SleepingPlayers {
+            able_to_sleep: 1,
+            overworld_player_count: 1,
+            sleeping_player_count: 0,
+        };
+        assert_eq!(event.encode(), expected);
+    }
 
     #[test]
     fn show_credits_roundtrip() {

@@ -274,6 +274,8 @@ pub struct Connection {
 
     // État portail Nether (timer "dans le portail" + cooldown anti-rebond).
     pub(super) portal_state: crate::nether_portal::PortalState,
+    /// Écrans de chargement déjà annoncés par ChangeDimension (`LoadingScreenID`, 0 au premier changement).
+    pub(super) loading_screens: u32,
     /// Générique de fin déjà vu, et générique ouvert en attente de la réponse du client.
     pub(super) seen_credits: bool,
     pub(super) credits_pending: bool,
@@ -383,6 +385,7 @@ impl Connection {
             portal_state: crate::nether_portal::PortalState::new(
                 crate::dimensions::DimensionId::Overworld,
             ),
+            loading_screens: 0,
             seen_credits: false,
             credits_pending: false,
             config,

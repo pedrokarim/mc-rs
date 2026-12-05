@@ -161,6 +161,8 @@ pub mod packet_id {
     pub const CAMERA_AIM_ASSIST: u32 = 316;
     pub const UPDATE_PLAYER_GAME_TYPE: u32 = 151;
     pub const LEVEL_EVENT_GENERIC: u32 = 124;
+    /// Mojang `LegacyTelemetryEventPacket` (`[cereal:packet]` 65), le paquet `Event` de gophertunnel.
+    pub const LEGACY_TELEMETRY_EVENT: u32 = 65;
     /// Mojang `UpdateSubChunkBlocksPacket` (`[cereal:packet]` 172).
     pub const UPDATE_SUB_CHUNK_BLOCKS: u32 = 172;
     pub const SET_DEFAULT_GAME_TYPE: u32 = 105;

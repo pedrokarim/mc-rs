@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::chunk_cache::{ChunkCache, SharedStorage};
+use super::player_roster::PlayerRoster;
 use super::portal_records::PortalRecords;
 
 /// Identifiant de générateur pour chaque dimension : celui de l'Overworld vient de la configuration, le Nether et
@@ -27,6 +28,8 @@ pub struct Worlds {
     end: Arc<Mutex<ChunkCache>>,
     /// Portails du Nether connus, toutes dimensions.
     portals: Arc<Mutex<PortalRecords>>,
+    /// Joueurs en jeu et leur sommeil.
+    roster: PlayerRoster,
 }
 
 impl Worlds {
@@ -57,6 +60,7 @@ impl Worlds {
             nether: mk(NETHER_GENERATOR, 1),
             end: mk(END_GENERATOR, 2),
             portals: Arc::new(Mutex::new(PortalRecords::load(None))),
+            roster: PlayerRoster::default(),
         }
     }
 
@@ -76,6 +80,10 @@ impl Worlds {
 
     pub fn portals(&self) -> &Arc<Mutex<PortalRecords>> {
         &self.portals
+    }
+
+    pub fn roster(&self) -> &PlayerRoster {
+        &self.roster
     }
 
     /// Clone l'`Arc` du cache d'une dimension (pour réassigner `Connection.chunk_cache`).

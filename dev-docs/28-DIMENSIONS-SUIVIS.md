@@ -98,8 +98,14 @@ le bot.
 - [x] Portail du Nether : la liste `PortalRecords` de BDS (`world/portal_records.rs`) retrouve le portail
   d'arrivée à moins de 128 blocs sur chaque axe et y pose le joueur, dans la colonne la plus proche de la
   cible. Vérifié par un bot contre mc-rs (aller dans un nouveau portail, retour dans le portail de départ).
-- [ ] Emplacement d'un portail neuf : BDS le pose à 14 à 16 blocs de la cible dans les essais relevés ;
-  l'algorithme n'est pas reproduit (mc-rs le pose au sol le plus proche de la cible).
+- [ ] Emplacement d'un portail neuf : mc-rs suit dragonfly `CreateNetherPortal` (`world/nether_portal_build.rs`),
+  repris de `Teleporter::makePortal` de Java 1.12. Dans un carré de 33 blocs autour du point visé, la place
+  la plus proche (hauteur comprise) où tient un cadre de 4 × 5 avec 3 rangs de sol plein, sinon une place
+  étroite, sinon une plateforme d'obsidienne en l'air ; direction de départ tirée au hasard. Cohérent avec les
+  portails de BDS posés à 14 et 16 blocs de la cible, mais pas relevé : BDS et mc-rs n'ont pas le même Nether,
+  et la direction de départ dépend du générateur aléatoire de BDS. Pour un portail neuf, BDS envoie aussi le
+  ChangeDimension au point visé (x / 8, hauteur des yeux, z / 8) et le MovePlayer vers le portail construit
+  3 s plus tard ; mc-rs envoie les deux à l'emplacement du portail.
 - [x] Portail de l'End : arrivée en (100, 50, 0), plateforme d'obsidienne 5 × 5 en y = 49, air sur trois
   blocs au-dessus, comme BDS.
 - [x] Sortie de l'End : générique (ShowCredits) la première fois seulement, puis retour au point de
@@ -123,14 +129,26 @@ le bot.
   fort ; BDS vise la pièce de départ, que mc-rs ne génère pas), la poussée de l'œil par le joueur qu'il
   traverse, les 58 métadonnées de l'AddActor que mc-rs n'envoie pas, et l'arrondi des angles (BDS tronque
   vers zéro, `angle_byte` arrondit : un cran d'écart sur certains deltas).
-- [ ] Changement de dimension : la suite de BDS est reproduite (ChangeDimension à la position des pieds,
-  chunks, MovePlayer « reset », PlayerAction 14, ni StopSound ni PlayStatus) sauf l'`Event` de statistique
-  et le `LevelEventGeneric` des joueurs endormis, que mc-rs n'envoie pas. BDS envoie le MovePlayer environ
-  300 ms après ChangeDimension, quand les chunks autour du joueur sont prêts ; mc-rs l'envoie tout de suite
-  après le premier lot de chunks.
-- [ ] Mort et réapparition d'une dimension à l'autre (`connection/health.rs`) : en place, jamais comparées à
-  BDS.
-- [ ] Météo au changement de dimension : non comparée.
+- [x] Changement de dimension : la suite de BDS est reproduite (ChangeDimension à la position des pieds,
+  chunks, MovePlayer « reset », PlayerAction 14, ni StopSound ni PlayStatus). Suite `dimensions` du banc
+  (`harnesses/12-dimensions.json`), identique chez BDS et mc-rs : `Event` `PortalBuilt` à l'allumage d'un
+  portail, `Event` `PortalUsed` (départ, arrivée) avant le ChangeDimension d'un portail, compte des joueurs
+  endormis (`LevelEventGeneric` 9801) après chaque ChangeDimension, à la connexion et à chaque mort,
+  `LoadingScreenID` numéroté par joueur (aucun pour une réapparition). Restent : BDS envoie le MovePlayer
+  environ 300 ms après ChangeDimension, quand les chunks autour du joueur sont prêts, mc-rs tout de suite
+  après le premier lot de chunks ; le compte des joueurs endormis n'a été relevé qu'avec un seul joueur
+  (1, 1, 0 : BDS compte dans `overworldPlayerCount` le joueur qui est dans le Nether), mc-rs compte tous les
+  joueurs comme Allay et ne l'envoie pas quand un joueur se couche ; les `Event` des commandes et de la mort
+  (`SlashCommand`, `PlayerDied`) restent absents de mc-rs.
+- [x] Mort et réapparition d'une dimension à l'autre : harnais `dimensions/mort-dans-le-nether`, identique chez
+  BDS et mc-rs. Au clic sur « Réapparaître » (Respawn « prêt côté client »), BDS fait passer le joueur dans
+  l'Overworld avant les deux Respawn : ChangeDimension au bloc des pieds du point de réapparition, sans
+  drapeau `respawn` ni écran de chargement, compte des joueurs endormis, chunks autour de la position de la
+  mort, PlayerAction 14, sans MovePlayer. Le bot du banc répond à ce ChangeDimension comme à un autre (écran de
+  chargement, PlayerAction 14) et BDS le déconnecte (49, `UnexpectedPacket`) : le harnais est le dernier de
+  la suite. Mort dans l'End : non relevée, même chemin chez mc-rs.
+- [x] Météo au changement de dimension : harnais `dimensions/pluie-puis-nether`. BDS n'envoie aucun
+  LevelEvent de météo au passage dans le Nether ni au retour dans l'Overworld où il pleut, mc-rs non plus.
 
 ## Monde dans chaque dimension
 
