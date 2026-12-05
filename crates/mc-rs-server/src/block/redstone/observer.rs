@@ -2,7 +2,7 @@
 //! observe ; tout changement d'état du bloc de ce côté programme une impulsion (`powered_bit`) émise par la face
 //! opposée, puissance faible et forte 15.
 
-use super::{notify_around, MAX_POWER};
+use super::MAX_POWER;
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::{self, Facing};
 use crate::block::state;
@@ -68,11 +68,9 @@ impl Observer {
         let Some(new_id) = state::with_bool(id, "powered_bit", on) else {
             return;
         };
+        // Producteur : ses voisins et le bloc qu'il alimente le voient à l'évaluation suivante du circuit
+        // (`redstone::on_state_change`).
         w.set(pos, new_id);
-        w.update_around(pos);
-        if let Some(face) = observed_face(id) {
-            notify_around(w, face.opposite().side(pos));
-        }
     }
 }
 
@@ -137,11 +135,14 @@ mod tests {
         assert!(!powered(block(&cache, [1, y, 0])));
         run(&mut cache, 1);
         assert!(powered(block(&cache, [1, y, 0])));
+        // La lampe ne le voit qu'à l'évaluation suivante du circuit, au tick pair qui suit (BDS : un tick après
+        // l'observateur, banc de parité `survie-redstone/observateur`).
+        assert_eq!(state::short_name(block(&cache, [2, y, 0])), "redstone_lamp");
+        run(&mut cache, 2);
         assert_eq!(
             state::short_name(block(&cache, [2, y, 0])),
             "lit_redstone_lamp"
         );
-        run(&mut cache, 2);
         assert!(!powered(block(&cache, [1, y, 0])));
     }
 

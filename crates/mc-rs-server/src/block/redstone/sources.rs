@@ -2,7 +2,7 @@
 //! piégé ; valeurs que lit un comparateur ; capteurs d'entités (plaques, fil de déclenchement, rail détecteur)
 //! appelés à chaque tick.
 
-use super::{notify_around, MAX_POWER};
+use super::{notify_source, MAX_POWER};
 use mc_rs_proto::packets::player::ItemStack;
 
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction};
@@ -86,7 +86,9 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     let entities = cache.block_updates.redstone.entities.clone();
     let mut touched: Vec<[i32; 3]> = Vec::new();
     for e in &entities {
-        let y = e.min[1].floor() as i32;
+        // Pieds tirés des yeux (y - 1,621) en f32 : 199,99998 pour un joueur debout en y = 200, qui doit compter
+        // sur le bloc 200 (plaque de pression, banc de parité `survie-redstone/plaque`).
+        let y = (e.min[1] + 0.001).floor() as i32;
         for x in (e.min[0].floor() as i32)..=(e.max[0].floor() as i32) {
             for z in (e.min[2].floor() as i32)..=(e.max[2].floor() as i32) {
                 if !touched.contains(&[x, y, z]) {
@@ -209,7 +211,7 @@ impl Target {
             .fold(0.0f32, f32::max);
         let strength = ((0.5 - distance) / 0.5 * 15.0).ceil().clamp(1.0, 15.0) as u8;
         w.redstone().target_power.insert(pos, strength);
-        notify_around(w, pos);
+        notify_source(w, pos);
         w.schedule(pos, if arrow { 20 } else { 8 });
     }
 }
@@ -260,7 +262,7 @@ pub fn projectile_hit(
 impl Behavior for Target {
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         if w.redstone().target_power.remove(&pos).is_some() {
-            notify_around(w, pos);
+            notify_source(w, pos);
         }
     }
 
@@ -319,7 +321,6 @@ impl DaylightDetector {
         if power != signal(id) {
             if let Some(new_id) = state::with_int(id, SIGNAL, power as i32) {
                 w.set(pos, new_id);
-                notify_around(w, pos);
             }
         }
     }
@@ -443,7 +444,6 @@ impl PressurePlate {
             return;
         };
         w.set(pos, new_id);
-        notify_around(w, pos);
         if new > 0 && old == 0 {
             w.block_sound("pressure_plate.click_on", pos, new_id);
         } else if new == 0 && old > 0 {

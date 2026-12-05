@@ -171,6 +171,10 @@ type compareSpec struct {
 	// Fréquence des paquets listés dans Packets, par seconde et par entité, à Tolerance près (relative).
 	Rate bool `json:"rate"`
 
+	// Changements de blocs d'une région pendant le harnais, avec leur tick depuis le premier (parity_changes.go).
+	// Tolerance s'applique aux ticks (1 pour admettre un tick d'écart de réception).
+	Changes *region `json:"changes"`
+
 	// États de blocs d'une région (bornes incluses), lus dans les chunks reçus en fin de harnais.
 	Blocks *region `json:"blocks"`
 	// Biomes d'une région.
@@ -203,6 +207,8 @@ func (c compareSpec) label() string {
 		return fmt.Sprintf("ordre des paquets (%d types suivis)", len(c.Packets))
 	case len(c.Packets) > 0:
 		return strings.Join(c.Packets, ", ")
+	case c.Changes != nil:
+		return fmt.Sprintf("changements %v → %v", c.Changes.From, c.Changes.To)
 	case c.Blocks != nil:
 		return fmt.Sprintf("blocs %v → %v", c.Blocks.From, c.Blocks.To)
 	case c.Biomes != nil:

@@ -51,6 +51,12 @@ func isBlockKey(k string) bool {
 
 func (n *normalizer) value(key string, v any) any {
 	switch {
+	case key == "SyncedUpdateEntityUniqueID":
+		// Sans entité liée (SyncedUpdateType 0), la valeur est une constante du serveur, gardée telle quelle.
+		if x, ok := v.(uint64); ok && (x == 0 || x == ^uint64(0)) {
+			return v
+		}
+		return "$entity"
 	case isEntityKey(key):
 		switch x := v.(type) {
 		case int64:

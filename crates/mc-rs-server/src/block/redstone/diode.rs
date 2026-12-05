@@ -174,7 +174,8 @@ impl Behavior for Repeater {
             return;
         }
         if is_powered_diode(id) != (input_strength(w, pos, id) > 0) {
-            w.schedule(pos, Self::delay(id));
+            let delay = super::capacitor_delay(w, Self::delay(id));
+            w.schedule(pos, delay);
         }
     }
 
@@ -287,7 +288,8 @@ impl Comparator {
         if Self::compute(w, pos, id) != Self::output(w, pos)
             || is_powered_diode(id) != Self::should_turn_on(w, pos, id)
         {
-            w.schedule(pos, REDSTONE_TICK);
+            let delay = super::capacitor_delay(w, REDSTONE_TICK);
+            w.schedule(pos, delay);
         }
     }
 

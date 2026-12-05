@@ -115,7 +115,6 @@ impl Behavior for Lectern {
         if powered(id) {
             if let Some(off) = state::with_bool(id, "powered_bit", false) {
                 w.set(pos, off);
-                notify_around(w, pos);
             }
         }
     }
@@ -164,7 +163,6 @@ pub fn turn_page(cache: &mut ChunkCache, pos: [i32; 3], page: u8, player: [f32; 
         w.set(pos, on);
     }
     w.schedule(pos, PULSE);
-    notify_around(&mut w, pos);
 }
 
 #[cfg(test)]

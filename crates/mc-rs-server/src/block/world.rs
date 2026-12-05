@@ -94,8 +94,8 @@ pub enum EntityRequest {
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.
 #[derive(Default)]
 pub struct Effects {
-    /// Positions dont le bloc (première couche) a changé.
-    pub changed: Vec<[i32; 3]>,
+    /// Blocs écrits (première couche), dans l'ordre : position et état écrit.
+    pub changed: Vec<([i32; 3], u32)>,
     /// Positions dont le liquide de la seconde couche a changé.
     pub liquid_changed: Vec<[i32; 3]>,
     /// Paquets à diffuser tels quels (sons, particules) : identifiant et charge utile.
@@ -195,7 +195,7 @@ impl<'a> BlockWorld<'a> {
         }
         let had_liquid = self.get_liquid(pos) != BLOCKS.air;
         self.cache.set_block(pos[0], pos[1], pos[2], id);
-        self.updates().effects.changed.push(pos);
+        self.updates().effects.changed.push((pos, id));
         if had_liquid && self.get_liquid(pos) == BLOCKS.air {
             self.updates().effects.liquid_changed.push(pos);
         }
@@ -209,7 +209,7 @@ impl<'a> BlockWorld<'a> {
         }
         self.cache
             .set_block_without_update(pos[0], pos[1], pos[2], id);
-        self.updates().effects.changed.push(pos);
+        self.updates().effects.changed.push((pos, id));
     }
 
     /// Fixe le liquide de la seconde couche.

@@ -4,7 +4,7 @@
 //! crochets émettent 15 (forte vers leur bloc d'appui). Le fil est vérifié toutes les 10 ticks tant qu'il est
 //! enfoncé. Branches `minecraft:connection_*` du fil : fil ou crochet tourné vers lui de ce côté.
 
-use super::{notify_around, MAX_POWER};
+use super::MAX_POWER;
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::{self, Facing};
 use crate::block::families::adjacent_support;
@@ -128,7 +128,6 @@ impl TripwireHook {
             return;
         };
         w.set(pos, new_id);
-        notify_around(w, pos);
         let center = crate::block::world::center(pos);
         if powered != was_powered {
             w.sound(if powered { "power.on" } else { "power.off" }, center);

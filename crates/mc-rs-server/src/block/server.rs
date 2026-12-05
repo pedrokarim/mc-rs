@@ -140,8 +140,10 @@ pub struct Outgoing {
     pub skip: Vec<(usize, std::net::SocketAddr)>,
 }
 
-/// Vide les effets de chaque dimension. Les blocs changés sont lus dans leur état final (une seule mise à jour
-/// par position, sur les deux couches).
+/// Vide les effets de chaque dimension. Blocs de la première couche comme BDS 1.26.66.1 (banc de parité, suite
+/// `survie-redstone`) : chaque écriture est envoyée, un UpdateBlock pour un sous-chunk où un seul bloc a été
+/// écrit, sinon un UpdateSubChunkBlocks avec toutes les écritures du sous-chunk (le piston y met l'air puis le
+/// bloc en mouvement à la même position). Seconde couche : une mise à jour par position, dans son état final.
 pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
     let mut out = Vec::new();
     for dim in 0..3 {
@@ -154,16 +156,37 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
         let effects = cache.block_updates.take_effects();
         let mut packets = Vec::new();
         let mut skip = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for &pos in &effects.changed {
-            if seen.insert(pos) {
-                let runtime_id = cache
-                    .peek_block(pos[0], pos[1], pos[2])
-                    .unwrap_or(BLOCKS.air);
-                for &(_, addr) in effects.predicted.iter().filter(|(p, _)| *p == pos) {
-                    skip.push((packets.len(), addr));
+        let mut groups: Vec<([i32; 3], Vec<BlockWrite>)> = Vec::new();
+        let mut predicted_sent = std::collections::HashSet::new();
+        for &(pos, runtime_id) in &effects.changed {
+            // Bloc prédit par un client : envoyé seul, dans son état final, sauf à ce client.
+            if effects.predicted.iter().any(|(p, _)| *p == pos) {
+                if predicted_sent.insert(pos) {
+                    let runtime_id = cache
+                        .peek_block(pos[0], pos[1], pos[2])
+                        .unwrap_or(BLOCKS.air);
+                    for &(_, addr) in effects.predicted.iter().filter(|(p, _)| *p == pos) {
+                        skip.push((packets.len(), addr));
+                    }
+                    packets.push(update_block(pos, runtime_id, 0));
                 }
+                continue;
+            }
+            let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
+            match groups.iter_mut().find(|(o, _)| *o == origin) {
+                Some((_, writes)) => {
+                    if writes.last() != Some(&(pos, runtime_id)) {
+                        writes.push((pos, runtime_id));
+                    }
+                }
+                None => groups.push((origin, vec![(pos, runtime_id)])),
+            }
+        }
+        for (origin, writes) in groups {
+            if let [(pos, runtime_id)] = writes[..] {
                 packets.push(update_block(pos, runtime_id, 0));
+            } else {
+                packets.push(sub_chunk_blocks(origin, &writes));
             }
         }
         let mut seen = std::collections::HashSet::new();
@@ -185,6 +208,34 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
         });
     }
     out
+}
+
+/// Bloc écrit : position et état.
+type BlockWrite = ([i32; 3], u32);
+
+fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
+    let standard = writes
+        .iter()
+        .map(
+            |&(position, runtime_id)| mc_rs_proto::packets::world::SubChunkBlockChange {
+                position,
+                runtime_id,
+                flags: 3,
+                synced_entity_unique_id: 0,
+                synced_type: 0,
+            },
+        )
+        .collect();
+    let payload = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
+        sub_chunk_origin: origin,
+        standard,
+        extra: Vec::new(),
+    }
+    .encode();
+    (
+        mc_rs_proto::packets::packet_id::UPDATE_SUB_CHUNK_BLOCKS,
+        payload,
+    )
 }
 
 fn update_block(position: [i32; 3], runtime_id: u32, layer: u32) -> (u32, Vec<u8>) {

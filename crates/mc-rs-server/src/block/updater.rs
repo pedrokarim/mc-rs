@@ -97,6 +97,13 @@ impl BlockUpdates {
 /// Un tick de jeu des blocs d'une dimension. `players` : chunks où se trouvent les joueurs de la dimension.
 pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
+    // Évaluation du circuit de redstone avant les mises à jour programmées : l'impulsion de 2 ticks d'un
+    // observateur y est toujours vue (BDS). Les répéteurs de 1 tick et les comparateurs qui y voient leur entrée
+    // changer passent dans les mises à jour programmées qui suivent.
+    if crate::block::redstone::begin_eval(cache) {
+        neighbour_updates(cache);
+        crate::block::redstone::end_eval(cache);
+    }
     scheduled_updates(cache);
     neighbour_updates(cache);
     crate::block::redstone::tick(cache, players);
@@ -156,6 +163,10 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     loop {
         state_changes(cache);
         for changed in cache.take_changes() {
+            // Producteur de redstone changé : ses voisins attendent l'évaluation du circuit.
+            if cache.block_updates.redstone.quiet.remove(&changed) {
+                continue;
+            }
             let skip_self = cache.block_updates.no_self_update.remove(&changed);
             for d in NEIGHBOURHOOD {
                 if skip_self && d == [0, 0, 0] {

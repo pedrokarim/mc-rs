@@ -54,6 +54,14 @@ pub struct RedstoneState {
     pub entities: Vec<sources::EntityBox>,
     /// Joueurs qui regardent chaque conteneur ouvert (puissance du coffre piégé).
     pub viewers: HashMap<[i32; 3], u32>,
+    /// Producteurs dont la sortie a changé, avec le tick de l'évaluation du circuit où leurs voisins le verront
+    /// ([`notify_source`]).
+    pub deferred: Vec<([i32; 3], u64)>,
+    /// Producteurs changés dans ce tick : leurs voisins ne sont pas mis à jour tout de suite, ils le seront à
+    /// l'évaluation du circuit (vidé en fin de tick).
+    pub quiet: HashSet<[i32; 3]>,
+    /// Vrai pendant l'évaluation du circuit qui suit un changement de producteur.
+    pub in_eval: bool,
 }
 
 /// Comportements de redstone de la palette (`short` : nom sans `minecraft:`).
@@ -201,6 +209,82 @@ pub fn notify_around(w: &mut BlockWorld, pos: [i32; 3]) {
     }
 }
 
+// ---------------------------------------------------------------------------------- Évaluation du circuit
+//
+// BDS n'applique pas la redstone par mises à jour de voisins comme Java : son système de circuit s'évalue tous
+// les deux ticks de jeu. Relevé sur BDS 1.26.66.1 (banc de parité, suites `survie-redstone` et sonde à deux
+// leviers) :
+// - un producteur (levier, bouton, plaque, observateur…) qui change n'est vu qu'à l'évaluation suivante : fil,
+//   lampe, trappe et porte changent 2 à 3 ticks après le levier, tous dans le même paquet ;
+// - à cette évaluation, un répéteur de délai k ou un comparateur (k = 1) qui voit son entrée changer donne sa
+//   sortie k - 1 évaluations plus tard (le répéteur de 1 tick et le comparateur dans la même évaluation que le
+//   fil) ; vu depuis un autre répéteur, son délai reste de k évaluations ;
+// - les récepteurs voient la sortie d'un répéteur ou d'un comparateur dans le tick où elle change.
+
+/// Un producteur a changé de sortie : ses voisins le verront à la prochaine évaluation du circuit, au premier
+/// tick pair qui suit.
+pub fn notify_source(w: &mut BlockWorld, pos: [i32; 3]) {
+    let due = (w.current_tick() / 2 + 1) * 2;
+    let state = w.redstone();
+    if !state.deferred.iter().any(|&(p, _)| p == pos) {
+        state.deferred.push((pos, due));
+    }
+}
+
+/// Producteur au sens du circuit de BDS : source de puissance qui n'est ni le fil, ni une torche, ni un répéteur,
+/// ni un comparateur (ceux-là sont évalués par le circuit lui-même).
+fn is_producer(id: u32) -> bool {
+    components::is_signal_source(id)
+        && !matches!(
+            state::short_name(id),
+            "redstone_wire"
+                | "redstone_torch"
+                | "unlit_redstone_torch"
+                | "unpowered_repeater"
+                | "powered_repeater"
+                | "unpowered_comparator"
+                | "powered_comparator"
+        )
+}
+
+/// Délai d'un répéteur ou d'un comparateur qui voit son entrée changer : pendant l'évaluation du circuit, une
+/// évaluation de moins (voir plus haut).
+pub fn capacitor_delay(w: &mut BlockWorld, delay: u64) -> u64 {
+    if w.redstone().in_eval {
+        delay.saturating_sub(2)
+    } else {
+        delay
+    }
+}
+
+/// Évaluation du circuit, les ticks pairs : les producteurs changés depuis la précédente préviennent leurs
+/// voisins. Vrai si des mises à jour ont été demandées (`in_eval` reste vrai jusqu'à [`end_eval`]).
+pub fn begin_eval(cache: &mut ChunkCache) -> bool {
+    let now = cache.block_updates.tick;
+    cache.block_updates.redstone.quiet.clear();
+    if !now.is_multiple_of(2) || cache.block_updates.redstone.deferred.is_empty() {
+        return false;
+    }
+    let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut cache.block_updates.redstone.deferred)
+        .into_iter()
+        .partition(|&(_, at)| at <= now);
+    cache.block_updates.redstone.deferred = later;
+    if due.is_empty() {
+        return false;
+    }
+    cache.block_updates.redstone.in_eval = true;
+    let mut w = BlockWorld::new(cache);
+    for (pos, _) in due {
+        notify_around(&mut w, pos);
+    }
+    true
+}
+
+/// Fin de l'évaluation du circuit, une fois ses mises à jour de voisins traitées.
+pub fn end_eval(cache: &mut ChunkCache) {
+    cache.block_updates.redstone.in_eval = false;
+}
+
 /// Une position a changé d'état (`ChunkCache::set_block`) : observateurs tournés vers elle, fil retiré dont les
 /// voisins en diagonale doivent se recalculer, source retirée dont les conducteurs voisins doivent prévenir
 /// leurs voisins.
@@ -213,9 +297,13 @@ pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
     if is_wire(old) && !is_wire(new) {
         wire::on_removed(w, pos);
     }
-    // Une source qui change d'état (levier, bouton, plaque…) ou qui disparaît prévient aussi les voisins des
+    // Un producteur qui change d'état (levier, bouton, plaque…) n'est vu par ses voisins qu'à l'évaluation
+    // suivante du circuit ; une source qui apparaît ou disparaît prévient tout de suite ses voisins et ceux des
     // conducteurs qui la touchent. Le fil s'en charge lui-même (`wire::update_network`).
-    if (components::is_component(old) || components::is_component(new))
+    if state::same_type(old, new) && is_producer(new) {
+        w.redstone().quiet.insert(pos);
+        notify_source(w, pos);
+    } else if (components::is_component(old) || components::is_component(new))
         && !is_wire(old)
         && !is_wire(new)
     {

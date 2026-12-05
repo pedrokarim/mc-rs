@@ -6,7 +6,7 @@
 //! `rail_direction` : 0 nord-sud, 1 est-ouest, 2 à 5 pentes montant vers l'est, l'ouest, le nord et le sud, 6 à
 //! 9 virages sud-est, sud-ouest, nord-ouest, nord-est (rail simple seulement).
 
-use super::{is_powered, notify_around, MAX_POWER};
+use super::{is_powered, MAX_POWER};
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::Facing;
 use crate::block::physics;
@@ -409,7 +409,6 @@ pub fn on_entity_inside(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     }
     if let Some(new_id) = state::with_bool(id, DATA, true) {
         w.set(pos, new_id);
-        notify_around(w, pos);
         w.schedule(pos, DETECTOR_INTERVAL);
     }
 }
@@ -479,8 +478,9 @@ impl Behavior for Rail {
         if minecart_on(w, pos) {
             w.schedule(pos, DETECTOR_INTERVAL);
         } else {
-            set_active(w, pos, id, false);
-            notify_around(w, pos);
+            if let Some(new_id) = state::with_bool(id, DATA, false) {
+                w.set(pos, new_id);
+            }
         }
     }
 

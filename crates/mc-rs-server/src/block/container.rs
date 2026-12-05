@@ -287,7 +287,7 @@ pub fn change_viewers(w: &mut BlockWorld, pos: [i32; 3], delta: i32) -> u32 {
         viewers.remove(&pos);
     }
     if state::short_name(w.get(pos)) == "trapped_chest" {
-        w.notify_redstone(pos);
+        crate::block::redstone::notify_source(w, pos);
     }
     before
 }
