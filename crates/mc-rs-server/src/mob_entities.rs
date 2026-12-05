@@ -2417,7 +2417,12 @@ impl MobEntityManager {
             // Un véhicule détruit disparaît sans animation de mort (BDS 1.26.66.1, `killveh.json`).
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
-            let drops = if self.entity_drops {
+            // `/kill` lâche l'objet du wagonnet même avec `doEntityDrops` à faux (BDS 1.26.66.1, banc de
+            // parité, `survie-regles/kill-wagonnet`).
+            // shortcut: coffre d'un véhicule tué par /kill avec doEntityDrops à faux non mesuré (vidé ici comme
+            // avec la règle à vrai), à relever sur BDS quand un harnais le couvrira.
+            let drops = if self.entity_drops || cause == crate::event::entity::DamageCause::Suicide
+            {
                 crate::entity_interact::objects::death_drops(&mut entity, cause)
             } else {
                 Vec::new()

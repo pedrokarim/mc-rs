@@ -147,6 +147,12 @@ func (p *serverProc) console(command string, timeout time.Duration, patterns ...
 	for {
 		p.mu.Lock()
 		for _, line := range p.lines[start:] {
+			// mc-rs recopie chaque commande de la console dans son journal et y écrit son activité de fond
+			// (veille, chunks enregistrés, paquets reçus) : rien de cela n'est une réponse (BDS n'en écrit aucune
+			// avec sendCommandFeedback à faux).
+			if isBackgroundLine(line) {
+				continue
+			}
 			if len(patterns) == 0 {
 				p.mu.Unlock()
 				return line
@@ -327,4 +333,14 @@ enabled = false
 		return nil, err
 	}
 	return startProc("mc-rs", m.exe, m.dir, logPath, "Server listening on", []string{"RUST_BACKTRACE=full", "RUST_LOG=info"})
+}
+
+// isBackgroundLine : ligne du journal de mc-rs qui ne répond pas à une commande de la console.
+func isBackgroundLine(line string) bool {
+	for _, mark := range []string{"[CMD] Console: ", " watchdog: ", "chunk_cache: Saved ", " recv pkt "} {
+		if strings.Contains(line, mark) {
+			return true
+		}
+	}
+	return false
 }

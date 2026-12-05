@@ -88,11 +88,15 @@ impl Connection {
                         self.pitch = save.rotation[1];
                         self.gamemode = save.gamemode;
                         if let Some(spawn_position) = save.spawn_position {
-                            self.spawn_position = [
+                            let saved = [
                                 spawn_position[0] as f32,
                                 spawn_position[1] as f32,
                                 spawn_position[2] as f32,
                             ];
+                            // Les sauvegardes d'avant `has_personal_spawn` portent le point du monde : il ne
+                            // devient pas un point propre au joueur.
+                            self.has_personal_spawn = saved != self.spawn_position;
+                            self.spawn_position = saved;
                         }
                         self.restore_saved_survival(&save);
                         self.inventory = save.inventory.into_runtime();

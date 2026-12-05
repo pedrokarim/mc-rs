@@ -54,8 +54,9 @@ impl Connection {
             spot[1] as f32 + super::PLAYER_EYE_HEIGHT,
             spot[2] as f32 + 0.5,
         ];
-        let changed = self.spawn_position != spawn;
+        let changed = self.spawn_position != spawn || !self.has_personal_spawn;
         self.spawn_position = spawn;
+        self.has_personal_spawn = true;
         let packet = SetSpawnPosition {
             spawn_type: 0,
             position: spot,

@@ -283,7 +283,7 @@ impl PlayerSaveData {
         gamemode: i32,
         health: f32,
         hunger: f32,
-        spawn_position: [f32; 3],
+        spawn_position: Option<[f32; 3]>,
         dimension: i32,
         inventory: &PlayerInventory,
     ) -> Self {
@@ -293,11 +293,7 @@ impl PlayerSaveData {
             gamemode,
             health,
             hunger,
-            spawn_position: Some([
-                spawn_position[0] as f64,
-                spawn_position[1] as f64,
-                spawn_position[2] as f64,
-            ]),
+            spawn_position: spawn_position.map(|p| [p[0] as f64, p[1] as f64, p[2] as f64]),
             dimension,
             inventory: SavedPlayerInventory::from_runtime(inventory),
             tags: Vec::new(),
@@ -406,7 +402,7 @@ mod tests {
             1,
             20.0,
             20.0,
-            [0.5, 65.0, 8.5],
+            Some([0.5, 65.0, 8.5]),
             0,
             &PlayerInventory::new(),
         );

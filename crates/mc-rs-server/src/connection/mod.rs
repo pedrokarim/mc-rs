@@ -151,7 +151,17 @@ pub struct Connection {
     pub skin: Option<crate::skins::Skin>,
 
     // Player state
+    /// Point de réapparition : celui du joueur (lit, `/spawnpoint`) s'il en a un, sinon le point du monde
+    /// connu à la connexion.
     pub spawn_position: [f32; 3],
+    /// Vrai si `spawn_position` est un point propre au joueur ; sinon il réapparaît autour du point du monde
+    /// (`spawnRadius`, `connection/health.rs`).
+    pub has_personal_spawn: bool,
+    /// Bloc du point du monde fixé par `/setworldspawn` (ou lu dans le monde) ; `None` : celui de la
+    /// connexion, dont BDS ne garde pas la hauteur.
+    pub world_spawn_block: Option<[i32; 3]>,
+    /// Position de réapparition annoncée au client (Respawn `READY_TO_SPAWN`), reprise à l'action RESPAWN.
+    pub pending_respawn: Option<[f32; 3]>,
     pub position: [f32; 3],
     pub pitch: f32,
     pub yaw: f32,
@@ -312,6 +322,15 @@ impl Connection {
             client_pub_key_b64: None,
             skin: None,
             spawn_position,
+            has_personal_spawn: false,
+            world_spawn_block: world_spawn_override.map(|p| {
+                [
+                    p[0].floor() as i32,
+                    (p[1] - PLAYER_EYE_HEIGHT + 1e-3).floor() as i32,
+                    p[2].floor() as i32,
+                ]
+            }),
+            pending_respawn: None,
             position: spawn_position,
             pitch: 0.0,
             yaw: 0.0,

@@ -500,7 +500,9 @@ impl Connection {
             return false;
         }
 
-        let mut drops = if finite_resources {
+        // `doTileDrops` à faux : rien ne tombe (banc de parité, `survie-regles/sans-drops-de-blocs`).
+        // shortcut: l'XP des minerais reste lâchée avec la règle à faux, à mesurer sur BDS avec un minerai cassé
+        let mut drops = if finite_resources && self.game_rules.bool("doTileDrops") {
             block_break::drop_stacks(target, &tool, &mut rand::thread_rng())
         } else {
             Vec::new()

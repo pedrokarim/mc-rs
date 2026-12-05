@@ -268,6 +268,11 @@ impl Tnt {
     /// PMMP `TNT::ignite` : le bloc devient une TNT amorcée (entité créée par la boucle principale, `block::entities`)
     /// avec une mèche de `fuse` ticks.
     pub fn ignite(w: &mut BlockWorld, pos: [i32; 3], fuse: u32) {
+        // `tntExplodes` à faux : BDS 1.26.66.1 laisse le bloc de TNT tel quel, sans l'amorcer (banc de parité,
+        // `survie-regles/tnt-inerte`).
+        if !w.rules().tnt_explodes {
+            return;
+        }
         let id = w.get(pos);
         w.set(pos, BLOCKS.air);
         w.spawn(EntityRequest::PrimedTnt {

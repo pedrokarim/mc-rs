@@ -61,7 +61,11 @@ pub(super) fn make_spawn_position(world_x: i32, world_y: i32, world_z: i32) -> [
     ]
 }
 
-fn find_surface_in_loaded_world(cache: &mut ChunkCache, world_x: i32, world_z: i32) -> Option<i32> {
+pub(super) fn find_surface_in_loaded_world(
+    cache: &mut ChunkCache,
+    world_x: i32,
+    world_z: i32,
+) -> Option<i32> {
     for world_y in (-64..=319).rev() {
         let block_id = cache.get_block(world_x, world_y, world_z);
         if block_id == BLOCKS.air || block_id == BLOCKS.water {

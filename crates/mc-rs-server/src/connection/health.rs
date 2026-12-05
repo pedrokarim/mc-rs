@@ -759,9 +759,13 @@ impl Connection {
         }
         let mut out = Vec::new();
 
+        let respawn_position = match self.pending_respawn.take() {
+            Some(position) => position,
+            None => self.respawn_target().1,
+        };
         let mut ev = crate::event::player::PlayerRespawnEvent {
             player_addr: self.addr,
-            respawn_position: self.spawn_position,
+            respawn_position,
         };
         if let Ok(mut events) = self.events.lock() {
             events.call(&mut ev);
@@ -868,22 +872,70 @@ impl Connection {
         if state != respawn_state::CLIENT_READY_TO_SPAWN {
             return Vec::new();
         }
-        // Bloc des pieds. La marge absorbe l'erreur des f32 : 201.62 - 1.62 donne 199.999995, que
-        // floor() ramènerait à 199.
-        let [x, y, z] = self.spawn_position;
-        let spawn_block = [
-            x.floor(),
-            (y - super::PLAYER_EYE_HEIGHT + 1e-3).floor(),
-            z.floor(),
-        ];
+        let (spawn_block, position) = self.respawn_target();
+        self.pending_respawn = Some(position);
         let searching =
             combat_packets::encode_respawn(spawn_block, respawn_state::SEARCHING_FOR_SPAWN);
-        let ready =
-            combat_packets::encode_respawn(self.spawn_position, respawn_state::READY_TO_SPAWN);
+        let ready = combat_packets::encode_respawn(position, respawn_state::READY_TO_SPAWN);
         vec![
             self.encode_compressed_packet(packet_id::RESPAWN, &searching),
             self.encode_compressed_packet(packet_id::RESPAWN, &ready),
         ]
+    }
+
+    /// Point de réapparition, comme BDS 1.26.66.1 (banc de parité, `survie-regles` : `rayon-zero`,
+    /// `rayon-trois`, `reapparition-immediate`) : le bloc annoncé en `SEARCHING_FOR_SPAWN` et la position des
+    /// yeux où le joueur revient. Avec un point propre (lit, `/spawnpoint`), ce point. Sinon le point du monde :
+    /// annoncé à la hauteur 32 767 si le monde n'en garde pas la hauteur ; `spawnRadius` à 0, le joueur revient
+    /// sur ce bloc, sans le centrer ; au-delà, sur le dessus d'une colonne tirée dans le carré de ce rayon autour
+    /// du point (Java `ServerPlayer::adjustSpawnLocation`), au centre du bloc.
+    fn respawn_target(&self) -> ([f32; 3], [f32; 3]) {
+        let eye = super::PLAYER_EYE_HEIGHT;
+        if self.has_personal_spawn || self.current_dimension != 0 {
+            // Bloc des pieds. La marge absorbe l'erreur des f32 : 201.62 - 1.62 donne 199.999995, que
+            // floor() ramènerait à 199.
+            let [x, y, z] = self.spawn_position;
+            let block = [x.floor(), (y - eye + 1e-3).floor(), z.floor()];
+            return (block, self.spawn_position);
+        }
+        let [x, y, z] = self.world_spawn_block.unwrap_or([
+            self.spawn_position[0].floor() as i32,
+            UNKNOWN_SPAWN_HEIGHT,
+            self.spawn_position[2].floor() as i32,
+        ]);
+        let block = [x as f32, y as f32, z as f32];
+        let radius = self.game_rules.int("spawnRadius").max(0);
+        if radius == 0 {
+            let feet = if y == UNKNOWN_SPAWN_HEIGHT {
+                self.surface_feet(x, z)
+                    .unwrap_or(self.spawn_position[1] - eye)
+            } else {
+                y as f32
+            };
+            return (block, [x as f32, feet + eye, z as f32]);
+        }
+        let side = 2 * radius as i64 + 1;
+        let count = side * side;
+        let step = coprime_step(count);
+        let start = rand::Rng::gen_range(&mut rand::thread_rng(), 0..count);
+        for i in 0..count {
+            let k = (start + step * i) % count;
+            let cx = x + (k % side) as i32 - radius;
+            let cz = z + (k / side) as i32 - radius;
+            if let Some(feet) = self.surface_feet(cx, cz) {
+                return (block, [cx as f32 + 0.5, feet + eye, cz as f32 + 0.5]);
+            }
+        }
+        (block, self.spawn_position)
+    }
+
+    /// Hauteur des pieds sur le plus haut bloc plein d'une colonne chargée, deux blocs d'air au-dessus.
+    fn surface_feet(&self, x: i32, z: i32) -> Option<f32> {
+        let mut cache = self.chunk_cache.lock().ok()?;
+        if !cache.is_loaded(x, z) {
+            return None;
+        }
+        super::spawn::find_surface_in_loaded_world(&mut cache, x, z).map(|y| (y + 1) as f32)
     }
 
     /// AddPlayer de ce joueur pour un autre (même contenu qu'à la connexion).
@@ -924,7 +976,7 @@ impl Connection {
             self.gamemode,
             health,
             food,
-            self.spawn_position,
+            self.has_personal_spawn.then_some(self.spawn_position),
             self.current_dimension,
             &self.inventory,
         )
@@ -1798,6 +1850,19 @@ fn visible_effects_bits(player: &PlayerState) -> i64 {
             .filter(|e| e.visible && e.kind.has_bubbles())
             .map(|e| (e.kind.id(), e.ambient)),
     )
+}
+
+/// Hauteur annoncée par BDS 1.26.66.1 pour un point du monde dont il ne garde pas la hauteur.
+const UNKNOWN_SPAWN_HEIGHT: i32 = 32_767;
+
+/// Java `ServerPlayer::getCoprime` : un pas premier avec `count`, pour parcourir toutes les colonnes du carré
+/// une fois chacune.
+fn coprime_step(count: i64) -> i64 {
+    if count <= 16 {
+        count - 1
+    } else {
+        17
+    }
 }
 
 #[cfg(test)]

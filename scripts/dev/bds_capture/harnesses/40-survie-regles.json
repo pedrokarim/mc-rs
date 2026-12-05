@@ -1,0 +1,437 @@
+{
+  "suite": "survie-regles",
+  "description": "Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis la console, joue l'action qu'elle gouverne et remet la valeur par défaut.",
+  "world": {"transport": "raknet"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -8 196 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 212 8 air"},
+    {"command": "/fill 3 200 3 5 203 5 glass"},
+    {"command": "/fill 4 200 4 4 202 4 water"},
+    {"command": "/fill -5 200 3 -3 202 5 glass"},
+    {"command": "/fill -4 200 4 -4 201 4 air"},
+    {"command": "/fill -5 200 -5 -3 203 -3 glass"},
+    {"command": "/fill -4 200 -4 -4 201 -4 powder_snow"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 6000"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "regles-du-client",
+      "domain": "regles",
+      "description": "Règles que seul le client applique (coordonnées, jours joués, barre de repérage), changées depuis la console : le serveur envoie GameRulesChanged.",
+      "steps": [
+        {"console": "gamerule showCoordinates true"},
+        {"console": "gamerule showDaysPlayed true"},
+        {"console": "gamerule locatorbar false"},
+        {"wait": "1s"},
+        {"console": "gamerule showCoordinates false"},
+        {"console": "gamerule showDaysPlayed false"},
+        {"console": "gamerule locatorbar true"},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["GameRulesChanged"]}]
+    },
+    {
+      "name": "gamerule-joueur",
+      "domain": "regles",
+      "description": "/gamerule tapé par le joueur : réponse et GameRulesChanged.",
+      "steps": [
+        {"command": "/gamerule showcoordinates true"},
+        {"wait": "500ms"},
+        {"command": "/gamerule showCoordinates"},
+        {"wait": "500ms"},
+        {"command": "/gamerule showCoordinates false"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["GameRulesChanged"]},
+        {"packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]}
+      ]
+    },
+    {
+      "name": "commandes-muettes",
+      "domain": "regles",
+      "description": "sendCommandFeedback à faux : le joueur tape /time set puis /gamerule, ses réponses.",
+      "steps": [
+        {"console": "gamerule sendCommandFeedback false"},
+        {"wait": "500ms"},
+        {"command": "/time set 6000"},
+        {"wait": "500ms"},
+        {"command": "/gamerule showCoordinates false"},
+        {"wait": "500ms"},
+        {"console": "gamerule sendCommandFeedback true"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount", "OutputType"]},
+        {"packets": ["Text"], "fields": ["TextType", "Message", "Parameters"]}
+      ]
+    },
+    {
+      "name": "jour-fige",
+      "domain": "regles",
+      "description": "doDaylightCycle à faux : l'heure ne bouge pas en trois secondes.",
+      "steps": [
+        {"command": "/time set 1000"},
+        {"wait": "3s"},
+        {"command": "/time query daytime"},
+        {"wait": "500ms"},
+        {"command": "/time set 6000"}
+      ],
+      "compare": [{"packets": ["CommandOutput"], "fields": ["OutputMessages"]}]
+    },
+    {
+      "name": "sans-apparition",
+      "domain": "regles",
+      "description": "doMobSpawning à faux, à minuit : aucune créature n'apparaît en huit secondes.",
+      "steps": [
+        {"command": "/time set 18000"},
+        {"wait": "8s"},
+        {"command": "/time set 6000"},
+        {"wait": "500ms"}
+      ],
+      "compare": [{"packets": ["AddActor"], "order": "count"}]
+    },
+    {
+      "name": "sans-chute",
+      "domain": "regles",
+      "description": "fallDamage à faux : chute de dix blocs sans dégât.",
+      "steps": [
+        {"console": "gamerule fallDamage false"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s 0.5 210 0.5"},
+        {"fall": true},
+        {"wait": "1s"},
+        {"console": "gamerule fallDamage true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "sans-regeneration",
+      "domain": "regles",
+      "description": "naturalRegeneration à faux : chute de six blocs, puis six secondes sans que la vie remonte.",
+      "steps": [
+        {"console": "gamerule naturalRegeneration false"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s 0.5 206 0.5"},
+        {"fall": true},
+        {"wait": "6s"},
+        {"console": "gamerule naturalRegeneration true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "sans-feu",
+      "domain": "regles",
+      "description": "fireDamage à faux : deux secondes dans un feu, puis quatre dehors, sans dégât.",
+      "steps": [
+        {"console": "gamerule fireDamage false"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/setblock -4 200 4 fire"},
+        {"wait": "1s"},
+        {"command": "/tp @s -3.5 200 4.5"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "4s"},
+        {"command": "/setblock -4 200 4 air"},
+        {"console": "gamerule fireDamage true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"], "tolerance": 2.1},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "sans-noyade",
+      "domain": "regles",
+      "description": "drowningDamage à faux : dix-huit secondes sous l'eau sans dégât.",
+      "steps": [
+        {"console": "gamerule drowningDamage false"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s 4.5 200 4.5"},
+        {"wait": "18s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "1s"},
+        {"console": "gamerule drowningDamage true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"], "tolerance": 2.1},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "gel",
+      "domain": "regles",
+      "description": "Douze secondes dans la neige poudreuse : le joueur gèle, puis perd de la vie.",
+      "steps": [
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s -3.5 200 -3.5"},
+        {"wait": "12s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"], "tolerance": 2.1},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "sans-gel",
+      "domain": "regles",
+      "description": "freezeDamage à faux : douze secondes dans la neige poudreuse sans dégât.",
+      "steps": [
+        {"console": "gamerule freezeDamage false"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s -3.5 200 -3.5"},
+        {"wait": "12s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "1s"},
+        {"console": "gamerule freezeDamage true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"], "tolerance": 2.1},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "garde-inventaire",
+      "domain": "regles",
+      "description": "keepInventory à vrai : mort avec des galets et cinq niveaux ; rien ne tombe, tout est gardé.",
+      "steps": [
+        {"console": "gamerule keepInventory true"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s cobblestone 10"},
+        {"command": "/xp 5L @s"},
+        {"wait": "1s"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "3s"},
+        {"console": "gamerule keepInventory false"},
+        {"command": "/clear @s"},
+        {"command": "/xp -100L @s"},
+        {"wait": "500ms"}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "order": "count"},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"},
+        {"inventory": true},
+        {"attributes": ["minecraft:player.level"]}
+      ]
+    },
+    {
+      "name": "sans-message-de-mort",
+      "domain": "regles",
+      "description": "showDeathMessages à faux : mort sans message.",
+      "steps": [
+        {"console": "gamerule showDeathMessages false"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"},
+        {"console": "gamerule showDeathMessages true"}
+      ],
+      "compare": [{"packets": ["Text"], "fields": ["TextType", "Message", "Parameters"]}]
+    },
+    {
+      "name": "reapparition-immediate",
+      "domain": "regles",
+      "description": "doImmediateRespawn à vrai, spawnRadius à 0 : mort puis réapparition au point du monde, dont la hauteur n'est pas fixée ; paquets Respawn.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"console": "gamerule doImmediateRespawn true"},
+        {"console": "gamerule spawnRadius 0"},
+        {"wait": "500ms"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"},
+        {"console": "gamerule doImmediateRespawn false"},
+        {"console": "gamerule spawnRadius 10"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["Respawn"], "fields": ["State", "Position"]},
+        {"packets": ["DeathInfo"]}
+      ]
+    },
+    {
+      "name": "rayon-zero",
+      "domain": "regles",
+      "description": "spawnRadius à 0, point du monde en (0, 200, 6) : le joueur réapparaît sur ce bloc.",
+      "steps": [
+        {"console": "gamerule spawnRadius 0"},
+        {"command": "/setworldspawn 0 200 6"},
+        {"wait": "500ms"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"packets": ["Respawn"], "fields": ["State", "Position"]},
+        {"position": true}
+      ]
+    },
+    {
+      "name": "rayon-trois",
+      "domain": "regles",
+      "description": "spawnRadius à 3 : réapparition tirée à trois blocs au plus du point du monde.",
+      "steps": [
+        {"console": "gamerule spawnRadius 3"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"},
+        {"console": "gamerule spawnRadius 10"}
+      ],
+      "compare": [{"position": true, "tolerance": 4.3}]
+    },
+    {
+      "name": "sans-drops-de-blocs",
+      "domain": "regles",
+      "description": "doTileDrops à faux : terre cassée à la main, rien ne tombe.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"console": "gamerule doTileDrops false"},
+        {"command": "/setblock -2 200 0 dirt"},
+        {"wait": "500ms"},
+        {"break": [-2, 200, 0]},
+        {"wait": "1s"},
+        {"console": "gamerule doTileDrops true"}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "order": "count"},
+        {"blocks": {"from": [-2, 200, 0], "to": [-2, 200, 0]}}
+      ]
+    },
+    {
+      "name": "sans-butin",
+      "domain": "regles",
+      "description": "doMobLoot à faux : vache tuée par /kill, ni objet ni expérience.",
+      "steps": [
+        {"console": "gamerule doMobLoot false"},
+        {"command": "/summon cow 0.5 200 -6.5"},
+        {"wait": "1s"},
+        {"command": "/kill @e[type=cow]"},
+        {"wait": "2s"},
+        {"console": "gamerule doMobLoot true"}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "order": "count"},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "kill-wagonnet",
+      "domain": "regles",
+      "description": "doEntityDrops à faux : wagonnet tué par /kill. BDS lâche quand même le wagonnet, sans animation de mort.",
+      "steps": [
+        {"console": "gamerule doEntityDrops false"},
+        {"command": "/summon minecart 2.5 200 0.5"},
+        {"wait": "1s"},
+        {"command": "/kill @e[type=minecart]"},
+        {"wait": "2s"},
+        {"console": "gamerule doEntityDrops true"},
+        {"command": "/kill @e[type=item]"}
+      ],
+      "compare": [
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID", "Item.Stack.Count"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$entity"}, "fields": ["EventType"]},
+        {"packets": ["RemoveActor"], "order": "count"}
+      ]
+    },
+    {
+      "name": "tnt-inerte",
+      "domain": "regles",
+      "description": "tntExplodes à faux : TNT alimentée par un bloc de redstone.",
+      "steps": [
+        {"console": "gamerule tntExplodes false"},
+        {"command": "/setblock 6 200 -6 tnt"},
+        {"command": "/setblock 7 200 -6 redstone_block"},
+        {"wait": "5s"},
+        {"command": "/kill @e[type=tnt]"},
+        {"console": "gamerule tntExplodes true"}
+      ],
+      "compare": [
+        {"blocks": {"from": [5, 199, -7], "to": [8, 201, -5]}},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "feu-sans-tick",
+      "domain": "regles",
+      "description": "doFireTick à faux, randomTickSpeed à 100 : feu posé sur la pierre à côté de deux planches, cinq secondes.",
+      "steps": [
+        {"console": "gamerule doFireTick false"},
+        {"console": "gamerule randomTickSpeed 100"},
+        {"command": "/setblock 7 200 6 oak_planks"},
+        {"command": "/setblock 6 200 7 oak_planks"},
+        {"command": "/setblock 6 200 6 fire"},
+        {"wait": "5s"},
+        {"console": "gamerule randomTickSpeed 0"},
+        {"console": "gamerule doFireTick true"}
+      ],
+      "compare": [{"blocks": {"from": [5, 199, 5], "to": [8, 201, 8]}}]
+    },
+    {
+      "name": "creeper-sans-degats",
+      "domain": "regles",
+      "description": "mobGriefing à faux : un creeper explose près du joueur (résistance) sans casser de bloc.",
+      "steps": [
+        {"console": "gamerule mobGriefing false"},
+        {"command": "/effect @s resistance 15 255"},
+        {"command": "/summon creeper 2.5 200 -1.5"},
+        {"wait": "6s"},
+        {"command": "/kill @e[type=creeper]"},
+        {"console": "gamerule mobGriefing true"},
+        {"command": "/effect @s clear"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-1, 198, -5], "to": [6, 202, 2]}},
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "sans-pvp",
+      "domain": "regles",
+      "description": "pvp à faux : le second joueur frappe le premier, sans effet.",
+      "steps": [
+        {"console": "gamerule pvp false"},
+        {"player2": {"wait": "1s"}},
+        {"console": "tp Survivant2 1.5 200 0.5"},
+        {"wait": "1s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"player2": {"attack": "minecraft:player"}},
+        {"wait": "1s"},
+        {"console": "gamerule pvp true"}
+      ],
+      "compare": [
+        {"attributes": ["minecraft:health"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+      ]
+    }
+  ]
+}

@@ -137,7 +137,14 @@ impl ExecutionContext<'_> {
                 self.send_compressed(addr, packet_id::COMMAND_OUTPUT, &packet.encode());
             }
             CommandSource::Console => {
-                for line in out.lines {
+                // `sendCommandFeedback` à faux : BDS 1.26.66.1 n'écrit plus les réponses réussies dans sa
+                // console, même celle du `gamerule` qui vient de la couper (banc de parité,
+                // `survie-regles/commandes-muettes`).
+                let feedback = !matches!(
+                    self.gamerule_get("sendcommandfeedback"),
+                    Some(crate::game_rules::GameRuleValue::Bool(false))
+                );
+                for line in out.lines.into_iter().filter(|l| feedback || !l.success) {
                     let text = super::lang::render(&line.message, &line.params);
                     if line.success {
                         info!("{text}");
@@ -1125,6 +1132,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     fn set_player_spawn(&mut self, addr: SocketAddr, pos: [f32; 3]) -> Result<(), String> {
         if let Some(connection) = self.connections.get_mut(&addr) {
             connection.spawn_position = pos;
+            connection.has_personal_spawn = true;
             let block_pos = [
                 pos[0].floor() as i32,
                 pos[1].floor() as i32,
@@ -1160,6 +1168,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             block_pos[2] as f32 + 0.5,
         ];
         self.server_state.world_spawn = Some(pos);
+        for connection in self.connections.values_mut() {
+            connection.world_spawn_block = Some(block_pos);
+            if !connection.has_personal_spawn {
+                connection.spawn_position = pos;
+            }
+        }
         let packet = SetSpawnPosition {
             spawn_type: 1,
             position: block_pos,
