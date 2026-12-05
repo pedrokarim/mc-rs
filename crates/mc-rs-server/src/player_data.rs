@@ -65,6 +65,9 @@ pub struct PlayerSaveData {
     /// Tags de `/tag`, triés.
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Générique de fin déjà vu : BDS ne le montre qu'à la première sortie de l'End.
+    #[serde(default)]
+    pub seen_credits: bool,
     /// Voir [`CURRENT_PLAYER_DATA_VERSION`]. Absent des sauvegardes antérieures.
     #[serde(default)]
     pub data_version: u32,
@@ -114,6 +117,7 @@ impl Default for PlayerSaveData {
             dimension: 0,
             inventory: SavedPlayerInventory::default(),
             tags: Vec::new(),
+            seen_credits: false,
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
         }
@@ -297,6 +301,7 @@ impl PlayerSaveData {
             dimension,
             inventory: SavedPlayerInventory::from_runtime(inventory),
             tags: Vec::new(),
+            seen_credits: false,
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
         }
@@ -312,6 +317,11 @@ impl PlayerSaveData {
     pub fn with_tags<'a>(mut self, tags: impl IntoIterator<Item = &'a String>) -> Self {
         self.tags = tags.into_iter().cloned().collect();
         self.tags.sort();
+        self
+    }
+
+    pub fn with_seen_credits(mut self, seen: bool) -> Self {
+        self.seen_credits = seen;
         self
     }
 

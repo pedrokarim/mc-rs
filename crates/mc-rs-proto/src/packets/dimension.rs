@@ -19,6 +19,38 @@ pub mod dimension_ids {
     pub const THE_END: i32 = 2;
 }
 
+// ── ShowCredits (S→C et C→S, 0x4B) ──
+//
+// VarUInt64 playerActorRuntimeId
+// VarInt32  status (0 début, 1 fin)   — `ShowCreditsPacket.php`, schéma Mojang `ShowCreditsPacketPayload`
+
+/// Générique de fin : le serveur l'ouvre (`START`) à la sortie de l'End, le client répond `FINISHED` quand
+/// il se termine ou que le joueur le passe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShowCredits {
+    pub player_runtime_id: u64,
+    pub status: i32,
+}
+
+impl ShowCredits {
+    pub const START: i32 = 0;
+    pub const FINISHED: i32 = 1;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(12);
+        w.write_var_u64(self.player_runtime_id);
+        w.write_var_i32(self.status);
+        w.into_bytes()
+    }
+
+    pub fn decode(reader: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        Ok(Self {
+            player_runtime_id: reader.read_var_u64()?,
+            status: reader.read_var_i32()?,
+        })
+    }
+}
+
 // ── ChangeDimension (S→C, 0x3D) ──
 //
 // VarInt32 dimension
@@ -197,6 +229,20 @@ impl PlayerAction {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn show_credits_roundtrip() {
+        let p = ShowCredits {
+            player_runtime_id: 1,
+            status: ShowCredits::FINISHED,
+        };
+        let bytes = p.encode();
+        assert_eq!(bytes, vec![1, 2]);
+        assert_eq!(
+            ShowCredits::decode(&mut ProtoReader::new(&bytes)).unwrap(),
+            p
+        );
+    }
 
     #[test]
     fn change_dimension_roundtrip_with_loading_screen() {

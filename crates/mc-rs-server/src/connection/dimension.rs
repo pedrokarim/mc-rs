@@ -11,7 +11,7 @@
 //! automatiquement sur le bon monde.
 
 use mc_rs_proto::packets::chunks::NetworkChunkPublisherUpdate;
-use mc_rs_proto::packets::dimension::{ChangeDimension, PlayerAction};
+use mc_rs_proto::packets::dimension::{ChangeDimension, PlayerAction, ShowCredits};
 use mc_rs_proto::packets::login::{PlayStatus, PlayStatusType};
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::world::StopSound;
@@ -31,6 +31,18 @@ impl Connection {
         target_dim: i32,
         position: [f32; 3],
         safe_scan: bool,
+    ) -> Vec<Vec<u8>> {
+        self.change_dimension_as(target_dim, position, safe_scan, false)
+    }
+
+    /// [`Self::change_dimension`], avec le drapeau `respawn` de ChangeDimension : BDS le met à la sortie de
+    /// l'End, qui renvoie au point de réapparition.
+    fn change_dimension_as(
+        &mut self,
+        target_dim: i32,
+        position: [f32; 3],
+        safe_scan: bool,
+        respawn: bool,
     ) -> Vec<Vec<u8>> {
         if target_dim == self.current_dimension {
             return Vec::new();
@@ -62,7 +74,7 @@ impl Connection {
         let change = ChangeDimension {
             dimension: target_dim,
             position,
-            respawn: false,
+            respawn,
             loading_screen_id: None,
         };
         responses
@@ -209,6 +221,31 @@ impl Connection {
         self.change_dimension(target_dim, eye, false)
     }
 
+    /// Sortie de l'End par le portail : retour au point de réapparition de l'overworld.
+    fn leave_end(&mut self) -> Vec<Vec<u8>> {
+        let spawn = self.spawn_position;
+        self.change_dimension_as(0, spawn, true, true)
+    }
+
+    /// ShowCredits du client : fin du générique, le joueur quitte l'End.
+    pub(super) fn handle_show_credits(
+        &mut self,
+        reader: &mut mc_rs_proto::io::ProtoReader,
+    ) -> Vec<Vec<u8>> {
+        let Ok(credits) = ShowCredits::decode(reader) else {
+            return Vec::new();
+        };
+        if credits.status != ShowCredits::FINISHED || !self.credits_pending {
+            return Vec::new();
+        }
+        self.credits_pending = false;
+        self.seen_credits = true;
+        if self.current_dimension != 2 {
+            return Vec::new();
+        }
+        self.leave_end()
+    }
+
     /// Vérifie si le joueur se tient dans un bloc `end_portal` ; déclenche le voyage
     /// Overworld→End (plateforme) ou End→Overworld (spawn). Pas de timer (Bedrock
     /// téléporte ~immédiatement) ; pas de boucle car l'arrivée n'est pas un portail.
@@ -235,9 +272,23 @@ impl Connection {
         }
 
         if self.current_dimension == 2 {
-            // End → Overworld : retour au point de spawn.
-            let spawn = self.spawn_position;
-            self.change_dimension(0, spawn, true)
+            // End → Overworld. Relevé sur BDS 1.26.66.1 : la première fois, ShowCredits (début) et rien
+            // d'autre tant que le client n'a pas répondu ShowCredits (fin) ; ensuite, ChangeDimension
+            // vers l'overworld avec `respawn`, au point de réapparition.
+            if self.credits_pending {
+                return Vec::new();
+            }
+            if !self.seen_credits {
+                self.credits_pending = true;
+                let credits = ShowCredits {
+                    player_runtime_id: self.entity_runtime_id,
+                    status: ShowCredits::START,
+                };
+                return vec![
+                    self.encode_compressed_packet(packet_id::SHOW_CREDITS, &credits.encode())
+                ];
+            }
+            self.leave_end()
         } else {
             // Overworld → End : construit la plateforme et arrive dessus.
             let arrival_feet = {

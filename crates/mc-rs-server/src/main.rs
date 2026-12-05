@@ -170,8 +170,6 @@ pub mod difficulty;
 pub mod dimensions;
 #[allow(dead_code)]
 pub mod dragon_egg;
-#[allow(dead_code)]
-pub mod dragon_fight;
 pub mod dragon_fight_manager;
 #[allow(dead_code)]
 pub mod dripleaf;
@@ -195,16 +193,6 @@ pub mod emotes;
 pub mod enchantments;
 #[allow(dead_code)]
 pub mod end_city;
-#[allow(dead_code)]
-pub mod end_crystal;
-#[allow(dead_code)]
-pub mod end_features;
-#[allow(dead_code)]
-pub mod end_gateway;
-#[allow(dead_code)]
-pub mod end_portal;
-#[allow(dead_code)]
-pub mod ender_dragon;
 #[allow(dead_code)]
 pub mod entities_vanilla;
 #[allow(dead_code)]
@@ -673,8 +661,6 @@ async fn main() {
     let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
     let mut arrow_manager = crate::arrow_entity::ArrowEntityManager::new();
-    // Combat de l'ender dragon (DIM-J) : spawn/crystals/invulnérabilité/mort.
-    let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::new();
     let mut sign_manager = crate::sign_storage::SignManager::new();
     let mut crafting_manager = crate::crafting::CraftingManager::default();
     let recipes = crate::recipes_bds::register_all(&mut crafting_manager);
@@ -815,6 +801,12 @@ async fn main() {
 
     // Les 3 mondes (overworld / nether / end) partageant une seule LevelDB.
     let worlds = crate::world::worlds::Worlds::new(&world_dir, world_seed, &config.world.generator);
+    // Combat de l'ender dragon : état du `DragonFight` de BDS, sauvegardé avec le monde.
+    let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::load(
+        Some(&world_dir),
+        world_seed,
+        worlds.arc(2),
+    );
     // Chunks demandés par les joueurs : chargés et générés par des workers, hors de la boucle principale.
     worlds.start_chunk_workers(config.world.generation_threads);
     crate::block::server::attach_events(&worlds, &event_manager);
@@ -1410,13 +1402,30 @@ async fn main() {
                         }
                     }
 
-                    // Combat de l'ender dragon : spawn à la 1re venue à l'End. Le vol,
-                    // la barre de boss et le combat passent par les systèmes mob existants
-                    // (AiProfile::Dragon + is_boss + apply_attack).
+                    // Combat de l'ender dragon (`dragon_fight_manager.rs`).
                     let end_has_players = connections
                         .values()
                         .any(|c| c.is_in_game() && c.current_dimension == 2);
-                    for effect in dragon_fight.tick(end_has_players, world_seed) {
+                    let dragon = dragon_fight.dragon_runtime_id().map(|rid| {
+                        mob_entities
+                            .all()
+                            .find(|m| m.base.entity_runtime_id == rid)
+                            .map(|m| m.base.position)
+                    });
+                    let mut effects = Vec::new();
+                    if let Ok(mut end) = worlds.get(2).lock() {
+                        effects = dragon_fight.tick(
+                            end_has_players,
+                            dragon.flatten(),
+                            &mut end,
+                            world_seed,
+                        );
+                        if dragon.is_some_and(|p| p.is_none()) {
+                            effects.extend(dragon_fight.on_dragon_died(&mut end));
+                            info!("[dragon] dragon tué : portail de sortie rallumé");
+                        }
+                    }
+                    for effect in effects {
                         use crate::dragon_fight_manager::DragonFightEffect as DE;
                         match effect {
                             DE::SpawnDragon { position } => {
@@ -1425,41 +1434,43 @@ async fn main() {
                                 let rid = e.base.entity_runtime_id;
                                 mob_entities.set_dimension(rid, 2);
                                 dragon_fight.on_dragon_spawned(rid);
-                                info!("[dragon] Ender dragon spawned at {position:?} (rid={rid})");
                             }
-                            DE::SpawnCrystal { position } => {
-                                let rid =
-                                    spawn_end_crystal(&mut connections, &mut raknet, position);
-                                dragon_fight.on_crystal_spawned(rid);
+                            DE::SpawnCrystal { spike, position } => {
+                                let rid = crate::player_registry::next_entity_id() as u64;
+                                dragon_fight.on_crystal_spawned(spike, rid, position);
                             }
-                            // Barre de boss : gérée par la logique is_boss existante.
-                            DE::ShowBossBar
-                            | DE::UpdateBossBar { .. }
-                            | DE::HideBossBar
-                            | DE::DragonDied { .. } => {}
-                        }
-                    }
-                    // Détection de mort : le dragon était lié mais son entité a disparu
-                    // (tué via le combat mob) → génère le portail de sortie + l'œuf.
-                    if let Some(rid) = dragon_fight.dragon_runtime_id() {
-                        let still_alive = mob_entities
-                            .all()
-                            .any(|m| m.base.entity_runtime_id == rid);
-                        if !still_alive {
-                            for effect in dragon_fight.notify_dragon_killed() {
-                                if let crate::dragon_fight_manager::DragonFightEffect::DragonDied {
-                                    fountain_xz,
-                                    drop_egg,
-                                } = effect
-                                {
-                                    if let Ok(mut cache) = worlds.get(2).lock() {
-                                        create_dragon_exit_portal(&mut cache, fountain_xz, drop_egg);
+                            DE::HealDragon { runtime_id } => {
+                                if let Some(update) = mob_entities.heal(runtime_id, 1.0) {
+                                    broadcast_packet_dim(
+                                        &mut connections,
+                                        &mut raknet,
+                                        2,
+                                        packet_id::UPDATE_ATTRIBUTES,
+                                        &update,
+                                    );
+                                }
+                            }
+                            DE::Blocks(blocks) => {
+                                for (position, runtime_id) in blocks {
+                                    let update = mc_rs_proto::packets::world::UpdateBlock {
+                                        position,
+                                        runtime_id,
+                                        flags: 3,
+                                        layer: 0,
                                     }
-                                    info!("[dragon] Ender dragon vaincu — portail de sortie généré (œuf={drop_egg})");
+                                    .encode();
+                                    broadcast_packet_dim(
+                                        &mut connections,
+                                        &mut raknet,
+                                        2,
+                                        packet_id::UPDATE_BLOCK,
+                                        &update,
+                                    );
                                 }
                             }
                         }
                     }
+                    show_end_crystals(&mut connections, &mut raknet, dragon_fight.crystals());
                 }
 
                 drop(phase);
@@ -1816,6 +1827,7 @@ async fn main() {
                                     &mut passive_entities,
                                     &mut mob_entities,
                                     &dim_cache_arc,
+                                    crate::explosion::ExplosionSource::Creeper,
                                     attacker_runtime_id,
                                     center,
                                 );
@@ -2604,7 +2616,7 @@ fn apply_mob_attack_to_player(
     );
 }
 
-/// Applique l'explosion d'un mob (creeper) : détruit les blocs cassables
+/// Applique l'explosion d'un mob (creeper) ou d'un cristal de l'End : détruit les blocs cassables
 /// (broadcast UpdateBlock), inflige les dégâts radiaux aux joueurs (réutilise le
 /// chemin combat) et retire le mob. Réutilise `explosion::Explosion`.
 #[allow(clippy::too_many_arguments)]
@@ -2615,13 +2627,13 @@ fn apply_mob_explosion(
     passive_entities: &mut crate::passive_entities::PassiveEntityManager,
     mob_entities: &mut crate::mob_entities::MobEntityManager,
     chunk_cache: &std::sync::Arc<std::sync::Mutex<ChunkCache>>,
+    source: crate::explosion::ExplosionSource,
     attacker_runtime_id: u64,
     center: [f32; 3],
 ) {
     use crate::world::block_registry::BLOCKS;
     use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
-    let explosion =
-        crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Creeper, center);
+    let explosion = crate::explosion::Explosion::new(source, center);
     let air = BLOCKS.air;
 
     // Effets audiovisuels : particule + son d'explosion (IDs BedrockProtocol).
@@ -2650,7 +2662,8 @@ fn apply_mob_explosion(
 
     // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
     // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
-    let griefing = mob_entities.mob_griefing;
+    let griefing =
+        mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper;
     let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
         let result = explosion.compute_result(|x, y, z| {
             let id = cache.get_block(x, y, z);
@@ -2728,60 +2741,44 @@ fn apply_mob_explosion(
 /// encodés UNE SEULE FOIS via `encode_shared_batch` avec Zlib, puis clonés
 /// par recipient avant `prepare_for_send` (qui applique l'encryption par-conn).
 /// Économise N appels à zlib pour un broadcast à N joueurs.
-/// Fait apparaître une entité end crystal à `position` (visible des joueurs de l'End)
-/// et renvoie son `entity_runtime_id` (suivi par le `DragonFightManager`).
-fn spawn_end_crystal(
+/// Montre les cristaux de l'End aux joueurs de l'End qui ne les voient pas encore (arrivée, connexion).
+fn show_end_crystals(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
-    position: [f32; 3],
-) -> u64 {
-    let uid = crate::player_registry::next_entity_id();
-    let rid = uid as u64;
-    let add = mc_rs_proto::packets::player::AddActor {
-        entity_unique_id: uid,
-        entity_runtime_id: rid,
-        actor_type: "minecraft:ender_crystal".to_string(),
-        position,
-        velocity: [0.0, 0.0, 0.0],
-        pitch: 0.0,
-        yaw: 0.0,
-        head_yaw: 0.0,
-        body_yaw: 0.0,
-        attributes: Vec::new(),
-        metadata: Vec::new(),
-        links: Vec::new(),
-    }
-    .encode();
-    for (addr, conn) in connections.iter_mut() {
-        if conn.is_in_game() && conn.current_dimension == 2 {
+    crystals: &[crate::dragon_fight_manager::Crystal],
+) {
+    for crystal in crystals {
+        let uid = crystal.runtime_id as i64;
+        let mut add = None;
+        for (addr, conn) in connections.iter_mut() {
+            if !conn.is_in_game()
+                || conn.current_dimension != 2
+                || conn.visible_entities.contains(&uid)
+            {
+                continue;
+            }
+            let payload = add.get_or_insert_with(|| {
+                mc_rs_proto::packets::player::AddActor {
+                    entity_unique_id: uid,
+                    entity_runtime_id: crystal.runtime_id,
+                    actor_type: "minecraft:ender_crystal".to_string(),
+                    position: crystal.position,
+                    velocity: [0.0, 0.0, 0.0],
+                    pitch: 0.0,
+                    yaw: 0.0,
+                    head_yaw: 0.0,
+                    body_yaw: 0.0,
+                    attributes: Vec::new(),
+                    metadata: Vec::new(),
+                    links: Vec::new(),
+                }
+                .encode()
+            });
             conn.visible_entities.insert(uid);
-            let pkt = conn.encode_compressed_packet(packet_id::ADD_ACTOR, &add);
+            let pkt = conn.encode_compressed_packet(packet_id::ADD_ACTOR, payload);
             let prep = conn.prepare_for_send(pkt);
             raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
         }
-    }
-    rid
-}
-
-/// Génère la fontaine / portail de sortie de l'End à la mort du dragon : socle
-/// bedrock 3×3, bloc `end_portal` au centre (retour overworld via `check_end_portal`),
-/// et œuf de dragon au-dessus au tout premier kill.
-fn create_dragon_exit_portal(cache: &mut ChunkCache, fountain_xz: (i32, i32), drop_egg: bool) {
-    use crate::world::block_registry::BLOCKS;
-    let (fx, fz) = fountain_xz;
-    let bedrock = BLOCKS.get("minecraft:bedrock");
-    let end_portal = BLOCKS.get("minecraft:end_portal");
-    let dragon_egg = BLOCKS.get("minecraft:dragon_egg");
-    // Sommet de l'île centrale (cf. end_generator : centre y≈76).
-    let base_y = 76;
-    for dx in -1..=1 {
-        for dz in -1..=1 {
-            cache.set_block(fx + dx, base_y, fz + dz, bedrock);
-        }
-    }
-    cache.set_block(fx, base_y + 1, fz, end_portal);
-    if drop_egg {
-        cache.set_block(fx, base_y + 2, fz, dragon_egg);
     }
 }
 
@@ -3446,27 +3443,30 @@ fn process_peer_events(
                             continue;
                         }
 
-                        // Combat de l'ender dragon (DIM-J slice B).
-                        // 1) Un end crystal touché est détruit (1 coup) → déconnecté du
-                        //    dragon. Quand tous le sont, le dragon devient vulnérable.
-                        if dragon_fight.is_crystal(attack.target_runtime_id) {
-                            let uid = attack.target_runtime_id as i64;
-                            dragon_fight.on_crystal_destroyed(attack.target_runtime_id);
+                        // Cristal de l'End : un coup le détruit dans une explosion de puissance 6
+                        // (`EntityEnderCrystal::attackEntityFrom` de Java 1.12).
+                        if let Some(crystal) =
+                            dragon_fight.on_crystal_destroyed(attack.target_runtime_id)
+                        {
+                            let uid = crystal.runtime_id as i64;
                             let remove = mc_rs_proto::packets::player::RemoveEntity {
                                 entity_unique_id: uid,
                             }
                             .encode();
                             broadcast_entity_remove_culled(connections, raknet, uid, &remove);
-                            info!(
-                                "[dragon] End crystal détruit (rid={})",
-                                attack.target_runtime_id
+                            // shortcut: le dragon ne perd pas les 10 points de vie que Java lui retire quand
+                            // le cristal qui le soignait explose ; à faire avec les dégâts d'explosion des mobs.
+                            apply_mob_explosion(
+                                connections,
+                                raknet,
+                                item_entities,
+                                passive_entities,
+                                mob_entities,
+                                &dragon_fight.end_world(),
+                                crate::explosion::ExplosionSource::EndCrystal,
+                                crystal.runtime_id,
+                                crystal.position,
                             );
-                            continue;
-                        }
-                        // 2) Le dragon est invulnérable tant qu'un crystal le soigne.
-                        if dragon_fight.dragon_runtime_id() == Some(attack.target_runtime_id)
-                            && dragon_fight.dragon_invulnerable()
-                        {
                             continue;
                         }
 

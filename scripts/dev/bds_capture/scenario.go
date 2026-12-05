@@ -37,6 +37,8 @@ import (
 //	                                          suivant (PerformItemInteraction, StartUsingItem), comme le client
 //	{"release": true}                         relâchement de l'objet en usage (arc, trident ; ReleaseItem)
 //	{"consume": true}                         fin de consommation (ReleaseItem, action consume)
+//	{"credits_end": true}                     fin du générique (ShowCredits, état 1), comme le client après la
+//	                                          sortie de l'End
 //	{"toggle_crafter": [dx, dy, dz, 4, 1]}    case 4 du crafteur décalé des pieds du bot désactivée (1) ou
 //	                                          activée (0) : PlayerToggleCrafterSlotRequest
 //	{"stack_request": [{"type": "place", "count": 10, "src": [28, 0], "dst": [47, 4]}]}
@@ -65,6 +67,7 @@ type scenarioStep struct {
 	UseBlock []int32         `json:"use_block,omitempty"`
 	Action   *int32          `json:"player_action,omitempty"`
 	Crafter  []int32         `json:"toggle_crafter,omitempty"`
+	Credits  bool            `json:"credits_end,omitempty"`
 }
 
 type stackAction struct {
@@ -526,6 +529,8 @@ func scenario(args []string) {
 			st.mu.Unlock()
 		case step.Action != nil:
 			_ = conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: conn.GameData().EntityRuntimeID, ActionType: *step.Action})
+		case step.Credits:
+			_ = conn.WritePacket(&packet.ShowCredits{PlayerRuntimeID: conn.GameData().EntityRuntimeID, StatusType: packet.ShowCreditsStatusEnd})
 		case len(step.Crafter) == 5:
 			// Case d'un crafteur décalé de (dx, dy, dz) depuis les pieds du bot : case, 1 pour la désactiver.
 			st.mu.Lock()

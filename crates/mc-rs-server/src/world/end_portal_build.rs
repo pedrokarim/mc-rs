@@ -100,7 +100,8 @@ pub fn create_end_platform(cache: &mut ChunkCache) -> [f32; 3] {
             }
         }
     }
-    [px as f32 + 0.5, (py + 1) as f32, pz as f32 + 0.5]
+    // Arrivée relevée sur BDS 1.26.66.1 : ChangeDimension en (100, 50, 0), au coin du bloc.
+    [px as f32, (py + 1) as f32, pz as f32]
 }
 
 #[cfg(test)]
@@ -139,7 +140,7 @@ mod tests {
     fn platform_is_obsidian_and_arrival_on_top() {
         let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 2);
         let arrival = create_end_platform(&mut cache);
-        assert_eq!(arrival, [100.5, 50.0, 0.5]);
+        assert_eq!(arrival, [100.0, 50.0, 0.0]);
         assert_eq!(
             cache.get_block(100, 49, 0),
             BLOCKS.get("minecraft:obsidian")

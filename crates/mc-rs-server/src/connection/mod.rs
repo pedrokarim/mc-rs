@@ -261,6 +261,9 @@ pub struct Connection {
 
     // État portail Nether (timer "dans le portail" + cooldown anti-rebond).
     pub(super) portal_state: crate::nether_portal::PortalState,
+    /// Générique de fin déjà vu, et générique ouvert en attente de la réponse du client.
+    pub(super) seen_credits: bool,
+    pub(super) credits_pending: bool,
 
     // Server config subset for this connection
     pub(super) config: Arc<ConnectionConfig>,
@@ -357,6 +360,8 @@ impl Connection {
             portal_state: crate::nether_portal::PortalState::new(
                 crate::dimensions::DimensionId::Overworld,
             ),
+            seen_credits: false,
+            credits_pending: false,
             config,
             resource_packs,
         }
@@ -505,6 +510,7 @@ impl Connection {
             // après avoir reçu READY_TO_SPAWN. PMMP DeathPacketHandler::handleRespawn
             // renvoie un READY_TO_SPAWN pour confirmer la transition.
             (ConnectionState::InGame, packet_id::RESPAWN) => self.handle_client_respawn(reader),
+            (ConnectionState::InGame, packet_id::SHOW_CREDITS) => self.handle_show_credits(reader),
             // PlayerActionPacket (0x24) : paquet standalone pour RESPAWN,
             // START_SPRINT, STOP_SPRINT, START_SNEAK, STOP_SNEAK, JUMP, etc.
             // PMMP `InGamePacketHandler::handlePlayerAction` → dispatch vers

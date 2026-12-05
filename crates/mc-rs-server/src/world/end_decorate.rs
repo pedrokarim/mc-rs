@@ -78,7 +78,8 @@ fn decorate_chunk(
     // Un tirage part avant, dans la décoration du biome (appel virtuel de `postProcess`, non décompilé) :
     // c'est la seule façon de retrouver la première plante de chorus de chaque chunk de BDS.
     random.next_u32();
-    if terrain.island_height(chunk_x, chunk_z, 1, 1) < -20.0 && random.next_u32().is_multiple_of(14) {
+    if terrain.island_height(chunk_x, chunk_z, 1, 1) < -20.0 && random.next_u32().is_multiple_of(14)
+    {
         let a = random.next_u32();
         let b = random.next_u32();
         let c = random.next_u32();
@@ -196,11 +197,13 @@ fn grow_chorus(
 }
 
 /// Portail de l'End naturel (0x144c120f0) : le bloc de portail entouré d'air, une croix de bedrock dessus
-/// et dessous, et un bloc de bedrock à deux blocs au-dessus et au-dessous.
-fn end_gateway(region: &mut Region, center: [i32; 3]) {
+/// et dessous, et un bloc de bedrock à deux blocs au-dessus et au-dessous. Même forme pour les portails
+/// ouverts par la mort du dragon (relevé dans la base de BDS).
+pub fn gateway_blocks(center: [i32; 3]) -> Vec<([i32; 3], u32)> {
     let gateway = BLOCKS.get("minecraft:end_gateway");
     let bedrock = block_state_lookup::with_states(BLOCKS.bedrock, &[("infiniburn_bit", "1")])
         .unwrap_or(BLOCKS.bedrock);
+    let mut blocks = Vec::with_capacity(45);
     for dx in -1..=1 {
         for dy in -2..=2i32 {
             for dz in -1..=1 {
@@ -217,9 +220,16 @@ fn end_gateway(region: &mut Region, center: [i32; 3]) {
                 } else {
                     BLOCKS.air
                 };
-                region.set([center[0] + dx, center[1] + dy, center[2] + dz], block);
+                blocks.push(([center[0] + dx, center[1] + dy, center[2] + dz], block));
             }
         }
+    }
+    blocks
+}
+
+fn end_gateway(region: &mut Region, center: [i32; 3]) {
+    for (p, block) in gateway_blocks(center) {
+        region.set(p, block);
     }
 }
 

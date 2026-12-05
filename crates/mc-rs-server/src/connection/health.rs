@@ -891,6 +891,7 @@ impl Connection {
         )
         .with_tags(&self.tags)
         .with_survival(self.saved_survival_state())
+        .with_seen_credits(self.seen_credits)
     }
 
     /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
