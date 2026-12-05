@@ -145,6 +145,8 @@ pub struct BlockEntity {
     /// Portail de l'End : vérification de la sortie à faire, comme BDS au chargement d'un portail qui a une
     /// sortie (non sauvegardé).
     pub exit_check_pending: bool,
+    /// Bannière, crâne : tags propres au bloc (`Base`, `Patterns`, `SkullType`, `Rotation`…), écrits tels quels.
+    pub extra_nbt: NbtCompound,
 }
 
 impl BlockEntity {
@@ -167,6 +169,7 @@ impl BlockEntity {
             moving: None,
             exit_portal: None,
             exit_check_pending: false,
+            extra_nbt: NbtCompound::new(),
         }
     }
 
@@ -195,6 +198,7 @@ impl BlockEntity {
             moving: None,
             exit_portal: None,
             exit_check_pending: false,
+            extra_nbt: NbtCompound::new(),
         }
     }
 
@@ -283,6 +287,16 @@ impl BlockEntity {
             }
             // Feu de camp : `Item1` à `Item4` (PMMP `tile\Campfire`).
             BlockEntityKind::Campfire => {}
+            // Cadre : chance de lâcher l'objet, rotation en degrés, objet (PMMP `tile\ItemFrame`).
+            BlockEntityKind::ItemFrame => {
+                c.insert("ItemDropChance".into(), NbtTag::Float(1.0));
+                c.insert("ItemRotation".into(), NbtTag::Float(0.0));
+                let item = self.items.first().filter(|it| !it.is_air());
+                if let Some(mut tag) = item.and_then(|it| item_compound(it, 0)) {
+                    tag.remove("Slot");
+                    c.insert("Item".into(), NbtTag::Compound(tag));
+                }
+            }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
                 let items: Vec<NbtTag> = self
@@ -303,6 +317,9 @@ impl BlockEntity {
             _ => {}
         }
         crate::station::write_nbt(self, &mut c);
+        for (k, v) in &self.extra_nbt {
+            c.entry(k.clone()).or_insert_with(|| v.clone());
+        }
         c
     }
 
@@ -361,6 +378,23 @@ impl BlockEntity {
             _ => {}
         }
         crate::station::read_nbt(&mut be, c);
+        if matches!(kind, BlockEntityKind::Banner | BlockEntityKind::Skull) {
+            be.extra_nbt = c
+                .iter()
+                .filter(|(k, _)| {
+                    !matches!(
+                        k.as_str(),
+                        "id" | "x" | "y" | "z" | "isMovable" | "CustomName"
+                    )
+                })
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+        }
+        if let (BlockEntityKind::ItemFrame, Some(NbtTag::Compound(ic))) = (kind, c.get("Item")) {
+            be.items = item_from_compound(ic)
+                .map(|(_, it)| vec![it])
+                .unwrap_or_default();
+        }
         // Inventaire (coffres…) : reconstruit les items depuis la liste `Items`.
         if let Some(NbtTag::List(items)) = c.get("Items") {
             for tag in items {
@@ -449,6 +483,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "MovingBlock" => BlockEntityKind::MovingBlock,
         "Lectern" => BlockEntityKind::Lectern,
         "EndGateway" => BlockEntityKind::EndGateway,
+        "ItemFrame" => BlockEntityKind::ItemFrame,
         _ => return None,
     })
 }

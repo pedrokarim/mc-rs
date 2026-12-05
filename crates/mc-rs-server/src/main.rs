@@ -192,8 +192,6 @@ pub mod emotes;
 #[allow(dead_code)]
 pub mod enchantments;
 #[allow(dead_code)]
-pub mod end_city;
-#[allow(dead_code)]
 pub mod entities_vanilla;
 #[allow(dead_code)]
 mod entity;

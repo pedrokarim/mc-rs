@@ -26,6 +26,36 @@ pub(crate) struct Placement {
     pub wood: Option<(usize, usize)>,
 }
 
+/// Destination d'un gabarit posé : la grille d'un chunk de l'overworld ([`Canvas`]) ou d'une autre dimension.
+pub(crate) trait TemplateSink {
+    /// La colonne touche-t-elle le chunk (chunk ou bande d'un bloc autour) ?
+    fn near(&self, x: i32, z: i32) -> bool;
+    /// La colonne appartient-elle au chunk ?
+    fn contains(&self, x: i32, z: i32) -> bool;
+    fn set(&mut self, x: i32, y: i32, z: i32, block: u32);
+    fn add_block_entity(&mut self, be: BlockEntity);
+    /// Un coffre du gabarit hors du chunk tire-t-il aussi sa graine de butin ? Oui pour les gabarits de
+    /// l'overworld (épaves), non pour les pièces des cités de l'End.
+    fn seeds_outside_chunk(&self) -> bool {
+        true
+    }
+}
+
+impl TemplateSink for Canvas<'_> {
+    fn near(&self, x: i32, z: i32) -> bool {
+        Canvas::near(self, x, z)
+    }
+    fn contains(&self, x: i32, z: i32) -> bool {
+        Canvas::contains(self, x, z)
+    }
+    fn set(&mut self, x: i32, y: i32, z: i32, block: u32) {
+        Canvas::set(self, x, y, z, block);
+    }
+    fn add_block_entity(&mut self, be: BlockEntity) {
+        Canvas::add_block_entity(self, be);
+    }
+}
+
 /// Bloc de données d'un gabarit posé : position dans le monde et texte (`metadata`).
 pub(crate) struct Marker {
     pub pos: (i32, i32, i32),
@@ -51,7 +81,7 @@ pub(crate) fn world_pos(
 /// dans `rng`, le générateur de la structure, même s'il tombe hors du chunk : les tirages qui suivent la pose
 /// en dépendent (relevé sur six épaves de BDS 1.26.66).
 pub(crate) fn place_template(
-    canvas: &mut Canvas,
+    canvas: &mut impl TemplateSink,
     tpl: &Template,
     origin: (i32, i32, i32),
     placement: &Placement,
@@ -64,15 +94,18 @@ pub(crate) fn place_template(
             continue;
         }
         let kind = container_kind(id);
+        let (x, y, z) = world_pos(origin, placement.rotation, b.pos);
         // Seuls les coffres (type de block entity `Chest` de BDS, piégés compris) tirent une graine.
         let loot_seed = match kind {
-            Some(BlockEntityKind::Chest | BlockEntityKind::TrappedChest) => {
+            Some(BlockEntityKind::Chest | BlockEntityKind::TrappedChest)
+                if canvas.seeds_outside_chunk() || canvas.contains(x, z) =>
+            {
                 Some(rng.next_int_unbounded() as u32)
             }
+            Some(BlockEntityKind::Chest | BlockEntityKind::TrappedChest) => None,
             Some(_) => Some(0),
             None => None,
         };
-        let (x, y, z) = world_pos(origin, placement.rotation, b.pos);
         if !canvas.near(x, z) {
             continue;
         }

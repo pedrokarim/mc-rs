@@ -124,7 +124,8 @@ def legacy(name, props):
 def java_state(name, props):
     """Nom court et propriétés complètes (état par défaut de Java pour celles qui manquent), ou None."""
     short = name.removeprefix('minecraft:')
-    if short not in java_blocks:
+    # Nom ancien, ou nom resté le même avec des propriétés d'avant 1.13 (`purpur_slab[half=top,variant=…]`).
+    if short not in java_blocks or any(k not in java_blocks[short][0] for k in props):
         short, props = legacy(short, props)
     if short is None or short not in java_blocks:
         return None

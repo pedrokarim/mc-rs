@@ -49,7 +49,9 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
 Île centrale et piliers à 100 %, îles extérieures à 99,99 % (chorus à 92,9 % et 93,5 %).
 
 - [ ] Plantes de chorus : 7 % des tiges et 6,5 % des fleurs diffèrent ; cause non trouvée.
-- [ ] Cités de l'End et navires : absents.
+- [x] Cités de l'End et navires : pièces, placement, `/locate`, coffres, cadre et élytre, block entities des
+  gabarits. Toutes les cases de cinq cités de BDS identiques (document 27).
+- [ ] Cités de l'End, shulkers des blocs `Sentry` : non créés.
 
 ## Combat du dragon
 

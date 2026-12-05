@@ -12,7 +12,7 @@ use std::io::Read;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use include_dir::{include_dir, Dir};
-use mc_rs_nbt::tag::NbtTag;
+use mc_rs_nbt::tag::{NbtCompound, NbtTag};
 
 use crate::world::block_registry::BLOCKS;
 use crate::world::block_state_lookup;
@@ -135,6 +135,8 @@ pub struct TemplateBlock {
     pub state: usize,
     /// `LootTable` d'un coffre ou d'un tonneau (`minecraft:chests/...`).
     pub loot_table: Option<String>,
+    /// NBT de la block entity du gabarit (bannière, crâne, alambic…), tel qu'écrit dans le fichier.
+    pub nbt: Option<NbtCompound>,
 }
 
 /// Bloc puzzle (`minecraft:jigsaw`) d'un gabarit, format de 1.14 : un bloc puzzle se raccorde à un autre bloc
@@ -374,6 +376,7 @@ fn parse(bytes: &[u8]) -> Option<Template> {
             pos,
             state: *idx,
             loot_table,
+            nbt: nbt.cloned(),
         });
     }
     Some(Template {

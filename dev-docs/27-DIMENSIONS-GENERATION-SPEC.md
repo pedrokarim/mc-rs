@@ -136,7 +136,7 @@ contre ces grottes (9), et quatre verrues qui ont poussé pendant le relevé. Le
 
 ## End
 
-`world/end_generator.rs` enchaîne relief, piliers et décoration des îles extérieures.
+`world/end_generator.rs` enchaîne relief, piliers, cités et décoration des îles extérieures.
 
 ### Relief (`world/end_terrain.rs`)
 
@@ -210,4 +210,38 @@ Passage (`EndGatewayBlockActor::tick`, 0x5325a30) : le joueur dont la boîte co
 bloc au-dessus de `ExitPortal`. Paquets relevés : `SetActorMotion` nul, deux `MovePlayer` mode 2
 identiques, `BlockEvent` 1 sur le portail. Le portail attend ensuite 20 ticks avant un autre passage.
 
-Les cités de l'End et les navires (structures des hautes terres) ne sont pas générés.
+### Cités de l'End (`world/end_city.rs`, `world/end_city_pieces.rs`)
+
+Les `EndCityPieces` de Java 1.12 avec le générateur de Bedrock, relus dans BDS 1.26.52.3 (Linux) :
+
+- placement (0x4f400e0) : régions de 20 chunks, écart 11, sel 10387313, décalage triangulaire (moyenne de
+  deux `nextInt(9)`) ; le chunk doit être à plus de 64 chunks du centre (cx² + cz² > 4 096) et la hauteur
+  du départ atteindre 60 ;
+- hauteur (0x4f402f0) : la rotation est le premier tirage d'un MT19937 semé par cx + 10387313 cz, `& 3` ; sur
+  le relief seul, la plus petite hauteur de quatre colonnes, (7, 7) et trois autres à 5 blocs de là selon la
+  rotation. BDS compte la case libre au-dessus du plus haut bloc (Java compte le bloc) et pose la cité à
+  cette hauteur, au centre du chunk ;
+- pièces (0x4f40a30) : le générateur du placement continue ; tours, grosses tours, ponts et maisons tirent
+  comme chez Java, avec un navire au plus par cité ;
+- pose : dans la passe des structures, avant la décoration, avec un générateur semé par la graine du chunk.
+  Un coffre du gabarit tire sa graine de butin s'il est dans le chunk, et lui seul (les épaves de
+  l'overworld tirent aussi pour leurs coffres hors du chunk) ; chaque bloc de données `Chest` tire ensuite
+  la graine du coffre du dessous (table `end_city_treasure`). Le bloc `Elytra` pose un cadre et son élytre.
+  Les block entities du gabarit sont reprises comme BDS les enregistre : bannières, crâne (le gabarit n'a
+  qu'un bloc `skull` de Java 1.12, le bloc Bedrock suit `SkullType`), coffres de l'Ender, alambic et ses deux
+  potions de soin II ;
+- `/locate structure end_city` : le premier départ accepté du premier anneau de régions qui en a un, dans
+  l'ordre rx puis rz, comme les structures de la grille de l'overworld.
+
+Mesure contre BDS 1.26.66.1, graine 4817747595384169343 : cinq cités, dont deux avec un navire, sur 454
+chunks. Toutes les cases de cité sont identiques (7 105 dans trois cités, 15 418 dans les deux
+autres) ; les 12 coffres ont la graine de BDS, et cadres, crânes, coffres de l'Ender, alambics et
+bannières sont à la même place (test `chests_and_ship_entities_match_bds`). Les 13 réponses de `/locate`
+relevées sont retrouvées.
+
+Les gabarits des cités datent de Java 1.12 : `scripts/dev/build_structure_blocks.py` traduit aussi les
+propriétés d'avant 1.13 d'un bloc dont le nom n'a pas changé (`purpur_slab[half=top,variant=default]`). La
+correction touche aussi l'andésite, la diorite et le granite des croûtes de corail, et deux torches murales de
+l'igloo, qui tombaient sur la pierre et la torche posée.
+
+Les shulkers des blocs `Sentry` ne sont pas créés : la génération ne fait pas encore apparaître d'entités.

@@ -109,6 +109,27 @@ pub(super) struct Shapes {
 }
 
 impl Shapes {
+    /// Pose `block` en `p` si le point est dans le chunk `chunk` (hauteurs `0..height`) et le note pour le
+    /// recalcul des raccords ; juste au-delà du bord, il est seulement gardé comme voisin.
+    pub(super) fn set(
+        &mut self,
+        grid: &mut DimGrid,
+        chunk: (i32, i32),
+        height: i32,
+        p: (i32, i32, i32),
+        block: u32,
+    ) {
+        let (x0, z0) = (chunk.0 * 16, chunk.1 * 16);
+        if p.0 >> 4 == chunk.0 && p.2 >> 4 == chunk.1 && (0..height).contains(&p.1) {
+            grid.set(p.0, p.1, p.2, block);
+            if shapes::has_shape(block) {
+                self.shaped.push(p);
+            }
+        } else if (x0 - 1..=x0 + 16).contains(&p.0) && (z0 - 1..=z0 + 16).contains(&p.2) {
+            self.border.insert(p, block);
+        }
+    }
+
     /// Recalcule les raccords des barrières et le coude des escaliers posés (escaliers d'abord), comme BDS une
     /// fois la structure posée. Au-delà du bord, un voisin que les pièces n'y posent pas compte pour de l'air.
     ///
@@ -168,16 +189,8 @@ impl Pose<'_> {
 
     fn place(&mut self, block: u32, x: i32, y: i32, z: i32) {
         let p = self.world(x, y, z);
-        if self.inside(p) {
-            self.grid.set(p.0, p.1, p.2, block);
-            if shapes::has_shape(block) {
-                self.shapes.shaped.push(p);
-            }
-        } else if (self.cx * 16 - 1..=self.cx * 16 + 16).contains(&p.0)
-            && (self.cz * 16 - 1..=self.cz * 16 + 16).contains(&p.2)
-        {
-            self.shapes.border.insert(p, block);
-        }
+        self.shapes
+            .set(self.grid, (self.cx, self.cz), HEIGHT, p, block);
     }
 
     /// `generateBox` sans `skipAir` (aucune pièce de la forteresse ne s'en sert).

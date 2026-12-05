@@ -168,11 +168,8 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         "noise" => super::worldgen::noise_chunk::generate_noise_chunk(cx, cz, seed),
         // Nether : terrain + décoration + forteresse (avec coffres/spawners).
         "nether" => super::nether_generator::generate_nether_chunk(cx, cz, seed),
-        // End : île centrale flottante + piliers d'obsidienne + vide.
-        "end" => {
-            let (c, p) = super::end_generator::generate_end_chunk(cx, cz, seed);
-            (c, p, Vec::new())
-        }
+        // End : relief, piliers, cités (avec coffres) et décoration.
+        "end" => super::end_generator::generate_end_chunk(cx, cz, seed),
         _ => {
             let (c, p) = terrain_generator::generate_terrain_chunk(cx, cz, seed);
             (c, p, Vec::new())

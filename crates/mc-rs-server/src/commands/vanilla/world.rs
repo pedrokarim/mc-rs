@@ -361,17 +361,18 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             locate, mineshaft, placement::GridStructure, stronghold,
         };
         let seed = env.rt.world_seed();
-        // Mines et forteresses ont leur propre placement ; les autres suivent la grille de BDS.
+        // Mines, forteresses et cités de l'End ont leur propre placement ; les autres suivent la grille de BDS.
         let found = match name {
             "mineshaft" => mineshaft::locate(seed, ox, oz).map(|p| ("mineshaft", p)),
             "stronghold" => stronghold::locate(seed, ox, oz).map(|p| ("stronghold", p)),
             "fortress" => {
                 crate::world::nether_fortress::locate(seed, ox, oz).map(|p| ("fortress", p))
             }
+            "end_city" => crate::world::end_city::locate(seed, ox, oz).map(|p| ("end_city", p)),
             _ => GridStructure::from_locate_name(name)
                 .and_then(|kind| locate(seed, kind, ox, oz).map(|p| (kind.locate_name(), p))),
         };
-        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses) sont trouvées, à étendre avec la génération des autres.
+        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses, cités de l'End) sont trouvées, à étendre avec la génération des autres.
         match found {
             Some((structure, (x, z))) => {
                 cx.out.success(
