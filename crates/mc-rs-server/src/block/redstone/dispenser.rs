@@ -331,13 +331,7 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             if !behavior::can_be_replaced(w.get(front)) {
                 return default_dispense(w, pos, face, item);
             }
-            let source = Liquid {
-                kind,
-                still: false,
-                decay: 0,
-                falling: false,
-            }
-            .id();
+            let source = Liquid::new(kind, 0, false).id();
             w.set(front, source);
             effects(w, pos, face, "block.click");
             Some(item_stack("minecraft:bucket", 1))
@@ -438,13 +432,7 @@ mod tests {
     fn dispenser_fills_a_bucket_and_shoots_arrows() {
         let mut cache = flat_cache("dispenser");
         let y = ground(&mut cache);
-        let water = Liquid {
-            kind: Kind::Water,
-            still: false,
-            decay: 0,
-            falling: false,
-        }
-        .id();
+        let water = Liquid::new(Kind::Water, 0, false).id();
         cache.set_block(0, y, 0, facing_east("minecraft:dispenser"));
         run(&mut cache, 1);
         put(

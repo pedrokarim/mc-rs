@@ -40,6 +40,10 @@ pub struct BlockUpdates {
     /// Blocs dont l'état a changé (position, ancien état), relevés par `ChunkCache::set_block` : observateurs,
     /// fil de redstone retiré, sources éteintes (`crate::block::redstone::on_state_change`).
     pub state_changes: Vec<([i32; 3], u32)>,
+    /// Blocs posés sans mise à jour d'eux-mêmes : leurs voisins sont prévenus, pas eux. Un liquide posé par
+    /// `/setblock` ne coule pas chez BDS 1.26.66.1 tant qu'un voisin ne change pas (banc de parité,
+    /// `survie-liquides/galet`, `pierre`, `eau-infinie`).
+    pub no_self_update: HashSet<[i32; 3]>,
     /// État passager du moteur de redstone (récepteurs alimentés, torches grillées).
     pub redstone: crate::block::redstone::RedstoneState,
     pub effects: Effects,
@@ -152,7 +156,11 @@ fn neighbour_updates(cache: &mut ChunkCache) {
     loop {
         state_changes(cache);
         for changed in cache.take_changes() {
+            let skip_self = cache.block_updates.no_self_update.remove(&changed);
             for d in NEIGHBOURHOOD {
+                if skip_self && d == [0, 0, 0] {
+                    continue;
+                }
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];
                 if queued.insert(pos) {
                     cache.block_updates.neighbours.push_back(pos);

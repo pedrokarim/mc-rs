@@ -624,6 +624,45 @@ impl Connection {
         );
     }
 
+    /// Blocs que BDS 1.26.66.1 renvoie au joueur dès qu'il pose un bloc ou vide ou remplit un seau (banc de
+    /// parité : `survie-blocs/coffre`, `torche`, `porte`, `seau-d-eau`, `survie-outils/four`, et une sonde de
+    /// pose sur chacune des faces, le 2026-12-05) : le bloc cliqué, celui du dessus et celui du dessous, puis
+    /// de même pour son voisin côté face, quelle que soit la face. Le client a déjà prédit le résultat ; ces
+    /// six envois corrigent une prédiction fausse.
+    pub(super) fn sync_used_blocks(
+        &mut self,
+        clicked: [i32; 3],
+        face: i32,
+        responses: &mut Vec<Vec<u8>>,
+    ) {
+        let target = side(clicked, face);
+        let blocks = [
+            clicked,
+            side(clicked, 1),
+            side(clicked, 0),
+            target,
+            side(target, 1),
+            side(target, 0),
+        ];
+        let ids: Vec<u32> = match self.chunk_cache.lock() {
+            Ok(mut cache) => blocks
+                .iter()
+                .map(|b| cache.get_block(b[0], b[1], b[2]))
+                .collect(),
+            Err(_) => return,
+        };
+        for (block, runtime_id) in blocks.into_iter().zip(ids) {
+            let payload = UpdateBlock {
+                position: block,
+                runtime_id,
+                flags: 3,
+                layer: 0,
+            }
+            .encode();
+            responses.push(self.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload));
+        }
+    }
+
     /// PMMP `InGamePacketHandler::syncBlocksNearby` : renvoie les blocs autour d'une action refusée.
     pub(super) fn sync_blocks_nearby(
         &mut self,

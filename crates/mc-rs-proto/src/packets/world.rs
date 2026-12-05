@@ -1238,6 +1238,7 @@ impl LevelEvent {
     pub const PARTICLE_DESTROY: i32 = 2001;
     /// Sons et particules des objets (BedrockProtocol `types/LevelEvent.php`).
     pub const SOUND_SHOOT: i32 = 1002;
+    pub const SOUND_FIZZ: i32 = 1004;
     pub const SOUND_ENDERMAN_TELEPORT: i32 = 1018;
     pub const SOUND_POP: i32 = 1030;
     pub const SOUND_TOTEM: i32 = 1052;

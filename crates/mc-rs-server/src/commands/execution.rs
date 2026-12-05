@@ -2212,6 +2212,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 let broken = destroy && previous != BLOCKS.air;
                 if previous != block || broken {
                     cache.set_block(pos[0], pos[1], pos[2], block);
+                    if crate::liquid_flow::Liquid::from_id(block).is_some() {
+                        cache.block_updates.no_self_update.insert(pos);
+                    }
                     changed.push((pos, previous, block));
                 }
             }

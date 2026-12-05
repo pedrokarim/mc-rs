@@ -1,0 +1,179 @@
+{
+  "suite": "survie-liquides",
+  "description": "Partie de survie, liquides : eau et lave versées au seau, écoulement (forme et vitesse, à une seconde puis après stabilisation), eau reprise, source infinie, obsidienne, galet et pierre. Plateforme de pierre de y = 196 à 199 sur 33 × 33 blocs, rigoles creusées dans le sol en z = 8 et z = 12.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doFireTick false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -16 196 -16 16 199 16 stone"},
+    {"command": "/fill -16 200 -16 16 206 16 air"},
+    {"command": "/fill -8 199 8 -6 199 8 air"},
+    {"command": "/fill 0 199 12 6 199 12 air"},
+    {"command": "/fill 8 199 12 12 199 12 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/give @s water_bucket"},
+    {"command": "/give @s lava_bucket"},
+    {"command": "/give @s water_bucket"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "eau-versee",
+      "domain": "liquides",
+      "description": "Seau d'eau vidé sur le sol en (-8, 200, -8) : une seconde d'écoulement.",
+      "steps": [
+        {"command": "/tp @s -5.5 200 -5.5"},
+        {"wait": "1s"},
+        {"hotbar": 0},
+        {"use": [-8, 199, -8], "face": 1},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-15, 200, -15], "to": [-1, 200, -1]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "eau-etalee",
+      "domain": "liquides",
+      "description": "Trois secondes de plus : l'eau s'est étalée sur sept blocs.",
+      "steps": [{"wait": "3s"}],
+      "compare": [{"blocks": {"from": [-15, 200, -15], "to": [-1, 200, -1]}}]
+    },
+    {
+      "name": "eau-reprise",
+      "domain": "liquides",
+      "description": "La source reprise au seau : une seconde après.",
+      "steps": [
+        {"hotbar": 0},
+        {"use": [-8, 200, -8], "face": 1},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-15, 200, -15], "to": [-1, 200, -1]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "eau-sechee",
+      "domain": "liquides",
+      "description": "Trois secondes de plus : l'eau qui coulait a disparu.",
+      "steps": [{"wait": "3s"}],
+      "compare": [{"blocks": {"from": [-15, 200, -15], "to": [-1, 200, -1]}}]
+    },
+    {
+      "name": "lave-versee",
+      "domain": "liquides",
+      "description": "Seau de lave vidé sur le sol en (8, 200, -8) : deux secondes d'écoulement.",
+      "steps": [
+        {"command": "/tp @s 5.5 200 -5.5"},
+        {"wait": "1s"},
+        {"hotbar": 1},
+        {"use": [8, 199, -8], "face": 1},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [4, 200, -12], "to": [12, 200, -4]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "lave-etalee",
+      "domain": "liquides",
+      "description": "Six secondes de plus : la lave s'est étalée sur trois blocs.",
+      "steps": [{"wait": "6s"}],
+      "compare": [{"blocks": {"from": [4, 200, -12], "to": [12, 200, -4]}}]
+    },
+    {
+      "name": "eau-infinie",
+      "domain": "liquides",
+      "description": "Deux seaux d'eau vidés dans une rigole du sol, en (-8, 199, 8) et (-6, 199, 8) : une source se forme entre eux.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s water_bucket"},
+        {"command": "/give @s water_bucket"},
+        {"command": "/tp @s -6.5 200 6.5"},
+        {"wait": "1s"},
+        {"hotbar": 0},
+        {"use": [-8, 198, 8], "face": 1},
+        {"wait": "300ms"},
+        {"hotbar": 1},
+        {"use": [-6, 198, 8], "face": 1},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-9, 199, 7], "to": [-5, 200, 9]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "obsidienne",
+      "domain": "liquides",
+      "description": "Rigole de (8, 199, 12) à (12, 199, 12) : source de lave posée par /setblock au bout ouest (chez BDS, elle ne coule pas tant qu'un voisin ne change pas), eau versée au seau au bout est ; l'eau atteint la lave.",
+      "steps": [
+        {"command": "/tp @s 10.5 200 9.5"},
+        {"command": "/setblock 8 199 12 lava"},
+        {"wait": "500ms"},
+        {"hotbar": 2},
+        {"use": [12, 198, 12], "face": 1},
+        {"wait": "4s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [7, 199, 11], "to": [13, 200, 13]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "galet",
+      "domain": "liquides",
+      "description": "Rigole de (0, 199, 12) à (6, 199, 12) : seau de lave vidé au bout ouest, seau d'eau au bout est ; la lave qui coule rencontre l'eau.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s lava_bucket"},
+        {"command": "/give @s water_bucket"},
+        {"command": "/tp @s 3.5 200 10.5"},
+        {"wait": "1s"},
+        {"hotbar": 0},
+        {"use": [0, 198, 12], "face": 1},
+        {"wait": "300ms"},
+        {"hotbar": 1},
+        {"use": [6, 198, 12], "face": 1},
+        {"wait": "8s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-1, 199, 11], "to": [7, 200, 13]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pierre",
+      "domain": "liquides",
+      "description": "Seau d'eau vidé dans un trou du sol en (-12, 199, 0), seau de lave vidé sous un bloc deux cases au-dessus : la lave tombe sur l'eau.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s water_bucket"},
+        {"command": "/give @s lava_bucket"},
+        {"command": "/setblock -12 199 0 air"},
+        {"command": "/setblock -12 202 0 stone"},
+        {"command": "/tp @s -9.5 200 0.5"},
+        {"wait": "1s"},
+        {"hotbar": 0},
+        {"use": [-12, 198, 0], "face": 1},
+        {"wait": "500ms"},
+        {"hotbar": 1},
+        {"use": [-12, 202, 0], "face": 0},
+        {"wait": "5s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [-15, 199, -3], "to": [-9, 202, 3]}},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

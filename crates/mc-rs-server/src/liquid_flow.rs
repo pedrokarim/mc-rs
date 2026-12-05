@@ -7,7 +7,12 @@
 //! est `POPPED`), et une nouvelle source d'eau se forme au-dessus d'un bloc `isSolid`.
 //!
 //! États Bedrock : `water`/`flowing_water`/`lava`/`flowing_lava`, 16 états chacun rangés par `liquid_depth`
-//! (déclin sur 3 bits, bit 3 = chute). Un liquide modifié par l'écoulement prend la forme `flowing_*`.
+//! (déclin sur 3 bits, bit 3 = chute). BDS n'envoie que les formes `water` et `lava`, aussi pour un liquide
+//! qui coule (mesuré par le banc de parité, suite `survie-liquides`) : l'écoulement écrit donc ces formes.
+//!
+//! Deux règles viennent de BDS, pas de PMMP, et sont aussi celles de Nukkit (`BlockLiquid::onUpdate`) : un
+//! liquide qui tombe garde le déclin du liquide au-dessus de lui (`liquid_depth` = déclin + 8, 11 sous une eau
+//! de déclin 3), et un seau vidé sur un liquide le pose sur la face cliquée, sans remplacer ce liquide.
 //!
 //! Écarts connus avec BDS, à observer : l'eau des blocs gorgés d'eau (seconde couche) ne coule pas, le courant
 //! ne pousse pas les entités, pas de son de grésillement quand la lave durcit.
@@ -100,12 +105,14 @@ impl Liquid {
         !self.falling && self.decay == 0
     }
 
-    /// Forme qui coule, avec ce déclin et cette chute (PMMP : déclin 0 quand le liquide tombe).
-    fn flowing(kind: Kind, decay: u8, falling: bool) -> Self {
+    /// Liquide écrit par l'écoulement, le seau ou le distributeur : forme `water` ou `lava` (celle qu'envoie
+    /// BDS), avec ce déclin et cette chute. Un liquide qui tombe garde son déclin (BDS, Nukkit
+    /// `newDecay = topFlowDecay | 0x08`).
+    pub fn new(kind: Kind, decay: u8, falling: bool) -> Self {
         Liquid {
             kind,
-            still: false,
-            decay: if falling { 0 } else { decay },
+            still: true,
+            decay,
             falling,
         }
     }
@@ -179,20 +186,6 @@ fn can_flow_into(w: &BlockWorld, p: [i32; 3]) -> bool {
     })
 }
 
-/// PMMP `getEffectiveFlowDecay` : déclin d'un liquide du même type (0 s'il tombe), sinon -1.
-fn effective_decay(kind: Kind, id: Option<u32>) -> i32 {
-    match id.and_then(Liquid::from_id) {
-        Some(l) if l.kind == kind => {
-            if l.falling {
-                0
-            } else {
-                l.decay as i32
-            }
-        }
-        _ => -1,
-    }
-}
-
 /// PMMP `Liquid::onScheduledUpdate`.
 pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
     let Some(mut this) = get(w, pos).and_then(Liquid::from_id) else {
@@ -231,7 +224,12 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
         if new_decay > MAX_DECAY as i32 || smallest < 0 {
             new_decay = -1;
         }
-        if effective_decay(kind, get(w, [x, y + 1, z])) >= 0 {
+        // Liquide au-dessus : chute, avec le déclin de ce liquide (Nukkit `topFlowDecay | 0x08`).
+        if let Some(above) = get(w, [x, y + 1, z])
+            .and_then(Liquid::from_id)
+            .filter(|l| l.kind == kind)
+        {
+            new_decay = above.decay as i32;
             falling = true;
         }
         // Eau : une source se forme entre deux sources, au-dessus d'un bloc solide ou d'une source.
@@ -247,18 +245,18 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
             }
         }
 
-        if falling != this.falling || (!falling && new_decay != this.decay as i32) {
+        if falling != this.falling || new_decay != this.decay as i32 {
             if !falling && new_decay < 0 {
                 w.set(pos, BLOCKS.air);
                 return;
             }
-            this = Liquid::flowing(kind, new_decay.max(0) as u8, falling);
+            this = Liquid::new(kind, new_decay.max(0) as u8, falling);
             w.set(pos, this.id());
         }
     }
 
     let below = [x, y - 1, z];
-    flow_into_block(w, below, this, 0, true);
+    flow_into_block(w, pos, below, this, this.decay, true);
 
     let below_open = get(w, below).is_some_and(can_be_flowed_into);
     if this.is_source() || !below_open {
@@ -269,7 +267,14 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
         };
         if adjacent_decay <= MAX_DECAY {
             for face in optimal_flow_directions(w, pos, multiplier) {
-                flow_into_block(w, add(pos, HORIZONTAL[face]), this, adjacent_decay, false);
+                flow_into_block(
+                    w,
+                    pos,
+                    add(pos, HORIZONTAL[face]),
+                    this,
+                    adjacent_decay,
+                    false,
+                );
             }
         }
     }
@@ -278,13 +283,21 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
 }
 
 /// PMMP `Liquid::flowIntoBlock` (et `Lava::flowIntoBlock` : la lave change l'eau en pierre).
-fn flow_into_block(w: &mut BlockWorld, target: [i32; 3], this: Liquid, decay: u8, falling: bool) {
+fn flow_into_block(
+    w: &mut BlockWorld,
+    from: [i32; 3],
+    target: [i32; 3],
+    this: Liquid,
+    decay: u8,
+    falling: bool,
+) {
     let Some(id) = get(w, target) else {
         return;
     };
     let target_liquid = Liquid::from_id(id);
     if this.kind == Kind::Lava && target_liquid.is_some_and(|l| l.kind == Kind::Water) {
         w.set(target, BLOCKS.stone);
+        fizz(w, from);
         return;
     }
     if !can_flow_into(w, target) || target_liquid.is_some() {
@@ -300,7 +313,7 @@ fn flow_into_block(w: &mut BlockWorld, target: [i32; 3], this: Liquid, decay: u8
             w.drop_item(crate::block::world::center(target), drop);
         }
     }
-    w.set(target, Liquid::flowing(this.kind, decay, falling).id());
+    w.set(target, Liquid::new(this.kind, decay, falling).id());
 }
 
 /// PMMP `Lava::checkForHarden` (l'eau ne durcit pas) : la lave au contact de l'eau devient obsidienne
@@ -321,9 +334,11 @@ fn check_for_harden(w: &mut BlockWorld, pos: [i32; 3], this: Liquid) -> bool {
     if touches_water {
         if this.decay == 0 {
             w.set(pos, ids.obsidian);
+            fizz(w, pos);
             return true;
         } else if this.decay <= 4 {
             w.set(pos, ids.cobblestone);
+            fizz(w, pos);
             return true;
         }
     }
@@ -332,6 +347,19 @@ fn check_for_harden(w: &mut BlockWorld, pos: [i32; 3], this: Liquid) -> bool {
         return true;
     }
     false
+}
+
+/// PMMP `Liquid::liquidCollide` : `FizzSound` au centre du bloc de lave, hauteur 2,6 ± 0,8 (BDS envoie le même
+/// `LevelEvent`, `survie-liquides/obsidienne`).
+fn fizz(w: &mut BlockWorld, pos: [i32; 3]) {
+    use rand::Rng;
+    let mut rng = rand::thread_rng();
+    let pitch = 2.6 + (rng.gen::<f32>() - rng.gen::<f32>()) * 0.8;
+    w.level_event(
+        mc_rs_proto::packets::world::LevelEvent::SOUND_FIZZ,
+        crate::block::world::center(pos),
+        (pitch * 1000.0) as i32,
+    );
 }
 
 /// PMMP `MinimumCostFlowCalculator::getOptimalFlowDirections` : faces (indices de `HORIZONTAL`) qui mènent au
@@ -496,6 +524,9 @@ mod tests {
         run(&mut cache, 300);
         let fallen = Liquid::from_id(cache.get_block(3, y - 1, 0)).expect("eau dans le trou");
         assert!(fallen.falling);
+        // BDS : l'eau qui tombe garde le déclin de celle du dessus (3 au bord du trou), forme `water`.
+        assert_eq!(fallen.decay, 3);
+        assert!(fallen.still, "BDS n'envoie que la forme water");
         assert_eq!(
             cache.get_block(-1, y, 0),
             BLOCKS.air,
