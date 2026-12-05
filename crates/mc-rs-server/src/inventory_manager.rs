@@ -1333,6 +1333,24 @@ impl InventoryManager {
             if let Some(slot) = inv.slot_mut(*key, *core) {
                 slot.stack_id = info.stack_id;
             }
+            // BDS 1.26.66.1 renvoie pourtant la pièce d'armure posée par la demande, en un seul InventorySlot
+            // (fenêtre 120), sans la case vidée qui précède chez PMMP (`survie-combat/armure`).
+            // shortcut: seule la pose d'une pièce est mesurée, relever le retrait d'une pièce s'il diffère
+            if *key == InvKey::Armor && !item_air {
+                if let (Some(window_id), Some(slot)) =
+                    (self.window_id_for(*key), inv.slot_ref(*key, *core))
+                {
+                    outcome.packets.push((
+                        packet_id::INVENTORY_SLOT,
+                        InventorySlot::encode(
+                            window_id as u32,
+                            *core as u32,
+                            slot,
+                            &self.full_container_name(),
+                        ),
+                    ));
+                }
+            }
         }
 
         let response = self.build_response(inv, request.request_id, &ex.touched);
