@@ -175,9 +175,6 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
     let (x, z) = (cx * 16 + 8, cz * 16 + 8);
     let corner = probe.surface_y(cx * 16, cz * 16);
     let y = match kind {
-        GridStructure::TrialChambers => 0,
-        // `start_height` absolu -15 projeté sur la surface (`heightmap_projection: world_surface`).
-        GridStructure::TrailRuins => probe.surface_y(x, z) - 15,
         // shortcut: hauteur du terrain au centre, faute de savoir ce que lit le fournisseur de hauteurs de
         // BDS ; la surface préliminaire du coin tombe dans les grottes sous les plateaux (manoir du chunk
         // 352, 114 : y = 8 en lush_caves, terrain à y = 107). À reprendre avec la génération des manoirs.
@@ -185,12 +182,19 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
         _ => corner,
     };
     match kind {
-        // Biome au point de génération : centre de la pièce de départ, à la hauteur tirée.
+        // Biome au point de génération : centre de la pièce de départ, à la hauteur de départ.
         GridStructure::TrialChambers => {
             let seed = probe.seed();
             return jigsaw_structure::TRIAL_CHAMBERS
                 .generation_point(seed, cx, cz)
                 .is_some_and(|(x, y, z)| probe.name(x, y, z) != "deep_dark");
+        }
+        GridStructure::TrailRuins => {
+            let seed = probe.seed();
+            let allowed = allowed_biomes(kind);
+            return jigsaw_structure::TRAIL_RUINS
+                .generation_point(seed, cx, cz)
+                .is_some_and(|(x, y, z)| allowed.contains(&probe.name(x, y, z)));
         }
         // 0x4e3e390 : coin du chunk, y = -27 (hauteur de départ du puzzle), rayon 0.
         GridStructure::AncientCity => {
@@ -252,11 +256,9 @@ pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i3
                 }
                 let (cx, cz) = spread.candidate(seed, rx, rz);
                 if biome_ok(&probe, kind, cx, cz) {
-                    // Les chambres d'épreuves rendent leur point de génération, comme BDS.
-                    if kind == GridStructure::TrialChambers {
-                        return jigsaw_structure::TRIAL_CHAMBERS
-                            .generation_point(seed, cx, cz)
-                            .map(|(x, _, z)| (x, z));
+                    // Les structures puzzle portées de Java rendent leur point de génération, comme BDS.
+                    if let Some(s) = jigsaw_structure::ALL.iter().find(|s| s.kind == kind) {
+                        return s.generation_point(seed, cx, cz).map(|(x, _, z)| (x, z));
                     }
                     return Some((cx * 16 + 8, cz * 16 + 8));
                 }
@@ -371,9 +373,6 @@ mod tests {
             let Some(kind) = GridStructure::from_locate_name(e["kind"].as_str().unwrap()) else {
                 continue;
             };
-            if kind == GridStructure::TrailRuins {
-                continue;
-            }
             let Some(found) = e["found"].as_array() else {
                 continue;
             };
@@ -381,8 +380,11 @@ mod tests {
                 found[0].as_i64().unwrap() as i32,
                 found[1].as_i64().unwrap() as i32,
             );
-            // Position exacte pour les chambres d'épreuves, chunk pour les autres.
-            let exact = kind == GridStructure::TrialChambers;
+            // Position exacte pour les structures puzzle portées de Java, chunk pour les autres.
+            let exact = matches!(
+                kind,
+                GridStructure::TrialChambers | GridStructure::TrailRuins
+            );
             let f = if exact { f } else { (f.0 >> 4, f.1 >> 4) };
             let (ox, oz) = (
                 e["origin"][0].as_i64().unwrap() as i32,

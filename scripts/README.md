@@ -68,6 +68,9 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
 - `dev/build_underground_pass.py <BDS>/behavior_packs` : écrit les règles de la passe souterraine de BDS
   (minerais, roches, gravier, argile) dans `crates/mc-rs-server/data/worldgen/bedrock/underground_pass.json`, lu
   par `worldgen/ore_features.rs` ; à relancer à chaque nouvelle version de BDS.
+- `dev/build_jigsaw_pools.py <BDS>/behavior_packs <identifiant> <sortie.json>` : écrit les pools, les processeurs
+  et les réglages d'une structure puzzle que BDS lit dans ses packs (ruines de sentier), au format de
+  `worldgen/structures/jigsaw.rs` ; à relancer à chaque nouvelle version de BDS.
 - `dev/bds_load_area.py <dossier BDS> <x1> <z1> <x2> <z2>` : fait générer et enregistrer une zone à BDS
   (`tickingarea`), pour la comparer à mc-rs.
 - `dev/build_block_liquid.py` : écrit `crates/mc-rs-server/data/block_liquid.json` (blocs qui peuvent contenir de

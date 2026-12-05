@@ -115,9 +115,10 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
     // shortcut: la chambre d'épreuves efface la mine qu'elle croise ; chez BDS, la mine ne creuse rien dans la
     // chambre mais pose son plancher dans le vide des salles (une centaine de blocs sur la chambre relevée qui
     // croise une mine). À reprendre en marquant les blocs de la chambre dans `Canvas`.
-    let reach = super::jigsaw_structure::REACH;
-    let chambers = starts_near(&probe, seed, GridStructure::TrialChambers, cx, cz, reach);
-    super::jigsaw_structure::TRIAL_CHAMBERS.build(&mut canvas, &chambers);
+    for structure in super::jigsaw_structure::ALL {
+        let starts = starts_near(&probe, seed, structure.kind, cx, cz, structure.reach);
+        structure.build(&mut canvas, &starts);
+    }
     canvas.finish_shapes();
     canvas.block_entities
 }

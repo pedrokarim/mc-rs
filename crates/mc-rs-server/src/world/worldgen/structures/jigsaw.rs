@@ -67,6 +67,12 @@ impl BoundingBox {
         self.x0 <= x0 + 15 && self.x1 >= x0 && self.z0 <= z0 + 15 && self.z1 >= z0
     }
 
+    /// La boîte touche-t-elle le chunk ou la bande d'un bloc qui l'entoure (voisins de ses blocs) ?
+    pub fn near_chunk(&self, cx: i32, cz: i32) -> bool {
+        let (x0, z0) = (cx * 16, cz * 16);
+        self.x0 <= x0 + 16 && self.x1 >= x0 - 1 && self.z0 <= z0 + 16 && self.z1 >= z0 - 1
+    }
+
     /// Centre en x et z, arrondi comme BDS (`x0 + (x1 - x0 + 1) / 2`).
     pub fn center_xz(&self) -> (i32, i32) {
         (
@@ -325,7 +331,16 @@ pub(super) struct JigsawData {
     pub processors: HashMap<String, Vec<Rule>>,
     /// Blocs du monde qu'une liste de processeurs ne remplace pas (`protected_blocks` de Java).
     pub protected: HashMap<String, Vec<u32>>,
+    /// Processeurs `capped` d'une liste, dans l'ordre : au plus `limit` blocs passés dans les règles.
+    pub capped: HashMap<String, Vec<Capped>>,
     pub aliases: Vec<AliasBinding>,
+}
+
+/// Processeur `capped` (`CappedProcessor` de Java) : applique ses règles à au plus `limit` blocs de la pièce.
+#[derive(Debug)]
+pub(super) struct Capped {
+    pub limit: usize,
+    pub rules: Vec<Rule>,
 }
 
 impl JigsawData {
@@ -397,17 +412,7 @@ impl JigsawData {
         }
         let mut processors = HashMap::new();
         for (name, rules) in root["processors"].as_object().expect("processeurs") {
-            let rules = rules
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|r| Rule {
-                    input: predicate(&r["input"]),
-                    location: predicate(&r["location"]),
-                    output: resolve_output(r["output"].as_str().unwrap()),
-                })
-                .collect();
-            processors.insert(name.clone(), rules);
+            processors.insert(name.clone(), parse_rules(rules));
         }
         let protected = root["protected"]
             .as_object()
@@ -430,10 +435,30 @@ impl JigsawData {
             .as_array()
             .map(|a| a.iter().map(AliasBinding::parse).collect())
             .unwrap_or_default();
+        let capped = root["capped"]
+            .as_object()
+            .map(|m| {
+                m.iter()
+                    .map(|(k, v)| {
+                        let list = v
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|c| Capped {
+                                limit: c["limit"].as_u64().unwrap_or(0) as usize,
+                                rules: parse_rules(&c["rules"]),
+                            })
+                            .collect();
+                        (k.clone(), list)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             pools,
             processors,
             protected,
+            capped,
             aliases,
         }
     }
@@ -451,6 +476,19 @@ impl JigsawData {
             .and_then(|p| self.processors.get(p))
             .map_or(&[], Vec::as_slice)
     }
+}
+
+/// Règles d'un `RuleProcessor` : `[{input, location, output}, ...]`.
+fn parse_rules(v: &Value) -> Vec<Rule> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|r| Rule {
+            input: predicate(&r["input"]),
+            location: predicate(&r["location"]),
+            output: resolve_output(r["output"].as_str().unwrap()),
+        })
+        .collect()
 }
 
 fn str_at(v: &Value, i: usize) -> String {

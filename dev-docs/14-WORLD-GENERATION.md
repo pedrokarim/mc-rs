@@ -230,11 +230,14 @@ comme BDS. Réponses identiques à celles de BDS :
 | village | 83 / 84 |
 | épave, cité antique | 77 / 82 |
 | chambres d'épreuves (position exacte) | 78 / 82 |
+| ruines de sentier (position exacte) | 64 / 82 |
 | manoir | 9 / 10 |
 
 Raccourcis : le manoir lit son biome au seul centre, à la hauteur réelle du terrain (avec le rayon de 32 blocs de BDS,
-la carte de mc-rs voit du marais près des 10 manoirs relevés) ; les ruines de sentier refusent encore 15 candidats
-que BDS accepte. Les chambres d'épreuves lisent leur biome au point de génération (centre de la pièce de départ, à
+la carte de mc-rs voit du marais près des 10 manoirs relevés). Les ruines de sentier lisent leur biome au point de
+génération, comme les chambres d'épreuves ; parmi leurs 18 réponses différentes, une seule vient d'un candidat que
+mc-rs refuse (grottes luxuriantes à y = 49 sous le chunk -169, -87) ; pour les 17 autres, mc-rs accepte aussi le
+candidat de BDS mais en rend un autre, accepté avant lui dans l'ordre des régions. Les chambres d'épreuves lisent leur biome au point de génération (centre de la pièce de départ, à
 la hauteur tirée), que `/locate` rend comme BDS. Les quatre réponses différentes sont des candidats que mc-rs accepte
 et que BDS refuse ; seul le test de biome peut les écarter (le pool de départ n'a pas d'élément vide et la hauteur
 tirée reste loin des marges), c'est donc la deep dark de la carte de mc-rs qui diffère à ces quatre points.
@@ -264,7 +267,8 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), créatures, villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris | block entities des générateurs d'épreuves, des coffres-forts et des pots ; plancher des mines qui les traversent |
-| Monument, manoir, cité antique, fort, ruines de sentier | placement seulement | génération des pièces |
+| Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
+| Monument, manoir, cité antique, fort | placement seulement | génération des pièces |
 
 Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
 ne livre pas d'entités.
@@ -321,6 +325,33 @@ identique à celle de BDS sur les six bornes, test `trial_chamber_bounds_match_b
 mine : chez BDS, la mine ne creuse rien dans la chambre mais pose son plancher dans le vide des salles ; mc-rs pose
 la chambre par-dessus la mine (une centaine de blocs de plancher manquent, raccourci noté dans `generate.rs`).
 
+Un bloc d'une pièce qui tombe juste au-delà du bord du chunk est gardé comme voisin : sans lui, un escalier posé au
+bord perd son angle (deux escaliers d'une ruine de sentier relevée).
+
+#### Ruines de sentier
+
+Les réglages, les pools et les processeurs des ruines de sentier sont des fichiers JSON des packs de BDS
+(`__brarchive/worldgen/**.brarchive`, pack `vanilla_1.19.80`), convertis par `scripts/dev/build_jigsaw_pools.py`
+dans `pools/trail_ruins.json` ; les 84 gabarits viennent des mêmes packs. L'assemblage est celui des chambres
+d'épreuves (`jigsaw_structure.rs`), avec trois différences tirées de ces réglages. La hauteur de départ est fixe
+(-15) et s'ajoute à la hauteur de la surface au centre de la pièce de départ (`heightmap_projection`
+`world_surface`). Les pièces non rigides suivent la règle de Java : hauteur du premier bloc libre au bloc puzzle
+source, raccord à mi-hauteur. Le terrain s'adapte en mode `bury` : barbe de Java avec `T(2dx, dy, 2dz)`, `dy`
+compté depuis le sol de la pièce.
+
+Les blocs suspects sont posés par les processeurs `capped` de Java (`CappedProcessor`), vérifiés bloc pour bloc
+sur les quatre ruines relevées. La liste est le gabarit entier dans l'ordre de chargement de Java (blocs pleins,
+puis les autres, puis ceux qui ont des données), triée par y, x, z dans chaque groupe ; un bloc est plein si sa
+forme de collision chez BDS est un seul cube entier (un muret, une marmite ou la boue ne le sont pas). Le
+générateur vient de `Mth.getSeed` à la position de la pièce, multiplication de x sur 32 bits comprise : au-delà
+de x = ±686, `position_seed` sur 64 bits donne d'autres positions (deux ruines relevées sont dans ce cas). Les
+`limit` premiers blocs, dans l'ordre de `Util.shuffle`, que les règles changent sont remplacés. L'état par défaut
+du gravier suspect est `hanging = 1` chez BDS (`defaultBlockStateHash` du dump d'Allay).
+
+Mesure (graine 4817747595384169343, ruines aux blocs 615, -827 ; 1847, -1403 ; -170, 1861 ; -1596, 9) : 1440,
+1170, 1090 et 1422 blocs de ruine, tous identiques à ceux de BDS ; 89,5 à 92,0 % de toute la boîte (terrain,
+grottes et végétation compris).
+
 ## Décoration
 
 Densités lues dans les données Java (`biome.features`, `placed_feature`, `configured_feature`) : herbe, fleurs,
@@ -350,7 +381,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 ## Reste à faire
 
 - Villages : features du décor, créatures, mesure d'un village enneigé.
-- Génération des monuments, manoirs, cités antiques, forts, ruines de sentier.
+- Génération des monuments, manoirs, cités antiques, forts.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
 - Entités des structures.
 - Canyons sous-marins.

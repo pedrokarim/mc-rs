@@ -12,20 +12,22 @@
 //! (0x5288b10) : pour chaque entrée, `0,8 × K(dx, y − sol, dz)`, où `dx` et `dz` sont les distances à la boîte
 //! élargie (0 dedans) et `K` le noyau de 24 × 24 × 24 de 0xd2ec2f0, en flottants simple précision.
 //!
-//! Les structures portées de Java (`br::worldgen`, chambres d'épreuves) ont leur propre barbe (0xd2f06a0),
-//! ajoutée au même endroit, en double précision : `Beardifier` de Java, avec des tables précalculées en
-//! simple précision. Pour `encapsulate` (type 4), chaque pièce rigide ajoute `0,8 × T(dx, dy, dz)`, distances à
-//! sa boîte (0 dedans), `T(a, b, c) = 1 − √(a² + b² + c²) / 12` borné à [0, 1] (table de 0xd2ef960) ; chaque
-//! raccord entre deux pièces ajoute `0,4 × K(dx, dy, dz)`, `dy` mesuré depuis le sol du raccord.
+//! Les structures portées de Java (`br::worldgen`, chambres d'épreuves, ruines de sentier) ont leur propre barbe
+//! (0xd2f06a0), ajoutée au même endroit, en double précision : `Beardifier` de Java, avec des tables
+//! précalculées en simple précision, `T(a, b, c) = 1 − √(a² + b² + c²) / 12` borné à [0, 1] (table de
+//! 0xd2ef960). Pour `encapsulate` (type 4), chaque pièce rigide ajoute `0,8 × T(dx, dy, dz)`, distances à sa
+//! boîte (0 dedans) ; pour `bury` (type 1), `T(2 dx, 2 dz, dy)`, `dy` mesuré depuis le sol de la pièce (`y0`
+//! plus son décalage). Chaque raccord entre deux pièces ajoute `0,4 × K(dx, dy, dz)`, `dy` mesuré depuis le sol
+//! du raccord.
 //!
-//! shortcut: types 1 et 2 de Bedrock (cités antiques, bastions) et types `bury`, `beard_thin`, `beard_box` de
-//! la barbe de Java non portés, à reprendre avec ces structures.
+//! shortcut: types 1 et 2 de Bedrock (cités antiques, bastions) et types `beard_thin`, `beard_box` de la barbe
+//! de Java non portés, à reprendre avec ces structures.
 
 use std::sync::LazyLock;
 
 use super::generate::starts_near;
 use super::jigsaw::{BoundingBox, Projection};
-use super::jigsaw_structure;
+use super::jigsaw_structure::{self, Adaptation};
 use super::placement::GridStructure;
 use super::village;
 use crate::world::worldgen::noise_chunk::BiomeProbe;
@@ -82,9 +84,9 @@ struct Entry {
     ground: i32,
 }
 
-/// Table `T` de la barbe `encapsulate` (0xd2ef960), indexée `[a][c][b]` pour `a, b, c` de 0 à 11 :
+/// Table `T` de la barbe de Java (0xd2ef960), indexée `[a][c][b]` pour `a, b, c` de 0 à 11 :
 /// `clampedMap(√((a/2)² + (b/2)² + (c/2)²), 0, 6, 1, 0)` arrondi en simple précision.
-static ENCAPSULATE: LazyLock<Box<[f32]>> = LazyLock::new(|| {
+static JAVA_TABLE: LazyLock<Box<[f32]>> = LazyLock::new(|| {
     let n = HALF as usize;
     let mut t = vec![0.0f32; n * n * n].into_boxed_slice();
     for a in 0..n {
@@ -99,6 +101,24 @@ static ENCAPSULATE: LazyLock<Box<[f32]>> = LazyLock::new(|| {
     t
 });
 
+/// Pièce rigide d'une structure portée de Java : boîte, sol et adaptation.
+#[derive(Debug, Clone, Copy)]
+struct RigidEntry {
+    bb: BoundingBox,
+    ground: i32,
+    adaptation: Adaptation,
+}
+
+/// Valeur de la table `T` pour des écarts signés : 0 si l'un d'eux sort de `]-12, 12[`.
+fn table(a: i32, b: i32, c: i32) -> f64 {
+    let (a, b, c) = (a.unsigned_abs(), b.unsigned_abs(), c.unsigned_abs());
+    let n = HALF as u32;
+    if a >= n || b >= n || c >= n {
+        return 0.0;
+    }
+    JAVA_TABLE[((a * n + c) * n + b) as usize] as f64
+}
+
 /// Raccord d'une structure portée de Java : position et sol (`JigsawJunction`).
 #[derive(Debug, Clone, Copy)]
 struct JunctionEntry {
@@ -111,8 +131,8 @@ struct JunctionEntry {
 #[derive(Debug, Default)]
 pub(crate) struct TerrainAdjustment {
     entries: Vec<Entry>,
-    /// Boîtes des pièces rigides à envelopper (`encapsulate`).
-    encapsulated: Vec<BoundingBox>,
+    /// Pièces rigides des structures portées de Java.
+    rigid: Vec<RigidEntry>,
     junctions: Vec<JunctionEntry>,
     /// Hauteurs hors desquelles aucune entrée ne contribue.
     y_min: i32,
@@ -154,32 +174,37 @@ impl TerrainAdjustment {
                 });
             }
         }
-        let mut encapsulated = Vec::new();
+        let mut rigid = Vec::new();
         let mut junctions = Vec::new();
         let (x0, z0) = (cx * 16 - HALF, cz * 16 - HALF);
         let (x1, z1) = (cx * 16 + 15 + HALF, cz * 16 + 15 + HALF);
-        let reach = jigsaw_structure::REACH;
-        let chambers = starts_near(&probe, seed, GridStructure::TrialChambers, cx, cz, reach);
-        for (sx, sz) in chambers {
-            let Some(layout) = jigsaw_structure::TRIAL_CHAMBERS.layout(seed, sx, sz) else {
-                continue;
-            };
-            for (p, list) in layout.pieces.iter().zip(&layout.junctions) {
-                let b = p.bb;
-                // `isCloseToChunk(chunk, 12)` de Java.
-                if b.x1 < x0 || b.x0 > x1 || b.z1 < z0 || b.z0 > z1 {
+        for structure in jigsaw_structure::ALL {
+            let starts = starts_near(&probe, seed, structure.kind, cx, cz, structure.reach);
+            for (sx, sz) in starts {
+                let Some(layout) = structure.layout(seed, sx, sz) else {
                     continue;
-                }
-                if p.element.projection == Projection::Rigid {
-                    encapsulated.push(b);
-                }
-                for j in list {
-                    if j.x > x0 && j.z > z0 && j.x < x1 && j.z < z1 {
-                        junctions.push(JunctionEntry {
-                            x: j.x,
-                            ground: j.ground_y,
-                            z: j.z,
+                };
+                for (p, list) in layout.pieces.iter().zip(&layout.junctions) {
+                    let b = p.bb;
+                    // `isCloseToChunk(chunk, 12)` de Java.
+                    if b.x1 < x0 || b.x0 > x1 || b.z1 < z0 || b.z0 > z1 {
+                        continue;
+                    }
+                    if p.element.projection == Projection::Rigid {
+                        rigid.push(RigidEntry {
+                            bb: b,
+                            ground: b.y0 + p.ground_delta,
+                            adaptation: structure.adaptation,
                         });
+                    }
+                    for j in list {
+                        if j.x > x0 && j.z > z0 && j.x < x1 && j.z < z1 {
+                            junctions.push(JunctionEntry {
+                                x: j.x,
+                                ground: j.ground_y,
+                                z: j.z,
+                            });
+                        }
                     }
                 }
             }
@@ -187,20 +212,26 @@ impl TerrainAdjustment {
         let y_min = entries
             .iter()
             .map(|e| e.ground - HALF)
-            .chain(encapsulated.iter().map(|b| b.y0 - HALF + 1))
+            .chain(rigid.iter().map(|r| match r.adaptation {
+                Adaptation::Encapsulate => r.bb.y0 - HALF + 1,
+                Adaptation::Bury => r.ground - HALF + 1,
+            }))
             .chain(junctions.iter().map(|j| j.ground - HALF))
             .min()
             .unwrap_or(0);
         let y_max = entries
             .iter()
             .map(|e| e.ground + HALF - 1)
-            .chain(encapsulated.iter().map(|b| b.y1 + HALF - 1))
+            .chain(rigid.iter().map(|r| match r.adaptation {
+                Adaptation::Encapsulate => r.bb.y1 + HALF - 1,
+                Adaptation::Bury => r.ground + HALF - 1,
+            }))
             .chain(junctions.iter().map(|j| j.ground + HALF - 1))
             .max()
             .unwrap_or(-1);
         Self {
             entries,
-            encapsulated,
+            rigid,
             junctions,
             y_min,
             y_max,
@@ -209,7 +240,7 @@ impl TerrainAdjustment {
 
     /// Vrai si aucune entrée ne touche le chunk.
     pub(crate) fn is_empty(&self) -> bool {
-        self.entries.is_empty() && self.encapsulated.is_empty() && self.junctions.is_empty()
+        self.entries.is_empty() && self.rigid.is_empty() && self.junctions.is_empty()
     }
 
     /// Contribution au bloc `(x, y, z)` : barbe de Bedrock (0xd2ee730, boucle du type 0), puis barbe de Java
@@ -224,16 +255,18 @@ impl TerrainAdjustment {
             let dz = (e.bb.z0 - z).max(z - e.bb.z1).max(0);
             sum += kernel(dx, y - e.ground, dz) * WEIGHT;
         }
-        let n = HALF as usize;
         let mut java = 0.0f64;
-        for b in &self.encapsulated {
-            let dx = (x - b.x1).max(b.x0 - x);
-            let dz = (z - b.z1).max(b.z0 - z);
-            let dy = (y - b.y1).max(b.y0 - y);
-            if dx < HALF && dy < HALF && dz < HALF {
-                let (a, c, bb) = (dx.max(0) as usize, dz.max(0) as usize, dy.max(0) as usize);
-                java += ENCAPSULATE[(a * n + c) * n + bb] as f64 * 0.8;
-            }
+        for r in &self.rigid {
+            let b = &r.bb;
+            let dx = (x - b.x1).max(b.x0 - x).max(0);
+            let dz = (z - b.z1).max(b.z0 - z).max(0);
+            java += match r.adaptation {
+                Adaptation::Encapsulate => {
+                    let dy = (y - b.y1).max(b.y0 - y).max(0);
+                    table(dx, dy, dz) * 0.8
+                }
+                Adaptation::Bury => table(2 * dx, y - r.ground, 2 * dz),
+            };
         }
         let mut junctions = 0.0f64;
         for j in &self.junctions {

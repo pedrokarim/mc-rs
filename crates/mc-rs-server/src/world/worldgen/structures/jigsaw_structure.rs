@@ -1,5 +1,5 @@
 //! Structures puzzle de BDS portées de Java (`br::worldgen::JigsawStructure`, vtable 0xf4604f0) : chambres
-//! d'épreuves. Les villages suivent l'assemblage « legacy » de Bedrock ([`super::jigsaw`]) ; ces structures-ci
+//! d'épreuves et ruines de sentier. Les villages suivent l'assemblage « legacy » de Bedrock ([`super::jigsaw`]) ; ces structures-ci
 //! reprennent `JigsawPlacement` de Java 1.21, avec son générateur.
 //!
 //! Relevé dans BDS 1.26.52.3 (Linux, adresses de l'image) :
@@ -8,7 +8,9 @@
 //!   `setLargeFeatureSeed(graine, cx, cz)` (0xd2f20d0, 0xd2e1550) ;
 //! - point de départ (vtable + 0x10, 0xd2ff960) : hauteur tirée par le fournisseur de hauteurs, alias des
 //!   pools (0xd33ec10), puis pièce de départ (0xd2fe510) : rotation `nextInt(4)`, élément tiré dans le pool de
-//!   départ, boîte descendue pour que son bas soit à la hauteur tirée moins un ;
+//!   départ, boîte descendue pour que son bas soit à la hauteur tirée moins un ; avec une projection sur une
+//!   carte de hauteurs, la hauteur tirée s'ajoute à la première hauteur libre (0xd2f0c40) au centre de la
+//!   boîte ;
 //! - assemblage (opérateur de la lambda, vtable 0xf460250, 0xd31b1e0) : file de pièces à priorité (priorité de
 //!   pose du bloc puzzle, puis ordre d'arrivée), espace libre fait d'une boîte moins les boîtes déjà prises,
 //!   blocs puzzle mélangés puis triés par priorité de sélection (0xd2eeed0).
@@ -25,26 +27,52 @@ use super::jigsaw::{
     Projection, Rule,
 };
 use super::place::{fill_loot, world_pos};
+use super::placement::GridStructure;
 use super::template::{self, Rotation, BLOCK_TABLE};
 use crate::block_entities::{BlockEntity, BlockEntityKind};
 use crate::world::block_registry::BLOCKS;
+use crate::world::worldgen::noise_chunk::{surfaces_of, SEA_LEVEL};
 use crate::world::worldgen::rng::{position_seed, JavaRandom};
 
 /// Bas et haut (exclu) du monde de l'overworld.
 const WORLD_MIN_Y: i32 = -64;
 const WORLD_MAX_Y: i32 = 320;
 
+/// Hauteur de départ (`start_height`).
+#[derive(Debug, Clone, Copy)]
+pub(super) enum StartHeight {
+    /// Uniforme, bornes comprises : un tirage `nextInt`.
+    Uniform(i32, i32),
+    /// Constante : aucun tirage.
+    Constant(i32),
+}
+
+/// Adaptation du terrain aux pièces rigides (`terrain_adaptation`), barbe de Java (0xd2f06a0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Adaptation {
+    /// Type 1 : `clampedMap(√(dx² + (dy/2)² + dz²), 0, 6, 1, 0)`, `dy` mesuré depuis le sol de la pièce.
+    Bury,
+    /// Type 4 : `0,8 × clampedMap(√(dx² + dy² + dz²) / 2, 0, 6, 1, 0)`, distances à la boîte.
+    Encapsulate,
+}
+
 /// Réglages d'une structure puzzle (`JigsawStructure` de Java).
 pub(super) struct JigsawStructure {
+    pub kind: GridStructure,
     pub data: &'static LazyLock<JigsawData>,
     pub start_pool: &'static str,
     pub max_depth: i32,
-    /// `max_distance_from_center` (horizontal et vertical).
-    pub max_distance: i32,
-    /// Hauteur de départ uniforme, bornes comprises.
-    pub start_height: (i32, i32),
+    /// `max_distance_from_center` (horizontal, vertical).
+    pub max_distance: (i32, i32),
+    pub start_height: StartHeight,
+    /// `heightmap_projection: world_surface` : hauteur de départ relative à la surface.
+    pub project_to_surface: bool,
     /// `dimension_padding` (bas, haut).
     pub padding: (i32, i32),
+    pub adaptation: Adaptation,
+    /// Chunks au plus entre le chunk de départ et une pièce : la distance horizontale au centre, plus l'écart
+    /// entre le coin du chunk de départ et le centre de la pièce de départ.
+    pub reach: i32,
 }
 
 static TRIAL_CHAMBERS_DATA: LazyLock<JigsawData> = LazyLock::new(|| {
@@ -54,19 +82,56 @@ static TRIAL_CHAMBERS_DATA: LazyLock<JigsawData> = LazyLock::new(|| {
 });
 
 /// Chambres d'épreuves (0xd328f81 : pool `trial_chambers/chamber/end`, profondeur 20, hauteur de -40 à -20,
-/// distance 116, marge de 10 en bas et en haut, pas de projection sur une carte de hauteurs).
+/// distance 116, marge de 10 en bas et en haut, pas de projection sur une carte de hauteurs, `encapsulate`).
 pub(super) static TRIAL_CHAMBERS: JigsawStructure = JigsawStructure {
+    kind: GridStructure::TrialChambers,
     data: &TRIAL_CHAMBERS_DATA,
     start_pool: "minecraft:trial_chambers/chamber/end",
     max_depth: 20,
-    max_distance: 116,
-    start_height: (-40, -20),
+    max_distance: (116, 116),
+    start_height: StartHeight::Uniform(-40, -20),
+    project_to_surface: false,
     padding: (10, 10),
+    adaptation: Adaptation::Encapsulate,
+    // 116 blocs plus la demi-largeur de la pièce de départ.
+    reach: 9,
 };
 
-/// Chunks au plus entre le chunk de départ et une pièce : la distance au centre plus la demi-largeur de la pièce
-/// de départ.
-pub(super) const REACH: i32 = 9;
+static TRAIL_RUINS_DATA: LazyLock<JigsawData> = LazyLock::new(|| {
+    JigsawData::parse(
+        template::data_file("pools/trail_ruins.json").expect("pools des ruines de sentier"),
+    )
+});
+
+/// Ruines de sentier, décrites par les données de BDS (`structures/trail_ruins.json` de l'archive `worldgen` du
+/// pack `vanilla_1.19.80`, recopiée dans `pools/trail_ruins.json`) : pool `trail_ruins/tower`, profondeur 7,
+/// distance 80, hauteur -15 sous la première hauteur libre, `bury`.
+pub(super) static TRAIL_RUINS: JigsawStructure = JigsawStructure {
+    kind: GridStructure::TrailRuins,
+    data: &TRAIL_RUINS_DATA,
+    start_pool: "minecraft:trail_ruins/tower",
+    max_depth: 7,
+    max_distance: (80, 80),
+    start_height: StartHeight::Constant(-15),
+    project_to_surface: true,
+    padding: (0, 0),
+    adaptation: Adaptation::Bury,
+    // 80 blocs plus les 3 entre le coin du chunk et le centre des tours (7 blocs de côté au plus, tournées).
+    reach: 6,
+};
+
+/// Structures puzzle portées de Java, dans l'ordre où elles sont posées.
+pub(super) static ALL: [&JigsawStructure; 2] = [&TRIAL_CHAMBERS, &TRAIL_RUINS];
+
+/// Première hauteur libre de la colonne `(x, z)` sur la carte `world_surface` (0xd2f0c40, type 1 : premier bloc
+/// non vide en descendant, plus un), dans le terrain du générateur sans les structures.
+///
+/// shortcut: l'eau ne compte qu'au niveau de la mer (`SEA_LEVEL`), comme `village::piece_height` ; à reprendre
+/// si une structure projetée tombe sur un lac de l'aquifère au-dessus de la mer.
+fn first_free_height(seed: u64, x: i32, z: i32) -> i32 {
+    let s = surfaces_of(seed, x >> 4, z >> 4);
+    (s[(x & 15) as usize][(z & 15) as usize] + 1).max(SEA_LEVEL)
+}
 
 /// Raccord entre deux pièces (`JigsawJunction`), pour l'adaptation du terrain.
 #[derive(Debug, Clone, Copy)]
@@ -206,6 +271,7 @@ struct Pending {
 
 struct Placer<'a> {
     structure: &'a JigsawStructure,
+    seed: u64,
     data: &'a JigsawData,
     aliases: &'a HashMap<String, String>,
     rng: &'a mut JavaRandom,
@@ -226,6 +292,7 @@ impl Placer<'_> {
     fn try_placing_children(&mut self, index: usize, free: usize, depth: i32) {
         let piece = self.pieces[index].clone();
         let rigid = piece.element.projection == Projection::Rigid;
+        let seed = self.seed;
         let min_y = piece.bb.y0;
         let mut inner: Option<usize> = None;
         let jigsaws = shuffled_jigsaws(&piece.element, piece.pos, piece.rot, self.rng);
@@ -233,6 +300,8 @@ impl Placer<'_> {
             let (dx, dy, dz) = jigsaw.facing.offset();
             let target = (jigsaw.pos.0 + dx, jigsaw.pos.1 + dy, jigsaw.pos.2 + dz);
             let local_y = jigsaw.pos.1 - min_y;
+            // Première hauteur libre au bloc puzzle, lue une fois au besoin (`k` de Java).
+            let mut surface: Option<i32> = None;
             let Some(pool) = self.pool_elements(&jigsaw.target_pool).map(<[_]>::to_vec) else {
                 continue;
             };
@@ -290,9 +359,16 @@ impl Placer<'_> {
                         );
                         let bb = candidate.bounding_box(offset, rot);
                         let delta_y = local_y - cj.pos.1 + dy;
-                        // shortcut: seuls les éléments rigides sont gérés (tous ceux des chambres d'épreuves), à
-                        // reprendre avec la hauteur de surface (`getFirstFreeHeight`) pour les ruines de sentier.
-                        let candidate_y = min_y + delta_y;
+                        let mut surface_y = || {
+                            *surface.get_or_insert_with(|| {
+                                first_free_height(seed, jigsaw.pos.0, jigsaw.pos.2)
+                            })
+                        };
+                        let candidate_y = if rigid && candidate_rigid {
+                            min_y + delta_y
+                        } else {
+                            surface_y() - cj.pos.1
+                        };
                         let shift = candidate_y - bb.y0;
                         let mut moved = bb;
                         moved.shift_y(shift);
@@ -316,8 +392,10 @@ impl Placer<'_> {
                         child.ground_delta = candidate_ground;
                         let junction_y = if rigid {
                             min_y + local_y
-                        } else {
+                        } else if candidate_rigid {
                             candidate_y + cj.pos.1
+                        } else {
+                            surface_y() + delta_y / 2
                         };
                         self.junctions[index].push(Junction {
                             x: target.0,
@@ -368,9 +446,11 @@ impl JigsawStructure {
         let data: &JigsawData = self.data;
         let mut rng = JavaRandom::new(0);
         rng.set_large_feature_seed(seed, cx, cz);
-        let (lo, hi) = self.start_height;
-        let y = rng.next_int(hi - lo + 1) + lo;
-        let pos = (cx * 16, y, cz * 16);
+        let start_y = match self.start_height {
+            StartHeight::Uniform(lo, hi) => rng.next_int(hi - lo + 1) + lo,
+            StartHeight::Constant(y) => y,
+        };
+        let pos = (cx * 16, start_y, cz * 16);
         let aliases = aliases(data, seed, pos);
         let rot = Rotation::from_quarters(rng.next_int(4) as usize);
         let pool = &data.pools.get(self.start_pool)?.elements;
@@ -383,7 +463,12 @@ impl JigsawStructure {
         // Centre de la boîte comme BDS : `x0 + (x1 - x0 + 1) / 2`.
         let centre_x = bb.x0 + (bb.x1 - bb.x0 + 1) / 2;
         let centre_z = bb.z0 + (bb.z1 - bb.z0 + 1) / 2;
-        // Le bas de la pièce de départ (hauteur au sol 1) va à la hauteur tirée moins un.
+        let y = if self.project_to_surface {
+            start_y + first_free_height(seed, centre_x, centre_z)
+        } else {
+            start_y
+        };
+        // Le bas de la pièce de départ (hauteur au sol 1) va à la hauteur de départ moins un.
         piece.shift_y(y - (bb.y0 + piece.ground_delta));
         let (bottom, top) = self.padding;
         if piece.bb.y0 < WORLD_MIN_Y + bottom || piece.bb.y1 > WORLD_MAX_Y - top {
@@ -410,19 +495,20 @@ impl JigsawStructure {
             aliases,
             point,
         } = self.start(seed, cx, cz)?;
-        let d = self.max_distance;
+        let (d, v) = self.max_distance;
         let (bottom, top) = self.padding;
         let outer = BoundingBox {
             x0: point.0 - d,
-            y0: (point.1 - d).max(WORLD_MIN_Y + bottom),
+            y0: (point.1 - v).max(WORLD_MIN_Y + bottom),
             z0: point.2 - d,
             x1: point.0 + d,
-            y1: (point.1 + d + 1).min(WORLD_MAX_Y - top) - 1,
+            y1: (point.1 + v + 1).min(WORLD_MAX_Y - top) - 1,
             z1: point.2 + d,
         };
         let start_bb = piece.bb;
         let mut placer = Placer {
             structure: self,
+            seed,
             data: self.data,
             aliases: &aliases,
             rng: &mut rng,
@@ -489,11 +575,11 @@ impl JigsawStructure {
             let Some(layout) = self.layout(canvas.seed, sx, sz) else {
                 continue;
             };
-            if !layout.bounds.touches_chunk(cx, cz) {
+            if !layout.bounds.near_chunk(cx, cz) {
                 continue;
             }
             for piece in &layout.pieces {
-                if piece.bb.touches_chunk(cx, cz) {
+                if piece.bb.near_chunk(cx, cz) {
                     place_piece(canvas, self.data, piece);
                 }
             }
@@ -528,6 +614,111 @@ fn apply_rules(rules: &[Rule], block: u32, world: u32, pos: (i32, i32, i32)) -> 
     block
 }
 
+/// Bloc plein pour `StructureTemplate.addToLists` de Java (`isCollisionShapeFullBlock`) : forme de collision de
+/// BDS faite d'un seul cube entier (un mur, une marmite ou la boue n'en sont pas).
+fn full_collision(block: u32) -> bool {
+    matches!(
+        crate::projectile::ray::collision_boxes(block),
+        [b] if b.min == [0.0; 3] && b.max == [1.0; 3]
+    )
+}
+
+/// `Mth.getSeed(x, y, z)` de Java : `x × 3129871` calculé sur 32 bits, puis sur 64 bits.
+fn java_position_seed(x: i32, y: i32, z: i32) -> u64 {
+    let l =
+        (x.wrapping_mul(3_129_871) as i64 ^ (z as i64).wrapping_mul(116_129_781) ^ y as i64) as u64;
+    l.wrapping_mul(l.wrapping_mul(42_317_861).wrapping_add(11)) >> 16
+}
+
+/// Blocs d'une pièce changés par les processeurs `capped` de son élément (`CappedProcessor.finalizeProcessing`),
+/// par position locale dans le gabarit.
+///
+/// Java passe la liste entière des blocs du gabarit, une fois traitée par les autres processeurs, dans l'ordre du
+/// chargement (`StructureTemplate.buildInfoList`) : blocs pleins, puis blocs de forme particulière (air compris),
+/// puis blocs à étiquette `nbt` (blocs puzzle compris, retirés si leur état final est le vide de structure),
+/// chaque groupe trié par y, x puis z. Le générateur est `RandomSource.create(graine).forkPositional().at(origine
+/// de la pièce)` ; les indices de la liste sont mélangés (`Util.toShuffledList`), et les blocs pris dans cet
+/// ordre passent dans les règles du processeur jusqu'à `limit` blocs changés.
+///
+/// Le générateur de position est `Mth.getSeed` de Java, multiplication de x sur 32 bits comprise : chez BDS, une
+/// pièce au-delà de x = ±686 tire autrement qu'avec [`position_seed`] (mesuré sur deux ruines de sentier).
+///
+/// shortcut: le sable et le gravier suspects posés ici n'ont pas de block entity (mc-rs n'en a pas pour les blocs
+/// à brosser), leur butin n'est pas posé ; à reprendre avec le pinceau, comme pour les pyramides du désert.
+fn capped_blocks(
+    seed: u64,
+    data: &JigsawData,
+    piece: &Piece,
+    tpl: &template::Template,
+) -> HashMap<(i32, i32, i32), u32> {
+    let mut out = HashMap::new();
+    let Some(list) = piece
+        .element
+        .processors
+        .as_ref()
+        .and_then(|p| data.capped.get(p))
+    else {
+        return out;
+    };
+    let rules = data.rules(&piece.element);
+    let rot = piece.rot;
+    let void = BLOCKS.get("minecraft:structure_void");
+    // (groupe, position locale, état Java)
+    let mut entries: Vec<(u8, (i32, i32, i32), usize)> = tpl
+        .blocks
+        .iter()
+        .map(|b| {
+            let group = if b.nbt.is_some() {
+                2
+            } else if full_collision(BLOCK_TABLE.block(b.state, Rotation::None, false)) {
+                0
+            } else {
+                1
+            };
+            (group, b.pos, b.state)
+        })
+        .chain(
+            tpl.jigsaws
+                .iter()
+                .filter(|j| BLOCK_TABLE.block(j.final_state, rot, false) != void)
+                .map(|j| (2, j.pos, j.final_state)),
+        )
+        .collect();
+    entries.sort_by_key(|&(group, (x, y, z), _)| (group, y, x, z));
+    let mut blocks: Vec<u32> = entries
+        .iter()
+        .map(|&(_, local, state)| {
+            let block = BLOCK_TABLE.block(state, rot, false);
+            apply_rules(rules, block, BLOCKS.air, world_pos(piece.pos, rot, local))
+        })
+        .collect();
+    let factory = JavaRandom::new(seed).next_long();
+    for capped in list {
+        if capped.limit == 0 || blocks.is_empty() {
+            continue;
+        }
+        let (px, py, pz) = piece.pos;
+        let mut rng = JavaRandom::new(java_position_seed(px, py, pz) ^ factory);
+        let limit = capped.limit.min(blocks.len());
+        let mut order: Vec<usize> = (0..blocks.len()).collect();
+        shuffle(&mut order, &mut rng);
+        let mut changed = 0;
+        for k in order {
+            if changed >= limit {
+                break;
+            }
+            let pos = world_pos(piece.pos, rot, entries[k].1);
+            let result = apply_rules(&capped.rules, blocks[k], BLOCKS.air, pos);
+            if result != blocks[k] {
+                blocks[k] = result;
+                out.insert(entries[k].1, result);
+                changed += 1;
+            }
+        }
+    }
+    out
+}
+
 /// Pose dans le chunk du `canvas` la part d'une pièce (`SinglePoolElement.place`) : blocs du gabarit (air
 /// compris), puis blocs puzzle remplacés par leur état final, chacun passé dans les processeurs de l'élément ;
 /// un bloc protégé du monde reste en place.
@@ -536,6 +727,7 @@ fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
         return;
     };
     let rules = data.rules(&piece.element);
+    let capped = capped_blocks(canvas.seed, data, piece, tpl);
     let protected: &[u32] = piece
         .element
         .processors
@@ -546,20 +738,26 @@ fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
     let air = BLOCKS.air;
     let put = |canvas: &mut Canvas, local: (i32, i32, i32), state: usize| -> Option<u32> {
         let (x, y, z) = world_pos(piece.pos, rot, local);
-        if !canvas.contains(x, z) {
+        if !canvas.near(x, z) {
             return None;
         }
-        let world = canvas.get(x, y, z)?;
-        if protected.contains(&world) {
+        // Juste au-delà du bord, le bloc n'est gardé que comme voisin (angles des escaliers, raccords).
+        // shortcut: le terrain du chunk voisin y est lu comme de l'air (bloc protégé, règle sur le bloc en
+        // place), à reprendre si un écart de raccord apparaît au bord d'un chunk.
+        let world = canvas.get(x, y, z);
+        if world.is_some_and(|w| protected.contains(&w)) {
             return None;
         }
         let block = BLOCK_TABLE.block(state, rot, false);
         if !piece.element.single && block == air {
             return None;
         }
-        let block = apply_rules(rules, block, world, (x, y, z));
+        let block = match capped.get(&local) {
+            Some(&b) => b,
+            None => apply_rules(rules, block, world.unwrap_or(air), (x, y, z)),
+        };
         canvas.set(x, y, z, block);
-        Some(block)
+        world.map(|_| block)
     };
     for b in &tpl.blocks {
         let Some(block) = put(canvas, b.pos, b.state) else {
@@ -613,6 +811,49 @@ mod tests {
         assert_eq!(data.aliases.len(), 3);
     }
 
+    /// `Mth.getSeed` de Java, sur les 48 bits que lit `java.util.Random` : x × 3129871 déborde sur 32 bits
+    /// dès |x| > 686 (valeurs calculées avec l'arithmétique de Java).
+    #[test]
+    fn java_position_seed_overflows_like_java() {
+        const MASK: u64 = (1 << 48) - 1;
+        assert_eq!(java_position_seed(1847, 53, -1403) & MASK, 832_699_246_978);
+        assert_eq!(
+            java_position_seed(-170, 42, 1861) & MASK,
+            259_626_925_199_204
+        );
+        assert_eq!(
+            java_position_seed(-170, 42, 1861),
+            position_seed(-170, 42, 1861)
+        );
+        assert_ne!(
+            java_position_seed(1847, 53, -1403),
+            position_seed(1847, 53, -1403)
+        );
+    }
+
+    #[test]
+    fn trail_ruin_pools_load() {
+        let data: &JigsawData = &TRAIL_RUINS_DATA;
+        assert_eq!(data.pools.len(), 7);
+        assert_eq!(
+            data.pool("minecraft:trail_ruins/tower")
+                .unwrap()
+                .elements
+                .len(),
+            5
+        );
+        // Tous les gabarits des pools sont présents.
+        assert!(data
+            .pools
+            .values()
+            .flat_map(|p| &p.elements)
+            .all(|e| !matches!(e.kind, ElementKind::Missing)));
+        // Les sorties des processeurs sont des blocs de la palette.
+        let rules = &data.processors["minecraft:trail_ruins_houses_archaeology"];
+        assert_eq!(rules.len(), 3);
+        assert!(rules.iter().all(|r| r.output != BLOCKS.air));
+    }
+
     /// Emprise des blocs de trois chambres relevées sur BDS 1.26.66 (graine 4817747595384169343, tuf taillé et
     /// cuivre ciré) : elle doit être celle de l'assemblage.
     #[test]
@@ -631,25 +872,27 @@ mod tests {
         }
     }
 
-    /// Chambres d'épreuves d'une graine autour de l'origine (chunk de départ, emprise, nombre de pièces), lancé
-    /// à la demande pour choisir des zones à relever sur BDS : `MCRS_DUMP_SEED=<graine> MCRS_RADIUS=<chunks>
-    /// cargo test --release -p mc-rs-server list_trial_chambers -- --ignored --nocapture`.
+    /// Structures puzzle portées de Java d'une graine autour de l'origine (chunk de départ, emprise, nombre de
+    /// pièces), lancé à la demande pour choisir des zones à relever sur BDS : `MCRS_DUMP_SEED=<graine>
+    /// MCRS_RADIUS=<chunks> MCRS_KIND=<trial_chambers | trail_ruins> cargo test --release -p mc-rs-server
+    /// list_jigsaw_structures -- --ignored --nocapture`.
     #[test]
     #[ignore]
-    fn list_trial_chambers() {
+    fn list_jigsaw_structures() {
         use super::super::biome_ok;
-        use super::super::placement::GridStructure;
         let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
         let radius: i32 = std::env::var("MCRS_RADIUS").unwrap().parse().unwrap();
+        let kind = std::env::var("MCRS_KIND").unwrap();
+        let structure = ALL.iter().find(|s| s.kind.locate_name() == kind).unwrap();
         let probe = crate::world::worldgen::noise_chunk::BiomeProbe::new(seed);
-        let spread = GridStructure::TrialChambers.spread();
+        let spread = structure.kind.spread();
         for rx in spread.region_of(-radius)..=spread.region_of(radius) {
             for rz in spread.region_of(-radius)..=spread.region_of(radius) {
                 let (sx, sz) = spread.candidate(seed, rx, rz);
-                if !biome_ok(&probe, GridStructure::TrialChambers, sx, sz) {
+                if !biome_ok(&probe, structure.kind, sx, sz) {
                     continue;
                 }
-                let Some(l) = TRIAL_CHAMBERS.layout(seed, sx, sz) else {
+                let Some(l) = structure.layout(seed, sx, sz) else {
                     continue;
                 };
                 let b = l.bounds;
