@@ -66,6 +66,23 @@ impl DamageCause {
             Self::Custom => -1,
         }
     }
+
+    /// `EntityDamageEvent::canBeReducedByArmor`, pour les joueurs comme pour les mobs. Le gel (hors
+    /// PMMP) traverse l'armure comme en vanilla.
+    pub fn reduced_by_armor(self) -> bool {
+        !matches!(
+            self,
+            Self::FireTick
+                | Self::Suffocation
+                | Self::Drowning
+                | Self::Starvation
+                | Self::Fall
+                | Self::Void
+                | Self::Magic
+                | Self::Suicide
+                | Self::Freezing
+        )
+    }
 }
 
 /// Port de `EntityDeathEvent.php`. Porte les drops et XP drop.

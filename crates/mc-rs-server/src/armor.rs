@@ -99,9 +99,34 @@ pub fn wear_slot(item_network_id: i32) -> Option<usize> {
     }
 }
 
+/// Dégâts après l'armure, pour un joueur comme pour un mob. Relevé sur BDS 1.26.66.1 (suite
+/// survie-combat) : épée de fer (7) sur un zombie nu (armure naturelle 2) : 6,888 PV ; sur un zombie
+/// en casque, plastron et jambières de mailles (13 points) : 4,34 ; coup de zombie (3) sur un joueur
+/// en plastron de fer (6 points) : 2,46. Tous suivent la formule de Java,
+/// `d × (1 − min(20, max(a / 5, a − d / (2 + t / 4))) / 25)`, et pas les 4 % par point de PMMP.
+pub fn armor_reduction(damage: f32, armor: f32, toughness: f32) -> f32 {
+    if armor <= 0.0 {
+        return damage;
+    }
+    let effective = (armor / 5.0)
+        .max(armor - damage / (2.0 + toughness / 4.0))
+        .min(20.0);
+    damage * (1.0 - effective / 25.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn armor_reduction_matches_bds() {
+        // Épée de fer (7) sur un zombie nu, puis en mailles (casque, plastron, jambières).
+        assert!((armor_reduction(7.0, 2.0, 0.0) - 6.888).abs() < 1e-3);
+        assert!((armor_reduction(7.0, 13.0, 0.0) - 4.34).abs() < 1e-3);
+        // Coup de zombie (3) sur un joueur en plastron de fer.
+        assert!((armor_reduction(3.0, 6.0, 0.0) - 2.46).abs() < 1e-3);
+        assert_eq!(armor_reduction(7.0, 0.0, 0.0), 7.0);
+    }
 
     #[test]
     fn full_diamond_is_20_points() {

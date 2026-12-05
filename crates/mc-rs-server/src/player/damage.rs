@@ -201,20 +201,9 @@ impl DamageSource {
         (self.base + self.modifiers.iter().map(|(_, v)| v).sum::<f32>()).max(0.0)
     }
 
-    /// `canBeReducedByArmor`. Le gel (hors PMMP) traverse l'armure comme en vanilla.
+    /// `canBeReducedByArmor`.
     pub fn can_be_reduced_by_armor(&self) -> bool {
-        !matches!(
-            self.cause,
-            DamageCause::FireTick
-                | DamageCause::Suffocation
-                | DamageCause::Drowning
-                | DamageCause::Starvation
-                | DamageCause::Fall
-                | DamageCause::Void
-                | DamageCause::Magic
-                | DamageCause::Suicide
-                | DamageCause::Freezing
-        )
+        self.cause.reduced_by_armor()
     }
 
     pub fn is_fire(&self) -> bool {
@@ -322,10 +311,12 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
         // fer (2 points d'armure) en perdent 0,112, 3 points de zombie avec un plastron de fer (6) en perdent 0,54
         // (santé relevée dans `survie-sauvegarde` et `survie-combat`). PMMP retire 4 % par point d'armure.
         let damage = source.final_damage();
-        let armor = target.armor_points as f32;
-        let toughness = target.armor_toughness as f32;
-        let points = (armor - damage / (2.0 + toughness / 4.0)).clamp(armor * 0.2, 20.0);
-        source.set_modifier(DamageModifier::Armor, -damage * points / 25.0);
+        let reduced = crate::armor::armor_reduction(
+            damage,
+            target.armor_points as f32,
+            target.armor_toughness as f32,
+        );
+        source.set_modifier(DamageModifier::Armor, reduced - damage);
     }
     let cause = source.cause;
     if target.resistance_level > 0 && cause != DamageCause::Void && cause != DamageCause::Suicide {

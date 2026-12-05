@@ -1671,8 +1671,6 @@ const DESPAWN_INSTANT_DIST_SQ: f64 = 44.0 * 44.0;
 const DESPAWN_RANDOM_DIST_SQ: f64 = 32.0 * 32.0;
 const DESPAWN_RANDOM_CHANCE: u32 = 800;
 const DESPAWN_INACTIVITY_TICKS: u32 = 30 * 20;
-/// Décision de disparition d'un mob naturel à `nearest_sq` (distance au carré) du joueur le plus proche,
-/// après l'incrément du tick de `no_action_ticks` ; remet ce compteur à zéro si un joueur est proche.
 /// Armure naturelle d'un mob, sans équipement.
 // shortcut: seule celle du zombie est relevée (2 points, survie-combat) ; noyé, zombie momifié, zombie
 // villageois, wither et les autres gardent 0 tant qu'un coup mesuré sur BDS ne dit pas leur valeur.
@@ -1680,61 +1678,6 @@ fn natural_armor(kind: MobKind) -> u32 {
     match kind {
         MobKind::Zombie => 2,
         _ => 0,
-    }
-}
-
-/// Causes que l'armure réduit (`canBeReducedByArmor` de PMMP, `player/damage.rs`).
-fn reduced_by_armor(cause: DamageCause) -> bool {
-    !matches!(
-        cause,
-        DamageCause::FireTick
-            | DamageCause::Suffocation
-            | DamageCause::Drowning
-            | DamageCause::Starvation
-            | DamageCause::Fall
-            | DamageCause::Void
-            | DamageCause::Magic
-            | DamageCause::Suicide
-            | DamageCause::Freezing
-    )
-}
-
-/// Dégâts après l'armure d'un mob. Relevé sur BDS 1.26.66.1 (suite survie-combat, épée de fer à 7) :
-/// un zombie nu (armure naturelle 2) perd 6,888 PV, un zombie en casque, plastron et jambières de
-/// mailles (13 points) en perd 4,34. Les deux suivent la formule de Java,
-/// `d × (1 − min(20, max(a / 5, a − d / (2 + t / 4))) / 25)`, et pas les 4 % par point de PMMP.
-fn armor_reduction(damage: f32, armor: f32, toughness: f32) -> f32 {
-    if armor <= 0.0 {
-        return damage;
-    }
-    let effective = (armor / 5.0)
-        .max(armor - damage / (2.0 + toughness / 4.0))
-        .min(20.0);
-    damage * (1.0 - effective / 25.0)
-}
-
-/// Indice d'une cause de dégâts dans l'énumération `ActorDamageCause` de Mojang
-/// (`SharedTypes__Legacy__ActorDamageCause.json`), donnée de l'ActorEvent HURT.
-pub fn actor_damage_cause(cause: DamageCause) -> i32 {
-    match cause {
-        DamageCause::Custom => 0,
-        DamageCause::Contact => 1,
-        DamageCause::EntityAttack => 2,
-        DamageCause::Projectile => 3,
-        DamageCause::Suffocation => 4,
-        DamageCause::Fall => 5,
-        DamageCause::Fire => 6,
-        DamageCause::FireTick => 7,
-        DamageCause::Lava => 8,
-        DamageCause::Drowning => 9,
-        DamageCause::BlockExplosion => 10,
-        DamageCause::EntityExplosion => 11,
-        DamageCause::Void => 12,
-        DamageCause::Suicide => 13,
-        DamageCause::Magic => 14,
-        DamageCause::Starvation => 16,
-        DamageCause::FallingBlock => 19,
-        DamageCause::Freezing => 27,
     }
 }
 
@@ -1760,6 +1703,8 @@ fn cooldown_damage(attack_time: &mut u32, last_damage: &mut f32, damage: f32) ->
     Some(damage)
 }
 
+/// Décision de disparition d'un mob naturel à `nearest_sq` (distance au carré) du joueur le plus proche,
+/// après l'incrément du tick de `no_action_ticks` ; remet ce compteur à zéro si un joueur est proche.
 fn should_despawn<R: rand::Rng>(no_action_ticks: &mut u32, nearest_sq: f64, rng: &mut R) -> bool {
     if nearest_sq > DESPAWN_INSTANT_DIST_SQ {
         return true;
@@ -2047,9 +1992,9 @@ impl MobEntityManager {
         cause: DamageCause,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
-        let damage = if reduced_by_armor(cause) {
+        let damage = if cause.reduced_by_armor() {
             let (points, toughness) = entity.equipment.armor_defense();
-            armor_reduction(
+            crate::armor::armor_reduction(
                 damage,
                 (natural_armor(entity.kind) + points) as f32,
                 toughness as f32,
@@ -2222,7 +2167,7 @@ impl MobEntityManager {
             let hurt = crate::combat_packets::encode_actor_event(
                 runtime_entity_id,
                 crate::combat_packets::actor_event::HURT_ANIMATION,
-                actor_damage_cause(cause),
+                cause.actor_damage_cause(),
             );
             (Some(hurt), Vec::new())
         };
@@ -3383,14 +3328,6 @@ mod tests {
         assert!(super::sync_fuse(&mut creeper.base, Some(28)).is_none());
         assert!(super::sync_fuse(&mut creeper.base, None).is_some());
         assert!(super::sync_fuse(&mut creeper.base, None).is_none());
-    }
-
-    #[test]
-    fn armor_reduction_matches_bds() {
-        // Épée de fer (7) sur un zombie nu, puis en mailles (casque, plastron, jambières).
-        assert!((super::armor_reduction(7.0, 2.0, 0.0) - 6.888).abs() < 1e-3);
-        assert!((super::armor_reduction(7.0, 13.0, 0.0) - 4.34).abs() < 1e-3);
-        assert_eq!(super::armor_reduction(7.0, 0.0, 0.0), 7.0);
     }
 
     #[test]
