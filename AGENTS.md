@@ -181,7 +181,11 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - **Fly en survival** : probablement résolu par le fix `UPDATE_ABILITIES =
   0xBB` (l'ancien 0x12B était un ID fantôme). Le 2026-10-25, l'UpdateAbilities envoyé à un joueur en survie
   est identique à celui de BDS 1.26.52.3 (hors identifiant d'entité). À reconfirmer si réapparition.
-- **Règles de jeu** : envoyées au client (39, comme BDS) mais **appliquées nulle part** côté serveur.
+- **Règles de jeu** : envoyées au client (39, comme BDS). Celles que le serveur applique sont mesurées contre
+  BDS par la suite `survie-regles` ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
+  `maxCommandChainLength`, `doInsomnia`, `respawnBlocksExplode`, `recipesUnlock`, `doLimitedCrafting`,
+  `projectilesCanBreakBlocks` et `tntExplosionDropDecay`
+  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Règles de jeu »).
 - Écarts restants avec BDS et méthode de comparaison : [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md)
 
 ## Notes techniques importantes
