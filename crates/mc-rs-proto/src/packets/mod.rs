@@ -131,6 +131,8 @@ pub mod packet_id {
     /// Début du temps de recharge d'un objet (gophertunnel `IDClientStartItemCooldown` = 176,
     /// PMMP `PlayerStartItemCooldownPacket`).
     pub const PLAYER_START_ITEM_COOLDOWN: u32 = 0xB0;
+    /// gophertunnel `IDCompletedUsingItem` = 142, PMMP `COMPLETED_USING_ITEM_PACKET`.
+    pub const COMPLETED_USING_ITEM: u32 = 0x8E;
     pub const SYNC_WORLD_CLOCKS: u32 = 0x158;
     /// Paquets des commandes (identifiants `[cereal:packet]` des schémas Mojang 1.26.66) :
     /// réponse d'une commande (79), mise à jour d'une énumération dynamique (114), tableau des scores

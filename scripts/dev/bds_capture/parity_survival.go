@@ -158,11 +158,12 @@ func (b *botSession) fall() string {
 	return "chute : sol non atteint en 10 s"
 }
 
-// eat mange l'objet tenu comme le client : clic dans le vide (début d'usage), 32 ticks d'usage, puis second
-// clic dans le vide, qui termine le repas (PMMP : InGamePacketHandler::handleUseItemTransaction, ACTION_CLICK_AIR
-// pendant isUsingItem, consumeHeldItem). BDS termine le repas lui-même au bout des 32 ticks
-// (CompletedUsingItem) : le second clic y commencerait un autre repas, il n'est donc envoyé que si le serveur
-// n'a rien terminé.
+// eat mange ou boit l'objet tenu comme le client : clic dans le vide (début d'usage), puis attente de la fin de
+// l'usage. BDS termine l'usage lui-même au bout de sa durée (32 ticks pour la plupart des aliments, des potions
+// et du lait, 16 pour les algues séchées, 40 pour la fiole de miel) et l'annonce par CompletedUsingItem ; un
+// second clic y commencerait un autre usage. Le second clic n'est envoyé que si rien n'est arrivé en 2,6 s :
+// c'est la fin d'usage de PMMP (InGamePacketHandler::handleUseItemTransaction, ACTION_CLICK_AIR pendant
+// isUsingItem, consumeHeldItem).
 func (b *botSession) eat() string {
 	b.mu.Lock()
 	b.surv.mealCompleted = false
@@ -170,12 +171,14 @@ func (b *botSession) eat() string {
 	if inc := b.useItemInAir(); inc != "" {
 		return inc
 	}
-	time.Sleep(1700 * time.Millisecond)
-	b.mu.Lock()
-	completed := b.surv.mealCompleted
-	b.mu.Unlock()
-	if completed {
-		return ""
+	for deadline := time.Now().Add(2600 * time.Millisecond); time.Now().Before(deadline); {
+		time.Sleep(50 * time.Millisecond)
+		b.mu.Lock()
+		completed := b.surv.mealCompleted
+		b.mu.Unlock()
+		if completed {
+			return ""
+		}
 	}
 	return b.useItemInAir()
 }

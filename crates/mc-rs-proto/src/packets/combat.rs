@@ -59,6 +59,26 @@ pub fn player_start_item_cooldown(category: &str, ticks: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// CompletedUsingItem (S→C) : le serveur termine l'usage en cours de l'objet tenu (repas, potion, lait).
+/// Identifiant réseau de l'objet (int16 LE) puis méthode d'usage (int32 LE) : PMMP
+/// `CompletedUsingItemPacket`, gophertunnel `CompletedUsingItem`, schéma Mojang 1.26.60
+/// (`CompletedUsingItemPacketPayload` : `Item Id` int16, `Item Use Method` int32).
+pub fn completed_using_item(item_id: i16, use_method: i32) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(6);
+    w.write_i16_le(item_id);
+    w.write_i32_le(use_method);
+    w.into_bytes()
+}
+
+/// Méthodes d'usage de CompletedUsingItem (PMMP `CompletedUsingItemPacket::ACTION_*`, gophertunnel
+/// `UseItem*`, qui concordent).
+pub mod use_method {
+    /// `ACTION_UNKNOWN` : celle que BDS envoie pour le seau de lait.
+    pub const UNKNOWN: i32 = -1;
+    pub const EAT: i32 = 1;
+    pub const CONSUME: i32 = 3;
+}
+
 /// Actions d'AnimatePacket : valeurs de PMMP (`AnimatePacket::ACTION_*`), gophertunnel v1.62.0 et
 /// CloudburstProtocol (`AnimateSerializer_v291`), qui concordent. Le schéma Mojang ne liste que les
 /// noms (`NoAction`, `Swing`, `WakeUp`, `CriticalHit`, `MagicCriticalHit`) sans leurs valeurs, et

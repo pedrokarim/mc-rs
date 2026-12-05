@@ -6,6 +6,8 @@
 use mc_rs_proto::packets::player::ItemStack;
 use rand::Rng;
 
+use mc_rs_proto::packets::combat::use_method;
+
 use crate::effects::{EffectInstance, EffectKind};
 use crate::projectile::ProjectileKind;
 
@@ -48,6 +50,15 @@ pub struct Consumable {
     pub on_consume: OnConsume,
     /// `Item::getCooldownTag` et `getCooldownTicks`.
     pub cooldown: Option<(&'static str, u64)>,
+    /// Durée d'usage en ticks, au bout de laquelle le serveur termine l'usage (CompletedUsingItem) :
+    /// `minecraft:use_duration` des objets du pack de comportement de BDS (`vanilla`, `vanilla_1.14`),
+    /// 32 pour les potions et le lait, qui n'en ont pas. Durées et méthodes relevées sur BDS 1.26.66
+    /// (suite de parité `survie-vie`) : aliments 32 ticks et `EAT`, algues séchées 16, fiole de miel 40
+    /// et `EAT`, potions `CONSUME`, seau de lait `UNKNOWN`.
+    pub use_ticks: u64,
+    /// Méthode d'usage annoncée par CompletedUsingItem (`use_method`). Le médicament de l'édition
+    /// Éducation n'existe pas sur BDS : il reprend celle des potions.
+    pub use_method: i32,
 }
 
 impl Consumable {
@@ -59,6 +70,8 @@ impl Consumable {
             residue: None,
             on_consume: OnConsume::None,
             cooldown: None,
+            use_ticks: DEFAULT_USE_TICKS,
+            use_method: use_method::EAT,
         }
     }
 
@@ -71,6 +84,8 @@ impl Consumable {
             residue: Some(residue),
             on_consume,
             cooldown: None,
+            use_ticks: DEFAULT_USE_TICKS,
+            use_method: use_method::CONSUME,
         }
     }
 
@@ -95,7 +110,20 @@ impl Consumable {
         self.cooldown = Some((category, ticks));
         self
     }
+
+    const fn use_ticks(mut self, ticks: u64) -> Self {
+        self.use_ticks = ticks;
+        self
+    }
+
+    const fn use_method(mut self, method: i32) -> Self {
+        self.use_method = method;
+        self
+    }
 }
+
+/// Durée d'usage commune (`minecraft:use_duration` 32 des aliments de BDS, 1,6 s).
+const DEFAULT_USE_TICKS: u64 = 32;
 
 /// Catégories de temps de recharge envoyées au client (PlayerStartItemCooldown). Ce sont celles
 /// des composants `minecraft:cooldown` de Mojang (`bedrock-samples`, `behavior_pack/items`) :
@@ -137,7 +165,10 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
     ("minecraft:cooked_rabbit", Consumable::food(5, 6.0)),
     ("minecraft:cooked_salmon", Consumable::food(6, 9.6)),
     ("minecraft:cookie", Consumable::food(2, 0.4)),
-    ("minecraft:dried_kelp", Consumable::food(1, 0.6)),
+    (
+        "minecraft:dried_kelp",
+        Consumable::food(1, 0.6).use_ticks(16),
+    ),
     ("minecraft:glow_berries", Consumable::food(2, 0.4)),
     ("minecraft:golden_apple", Consumable::food(4, 9.6).always()),
     (
@@ -150,7 +181,8 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
         Consumable::food(6, 1.2)
             .always()
             .residue(GLASS_BOTTLE)
-            .on_consume(OnConsume::RemovePoison),
+            .on_consume(OnConsume::RemovePoison)
+            .use_ticks(40),
     ),
     ("minecraft:melon_slice", Consumable::food(2, 1.2)),
     (
@@ -194,7 +226,8 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
             "minecraft:bucket",
             OnConsume::ClearEffects,
             StartCondition::Always,
-        ),
+        )
+        .use_method(use_method::UNKNOWN),
     ),
     (
         "minecraft:medicine",

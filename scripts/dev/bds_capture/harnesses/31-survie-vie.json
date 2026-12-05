@@ -1,6 +1,6 @@
 {
   "suite": "survie-vie",
-  "description": "Partie de survie, deuxième chapitre : faim et repas, chute, régénération, noyade, lave, feu, mort, objets lâchés et ramassés, XP. Le point d'apparition (0, 200, 0) est une case entourée de verre, pour que les objets lâchés à la mort restent à portée de la réapparition ; colonne d'eau en (4, 200, 4), lave en (-4, 200, -4) et feu en (-4, 200, 4), chacun dans sa cage de verre. Chaque harnais qui blesse commence par Soin instantané.",
+  "description": "Partie de survie, deuxième chapitre : faim et repas, chute, régénération, noyade, lave, feu, mort, objets lâchés et ramassés, XP. Le point d'apparition (0, 200, 0) est une case entourée de verre, pour que les objets lâchés à la mort restent à portée de la réapparition ; colonne d'eau en (4, 200, 4), lave en (-4, 200, -4) et feu en (-4, 200, 4), chacun dans sa cage de verre. Chaque harnais qui blesse commence par Soin instantané.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -33,7 +33,7 @@
       "name": "faim-et-repas",
       "domain": "joueur",
       "known": "Effets (chantier parity, corrigé sur sa branche) : l'effet Faim de mc-rs coûte 20 fois trop d'épuisement (0,1 par niveau et par tick, BDS 0,005) ; la nourriture tombe à 0.",
-      "description": "Faim niveau 100 pendant 5 s (BDS : 0,5 d’épuisement par tick, environ 12 points de nourriture), puis une miche de pain mangée : faim, saturation, pain retiré.",
+      "description": "Faim niveau 100 pendant 5 s (BDS : 0,5 d’épuisement par tick, environ 12 points de nourriture), puis une miche de pain mangée : faim, saturation, pain retiré.",
       "steps": [
         {"command": "/effect @s hunger 5 99"},
         {"wait": "6s"},
@@ -41,15 +41,41 @@
         {"wait": "1s"}
       ],
       "compare": [
+        {"packets": ["CompletedUsingItem"], "fields": ["UsedItemID", "UseMethod"]},
         {"attributes": ["minecraft:player.hunger", "minecraft:player.saturation"], "tolerance": 0.2},
         {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
         {"inventory": true}
       ]
     },
     {
+      "name": "potion-et-lait",
+      "domain": "joueur",
+      "description": "Potion de vision nocturne bue, puis seau de lait bu : BDS termine chaque usage au bout de 32 ticks (CompletedUsingItem, méthode 3 pour la potion, -1 pour le lait), l'effet arrive puis le lait le retire.",
+      "steps": [
+        {"command": "/give @s potion 1 5"},
+        {"hotbar": 1},
+        {"wait": "300ms"},
+        {"eat": true},
+        {"wait": "1s"},
+        {"command": "/give @s milk_bucket"},
+        {"hotbar": 2},
+        {"wait": "300ms"},
+        {"eat": true},
+        {"wait": "1s"},
+        {"command": "/clear @s glass_bottle"},
+        {"command": "/clear @s bucket"},
+        {"hotbar": 0}
+      ],
+      "compare": [
+        {"packets": ["CompletedUsingItem"], "fields": ["UsedItemID", "UseMethod"]},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Operation", "EffectType"]},
+        {"inventory": true}
+      ]
+    },
+    {
       "name": "chute",
       "domain": "joueur",
-      "description": "Chute de 10 blocs sur la plateforme (y = 210 vers y = 200) : 7 points de dégâts.",
+      "description": "Chute de 10 blocs sur la plateforme (y = 210 vers y = 200) : 7 points de dégâts.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
         {"wait": "1s"},
@@ -67,7 +93,7 @@
       "name": "regeneration",
       "domain": "joueur",
       "known": "Suite de faim-et-repas : nourriture à 0 chez mc-rs, pas de régénération.",
-      "description": "Dix secondes de repos après la chute : santé regagnée et nourriture dépensée.",
+      "description": "Dix secondes de repos après la chute : santé regagnée et nourriture dépensée.",
       "steps": [{"wait": "10s"}],
       "compare": [
         {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.saturation"], "tolerance": 0.6}
@@ -76,7 +102,7 @@
     {
       "name": "noyade",
       "domain": "joueur",
-      "description": "Dix-huit secondes la tête dans la colonne d'eau : réserve d'air épuisée (15 s), puis dégâts de noyade.",
+      "description": "Dix-huit secondes la tête dans la colonne d'eau : réserve d'air épuisée (15 s), puis dégâts de noyade.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
         {"wait": "1s"},
@@ -94,7 +120,7 @@
     {
       "name": "lave",
       "domain": "joueur",
-      "description": "Une seconde dans la lave, puis retour à la case de départ : dégâts de lave, puis de feu tant que le joueur brûle.",
+      "description": "Une seconde dans la lave, puis retour à la case de départ : dégâts de lave, puis de feu tant que le joueur brûle.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
         {"wait": "1s"},
@@ -111,7 +137,7 @@
     {
       "name": "feu",
       "domain": "joueur",
-      "description": "Feu rallumé en (-4, 200, 4) (mc-rs l'éteint sur la pierre comme PMMP, BDS le garde avec randomTickSpeed 0), deux secondes dedans, puis retour : dégâts de feu, joueur qui brûle encore puis s'éteint.",
+      "description": "Feu rallumé en (-4, 200, 4) (mc-rs l'éteint sur la pierre comme PMMP, BDS le garde avec randomTickSpeed 0), deux secondes dedans, puis retour : dégâts de feu, joueur qui brûle encore puis s'éteint.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
         {"command": "/setblock -4 200 4 fire"},
@@ -129,7 +155,7 @@
     {
       "name": "mort-et-objets",
       "domain": "joueur",
-      "description": "Mort (/kill) avec 10 pierres taillées (pain retiré avant : l'ordre de ramassage de deux sortes d'objets, et donc leurs cases, change d'un lancement à l'autre) et 5 niveaux d'XP : objets et orbes lâchés dans la case de verre, réapparition au même point, tout ramassé.",
+      "description": "Mort (/kill) avec 10 pierres taillées (pain retiré avant : l'ordre de ramassage de deux sortes d'objets, et donc leurs cases, change d'un lancement à l'autre) et 5 niveaux d'XP : objets et orbes lâchés dans la case de verre, réapparition au même point, tout ramassé.",
       "steps": [
         {"command": "/effect @s instant_health 1 4"},
         {"command": "/clear @s bread"},

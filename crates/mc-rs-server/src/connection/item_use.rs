@@ -1060,9 +1060,28 @@ impl Connection {
         });
     }
 
+    /// Fin d'usage décidée par le serveur : CompletedUsingItem, puis la consommation
+    /// (`consume_held_item`). Un objet qui ne se consomme plus (faim pleine entre-temps) arrête
+    /// l'usage sans rien envoyer, et la faim prédite par le client est renvoyée.
+    fn complete_using_item(&mut self, held: &ItemStack, method: i32, out: &mut Vec<Vec<u8>>) {
+        let payload = combat::completed_using_item(held.id as i16, method);
+        let completed = self.encode_compressed_packet(packet_id::COMPLETED_USING_ITEM, &payload);
+        let mut responses = Vec::new();
+        if self.consume_held_item(&mut responses) {
+            out.push(completed);
+        } else {
+            self.attributes.must_get_mut(ids::HUNGER).desynchronized = true;
+        }
+        out.extend(responses);
+        self.set_using_item(false);
+    }
+
     /// `Player::onUpdate` : l'animation de consommation tous les 4 ticks d'usage, et l'arrêt
-    /// de l'usage quand l'emplacement tenu a changé (écouteur d'inventaire de PMMP).
-    pub(super) fn tick_item_use(&mut self) {
+    /// de l'usage quand l'emplacement tenu a changé (écouteur d'inventaire de PMMP). Au bout de la
+    /// durée d'usage d'un consommable, le serveur le consomme lui-même et l'annonce au client par
+    /// CompletedUsingItem, comme BDS ; PMMP attend un second clic dans le vide, qui reste accepté
+    /// (`handle_click_air`).
+    pub(super) fn tick_item_use(&mut self, out: &mut Vec<Vec<u8>>) {
         if !self.player.is_using_item() {
             return;
         }
@@ -1082,8 +1101,14 @@ impl Connection {
             self.crossbow_loading_sounds(&held);
             return;
         }
-        let consumable = item_name(&held).is_some_and(|n| items::consumable(n).is_some());
-        if consumable && self.player.item_use_duration() % 4 == 0 {
+        let consumable = item_name(&held).and_then(items::consumable);
+        if let Some(c) = consumable {
+            if self.player.item_use_duration() >= c.use_ticks as i64 {
+                self.complete_using_item(&held, c.use_method, out);
+                return;
+            }
+        }
+        if consumable.is_some() && self.player.item_use_duration() % 4 == 0 {
             // `ConsumingItemAnimation` : identifiant réseau en haut, méta en bas.
             let data = (held.id << 16) | (held.meta as i32 & 0xffff);
             let payload = combat_packets::encode_actor_event(

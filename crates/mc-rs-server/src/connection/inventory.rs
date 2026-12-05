@@ -511,7 +511,7 @@ impl Connection {
         if self.is_alive() {
             out.extend(self.tick_block_break());
             // Animation de consommation (`Player::onUpdate`).
-            self.tick_item_use();
+            self.tick_item_use(&mut out);
             self.update_blocking_flag();
             self.tick_gliding();
         }
