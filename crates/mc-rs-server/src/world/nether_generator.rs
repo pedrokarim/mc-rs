@@ -27,6 +27,22 @@ pub fn generate_nether_chunk(
     chunk_z: i32,
     seed: u64,
 ) -> (u32, Vec<u8>, Vec<crate::block_entities::BlockEntity>) {
+    let (grid, block_entities) = build_chunk(seed, chunk_x, chunk_z);
+    let biomes = noises(seed).biomes.chunk_biomes(chunk_x, chunk_z);
+    let payload = grid.serialize(&biomes);
+    (
+        (super::nether_terrain::HEIGHT / 16) as u32,
+        payload,
+        block_entities,
+    )
+}
+
+/// Blocs du chunk demandé, décoration des voisins comprise, et ses blocs d'entité.
+fn build_chunk(
+    seed: u64,
+    chunk_x: i32,
+    chunk_z: i32,
+) -> (DimGrid, Vec<crate::block_entities::BlockEntity>) {
     let side = 2 * AREA_RADIUS + 1;
     let (ax, az) = (chunk_x - AREA_RADIUS, chunk_z - AREA_RADIUS);
     let mut grids = Vec::with_capacity((side * side) as usize);
@@ -52,17 +68,12 @@ pub fn generate_nether_chunk(
             if (sx, sz) == (chunk_x, chunk_z) {
                 block_entities = entities;
             }
-            super::nether_decorate::decorate(&mut area, sx, sz, seed);
+            // La passe des biomes ne prend que le biome du coin bas du chunk source.
+            let biome = noises(seed).biomes.chunk_biomes(sx, sz)[0];
+            super::nether_decorate::decorate(&mut area, sx, sz, seed, biome);
         }
     }
-    let grid = area.take(chunk_x, chunk_z);
-    let biomes = noises(seed).biomes.chunk_biomes(chunk_x, chunk_z);
-    let payload = grid.serialize(&biomes);
-    (
-        (super::nether_terrain::HEIGHT / 16) as u32,
-        payload,
-        block_entities,
-    )
+    (area.take(chunk_x, chunk_z), block_entities)
 }
 
 /// Terrain brut d'un chunk : relief, bedrock, surfaces et grottes.
@@ -159,6 +170,62 @@ mod tests {
             generate_nether_chunk(3, -2, 999).1,
             generate_nether_chunk(3, -2, 999).1
         );
+    }
+
+    /// Champignons géants relevés dans BDS 1.26.66.1 (graine 4817747595384169343, monde jamais tické) :
+    /// base de la tige et hauteur, que mc-rs retrouve à l'identique.
+    #[test]
+    fn huge_fungi_match_bds() {
+        use super::super::block_registry::BLOCKS;
+        let seed = 4_817_747_595_384_169_343;
+        let cases = [
+            (
+                (-85, 59, 44),
+                "minecraft:crimson_stem",
+                "minecraft:crimson_nylium",
+                10,
+            ),
+            (
+                (-91, 42, 49),
+                "minecraft:crimson_stem",
+                "minecraft:crimson_nylium",
+                5,
+            ),
+            (
+                (-804, 41, -767),
+                "minecraft:warped_stem",
+                "minecraft:warped_nylium",
+                10,
+            ),
+            (
+                (-807, 44, -763),
+                "minecraft:warped_stem",
+                "minecraft:warped_nylium",
+                7,
+            ),
+        ];
+        for ((x, y, z), stem, soil, height) in cases {
+            let (grid, _) = build_chunk(seed, x >> 4, z >> 4);
+            let (stem, soil) = (BLOCKS.get(stem), BLOCKS.get(soil));
+            assert_eq!(
+                grid.get_world(x, y - 1, z),
+                soil,
+                "sol sous ({x}, {y}, {z})"
+            );
+            for dy in 0..height {
+                assert_eq!(
+                    grid.get_world(x, y + dy, z),
+                    stem,
+                    "tige en ({x}, {}, {z})",
+                    y + dy
+                );
+            }
+            assert_ne!(
+                grid.get_world(x, y + height, z),
+                stem,
+                "haut de ({x}, {y}, {z})"
+            );
+        }
     }
 
     #[test]

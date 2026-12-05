@@ -7,47 +7,32 @@ visible. Chaque point dit ce qui a été mesuré et ce qui ne l'a pas été. Gé
 
 ## Génération du Nether
 
-Mesure : 90 chunks autour de l'origine, graine 4817747595384169343, comparés bloc à bloc avec BDS
-(`scripts/dev/dimension_blocks.py`). La zone ne contient que les biomes enfer et forêt carmin.
+Mesure : trois zones de 100 chunks, graine 4817747595384169343, comparées bloc à bloc avec un monde de BDS
+jamais tické (`scripts/dev/dimension_blocks.py`, méthode dans le document 27) : l'origine (enfer, forêt
+carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vallée des âmes et de deltas.
 
 | Partie | Source | Identique à BDS |
 |---|---|---|
-| Relief (netherrack, lave, air) | `nether_terrain.rs`, relevé sur BDS | 98,04 % des classes |
+| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,87 %, 99,62 %, 98,93 % des classes |
 | Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
 | Biomes | `nether_biomes.rs` | 100 % des colonnes |
-| Surfaces (nylium, sable des âmes…) | `nether_surface.rs` | 96,7 % du nylium carmin |
-| Tous les blocs | | 88,49 % |
+| Surfaces | `nether_surface.rs` | nylium carmin 96,4 %, biscornu 100 %, sol des âmes 100 % |
+| Tous les blocs | | 99,78 %, 99,59 %, 98,34 % (88,49 % avant les grottes et la décoration) |
 
-- [ ] Décoration : `nether_decorate.rs` vient encore de Nukkit (veines de gravier, de sable des âmes et de
-  magma en trop, pas de veines de blackstone, champignons géants, vignes et glowstone placés ailleurs). La
-  décoration de BDS est écrite dans le code : les packs vanilla n'ont de règles que pour les champignons et
-  racines carmin et biscornus, les pousses et les fossiles. Relevé dans BDS 1.26.52.3 (Linux), fonction
-  0x51650f0 (ELF), appelée par `NetherGenerator::postProcess` après les structures. Générateur : MT19937
-  semé par `ChunkSeeds` du chunk ; `x` et `z` sont tirés de `nextInt(16)` à partir du coin du chunk, avec
-  8 de plus pour les quatre premières étapes. Dans l'ordre :
-  - 8 sources de lave coulante (0x4abe520), y = `nextInt(120)` + 4 ;
-  - feu (0x4abc4c0), `nextInt(nextInt(10) + 1) + 1` fois, y = `nextInt(120)` + 4 ;
-  - glowstone (0x52c9160), `nextInt(nextInt(10) + 1)` fois avec y = `nextInt(120)` + 4, puis 10 fois avec
-    y = `nextInt(128)` ;
-  - champignon brun puis rouge (0x4ab9020), chacun si `nextInt(2) == 0`, y = `nextInt(128)` ;
-  - features nommées du registre (0xd3a0d80, posées par 0xd3d5ac0) : `nether_gold_ore_feature` 10 fois et
-    `nether_quartz_ore_feature` 16 fois, y = `nextInt(108)` + 10 ;
-  - 16 poches de lave enfermée (0x4abe520), y = `nextInt(108)` + 10 ;
-  - `nether_magma_feature` 9 fois, y = `nextInt(14)` + 23 ;
-  - `nether_gravel_underground_feature` 2 fois, puis `blackstone_feature` 2 fois, y = `nextInt(32)` + 5 ;
-  - générateur resemé, puis la liste de features des biomes (méthode 0x1c0 du générateur, 0xc972420) ;
-  - ensuite les débris antiques (y = `nextInt(16)` + 8, puis y = `nextInt(112)` + 8).
-
-  Les paramètres des filons (taille, bloc remplacé) sont dans l'enregistrement des features (0x4e2bb50,
-  trop gros pour Ghidra : lire le désassemblage). Toutes ces étapes débordent du chunk : un port fidèle
-  demande au générateur de mc-rs le relief des chunks voisins, puis la décoration des chunks qui
-  l'atteignent, coupée au chunk.
-- [ ] Carvers du Nether (`nether_cave_carver`) : absents ; une partie de l'air de BDS (91,6 % retrouvé)
-  vient de là.
-- [ ] Plaques de `nether_wart_block` des forêts carmin : 3 %. La fréquence par défaut du bruit des variantes
-  (0,0625) et la hauteur où il est lu (y = 0) sont supposées.
-- [ ] Surfaces « capped » (vallée des âmes, deltas de basalte) et forêt biscornue : écrites d'après le code
-  de BDS, jamais comparées (aucun de ces biomes dans la zone). Relever une zone qui les contient.
+- [x] Décoration de `NetherGenerator` (sources de lave, feu, glowstone, champignons, filons, débris) et
+  passe des biomes des forêts carmin et biscornue : portées du binaire (document 27).
+- [x] Grottes du Nether (`NetherCaveFeature`) : portées du binaire.
+- [ ] Ordre de décoration des chunks : BDS décore chaque chunk quand ses voisins sont chargés, dans l'ordre
+  où le joueur les charge. Là où les features de deux chunks se recouvrent (chapeaux de champignons, lianes),
+  l'ordre change les blocs et la suite des tirages ; mc-rs décore toujours les 3 × 3 sources dans le même
+  ordre. D'où les 64 % des blocs de verrues et les 67 % des lianes pleureuses, sans remède exact possible.
+- [ ] Deltas de basalte : leurs features ne sont pas portées (`DeltaFeature`, colonnes de basalte petites et
+  grandes, amas de basalte et de blackstone). Basalte 84 %, blackstone 88 % dans la zone de la vallée des
+  âmes. Fonctions relevées : colonnes 0x4985e50, delta 0x499d080 (ELF).
+- [ ] Vallée des âmes : piliers de basalte (0x49864b0), fossiles (`nether_fossil_feature`, règle
+  `soulsand_valley_fossil_surface_feature` des packs, une chance sur deux par chunk) et filons de sable des
+  âmes absents ; os 0 %, sable des âmes 95 %.
+- [ ] Vestiges de bastion : structure absente (briques de blackstone polie, coffres) ; 0 % de leurs blocs.
 - [x] Forteresses : pièces de BDS (`NetherBridgePieces` de Java 1.12), placement, création, pose, coffres et
   générateurs de blazes, `/locate`. 99,23 % des cases de forteresse identiques à BDS (document 27).
 - [ ] Forteresses, raccords des barrières au bord d'un chunk : le terrain au-delà du bord compte pour de l'air.

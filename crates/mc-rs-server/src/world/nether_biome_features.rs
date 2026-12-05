@@ -1,9 +1,632 @@
-//! Passe des biomes de la décoration du Nether (`NetherGenerator`, méthode `0x1c0` = `0x5163db0` du
-//! `bedrock_server` Linux 1.26.52.3) : features des règles `definitions/feature_rules` dont le filtre
-//! de biome vise un biome du Nether.
+//! Passe des biomes du Nether de BDS (`0x5163db0`, `bedrock_server` Linux 1.26.52.3) : features des forêts
+//! carmin et biscornue.
+//!
+//! Un chunk source n'a qu'un biome pour cette passe, celui de son coin bas (`0xc9e2ed0`), et joue les règles
+//! de ce biome (`feature_rules` de `definitions/` et des packs vanilla) comme la passe souterraine de
+//! l'overworld ([`super::worldgen::ore_features`]) : graine de la règle tirée de celle du chunk et de
+//! l'identifiant de la règle, un MT pour les positions (`x`, `z`, `y` uniformes), un second de même graine
+//! pour la feature, partagé par toutes les positions. Sans contrôle du biome position par position.
+//!
+//! Features portées :
+//!
+//! - `minecraft:scatter_feature` (`0xd2fd4e0`) de `minecraft:single_block_feature` (`0xd30bc80`) :
+//!   champignons, racines et pousses. Positions écrites `gaussian` dans les définitions, tirées comme
+//!   `triangle` (`0xc81f230`, cas 6 : mesuré sur les racines carmin de BDS, qu'elle explique toutes), évaluées
+//!   z, y puis x ; chaque bloc tire son choix pondéré (`nextInt(1)`), puis doit pouvoir être posé (sol de
+//!   champignon dessous) sur de l'air ;
+//! - `HugeFungusFeature` (`0xd2e7040`) : champignon géant carmin ou biscornu ;
+//! - `WeepingVinesClusterFeature` (`0x4de7b20`) et la colonne de lianes (`0xce61df0`) ;
+//! - `TwistingVinesClusterFeature` (`0x49c6c50`).
 
+use std::sync::LazyLock;
+
+use super::block_registry::BLOCKS;
+use super::block_state_lookup::with_states;
 use super::dimension_grid::DimArea;
+use super::nether_biomes::{CRIMSON_FOREST, WARPED_FOREST};
+use super::nether_terrain::HEIGHT;
 use super::worldgen::bedrock_random::BedrockRandom;
+use super::worldgen::ore_features::{fnv1_64, rule_seed, triangle};
 
-/// Pose les features de biome du chunk source `(chunk_x, chunk_z)`.
-pub fn decorate(_area: &mut DimArea, _chunk_x: i32, _chunk_z: i32, _r: &mut BedrockRandom) {}
+struct Blocks {
+    netherrack: u32,
+    lava: u32,
+    flowing_lava: u32,
+    fire: u32,
+    soul_fire: u32,
+    crimson_nylium: u32,
+    warped_nylium: u32,
+    soul_soil: u32,
+    crimson_stem: u32,
+    warped_stem: u32,
+    nether_wart_block: u32,
+    warped_wart_block: u32,
+    shroomlight: u32,
+    crimson_fungus: u32,
+    warped_fungus: u32,
+    crimson_roots: u32,
+    warped_roots: u32,
+    nether_sprouts: u32,
+    /// `weeping_vines` par âge (0 à 25).
+    weeping_vines: Vec<u32>,
+    /// `twisting_vines` par âge (0 à 25).
+    twisting_vines: Vec<u32>,
+    /// Blocs de terre de la liste `0xf70e180` (sol des champignons hors du Nether).
+    dirt_like: Vec<u32>,
+}
+
+static B: LazyLock<Blocks> = LazyLock::new(|| {
+    let ages = |name: &str, state: &str| -> Vec<u32> {
+        let base = BLOCKS.get(name);
+        (0..=25)
+            .map(|age| with_states(base, &[(state, &age.to_string())]).unwrap_or(base))
+            .collect()
+    };
+    Blocks {
+        netherrack: BLOCKS.get("minecraft:netherrack"),
+        lava: BLOCKS.lava,
+        flowing_lava: BLOCKS.get("minecraft:flowing_lava"),
+        fire: BLOCKS.get("minecraft:fire"),
+        soul_fire: BLOCKS.get("minecraft:soul_fire"),
+        crimson_nylium: BLOCKS.get("minecraft:crimson_nylium"),
+        warped_nylium: BLOCKS.get("minecraft:warped_nylium"),
+        soul_soil: BLOCKS.get("minecraft:soul_soil"),
+        crimson_stem: BLOCKS.get("minecraft:crimson_stem"),
+        warped_stem: BLOCKS.get("minecraft:warped_stem"),
+        nether_wart_block: BLOCKS.get("minecraft:nether_wart_block"),
+        warped_wart_block: BLOCKS.get("minecraft:warped_wart_block"),
+        shroomlight: BLOCKS.get("minecraft:shroomlight"),
+        crimson_fungus: BLOCKS.get("minecraft:crimson_fungus"),
+        warped_fungus: BLOCKS.get("minecraft:warped_fungus"),
+        crimson_roots: BLOCKS.get("minecraft:crimson_roots"),
+        warped_roots: BLOCKS.get("minecraft:warped_roots"),
+        nether_sprouts: BLOCKS.get("minecraft:nether_sprouts"),
+        weeping_vines: ages("minecraft:weeping_vines", "weeping_vines_age"),
+        twisting_vines: ages("minecraft:twisting_vines", "twisting_vines_age"),
+        // Neuf des onze entrées de la liste, retrouvées par le hash de leur nom ; les deux autres
+        // (probablement la terre et la boue) n'existent pas dans le Nether.
+        dirt_like: [
+            "minecraft:dirt",
+            "minecraft:grass_block",
+            "minecraft:podzol",
+            "minecraft:coarse_dirt",
+            "minecraft:mycelium",
+            "minecraft:dirt_with_roots",
+            "minecraft:moss_block",
+            "minecraft:pale_moss_block",
+            "minecraft:muddy_mangrove_roots",
+            "minecraft:farmland",
+        ]
+        .iter()
+        .map(|name| BLOCKS.get(name))
+        .collect(),
+    }
+});
+
+impl Blocks {
+    /// Sol accepté sous un champignon géant : les deux nyliums, le sol des âmes, puis la liste de terres.
+    fn fungus_soil(&self, block: u32) -> bool {
+        block == self.crimson_nylium
+            || block == self.warped_nylium
+            || block == self.soul_soil
+            || self.dirt_like.contains(&block)
+    }
+
+    fn is_lava(&self, block: u32) -> bool {
+        block == self.lava || block == self.flowing_lava
+    }
+
+    /// Bloc qu'une feature peut recouvrir (matériau remplaçable) : air, feu, liquides et plantes basses.
+    fn replaceable(&self, block: u32) -> bool {
+        block == BLOCKS.air
+            || block == self.fire
+            || block == self.soul_fire
+            || self.is_lava(block)
+            || block == self.crimson_roots
+            || block == self.warped_roots
+            || block == self.nether_sprouts
+    }
+
+    /// Toit d'un amas de lianes pleureuses : netherrack ou bloc de verrues du Nether.
+    fn weeping_roof(&self, block: u32) -> bool {
+        block == self.netherrack || block == self.nether_wart_block
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Feature {
+    /// `scatter_feature` de `iterations` blocs `block` ; `survive` : `enforce_survivability_rules`.
+    Scatter {
+        iterations: i32,
+        block: u32,
+        survive: bool,
+    },
+    /// `HugeFungusFeature` ; `vines` : lianes pleureuses sous le chapeau (forme carmin).
+    HugeFungus {
+        stem: u32,
+        hat: u32,
+        decor: u32,
+        vines: bool,
+    },
+    WeepingVines,
+    TwistingVines,
+}
+
+/// Règle de la passe `surface_pass` : `iterations` positions, `x` et `z` dans le chunk, `y` dans
+/// `[y_min, y_max[`, évaluées x, z puis y (`coordinate_eval_order` par défaut, `xzy`, cas 1 de `0xc81f400` ;
+/// mesuré sur les 188 tiges de champignons géants de BDS).
+struct Rule {
+    /// 32 bits faibles du FNV-1 64 de l'identifiant de la règle.
+    hash: u32,
+    iterations: i32,
+    y: (i32, i32),
+    feature: Feature,
+}
+
+fn rule(id: &str, iterations: i32, y: (i32, i32), feature: Feature) -> Rule {
+    Rule {
+        hash: fnv1_64(id) as u32,
+        iterations,
+        y,
+        feature,
+    }
+}
+
+fn scatter(iterations: i32, block: u32, survive: bool) -> Feature {
+    Feature::Scatter {
+        iterations,
+        block,
+        survive,
+    }
+}
+
+/// Règles de la forêt carmin, dans l'ordre de la liste du biome.
+static CRIMSON: LazyLock<Vec<Rule>> = LazyLock::new(|| {
+    let b = &*B;
+    vec![
+        rule(
+            "minecraft:crimson_feature",
+            24,
+            (33, 120),
+            scatter(24, b.crimson_fungus, false),
+        ),
+        rule(
+            "minecraft:crimson_roots_feature",
+            80,
+            (0, 120),
+            scatter(64, b.crimson_roots, false),
+        ),
+        rule(
+            "minecraft:huge_crimson_fungus_feature",
+            8,
+            (0, 120),
+            Feature::HugeFungus {
+                stem: b.crimson_stem,
+                hat: b.nether_wart_block,
+                decor: b.shroomlight,
+                vines: true,
+            },
+        ),
+        rule(
+            "minecraft:warped_fungus_crimson_feature",
+            2,
+            (33, 120),
+            scatter(24, b.warped_fungus, false),
+        ),
+        rule(
+            "minecraft:weeping_vines_cluster_feature",
+            10,
+            (0, 124),
+            Feature::WeepingVines,
+        ),
+    ]
+});
+
+/// Règles de la forêt biscornue, dans l'ordre de la liste du biome.
+static WARPED: LazyLock<Vec<Rule>> = LazyLock::new(|| {
+    let b = &*B;
+    vec![
+        rule(
+            "minecraft:huge_warped_fungus_feature",
+            8,
+            (0, 120),
+            Feature::HugeFungus {
+                stem: b.warped_stem,
+                hat: b.warped_wart_block,
+                decor: b.shroomlight,
+                vines: false,
+            },
+        ),
+        rule(
+            "minecraft:nether_sprouts_feature_rules",
+            128,
+            (0, 120),
+            scatter(64, b.nether_sprouts, true),
+        ),
+        rule(
+            "minecraft:twisting_vines_cluster_feature",
+            5,
+            (0, 120),
+            Feature::TwistingVines,
+        ),
+        rule(
+            "minecraft:warped_fungus_feature",
+            20,
+            (33, 120),
+            scatter(24, b.warped_fungus, false),
+        ),
+        rule(
+            "minecraft:warped_roots_feature",
+            32,
+            (0, 120),
+            scatter(64, b.warped_roots, false),
+        ),
+        rule(
+            "minecraft:crimson_fungus_warped_feature",
+            1,
+            (33, 120),
+            scatter(24, b.crimson_fungus, false),
+        ),
+        rule(
+            "minecraft:crimson_roots_warped_feature",
+            1,
+            (0, 120),
+            scatter(64, b.crimson_roots, false),
+        ),
+    ]
+});
+
+/// Joue la passe des biomes du chunk source `(chunk_x, chunk_z)`, de graine `chunk_seed` et de biome
+/// `biome`, dans le carré de chunks `area`.
+pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, chunk_seed: u32, biome: u32) {
+    let rules: &[Rule] = match biome {
+        CRIMSON_FOREST => &CRIMSON,
+        WARPED_FOREST => &WARPED,
+        _ => return,
+    };
+    for rule in rules {
+        place_rule(area, rule, chunk_seed, chunk_x * 16, chunk_z * 16);
+    }
+}
+
+/// Une règle dans le chunk source de coin `(x0, z0)` (`0xc7544e0`).
+fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32) {
+    let seed = rule_seed(chunk_seed, rule.hash);
+    let mut scatter = BedrockRandom::new(seed);
+    let positions: Vec<(i32, i32, i32)> = (0..rule.iterations)
+        .map(|_| {
+            let x = scatter.next_int(16);
+            let z = scatter.next_int(16);
+            let y = rule.y.0 + scatter.next_int(rule.y.1 - rule.y.0);
+            (x0 + x, y, z0 + z)
+        })
+        .collect();
+    let mut r = BedrockRandom::new(seed);
+    let b = &*B;
+    for pos in positions {
+        match rule.feature {
+            Feature::Scatter {
+                iterations,
+                block,
+                survive,
+            } => scatter_blocks(area, b, &mut r, pos, iterations, block, survive),
+            Feature::HugeFungus {
+                stem,
+                hat,
+                decor,
+                vines,
+            } => huge_fungus(area, b, &mut r, pos, (stem, hat, decor), vines),
+            Feature::WeepingVines => weeping_vines_cluster(area, b, &mut r, pos),
+            Feature::TwistingVines => twisting_vines_cluster(area, b, &mut r, pos),
+        }
+    }
+}
+
+/// `scatter_feature` des forêts : `iterations` positions autour de `pos` (z puis y puis x, ±8 en x et z,
+/// ±4 en y), chacune passée à un `single_block_feature`.
+fn scatter_blocks(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+    iterations: i32,
+    block: u32,
+    survive: bool,
+) {
+    for _ in 0..iterations {
+        let dz = triangle(r, -8, 8);
+        let dy = triangle(r, -4, 4);
+        let dx = triangle(r, -8, 8);
+        single_block(area, b, r, (x + dx, y + dy, z + dz), block, survive);
+    }
+}
+
+/// `single_block_feature` (`0xd30bc80`) d'un bloc des forêts : le choix pondéré parmi un seul bloc tire
+/// quand même `nextInt(1)` ; la règle de pose et celle de survie demandent un sol de champignon
+/// dessous, puis le bloc ne remplace que l'air.
+fn single_block(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+    block: u32,
+    survive: bool,
+) {
+    r.next_int(1);
+    // `enforce_survivability_rules` refait le même contrôle de sol que la règle de pose.
+    let _ = survive;
+    if !b.fungus_soil(area.get(x, y - 1, z)) {
+        return;
+    }
+    if area.get(x, y, z) == BLOCKS.air {
+        area.set(x, y, z, block);
+    }
+}
+
+/// `HugeFungusFeature::place` (`0xd2e7040`) : hauteur `(nextInt(10) + 4)`, doublée une fois sur douze ;
+/// descend (100 pas au plus) jusqu'à un sol de champignon, renonce sur de la lave ; tige pleine ou épaisse
+/// (3 × 3 aux coins clairsemés, 6 %), puis chapeau de blocs de verrues avec décor (champilampe) et lianes.
+fn huge_fungus(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+    (stem, hat, decor): (u32, u32, u32),
+    vines: bool,
+) {
+    let base = r.next_int(10);
+    let doubled = r.next_int(12) == 0;
+    let height = (base + 4) << i32::from(doubled);
+    if !(0 < y && y + height + 1 < HEIGHT) {
+        return;
+    }
+    let mut y = y;
+    let mut steps = 0;
+    loop {
+        if b.is_lava(area.get(x, y, z)) || b.is_lava(area.get(x, y - 1, z)) {
+            return;
+        }
+        if b.fungus_soil(area.get(x, y - 1, z)) {
+            break;
+        }
+        if steps == 100 {
+            return;
+        }
+        y -= 1;
+        if y <= 0 {
+            return;
+        }
+        steps += 1;
+    }
+
+    let thick = f64::from(r.next_float()) < 0.06;
+    let t = i32::from(thick);
+    for dx in -t..=t {
+        for dz in -t..=t {
+            let corner = thick && dx.abs() == 1 && dz.abs() == 1;
+            for dy in 0..height.max(1) {
+                let (px, py, pz) = (x + dx, y + dy, z + dz);
+                let block = area.get(px, py, pz);
+                let free =
+                    b.replaceable(block) || block == b.crimson_fungus || block == b.warped_fungus;
+                if free && (!corner || r.next_float() < 0.1) {
+                    area.set(px, py, pz, stem);
+                }
+            }
+        }
+    }
+
+    let hat_height = (r.next_int(height / 3 + 1) + 5).min(height);
+    if hat_height < 0 {
+        return;
+    }
+    let start = height - hat_height;
+    for k in start..=height {
+        let r3 = r.next_int(3);
+        let mut size = if k < height - r3 { 2 } else { 1 };
+        if hat_height > 8 && k < start + 4 {
+            size = 3;
+        }
+        let l = size + t;
+        let py = y + k;
+        for dx in -l..=l {
+            for dz in -l..=l {
+                let (px, pz) = (x + dx, z + dz);
+                if !b.replaceable(area.get(px, py, pz)) {
+                    continue;
+                }
+                let x_edge = dx.abs() == l;
+                let z_edge = dz.abs() == l;
+                let edge = x_edge || z_edge || k == height;
+                if k < start + 3 {
+                    // Bas du chapeau : seulement le pourtour, en gouttes sous les blocs déjà posés.
+                    if !edge {
+                        continue;
+                    }
+                    if area.get(px, py - 1, pz) == hat {
+                        area.set(px, py, pz, hat);
+                    } else if r.next_float() < 0.15 {
+                        area.set(px, py, pz, hat);
+                        if vines && r.next_int(11) == 0 {
+                            hat_vines(area, b, r, (px, py, pz));
+                        }
+                    }
+                    continue;
+                }
+                let roll = r.next_float();
+                let (hat_chance, vine_bound) = if !edge {
+                    // Intérieur : le décor d'abord.
+                    if roll < 0.1 {
+                        area.set(px, py, pz, decor);
+                        continue;
+                    }
+                    if r.next_float() >= 0.2 {
+                        continue;
+                    }
+                    (None, 10)
+                } else if x_edge && z_edge {
+                    (Some(0.7), 12)
+                } else {
+                    (Some(0.98), 14)
+                };
+                if let Some(chance) = hat_chance {
+                    if roll >= chance {
+                        if r.next_float() < 0.02 {
+                            area.set(px, py, pz, decor);
+                        }
+                        continue;
+                    }
+                }
+                area.set(px, py, pz, hat);
+                if vines && r.next_int(vine_bound) == 0 {
+                    hat_vines(area, b, r, (px, py, pz));
+                }
+            }
+        }
+    }
+}
+
+/// Lianes sous un bloc du chapeau carmin, si la case du dessous est de l'air : longueur
+/// `nextInt(5)`, doublée une fois sur six, ramenée à 1 une fois sur cinq ; âges 23 et 24.
+fn hat_vines(area: &mut DimArea, b: &Blocks, r: &mut BedrockRandom, (x, y, z): (i32, i32, i32)) {
+    if area.get(x, y - 1, z) != BLOCKS.air {
+        return;
+    }
+    let base = r.next_int(5);
+    let doubled = r.next_int(6) == 0;
+    let single = r.next_int(5) == 0;
+    let length = if single {
+        1
+    } else {
+        base << i32::from(doubled)
+    };
+    weeping_vines_column(area, b, r, (x, y - 1, z), length, (23, 25));
+}
+
+/// Colonne de lianes pleureuses vers le bas (`0xce61df0`) : jusqu'à `length + 1` blocs dans l'air, chacun
+/// d'un âge tiré dans `[min, max[`, arrêtée au premier bloc non vide dessous.
+fn weeping_vines_column(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+    length: i32,
+    (min_age, max_age): (i32, i32),
+) {
+    let mut y = y;
+    for i in 0..=length {
+        if area.get(x, y, z) == BLOCKS.air {
+            let age = if min_age < max_age {
+                min_age + r.next_int(max_age - min_age)
+            } else {
+                min_age
+            };
+            area.set(x, y, z, b.weeping_vines[age as usize]);
+            if i == length || area.get(x, y - 1, z) != BLOCKS.air {
+                return;
+            }
+        }
+        y -= 1;
+    }
+}
+
+/// `WeepingVinesClusterFeature::place` (`0x4de7b20`) : sous un plafond de netherrack ou de verrues, un
+/// bloc de verrues, 200 essais d'en accrocher d'autres (une seule face contre ce plafond), puis 100
+/// essais de colonnes de lianes.
+fn weeping_vines_cluster(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+) {
+    if area.get(x, y, z) != BLOCKS.air || !b.weeping_roof(area.get(x, y + 1, z)) {
+        return;
+    }
+    area.set(x, y, z, b.nether_wart_block);
+    for _ in 0..200 {
+        let dx = r.next_int(12);
+        let dy = r.next_int(7);
+        let dz = r.next_int(12);
+        let (px, py, pz) = (x + dx - 6, y + dy - 5, z + dz - 6);
+        if area.get(px, py, pz) != BLOCKS.air {
+            continue;
+        }
+        let touching = [
+            (0, -1, 0),
+            (0, 1, 0),
+            (0, 0, -1),
+            (0, 0, 1),
+            (-1, 0, 0),
+            (1, 0, 0),
+        ]
+        .iter()
+        .filter(|(ox, oy, oz)| b.weeping_roof(area.get(px + ox, py + oy, pz + oz)))
+        .count();
+        if touching == 1 {
+            area.set(px, py, pz, b.nether_wart_block);
+        }
+    }
+    for _ in 0..100 {
+        let dx = r.next_int(16);
+        let dy = r.next_int(9);
+        let dz = r.next_int(16);
+        let (px, py, pz) = (x - 8 + dx, y - 8 + dy, z - 8 + dz);
+        if area.get(px, py, pz) != BLOCKS.air || !b.weeping_roof(area.get(px, py + 1, pz)) {
+            continue;
+        }
+        let length = vine_length(r);
+        weeping_vines_column(area, b, r, (px, py, pz), length, (17, 25));
+    }
+}
+
+/// Longueur d'une colonne de lianes d'amas : `nextInt(7) + 1`, doublée une fois sur six, ramenée à 1 une
+/// fois sur cinq.
+fn vine_length(r: &mut BedrockRandom) -> i32 {
+    let base = r.next_int(7) + 1;
+    let doubled = r.next_int(6) == 0;
+    let single = r.next_int(5) == 0;
+    if single {
+        1
+    } else {
+        base << i32::from(doubled)
+    }
+}
+
+/// `TwistingVinesClusterFeature::place` (`0x49c6c50`) : 100 essais autour de `pos` (x et z décalés de
+/// `a % 10 - b % 10 - 5` en tirages bruts, y de `nextInt(5) - 4`) ; sur de la netherrack, du nylium ou des
+/// verrues biscornus, une colonne de lianes vers le haut, chaque bloc d'âge `nextInt(25)`.
+fn twisting_vines_cluster(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+) {
+    for _ in 0..100 {
+        let a = r.next_u32();
+        let c = r.next_u32();
+        let dx = (a % 10) as i32 - (c % 10) as i32;
+        let a = r.next_u32();
+        let c = r.next_u32();
+        let dz = (a % 10) as i32 - (c % 10) as i32;
+        let dy = r.next_int(5);
+        let (px, mut py, pz) = (x + dx - 5, y + dy - 4, z + dz - 5);
+        if area.get(px, py, pz) != BLOCKS.air {
+            continue;
+        }
+        let below = area.get(px, py - 1, pz);
+        if below != b.netherrack && below != b.warped_nylium && below != b.warped_wart_block {
+            continue;
+        }
+        let length = vine_length(r);
+        for i in 0..=length {
+            if area.get(px, py, pz) == BLOCKS.air {
+                let age = r.next_int(25);
+                area.set(px, py, pz, b.twisting_vines[age as usize]);
+                if i == length || area.get(px, py + 1, pz) != BLOCKS.air {
+                    break;
+                }
+            }
+            py += 1;
+        }
+    }
+}

@@ -9,18 +9,24 @@ modules), puis comparés bloc à bloc avec un monde de BDS 1.26.66.1. Les écart
 BDS ne suit pas les fonctions de densité de Java 1.18 pour ces deux dimensions : le Nether est le
 `ChunkProviderHell` de Java 1.12 et l'End son `ChunkGeneratorEnd`, recodés en `float`. Les données de mcmeta
 (Java moderne) et l'ancien portage de Nukkit qui servaient de référence ont été abandonnés pour le relief,
-les biomes, les surfaces et l'End entier.
+les biomes, les surfaces, la décoration et l'End entier.
 
 ## Mesure
 
 `scripts/dev/dimension_blocks.py` lit les sous-chunks d'une base LevelDB de BDS et les blocs que mc-rs
 génère pour les mêmes chunks (test ignoré `chunk_cache::tests::dump_dimension_chunks`, variables
 `MCRS_DUMP_*`), puis compte les blocs identiques, globalement et par bloc. Monde de référence : graine
-4817747595384169343, chunks générés par BDS 1.26.66.1 pendant qu'un bot les parcourt.
+4817747595384169343, chunks générés par BDS 1.26.66.1 pendant qu'un bot les parcourt. BDS 1.26.6x n'écrit
+dans sa base que les chunks modifiés : le bot remplit la couche y = 127 de verre puis de bedrock (bloc
+d'origine) sur chaque zone pour qu'elle soit sauvegardée. Le monde du Nether est relevé avec
+`randomtickspeed` à 0 : sinon le nylium couvert redevient de la netherrack et les lianes poussent entre la
+génération et le relevé (un premier monde tické donnait 77 à 82 % du nylium carmin pour cette seule raison).
 
 | Zone | Chunks | Identique à BDS |
 |---|---|---|
-| Nether autour de l'origine (enfer, forêt carmin) | 90 | 88,49 % des blocs |
+| Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,78 % des blocs |
+| Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,59 % des blocs |
+| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,34 % des blocs |
 | End, île centrale et piliers | 10 | 100 % |
 | End, îles extérieures (x 1504 à 1663) | 92 | 99,99 % ; pierre de l'End 100 %, tiges de chorus 92,9 %, fleurs 93,5 % |
 
@@ -54,14 +60,39 @@ le générateur du relief :
 - `minecraft:capped` (vallée des âmes, deltas de basalte) : sol et plafond pris dans le bruit de Perlin le
   plus fort de la liste.
 
-Mesure : 96,7 % du nylium carmin ; les plaques de blocs de verrues à 3 %. Les biomes « capped » et la forêt
-biscornue n'existent pas dans la zone mesurée.
+Mesure : nylium carmin 96,4 %, nylium biscornu 100 %, sol des âmes 100 %, sable des âmes 95 %. Les
+plaques de blocs de verrues sont comptées avec les chapeaux de champignons géants.
 
-### Décoration (`world/nether_decorate.rs`)
+### Grottes (`world/nether_caves.rs`)
 
-Encore le portage de Nukkit : minerais, sources de lave,
-glowstone, feu, végétation et champignons géants, deltas de basalte. C'est l'écart principal (voir le
-document 28).
+`NetherCaveFeature` (passe `pregeneration_pass`, après les surfaces), relue dans le désassemblage : chaque
+chunk source à moins de 8 chunks initialise un MT avec sa graine de chunk, chaque tunnel un MT semé par
+`nextInt()` de son parent ; angles par la table de sinus de `mce::Math` ; un segment qui touche de la lave
+n'est pas creusé ; seules la netherrack, la terre, la terre stérile et l'herbe se creusent. L'algorithme
+suit le `NetherWorldCarver` de Java 1.16 avec les paramètres de `nether_cave_carver_feature.json`.
+
+### Décoration (`world/nether_decorate.rs`, `world/nether_biome_features.rs`)
+
+`NetherGenerator::decorateWorldGenPostProcess` (0x51650f0 du binaire Linux) pour chaque chunk source, dans
+l'ordre du binaire et avec un seul MT semé par la graine du chunk : 8 sources de lave, feu, glowstone (deux
+passes), champignon brun puis rouge, filons (or, quartz, lave enfermée, magma, gravier, blackstone ; tailles
+et blocs remplacés lus dans l'enregistrement des features, 0x4e2bb50), passe des biomes, débris antiques.
+Chaque feature d'un chunk source écrit jusqu'à 31 blocs plus loin et lit les voisins : le générateur
+décore les 3 × 3 chunks sources autour du chunk demandé sur un carré de 5 × 5 chunks de terrain brut (relief,
+surfaces, grottes), gardé en cache.
+
+Passe des biomes (0x5163db0) : un chunk source n'a qu'un biome, celui de son coin bas, et joue les règles de
+ce biome. Graine de la règle : `s ^ (h + (s << 6) + (s >> 2) + 0x9e3779b9)`, où `s` est la graine du chunk et
+`h` les 32 bits faibles du FNV-1 64 de l'identifiant de la règle. Un MT donne les positions (x, z puis y,
+l'ordre `xzy` par défaut de `coordinate_eval_order`), un second de même graine sert à la feature pour toutes
+les positions. Features portées : `scatter_feature` de `single_block_feature` (champignons, racines, pousses ;
+positions écrites `gaussian` et tirées comme `triangle`), `HugeFungusFeature`, amas de lianes pleureuses et
+de lianes biscornues. Règles des forêts carmin et biscornue dans l'ordre de leur liste.
+
+Mesure (zone de l'origine) : tiges carmin 89 %, champignons 88 %, racines 85 %, blocs de verrues 64 %,
+lianes 67 % ; forêt biscornue : tiges 93 %, pousses 98 %, racines 94 %, verrues 80 %, lianes 70 %. Les
+écarts viennent de l'ordre de décoration des chunks : une feature qui rencontre les blocs d'un voisin déjà
+décoré tire autrement la suite de ses valeurs, et BDS décore les chunks dans l'ordre où le joueur les charge.
 
 ### Forteresses (`world/nether_fortress.rs`, `world/nether_fortress_pieces.rs`)
 

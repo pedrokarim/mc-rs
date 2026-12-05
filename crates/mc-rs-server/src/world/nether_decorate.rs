@@ -77,8 +77,9 @@ const FACING: [(i32, i32, i32); 6] = [
     (1, 0, 0),
 ];
 
-/// Décore le chunk source `(chunk_x, chunk_z)` dans le carré de chunks `area`.
-pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, seed: u64) {
+/// Décore le chunk source `(chunk_x, chunk_z)`, de biome `biome` (celui de son coin bas), dans le carré
+/// de chunks `area`.
+pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, seed: u64, biome: u32) {
     let nb = &*NB;
     let chunk_seed = ChunkSeeds::new(seed).at(chunk_x, chunk_z);
     let mut r = BedrockRandom::new(chunk_seed);
@@ -156,7 +157,7 @@ pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, seed: u64) {
     }
 
     let mut r = BedrockRandom::new(chunk_seed);
-    super::nether_biome_features::decorate(area, chunk_x, chunk_z, &mut r);
+    super::nether_biome_features::decorate(area, chunk_x, chunk_z, chunk_seed, biome);
     // Les débris suivent le MT réinitialisé après un tirage : décalage mesuré sur les 77 chunks de
     // BDS qui en contiennent (friches et forêts carmin, toutes à un tirage) ; l'appel qui le consomme
     // dans la passe des biomes n'est pas encore localisé.

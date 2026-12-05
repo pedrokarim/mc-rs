@@ -97,20 +97,7 @@ impl Coordinate {
                     self.lo
                 }
             }
-            Distribution::Triangle => {
-                let half = range / 2;
-                let a = if half + 1 > 0 {
-                    r.next_int(half + 1)
-                } else {
-                    0
-                };
-                let b = if range - half + 1 > 0 {
-                    r.next_int(range - half + 1)
-                } else {
-                    0
-                };
-                self.lo + a + b
-            }
+            Distribution::Triangle => triangle(r, self.lo, self.hi),
         }
     }
 
@@ -121,6 +108,25 @@ impl Coordinate {
             Distribution::Triangle => (self.lo, self.hi.max(self.lo)),
         }
     }
+}
+
+/// Distribution `triangle` de `ScatterParams` (`0xc81f230`, cas 6) sur `[lo, hi]`, bornes comprises :
+/// `lo + nextInt(demi-étendue + 1) + nextInt(étendue - demi-étendue + 1)`. Les règles du Nether écrites
+/// `gaussian` suivent la même formule (mesuré sur les racines carmin de BDS).
+pub(crate) fn triangle(r: &mut BedrockRandom, lo: i32, hi: i32) -> i32 {
+    let range = hi - lo;
+    let half = range / 2;
+    let a = if half + 1 > 0 {
+        r.next_int(half + 1)
+    } else {
+        0
+    };
+    let b = if range - half + 1 > 0 {
+        r.next_int(range - half + 1)
+    } else {
+        0
+    };
+    lo + a + b
 }
 
 struct ReplaceRule {
@@ -154,14 +160,14 @@ pub(super) struct UndergroundPass {
 }
 
 /// FNV-1 64 bits (`HashedString` de Bedrock).
-fn fnv1_64(text: &str) -> u64 {
+pub(crate) fn fnv1_64(text: &str) -> u64 {
     text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         h.wrapping_mul(0x0000_0100_0000_01b3) ^ u64::from(b)
     })
 }
 
 /// Graine d'une règle dans un chunk (`0xc7544e0`).
-fn rule_seed(chunk_seed: u32, rule_hash: u32) -> u32 {
+pub(crate) fn rule_seed(chunk_seed: u32, rule_hash: u32) -> u32 {
     let s = chunk_seed;
     s ^ rule_hash
         .wrapping_add(s << 6)
