@@ -1242,6 +1242,16 @@ impl LevelEvent {
     pub const SOUND_ENDERMAN_TELEPORT: i32 = 1018;
     pub const SOUND_POP: i32 = 1030;
     pub const SOUND_TOTEM: i32 = 1052;
+    /// Cadre et peinture (BedrockProtocol `SOUND_ITEMFRAME_ADD_ITEM`, `SOUND_ITEMFRAME_REMOVE`) :
+    /// BDS 1.26.66.1 joue le premier à la pose d'une peinture, le second quand elle tombe.
+    pub const SOUND_ITEMFRAME_ADD_ITEM: i32 = 1040;
+    pub const SOUND_ITEMFRAME_REMOVE: i32 = 1041;
+    pub const SOUND_ARMOR_STAND_BREAK: i32 = 1060;
+    pub const SOUND_ARMOR_STAND_HIT: i32 = 1061;
+    pub const SOUND_ARMOR_STAND_PLACE: i32 = 1063;
+    pub const PARTICLE_ARMOR_STAND_DESTROY: i32 = 2017;
+    /// Particules de destruction d'un bloc sans son (data = état du bloc).
+    pub const PARTICLE_DESTROY_NO_SOUND: i32 = 2021;
     pub const PARTICLE_SPLASH: i32 = 2002;
     pub const PARTICLE_EYE_DESPAWN: i32 = 2003;
     /// Impact d'un projectile (BedrockProtocol `PARTICLE_PROJECTILE_HIT`, gophertunnel

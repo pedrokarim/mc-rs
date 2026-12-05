@@ -303,6 +303,7 @@ impl Connection {
                 actor_runtime_id,
                 action_type,
                 hotbar_slot,
+                click_position,
                 ..
             } => {
                 self.select_hotbar_slot(hotbar_slot);
@@ -311,6 +312,7 @@ impl Connection {
                     self.entity_link.requests.push(
                         crate::entity_interact::PlayerRequest::UseEntity {
                             target: actor_runtime_id,
+                            click: click_position,
                         },
                     );
                 } else {

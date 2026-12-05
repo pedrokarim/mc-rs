@@ -294,7 +294,7 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
                 .any(|a| a.name == "minecraft:health" && a.current < kind.max_health());
             return hurt.then_some(Action::Repair);
         }
-        // shortcut: le porte-armure ne s'équipe pas (MobArmorEquipment absent du proto), à faire avec l'équipement des mobs.
+        // Habillé par `armor_stand.rs`, sans bouton d'action.
         MobKind::ArmorStand => return None,
         _ => {}
     }

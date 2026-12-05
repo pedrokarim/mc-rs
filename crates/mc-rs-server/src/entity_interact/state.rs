@@ -212,6 +212,7 @@ impl MobState {
                     .push((keys::CUSTOM_DISPLAY, types::BYTE, MetadataValue::Byte(0)));
             }
             MobKind::ArmorStand => {
+                state.integrity = super::armor_stand::SPAWN_INTEGRITY;
                 // Ni IA ni respiration côté client : seulement collision et gravité (BDS).
                 set_flags(
                     base,

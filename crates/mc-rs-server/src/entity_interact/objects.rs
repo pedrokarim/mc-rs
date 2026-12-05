@@ -22,7 +22,7 @@ const BOAT_WOODS: [&str; 10] = [
 /// (`Boat.hurt` : dégâts cumulés au-delà de 40).
 const HIT_DAMAGE: i32 = 10;
 /// Durée de la secousse après un coup (ticks de jeu).
-const HURT_TICKS: i32 = 10;
+pub const HURT_TICKS: i32 = 10;
 
 /// Objet posable : espèce et variante (bois du bateau).
 pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
@@ -149,12 +149,31 @@ pub fn place(
         types::INT,
         MetadataValue::Int(variant),
     );
-    let id = mob.base.entity_runtime_id;
-    ctx.mobs.insert(mob);
-    ctx.consume_held(addr, 1);
     if kind == MobKind::ArmorStand {
-        ctx.mob_sound(id, "mob.armor_stand.place");
+        // BDS 1.26.66.1 (`objects2.json`) : LevelEvent 1063 aux pieds, puis AddActor et son
+        // « spawn », tous deux envoyés par `announce_spawn`.
+        let place = mc_rs_proto::packets::world::LevelEvent {
+            event_id: mc_rs_proto::packets::world::LevelEvent::SOUND_ARMOR_STAND_PLACE,
+            position,
+            event_data: 0,
+        }
+        .encode();
+        ctx.send_dimension(
+            dimension,
+            mc_rs_proto::packets::packet_id::LEVEL_EVENT,
+            &place,
+        );
+        let (targets, packets) = crate::mob_network::announce_spawn(ctx.connections, &mob);
+        ctx.mobs.insert(mob);
+        for target in targets {
+            for (id, bytes) in &packets {
+                ctx.send(target, *id, bytes);
+            }
+        }
+    } else {
+        ctx.mobs.insert(mob);
     }
+    ctx.consume_held(addr, 1);
 }
 
 /// Clic gauche sur un objet : secousse, perte d'intégrité, casse. Les métadonnées partent au
@@ -164,6 +183,10 @@ pub fn hit(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
+    if mob.kind == MobKind::ArmorStand {
+        super::armor_stand::hit(ctx, addr, target);
+        return;
+    }
     mob.state.integrity -= HIT_DAMAGE;
     mob.state.hurt_ticks = HURT_TICKS;
     // Le sens de la secousse alterne d'un coup à l'autre (BDS : −1 au premier).
@@ -216,13 +239,17 @@ pub fn tick(ctx: &mut Ctx) {
         if mob.kind.category() != crate::mob_entities::MobCategory::Object {
             continue;
         }
+        let stand = mob.kind == MobKind::ArmorStand;
         let s = &mut mob.state;
-        if s.hurt_ticks == 0 && s.integrity >= VEHICLE_INTEGRITY {
+        if s.hurt_ticks == 0 && (stand || s.integrity >= VEHICLE_INTEGRITY) {
             continue;
         }
         let just_hit = s.hurt_ticks == HURT_TICKS;
         s.hurt_ticks = (s.hurt_ticks - 1).max(0);
-        s.integrity = (s.integrity + 1).min(VEHICLE_INTEGRITY);
+        // L'intégrité du porte-armure ne remonte pas (clé 1 laissée à −10 par BDS).
+        if !stand {
+            s.integrity = (s.integrity + 1).min(VEHICLE_INTEGRITY);
+        }
         let (integrity, hurt, dir) = (s.integrity, s.hurt_ticks, s.hurt_direction);
         let mut keys_out = Vec::new();
         if set_meta(
@@ -233,14 +260,12 @@ pub fn tick(ctx: &mut Ctx) {
         ) {
             keys_out.push(keys::HURT_TICKS);
         }
-        if mob.kind != MobKind::ArmorStand
-            && set_meta(
-                &mut mob.base,
-                keys::STRUCTURAL_INTEGRITY,
-                types::INT,
-                MetadataValue::Int(integrity),
-            )
-        {
+        if set_meta(
+            &mut mob.base,
+            keys::STRUCTURAL_INTEGRITY,
+            types::INT,
+            MetadataValue::Int(integrity),
+        ) {
             keys_out.insert(0, keys::STRUCTURAL_INTEGRITY);
         }
         if just_hit {

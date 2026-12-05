@@ -29,8 +29,9 @@ appelés (`boat.rs`, `minecart.rs`, `horse.rs`, `camel.rs`, `strider.rs`, `vehic
 `name_tag.rs`, `iron_golem.rs`, `snow_golem.rs`, `golem_crafting.rs`, `breeding_items.rs`…) ont
 été supprimés en décembre 2026, remplacés par `entity_interact/`. Les 72 squelettes de mobs du même
 genre (un fichier par mob, ancienne orbe d'expérience, ancien A\*, calculs de mouvement) l'ont été
-ensuite (voir [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md)). `painting.rs`, `armor_stand.rs` et
-`sheep_color.rs`, portés de PMMP, restent dormants : aucun code ne les appelle.
+ensuite (voir [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md)). L'ancien `armor_stand.rs` a été remplacé
+par `entity_interact/armor_stand.rs`, et `painting.rs` porte maintenant le modèle des peintures de
+PMMP (motifs, boîte, place libre) utilisé par `entity_interact/paintings.rs`.
 
 ## Interactions des joueurs (`entity_interact/`)
 
@@ -40,8 +41,8 @@ Les paquets arrivent dans `connection/` et sont mis en attente dans `PlayerLink`
   (action 1) ;
 - Interact : survol (action 4, texte du bouton), sortie de véhicule (action 3) ;
 - PlayerAuthInput : position prédite de la monture, saut et accroupissement ;
-- clic sur un bloc avec un objet posable (bateau, wagonnet, porte-armure) ou citrouille qui
-  complète un golem.
+- clic sur un bloc avec un objet posable (bateau, wagonnet, porte-armure, peinture) ou citrouille
+  qui complète un golem.
 
 `main.rs` appelle ensuite `process_player` avec un `Ctx`, qui donne accès aux connexions, aux mobs,
 aux objets au sol et aux règles de jeu ; `tick` fait vivre ce qui dure (cœurs, laisses,
@@ -56,6 +57,8 @@ montures, réapprovisionnement, secousse des bateaux). Les formats des paquets a
 | `riding.rs` | monter, descendre, position de la monture, wagonnet sur rails, cheval qui se cabre |
 | `trading.rs` | métier pris auprès d'un poste de travail, offres, écran, échange, expérience et niveaux, réapprovisionnement, marchand ambulant |
 | `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures |
+| `armor_stand.rs` | habillage du porte-armure, coup et casse |
+| `paintings.rs` | pose, chute et casse des peintures, apparition selon la distance |
 | `golems.rs` | golems de fer et de neige construits, golem de fer réparé au lingot |
 
 `Ctx::sync_mob(id, keys)` n'envoie que les index de métadonnées donnés, comme BDS, qui n'envoie
@@ -123,6 +126,33 @@ La citrouille qui complète un golem retire ses blocs (LevelEvent 2021, particul
 chacun) avant l'AddActor du golem : colonne de deux blocs de neige, ou T de quatre blocs de fer
 aux coins du bas vides.
 
+### Peintures
+
+Relevé sur BDS 1.26.66.1 (`objects2.json`). Pose : LevelEvent 1040 sur le bloc cliqué, AddPainting
+(titre du motif avec la casse de Bedrock, `Pointer`, `BurningSkull`), puis SetActorData de 56 index,
+sans drapeau. La peinture est placée et son motif tiré au sort comme dans PMMP (`getPaintingBB`,
+plus grand motif qui tient). Coup : LevelEvent 1041 puis 2021 (particules des planches de chêne) au
+centre, RemoveActor, objet lâché un bloc plus haut, sauf par un joueur en créatif. Mur retiré : la
+peinture tombe à la vérification suivante, toutes les 100 ticks de jeu comme Java (105 ticks après la
+pose dans le relevé).
+
+### Porte-armure
+
+Pose : LevelEvent 1063, AddActor, son `spawn`. Clic droit avec un objet : l'armure va à sa place,
+la citrouille sculptée sur la tête, tout le reste (bouclier compris) dans la main ; sons
+d'équipement de la matière (`armor.equip_iron`…), `armor.equip_generic` pour la citrouille et le
+bouclier, aucun pour une épée. Chaque clic réussi envoie MobEquipment (main, puis main secondaire),
+MobArmorEquipment, l'Animate du joueur (source « interact ») et le son `mob.armor_stand.place` au
+centre du bloc. Clic à main nue (33 clics relevés, `standgrid.json`) : la hauteur du clic au-dessus
+des pieds choisit la case, rien sous 0,1, pieds jusqu'à 0,55, jambes jusqu'à 0,9, main (ou torse si
+la main est vide) jusqu'à 1,6, tête au-dessus ; une case vide ne rend rien et la main secondaire
+n'est jamais prise. BDS lit la position du clic en coordonnées du monde.
+
+Coup en survie : LevelEvent 1061, index 1 à −10, secousse (index 11) à 9 qui décroît d'un point par
+tick. Un second coup dans les 5 ticks casse le porte-armure (2017, 1060, RemoveActor, objet puis
+équipement lâchés) ; à 6 ticks ou plus, il ne fait que le secouer de nouveau (`standwin2.json`, huit
+écarts de 300 à 380 ms). En créatif, un coup le retire sans rien lâcher.
+
 ## Position des montures : écart avec BDS
 
 BDS mène le bateau côté serveur : il le déplace d'après les touches du joueur, envoie les index
@@ -147,7 +177,11 @@ Chacun porte un commentaire `shortcut:` dans le code :
 
 - les cisailles ne s'usent pas ;
 - le coffre d'un âne, d'un mulet ou d'un lama ne s'ouvre pas (pas d'inventaire de monture) ;
-- le porte-armure ne s'équipe pas (MobArmorEquipment absent du protocole de mc-rs) ;
+- les objets lâchés par un porte-armure cassé prennent la dispersion des objets au sol, pas celle
+  de BDS ;
+- après un clic sur le porte-armure, BDS renvoie tout l'inventaire du joueur, mc-rs seulement la case
+  tenue ;
+- les peintures ne sont pas sauvegardées avec le monde ;
 - pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
   ou cartes d'exploration sont retirées ;
 - les anciens seaux remplis (`bucket:N`) des tables de commerce ne sont pas traduits ;
@@ -156,7 +190,6 @@ Chacun porte un commentaire `shortcut:` dans le code :
 
 ## Absent
 
-- Peintures (`painting.rs` dormant) et équipement du porte-armure.
 - Guérison du villageois zombie.
 - Inventaire des chevaux, ânes et lamas.
 - Paquets Event de BDS (télémétrie, succès).

@@ -305,6 +305,8 @@ pub struct PassiveEntityManager {
     pub tnt: HashMap<u64, PrimedTntEntity>,
     pub falling_blocks: HashMap<u64, FallingBlockEntity>,
     pub xp_orbs: HashMap<u64, ExperienceOrbEntity>,
+    /// Peintures accrochées (`painting.rs`).
+    pub paintings: crate::painting::Paintings,
 }
 
 impl PassiveEntityManager {

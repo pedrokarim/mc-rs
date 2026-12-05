@@ -18,8 +18,6 @@ use crate::world::chunk_cache::ChunkCache;
 /// Paquet à diffuser : identifiant et contenu.
 type Packet = (u32, Vec<u8>);
 
-/// Particules de destruction de bloc sans son (gophertunnel `LevelEventParticlesDestroyBlockNoSound`).
-pub const PARTICLES_DESTROY_NO_SOUND: i32 = 2021;
 /// Soin d'un lingot de fer sur un golem de fer (bedrock-samples `iron_golem.json`, `healable`).
 const IRON_INGOT_HEAL: f32 = 25.0;
 
@@ -74,7 +72,7 @@ pub fn on_block_placed(
         packets.push((
             packet_id::LEVEL_EVENT,
             LevelEvent {
-                event_id: PARTICLES_DESTROY_NO_SOUND,
+                event_id: LevelEvent::PARTICLE_DESTROY_NO_SOUND,
                 position: [p[0] as f32 + 0.5, p[1] as f32 + 0.5, p[2] as f32 + 0.5],
                 event_data: old as i32,
             }

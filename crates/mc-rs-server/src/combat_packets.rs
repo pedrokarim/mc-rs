@@ -61,13 +61,22 @@ pub fn death_animation(runtime_entity_id: u64) -> Vec<u8> {
 /// `AnimatePacketPayload.json`, gophertunnel `packet/animate.go`,
 /// CloudburstProtocol `AnimateSerializer_v2225`.
 pub fn arm_swing(runtime_entity_id: u64) -> Vec<u8> {
+    arm_swing_from(runtime_entity_id, None)
+}
+
+/// Bras qui s'anime, avec la source du geste (gophertunnel `swingSourceToString` : « interact »
+/// pour un clic droit sur une entité, que BDS 1.26.66.1 envoie après l'habillage d'un porte-armure).
+pub fn arm_swing_from(runtime_entity_id: u64, source: Option<&str>) -> Vec<u8> {
     const ACTION_SWING_ARM: u8 = 1;
     const HAND_SLOT_MAIN: u8 = 0;
-    let mut w = ProtoWriter::with_capacity(16);
+    let mut w = ProtoWriter::with_capacity(24);
     w.write_u8(ACTION_SWING_ARM);
     w.write_var_u64(runtime_entity_id);
     w.write_f32_le(0.0);
-    w.write_bool(false); // pas de swingSource (Optional = false)
+    w.write_bool(source.is_some());
+    if let Some(source) = source {
+        w.write_string(source);
+    }
     w.write_u8(HAND_SLOT_MAIN);
     w.into_bytes()
 }

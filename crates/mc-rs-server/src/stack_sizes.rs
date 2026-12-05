@@ -67,7 +67,6 @@ pub fn max_stack_size(item: &str) -> u16 {
         | "minecraft:splash_potion"
         | "minecraft:lingering_potion"
         | "minecraft:cake"
-        | "minecraft:armor_stand"
         | "minecraft:bed"
         | "minecraft:conduit"
         | "minecraft:end_crystal"
@@ -79,6 +78,8 @@ pub fn max_stack_size(item: &str) -> u16 {
         | "minecraft:egg"
         | "minecraft:ender_pearl"
         | "minecraft:honey_bottle"
+        // BDS 1.26.66.1 : `/give @a armor_stand 2` remplit une seule case (`objects2.json`).
+        | "minecraft:armor_stand"
         | "minecraft:oak_sign"
         | "minecraft:spruce_sign"
         | "minecraft:birch_sign"

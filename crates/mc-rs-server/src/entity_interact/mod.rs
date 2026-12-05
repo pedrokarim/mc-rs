@@ -10,9 +10,11 @@
 //! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3 et 1.26.66.1).
 
 pub mod animals;
+pub mod armor_stand;
 pub mod eggs;
 pub mod golems;
 pub mod objects;
+pub mod paintings;
 pub mod plan;
 pub mod riding;
 pub mod state;
@@ -36,8 +38,9 @@ use crate::server_state::ServerState;
 /// Demande d'un joueur, posée par `connection/` et traitée par [`process_player`].
 #[derive(Clone, Debug)]
 pub enum PlayerRequest {
-    /// Clic droit sur une entité (transaction UseItemOnEntity, action 0).
-    UseEntity { target: u64 },
+    /// Clic droit sur une entité (transaction UseItemOnEntity, action 0), à la position `click`
+    /// (coordonnées du monde, comme les lit BDS).
+    UseEntity { target: u64, click: [f32; 3] },
     /// Clic gauche sur une entité : seuls les objets (bateau, wagonnet, porte-armure) sont
     /// traités ici, les mobs passent par le combat.
     Interact { action: u8, target: u64 },
@@ -46,6 +49,12 @@ pub enum PlayerRequest {
         item: &'static str,
         position: [f32; 3],
         yaw: f32,
+        slot: usize,
+    },
+    /// Peinture posée sur la face `face` du bloc `block`.
+    PlacePainting {
+        block: [i32; 3],
+        face: i32,
         slot: usize,
     },
     /// Mob sorti d'un œuf d'apparition posé sur un bloc.
@@ -224,6 +233,16 @@ impl Ctx<'_> {
             .map(|(a, _)| *a)
     }
 
+    /// Remplace l'objet tenu en main.
+    pub fn set_held(&mut self, addr: SocketAddr, item: ItemStack) {
+        let Some(conn) = self.connections.get_mut(&addr) else {
+            return;
+        };
+        let slot = conn.inventory.held_slot as usize;
+        conn.inventory_manager
+            .set_slot(&mut conn.inventory, InvKey::Main, slot, item);
+    }
+
     /// Objet tenu en main.
     pub fn held(&self, addr: SocketAddr) -> ItemStack {
         self.connections
@@ -360,7 +379,7 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
     };
     for request in requests {
         match request {
-            PlayerRequest::UseEntity { target } => use_entity(ctx, addr, target),
+            PlayerRequest::UseEntity { target, click } => use_entity(ctx, addr, target, click),
             PlayerRequest::Interact { action, target } => match action {
                 interact_action::MOUSE_OVER_ENTITY => hover(ctx, addr, target),
                 interact_action::LEAVE_VEHICLE => riding::dismount(ctx, addr),
@@ -372,6 +391,9 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
                 yaw,
                 slot,
             } => objects::place(ctx, addr, item, position, yaw, slot),
+            PlayerRequest::PlacePainting { block, face, slot } => {
+                paintings::place(ctx, addr, block, face, slot)
+            }
             PlayerRequest::SpawnEgg {
                 kind,
                 position,
@@ -416,7 +438,17 @@ fn action_for(ctx: &Ctx, addr: SocketAddr, target: u64) -> Option<plan::Action> 
 }
 
 /// Clic droit sur une entité.
-fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
+fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64, click: [f32; 3]) {
+    // Le porte-armure s'habille sans bouton d'action.
+    if let Some(feet) = ctx
+        .mobs
+        .get(target)
+        .filter(|m| m.kind == crate::mob_entities::MobKind::ArmorStand)
+        .map(|m| m.base.position[1])
+    {
+        armor_stand::interact(ctx, addr, target, click[1] - feet);
+        return;
+    }
     let Some(action) = action_for(ctx, addr, target) else {
         return;
     };
@@ -447,6 +479,9 @@ fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
 /// Clic gauche sur une entité. Renvoie `true` si l'entité est un objet traité ici
 /// (bateau, wagonnet, porte-armure) : le combat ne s'en occupe pas.
 pub fn on_attack(ctx: &mut Ctx, addr: SocketAddr, target: u64) -> bool {
+    if paintings::hit(ctx, addr, target) {
+        return true;
+    }
     let Some(kind) = ctx.mobs.get(target).map(|m| m.kind) else {
         return false;
     };
@@ -464,6 +499,9 @@ pub fn tick(ctx: &mut Ctx) {
     animals::tick(ctx, server_tick);
     riding::tick(ctx);
     objects::tick(ctx);
+    if server_tick.is_multiple_of(5) {
+        paintings::tick(ctx);
+    }
     trading::tick(ctx, server_tick);
 }
 

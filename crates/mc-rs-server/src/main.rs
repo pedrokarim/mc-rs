@@ -100,6 +100,7 @@ pub mod nether_portal;
 pub mod nethernet;
 #[allow(dead_code)]
 pub mod pack_encoder;
+pub mod painting;
 #[allow(dead_code)]
 pub mod passive_entities;
 #[allow(dead_code)]

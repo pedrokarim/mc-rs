@@ -93,6 +93,16 @@ impl Connection {
                 self.launch_firework_on_block(interaction);
                 return;
             }
+            "minecraft:painting" => {
+                self.entity_link.requests.push(
+                    crate::entity_interact::PlayerRequest::PlacePainting {
+                        block: clicked,
+                        face: interaction.face,
+                        slot,
+                    },
+                );
+                return;
+            }
             _ => {}
         }
         if self.try_use_bucket(interaction, responses) {

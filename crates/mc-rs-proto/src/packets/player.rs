@@ -1459,6 +1459,34 @@ impl RemoveEntity {
     }
 }
 
+// ── AddPainting (S→C, 0x16) ──
+
+/// Peinture : identifiants, centre de sa boîte, direction (0 sud, 1 ouest, 2 nord, 3 est) et motif.
+/// PMMP `AddPaintingPacket` (direction en VarInt32), schéma Mojang `AddPaintingPacketPayload.json`
+/// (`Direction` int32 compressé, `Motif`), gophertunnel `packet/add_painting.go`, CloudburstProtocol
+/// `AddPaintingSerializer_v361`.
+pub struct AddPainting {
+    pub entity_unique_id: i64,
+    pub entity_runtime_id: u64,
+    pub position: [f32; 3],
+    pub direction: i32,
+    pub motive: String,
+}
+
+impl AddPainting {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(48);
+        w.write_var_i64(self.entity_unique_id);
+        w.write_var_u64(self.entity_runtime_id);
+        for v in self.position {
+            w.write_f32_le(v);
+        }
+        w.write_var_i32(self.direction);
+        w.write_string(&self.motive);
+        w.into_bytes()
+    }
+}
+
 // ── AddItemActor (S→C, 0x0F) ──
 
 #[derive(Clone, Debug)]
@@ -2312,6 +2340,28 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Champs relus dans l'ordre du schéma, avec les valeurs d'une peinture posée sur BDS 1.26.66.1.
+    #[test]
+    fn add_painting_round_trips_bds_values() {
+        let bytes = AddPainting {
+            entity_unique_id: -128849018879,
+            entity_runtime_id: 4,
+            position: [502.96875, -58.0, 0.0],
+            direction: 1,
+            motive: "Pointer".into(),
+        }
+        .encode();
+        let mut r = ProtoReader::new(&bytes);
+        assert_eq!(r.read_var_i64().unwrap(), -128849018879);
+        assert_eq!(r.read_var_u64().unwrap(), 4);
+        assert_eq!(r.read_f32_le().unwrap(), 502.96875);
+        assert_eq!(r.read_f32_le().unwrap(), -58.0);
+        assert_eq!(r.read_f32_le().unwrap(), 0.0);
+        assert_eq!(r.read_var_i32().unwrap(), 1);
+        assert_eq!(r.read_string().unwrap(), "Pointer");
+        assert_eq!(r.remaining(), 0);
+    }
 
     /// Octets d'un MoveActorDelta envoyé par BDS 1.26.66.1 (vache qui erre : X, Z, lacet et lacet de
     /// tête présents, Y et tangage absents, trois ticks d'interpolation).
