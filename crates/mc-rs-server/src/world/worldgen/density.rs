@@ -5,9 +5,10 @@
 //! + `fromHashOf`), et l'évalue en chaque point. Densité > 0 = solide.
 //!
 //! Le blending inter-chunks est simplifié (monde neuf) : `blend_alpha`→1,
-//! `blend_offset`→0, `blend_density`→identité. `interpolated` et `cache_all_in_cell` sont
-//! transparents ici ; l'interpolation par cellules est gérée à l'échantillonnage
-//! (phase A4).
+//! `blend_offset`→0, `blend_density`→identité. `cache_all_in_cell` est transparent. Un nœud
+//! `interpolated` est évalué directement, sauf dans [`Df::compute_in_cell`] : il y rend la valeur
+//! interpolée entre les coins de sa cellule par l'échantillonnage du chunk (`noise_chunk.rs`), comme
+//! `NoiseChunk.NoiseInterpolator` de vanilla ; le reste de l'arbre est calculé à chaque bloc.
 //!
 //! `flat_cache` et `cache_2d` gardent, par thread, la dernière valeur calculée en une colonne `(x, z)`, et
 //! `cache_once` la dernière en un point, comme `Cache2D` et `CacheOnce` de vanilla : les bruits 2D du terrain
@@ -153,8 +154,13 @@ pub enum Df {
         when_out_of_range: Arc<Df>,
     },
     Spline(Arc<Spline>),
-    /// `interpolated`, `cache_all_in_cell` : transparent (l'argument est évalué directement).
+    /// `cache_all_in_cell` : transparent (l'argument est évalué directement).
     Marker(Arc<Df>),
+    /// `interpolated` : valeur numéro `slot` de [`Df::compute_in_cell`], sinon l'argument évalué directement.
+    Interpolated {
+        input: Arc<Df>,
+        slot: usize,
+    },
     /// `flat_cache`, `cache_2d` (`column`) et `cache_once` : dernière valeur par thread, dans la case `slot`.
     Cache {
         input: Arc<Df>,
@@ -171,10 +177,123 @@ pub enum Df {
 }
 
 impl Df {
+    /// Valeur au bloc `(x, y, z)`, les nœuds `interpolated` rendant `cell_values[slot]` (valeurs
+    /// interpolées dans la cellule du bloc, dans l'ordre de [`NoiseRouter::interpolated`]).
+    pub fn compute_in_cell(&self, x: i32, y: i32, z: i32, cell_values: &[f64]) -> f64 {
+        self.eval(x, y, z, Some(cell_values))
+    }
+
     pub fn compute(&self, x: i32, y: i32, z: i32) -> f64 {
+        self.eval(x, y, z, None)
+    }
+
+    /// Bornes de la valeur dans une cellule où chaque nœud `interpolated` reste dans `ranges[slot]`
+    /// (interpolation entre les coins : entre leur minimum et leur maximum). Un nœud qui dépend de la position
+    /// (bruit, gradient, spline) rend des bornes infinies : la cellule est alors calculée bloc par bloc.
+    pub fn bounds_in_cell(&self, ranges: &[(f64, f64)]) -> (f64, f64) {
+        const ANY: (f64, f64) = (f64::NEG_INFINITY, f64::INFINITY);
+        let finite = |(lo, hi): (f64, f64)| lo.is_finite() && hi.is_finite();
+        match self {
+            Df::Const(c) => (*c, *c),
+            Df::Ref(d) | Df::Marker(d) => d.bounds_in_cell(ranges),
+            Df::Interpolated { slot, .. } => ranges[*slot],
+            Df::Add(a, b) => {
+                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                (a.0 + b.0, a.1 + b.1)
+            }
+            Df::Mul(a, b) => {
+                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                if !finite(a) || !finite(b) {
+                    return ANY;
+                }
+                let p = [a.0 * b.0, a.0 * b.1, a.1 * b.0, a.1 * b.1];
+                (
+                    p.iter().copied().fold(f64::INFINITY, f64::min),
+                    p.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                )
+            }
+            Df::Min(a, b) => {
+                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                (a.0.min(b.0), a.1.min(b.1))
+            }
+            Df::Max(a, b) => {
+                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                (a.0.max(b.0), a.1.max(b.1))
+            }
+            Df::Unary(op, a) => {
+                let (lo, hi) = a.bounds_in_cell(ranges);
+                match op {
+                    UnaryOp::Abs | UnaryOp::Square => {
+                        let (al, ah) = (lo.abs(), hi.abs());
+                        let top = al.max(ah);
+                        let bottom = if lo <= 0.0 && hi >= 0.0 {
+                            0.0
+                        } else {
+                            al.min(ah)
+                        };
+                        match op {
+                            UnaryOp::Abs => (bottom, top),
+                            _ => (bottom * bottom, top * top),
+                        }
+                    }
+                    // Fonctions croissantes : bornes des bornes.
+                    UnaryOp::Cube => (lo * lo * lo, hi * hi * hi),
+                    UnaryOp::HalfNegative | UnaryOp::QuarterNegative => {
+                        let k = if matches!(op, UnaryOp::HalfNegative) {
+                            0.5
+                        } else {
+                            0.25
+                        };
+                        let f = |v: f64| if v > 0.0 { v } else { v * k };
+                        (f(lo), f(hi))
+                    }
+                    UnaryOp::Squeeze => {
+                        let f = |v: f64| {
+                            let c = v.clamp(-1.0, 1.0);
+                            c / 2.0 - c * c * c / 24.0
+                        };
+                        (f(lo), f(hi))
+                    }
+                    UnaryOp::Invert => ANY,
+                }
+            }
+            Df::Clamp { input, min, max } => {
+                let (lo, hi) = input.bounds_in_cell(ranges);
+                (lo.clamp(*min, *max), hi.clamp(*min, *max))
+            }
+            Df::RangeChoice {
+                input,
+                min_inclusive,
+                max_exclusive,
+                when_in_range,
+                when_out_of_range,
+            } => {
+                let (lo, hi) = input.bounds_in_cell(ranges);
+                if lo >= *min_inclusive && hi < *max_exclusive {
+                    when_in_range.bounds_in_cell(ranges)
+                } else if hi < *min_inclusive || lo >= *max_exclusive {
+                    when_out_of_range.bounds_in_cell(ranges)
+                } else {
+                    let (a, b) = (
+                        when_in_range.bounds_in_cell(ranges),
+                        when_out_of_range.bounds_in_cell(ranges),
+                    );
+                    (a.0.min(b.0), a.1.max(b.1))
+                }
+            }
+            _ => ANY,
+        }
+    }
+
+    /// Évaluation commune : `cell` porte les valeurs des nœuds `interpolated`, qui sont sinon calculés.
+    fn eval(&self, x: i32, y: i32, z: i32, cell: Option<&[f64]>) -> f64 {
         match self {
             Df::Const(c) => *c,
-            Df::Ref(d) | Df::Marker(d) => d.compute(x, y, z),
+            Df::Ref(d) | Df::Marker(d) => d.eval(x, y, z, cell),
+            Df::Interpolated { input, slot } => match cell {
+                Some(values) => values[*slot],
+                None => input.eval(x, y, z, cell),
+            },
             Df::Cache {
                 input,
                 slot,
@@ -184,7 +303,7 @@ impl Df {
                 if let Some(v) = cache_get(*slot, key) {
                     return v;
                 }
-                let v = input.compute(x, y, z);
+                let v = input.eval(x, y, z, cell);
                 cache_put(*slot, key, v);
                 v
             }
@@ -213,7 +332,7 @@ impl Df {
                 noise,
                 rarity,
             } => {
-                let r = rarity.apply(input.compute(x, y, z));
+                let r = rarity.apply(input.eval(x, y, z, cell));
                 r * noise
                     .get_value(x as f64 / r, y as f64 / r, z as f64 / r)
                     .abs()
@@ -228,28 +347,28 @@ impl Df {
                 let t = (y as f64 - from_y) / (to_y - from_y);
                 clamped_lerp(*from_value, *to_value, t)
             }
-            Df::Add(a, b) => a.compute(x, y, z) + b.compute(x, y, z),
+            Df::Add(a, b) => a.eval(x, y, z, cell) + b.eval(x, y, z, cell),
             Df::Mul(a, b) => {
-                let av = a.compute(x, y, z);
+                let av = a.eval(x, y, z, cell);
                 // Court-circuit vanilla : si le premier facteur est nul, le
                 // produit l'est (évite d'évaluer un bruit coûteux).
                 if av == 0.0 {
                     0.0
                 } else {
-                    av * b.compute(x, y, z)
+                    av * b.eval(x, y, z, cell)
                 }
             }
             Df::Min(a, b) => {
-                let av = a.compute(x, y, z);
+                let av = a.eval(x, y, z, cell);
                 // vanilla n'évalue b que si nécessaire (b.minValue()<av).
-                av.min(b.compute(x, y, z))
+                av.min(b.eval(x, y, z, cell))
             }
             Df::Max(a, b) => {
-                let av = a.compute(x, y, z);
-                av.max(b.compute(x, y, z))
+                let av = a.eval(x, y, z, cell);
+                av.max(b.eval(x, y, z, cell))
             }
             Df::Unary(op, a) => {
-                let v = a.compute(x, y, z);
+                let v = a.eval(x, y, z, cell);
                 match op {
                     UnaryOp::Abs => v.abs(),
                     UnaryOp::Square => v * v,
@@ -297,7 +416,7 @@ impl Df {
                 }
                 *lower_bound as f64
             }
-            Df::Clamp { input, min, max } => input.compute(x, y, z).clamp(*min, *max),
+            Df::Clamp { input, min, max } => input.eval(x, y, z, cell).clamp(*min, *max),
             Df::RangeChoice {
                 input,
                 min_inclusive,
@@ -305,11 +424,11 @@ impl Df {
                 when_in_range,
                 when_out_of_range,
             } => {
-                let v = input.compute(x, y, z);
+                let v = input.eval(x, y, z, cell);
                 if v >= *min_inclusive && v < *max_exclusive {
-                    when_in_range.compute(x, y, z)
+                    when_in_range.eval(x, y, z, cell)
                 } else {
-                    when_out_of_range.compute(x, y, z)
+                    when_out_of_range.eval(x, y, z, cell)
                 }
             }
             Df::Spline(s) => s.apply(x, y, z),
@@ -335,6 +454,8 @@ struct Builder {
     noise_cache: HashMap<String, Arc<NormalNoise>>,
     df_cache: HashMap<String, Arc<Df>>,
     blended: Option<Arc<BlendedNoise>>,
+    /// Arguments des nœuds `interpolated` rencontrés, dans l'ordre de leurs numéros.
+    interpolated: Vec<Arc<Df>>,
 }
 
 impl Builder {
@@ -393,8 +514,14 @@ impl Builder {
                 slot: NEXT_CACHE_SLOT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
                 column: t != "minecraft:cache_once",
             },
-            "minecraft:cache_all_in_cell" | "minecraft:interpolated" => {
-                Df::Marker(self.arg(map, "argument"))
+            "minecraft:cache_all_in_cell" => Df::Marker(self.arg(map, "argument")),
+            "minecraft:interpolated" => {
+                let input = self.arg(map, "argument");
+                self.interpolated.push(input.clone());
+                Df::Interpolated {
+                    input,
+                    slot: self.interpolated.len() - 1,
+                }
             }
             "minecraft:noise" => {
                 let noise = self.noise(map["noise"].as_str().unwrap());
@@ -529,6 +656,8 @@ impl Builder {
 #[derive(Clone)]
 pub struct NoiseRouter {
     pub final_density: Arc<Df>,
+    /// Arguments des nœuds `interpolated` de `final_density`, à échantillonner aux coins des cellules.
+    pub interpolated: Arc<[Arc<Df>]>,
     pub temperature: Arc<Df>,
     pub vegetation: Arc<Df>,
     pub continents: Arc<Df>,
@@ -560,11 +689,15 @@ pub fn build_overworld(seed: u64) -> NoiseRouter {
         noise_cache: HashMap::new(),
         df_cache: HashMap::new(),
         blended: None,
+        interpolated: Vec::new(),
     };
 
+    let final_density = Arc::new(builder.parse(&router["final_density"]));
+    let interpolated: Arc<[Arc<Df>]> = builder.interpolated.clone().into();
     let mut stage = |key: &str| Arc::new(builder.parse(&router[key]));
     NoiseRouter {
-        final_density: stage("final_density"),
+        final_density,
+        interpolated,
         temperature: stage("temperature"),
         vegetation: stage("vegetation"),
         continents: stage("continents"),

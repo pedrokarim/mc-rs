@@ -38,8 +38,10 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
 
 `noise_chunk::generate_chunk_grid` remplit une grille de y = -64 à 319, puis `generate_noise_chunk` la sérialise.
 
-1. Forme et aquifère : `final_density` aux coins des cellules (4 × 4 × 8), interpolation trilinéaire, plus
-   l'adaptation du terrain aux structures puzzle (`structures/terrain_adjustment.rs`), puis l'aquifère décide eau,
+1. Forme et aquifère : arguments des nœuds `interpolated` de `final_density` aux coins des cellules
+   (4 × 4 × 8), interpolés à l'intérieur, et le reste de l'arbre (squeeze, grottes en nouilles) à chaque bloc, comme
+   `NoiseChunk` de Java. Les bornes de la densité sur une cellule (`Df::bounds_in_cell`) évitent le calcul par bloc
+   quand son signe est connu. S'y ajoute l'adaptation du terrain aux structures puzzle (`structures/terrain_adjustment.rs`), puis l'aquifère décide eau,
    lave, air ou pierre dans chaque vide. Au-dessus de `Aquifer::dry_above`, un vide est
    de l'air sans calcul.
 2. Biomes : biome de surface par colonne, biomes 3D par case de 4 × 4 au centre de chaque sous-chunk. Les biomes 3D
@@ -90,7 +92,7 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | Élément | État | Mesure ou écart |
 |---|---|---|
 | Relief (fonctions de densité) | fait | bruit et climat identiques à deepslate, voir « Biomes » |
-| Grottes de bruit (fromage, spaghetti, nouilles) | fait | comprises dans `final_density` |
+| Grottes de bruit (fromage, spaghetti, nouilles) | fait | sous y = 0, 98,1 % des vides d'accord avec BDS (voir « Grottes de bruit ») |
 | Aquifères | fait | 99,6 % d'accord eau/air avec BDS dans les vides communs |
 | Couche de bedrock du fond | fait | 228 096 colonnes sur 228 096 identiques (891 chunks) |
 | Grottes en tunnels | fait | 98,2 % des cases d'accord |
@@ -155,6 +157,16 @@ Zone de rivière et de plage de 29 chunks (x -8 à 1, z 9 à 18), y = 50 à 79, 
 141 et 107, toutes avec de l'eau en seconde couche. Le sable, l'argile et le gravier viennent des features `disk_*`
 (`disks.rs`, lues dans les données Java, aléa propre à mc-rs). La liste des 19 840 états qui peuvent contenir une
 source d'eau vient d'un relevé de BDS (`scripts/dev/build_block_liquid.py`).
+
+### Grottes de bruit
+
+Java n'interpole que les arguments des nœuds `interpolated` ; le reste de `final_density` (squeeze, multiplication
+par 0,64, minimum avec les grottes en nouilles) est calculé à chaque bloc. mc-rs interpolait toute la densité finale
+entre les coins des cellules, ce qui effaçait les nouilles, larges d'un à trois blocs. Mesure contre un monde BDS dont
+les grottes en tunnels sont remplies d'éponge et de verre par un pack de comportement (les vides restants sont ceux
+du bruit), sur 50 chunks et sous y = 0, cases des tunnels exclues : 28 882 vides communs, 4 268 vides de BDS seul et
+2 090 de mc-rs seul avant ; 32 995, 155 et 484 après. Le test `noise_chunk::tests::cell_bounds_keep_density_sign`
+vérifie que les bornes par cellule ne changent ni le signe de la densité ni la surface.
 
 ### Grottes en tunnels
 
@@ -278,7 +290,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
-| Donjon | 7 générateurs relevés : 5 identiques (position, monstre, coffres et leur orientation) ; les 2 autres refusés sur le terrain de mc-rs | terrain vu au moment de la décision (voir « Donjons ») |
+| Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
@@ -649,12 +661,13 @@ BDS pose les structures avant les donjons : un donjon peut s'ouvrir sur un coul
 remplacent ceux de la structure (une barrière de mine devient de la pierre taillée). mc-rs décide les donjons d'un
 chunk sur le terrain avant features des chunks que leurs boîtes touchent, structures posées.
 
-Mesure (graine 4817747595384169343) : sur 7 générateurs relevés sur BDS, mc-rs en pose 5 à l'identique, position,
-monstre et coffres compris (test `dungeons::tests::dungeons_match_bds`). Les 2 autres sont refusés chez mc-rs : BDS
-décide sur le monde tel qu'il est à son `postProcess`, features des voisins déjà posées, mc-rs sur le terrain avant
-features (raccourci noté dans `dungeons.rs`). Coût : 8 × 8 chunks générés à la suite passent de 7,4 à 10,0 s, le terrain
-des chunks du bord étant calculé en plus et les structures posées deux fois ; le terrain calculé pour un voisin
-sert à sa propre génération.
+Mesure (graine 4817747595384169343) : les 7 générateurs relevés sur BDS sont posés à l'identique, position,
+monstre et coffres compris (test `dungeons::tests::dungeons_match_bds`). Deux d'entre eux s'ouvrent sur une grotte en
+nouilles, absente de mc-rs avant le 2026-12-06 (voir « Grottes de bruit »). BDS décide sur le monde tel qu'il est
+à son `postProcess`, features des voisins déjà posées, mc-rs sur le terrain avant features (raccourci noté dans
+`dungeons.rs`) ; aucun des 7 n'en dépend. Coût : 8 × 8 chunks générés à la suite passent de 7,4 à 10,0 s, le
+terrain des chunks du bord étant calculé en plus et les structures posées deux fois ; le terrain calculé pour un
+voisin sert à sa propre génération.
 
 ## Décoration
 
@@ -678,6 +691,11 @@ complet sur cette branche, 143 à 177 ms sur `main`. L'écart reste sous le brui
 grottes en tunnels sur une grille de pierre 6 à 9 ms, passe souterraine 2,8 ms, mines 1,2 à 1,4 ms, structures sur
 une grille de pierre 0,6 à 0,8 ms. La lumière d'un chunk généré (`light::tests::generated_terrain_is_lit_from_above`)
 prend 1,8 ms.
+
+Densité calculée à chaque bloc pour les grottes en nouilles (2026-12-06) : mesurée dans un même processus, en
+alternant les deux calculs sur 32 chunks (surface, remplissage), elle passe de 6,6 à 10,4 ms par chunk. Sans les
+bornes par cellule, elle montait à 11,9 ms contre 5,4. Le chunk complet (77,96 ms avant le changement) n'a pas pu
+être remesuré proprement : trois passes donnent 90, 121 et 137 ms sur une machine chargée par d'autres agents.
 
 Le portail en ruine régénère 4 × 4 chunks pour être calculé (BDS lit et écrit les chunks voisins) ; il est gardé en
 cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.

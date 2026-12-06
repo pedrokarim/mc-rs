@@ -1,11 +1,9 @@
 //! Phase A4 — Échantillonnage NoiseChunk + remplissage terrain.
 //!
-//! Porte la sémantique vanilla `NoiseChunk` : la density function `final_density`
-//! est échantillonnée aux COINS des cellules (4×4 horizontal, 8 vertical) puis
-//! interpolée trilinéairement à l'intérieur de chaque cellule. C'est précisément
-//! ce que signifie le wrapper `interpolated` côté données vanilla — l'A3 traite
-//! ces marqueurs comme transparents (cf. `density.rs`) et l'interpolation par
-//! cellules est faite ici.
+//! Porte la sémantique vanilla `NoiseChunk` : les arguments des nœuds `interpolated` de
+//! `final_density` sont échantillonnés aux COINS des cellules (4×4 horizontal, 8 vertical) puis
+//! interpolés trilinéairement à l'intérieur de chaque cellule ; le reste de l'arbre (squeeze, min
+//! avec les grottes en nouilles) est calculé à chaque bloc.
 //!
 //! Simplifications assumées à ce stade (levées dans les phases suivantes) :
 //! - Biomes : Plains partout (Phase B = placement multi-noise 6D).
@@ -117,24 +115,11 @@ fn chunk_surfaces(seed: u64, router: &NoiseRouter, cx: i32, cz: i32) -> SurfaceG
         }
     }
     let corners = sample_corners(cx * 16, cz * 16, router);
-    let mut s: SurfaceGrid = Box::new([[MIN_Y; 16]; 16]);
-    for (lx, col) in s.iter_mut().enumerate() {
-        for (lz, sy) in col.iter_mut().enumerate() {
-            for wy in (MIN_Y..MAX_Y).rev() {
-                if density_at(&corners, lx, wy, lz) > 0.0 {
-                    *sy = wy;
-                    break;
-                }
-            }
-        }
-    }
+    let s: SurfaceGrid = Box::new(top_solid(&corners));
     put_surfaces(seed, cx, cz, &s);
     CORNERS.lock().unwrap().insert(seed, cx, cz, corners);
     s
 }
-
-/// Coins de densité d'un chunk, `[cell_x][cell_y][cell_z]` ([`sample_corners`]).
-type Corners = Box<[[[f64; NX]; NY]; NX]>;
 
 /// Coins calculés pour les surfaces d'un chunk voisin ([`chunk_surfaces`], arbres et structures) et repris par
 /// le terrain de ce chunk ([`base_terrain`]), qui les aurait sinon échantillonnés une seconde fois.
@@ -144,7 +129,7 @@ struct CornerCache {
     order: std::collections::VecDeque<(u64, i32, i32)>,
 }
 
-/// Coins gardés au plus : environ 10 Ko chacun.
+/// Coins gardés au plus : environ 10 Ko par nœud `interpolated` de chacun.
 const CORNER_CAPACITY: usize = 512;
 
 impl CornerCache {
@@ -352,28 +337,54 @@ fn chunk_biomes(
     biomes
 }
 
-/// Échantillonne la densité aux coins des cellules du chunk.
-/// Indexé `[cell_x][cell_y][cell_z]` (coins, pas blocs).
-fn sample_corners(base_x: i32, base_z: i32, router: &NoiseRouter) -> Box<[[[f64; NX]; NY]; NX]> {
-    let mut corners = Box::new([[[0.0f64; NX]; NY]; NX]);
-    let fd = &router.final_density;
-    // Colonne par colonne, pour que les caches 2D de `fd` (`density.rs`) servent aux 49 hauteurs.
-    for (cx, plane) in corners.iter_mut().enumerate() {
+/// Valeurs d'un nœud `interpolated` aux coins des cellules du chunk, `[cell_x][cell_y][cell_z]`.
+type CornerValues = [[[f64; NX]; NY]; NX];
+
+/// Densité d'un chunk : arguments des nœuds `interpolated` de `final_density` échantillonnés aux coins des
+/// cellules, interpolés au bloc, puis le reste de l'arbre calculé au bloc (`NoiseChunk` de vanilla). Les
+/// grottes en nouilles, dont le seuil est pris au bloc, ont ainsi leur largeur de 1 à 3 blocs.
+struct Corners {
+    base_x: i32,
+    base_z: i32,
+    final_density: std::sync::Arc<density::Df>,
+    /// Un tableau de coins par nœud `interpolated`.
+    slots: Vec<Box<CornerValues>>,
+}
+
+/// Échantillonne les nœuds `interpolated` aux coins des cellules du chunk.
+fn sample_corners(base_x: i32, base_z: i32, router: &NoiseRouter) -> Corners {
+    assert!(router.interpolated.len() <= MAX_INTERPOLATED);
+    let mut slots: Vec<Box<CornerValues>> = (0..router.interpolated.len())
+        .map(|_| Box::new([[[0.0f64; NX]; NY]; NX]))
+        .collect();
+    // Colonne par colonne, pour que les caches 2D (`density.rs`) servent aux 49 hauteurs.
+    for cx in 0..NX {
         let wx = base_x + cx as i32 * CELL_W;
         for cz in 0..NX {
             let wz = base_z + cz as i32 * CELL_W;
-            for (cy, row) in plane.iter_mut().enumerate() {
+            for cy in 0..NY {
                 let wy = MIN_Y + cy as i32 * CELL_H;
-                row[cz] = fd.compute(wx, wy, wz);
+                for (input, corners) in router.interpolated.iter().zip(slots.iter_mut()) {
+                    corners[cx][cy][cz] = input.compute(wx, wy, wz);
+                }
             }
         }
     }
-    corners
+    Corners {
+        base_x,
+        base_z,
+        final_density: router.final_density.clone(),
+        slots,
+    }
 }
 
-/// Densité interpolée trilinéairement en un bloc, à partir des coins de cellule.
+/// Plus grand nombre de nœuds `interpolated` d'une densité (5 dans l'overworld).
+const MAX_INTERPOLATED: usize = 8;
+
+/// Densité en un bloc : chaque nœud `interpolated` interpolé entre les coins de sa cellule, en y, puis x,
+/// puis z, comme `NoiseInterpolator` de vanilla (`updateForY`, `updateForX`, `updateForZ`).
 #[inline]
-fn density_at(corners: &[[[f64; NX]; NY]; NX], lx: usize, wy: i32, lz: usize) -> f64 {
+fn density_at(corners: &Corners, lx: usize, wy: i32, lz: usize) -> f64 {
     let cx = lx / CELL_W as usize;
     let cz = lz / CELL_W as usize;
     let cy = ((wy - MIN_Y) / CELL_H) as usize;
@@ -381,23 +392,128 @@ fn density_at(corners: &[[[f64; NX]; NY]; NX], lx: usize, wy: i32, lz: usize) ->
     let dz = (lz % CELL_W as usize) as f64 / CELL_W as f64;
     let dy = ((wy - MIN_Y) % CELL_H) as f64 / CELL_H as f64;
 
-    let v000 = corners[cx][cy][cz];
-    let v100 = corners[cx + 1][cy][cz];
-    let v010 = corners[cx][cy + 1][cz];
-    let v110 = corners[cx + 1][cy + 1][cz];
-    let v001 = corners[cx][cy][cz + 1];
-    let v101 = corners[cx + 1][cy][cz + 1];
-    let v011 = corners[cx][cy + 1][cz + 1];
-    let v111 = corners[cx + 1][cy + 1][cz + 1];
+    let mut values = [0.0f64; MAX_INTERPOLATED];
+    for (value, c) in values.iter_mut().zip(&corners.slots) {
+        let v00 = lerp(dy, c[cx][cy][cz], c[cx][cy + 1][cz]);
+        let v10 = lerp(dy, c[cx + 1][cy][cz], c[cx + 1][cy + 1][cz]);
+        let v01 = lerp(dy, c[cx][cy][cz + 1], c[cx][cy + 1][cz + 1]);
+        let v11 = lerp(dy, c[cx + 1][cy][cz + 1], c[cx + 1][cy + 1][cz + 1]);
+        let v0 = lerp(dx, v00, v10);
+        let v1 = lerp(dx, v01, v11);
+        *value = lerp(dz, v0, v1);
+    }
+    corners.final_density.compute_in_cell(
+        corners.base_x + lx as i32,
+        wy,
+        corners.base_z + lz as i32,
+        &values[..corners.slots.len()],
+    )
+}
 
-    // Interpolation x, puis y, puis z.
-    let v00 = lerp(dx, v000, v100);
-    let v10 = lerp(dx, v010, v110);
-    let v01 = lerp(dx, v001, v101);
-    let v11 = lerp(dx, v011, v111);
-    let v0 = lerp(dy, v00, v10);
-    let v1 = lerp(dy, v01, v11);
-    lerp(dz, v0, v1)
+/// Bornes de chaque nœud `interpolated` dans la cellule `(cx, cy, cz)` : l'interpolation reste entre le
+/// minimum et le maximum des huit coins.
+fn cell_ranges(
+    corners: &Corners,
+    cx: usize,
+    cy: usize,
+    cz: usize,
+) -> [(f64, f64); MAX_INTERPOLATED] {
+    let mut ranges = [(0.0, 0.0); MAX_INTERPOLATED];
+    for (range, c) in ranges.iter_mut().zip(&corners.slots) {
+        let mut lo = f64::INFINITY;
+        let mut hi = f64::NEG_INFINITY;
+        for (x, y, z) in [
+            (cx, cy, cz),
+            (cx + 1, cy, cz),
+            (cx, cy + 1, cz),
+            (cx + 1, cy + 1, cz),
+            (cx, cy, cz + 1),
+            (cx + 1, cy, cz + 1),
+            (cx, cy + 1, cz + 1),
+            (cx + 1, cy + 1, cz + 1),
+        ] {
+            lo = lo.min(c[x][y][z]);
+            hi = hi.max(c[x][y][z]);
+        }
+        *range = (lo, hi);
+    }
+    ranges
+}
+
+/// Plus haut bloc de densité positive de chaque colonne (`[x][z]`), `MIN_Y` s'il n'y en a pas. Une cellule
+/// dont la densité ne peut pas dépasser 0 (bornes de [`density::Df::bounds_in_cell`]) est sautée d'un coup.
+fn top_solid(corners: &Corners) -> [[i32; 16]; 16] {
+    let mut top = [[MIN_Y; 16]; 16];
+    let n = corners.slots.len();
+    for cx in 0..CELLS_XZ {
+        for cz in 0..CELLS_XZ {
+            let mut left = CELL_W * CELL_W;
+            for cy in (0..CELLS_Y).rev() {
+                let ranges = cell_ranges(corners, cx, cy, cz);
+                if corners.final_density.bounds_in_cell(&ranges[..n]).1 <= 0.0 {
+                    continue;
+                }
+                let y0 = MIN_Y + cy as i32 * CELL_H;
+                let (x0, z0) = (cx * CELL_W as usize, cz * CELL_W as usize);
+                for (lx, row) in top.iter_mut().enumerate().skip(x0).take(CELL_W as usize) {
+                    for (lz, cell) in row.iter_mut().enumerate().skip(z0).take(CELL_W as usize) {
+                        if *cell != MIN_Y {
+                            continue;
+                        }
+                        if let Some(wy) = (y0..y0 + CELL_H)
+                            .rev()
+                            .find(|&wy| density_at(corners, lx, wy, lz) > 0.0)
+                        {
+                            *cell = wy;
+                            left -= 1;
+                        }
+                    }
+                }
+                if left == 0 {
+                    break;
+                }
+            }
+        }
+    }
+    top
+}
+
+/// Densité de chaque bloc du chunk, indexée comme la grille de blocs ([`grid_index`]). Au-dessus de `exact_from`,
+/// seul le signe sert : une cellule dont les bornes ([`density::Df::bounds_in_cell`]) ne contiennent pas 0 y
+/// reçoit sa borne au lieu d'un calcul par bloc.
+fn density_values(corners: &Corners, exact_from: i32) -> Vec<f64> {
+    let mut values = vec![0.0; GRID_LEN];
+    let n = corners.slots.len();
+    for cy in 0..CELLS_Y {
+        let y0 = MIN_Y + cy as i32 * CELL_H;
+        for cx in 0..CELLS_XZ {
+            for cz in 0..CELLS_XZ {
+                let sign = if y0 > exact_from {
+                    let (lo, hi) = corners
+                        .final_density
+                        .bounds_in_cell(&cell_ranges(corners, cx, cy, cz)[..n]);
+                    if hi <= 0.0 {
+                        Some(hi)
+                    } else if lo > 0.0 {
+                        Some(lo)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                for wy in y0..y0 + CELL_H {
+                    for lx in cx * CELL_W as usize..(cx + 1) * CELL_W as usize {
+                        for lz in cz * CELL_W as usize..(cz + 1) * CELL_W as usize {
+                            values[grid_index(lx, wy, lz)] =
+                                sign.unwrap_or_else(|| density_at(corners, lx, wy, lz));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    values
 }
 
 /// Génère un chunk via le générateur de bruit moderne.
@@ -538,17 +654,13 @@ fn base_terrain(
 
     // Surfaces (plus haut bloc solide = densité > 0), calculées AVANT le
     // remplissage : nécessaires à l'aquifère et au placement des biomes.
-    let mut surfaces = [[MIN_Y; 16]; 16];
-    for (lx, col) in surfaces.iter_mut().enumerate() {
-        for (lz, sy) in col.iter_mut().enumerate() {
-            for wy in (MIN_Y..MAX_Y).rev() {
-                if density_at(&corners, lx, wy, lz) > 0.0 {
-                    *sy = wy;
-                    break;
-                }
-            }
-        }
-    }
+    let surfaces = top_solid(&corners);
+
+    use crate::world::worldgen::aquifer::Fluid;
+    let lava = BLOCKS.get("minecraft:lava");
+    let mut aquifer = crate::world::worldgen::aquifer::Aquifer::new(router, seed);
+    // Au-dessus de `dry`, un vide est forcément de l'air (raccourci exact, `Aquifer::dry_above`).
+    let dry = aquifer.dry_above(base_x, base_z, base_x + 15, base_z + 15);
 
     // Gardées pour les arbres et les structures des chunks voisins (`chunk_surfaces`).
     put_surfaces(seed, chunk_x, chunk_z, &surfaces);
@@ -558,8 +670,10 @@ fn base_terrain(
     // du terrain adapté, pour le remplissage, les surface rules et la décoration.
     let adjust =
         super::structures::terrain_adjustment::TerrainAdjustment::for_chunk(seed, chunk_x, chunk_z);
+    // L'adaptation ajoute sa valeur à la densité : elle doit alors être exacte partout.
+    let values = density_values(&corners, if adjust.is_empty() { dry } else { MAX_Y });
     let density = |lx: usize, wy: i32, lz: usize| {
-        let d = density_at(&corners, lx, wy, lz);
+        let d = values[grid_index(lx, wy, lz)];
         if adjust.is_empty() {
             return d;
         }
@@ -580,12 +694,7 @@ fn base_terrain(
     // 1) Forme du terrain + aquifères : stone / eau / lave / air. Dans les vides (densité ≤ 0),
     // l'aquifère décide eau, lave, air, ou barrière de pierre entre deux aquifères de niveaux
     // différents ; à toutes les hauteurs, comme vanilla (aquifères perchés compris).
-    use crate::world::worldgen::aquifer::Fluid;
-    let lava = BLOCKS.get("minecraft:lava");
-    let mut aquifer = crate::world::worldgen::aquifer::Aquifer::new(router, seed);
     let mut grid = vec![BLOCKS.air; GRID_LEN].into_boxed_slice();
-    // Au-dessus de `dry`, un vide est forcément de l'air (raccourci exact, `Aquifer::dry_above`).
-    let dry = aquifer.dry_above(base_x, base_z, base_x + 15, base_z + 15);
     for lx in 0..16usize {
         for lz in 0..16usize {
             let wx = base_x + lx as i32;
@@ -1422,6 +1531,39 @@ mod tests {
                     }
                 }
                 assert_eq!(s[lx][lz], expect, "surface incohérente en ({lx},{lz})");
+            }
+        }
+    }
+
+    /// Les bornes par cellule ne changent ni le signe de la densité ni la surface : comparées au calcul bloc
+    /// par bloc sur des chunks de relief varié (océan, plaine, montagne, grottes).
+    #[test]
+    fn cell_bounds_keep_density_sign() {
+        let seed = 4_817_747_595_384_169_343u64;
+        let router = with_router(seed, |r| r.clone());
+        for (cx, cz) in [(0, 0), (-195, -93), (105, -41), (-204, 19)] {
+            let corners = sample_corners(cx * 16, cz * 16, &router);
+            let fast = density_values(&corners, MIN_Y - 1);
+            let top = top_solid(&corners);
+            for lx in 0..16usize {
+                for lz in 0..16usize {
+                    let mut expected_top = MIN_Y;
+                    for wy in (MIN_Y..MAX_Y).rev() {
+                        let d = density_at(&corners, lx, wy, lz);
+                        assert_eq!(
+                            fast[grid_index(lx, wy, lz)] > 0.0,
+                            d > 0.0,
+                            "({cx}, {cz}) bloc ({lx}, {wy}, {lz})"
+                        );
+                        if d > 0.0 && expected_top == MIN_Y {
+                            expected_top = wy;
+                        }
+                    }
+                    assert_eq!(
+                        top[lx][lz], expected_top,
+                        "({cx}, {cz}) colonne ({lx}, {lz})"
+                    );
+                }
             }
         }
     }

@@ -18,8 +18,10 @@
 //!   squelette, zombie, zombie ou araignée (`nextInt(4)`, table 0x14e2250).
 //!
 //! Les 7 générateurs de donjons relevés sur BDS (graine 4817747595384169343) tombent sur un essai de leur
-//! chunk avec ces tirages : un essai refusé en consomme cinq. mc-rs en pose 5 à l'identique (position, monstre,
-//! coffres) ; les 2 autres sont refusés sur son terrain (raccourci ci-dessous).
+//! chunk avec ces tirages : un essai refusé en consomme cinq. mc-rs les pose tous les 7 à l'identique (position,
+//! monstre, coffres). Deux d'entre eux, (−204, 19) et (−195, −93), s'ouvrent sur une grotte en nouilles, que mc-rs
+//! ne creusait pas tant qu'il interpolait toute la densité finale au lieu des seuls nœuds `interpolated`
+//! (`noise_chunk.rs`) : la salle y était refusée faute d'ouverture.
 //!
 //! Un donjon déborde sur les chunks voisins (boîte de `16 cx + 4` à `16 cx + 27`) : chaque chunk rejoue les
 //! donjons des chunks sources `(cx − 1, cz − 1)` à `(cx, cz)` et ne garde que ses propres blocs. Les donjons
@@ -30,8 +32,8 @@
 //! plus, structures posées deux fois) ; le terrain d'un voisin est gardé pour sa propre génération.
 //!
 //! shortcut: BDS décide sur le monde tel qu'il est à son `postProcess` (lac du chunk posé, features des voisins
-//! déjà traités) ; mc-rs sur le terrain avant features, à reprendre si un donjon relevé sur BDS manque chez mc-rs
-//! (ou l'inverse) près d'un lac ou d'une autre feature.
+//! déjà traités) ; mc-rs sur le terrain avant features. Aucun des 7 donjons relevés n'en dépend ; à reprendre si
+//! un donjon relevé sur BDS manque chez mc-rs (ou l'inverse) près d'un lac ou d'une autre feature.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -395,6 +397,9 @@ mod tests {
             ((-193, -90), [-3076, -11, -1417], "minecraft:spider"),
             ((-194, -88), [-3088, -46, -1400], "minecraft:spider"),
             ((-88, -184), [-1385, -52, -2930], "minecraft:skeleton"),
+            // Ouverts par une grotte en nouilles : demandent les nœuds `interpolated` du NoiseChunk.
+            ((-204, 19), [-3251, -50, 319], "minecraft:zombie"),
+            ((-195, -93), [-3101, -4, -1473], "minecraft:zombie"),
         ];
         let mut missing = Vec::new();
         for ((ox, oz), position, mob) in expected {
