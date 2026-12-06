@@ -115,7 +115,7 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
                     rest
                 };
                 d.cook_time -= duration;
-                d.stored_xp += earned_xp(item_name(result).unwrap_or(""), &mut w.rng());
+                d.stored_xp_milli += smelt_xp_milli(item_name(result).unwrap_or(""));
             }
         } else if d.burn_time <= 0 {
             d.burn_time = 0;
@@ -161,16 +161,22 @@ fn crackle_sound(kind: BlockEntityKind) -> &'static str {
     }
 }
 
-/// L'objet sorti du four rapporte son expérience : partie entière, plus un point avec la probabilité de la
-/// partie fractionnaire (Allay `tickFurnace`).
-fn earned_xp(result: &str, rng: &mut impl Rng) -> i32 {
-    let xp = data::smelt_xp(result);
-    let whole = xp.floor();
-    let mut earned = whole as i32;
-    if rng.gen::<f32>() < xp - whole {
-        earned += 1;
+/// Expérience d'un objet cuit, en millièmes de point (0,7 pour un lingot de fer : 700), cumulée sans arrondi.
+fn smelt_xp_milli(result: &str) -> i32 {
+    (data::smelt_xp(result) * 1000.0).round() as i32
+}
+
+/// Points rendus pour l'expérience cumulée : partie entière, plus un point avec la probabilité de la partie
+/// fractionnaire, tirée une fois sur le total. Dix lingots de fer repris d'un coup rapportent 7 points chez BDS
+/// 1.26.66.1, trois en rapportent 2 (sonde du banc et harnais `survie-outils/four`) ; tirer chaque lingot (Allay
+/// `tickFurnace`) donnait de 4 à 10 points pour dix.
+fn award_xp(milli: i32, rng: &mut impl Rng) -> u32 {
+    let milli = milli.max(0);
+    let mut points = milli / 1000;
+    if rng.gen_range(0..1000) < milli % 1000 {
+        points += 1;
     }
-    earned
+    points as u32
 }
 
 /// PMMP `Item::getFuelResidue` : un seau de lave rend un seau vide, un autre combustible un de moins.
@@ -222,7 +228,8 @@ pub fn take_stored_xp(cache: &mut ChunkCache, pos: [i32; 3]) -> u32 {
     let Some(be) = w.block_entity_mut(pos) else {
         return 0;
     };
-    std::mem::take(&mut be.data.stored_xp).max(0) as u32
+    let milli = std::mem::take(&mut be.data.stored_xp_milli);
+    award_xp(milli, &mut w.rng())
 }
 
 /// `BurnTime`, `CookTime`, `BurnDuration`, `StoredXPInt` (Short, comme BDS et dragonfly `Furnace::EncodeNBT`).
@@ -233,7 +240,12 @@ pub fn write_nbt(data: &BlockData, c: &mut NbtCompound) {
         "BurnDuration".into(),
         NbtTag::Short(data.burn_duration as i16),
     );
-    c.insert("StoredXPInt".into(), NbtTag::Short(data.stored_xp as i16));
+    // shortcut: la part fractionnaire de l'expérience en réserve est perdue à la sauvegarde (BDS n'écrit que des points
+    // entiers), à reprendre si un relevé de BDS montre qu'il la garde.
+    c.insert(
+        "StoredXPInt".into(),
+        NbtTag::Short((data.stored_xp_milli / 1000) as i16),
+    );
 }
 
 /// Relit aussi `MaxTime` (PMMP `tile\Furnace::TAG_MAX_TIME`) pour les mondes écrits par PMMP.
@@ -244,7 +256,7 @@ pub fn read_nbt(data: &mut BlockData, c: &NbtCompound) {
         .or_else(|| nbt_int(c, "MaxTime"))
         .unwrap_or(0)
         .max(0);
-    data.stored_xp = nbt_int(c, "StoredXPInt").unwrap_or(0).max(0);
+    data.stored_xp_milli = nbt_int(c, "StoredXPInt").unwrap_or(0).max(0) * 1000;
 }
 
 #[cfg(test)]
@@ -261,6 +273,17 @@ mod tests {
         let mut be = BlockEntity::new(kind, pos);
         be.items = items.to_vec();
         w.set_block_entity(be);
+    }
+
+    #[test]
+    fn smelt_xp_is_drawn_once_on_the_total() {
+        let mut rng = rand::thread_rng();
+        assert_eq!(smelt_xp_milli("minecraft:iron_ingot"), 700);
+        for _ in 0..200 {
+            assert_eq!(award_xp(10 * 700, &mut rng), 7);
+            assert!((2..=3).contains(&award_xp(3 * 700, &mut rng)));
+        }
+        assert_eq!(award_xp(-5, &mut rng), 0);
     }
 
     #[test]

@@ -212,8 +212,7 @@
     {
       "name": "minerais",
       "domain": "survie",
-      "known": "Hasard : le minerai de charbon donne de 0 à 2 points d'XP, orbes et XP peuvent différer d'un lancement à l'autre.",
-      "description": "Trois minerais de fer et un de charbon minés à la pioche en pierre : fer brut et charbon ramassés, XP du charbon.",
+      "description": "Trois minerais de fer et un de charbon minés à la pioche en pierre : fer brut et charbon ramassés, XP du charbon. Le minerai de charbon donne de 0 à 2 points d'XP, tirés au hasard : l'XP est comparée à 2 points près (2/7 du niveau 0), les orbes ne sont pas comparés.",
       "steps": [
         {"hotbar": 5},
         {"command": "/fill 0 202 0 0 204 0 iron_ore"},
@@ -228,18 +227,18 @@
       "compare": [
         {"blocks": {"from": [0, 202, 0], "to": [0, 205, 0]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
-        {"packets": ["AddActor"], "fields": ["EntityType"]},
         {"inventory": true},
-        {"attributes": ["minecraft:player.experience", "minecraft:player.level"]}
+        {"attributes": ["minecraft:player.experience", "minecraft:player.level"], "tolerance": 0.29}
       ]
     },
     {
       "name": "four",
       "domain": "postes",
-      "known": "Hasard : l'XP reprend celle du charbon de minerais, et la part fractionnaire de l'XP de fonte (0,7 par lingot) se tire au hasard chez les deux serveurs.",
-      "description": "Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), fer brut et charbon dedans, trois lingots repris après cuisson.",
+      "description": "Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), dix fers bruts (les trois des minerais et sept donnés) et deux charbons dedans, dix lingots repris d'un coup après cuisson. L'XP de fonte (0,7 par lingot) est tirée une fois sur le total : 7 points pour dix lingots, sans hasard. Elle s'ajoute à celle du charbon de minerais (0 à 2 points) : niveau 1, progression comparée à 2/9 près.",
       "steps": [
         {"command": "/give @s cobblestone 8"},
+        {"command": "/give @s raw_iron 7"},
+        {"command": "/give @s coal 1"},
         {"hotbar": 8},
         {"use": [-1, 200, 0], "face": 1},
         {"stack": [
@@ -271,10 +270,10 @@
         {"wait": "500ms"},
         {"hotbar": 8},
         {"use": [1, 200, 0], "face": 1},
-        {"stack": [{"type": "place", "count": 3, "src": [28, 0], "dst": [25, 0]}]},
-        {"stack": [{"type": "place", "count": 1, "src": [28, 2], "dst": [24, 1]}]},
-        {"wait": "32s"},
-        {"stack": [{"type": "take", "count": 3, "src": [26, 2], "dst": [29, 9]}]},
+        {"stack": [{"type": "place", "count": 10, "src": [28, 0], "dst": [25, 0]}]},
+        {"stack": [{"type": "place", "count": 2, "src": [28, 2], "dst": [24, 1]}]},
+        {"wait": "103s"},
+        {"stack": [{"type": "take", "count": 10, "src": [26, 2], "dst": [29, 9]}]},
         {"close": true}
       ],
       "settle": "2s",
@@ -282,7 +281,7 @@
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"blocks": {"from": [1, 200, 0], "to": [1, 200, 0]}},
         {"inventory": true},
-        {"attributes": ["minecraft:player.experience", "minecraft:player.level"]}
+        {"attributes": ["minecraft:player.experience", "minecraft:player.level"], "tolerance": 0.23}
       ]
     },
     {

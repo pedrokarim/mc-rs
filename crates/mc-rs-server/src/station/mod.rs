@@ -368,11 +368,11 @@ pub fn craft(
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BlockData {
     /// Four : ticks de combustion restants (`BurnTime`), durée du combustible (`BurnDuration`), progression de la
-    /// cuisson (`CookTime`), expérience en réserve (`StoredXPInt`).
+    /// cuisson (`CookTime`), expérience en réserve, en millièmes de point (`StoredXPInt` en points entiers).
     pub burn_time: i32,
     pub burn_duration: i32,
     pub cook_time: i32,
-    pub stored_xp: i32,
+    pub stored_xp_milli: i32,
     /// Alambic : progression (`CookTime`), charges de poudre restantes (`FuelAmount`) et totales (`FuelTotal`).
     pub brew_time: i32,
     pub fuel_amount: i32,
