@@ -256,10 +256,12 @@ tirée reste loin des marges), c'est donc la deep dark de la carte de mc-rs qui 
 Une structure est posée pendant la génération de chaque chunk qu'elle touche : le chunk rejoue la structure avec le
 générateur du chunk qui la construit chez BDS, et `Canvas` ne garde que ses propres blocs. Les états ajoutés en
 1.26.50 (angle des escaliers, raccords des barrières, vitres et barreaux) et la forme des murets sont recalculés
-d'après les voisins une fois la structure posée, comme BDS. Les coffres reçoivent leur butin à la génération (`place::fill_loot`, table de butin de
-la structure) et deviennent des block entities enregistrées avec le chunk, lues par `block::container` (test
-`buried_treasure::tests::generated_chest_is_a_container`). BDS ne tire le butin qu'à l'ouverture du coffre, à partir
-d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
+d'après les voisins une fois la structure posée, comme BDS. Les coffres, tonneaux, distributeurs et pots décorés des
+structures deviennent des block entities enregistrées avec le chunk, lues par `block::container` (test
+`buried_treasure::tests::generated_chest_is_a_container`). Comme chez BDS, ils gardent leur table de butin et une
+graine (`LootTable`, `LootTableSeed`) avec des cases vides ; le contenu est tiré au premier accès (ouverture,
+entonnoir, cassage : `BlockEntity::unpack_loot`), avec le tirage de mc-rs. Un comparateur lit vide un coffre jamais
+ouvert (raccourci noté dans `block/container.rs`).
 
 | Structure | Mesure contre BDS | Manque |
 |---|---|---|
@@ -272,10 +274,10 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Ruines sous-marines | 6 relevées : gabarit, rotation et origine exacts ; 3 identiques ; les 3 autres décalées en hauteur d'un ou deux blocs (92,6 %, 95,0 % et 41,2 % une fois le décalage retiré) | noyés, coffre non inondé, butin des blocs suspects |
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
-| Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 | wagonnets à coffre, variante de mesa non mesurée |
+| Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), zombies des villages abandonnés, villages enneigés non relevés |
-| Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris | block entities des générateurs d'épreuves, des coffres-forts et des pots ; plancher des mines qui les traversent |
+| Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
@@ -291,7 +293,15 @@ villageois et le zombie-villageois de l'igloo (l'ancien type chez BDS, créé en
 blocs de données des villages (identifiant et événement, 5 % de petits villageois, 25 % de chatons), les
 vindicateurs, les évocateurs et les allays du manoir, le golem, les pillards, le capitaine et les allays de
 l'avant-poste, le gardien ancien de chaque aile et du penthouse du monument, les piglins, brutes et hoglins des
-bastions.
+bastions, les wagonnets à coffre des mines.
+
+Les wagonnets suivent `postProcessMobsAt` des couloirs (0x4f4bd40) : chaque section tire deux `nextInt(100)` et
+pose un wagonnet sur un tirage nul, sur une case d'air au-dessus d'un bloc non vide, avec un rail droit d'axe tiré et
+la graine de la table `abandoned_mineshaft` (0xd355060). Chez BDS, ce passage (0xd351430) ne tourne que si
+`doMobSpawning` est vrai, une fois toutes les structures du chunk posées, et tire dans un générateur qui ne vient pas
+de la graine : deux mondes de même graine relevés autour de la chambre de (-86, -187) ont chacun cinq wagonnets,
+aucun en commun. Les dix sont sur des cases de couloir de mc-rs ; mc-rs tire avec la graine du chunk et remplit le
+coffre à l'apparition.
 
 Le manoir pose `nextInt(3) + 1` allays au point d'un bloc de données « Group of Allays » (0x50c6500), et seulement
 pendant la génération du chunk qui contient ce bloc : tirés par chaque chunk que touche la pièce, ils étaient 19
@@ -307,7 +317,7 @@ sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bl
 (-700, -1500), autant que la sauvegarde de BDS. Les bastions sont mesurés plus bas. La cabane, l'igloo et
 l'avant-poste n'ont pas été relevés. Manquent l'apparence du villageois (`skin_id`, clé de métadonnées non
 relevée), le gardien que le bâtiment du monument fait apparaître dans chaque chunk (position tirée dans une pièce
-au hasard, tirage non porté), les zombies des villages abandonnés et les wagonnets à coffre des mines.
+au hasard, tirage non porté) et les zombies des villages abandonnés.
 
 #### Structures puzzle
 
@@ -364,6 +374,22 @@ la chambre par-dessus la mine (une centaine de blocs de plancher manquent, racco
 
 Un bloc d'une pièce qui tombe juste au-delà du bord du chunk est gardé comme voisin : sans lui, un escalier posé au
 bord perd son angle (deux escaliers d'une ruine de sentier relevée).
+
+BDS convertit le NBT des gabarits de Java en posant la pièce (`template_block_entity.rs`). Relevé dans les
+sous-chunks des trois chambres, avant tout tick (option `-subchunks` de `bds-capture scenario`) : générateur
+d'épreuves avec les configurations normale et ominous du gabarit, `required_player_range` à 14, compteurs à 0 et
+listes vides ; coffre-fort avec la clé et la table du gabarit, portées de 4 et 4,5 blocs, aucun joueur
+récompensé ; pot décoré vide qui garde sa table ; coffres, tonneaux et distributeurs avec leur table et des cases
+vides ; lit de la couleur du nom Java, sauf le lit marron, que BDS écrit rouge ; pot de fleurs avec sa plante
+(`PlantBlock`). Les 462 block entities que les deux serveurs posent aux mêmes positions ont les mêmes champs, hors
+graine de butin. Un générateur qui a tourné ajoute `spawn_data`, et ce sont ces mises à jour que BDS envoie en
+`BlockActorData`.
+
+Les alias du contenu des générateurs sont tirés avec `Mth.getSeed` de Java : avec le calcul de Bedrock, 34
+générateurs sur 39 changeaient de configuration (test `trial_spawner_aliases_match_bds`). La graine de butin est
+tirée par BDS dans le générateur passé à la pose du gabarit (0xd3ad660), dont la source n'est pas retrouvée :
+ni le générateur du chunk, ni la décoration de Java, sur 106 conteneurs. mc-rs la tire de la position. Le NBT
+réseau écrit maintenant les `TAG_Long` en VarLong, comme PMMP et gophertunnel (ils étaient sur huit octets).
 
 #### Ruines de sentier
 
@@ -610,9 +636,8 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
-- Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
 - Créatures des structures : apparence des villageois (`skin_id`), sorts de l'évocateur, gardien de chaque chunk
-  du monument, wagonnets à coffre des mines.
+  du monument.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.

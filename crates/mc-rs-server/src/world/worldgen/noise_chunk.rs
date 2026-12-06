@@ -910,7 +910,8 @@ mod tests {
 
     /// Blocs complets (nom et états, écrits comme l'extraction BDS) des chunks demandés, 128 couches à partir
     /// de `MCRS_DUMP_Y0` (0 par défaut), pour comparer les structures : `dump_chunk_states` (mêmes variables
-    /// d'environnement). Écrit `{"cx,cz": {"palette": [...], "ids": [...]}}`, indices dans l'ordre y, x, z.
+    /// d'environnement). Écrit `{"cx,cz": {"palette": [...], "ids": [...], "block_entities": [...], "mobs": [...]}}`,
+    /// indices dans l'ordre y, x, z, créatures et entités des structures en `[identifiant, position]`.
     #[test]
     #[ignore]
     fn dump_chunk_states() {
@@ -942,7 +943,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, _, bes, _) = generate_chunk_grid(cx, cz, seed);
+            let (grid, _, _, bes, mobs) = generate_chunk_grid(cx, cz, seed);
             let mut palette: Vec<u32> = Vec::new();
             let mut ids = Vec::with_capacity(128 * 256);
             let y0: i32 = std::env::var("MCRS_DUMP_Y0").map_or(0, |v| v.parse().unwrap());
@@ -958,17 +959,23 @@ mod tests {
                     }
                 }
             }
-            let chests: Vec<_> = bes
+            // NBT réseau de chaque block entity (celui de `BlockActorData` et des sous-chunks), en hexadécimal.
+            let chests: Vec<String> = bes
                 .iter()
-                .map(|b| {
-                    let filled = b.items.iter().filter(|i| !i.is_air()).count();
-                    serde_json::json!([b.position, filled])
-                })
+                .map(|b| b.network_nbt().iter().map(|v| format!("{v:02x}")).collect())
                 .collect();
             let names: Vec<String> = palette.iter().map(|&b| describe(b)).collect();
             result.insert(
                 key.to_string(),
-                serde_json::json!({ "palette": names, "ids": ids, "block_entities": chests }),
+                serde_json::json!({
+                    "palette": names,
+                    "ids": ids,
+                    "block_entities": chests,
+                    "mobs": mobs
+                        .iter()
+                        .map(|m| serde_json::json!([m.identifier, m.position]))
+                        .collect::<Vec<_>>(),
+                }),
             );
         }
         std::fs::write(out, serde_json::Value::Object(result).to_string()).unwrap();

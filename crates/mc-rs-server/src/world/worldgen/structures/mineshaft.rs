@@ -57,15 +57,21 @@ impl MineshaftStarts {
     }
 }
 
-/// Pose dans le chunk du `canvas` les mines dont la boîte le touche.
+/// Pose dans le chunk du `canvas` les mines dont la boîte le touche, et les rend pour leurs wagonnets
+/// ([`place_minecarts`]).
 ///
 /// shortcut: BDS fait partager le générateur du chunk à toutes les mines qui le touchent, dans l'ordre de
 /// sa table des départs (non relevé) ; ici l'ordre est `cx` puis `cz` croissants, à reprendre si deux mines
 /// voisines diffèrent de BDS là où elles se croisent.
-pub(super) fn build(canvas: &mut Canvas, probe: &BiomeProbe, seeds: &ChunkSeeds) {
+pub(super) fn build(
+    canvas: &mut Canvas,
+    probe: &BiomeProbe,
+    seeds: &ChunkSeeds,
+) -> Vec<mineshaft_pieces::Mineshaft> {
     let starts = MineshaftStarts::new(canvas.seed);
     let (cx, cz) = (canvas.chunk_x, canvas.chunk_z);
     let mut rng = None;
+    let mut mines = Vec::new();
     for sx in cx - REACH..=cx + REACH {
         for sz in cz - REACH..=cz + REACH {
             let Some(mut start) = starts.start_rng(sx, sz) else {
@@ -77,7 +83,21 @@ pub(super) fn build(canvas: &mut Canvas, probe: &BiomeProbe, seeds: &ChunkSeeds)
             }
             let rng = rng.get_or_insert_with(|| BedrockRandom::new(seeds.at(cx, cz)));
             mineshaft_pieces::place(canvas, probe, rng, &mine);
+            mines.push(mine);
         }
+    }
+    mines
+}
+
+/// Wagonnets à coffre des mines `mines` (rendues par [`build`]), tirés dans `rng`, le générateur des créatures du
+/// chunk : après la pose de toutes les structures du chunk, comme le `postProcessMobs` de BDS.
+pub(super) fn place_minecarts(
+    canvas: &mut Canvas,
+    rng: &mut BedrockRandom,
+    mines: &[mineshaft_pieces::Mineshaft],
+) {
+    for mine in mines {
+        mineshaft_pieces::place_minecarts(canvas, rng, mine);
     }
 }
 

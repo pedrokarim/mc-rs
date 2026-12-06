@@ -17,7 +17,7 @@
 use super::canvas::{Canvas, BDS_SEA_LEVEL};
 use super::piece::{block, next_boolean};
 use crate::block::physics;
-use crate::block_entities::BlockEntity;
+use crate::block_entities::{BlockEntity, PendingLoot};
 use crate::world::block_registry::BLOCKS;
 use crate::world::worldgen::bedrock_random::BedrockRandom;
 use crate::world::worldgen::noise_chunk::{BiomeProbe, MAX_Y, MIN_Y};
@@ -698,6 +698,70 @@ pub(super) fn place(
             Kind::Stairs => pose.stairs(p),
         }
     }
+}
+
+/// Table de butin des wagonnets à coffre des couloirs.
+const MINECART_LOOT: &str = "loot_tables/chests/abandoned_mineshaft.json";
+
+/// Wagonnets à coffre de la mine `mine` qui tombent dans le chunk du `canvas` (`postProcessMobsAt` des couloirs,
+/// 0x4f4bd40), tirés dans `rng`, le générateur des créatures du chunk. Chaque section `n` d'un couloir tire deux
+/// `nextInt(100)`, pour les cases locales (2, 0, 5n + 1) puis (0, 0, 5n + 3), et pose un wagonnet sur un tirage
+/// nul. Tous les couloirs de la mine tirent, même hors du chunk. Les dix wagonnets relevés sur BDS autour d'une
+/// chambre d'épreuves sont sur ces cases.
+pub(super) fn place_minecarts(canvas: &mut Canvas, rng: &mut BedrockRandom, mine: &Mineshaft) {
+    let rails = [
+        block("minecraft:rail[rail_direction=0]"),
+        block("minecraft:rail[rail_direction=1]"),
+    ];
+    for p in &mine.pieces {
+        let Kind::Corridor { sections, .. } = p.kind else {
+            continue;
+        };
+        for n in 0..sections {
+            let z = 5 * n + 3;
+            for (x, z) in [(2, z - 2), (0, z)] {
+                if rng.next_int(100) == 0 {
+                    chest_minecart(canvas, rng, p, &rails, x, z);
+                }
+            }
+        }
+    }
+}
+
+/// `createChestMinecart` (0xd355060) : case d'air dans le chunk, bloc dessous non vide, rail droit d'axe tiré
+/// (`nextBoolean`, tourné d'un quart pour une pièce est-ouest, 0xd354f10), wagonnet aux coordonnées entières de
+/// la case, graine de butin (`nextInt`).
+///
+/// shortcut: BDS accepte aussi la colonne x ou z qui suit le chunk (borne incluse, 0xd351430) et lit son bloc
+/// chez le voisin ; ici le wagonnet doit tomber dans le chunk, à reprendre si un wagonnet de bord manque.
+fn chest_minecart(
+    canvas: &mut Canvas,
+    rng: &mut BedrockRandom,
+    p: &Piece,
+    rails: &[u32; 2],
+    x: i32,
+    z: i32,
+) {
+    let (wx, wy, wz) = p.world(x, 0, z);
+    if canvas.get(wx, wy, wz) != Some(BLOCKS.air) {
+        return;
+    }
+    if canvas.get(wx, wy - 1, wz).is_none_or(|b| b == BLOCKS.air) {
+        return;
+    }
+    let axis = next_boolean(rng) as usize ^ (p.orientation.unwrap_or(0) as usize & 1);
+    canvas.set(wx, wy, wz, rails[axis]);
+    canvas
+        .mobs
+        .push(crate::world::worldgen::structures::StructureMob {
+            identifier: "minecraft:chest_minecart".to_string(),
+            event: None,
+            position: [wx as f32, wy as f32, wz as f32],
+            loot: Some(PendingLoot {
+                table: MINECART_LOOT.to_string(),
+                seed: rng.next_int_unbounded(),
+            }),
+        });
 }
 
 impl Pose<'_, '_> {

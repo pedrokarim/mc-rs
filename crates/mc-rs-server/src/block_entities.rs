@@ -49,6 +49,12 @@ pub enum BlockEntityKind {
     Comparator,
     /// Crafteur : grille de 3 x 3 (`Items`).
     Crafter,
+    /// Générateur d'épreuves : configurations normale et sinistre, état des vagues (tags gardés dans `extra_nbt`).
+    TrialSpawner,
+    /// Coffre-fort : clé, table de butin, joueurs récompensés (tags `config` et `data` gardés dans `extra_nbt`).
+    Vault,
+    /// Pot décoré : tessons (`sherds`) et objet contenu (`items[0]`, tag `item`).
+    DecoratedPot,
 }
 
 impl BlockEntityKind {
@@ -90,6 +96,9 @@ impl BlockEntityKind {
             Self::Bell => "Bell",
             Self::Comparator => "Comparator",
             Self::Crafter => "Crafter",
+            Self::TrialSpawner => "TrialSpawner",
+            Self::Vault => "Vault",
+            Self::DecoratedPot => "DecoratedPot",
         }
     }
 
@@ -108,6 +117,15 @@ impl BlockEntityKind {
             _ => None,
         }
     }
+}
+
+/// Table de butin d'un conteneur pas encore ouvert (tags `LootTable` et `LootTableSeed` de BDS) : le contenu n'est
+/// tiré qu'au premier accès ([`BlockEntity::unpack_loot`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingLoot {
+    /// Chemin de BDS, `loot_tables/chests/simple_dungeon.json`.
+    pub table: String,
+    pub seed: i32,
 }
 
 /// État partagé d'un block entity.
@@ -147,6 +165,8 @@ pub struct BlockEntity {
     pub exit_check_pending: bool,
     /// Bannière, crâne : tags propres au bloc (`Base`, `Patterns`, `SkullType`, `Rotation`…), écrits tels quels.
     pub extra_nbt: NbtCompound,
+    /// Butin pas encore tiré (coffre, tonneau, distributeur ou pot décoré d'une structure).
+    pub loot: Option<PendingLoot>,
 }
 
 impl BlockEntity {
@@ -170,6 +190,7 @@ impl BlockEntity {
             exit_portal: None,
             exit_check_pending: false,
             extra_nbt: NbtCompound::new(),
+            loot: None,
         }
     }
 
@@ -199,6 +220,14 @@ impl BlockEntity {
             exit_portal: None,
             exit_check_pending: false,
             extra_nbt: NbtCompound::new(),
+            loot: None,
+        }
+    }
+
+    /// Tire le butin en attente dans les cases, comme BDS au premier accès au contenu.
+    pub fn unpack_loot(&mut self) {
+        if let Some(loot) = self.loot.take() {
+            crate::loot_table::fill_container(&mut self.items, &loot.table, loot.seed as u32);
         }
     }
 
@@ -287,6 +316,20 @@ impl BlockEntity {
             }
             // Feu de camp : `Item1` à `Item4` (PMMP `tile\Campfire`).
             BlockEntityKind::Campfire => {}
+            // Pot décoré : l'objet contenu, compound vide (`Count` 0, `Name` vide) s'il n'y en a pas, comme BDS.
+            BlockEntityKind::DecoratedPot => {
+                let item = self.items.first().filter(|it| !it.is_air());
+                let mut tag = item.and_then(|it| item_compound(it, 0)).unwrap_or_else(|| {
+                    let mut tag = NbtCompound::new();
+                    tag.insert("Count".into(), NbtTag::Byte(0));
+                    tag.insert("Damage".into(), NbtTag::Short(0));
+                    tag.insert("Name".into(), NbtTag::String(String::new()));
+                    tag
+                });
+                tag.remove("Slot");
+                tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
+                c.insert("item".into(), NbtTag::Compound(tag));
+            }
             // Cadre : chance de lâcher l'objet, rotation en degrés, objet (PMMP `tile\ItemFrame`).
             BlockEntityKind::ItemFrame => {
                 c.insert("ItemDropChance".into(), NbtTag::Float(1.0));
@@ -315,6 +358,17 @@ impl BlockEntity {
                 }
             }
             _ => {}
+        }
+        // Coffres et tonneaux : `Findable` à 0, comme BDS (`ChestBlockActor`), butin tiré ou non.
+        if matches!(
+            self.kind,
+            BlockEntityKind::Chest | BlockEntityKind::TrappedChest | BlockEntityKind::Barrel
+        ) {
+            c.insert("Findable".into(), NbtTag::Byte(0));
+        }
+        if let Some(loot) = &self.loot {
+            c.insert("LootTable".into(), NbtTag::String(loot.table.clone()));
+            c.insert("LootTableSeed".into(), NbtTag::Int(loot.seed));
         }
         crate::station::write_nbt(self, &mut c);
         for (k, v) in &self.extra_nbt {
@@ -353,6 +407,12 @@ impl BlockEntity {
         if let Some(NbtTag::String(entity)) = c.get("EntityIdentifier") {
             be.spawn_entity = Some(entity.clone());
         }
+        if let Some(NbtTag::String(table)) = c.get("LootTable") {
+            be.loot = Some(PendingLoot {
+                table: table.clone(),
+                seed: geti("LootTableSeed"),
+            });
+        }
         if kind == BlockEntityKind::Lectern {
             be.page = geti("page").max(0) as u32;
             if let Some(NbtTag::Compound(book)) = c.get("book") {
@@ -378,17 +438,36 @@ impl BlockEntity {
             _ => {}
         }
         crate::station::read_nbt(&mut be, c);
-        if matches!(kind, BlockEntityKind::Banner | BlockEntityKind::Skull) {
+        if matches!(
+            kind,
+            BlockEntityKind::Banner
+                | BlockEntityKind::Skull
+                | BlockEntityKind::Bed
+                | BlockEntityKind::FlowerPot
+                | BlockEntityKind::TrialSpawner
+                | BlockEntityKind::Vault
+                | BlockEntityKind::DecoratedPot
+        ) {
             be.extra_nbt = c
                 .iter()
                 .filter(|(k, _)| {
                     !matches!(
                         k.as_str(),
-                        "id" | "x" | "y" | "z" | "isMovable" | "CustomName"
+                        "id" | "x"
+                            | "y"
+                            | "z"
+                            | "isMovable"
+                            | "CustomName"
+                            | "item"
+                            | "LootTable"
+                            | "LootTableSeed"
                     )
                 })
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
+        }
+        if let (BlockEntityKind::DecoratedPot, Some(NbtTag::Compound(ic))) = (kind, c.get("item")) {
+            be.items = vec![item_from_compound(ic).map_or(ItemStack::AIR, |(_, it)| it)];
         }
         if let (BlockEntityKind::ItemFrame, Some(NbtTag::Compound(ic))) = (kind, c.get("Item")) {
             be.items = item_from_compound(ic)
@@ -484,6 +563,13 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Lectern" => BlockEntityKind::Lectern,
         "EndGateway" => BlockEntityKind::EndGateway,
         "ItemFrame" => BlockEntityKind::ItemFrame,
+        "Bed" => BlockEntityKind::Bed,
+        "FlowerPot" => BlockEntityKind::FlowerPot,
+        "Banner" => BlockEntityKind::Banner,
+        "Skull" => BlockEntityKind::Skull,
+        "TrialSpawner" => BlockEntityKind::TrialSpawner,
+        "Vault" => BlockEntityKind::Vault,
+        "DecoratedPot" => BlockEntityKind::DecoratedPot,
         _ => return None,
     })
 }
@@ -528,6 +614,30 @@ pub fn parse_le(data: &[u8]) -> Vec<BlockEntity> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Coffre d'une structure jamais ouvert : table et graine dans le NBT, cases vides, comme BDS ; relu, il
+    /// garde sa table, et le premier accès tire le contenu.
+    #[test]
+    fn pending_loot_is_saved_like_bds() {
+        let mut be = BlockEntity::new(BlockEntityKind::Chest, [0, 64, 0]);
+        be.loot = Some(PendingLoot {
+            table: "loot_tables/chests/simple_dungeon.json".into(),
+            seed: 2_126_110_050,
+        });
+        let c = be.to_compound();
+        assert!(matches!(c.get("Items"), Some(NbtTag::List(l)) if l.is_empty()));
+        assert!(matches!(
+            c.get("LootTableSeed"),
+            Some(NbtTag::Int(2_126_110_050))
+        ));
+        assert!(matches!(c.get("Findable"), Some(NbtTag::Byte(0))));
+        let mut back = BlockEntity::from_compound(&c).unwrap();
+        assert_eq!(back.loot, be.loot);
+        back.unpack_loot();
+        assert!(back.loot.is_none());
+        assert!(back.items.iter().any(|i| !i.is_air()));
+        assert!(!back.to_compound().contains_key("LootTable"));
+    }
 
     #[test]
     fn chest_default_27_slots() {

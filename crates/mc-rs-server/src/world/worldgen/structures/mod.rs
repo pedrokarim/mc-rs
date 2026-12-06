@@ -27,6 +27,7 @@ pub mod stronghold;
 mod stronghold_pieces;
 mod swamp_hut;
 pub mod template;
+mod template_block_entity;
 pub(crate) mod terrain_adjustment;
 mod village;
 mod woodland_mansion;

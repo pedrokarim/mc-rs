@@ -61,10 +61,14 @@ pub fn inventory_mut<'w>(w: &'w mut BlockWorld, pos: [i32; 3]) -> Option<&'w mut
     if be.items.len() < slots {
         be.items.resize(slots, ItemStack::AIR);
     }
+    be.unpack_loot();
     Some(&mut be.items)
 }
 
 /// Inventaire du conteneur en `pos`, s'il en a un.
+///
+/// shortcut: lu sans tirer le butin en attente (un comparateur voit vide un coffre de structure jamais ouvert) ;
+/// à reprendre si un relevé de BDS montre qu'il le tire à la lecture.
 pub fn inventory<'w>(w: &'w BlockWorld, pos: [i32; 3]) -> Option<&'w [ItemStack]> {
     let kind = kind_of(w.get(pos))?;
     w.block_entity(pos)
@@ -219,6 +223,7 @@ pub fn take_all(w: &mut BlockWorld, pos: [i32; 3]) -> Vec<ItemStack> {
     let Some(be) = w.block_entity_mut(pos) else {
         return Vec::new();
     };
+    be.unpack_loot();
     std::mem::take(&mut be.items)
         .into_iter()
         .filter(|item| !item.is_air() && item.count > 0)

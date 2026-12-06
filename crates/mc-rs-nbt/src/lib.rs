@@ -284,6 +284,22 @@ mod tests {
         assert!(net_buf.len() < le_buf.len());
     }
 
+    /// TAG_Long en VarLong ZigZag sur le réseau, comme BDS (relevé dans les block entities des sous-chunks) :
+    /// 0 tient sur un octet, les extrêmes sur dix.
+    #[test]
+    fn network_long_uses_varlong() {
+        let mut c = NbtCompound::new();
+        c.insert("v".into(), NbtTag::Long(0));
+        let mut buf = BytesMut::new();
+        write_nbt_network(&mut buf, &NbtRoot::new("", c));
+        assert_eq!(&buf[..], &[0x0a, 0x00, 0x04, 0x01, b'v', 0x00, 0x00]);
+        for v in [1, -1, 1378, i64::MIN, i64::MAX] {
+            let mut c = NbtCompound::new();
+            c.insert("v".into(), NbtTag::Long(v));
+            roundtrip_network(&NbtRoot::new("", c));
+        }
+    }
+
     // -- Error cases --
 
     #[test]

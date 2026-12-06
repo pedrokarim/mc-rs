@@ -1,7 +1,7 @@
 //! Créatures posées par les structures à la génération du terrain : sorcière et chat noir de la cabane,
 //! villageois et zombie-villageois de l'igloo, villageois, golems et animaux des villages, vindicateurs,
 //! évocateurs et allays du manoir, pillards, golem et allays de l'avant-poste, gardiens anciens du monument, piglins,
-//! brutes et hoglins des bastions.
+//! brutes et hoglins des bastions, wagonnets à coffre des mines.
 //!
 //! La génération (`world::worldgen::structures`, `StructureMob`) dit quelle créature et où, d'après les
 //! `postProcessMobsAt` des pièces de BDS ; le cache des chunks les garde jusqu'à ce que la boucle principale
@@ -43,6 +43,18 @@ fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, di
     entity.spawned_in_world(tags, difficulty);
     apply_spawn_event(&mut entity, mob, tags, &mut rand::thread_rng());
     entity.roll_health();
+    // Wagonnet à coffre des mines : contenu tiré de sa table de butin.
+    //
+    // shortcut: BDS garde la table et la graine dans l'entité et ne tire le contenu qu'à l'ouverture ; mc-rs le
+    // tire à l'apparition, à reprendre quand l'inventaire des entités gardera une table de butin.
+    if let Some(loot) = &mob.loot {
+        let mut items = vec![
+            mc_rs_proto::packets::player::ItemStack::AIR;
+            crate::entity_interact::entity_inventory::ENTITY_CHEST_SLOTS
+        ];
+        crate::loot_table::fill_container(&mut items, &loot.table, loot.seed as u32);
+        entity.state.chest_items = items;
+    }
     entity.base.dimension = cache.dimension();
     mobs.insert(entity);
 }

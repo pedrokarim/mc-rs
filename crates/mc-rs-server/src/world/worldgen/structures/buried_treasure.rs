@@ -92,8 +92,8 @@ mod tests {
         let y = (-64..320)
             .find(|&y| crate::block::state::name(cache.get_block(x, y, z)) == "minecraft:chest")
             .expect("coffre au centre du chunk");
-        let w = crate::block::world::BlockWorld::new(&mut cache);
-        let items = crate::block::container::inventory(&w, [x, y, z])
+        let mut w = crate::block::world::BlockWorld::new(&mut cache);
+        let items = crate::block::container::inventory_mut(&mut w, [x, y, z])
             .expect("conteneur")
             .to_vec();
         assert!(items.iter().any(|i| !i.is_air()), "coffre vide");

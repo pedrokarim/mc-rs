@@ -524,6 +524,7 @@ fn elders(canvas: &mut Canvas, monument: &Monument) {
                 (p.bb.y0 + 1) as f32,
                 p.wz(lx, lz) as f32 + 0.5,
             ],
+            loot: None,
         });
     }
 }

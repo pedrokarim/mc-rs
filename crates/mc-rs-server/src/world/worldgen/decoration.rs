@@ -1256,7 +1256,8 @@ mod tests {
                         }
                         BlockEntityKind::Chest => {
                             assert_eq!(block, pal.chest);
-                            assert!(be.items.iter().any(|i| !i.is_air()), "coffre vide");
+                            let loot = be.loot.as_ref().expect("coffre sans butin");
+                            assert_eq!(loot.table, "loot_tables/chests/simple_dungeon.json");
                         }
                         other => panic!("block entity inattendue {other:?}"),
                     }

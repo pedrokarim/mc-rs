@@ -189,6 +189,7 @@ func scenario(args []string) {
 	tokenPath := fs.String("token", defaultTokenPath(), "jeton Microsoft enregistré (hors du dépôt)")
 	offline := fs.Bool("offline", false, "connexion sans compte Microsoft (mc-rs)")
 	name := fs.String("name", "mcrs_bot", "nom du joueur hors ligne : deux bots ont besoin de deux noms")
+	subChunks := fs.Bool("subchunks", false, "demander les sous-chunks de chaque LevelChunk en mode requête, comme le vrai client (blocs et block entities des chunks)")
 	fs.Parse(args)
 
 	raw, err := os.ReadFile(*scriptPath)
@@ -282,6 +283,18 @@ func scenario(args []string) {
 			}
 			st.mu.Lock()
 			switch p := pk.(type) {
+			case *packet.LevelChunk:
+				if _, limited := p.SubChunkLimit.Value(); *subChunks && p.Dimension == 0 && (p.SubChunkCount == 0 || limited) {
+					offsets := make([]protocol.SubChunkOffset, 0, 24)
+					for y := overworldMinSub; y < overworldMinSub+24; y++ {
+						offsets = append(offsets, protocol.SubChunkOffset{0, int8(y), 0})
+					}
+					_ = conn.WritePacket(&packet.SubChunkRequest{
+						Dimension: 0,
+						Position:  protocol.SubChunkPos{p.Position[0], 0, p.Position[1]},
+						Offsets:   offsets,
+					})
+				}
 			case *packet.AddActor:
 				st.entities[p.EntityRuntimeID] = trackedEntity{uniqueID: p.EntityUniqueID, kind: p.EntityType, position: p.Position}
 			case *packet.AddPainting:

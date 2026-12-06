@@ -308,7 +308,7 @@ pub fn roll_chest_loot(chest_name: &str) -> LootDrops {
 /// Comme [`roll_chest_loot`] mais avec un RNG fourni → permet un tirage **déterministe**
 /// (ex. butin de structure seedé par la position + la graine du monde).
 pub fn roll_chest_loot_with<R: Rng>(chest_name: &str, rng: &mut R) -> LootDrops {
-    roll_chest_entries(chest_name, rng)
+    roll_container_entries(CHEST_LOOT.get(chest_name), rng)
         .into_iter()
         .filter_map(|(entry, count)| Some((entry.name.clone()?, count)))
         .collect()
@@ -320,8 +320,74 @@ pub fn roll_chest_items_with<R: Rng>(
     chest_name: &str,
     rng: &mut R,
 ) -> Vec<mc_rs_proto::packets::player::ItemStack> {
+    roll_container_items_with("chests", chest_name, rng)
+}
+
+/// Chemin de BDS d'une table de conteneur (`loot_tables/chests/shipwreck.json`), depuis ce chemin, le nom de Java
+/// (`minecraft:chests/shipwreck`) ou le nom court de mc-rs (`minecraft:shipwreck`, catégorie `chests`).
+pub fn container_table_path(table: &str) -> String {
+    let path = table
+        .trim_start_matches("loot_tables/")
+        .trim_start_matches("minecraft:")
+        .trim_end_matches(".json");
+    if ["chests/", "dispensers/", "pots/"]
+        .iter()
+        .any(|c| path.starts_with(c))
+    {
+        format!("loot_tables/{path}.json")
+    } else {
+        format!("loot_tables/chests/{path}.json")
+    }
+}
+
+/// Remplit les cases `items` avec la table `table`, tirée avec la graine `seed` : chaque objet va dans une case
+/// vide tirée au hasard (huit essais).
+///
+/// shortcut: tirage de mc-rs (générateur `StdRng` de la graine), pas celui de BDS ; à reprendre avec le port des
+/// tables de butin de BDS.
+pub fn fill_container(
+    items: &mut [mc_rs_proto::packets::player::ItemStack],
+    table: &str,
+    seed: u32,
+) {
+    use rand::{RngCore, SeedableRng};
+    let path = container_table_path(table);
+    let path = path
+        .trim_start_matches("loot_tables/")
+        .trim_end_matches(".json");
+    let (category, name) = path.split_once('/').unwrap_or(("chests", path));
+    let mut rng = rand::rngs::StdRng::seed_from_u64(seed as u64);
+    // Objets complets : enchant_with_levels et enchant_randomly de la table appliqués (livres, armes, armures).
+    let drops = roll_container_items_with(category, &format!("minecraft:{name}"), &mut rng);
+    if items.is_empty() {
+        return;
+    }
+    for item in drops {
+        for _ in 0..8 {
+            let s = (rng.next_u32() as usize) % items.len();
+            if items[s].is_air() {
+                items[s] = item;
+                break;
+            }
+        }
+    }
+}
+
+/// Comme [`roll_chest_items_with`], pour une table de conteneur de la catégorie `chests`, `dispensers` ou `pots`
+/// (`loot_tables/<catégorie>/...` de BDS) : distributeurs et pots décorés des chambres d'épreuves.
+pub fn roll_container_items_with<R: Rng>(
+    category: &str,
+    name: &str,
+    rng: &mut R,
+) -> Vec<mc_rs_proto::packets::player::ItemStack> {
+    let table = match category {
+        "chests" => CHEST_LOOT.get(name),
+        "dispensers" => DISPENSERS_LOOT.get(name),
+        "pots" => POTS_LOOT.get(name),
+        _ => None,
+    };
     let mut items = Vec::new();
-    for (entry, count) in roll_chest_entries(chest_name, rng) {
+    for (entry, count) in roll_container_entries(table, rng) {
         let Some(name) = entry.name.as_deref() else {
             continue;
         };
@@ -356,9 +422,12 @@ fn apply_item_function<R: Rng>(
     }
 }
 
-/// Tirage des entrées d'une table de coffre, avec leur nombre.
-fn roll_chest_entries<R: Rng>(chest_name: &str, rng: &mut R) -> Vec<(&'static RawEntry, u32)> {
-    let Some(table) = CHEST_LOOT.get(chest_name) else {
+/// Tirage des entrées d'une table de conteneur, avec leur nombre.
+fn roll_container_entries<R: Rng>(
+    table: Option<&'static RawLootTable>,
+    rng: &mut R,
+) -> Vec<(&'static RawEntry, u32)> {
+    let Some(table) = table else {
         return Vec::new();
     };
 

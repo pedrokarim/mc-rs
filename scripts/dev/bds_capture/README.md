@@ -119,6 +119,9 @@ quand le générique de l'End se termine). Le bot ne traverse qu'un seul portail
 second passage reste sans réponse de BDS.
   `-name` donne le nom du joueur hors ligne (deux bots à la fois, par exemple un attaquant et sa cible) ; les autres
   joueurs se visent avec `"minecraft:player"` dans `use_on` et `attack`.
+  `-subchunks` demande, comme le vrai client, les sous-chunks de chaque LevelChunk de l'Overworld envoyé en mode
+  requête : la capture contient alors les blocs et les block entities des chunks (NBT des chambres d'épreuves
+  relevé ainsi, avant tout tick).
   Écrit `<préfixe>_s2c.bin` et `<préfixe>_c2s.bin`, à décoder avec `decode`. Scénarios de redstone dans
   `scenarios/` (`redstone_1.json` : fil, diodes, torche, pistons, horloge d'observateurs ; `redstone_2.json` :
   conducteurs, rangées de 12 et 13 blocs poussés, entonnoirs ; `redstone_clocks.json` : 25 horloges pour mesurer

@@ -5,7 +5,7 @@ use super::canvas::Canvas;
 use super::placement::GridStructure;
 use super::{biome_ok, desert_pyramid, igloo, jungle_temple, shipwreck, swamp_hut};
 use crate::block_entities::BlockEntity;
-use crate::world::worldgen::bedrock_random::ChunkSeeds;
+use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
 use crate::world::worldgen::noise_chunk::BiomeProbe;
 
 /// Chunks candidats de `kind` à `reach` chunks au plus du chunk `(cx, cz)`, acceptés par le test de biome.
@@ -124,7 +124,7 @@ pub(crate) fn place_structures(
     super::outpost::build(&mut canvas, &seeds, &outposts);
     // Le fort avant la mine : chez BDS, la mine qui traverse un fort y creuse son couloir.
     super::stronghold::build(&mut canvas, &probe, &seeds);
-    super::mineshaft::build(&mut canvas, &probe, &seeds);
+    let mines = super::mineshaft::build(&mut canvas, &probe, &seeds);
     let reach = super::ancient_city::REACH;
     let cities = starts_near(&probe, seed, GridStructure::AncientCity, cx, cz, reach);
     super::ancient_city::build(&mut canvas, &seeds, &cities);
@@ -135,6 +135,13 @@ pub(crate) fn place_structures(
         let starts = starts_near(&probe, seed, structure.kind, cx, cz, structure.reach);
         structure.build(&mut canvas, &starts);
     }
+    // `postProcessMobs` de BDS (0xd351430, seulement si `doMobSpawning`) : une fois toutes les structures posées,
+    // les pièces de chaque départ qui touche le chunk tirent leurs créatures dans un générateur commun.
+    //
+    // shortcut: ce générateur ne dépend pas de la graine chez BDS (deux mondes de même graine relevés n'ont aucun
+    // wagonnet en commun) ; mc-rs prend la graine du chunk, à reprendre si sa source est retrouvée.
+    let mut mobs_rng = BedrockRandom::new(seeds.at(cx, cz));
+    super::mineshaft::place_minecarts(&mut canvas, &mut mobs_rng, &mines);
     canvas.finish_shapes();
     (canvas.block_entities, canvas.mobs)
 }
@@ -142,6 +149,35 @@ pub(crate) fn place_structures(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Wagonnets à coffre d'une mine qui croise une chambre d'épreuves (graine 4817747595384169343) : chacun sur un
+    /// rail posé avec lui, avec la table de butin des mines.
+    #[test]
+    fn mineshaft_minecarts_stand_on_rails() {
+        let seed = 4_817_747_595_384_169_343;
+        let mut carts = 0;
+        for (cx, cz) in [(-87, -183), (-86, -184)] {
+            let (grid, _, _, _, mobs) =
+                crate::world::worldgen::noise_chunk::generate_chunk_grid(cx, cz, seed);
+            for mob in mobs
+                .iter()
+                .filter(|m| m.identifier == "minecraft:chest_minecart")
+            {
+                let [x, y, z] = mob.position.map(|v| v as i32);
+                let i = (y - crate::world::worldgen::noise_chunk::MIN_Y) as usize * 256
+                    + (x & 15) as usize * 16
+                    + (z & 15) as usize;
+                assert_eq!(
+                    crate::world::block_registry::BLOCKS.name_for(grid[i]),
+                    Some("minecraft:rail")
+                );
+                let loot = mob.loot.as_ref().unwrap();
+                assert_eq!(loot.table, "loot_tables/chests/abandoned_mineshaft.json");
+                carts += 1;
+            }
+        }
+        assert!(carts > 0);
+    }
 
     /// Temples d'une graine autour de l'origine, avec leur bâtiment, lancé à la demande pour choisir des
     /// zones à relever sur BDS : `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> cargo test --release -p

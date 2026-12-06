@@ -3,11 +3,9 @@
 
 use std::collections::HashMap;
 
-use rand::{RngCore, SeedableRng};
-
 use super::canvas::Canvas;
 use super::template::{Rotation, Template, BLOCK_TABLE};
-use crate::block_entities::{BlockEntity, BlockEntityKind};
+use crate::block_entities::{BlockEntity, BlockEntityKind, PendingLoot};
 use crate::world::block_registry::BLOCKS;
 use crate::world::block_state_lookup;
 use crate::world::worldgen::bedrock_random::BedrockRandom;
@@ -231,37 +229,15 @@ fn swap_wood(id: u32, oak: usize, dark_oak: usize) -> u32 {
     block_state_lookup::with_name(id, &format!("minecraft:{new}")).unwrap_or(id)
 }
 
-/// Remplit un conteneur avec la table de butin `table` (`minecraft:shipwreck` ou chemin de Bedrock
-/// `loot_tables/chests/shipwreck.json`), tirée avec la graine `seed`.
-///
-/// shortcut: BDS ne tire le butin qu'à l'ouverture du coffre (graine de butin enregistrée dans la block
-/// entity) ; mc-rs le tire à la génération, à reprendre quand les block entities garderont une table de butin.
+/// Donne au conteneur la table de butin `table` (`minecraft:shipwreck`, chemin de Bedrock
+/// `loot_tables/chests/shipwreck.json` ou de Java `minecraft:chests/shipwreck`) et la graine `seed`. Comme chez BDS,
+/// le contenu n'est tiré qu'au premier accès ([`BlockEntity::unpack_loot`]) ; les chemins `dispensers/` et `pots/`
+/// désignent les tables des distributeurs et des pots décorés.
 pub(crate) fn fill_loot(be: &mut BlockEntity, table: &str, seed: u32) {
-    let name = table
-        .trim_start_matches("loot_tables/chests/")
-        .trim_start_matches("minecraft:chests/")
-        .trim_end_matches(".json");
-    let name = if name.contains(':') {
-        name.to_string()
-    } else {
-        format!("minecraft:{name}")
-    };
-    let mut rng = rand::rngs::StdRng::seed_from_u64(seed as u64);
-    // Objets complets : enchant_with_levels et enchant_randomly de la table appliqués (livres, armes, armures).
-    let drops = crate::loot_table::roll_chest_items_with(&name, &mut rng);
-    let slots = be.items.len();
-    if slots == 0 {
-        return;
-    }
-    for item in drops {
-        for _ in 0..8 {
-            let s = (rng.next_u32() as usize) % slots;
-            if be.items[s].is_air() {
-                be.items[s] = item;
-                break;
-            }
-        }
-    }
+    be.loot = Some(PendingLoot {
+        table: crate::loot_table::container_table_path(table),
+        seed: seed as i32,
+    });
 }
 
 #[cfg(test)]
@@ -276,6 +252,7 @@ mod tests {
         for seed in 0..300 {
             let mut be = BlockEntity::new(BlockEntityKind::Chest, [0, 64, 0]);
             fill_loot(&mut be, "loot_tables/chests/abandoned_mineshaft.json", seed);
+            be.unpack_loot();
             for item in be.items.iter().filter(|i| !i.is_air()) {
                 if crate::item_registry::item_name_by_id(item.id)
                     == Some("minecraft:enchanted_book")

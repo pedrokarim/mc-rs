@@ -214,6 +214,8 @@ impl Template {
 pub struct BlockTable {
     keys: HashMap<String, usize>,
     variants: Vec<[u32; 8]>,
+    /// Nom Java de chaque état, sans ses propriétés (`minecraft:blue_bed`).
+    names: Vec<String>,
 }
 
 impl BlockTable {
@@ -230,6 +232,7 @@ impl BlockTable {
             .collect();
         let mut keys = HashMap::new();
         let mut variants = Vec::new();
+        let mut names = Vec::new();
         for (key, v) in json["blocks"].as_object().unwrap() {
             let ids = match v.as_array() {
                 Some(list) => {
@@ -248,8 +251,13 @@ impl BlockTable {
             };
             keys.insert(key.clone(), variants.len());
             variants.push(ids);
+            names.push(key.split('[').next().unwrap_or_default().to_string());
         }
-        Self { keys, variants }
+        Self {
+            keys,
+            variants,
+            names,
+        }
     }
 
     /// Indice d'un état Java `nom[clé=valeur,...]` (clés triées). Inconnu : air.
@@ -266,6 +274,12 @@ impl BlockTable {
     /// Runtime ID Bedrock de l'état `index` tourné de `rot`, avec ou sans miroir avant-arrière.
     pub fn block(&self, index: usize, rot: Rotation, mirror: bool) -> u32 {
         self.variants[index][rot.quarters() + if mirror { 4 } else { 0 }]
+    }
+
+    /// Nom Java de l'état `index`, sans ses propriétés : la couleur d'un lit ou la plante d'un pot de fleurs, que
+    /// l'état Bedrock ne porte pas.
+    pub fn java_name(&self, index: usize) -> &str {
+        &self.names[index]
     }
 }
 

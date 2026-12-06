@@ -72,6 +72,8 @@ pub struct StructureMob {
     pub event: Option<String>,
     /// Position des pieds.
     pub position: [f32; 3],
+    /// Wagonnet à coffre : table de butin et graine de son contenu.
+    pub loot: Option<crate::block_entities::PendingLoot>,
 }
 
 /// Grille du chunk en cours et ce qu'y ajoutent les structures.
@@ -262,6 +264,7 @@ impl<'a> Canvas<'a> {
                 identifier: identifier.to_string(),
                 event: event.map(str::to_string),
                 position,
+                loot: None,
             });
         }
     }

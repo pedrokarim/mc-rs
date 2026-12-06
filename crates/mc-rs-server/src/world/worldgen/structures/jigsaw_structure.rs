@@ -26,10 +26,10 @@ use super::jigsaw::{
     AliasBinding, BoundingBox, ElementKind, JigsawData, Piece, PlacedJigsaw, PoolElement,
     Projection, Rule,
 };
-use super::place::{fill_loot, world_pos};
+use super::place::world_pos;
 use super::placement::GridStructure;
 use super::template::{self, Rotation, BLOCK_TABLE};
-use crate::block_entities::{BlockEntity, BlockEntityKind};
+use super::template_block_entity::from_template;
 use crate::world::block_registry::BLOCKS;
 use crate::world::worldgen::noise_chunk::{surfaces_of, SEA_LEVEL};
 use crate::world::worldgen::rng::{position_seed, JavaRandom};
@@ -196,14 +196,16 @@ fn resolve_alias(binding: &AliasBinding, rng: &mut JavaRandom, out: &mut HashMap
 }
 
 /// Alias tirés pour la structure dont la position de départ est `pos` (`PoolAliasLookup.create`, 0xd33ec10) :
-/// `java.util.Random(graine)`, puis son générateur de position (`nextLong`) placé en `pos`.
+/// `java.util.Random(graine)`, puis son générateur de position (`nextLong`) placé en `pos` avec `Mth.getSeed` de
+/// Java. Avec [`position_seed`], les générateurs d'épreuves de trois chambres relevées (départ au-delà de
+/// x = ±686) prenaient un autre jeu de configurations que BDS (34 sur 39).
 fn aliases(data: &JigsawData, seed: u64, pos: (i32, i32, i32)) -> HashMap<String, String> {
     let mut out = HashMap::new();
     if data.aliases.is_empty() {
         return out;
     }
     let factory = JavaRandom::new(seed).next_long();
-    let mut rng = JavaRandom::new(position_seed(pos.0, pos.1, pos.2) ^ factory);
+    let mut rng = JavaRandom::new(java_position_seed(pos.0, pos.1, pos.2) ^ factory);
     for b in &data.aliases {
         resolve_alias(b, &mut rng, &mut out);
     }
@@ -760,20 +762,14 @@ fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
         let Some(block) = put(canvas, b.pos, b.state) else {
             continue;
         };
-        let Some(table) = &b.loot_table else {
-            continue;
-        };
-        let kind = match BLOCKS.name_for(block) {
-            Some("minecraft:chest") => BlockEntityKind::Chest,
-            Some("minecraft:barrel") => BlockEntityKind::Barrel,
-            _ => continue,
-        };
         let (x, y, z) = world_pos(piece.pos, rot, b.pos);
-        let mut be = BlockEntity::new(kind, [x, y, z]);
-        // shortcut: graine de butin tirée de la position, et non du générateur de la pièce comme Java ; à
-        // reprendre avec les block entities des chambres (générateurs d'épreuves, coffres-forts, pots).
-        fill_loot(&mut be, table, position_seed(x, y, z) as u32);
-        canvas.add_block_entity(be);
+        // shortcut: graine de butin tirée de la position. BDS la tire, pour chaque conteneur qui a une table, dans
+        // le générateur passé à la pose du gabarit (0xd3ad660, appel virtuel en +0x20), dont la source n'est pas
+        // retrouvée : ni le générateur du chunk, ni celui de la décoration de Java (relevé sur 106 conteneurs) ;
+        // à reprendre si ce générateur est retrouvé.
+        if let Some(be) = from_template(b, block, [x, y, z], position_seed(x, y, z) as u32) {
+            canvas.add_block_entity(be);
+        }
     }
     for j in &tpl.jigsaws {
         if BLOCK_TABLE.block(j.final_state, rot, false) == BLOCKS.get("minecraft:structure_void") {
@@ -866,6 +862,28 @@ mod tests {
                 (b.x0, b.y0, b.z0, b.x1, b.y1, b.z1),
                 (x0, y0, z0, x1, y1, z1)
             );
+        }
+    }
+
+    /// Contenu des générateurs d'épreuves des trois chambres relevées sur BDS 1.26.66 (`normal_config` des block
+    /// entities) : alias tirés avec `Mth.getSeed` de Java.
+    #[test]
+    fn trial_spawner_aliases_match_bds() {
+        let seed = 4_817_747_595_384_169_343;
+        for ((cx, cz), melee, small_melee) in [
+            ((-197, -93), "spider", "slime"),
+            ((-199, 19), "zombie", "baby_zombie"),
+            ((-86, -187), "zombie", "silverfish"),
+        ] {
+            let start = TRIAL_CHAMBERS.start(seed, cx, cz).unwrap();
+            let target = |alias: &str| {
+                let key = format!("minecraft:trial_chambers/spawner/contents/{alias}");
+                start.aliases[&key].rsplit('/').next().unwrap().to_string()
+            };
+            assert_eq!(target("ranged"), "poison_skeleton");
+            assert_eq!(target("slow_ranged"), "poison_skeleton");
+            assert_eq!(target("melee"), melee);
+            assert_eq!(target("small_melee"), small_melee);
         }
     }
 

@@ -487,6 +487,10 @@ mod tests {
                     .map(|i| crate::block_entities::item_compound(i, 0))
                     .collect::<Vec<_>>()
             };
+            assert_eq!(chest.loot, expected.loot, "butin du coffre {pos:?}");
+            let (mut chest, mut expected) = (chest.clone(), expected);
+            chest.unpack_loot();
+            expected.unpack_loot();
             assert_eq!(
                 nbt(&chest.items),
                 nbt(&expected.items),
