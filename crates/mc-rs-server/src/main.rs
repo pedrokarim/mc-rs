@@ -92,6 +92,7 @@ pub mod mob_metadata;
 pub mod mob_network;
 pub mod mob_physics;
 pub mod mob_projectiles;
+pub mod mob_push;
 #[allow(dead_code)]
 pub mod mob_spawner;
 pub mod mob_spells;
