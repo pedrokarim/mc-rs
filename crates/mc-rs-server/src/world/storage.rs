@@ -14,6 +14,9 @@ mod chunk_tag {
     pub const BIOME_DATA: u8 = 0x90;
     // Block entities (NBT little-endian concaténé), une entrée par colonne. Vanilla '1'.
     pub const BLOCK_ENTITIES: u8 = 0x31;
+    // Propre à mc-rs : liquides posés par la génération qui attendent leur première mise à jour (BDS les
+    // garde dans `PendingTicks`, '3', avec toutes les autres). Positions monde, 3 × i32 LE chacune.
+    pub const GENERATION_TICKS: u8 = 0x91;
 }
 
 /// LevelDB-backed world storage for Bedrock Edition chunks.
@@ -269,6 +272,40 @@ impl WorldStorage {
             self.db.delete(&key).ok();
         } else {
             self.db.put(&key, data).ok();
+        }
+    }
+
+    /// Liquides de la génération en attente de leur première mise à jour (vide si la clé manque).
+    pub fn load_generation_ticks(&mut self, dim: i32, x: i32, z: i32) -> Vec<[i32; 3]> {
+        let key = Self::chunk_key(dim, x, z, chunk_tag::GENERATION_TICKS);
+        self.db
+            .get(&key)
+            .map(|data| {
+                data.as_chunks::<12>()
+                    .0
+                    .iter()
+                    .map(|p| {
+                        let int =
+                            |i: usize| i32::from_le_bytes([p[i], p[i + 1], p[i + 2], p[i + 3]]);
+                        [int(0), int(4), int(8)]
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Sauvegarde ces liquides (liste vide : supprime la clé).
+    pub fn save_generation_ticks(&mut self, dim: i32, x: i32, z: i32, ticks: &[[i32; 3]]) {
+        let key = Self::chunk_key(dim, x, z, chunk_tag::GENERATION_TICKS);
+        if ticks.is_empty() {
+            self.db.delete(&key).ok();
+        } else {
+            let data: Vec<u8> = ticks
+                .iter()
+                .flatten()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            self.db.put(&key, &data).ok();
         }
     }
 

@@ -192,6 +192,12 @@ fn corner_pos(
 
 /// Source de lave (`HellSpringFeature`, `0x49be520`) : netherrack au-dessus, case vide ou de
 /// netherrack, puis compte de la netherrack et de l'air sur les quatre côtés et dessous.
+///
+/// Après chaque essai, la décoration de BDS programme une mise à jour de lave sans délai à la position
+/// (`0xc9d2c20`, délai 0 dans `r8d`), jouée quand le chunk tourne et seulement si le bloc y est encore de la
+/// lave : la source pose ainsi sa cascade. Relevé dans un monde de BDS 1.26.66.1 où un joueur est resté
+/// 35 s : toutes les sources ouvertes des chunks qui ont tourné ont coulé, et les coulées
+/// arrivées au bord gardent leurs mises à jour dans la clé `PendingTicks` du chunk voisin, qui n'a pas tourné.
 fn spring(area: &mut DimArea, (x, y, z): (i32, i32, i32), inside_rock: bool) {
     let rack = NB.netherrack;
     if area.get(x, y + 1, z) != rack {
@@ -217,10 +223,8 @@ fn spring(area: &mut DimArea, (x, y, z): (i32, i32, i32), inside_rock: bool) {
         .filter(|&&(sx, sy, sz)| area.get(sx, sy, sz) == BLOCKS.air)
         .count();
     if (rock == 4 && !inside_rock && holes == 1) || rock == 5 {
-        // shortcut: BDS programme aussitôt un tick du liquide (`0xc9d2c20`) et la lave coule quand le
-        // chunk tourne ; mc-rs pose la source immobile, à reprendre avec l'écoulement des liquides à la
-        // génération.
         area.set(x, y, z, BLOCKS.lava);
+        area.schedule_tick(x, y, z);
     }
 }
 

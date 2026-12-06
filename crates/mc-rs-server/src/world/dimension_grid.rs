@@ -172,6 +172,9 @@ pub struct DimArea {
     chunk_x0: i32,
     chunk_z0: i32,
     size: i32,
+    /// Positions dont le bloc a reçu une mise à jour programmée pendant la génération (BDS : file de ticks
+    /// de la décoration, rendue au chunk).
+    ticks: Vec<[i32; 3]>,
 }
 
 impl DimArea {
@@ -183,7 +186,22 @@ impl DimArea {
             chunk_x0,
             chunk_z0,
             size,
+            ticks: Vec::new(),
         }
+    }
+
+    /// Programme une mise à jour du bloc de cette position, à faire quand le chunk tournera.
+    pub fn schedule_tick(&mut self, x: i32, y: i32, z: i32) {
+        self.ticks.push([x, y, z]);
+    }
+
+    /// Mises à jour programmées dont la position est dans ce chunk, dans l'ordre de la génération.
+    pub fn ticks_in(&self, chunk_x: i32, chunk_z: i32) -> Vec<[i32; 3]> {
+        self.ticks
+            .iter()
+            .copied()
+            .filter(|p| (p[0] >> 4, p[2] >> 4) == (chunk_x, chunk_z))
+            .collect()
     }
 
     fn index(&self, chunk_x: i32, chunk_z: i32) -> Option<usize> {

@@ -118,6 +118,7 @@ impl BlockUpdates {
 pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
     cache.block_updates.in_tick = true;
+    cache.release_generation_ticks();
     // Évaluation du circuit de redstone avant les mises à jour programmées : l'impulsion de 2 ticks d'un
     // observateur y est toujours vue (BDS). Les répéteurs de 1 tick et les comparateurs qui y voient leur entrée
     // changer passent dans les mises à jour programmées qui suivent.

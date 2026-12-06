@@ -22,38 +22,41 @@ const AREA_RADIUS: i32 = SOURCE_RADIUS + 1;
 /// Chunks de terrain brut gardés en cache (128 Kio chacun).
 const BASE_CACHE: usize = 192;
 
-/// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities, créatures des structures)`.
-pub fn generate_nether_chunk(
-    chunk_x: i32,
-    chunk_z: i32,
-    seed: u64,
-) -> (
-    u32,
-    Vec<u8>,
-    Vec<crate::block_entities::BlockEntity>,
-    Vec<StructureMob>,
-) {
-    let (grid, block_entities, mobs) = build_chunk(seed, chunk_x, chunk_z);
+/// Chunk du Nether généré.
+pub struct NetherChunk {
+    pub sub_chunk_count: u32,
+    pub payload: Vec<u8>,
+    pub block_entities: Vec<crate::block_entities::BlockEntity>,
+    /// Créatures des structures.
+    pub mobs: Vec<StructureMob>,
+    /// Sources de lave posées par la décoration, à faire couler quand le chunk tournera
+    /// ([`super::nether_decorate`], `spring`).
+    pub liquid_ticks: Vec<[i32; 3]>,
+}
+
+/// Génère un chunk Nether.
+pub fn generate_nether_chunk(chunk_x: i32, chunk_z: i32, seed: u64) -> NetherChunk {
+    let built = build_chunk(seed, chunk_x, chunk_z);
     let biomes = noises(seed).biomes.chunk_biomes(chunk_x, chunk_z);
-    let payload = grid.serialize(&biomes);
-    (
-        (super::nether_terrain::HEIGHT / 16) as u32,
-        payload,
-        block_entities,
-        mobs,
-    )
+    NetherChunk {
+        sub_chunk_count: (super::nether_terrain::HEIGHT / 16) as u32,
+        payload: built.grid.serialize(&biomes),
+        block_entities: built.block_entities,
+        mobs: built.mobs,
+        liquid_ticks: built.liquid_ticks,
+    }
+}
+
+/// Blocs d'un chunk et ce que la génération y laisse.
+struct BuiltChunk {
+    grid: DimGrid,
+    block_entities: Vec<crate::block_entities::BlockEntity>,
+    mobs: Vec<StructureMob>,
+    liquid_ticks: Vec<[i32; 3]>,
 }
 
 /// Blocs du chunk demandé, décoration des voisins comprise, et ses blocs d'entité.
-fn build_chunk(
-    seed: u64,
-    chunk_x: i32,
-    chunk_z: i32,
-) -> (
-    DimGrid,
-    Vec<crate::block_entities::BlockEntity>,
-    Vec<StructureMob>,
-) {
+fn build_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> BuiltChunk {
     let side = 2 * AREA_RADIUS + 1;
     let (ax, az) = (chunk_x - AREA_RADIUS, chunk_z - AREA_RADIUS);
     let mut grids = Vec::with_capacity((side * side) as usize);
@@ -102,7 +105,18 @@ fn build_chunk(
             super::nether_decorate::decorate(&mut area, sx, sz, seed, biome);
         }
     }
-    (area.take(chunk_x, chunk_z), block_entities, mobs)
+    // BDS ne joue la mise à jour que si le bloc est encore de la lave : une feature posée après la source a pu
+    // la recouvrir.
+    let lava = super::block_registry::BLOCKS.lava;
+    let mut liquid_ticks = area.ticks_in(chunk_x, chunk_z);
+    let grid = area.take(chunk_x, chunk_z);
+    liquid_ticks.retain(|&[x, y, z]| grid.get_world(x, y, z) == lava);
+    BuiltChunk {
+        grid,
+        block_entities,
+        mobs,
+        liquid_ticks,
+    }
 }
 
 /// Biomes des colonnes d'un chunk (index `x * 16 + z`) : test de biome des bastions.
@@ -193,16 +207,16 @@ mod tests {
 
     #[test]
     fn nether_chunk_has_8_sub_chunks() {
-        let (count, payload, _bes, _) = generate_nether_chunk(0, 0, 12345);
-        assert_eq!(count, 8); // 128 / 16
-        assert!(!payload.is_empty());
+        let chunk = generate_nether_chunk(0, 0, 12345);
+        assert_eq!(chunk.sub_chunk_count, 8); // 128 / 16
+        assert!(!chunk.payload.is_empty());
     }
 
     #[test]
     fn nether_generation_is_deterministic() {
         assert_eq!(
-            generate_nether_chunk(3, -2, 999).1,
-            generate_nether_chunk(3, -2, 999).1
+            generate_nether_chunk(3, -2, 999).payload,
+            generate_nether_chunk(3, -2, 999).payload
         );
     }
 
@@ -239,7 +253,7 @@ mod tests {
             ),
         ];
         for ((x, y, z), stem, soil, height) in cases {
-            let (grid, _, _) = build_chunk(seed, x >> 4, z >> 4);
+            let grid = build_chunk(seed, x >> 4, z >> 4).grid;
             let (stem, soil) = (BLOCKS.get(stem), BLOCKS.get(soil));
             assert_eq!(
                 grid.get_world(x, y - 1, z),
@@ -275,7 +289,7 @@ mod tests {
             ((-350, 81, -721), "minecraft:basalt"),
         ];
         for ((x, y, z), name) in cases {
-            let (grid, _, _) = build_chunk(seed, x >> 4, z >> 4);
+            let grid = build_chunk(seed, x >> 4, z >> 4).grid;
             let block = BLOCKS.name_for(grid.get_world(x, y, z));
             assert_eq!(block, Some(name), "({x}, {y}, {z})");
         }
@@ -284,7 +298,7 @@ mod tests {
     #[test]
     fn nether_has_terrain_and_bedrock_cap() {
         // Le relief doit produire de la netherrack et le bedrock du plancher et du plafond.
-        let (_, payload, _bes, _) = generate_nether_chunk(0, 0, 42);
+        let payload = generate_nether_chunk(0, 0, 42).payload;
         assert!(
             payload.len() > 100,
             "le Nether doit générer du terrain solide"

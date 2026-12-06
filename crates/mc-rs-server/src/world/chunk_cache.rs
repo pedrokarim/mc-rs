@@ -46,6 +46,10 @@ pub struct ChunkColumn {
     pub structure_mobs: Vec<super::worldgen::structures::StructureMob>,
     /// Entités sauvegardées dans ce chunk, lues à son chargement (`entity_storage`).
     pub stored_actors: Vec<crate::entity_storage::StoredActor>,
+    /// Liquides posés par la génération qui attendent leur première mise à jour (sources de lave du Nether) :
+    /// programmés quand les huit chunks voisins sont chargés ([`ChunkCache::release_generation_ticks`]),
+    /// sauvegardés avec le chunk d'ici là.
+    pub liquid_ticks: Vec<[i32; 3]>,
 }
 
 impl ChunkColumn {
@@ -147,6 +151,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         .load_block_entities(dim, cx, cz)
         .map(|d| crate::block_entities::parse_le(&d))
         .unwrap_or_default();
+    let liquid_ticks = storage.load_generation_ticks(dim, cx, cz);
     // Le décodage se fait sans tenir la LevelDB, partagée par les trois dimensions.
     drop(storage);
 
@@ -167,6 +172,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         light: super::light::ChunkLight::dark(0, 0),
         structure_mobs: Vec::new(),
         stored_actors: Vec::new(),
+        liquid_ticks,
     })
 }
 
@@ -174,6 +180,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
 /// (structures) émettent des block entities.
 fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
     let mut structure_mobs = Vec::new();
+    let mut liquid_ticks = Vec::new();
     let (sub_count, payload, block_entities) = match generator {
         "flat" => {
             let (c, p) = super::flat_generator::generate_flat_chunk();
@@ -187,9 +194,10 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         }
         // Nether : terrain + décoration + forteresse (avec coffres/spawners).
         "nether" => {
-            let (c, p, b, mobs) = super::nether_generator::generate_nether_chunk(cx, cz, seed);
-            structure_mobs = mobs;
-            (c, p, b)
+            let chunk = super::nether_generator::generate_nether_chunk(cx, cz, seed);
+            structure_mobs = chunk.mobs;
+            liquid_ticks = chunk.liquid_ticks;
+            (chunk.sub_chunk_count, chunk.payload, chunk.block_entities)
         }
         // End : relief, piliers, cités (avec coffres) et décoration.
         "end" => super::end_generator::generate_end_chunk(cx, cz, seed),
@@ -216,6 +224,7 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         light: super::light::ChunkLight::dark(0, 0),
         structure_mobs,
         stored_actors: Vec::new(),
+        liquid_ticks,
     }
 }
 
@@ -226,6 +235,7 @@ struct ChunkRecord {
     sub_chunks: Vec<Vec<u8>>,
     biome_data: Vec<u8>,
     block_entities: Vec<u8>,
+    liquid_ticks: Vec<[i32; 3]>,
 }
 
 impl ChunkRecord {
@@ -242,6 +252,7 @@ impl ChunkRecord {
                 .collect(),
             biome_data: chunk.biome_data.clone(),
             block_entities: crate::block_entities::serialize_le(&chunk.block_entities),
+            liquid_ticks: chunk.liquid_ticks.clone(),
         }
     }
 
@@ -251,6 +262,7 @@ impl ChunkRecord {
         storage.save_finalization(dim, cx, cz);
         storage.save_biome_data(dim, cx, cz, &self.biome_data);
         storage.save_block_entities(dim, cx, cz, &self.block_entities);
+        storage.save_generation_ticks(dim, cx, cz, &self.liquid_ticks);
         for (i, serialized) in self.sub_chunks.iter().enumerate() {
             storage.save_sub_chunk(dim, cx, cz, i as u8, serialized);
         }
@@ -446,6 +458,9 @@ pub struct ChunkCache {
     structure_mobs: Vec<super::worldgen::structures::StructureMob>,
     /// Entités sauvegardées des chunks chargés depuis le dernier [`Self::take_stored_actors`].
     stored_actors: Vec<crate::entity_storage::StoredActor>,
+    /// Chunks chargés dont des liquides de la génération attendent leur première mise à jour
+    /// ([`ChunkColumn::liquid_ticks`]).
+    generation_ticks: HashSet<(i32, i32)>,
     /// Workers de chargement et de génération ; sans eux, `request_chunk` charge sur place.
     workers: Option<WorkerLink>,
     /// Thread d'écriture des sauvegardes, commun aux trois dimensions ; sans lui, elles s'écrivent sur place.
@@ -588,6 +603,7 @@ impl ChunkCache {
             saved_generation: Arc::new(AtomicU64::new(0)),
             structure_mobs: Vec::new(),
             stored_actors: Vec::new(),
+            generation_ticks: HashSet::new(),
             workers: None,
             saver: None,
             actor_world_start,
@@ -706,6 +722,9 @@ impl ChunkCache {
         }
         self.structure_mobs.append(&mut column.structure_mobs);
         self.stored_actors.append(&mut column.stored_actors);
+        if !column.liquid_ticks.is_empty() {
+            self.generation_ticks.insert((cx, cz));
+        }
         self.chunks.insert((cx, cz), column);
         if unsaved && self.storage.is_some() {
             self.dirty.insert((cx, cz));
@@ -724,6 +743,40 @@ impl ChunkCache {
         mut mobs: Vec<super::worldgen::structures::StructureMob>,
     ) {
         self.structure_mobs.append(&mut mobs);
+    }
+
+    /// Programme la première mise à jour des liquides posés par la génération (sources de lave du Nether), sans
+    /// délai, dans chaque chunk dont les huit voisins sont chargés : la lave coule alors dans tous les sens.
+    /// Comme BDS, la mise à jour n'est faite que si le bloc est encore un liquide. Le chunk est ensuite
+    /// réécrit sans eux. Appelé au début de chaque tick de jeu des blocs.
+    pub fn release_generation_ticks(&mut self) {
+        if self.generation_ticks.is_empty() {
+            return;
+        }
+        let ready: Vec<(i32, i32)> = self
+            .generation_ticks
+            .iter()
+            .copied()
+            .filter(|&(cx, cz)| {
+                (-1..=1).all(|dx| (-1..=1).all(|dz| self.chunks.contains_key(&(cx + dx, cz + dz))))
+            })
+            .collect();
+        for chunk in ready {
+            self.generation_ticks.remove(&chunk);
+            let Some(column) = self.chunks.get_mut(&chunk) else {
+                continue;
+            };
+            let ticks = std::mem::take(&mut column.liquid_ticks);
+            for pos in ticks {
+                let id = self.get_block(pos[0], pos[1], pos[2]);
+                if crate::liquid_flow::Liquid::from_id(id).is_some() {
+                    self.block_updates.schedule(pos, 0);
+                }
+            }
+            if self.storage.is_some() {
+                self.dirty.insert(chunk);
+            }
+        }
     }
 
     /// Entités sauvegardées des chunks chargés depuis le dernier appel, à remettre dans le monde
@@ -1450,6 +1503,7 @@ impl ChunkCache {
             }
             self.chunks.remove(&chunk);
             self.unload_queue.remove(&chunk);
+            self.generation_ticks.remove(&chunk);
             self.block_updates.forget_chunk(chunk);
             unloaded.insert(chunk);
         }
@@ -1708,6 +1762,68 @@ mod tests {
         std::env::temp_dir().join(format!("mc-rs-{name}-{unique}"))
     }
 
+    /// Les sources de lave posées par la génération du Nether attendent leurs huit voisins, sont sauvegardées
+    /// avec le chunk d'ici là, puis coulent : la chute de lave du chunk (2, -4), relevée dans un monde de
+    /// BDS 1.26.66.1 où un joueur est resté (graine 4817747595384169343).
+    #[test]
+    fn nether_springs_wait_for_neighbours_then_flow() {
+        let seed = 4_817_747_595_384_169_343;
+        let world_dir = temp_world_dir("nether-springs");
+        let ticks = {
+            let storage = ChunkCache::open_shared_storage(&world_dir);
+            let mut cache = ChunkCache::with_shared_storage(storage, seed, "nether", 1);
+            cache.ensure_chunk_loaded(2, -4);
+            let ticks = cache.get_chunk(2, -4).liquid_ticks.clone();
+            assert!(!ticks.is_empty(), "le chunk (2, -4) a des sources de lave");
+            crate::block::updater::tick(&mut cache, &[]);
+            assert_eq!(
+                cache.get_chunk(2, -4).liquid_ticks,
+                ticks,
+                "voisins absents"
+            );
+            assert!(cache.save_chunk_now(2, -4));
+            ticks
+        };
+        let storage = ChunkCache::open_shared_storage(&world_dir);
+        let mut cache = ChunkCache::with_shared_storage(storage, seed, "nether", 1);
+        cache.ensure_chunk_loaded(2, -4);
+        assert_eq!(
+            cache.get_chunk(2, -4).liquid_ticks,
+            ticks,
+            "relues sur le disque"
+        );
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                cache.ensure_chunk_loaded(2 + dx, -4 + dz);
+            }
+        }
+        let lava_before = count_lava(&mut cache, 2, -4);
+        for _ in 0..100 {
+            crate::block::updater::tick(&mut cache, &[]);
+        }
+        assert!(cache.get_chunk(2, -4).liquid_ticks.is_empty());
+        assert!(
+            count_lava(&mut cache, 2, -4) > lava_before,
+            "la lave a coulé"
+        );
+        let _ = std::fs::remove_dir_all(&world_dir);
+    }
+
+    fn count_lava(cache: &mut ChunkCache, cx: i32, cz: i32) -> usize {
+        let mut n = 0;
+        for y in 0..128 {
+            for x in 0..16 {
+                for z in 0..16 {
+                    let id = cache.get_block(cx * 16 + x, y, cz * 16 + z);
+                    if crate::liquid_flow::Liquid::from_id(id).is_some() {
+                        n += 1;
+                    }
+                }
+            }
+        }
+        n
+    }
+
     #[test]
     fn noise_biome_identifier_is_known_to_vanilla_data() {
         // Le biome lu pour le spawn (générateur "noise") doit être un
@@ -1786,7 +1902,10 @@ mod tests {
     /// Blocs et biomes de chunks du Nether ou de l'End, au format de `scripts/dev/dimension_blocks.py`
     /// (`{"cx,cz": {"palette", "ids" (ordre y, x, z), "biomes" (y = 8 + 16 k, ordre k, x, z)}}`), pour comparer
     /// la génération à BDS. Variables : `MCRS_DUMP_SEED`, `MCRS_DUMP_DIM` (1 ou 2), `MCRS_DUMP_CHUNKS`
-    /// (`"cx,cz cx,cz…"`), `MCRS_DUMP_OUT`, `MCRS_DUMP_STATES=1` pour garder les états.
+    /// (`"cx,cz cx,cz…"`), `MCRS_DUMP_OUT`, `MCRS_DUMP_STATES=1` pour garder les états. Avec
+    /// `MCRS_DUMP_TICKS=n`, les chunks et une bordure d'un chunk sont chargés dans un cache qui joue `n` ticks
+    /// de jeu des blocs avant la lecture (liquides posés par la génération), comme un monde de BDS où un joueur
+    /// est resté.
     #[test]
     #[ignore]
     fn dump_dimension_chunks() {
@@ -1821,11 +1940,38 @@ mod tests {
                 format!("{name}[{}]", parts.join(","))
             }
         };
+        let ticks: Option<u64> = std::env::var("MCRS_DUMP_TICKS")
+            .ok()
+            .map(|v| v.parse().unwrap());
+        let chunks: Vec<(String, i32, i32)> = env("MCRS_DUMP_CHUNKS")
+            .split_whitespace()
+            .map(|key| {
+                let (cx, cz) = key.split_once(',').unwrap();
+                (key.to_string(), cx.parse().unwrap(), cz.parse().unwrap())
+            })
+            .collect();
+        let mut cache = ChunkCache::with_shared_storage(None, seed, generator, dim);
+        if let Some(ticks) = ticks {
+            for &(_, cx, cz) in &chunks {
+                for dx in -1..=1 {
+                    for dz in -1..=1 {
+                        cache.ensure_chunk_loaded(cx + dx, cz + dz);
+                    }
+                }
+            }
+            for _ in 0..ticks {
+                crate::block::updater::tick(&mut cache, &[]);
+            }
+        }
         let mut result = serde_json::Map::new();
-        for key in env("MCRS_DUMP_CHUNKS").split_whitespace() {
-            let (cx, cz) = key.split_once(',').unwrap();
-            let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let column = generate(generator, seed, cx, cz);
+        for (key, cx, cz) in chunks {
+            let generated;
+            let column = if ticks.is_some() {
+                cache.get_chunk(cx, cz)
+            } else {
+                generated = generate(generator, seed, cx, cz);
+                &generated
+            };
             for m in &column.structure_mobs {
                 let [x, y, z] = m.position;
                 println!(
