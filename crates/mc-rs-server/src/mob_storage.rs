@@ -489,12 +489,17 @@ impl MobEntity {
             v.generated_tiers = v.offers.iter().map(|o| o.tier + 1).max().unwrap_or(0);
         }
         let (profession, tier, experience) = (v.profession, v.tier, v.experience);
-        state::set_meta(
-            &mut self.base,
-            keys::VARIANT,
-            types::INT,
-            MetadataValue::Int(profession as i32),
-        );
+        if v.wandering {
+            state::set_meta(
+                &mut self.base,
+                keys::VARIANT,
+                types::INT,
+                MetadataValue::Int(profession as i32),
+            );
+        } else {
+            // Variante, niveau maximal (clé 102) et partenaire (clé 68) comme à l'apparition.
+            crate::entity_interact::villager_life::set_profession(self, profession);
+        }
         state::set_meta(
             &mut self.base,
             keys::TRADE_TIER,

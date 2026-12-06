@@ -1576,6 +1576,50 @@ impl Executor for GuardianLaserExecutor {
 // Fuite devant le joueur (`minecraft:behavior.avoid_mob_type`)
 // ---------------------------------------------------------------------------
 
+/// Emploi du temps du villageois : marche vers la case posée dans `memory.routine`, puis reste sur
+/// place tant qu'elle est atteinte (`minecraft:behavior.work`, `mingle`, `sleep`).
+#[derive(Default)]
+pub struct RoutineExecutor {
+    target: Option<[f64; 3]>,
+}
+
+impl RoutineExecutor {
+    pub fn active(memory: &Memory, _base: &EntityBase, _players: &[super::PlayerSnapshot]) -> bool {
+        memory.routine.is_some()
+    }
+}
+
+impl Executor for RoutineExecutor {
+    fn execute(&mut self, ctx: &mut ExecCtx) -> bool {
+        let Some(routine) = ctx.memory.routine else {
+            return false;
+        };
+        ctx.memory.movement_speed = routine.speed;
+        match routine.target {
+            None => {
+                if self.target.take().is_some() {
+                    ctx.memory.move_target = None;
+                    ctx.memory.clear_move_direction();
+                }
+            }
+            Some(target) => {
+                if self.target != Some(target) || ctx.memory.move_target.is_none() {
+                    ctx.memory.move_target = Some(target);
+                    ctx.memory.route_update_required = true;
+                    self.target = Some(target);
+                }
+            }
+        }
+        true
+    }
+
+    fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        self.target = None;
+        memory.move_target = None;
+        memory.clear_move_direction();
+    }
+}
+
 /// Le mob s'éloigne du joueur le plus proche tant qu'il est à moins de `max_dist` blocs (évocateur :
 /// 8 blocs, `walk_speed_multiplier` 0,6). Il vise un point à `FLEE_STEP` blocs à l'opposé du joueur,
 /// recalculé quand il l'atteint ou toutes les secondes.

@@ -28,9 +28,10 @@ fn spawn(
     rotation: [f32; 2],
     dimension: i32,
     name: Option<&str>,
+    event: Option<&str>,
 ) -> Option<u64> {
     env.rt
-        .summon_entity(entity_type, feet, rotation, dimension, name)
+        .summon_entity(entity_type, feet, rotation, dimension, name, event)
         .ok()
 }
 
@@ -65,8 +66,12 @@ pub fn summon(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             parsed.float("xRot").unwrap_or(0.0),
         ],
     };
-    if let Some(event) = parsed.text("spawnEvent") {
-        if names::entity_events(&entity_type).is_some_and(|e| !e.iter().any(|n| n == event)) {
+    let event = parsed.text("spawnEvent");
+    if let Some(event) = event {
+        // `villager` désigne `villager_v2` chez BDS : les événements sont ceux du type invoqué.
+        let summoned = crate::mob_entities::MobKind::parse(&entity_type)
+            .map_or(entity_type.clone(), |kind| kind.actor_type().to_string());
+        if names::entity_events(&summoned).is_some_and(|e| !e.iter().any(|n| n == event)) {
             cx.out.error(
                 "commands.event.error.failed",
                 vec![event.to_string(), entity_type.clone()],
@@ -82,6 +87,7 @@ pub fn summon(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         rotation,
         cx.origin.dimension,
         name.as_deref(),
+        event,
     ) {
         Some(_) => {
             cx.out.success("commands.summon.success", Vec::new());
@@ -206,6 +212,7 @@ pub fn ride(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                     ride.rotation,
                     ride.dimension,
                     name.as_deref(),
+                    parsed.text("spawnEvent"),
                 );
                 match rider {
                     Some(rider) if env.rt.start_riding(rider, ride.id) => seated.push(ride.clone()),
@@ -236,6 +243,7 @@ pub fn ride(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                     rider.rotation,
                     rider.dimension,
                     name.as_deref(),
+                    parsed.text("spawnEvent"),
                 );
                 match ride {
                     Some(ride) if env.rt.start_riding(rider.id, ride) => seated.push(rider.clone()),

@@ -2266,6 +2266,13 @@ impl MobEntityManager {
         self.entities.get(&runtime_id)
     }
 
+    /// Marche de l'emploi du temps d'un villageois (`entity_interact::villager_life`).
+    pub fn set_routine(&mut self, runtime_id: u64, routine: Option<crate::ai::memory::Routine>) {
+        if let Some(ai) = self.ai.get_mut(&runtime_id) {
+            ai.memory.routine = routine;
+        }
+    }
+
     pub fn get_mut(&mut self, runtime_id: u64) -> Option<&mut MobEntity> {
         self.entities.get_mut(&runtime_id)
     }
@@ -2846,7 +2853,11 @@ impl MobEntityManager {
             // `self.entities` sont des champs disjoints → emprunts mut OK.
             // Monture dirigée par un joueur : sa position vient du joueur
             // (`entity_interact::riding`), ni IA ni physique ici.
-            if entity.state.player_controlled || entity.state.vehicle.is_some() {
+            // Villageois couché : immobile jusqu'au réveil (`entity_interact::villager_life`).
+            if entity.state.player_controlled
+                || entity.state.vehicle.is_some()
+                || entity.state.sleeping()
+            {
                 continue;
             }
             // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA. Pendant un sort, l'évocateur

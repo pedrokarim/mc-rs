@@ -7,7 +7,7 @@ use super::executor::{
     AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor,
     DragonExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
     GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
-    RangedSpec, TemptExecutor,
+    RangedSpec, RoutineExecutor, TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
 use super::{BehaviorGroup, Controller, Sensor};
@@ -21,6 +21,8 @@ const PRIO_COMBAT: i32 = 4;
 const PRIO_PANIC: i32 = 4;
 const PRIO_BREED: i32 = 3;
 const PRIO_TEMPT: i32 = 2;
+/// Emploi du temps du villageois, sous la fuite et au-dessus de la balade.
+const PRIO_ROUTINE: i32 = 2;
 const PRIO_ROAM: i32 = 1;
 /// Portée à laquelle un mob passif remarque la nourriture tenue (blocs).
 const TEMPT_RANGE: f64 = 10.0;
@@ -434,6 +436,14 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                         behavior_number(kind, "tempt", "stop_distance").unwrap_or(1.5),
                     )),
                     PRIO_TEMPT,
+                    1,
+                ));
+            }
+            if kind == MobKind::Villager {
+                normal.push(Behavior::new(
+                    Box::new(FnEvaluator(RoutineExecutor::active)),
+                    Box::new(RoutineExecutor::default()),
+                    PRIO_ROUTINE,
                     1,
                 ));
             }

@@ -77,6 +77,16 @@ pub struct Memory {
     /// Arbalète du pillard : étape du chargement et du tir, recopiée par `mob_entities`
     /// (`mob_crossbow::sync`).
     pub crossbow: Option<crate::mob_crossbow::Stage>,
+    /// Marche de l'emploi du temps d'un villageois (poste, cloche, lit), posée par
+    /// `entity_interact::villager_life`.
+    pub routine: Option<Routine>,
+}
+
+/// Marche de l'emploi du temps : case visée (`None` une fois arrivé, le mob reste sur place) et vitesse.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Routine {
+    pub target: Option<[f64; 3]>,
+    pub speed: f32,
 }
 
 impl Memory {

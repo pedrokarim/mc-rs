@@ -1,7 +1,7 @@
 //! Commerce avec les villageois et le marchand ambulant : offres tirées des tables
 //! `economy_trades/*` (`data/trading.json`, bedrock-samples), écran UpdateTrade, échange
-//! exécuté par l'ItemStackRequest, expérience et niveaux, réapprovisionnement, métier pris
-//! auprès d'un poste de travail.
+//! exécuté par l'ItemStackRequest, expérience et niveaux. Métier pris auprès d'un poste de travail et
+//! réapprovisionnement : `super::villager_life`.
 //!
 //! Relevés BDS 1.26.52.3 :
 //! - ouverture : UpdateTrade (fenêtre de type 15, `NewTradeUI` et `DemandBasedPrices` vrais,
@@ -29,10 +29,6 @@ use crate::world::block_registry::BLOCKS;
 
 /// Expérience à atteindre pour chaque niveau (BDS : `TierExpRequirements`).
 pub const TIER_EXP: [i32; 5] = [0, 10, 70, 150, 250];
-/// Délai minimal entre deux réapprovisionnements : une demi-journée (deux par jour), en ticks serveur.
-const RESTOCK_INTERVAL: u32 = 12_000 * 5;
-/// Rayon de recherche d'un poste de travail (blocs).
-const WORKSTATION_RANGE: i32 = 8;
 
 /// Identifiants réseau des offres, uniques sur le serveur (BDS commence vers 4796).
 static NEXT_NET_ID: AtomicI32 = AtomicI32::new(4096);
@@ -641,6 +637,9 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
             levelled = true;
         }
     }
+    if levelled {
+        super::villager_life::on_level_up(data);
+    }
     let (experience, tier) = (data.experience, data.tier);
     set_meta(
         &mut mob.base,
@@ -669,26 +668,23 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         }
         ctx.drop_xp(dimension, position, xp);
     }
-    // BDS ne renvoie pas l'écran après un échange (le client compte les usages) ; il faut
-    // le renvoyer quand un niveau débloque des offres. L'inventaire suit dans les deux cas.
-    let window = ctx
+    // BDS 1.26.66.1 ne renvoie pas l'écran après un échange, même quand le villageois monte de niveau
+    // (`vill3.json`, `vill5.json`) : le client a toutes les offres et suit la clé 101. L'inventaire, lui,
+    // débloque les offres du nouveau niveau.
+    let open = ctx
         .connections
         .get(&addr)
-        .and_then(|c| c.inventory_manager.trade.window_id);
-    match window {
-        Some(window_id) if levelled => send_update_trade(ctx, addr, villager, window_id),
-        Some(_) => {
-            let offers = ctx
-                .mobs
-                .get(villager)
-                .and_then(|m| m.state.villager.as_ref())
-                .map(window_offers)
-                .unwrap_or_default();
-            if let Some(conn) = ctx.connections.get_mut(&addr) {
-                conn.inventory_manager.trade.offers = offers;
-            }
+        .is_some_and(|c| c.inventory_manager.trade.window_id.is_some());
+    if open {
+        let offers = ctx
+            .mobs
+            .get(villager)
+            .and_then(|m| m.state.villager.as_ref())
+            .map(window_offers)
+            .unwrap_or_default();
+        if let Some(conn) = ctx.connections.get_mut(&addr) {
+            conn.inventory_manager.trade.offers = offers;
         }
-        None => {}
     }
 }
 
@@ -703,6 +699,7 @@ fn end_session(ctx: &mut Ctx, addr: SocketAddr) {
     if let Some(mob) = ctx.mobs.get_mut(villager) {
         if let Some(data) = mob.state.villager.as_mut() {
             data.trading_with = None;
+            super::villager_life::on_trade_closed(data);
         }
         set_meta(
             &mut mob.base,
@@ -723,7 +720,7 @@ pub fn close_for(ctx: &mut Ctx, addr: SocketAddr) {
     end_session(ctx, addr);
 }
 
-// --- Métier et réapprovisionnement -----------------------------------------------------------
+// --- Métier ----------------------------------------------------------------------------------
 
 /// Métier donné par un poste de travail.
 pub fn profession_for_block(name: &str) -> Option<Profession> {
@@ -743,141 +740,6 @@ pub fn profession_for_block(name: &str) -> Option<Profession> {
         "stonecutter_block" => Profession::Mason,
         _ => return None,
     })
-}
-
-/// Toutes les 2 s : les villageois sans métier prennent un poste libre, ceux qui l'ont perdu
-/// sans avoir commercé redeviennent sans métier ; réapprovisionnement deux fois par jour.
-pub fn tick(ctx: &mut Ctx, server_tick: u64) {
-    for mob in ctx.mobs.all_mut() {
-        if let Some(data) = mob.state.villager.as_mut() {
-            data.restock_cooldown = data.restock_cooldown.saturating_sub(1);
-            if data.restock_cooldown == 0
-                && data.offers.iter().any(|o| o.uses > 0)
-                && data.trading_with.is_none()
-            {
-                // shortcut: réapprovisionne à intervalle fixe, sans emploi du temps ni poste à toucher.
-                for offer in &mut data.offers {
-                    offer.uses = 0;
-                }
-                data.restock_cooldown = RESTOCK_INTERVAL;
-            }
-        }
-    }
-    if !server_tick.is_multiple_of(200) {
-        return;
-    }
-    let villagers: Vec<Candidate> = ctx
-        .mobs
-        .all()
-        .filter(|m| !m.baby)
-        .filter_map(|m| {
-            let d = m.state.villager.as_ref()?;
-            (!d.wandering && d.profession != Profession::Nitwit).then_some((
-                m.base.entity_runtime_id,
-                m.base.position,
-                m.base.dimension,
-                d.workstation,
-                d.experience == 0,
-            ))
-        })
-        .collect();
-    let mut claimed: Vec<[i32; 3]> = ctx
-        .mobs
-        .all()
-        .filter_map(|m| m.state.villager.as_ref()?.workstation)
-        .collect();
-    for (id, pos, dim, workstation, untouched) in villagers {
-        let Some(cache) = ctx
-            .connections
-            .values()
-            .find(|c| c.is_in_game() && c.current_dimension == dim)
-            .map(|c| c.chunk_cache_handle())
-        else {
-            continue;
-        };
-        let Ok(mut cache) = cache.lock() else {
-            continue;
-        };
-        let change = match workstation {
-            Some(ws) => {
-                let still = BLOCKS
-                    .name_for(cache.get_block(ws[0], ws[1], ws[2]))
-                    .and_then(profession_for_block)
-                    .is_some();
-                // Poste détruit : le villageois qui n'a jamais commercé perd son métier.
-                (!still && untouched).then_some(None)
-            }
-            None => find_workstation(&mut cache, pos, &claimed).map(Some),
-        };
-        drop(cache);
-        let Some(change) = change else {
-            continue;
-        };
-        let Some(mob) = ctx.mobs.get_mut(id) else {
-            continue;
-        };
-        let Some(data) = mob.state.villager.as_mut() else {
-            continue;
-        };
-        match change {
-            Some((ws, profession)) => {
-                claimed.push(ws);
-                data.workstation = Some(ws);
-                data.profession = profession;
-            }
-            None => {
-                data.workstation = None;
-                data.profession = Profession::Unskilled;
-                data.offers.clear();
-                data.generated_tiers = 0;
-            }
-        }
-        let variant = data.profession as i32;
-        set_meta(
-            &mut mob.base,
-            keys::VARIANT,
-            types::INT,
-            MetadataValue::Int(variant),
-        );
-        ctx.sync_mob(id, &[keys::VARIANT]);
-    }
-}
-
-/// Villageois candidat : identifiant, position, dimension, poste, jamais commercé.
-type Candidate = (u64, [f32; 3], i32, Option<[i32; 3]>, bool);
-
-fn find_workstation(
-    cache: &mut crate::world::chunk_cache::ChunkCache,
-    pos: [f32; 3],
-    claimed: &[[i32; 3]],
-) -> Option<([i32; 3], Profession)> {
-    let (cx, cy, cz) = (
-        pos[0].floor() as i32,
-        pos[1].floor() as i32,
-        pos[2].floor() as i32,
-    );
-    let mut best: Option<(i32, [i32; 3], Profession)> = None;
-    for dy in -2..=2 {
-        for dx in -WORKSTATION_RANGE..=WORKSTATION_RANGE {
-            for dz in -WORKSTATION_RANGE..=WORKSTATION_RANGE {
-                let p = [cx + dx, cy + dy, cz + dz];
-                if claimed.contains(&p) {
-                    continue;
-                }
-                let Some(prof) = BLOCKS
-                    .name_for(cache.get_block(p[0], p[1], p[2]))
-                    .and_then(profession_for_block)
-                else {
-                    continue;
-                };
-                let d = dx * dx + dy * dy + dz * dz;
-                if best.is_none_or(|(bd, _, _)| d < bd) {
-                    best = Some((d, p, prof));
-                }
-            }
-        }
-    }
-    best.map(|(_, p, prof)| (p, prof))
 }
 
 #[cfg(test)]

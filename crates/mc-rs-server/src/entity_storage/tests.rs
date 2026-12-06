@@ -102,6 +102,8 @@ fn bds_actors_come_back_in_mc_rs() {
     let data = villager.state.villager.as_ref().unwrap();
     assert_eq!(data.profession, Profession::Shepherd);
     assert_eq!(meta_int(&villager.base, meta::VARIANT), Some(3));
+    // Un villageois relu qui a un métier porte la clé 102 à 4, comme à l'apparition chez BDS.
+    assert_eq!(meta_int(&villager.base, meta::MAX_TRADE_TIER), Some(4));
     let first = &data.offers[0];
     assert_eq!(
         crate::item_registry::item_name_by_id(first.want_a.id),

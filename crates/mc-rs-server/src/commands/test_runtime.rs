@@ -799,6 +799,7 @@ impl ServerCommandRuntime for TestRuntime {
         rotation: [f32; 2],
         dimension: i32,
         name: Option<&str>,
+        _event: Option<&str>,
     ) -> Result<u64, String> {
         let id = self.next_entity_id;
         self.next_entity_id += 1;

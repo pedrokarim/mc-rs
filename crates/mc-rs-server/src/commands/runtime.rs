@@ -234,6 +234,7 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         damager: Option<u64>,
     ) -> bool;
     /// Fait apparaître une entité (identifiant `minecraft:…`) ; identifiant d'exécution.
+    /// Invoque une entité ; `event` est l'événement d'apparition (`/summon … <événement>`).
     fn summon_entity(
         &mut self,
         entity_type: &str,
@@ -241,6 +242,7 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         rotation: [f32; 2],
         dimension: i32,
         name: Option<&str>,
+        event: Option<&str>,
     ) -> Result<u64, String>;
     /// Ticks de jeu écoulés depuis le démarrage.
     fn game_tick(&self) -> u64;

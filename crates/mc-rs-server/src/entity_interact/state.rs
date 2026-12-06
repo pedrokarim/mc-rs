@@ -117,8 +117,13 @@ pub struct VillagerData {
     pub workstation: Option<[i32; 3]>,
     /// Joueur qui commerce en ce moment (identifiant unique).
     pub trading_with: Option<i64>,
-    /// Ticks serveur avant le prochain réapprovisionnement possible.
-    pub restock_cooldown: u32,
+    /// Lit réservé (sa tête).
+    pub bed: Option<[i32; 3]>,
+    /// Cloche du lieu de rassemblement.
+    pub bell: Option<[i32; 3]>,
+    /// Vie du villageois : recherche des points d'intérêt, emploi du temps, sommeil
+    /// (`super::villager_life`).
+    pub life: super::villager_life::Life,
 }
 
 impl VillagerData {
@@ -132,7 +137,9 @@ impl VillagerData {
             generated_tiers: 0,
             workstation: None,
             trading_with: None,
-            restock_cooldown: 0,
+            bed: None,
+            bell: None,
+            life: Default::default(),
         }
     }
 }
@@ -284,18 +291,22 @@ impl MobState {
                 let wandering = kind == MobKind::WanderingTrader;
                 let data = VillagerData::new(Profession::Unskilled, wandering);
                 set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(0));
-                set_meta(
-                    base,
-                    keys::TRADE_TARGET,
-                    types::LONG,
-                    MetadataValue::Long(0),
-                );
+                // Sans métier, le villageois n'a ni clé 68 ni niveau maximal (BDS 1.26.66.1,
+                // `minecraft:become_unskilled`) ; le marchand ambulant commerce dès l'apparition.
+                if wandering {
+                    set_meta(
+                        base,
+                        keys::TRADE_TARGET,
+                        types::LONG,
+                        MetadataValue::Long(0),
+                    );
+                }
                 set_meta(base, keys::TRADE_TIER, types::INT, MetadataValue::Int(0));
                 set_meta(
                     base,
                     keys::MAX_TRADE_TIER,
                     types::INT,
-                    MetadataValue::Int(4),
+                    MetadataValue::Int(if wandering { 4 } else { 0 }),
                 );
                 set_meta(
                     base,
@@ -363,6 +374,13 @@ impl MobState {
                 .villager
                 .as_ref()
                 .is_some_and(|v| v.trading_with.is_some())
+    }
+
+    /// Villageois couché dans son lit : ni IA ni physique.
+    pub fn sleeping(&self) -> bool {
+        self.villager
+            .as_ref()
+            .is_some_and(|v| v.life.sleeping.is_some())
     }
 
     /// Mob qui ne doit pas disparaître : nommé, apprivoisé, en laisse ou monté.

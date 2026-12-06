@@ -1997,6 +1997,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         rotation: [f32; 2],
         dimension: i32,
         name: Option<&str>,
+        event: Option<&str>,
     ) -> Result<u64, String> {
         if !crate::entities_vanilla::is_summonable(entity_type) {
             return Err(format!("{entity_type} n'est pas invocable"));
@@ -2017,7 +2018,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let kind = MobKind::parse(entity_type)
             .ok_or_else(|| format!("{entity_type} : entité sans type de mob"))?;
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
-        let mut entity = self.mob_entities.spawn(kind, position);
+        let mut rng = rand::thread_rng();
+        let mut entity =
+            if crate::entity_interact::villager_life::summoned_baby(kind, event, &mut rng) {
+                self.mob_entities.spawn_baby(kind, position)
+            } else {
+                self.mob_entities.spawn(kind, position)
+            };
+        crate::entity_interact::villager_life::apply_spawn_event(&mut entity, event, &mut rng);
         let runtime_id = entity.base.entity_runtime_id;
         if let Ok(cache) = self.chunk_cache.lock() {
             let [x, y, z] = feet.map(|v| v.floor() as i32);
@@ -2036,6 +2044,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         if let Some(stored) = self.mob_entities.get_mut(runtime_id) {
             stored.base = entity.base.clone();
             stored.equipment = entity.equipment.clone();
+            stored.state = entity.state.clone();
         }
         let (targets, packets) = crate::mob_network::announce_spawn(self.connections, &entity);
         if let Some(addr) = self.source_addr() {

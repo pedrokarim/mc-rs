@@ -21,6 +21,7 @@ pub mod plan;
 pub mod riding;
 pub mod state;
 pub mod trading;
+pub mod villager_life;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -533,7 +534,9 @@ pub fn tick(ctx: &mut Ctx) {
     if server_tick.is_multiple_of(5) {
         paintings::tick(ctx);
     }
-    trading::tick(ctx, server_tick);
+    if server_tick.is_multiple_of(5) {
+        villager_life::tick(ctx);
+    }
 }
 
 /// Un joueur quitte le serveur : il descend de sa monture, ferme son commerce et les mobs cessent de le
