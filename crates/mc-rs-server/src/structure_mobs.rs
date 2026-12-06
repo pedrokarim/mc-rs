@@ -1,5 +1,6 @@
 //! Créatures posées par les structures à la génération du terrain : sorcière et chat noir de la cabane,
-//! villageois et zombie-villageois de l'igloo, villageois, golems et animaux des villages, vindicateurs,
+//! villageois et zombie-villageois de l'igloo, villageois, golems et animaux des villages, zombies-villageois
+//! des villages abandonnés, vindicateurs,
 //! évocateurs et allays du manoir, pillards, golem et allays de l'avant-poste, gardiens anciens du monument, piglins,
 //! brutes et hoglins des bastions, wagonnets à coffre des mines.
 //!
@@ -67,7 +68,7 @@ const BLACK_CAT_VARIANT: i32 = 9;
 
 /// Applique ce que l'événement d'apparition de la créature `mob` règle dans sa définition vanilla de 1.26.60
 /// (`.reference/bedrock-samples`), en plus du petit ([`baby_chance`]) : robe du chat, métier, apparence et type
-/// de biome du villageois.
+/// de biome du villageois et du zombie-villageois.
 fn apply_spawn_event(
     entity: &mut MobEntity,
     mob: &StructureMob,
@@ -107,9 +108,28 @@ fn apply_spawn_event(
                 set_meta(&mut entity.base, keys::MARK_VARIANT, types::INT, mark);
             }
         }
+        ("minecraft:zombie_villager_v2", Some("from_village")) => {
+            // `minecraft:entity_spawned` : métier tiré parmi quinze de même poids pour l'adulte, puis
+            // `minecraft:add_biome_and_skin`.
+            if !entity.baby {
+                let profession = ZOMBIE_VILLAGER_PROFESSIONS[rng.gen_range(0..15)];
+                let variant = MetadataValue::Int(profession);
+                set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
+            }
+            let skin = MetadataValue::Int(rng.gen_range(0..6));
+            set_meta(&mut entity.base, keys::SKIN_ID, types::INT, skin);
+            if let Some(mark) = villager_biome_type(tags) {
+                let mark = MetadataValue::Int(mark);
+                set_meta(&mut entity.base, keys::MARK_VARIANT, types::INT, mark);
+            }
+        }
         _ => {}
     }
 }
+
+/// Métiers du zombie-villageois (`minecraft:variant`) dans l'ordre du tirage de `minecraft:entity_spawned` de
+/// `zombie_villager_v2.json` : sans métier, idiot du village, puis fermier (1) à maçon (13).
+const ZOMBIE_VILLAGER_PROFESSIONS: [i32; 15] = [0, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 /// Type de biome du villageois (`minecraft:mark_variant`) d'après les tags du biome, filtres de
 /// `minecraft:spawn_from_village` de `villager_v2.json` dans leur ordre : le dernier vérifié l'emporte.
@@ -139,14 +159,18 @@ fn villager_biome_type(tags: &[String]) -> Option<i32> {
 }
 
 /// Part de petits que donne l'événement d'apparition `event` de l'entité `identifier` (définitions
-/// vanilla de 1.26.60, `.reference/bedrock-samples`) : villageois des villages 5 sur 100, chats des villages
-/// 1 sur 4. `None` : toujours adulte.
+/// vanilla de 1.26.60, `.reference/bedrock-samples`) : villageois et zombies-villageois des villages 5 sur
+/// 100, chats des villages 1 sur 4. `None` : toujours adulte.
 ///
+/// shortcut: le petit zombie-villageois cavalier (75 sur 10 000, `jockey`) ne cherche pas de monture, à
+/// reprendre avec `minecraft:behavior.find_mount`.
 /// shortcut: le capitaine des pillards et le golem né du village ne sont pas rendus, mc-rs n'ayant pas leurs
 /// groupes de composants, à reprendre avec les comportements des illageois et du golem.
 fn baby_chance(identifier: &str, event: Option<&str>) -> Option<f64> {
     match (identifier, event?) {
         ("minecraft:villager_v2", "minecraft:spawn_from_village") => Some(5.0 / 100.0),
+        // `minecraft:entity_spawned` : petit 425 + 75 sur 10 000 (avec ou sans monture).
+        ("minecraft:zombie_villager_v2", "from_village") => Some(500.0 / 10_000.0),
         ("minecraft:cat", "minecraft:spawn_from_village") => Some(1.0 / 4.0),
         _ => None,
     }
@@ -216,6 +240,26 @@ mod tests {
             }
         }
         assert!(seen.iter().all(|s| *s));
+    }
+
+    /// Zombie-villageois d'un village abandonné : métier de la liste, apparence de 0 à 5.
+    #[test]
+    fn abandoned_village_zombie_gets_profession_and_skin() {
+        use crate::entity_interact::state::{keys, meta_int};
+        let mob = StructureMob {
+            identifier: "minecraft:zombie_villager_v2".into(),
+            event: Some("from_village".into()),
+            position: [0.5, 64.0, 0.5],
+            loot: None,
+        };
+        let mut rng = rand::thread_rng();
+        for _ in 0..50 {
+            let mut entity = MobEntity::spawn(MobKind::ZombieVillager, mob.position);
+            apply_spawn_event(&mut entity, &mob, &[], &mut rng);
+            let variant = meta_int(&entity.base, keys::VARIANT).unwrap();
+            assert!(ZOMBIE_VILLAGER_PROFESSIONS.contains(&variant));
+            assert!((0..6).contains(&meta_int(&entity.base, keys::SKIN_ID).unwrap()));
+        }
     }
 
     #[test]

@@ -185,14 +185,7 @@ pub(super) fn build(
         let mut rng = BedrockRandom::new(chunk_seed);
         for piece in &village.pieces {
             if piece.bb.touches_chunk(cx, cz) {
-                post_process(
-                    canvas,
-                    probe,
-                    piece,
-                    village.abandoned,
-                    chunk_seed,
-                    &mut rng,
-                );
+                post_process(canvas, probe, piece, chunk_seed, &mut rng);
             }
         }
     }
@@ -203,21 +196,20 @@ fn post_process(
     canvas: &mut Canvas,
     probe: &BiomeProbe,
     piece: &Piece,
-    abandoned: bool,
     chunk_seed: u32,
     rng: &mut BedrockRandom,
 ) {
     let data = &*VILLAGE;
     if piece.element.projection == Projection::TerrainMatching {
         let markers = jigsaw::place_element(canvas, data, piece, chunk_seed, rng);
-        spawn_markers(canvas, &markers, abandoned);
+        spawn_markers(canvas, &markers, piece.element.mobs.as_deref());
         return;
     }
     if !supported(canvas, &piece.bb) {
         return;
     }
     let markers = jigsaw::place_element(canvas, data, piece, chunk_seed, rng);
-    spawn_markers(canvas, &markers, abandoned);
+    spawn_markers(canvas, &markers, piece.element.mobs.as_deref());
     foundations(canvas, probe, &piece.bb, rng);
     prop_falling_blocks(canvas, &piece.bb);
 }
@@ -229,18 +221,34 @@ fn post_process(
 ///
 /// shortcut: la créature apparaît au centre de la case, position relevée sur les villages de BDS à un bloc
 /// près (les créatures y ont bougé) ; à reprendre avec la fonction de BDS qui lit ces blocs de données.
-/// shortcut: un village abandonné ne fait apparaître personne ; BDS y met des zombies-villageois, par une
-/// règle non relevée, à reprendre en relevant un village abandonné.
-fn spawn_markers(canvas: &mut Canvas, markers: &[((i32, i32, i32), String)], abandoned: bool) {
-    if abandoned {
-        return;
-    }
+///
+/// Les éléments des villages abandonnés nomment une liste de remplacements (`mobs`), appliquée à la donnée
+/// avant de faire apparaître la créature ([`abandoned_marker`]).
+fn spawn_markers(canvas: &mut Canvas, markers: &[((i32, i32, i32), String)], mobs: Option<&str>) {
     for ((x, y, z), data) in markers {
+        let Some(data) = abandoned_marker(mobs, data) else {
+            continue;
+        };
         let Some((identifier, event)) = entity_marker(data) else {
             continue;
         };
         let at = [*x as f32 + 0.5, *y as f32, *z as f32 + 0.5];
         canvas.add_mob(identifier, event, at);
+    }
+}
+
+/// Donnée d'entité après les remplacements de la liste `mobs` d'un élément de village abandonné, `None` si la
+/// créature n'apparaît pas. Les deux listes de BDS (créées en 0x50d2920) : `minecraft:abandoned_mobs` (maisons)
+/// change le villageois en zombie-villageois, `minecraft:abandoned_golems` (places) retire le golem. Les chats et
+/// les animaux restent.
+fn abandoned_marker<'a>(mobs: Option<&str>, data: &'a str) -> Option<&'a str> {
+    match (mobs, data) {
+        (
+            Some("minecraft:abandoned_mobs"),
+            "minecraft:villager_v2:minecraft:spawn_from_village",
+        ) => Some("minecraft:zombie_villager_v2:from_village"),
+        (Some("minecraft:abandoned_golems"), "minecraft:iron_golem:minecraft:from_village") => None,
+        _ => Some(data),
     }
 }
 
@@ -406,6 +414,45 @@ mod tests {
             Some(("minecraft:cow", None))
         );
         assert_eq!(entity_marker("chest"), None);
+        let villager = "minecraft:villager_v2:minecraft:spawn_from_village";
+        assert_eq!(
+            abandoned_marker(Some("minecraft:abandoned_mobs"), villager),
+            Some("minecraft:zombie_villager_v2:from_village")
+        );
+        assert_eq!(abandoned_marker(None, villager), Some(villager));
+        let golem = "minecraft:iron_golem:minecraft:from_village";
+        assert_eq!(
+            abandoned_marker(Some("minecraft:abandoned_golems"), golem),
+            None
+        );
+        let cat = "minecraft:cat:minecraft:spawn_from_village";
+        assert_eq!(
+            abandoned_marker(Some("minecraft:abandoned_mobs"), cat),
+            Some(cat)
+        );
+    }
+
+    /// Villages abandonnés d'une graine autour de l'origine (chunk de départ, type), pour en choisir un à relever sur
+    /// BDS : `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> cargo test --release -p mc-rs-server --bin mc-rs-server
+    /// list_abandoned_villages -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn list_abandoned_villages() {
+        let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
+        let radius: i32 = std::env::var("MCRS_RADIUS").unwrap().parse().unwrap();
+        let probe = BiomeProbe::new(seed);
+        let spread = GridStructure::Village.spread();
+        for rx in spread.region_of(-radius)..=spread.region_of(radius) {
+            for rz in spread.region_of(-radius)..=spread.region_of(radius) {
+                let (sx, sz) = spread.candidate(seed, rx, rz);
+                if !super::super::biome_ok(&probe, GridStructure::Village, sx, sz) {
+                    continue;
+                }
+                if let Some(v) = assemble(&probe, seed, sx, sz).filter(|v| v.abandoned) {
+                    println!("{sx},{sz} {:?} {} pièces", v.kind, v.pieces.len());
+                }
+            }
+        }
     }
 
     /// Villages d'une graine autour de l'origine, avec leurs pièces :

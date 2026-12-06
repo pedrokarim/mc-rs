@@ -276,7 +276,7 @@ ouvert (raccourci noté dans `block/container.rs`).
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
-| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), zombies des villages abandonnés, villages enneigés non relevés |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
@@ -324,7 +324,14 @@ dans six villages, autant de golems, de chats, de vaches, de moutons, de chevaux
 sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bloc ; dans un manoir, 14 vindicateurs,
 2 évocateurs et 12 allays, autant que BDS. En jeu, un bot reçoit de mc-rs les 20 créatures du village de
 (-700, -1500), autant que la sauvegarde de BDS. Les bastions sont mesurés plus bas. La cabane, l'igloo et
-l'avant-poste n'ont pas été relevés. Manquent les zombies des villages abandonnés.
+l'avant-poste n'ont pas été relevés.
+
+Les éléments des villages abandonnés nomment une liste de remplacements (`mobs`, listes créées en 0x50d2920 dans
+BDS 1.26.52.3) : `minecraft:abandoned_mobs` (maisons) change le villageois en `minecraft:zombie_villager_v2`
+avec l'événement `from_village` (petit 5 fois sur 100, métier parmi quinze, apparence, type de biome),
+`minecraft:abandoned_golems` (places) retire le golem ; chats et animaux restent. Sur le village abandonné de
+(2776, -856), graine de la parité, mc-rs pose les 12 zombies-villageois, 4 chats, 3 chevaux et 2 cochons que
+montre BDS, aux mêmes cases à un bloc près.
 
 #### Structures puzzle
 
@@ -639,7 +646,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : features du décor, zombies des villages abandonnés, mesure d'un village enneigé.
+- Villages : features du décor, mesure d'un village enneigé.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
