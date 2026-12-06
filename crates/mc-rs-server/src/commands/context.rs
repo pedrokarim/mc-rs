@@ -165,6 +165,9 @@ pub struct CommandCx {
     pub origin: ExecOrigin,
     pub out: CommandOutputBuffer,
     pub depth: u32,
+    /// Nom canonique de la commande lancée (`teleport` pour `/tp`), fixé quand elle s'exécute : statistique
+    /// `SlashCommand` envoyée au joueur.
+    pub command_name: Option<String>,
 }
 
 impl CommandCx {
@@ -173,6 +176,7 @@ impl CommandCx {
             origin,
             out: CommandOutputBuffer::default(),
             depth: 0,
+            command_name: None,
         }
     }
 
@@ -182,6 +186,7 @@ impl CommandCx {
             origin,
             out: CommandOutputBuffer::default(),
             depth: self.depth + 1,
+            command_name: None,
         }
     }
 }

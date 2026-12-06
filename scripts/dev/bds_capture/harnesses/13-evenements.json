@@ -1,0 +1,126 @@
+{
+  "suite": "evenements",
+  "description": "Statistiques envoyées au joueur (paquet Event : commande lancée, mort), particules des blocs détruits par une explosion (LevelEventGeneric 2026) et cristal de l'End posé, gardé après un redémarrage. Le joueur est en survie sur une dalle de pierre autour de (0, 200, 0), point d'apparition compris.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 205 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/setworldspawn 0 200 0"},
+    {"command": "/spawnpoint @s 0 200 0"},
+    {"command": "/gamemode survival @s"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "commandes",
+      "domain": "evenements",
+      "description": "Statistique SlashCommand de sept commandes : réussite, alias (tp compté comme teleport), aucune cible, hors du monde, commande inconnue, erreur de syntaxe, execute.",
+      "steps": [
+        {"command": "/time set 1000"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/kill @e[type=cow]"},
+        {"command": "/fill 0 400 0 1 401 1 stone"},
+        {"command": "/nope"},
+        {"command": "/time set"},
+        {"command": "/execute as @s run time set 2000"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["Event"], "fields": ["Event.CommandName", "Event.SuccessCount", "Event.MessageCount", "Event.OutputMessages"]}
+      ]
+    },
+    {
+      "name": "mort-par-kill",
+      "domain": "evenements",
+      "description": "/kill @s : statistique PlayerDied sans instigateur, cause 13.",
+      "steps": [
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"packets": ["Event"], "where": {"Event.InRaid": false}, "fields": ["Event.AttackerEntityID", "Event.AttackerVariant", "Event.EntityDamageCause", "Event.InRaid"]}
+      ]
+    },
+    {
+      "name": "mort-par-chute",
+      "domain": "evenements",
+      "description": "Chute de 30 blocs sur la dalle : statistique PlayerDied sans instigateur, cause 5.",
+      "steps": [
+        {"command": "/effect @s instant_health 1 4"},
+        {"wait": "1s"},
+        {"command": "/tp @s 0.5 230 0.5"},
+        {"fall": true},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"packets": ["Event"], "where": {"Event.InRaid": false}, "fields": ["Event.AttackerEntityID", "Event.AttackerVariant", "Event.EntityDamageCause", "Event.InRaid"]}
+      ]
+    },
+    {
+      "name": "mort-par-un-zombie",
+      "domain": "evenements",
+      "description": "/damage de 100 points porté par un zombie : statistique PlayerDied avec le type d'acteur du zombie.",
+      "steps": [
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/summon zombie 4 200 4"},
+        {"wait": "1s"},
+        {"command": "/damage @s 100 entity_attack entity @e[type=zombie,c=1]"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"},
+        {"command": "/kill @e[type=!player]"}
+      ],
+      "compare": [
+        {"packets": ["Event"], "where": {"Event.InRaid": false}, "fields": ["Event.AttackerEntityID", "Event.AttackerVariant", "Event.EntityDamageCause", "Event.InRaid"]}
+      ]
+    },
+    {
+      "name": "explosion-de-tnt",
+      "domain": "evenements",
+      "description": "Bloc de TNT allumé par un bloc de redstone à 10 blocs du joueur, qui ne le sent pas : particule de l'explosion (LevelEvent 2025, donnée 4 = puissance) puis particule des blocs détruits (LevelEventGeneric 2026). Les blocs n'arrivent pas dans le même ordre (tirages différents), seul l'événement est comparé.",
+      "steps": [
+        {"command": "/tp @s -3.5 200 -3.5"},
+        {"command": "/setblock 4 200 4 tnt"},
+        {"command": "/setblock 4 200 5 redstone_block"},
+        {"wait": "6s"}
+      ],
+      "compare": [
+        {"packets": ["LevelEvent"], "where": {"EventType": 2025}, "fields": ["EventType", "EventData"]},
+        {"packets": ["LevelEventGeneric"], "where": {"EventID": 2026}, "fields": ["EventID"]}
+      ]
+    },
+    {
+      "name": "cristal-pose-sauvegarde",
+      "domain": "evenements",
+      "description": "Cristal de l'End posé sur un bloc d'obsidienne, puis arrêt du serveur, relance et reconnexion : le cristal est toujours là, au même endroit.",
+      "steps": [
+        {"command": "/fill -6 199 -6 6 199 6 stone"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 199 2 obsidian"},
+        {"command": "/give @s end_crystal"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"use": [2, 199, 2], "face": 1},
+        {"wait": "1s"},
+        {"restart": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"packets": ["AddActor"], "where": {"EntityType": "minecraft:ender_crystal"}, "fields": ["EntityType", "Position"]}
+      ]
+    }
+  ]
+}

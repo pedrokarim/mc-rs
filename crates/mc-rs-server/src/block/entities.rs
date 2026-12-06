@@ -469,8 +469,6 @@ fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Optio
     }
     let explosion =
         crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Tnt, middle);
-    w.level_event(LevelEvent::PARTICLE_EXPLODE, middle, 0);
-    w.sound(LevelSoundEvent::EXPLODE, middle);
     let result = explosion.compute_result(|x, y, z| {
         let id = w.get([x, y, z]);
         id != BLOCKS.air
@@ -480,6 +478,20 @@ fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Optio
             )
             && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
     });
+    // Donnée de la particule : la puissance (4), relevée sur BDS 1.26.66.1 (harnais `evenements/explosion-de-tnt`).
+    w.level_event(
+        LevelEvent::PARTICLE_EXPLODE,
+        middle,
+        explosion.radius as i32,
+    );
+    // Particules des blocs détruits, que BDS 1.26.66.1 envoie juste après la particule de l'explosion.
+    let blocks = mc_rs_proto::packets::world::LevelEventGeneric::block_explosion(
+        middle,
+        explosion.radius,
+        &result.blocks_destroyed,
+    );
+    w.packet(packet_id::LEVEL_EVENT_GENERIC, blocks.encode());
+    w.sound(LevelSoundEvent::EXPLODE, middle);
     let chance = 1.0 / explosion.radius;
     for pos in result.blocks_destroyed {
         let id = w.get(pos);

@@ -48,11 +48,14 @@ fn supports_soul_fire(id: u32) -> bool {
     matches!(state::short_name(id), "soul_sand" | "soul_soil")
 }
 
-/// PMMP `Block::burnsForever` : netherrack, magma, bedrock marquée `infiniburn_bit`.
-fn burns_forever(id: u32) -> bool {
+/// PMMP `Block::burnsForever` : netherrack, magma, bedrock marquée `infiniburn_bit`, et toute bedrock dans
+/// l'End (étiquette `infiniburn_end` de Java). Relevé sur BDS 1.26.66.1 : un feu posé sur la bedrock du portail
+/// de sortie brûle encore après 60 s à `randomTickSpeed` 300, le même feu sur de la bedrock de l'Overworld
+/// s'éteint en 22 s à la vitesse 1.
+fn burns_forever(id: u32, dimension: i32) -> bool {
     match state::short_name(id) {
         "netherrack" | "magma" => true,
-        "bedrock" => state::get_bool(id, "infiniburn_bit") == Some(true),
+        "bedrock" => dimension == 2 || state::get_bool(id, "infiniburn_bit") == Some(true),
         _ => false,
     }
 }
@@ -194,7 +197,7 @@ impl Behavior for Fire {
             result = Some(fire);
         }
         let mut can_spread = true;
-        if !burns_forever(down) {
+        if !burns_forever(down, w.dimension()) {
             if age(fire) == MAX_AGE {
                 if !physics::is_flammable(down) && w.rand_range(0, 3) == 3 {
                     can_spread = false;

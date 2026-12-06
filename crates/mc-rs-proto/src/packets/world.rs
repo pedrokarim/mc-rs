@@ -1287,6 +1287,91 @@ impl LevelEvent {
     }
 }
 
+// ── LevelEventGeneric (S→C, 124) ──
+//
+// VarInt32 identifiant de l'événement (`LevelEvent`)
+// composé NBT réseau sans en-tête ni nom, puis TAG_End. BDS range les clés dans l'ordre des octets de leur
+// nom (`std::map` du `CompoundTag`) : `pos10x` avant `pos1x`.
+
+/// Valeur d'une clé du composé d'un `LevelEventGeneric`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GenericValue {
+    Byte(u8),
+    Int(i32),
+    Float(f32),
+    String(String),
+}
+
+/// Événement de niveau à données libres : identifiant et composé de clés.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LevelEventGeneric {
+    pub event_id: i32,
+    pub data: std::collections::BTreeMap<String, GenericValue>,
+}
+
+impl LevelEventGeneric {
+    /// Particules d'une explosion (`ParticlesBlockExplosion`), jointes par BDS 1.26.66.1 à chaque explosion,
+    /// après la particule 2025 : centre, rayon, nombre de blocs détruits et position de chacun.
+    pub const BLOCK_EXPLOSION: i32 = 2026;
+    /// Compte des joueurs endormis (`SleepingPlayers`).
+    pub const SLEEPING_PLAYERS: i32 = 9801;
+
+    pub fn new(event_id: i32) -> Self {
+        Self {
+            event_id,
+            data: Default::default(),
+        }
+    }
+
+    pub fn with(mut self, key: impl Into<String>, value: GenericValue) -> Self {
+        self.data.insert(key.into(), value);
+        self
+    }
+
+    /// Événement 2026 d'une explosion de centre `origin` et de rayon `radius` qui détruit `blocks`, dans l'ordre :
+    /// `originX` à `originZ`, `pos<i>x` à `pos<i>z` en flottants, `radius`, `size` (relevé sur BDS 1.26.66.1,
+    /// cristaux de l'End).
+    pub fn block_explosion(origin: [f32; 3], radius: f32, blocks: &[[i32; 3]]) -> Self {
+        let mut event = Self::new(Self::BLOCK_EXPLOSION)
+            .with("originX", GenericValue::Float(origin[0]))
+            .with("originY", GenericValue::Float(origin[1]))
+            .with("originZ", GenericValue::Float(origin[2]))
+            .with("radius", GenericValue::Float(radius))
+            .with("size", GenericValue::Int(blocks.len() as i32));
+        for (i, block) in blocks.iter().enumerate() {
+            for (axis, value) in ["x", "y", "z"].iter().zip(block) {
+                event
+                    .data
+                    .insert(format!("pos{i}{axis}"), GenericValue::Float(*value as f32));
+            }
+        }
+        event
+    }
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(16 + 16 * self.data.len());
+        w.write_var_i32(self.event_id);
+        for (name, value) in &self.data {
+            let tag = match value {
+                GenericValue::Byte(_) => 1,
+                GenericValue::Int(_) => 3,
+                GenericValue::Float(_) => 5,
+                GenericValue::String(_) => 8,
+            };
+            w.write_u8(tag);
+            w.write_string(name);
+            match value {
+                GenericValue::Byte(v) => w.write_u8(*v),
+                GenericValue::Int(v) => w.write_var_i32(*v),
+                GenericValue::Float(v) => w.write_f32_le(*v),
+                GenericValue::String(v) => w.write_string(v),
+            }
+        }
+        w.write_u8(0);
+        w.into_bytes()
+    }
+}
+
 // ── LevelSoundEvent (S→C, 0x7B) ──
 
 pub struct LevelSoundEvent {
@@ -1631,5 +1716,46 @@ mod tests {
         let bytes = pkt.encode();
         // 00 FF 00 00 00 01
         assert_eq!(bytes, vec![0x00, 0xFF, 0x00, 0x00, 0x00, 0x01]);
+    }
+
+    /// Explosion d'un cristal de l'End relevée sur BDS 1.26.66.1 : centre (3,5 ; 61 ; 0,5), rayon 6, deux blocs
+    /// détruits (le feu en (0, 61, 3), une torche en (1, 62, 0)).
+    #[test]
+    fn block_explosion_matches_bds() {
+        fn float(out: &mut Vec<u8>, name: &str, value: f32) {
+            out.push(5);
+            out.push(name.len() as u8);
+            out.extend_from_slice(name.as_bytes());
+            out.extend_from_slice(&value.to_le_bytes());
+        }
+        let mut expected = vec![0xd4, 0x1f];
+        for (name, value) in [
+            ("originX", 3.5),
+            ("originY", 61.0),
+            ("originZ", 0.5),
+            ("pos0x", 0.0),
+            ("pos0y", 61.0),
+            ("pos0z", 3.0),
+            ("pos1x", 1.0),
+            ("pos1y", 62.0),
+            ("pos1z", 0.0),
+            ("radius", 6.0),
+        ] {
+            float(&mut expected, name, value);
+        }
+        expected.extend_from_slice(b"\x03\x04size\x04\x00");
+        let event =
+            LevelEventGeneric::block_explosion([3.5, 61.0, 0.5], 6.0, &[[0, 61, 3], [1, 62, 0]]);
+        assert_eq!(event.encode(), expected);
+    }
+
+    /// Au-delà de dix blocs, `pos10x` passe avant `pos1x`, comme dans le `CompoundTag` de BDS.
+    #[test]
+    fn block_explosion_keys_follow_byte_order() {
+        let blocks: Vec<[i32; 3]> = (0..11).map(|i| [i, 0, 0]).collect();
+        let event = LevelEventGeneric::block_explosion([0.0; 3], 4.0, &blocks);
+        let keys: Vec<&str> = event.data.keys().map(String::as_str).collect();
+        let first = keys.iter().position(|k| *k == "pos10x").unwrap();
+        assert!(first < keys.iter().position(|k| *k == "pos1x").unwrap());
     }
 }

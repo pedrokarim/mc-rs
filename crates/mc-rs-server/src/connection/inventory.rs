@@ -540,6 +540,7 @@ impl Connection {
         self.tick_health();
 
         let mut out = Vec::new();
+        out.extend(self.tick_portal_arrival());
         // Cassage en cours (PMMP `Player::onUpdate` → `SurvivalBlockBreakHandler::update`).
         if self.is_alive() {
             out.extend(self.tick_block_break());

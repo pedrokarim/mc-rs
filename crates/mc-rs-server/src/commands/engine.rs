@@ -151,6 +151,7 @@ pub fn run_line(
         }
     };
 
+    cx.command_name.get_or_insert_with(|| command.name.clone());
     match handler {
         Some(handler) => {
             let mut env = Env {
@@ -170,6 +171,9 @@ fn run_legacy(
     cx: &mut CommandCx,
     line: &str,
 ) {
+    let label = line.split_whitespace().next().unwrap_or_default();
+    cx.command_name
+        .get_or_insert_with(|| label.to_ascii_lowercase());
     match system.map.dispatch(runtime, line) {
         Ok(()) => cx.out.count(1),
         Err(error) => cx.out.error(error.to_string(), Vec::new()),

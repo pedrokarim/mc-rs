@@ -704,6 +704,11 @@ impl Connection {
         let respawn =
             combat_packets::encode_respawn(self.position, respawn_state::SEARCHING_FOR_SPAWN);
         self.player.out.to_self.push((packet_id::RESPAWN, respawn));
+        let died = self.player_died_event();
+        self.player
+            .out
+            .to_self
+            .push((packet_id::LEGACY_TELEMETRY_EVENT, died));
         self.player
             .out
             .to_self
@@ -716,7 +721,39 @@ impl Connection {
         info!("[{}] mort : {} {:?}", self.addr, key, params);
     }
 
-    /// Vide l'inventaire en gardant les objets marqués « gardés à la mort », sélection en 0.
+    /// Statistique `PlayerDied`, que BDS 1.26.66.1 envoie au mort juste avant le DeathInfo : type d'acteur de
+    /// l'instigateur (`ActorType::Undefined` sans instigateur), sa variante, cause des derniers dégâts. Relevé :
+    /// `/kill` donne (1, -1, 13), une chute (1, -1, 5), un `/damage` porté par un zombie (199456, 0, 2).
+    // shortcut: variante de l'instigateur 0 (relevé pour un zombie) et mort hors raid, à relever sur BDS pour un
+    // mob à variantes (chat, cheval) et pendant un raid
+    fn player_died_event(&self) -> Vec<u8> {
+        use crate::player::damage::AttackerKind;
+        let damage = self.player.last_damage.as_ref();
+        let instigator = damage
+            .and_then(|d| d.attacker.as_ref())
+            .and_then(|attacker| match &attacker.kind {
+                AttackerKind::Player { .. } => crate::actor_types::value("minecraft:player"),
+                AttackerKind::Mob { actor_type } | AttackerKind::Object { actor_type } => {
+                    crate::actor_types::value(actor_type)
+                }
+                AttackerKind::Firework => crate::actor_types::value("minecraft:fireworks_rocket"),
+            })
+            .unwrap_or(crate::actor_types::UNDEFINED);
+        mc_rs_proto::packets::telemetry::PlayerDiedEvent {
+            actor_unique_id: self.entity_runtime_id as i64,
+            instigator_actor_type: instigator,
+            instigator_variant: if instigator == crate::actor_types::UNDEFINED {
+                -1
+            } else {
+                0
+            },
+            damage_cause: damage.map_or(-1, |d| d.cause.actor_damage_cause()),
+            in_raid: false,
+        }
+        .encode()
+    }
+
+    /// Vide l'inventaire en gardant les objets marqués « gardés à la mort », sélection en 0.
     fn clear_inventory_on_death(&mut self) {
         for slot in 0..self.inventory.slots.len() {
             if !keeps_on_death(&self.inventory.slots[slot].item)

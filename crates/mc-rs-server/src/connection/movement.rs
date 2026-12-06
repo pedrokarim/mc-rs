@@ -395,7 +395,7 @@ impl Connection {
                         "[{}] Nether portal lit at ({},{},{})",
                         self.addr, ax, ay, az
                     );
-                    let built = mc_rs_proto::packets::dimension::PortalBuiltEvent {
+                    let built = mc_rs_proto::packets::telemetry::PortalBuiltEvent {
                         actor_unique_id: self.entity_runtime_id as i64,
                         dimension: self.current_dimension,
                     };

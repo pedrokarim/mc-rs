@@ -8,6 +8,7 @@ pub mod login;
 pub mod player;
 pub mod presentation;
 pub mod station;
+pub mod telemetry;
 pub mod world;
 
 /// Packet IDs for Minecraft Bedrock protocol version 924.

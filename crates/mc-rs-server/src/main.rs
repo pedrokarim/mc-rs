@@ -1,4 +1,5 @@
 #[allow(dead_code)]
+pub mod actor_types;
 pub mod advancements;
 pub mod ai;
 #[allow(dead_code)]
@@ -31,6 +32,7 @@ pub mod crafting;
 pub mod creative_content;
 #[allow(dead_code)]
 pub mod dimensions;
+pub mod dragon_fight_effects;
 pub mod dragon_fight_manager;
 #[allow(dead_code)]
 pub mod durability;
@@ -1056,109 +1058,16 @@ async fn main() {
                             info!("[dragon] dragon tué : portail de sortie rallumé");
                         }
                     }
-                    for effect in effects {
-                        use crate::dragon_fight_manager::DragonFightEffect as DE;
-                        match effect {
-                            DE::SpawnDragon { position } => {
-                                let e = mob_entities
-                                    .spawn(crate::mob_entities::MobKind::EnderDragon, position);
-                                let rid = e.base.entity_runtime_id;
-                                mob_entities.set_dimension(rid, 2);
-                                dragon_fight.on_dragon_spawned(rid);
-                            }
-                            DE::SpawnCrystal(crystal) => {
-                                let rid = crate::player_registry::next_entity_id() as u64;
-                                dragon_fight.on_crystal_spawned(rid, crystal);
-                            }
-                            DE::RemoveCrystal { runtime_id } => {
-                                let uid = runtime_id as i64;
-                                let remove = mc_rs_proto::packets::player::RemoveEntity {
-                                    entity_unique_id: uid,
-                                }
-                                .encode();
-                                broadcast_entity_remove_culled(
-                                    &mut connections,
-                                    &mut raknet,
-                                    uid,
-                                    &remove,
-                                );
-                            }
-                            DE::Beams(beams) => {
-                                for (runtime_id, target) in beams {
-                                    let data = mc_rs_proto::packets::player::SetActorData {
-                                        runtime_entity_id: runtime_id,
-                                        metadata: vec![crate::dragon_fight_manager::beam_metadata(target)],
-                                        tick: 0,
-                                    }
-                                    .encode();
-                                    broadcast_entity_packet_culled(
-                                        &mut connections,
-                                        &mut raknet,
-                                        runtime_id as i64,
-                                        packet_id::SET_ACTOR_DATA,
-                                        &data,
-                                    );
-                                }
-                            }
-                            DE::Explode {
-                                position,
-                                power,
-                                crystal,
-                                break_blocks,
-                            } => {
-                                let explosion = crate::explosion::Explosion {
-                                    radius: power,
-                                    break_blocks,
-                                    ..crate::explosion::Explosion::new(
-                                        crate::explosion::ExplosionSource::EndCrystal,
-                                        position,
-                                    )
-                                };
-                                apply_explosion(
-                                    &mut connections,
-                                    &mut raknet,
-                                    &mut item_entities,
-                                    &mut passive_entities,
-                                    &mut mob_entities,
-                                    worlds.get(2),
-                                    explosion,
-                                    crystal.unwrap_or(0),
-                                );
-                            }
-                            DE::Packet { id, payload } => {
-                                broadcast_packet_dim(&mut connections, &mut raknet, 2, id, &payload);
-                            }
-                            DE::HealDragon { runtime_id } => {
-                                if let Some(update) = mob_entities.heal(runtime_id, 1.0) {
-                                    broadcast_packet_dim(
-                                        &mut connections,
-                                        &mut raknet,
-                                        2,
-                                        packet_id::UPDATE_ATTRIBUTES,
-                                        &update,
-                                    );
-                                }
-                            }
-                            DE::Blocks(blocks) => {
-                                for (position, runtime_id) in blocks {
-                                    let update = mc_rs_proto::packets::world::UpdateBlock {
-                                        position,
-                                        runtime_id,
-                                        flags: 3,
-                                        layer: 0,
-                                    }
-                                    .encode();
-                                    broadcast_packet_dim(
-                                        &mut connections,
-                                        &mut raknet,
-                                        2,
-                                        packet_id::UPDATE_BLOCK,
-                                        &update,
-                                    );
-                                }
-                            }
-                        }
-                    }
+                    crate::dragon_fight_effects::apply(
+                        effects,
+                        &mut dragon_fight,
+                        &mut connections,
+                        &mut raknet,
+                        &mut item_entities,
+                        &mut passive_entities,
+                        &mut mob_entities,
+                        &|dimension| worlds.arc(dimension),
+                    );
                     show_end_crystals(&mut connections, &mut raknet, dragon_fight.crystals());
                 }
 
@@ -2319,6 +2228,29 @@ fn apply_explosion(
     let center = explosion.center;
     let air = BLOCKS.air;
 
+    let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
+
+    // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
+    // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
+    let griefing = explosion.break_blocks
+        && (mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper);
+    let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
+        let result = explosion.compute_result(|x, y, z| {
+            let id = cache.get_block(x, y, z);
+            if id == air {
+                return false;
+            }
+            // Bloc incassable (dureté négative : bedrock…) → ne casse pas.
+            crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
+        });
+        for b in &result.blocks_destroyed {
+            cache.set_block(b[0], b[1], b[2], air);
+        }
+        result.blocks_destroyed
+    } else {
+        Vec::new()
+    };
+
     // Effets audiovisuels : particule + son d'explosion (IDs BedrockProtocol). Donnée de la particule : la
     // puissance, relevée sur BDS 1.26.66.1 pour le creeper (3, mobs_movement.json), le cristal de l'End (6) et le
     // sommet d'un pilier refait par la réapparition du dragon (5).
@@ -2329,13 +2261,29 @@ fn apply_explosion(
         event_data: particle_data,
     }
     .encode();
-    let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
     broadcast_packet_dim(
         connections,
         raknet,
         dimension,
         packet_id::LEVEL_EVENT,
         &particle,
+    );
+    // Particules des blocs détruits (`LevelEventGeneric` 2026), que BDS 1.26.66.1 joint à chaque explosion après
+    // la particule : centre, rayon, puis chaque bloc détruit.
+    // shortcut: blocs dans l'ordre du calcul de mc-rs, pas dans celui de BDS (tirages différents), à reprendre avec
+    // le port exact des rayons de l'explosion
+    let blocks = mc_rs_proto::packets::world::LevelEventGeneric::block_explosion(
+        center,
+        explosion.radius,
+        &destroyed,
+    )
+    .encode();
+    broadcast_packet_dim(
+        connections,
+        raknet,
+        dimension,
+        packet_id::LEVEL_EVENT_GENERIC,
+        &blocks,
     );
     let boom = LevelSoundEvent::world_sound(LevelSoundEvent::EXPLODE, center).encode();
     broadcast_packet_dim(
@@ -2345,27 +2293,6 @@ fn apply_explosion(
         packet_id::LEVEL_SOUND_EVENT,
         &boom,
     );
-
-    // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
-    // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
-    let griefing = explosion.break_blocks
-        && (mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper);
-    let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
-        let result = explosion.compute_result(|x, y, z| {
-            let id = cache.get_block(x, y, z);
-            if id == air {
-                return false;
-            }
-            // Bloc incassable (dureté négative : bedrock…) → ne casse pas.
-            crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
-        });
-        for b in &result.blocks_destroyed {
-            cache.set_block(b[0], b[1], b[2], air);
-        }
-        result.blocks_destroyed
-    } else {
-        Vec::new()
-    };
 
     // 2) Broadcast UpdateBlock pour chaque bloc détruit.
     for b in &destroyed {
@@ -3160,51 +3087,32 @@ fn process_peer_events(
                             continue;
                         }
 
-                        // Cristal de l'End : un coup le détruit dans une explosion de puissance 6
-                        // (`EntityEnderCrystal::attackEntityFrom` de Java 1.12). Celui qui soignait le dragon
-                        // lui retire 10 points, avant l'explosion (BDS 1.26.66.1 : de 200 à 190 points, cause 10).
-                        let healing = dragon_fight.is_healing_crystal(attack.target_runtime_id);
+                        // Cristal de l'End : un coup le détruit (`destroy_end_crystal`), dans le monde du joueur qui
+                        // le frappe, celui où il le voit.
                         let is_crystal = dragon_fight.is_crystal(attack.target_runtime_id);
-                        // Le cristal explose dans le monde du joueur qui le frappe, celui où il le voit.
-                        let world = connections.get(&addr).map(|c| c.chunk_cache.clone());
-                        if let (Some(crystal), Some(world)) = (
-                            dragon_fight.on_crystal_destroyed(attack.target_runtime_id),
-                            world,
-                        ) {
-                            if let (true, Some(dragon)) =
-                                (healing, dragon_fight.dragon_runtime_id())
-                            {
-                                apply_mob_damage_broadcast(
-                                    mob_entities,
+                        if let Some(world) = connections.get(&addr).map(|c| c.chunk_cache.clone()) {
+                            let end = dragon_fight.end_world();
+                            let worlds = move |dimension: i32| {
+                                if dimension == 2 {
+                                    end.clone()
+                                } else {
+                                    world.clone()
+                                }
+                            };
+                            if is_crystal
+                                && crate::dragon_fight_effects::destroy_end_crystal(
+                                    attack.target_runtime_id,
+                                    dragon_fight,
                                     connections,
                                     raknet,
                                     item_entities,
-                                    dragon,
-                                    crate::dragon_fight_manager::HEALING_CRYSTAL_DAMAGE,
-                                    None,
-                                    crate::event::entity::DamageCause::BlockExplosion,
-                                );
+                                    passive_entities,
+                                    mob_entities,
+                                    &worlds,
+                                )
+                            {
+                                continue;
                             }
-                            let uid = crystal.runtime_id as i64;
-                            let remove = mc_rs_proto::packets::player::RemoveEntity {
-                                entity_unique_id: uid,
-                            }
-                            .encode();
-                            broadcast_entity_remove_culled(connections, raknet, uid, &remove);
-                            // shortcut: l'explosion ne blesse pas les mobs (dragon compris), à brancher avec les
-                            // dégâts d'explosion des mobs de l'agent `mobs`
-                            apply_mob_explosion(
-                                connections,
-                                raknet,
-                                item_entities,
-                                passive_entities,
-                                mob_entities,
-                                &world,
-                                crate::explosion::ExplosionSource::EndCrystal,
-                                crystal.runtime_id,
-                                crystal.position,
-                            );
-                            continue;
                         }
                         // Cristal indestructible (pilier refait pendant la réapparition du dragon).
                         if is_crystal {

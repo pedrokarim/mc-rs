@@ -88,6 +88,37 @@ impl ExecutionContext<'_> {
         }
     }
 
+    /// Statistique `SlashCommand` d'une commande lancée par un joueur, envoyée par BDS 1.26.66.1 juste avant le
+    /// CommandOutput, même quand `sendCommandFeedback` le supprime : nom canonique, réussites, clés des
+    /// messages d'erreur jointes par « ; ». Rien si la commande ne s'est pas exécutée.
+    pub fn send_slash_command_event(&mut self, addr: SocketAddr, cx: &super::CommandCx) {
+        let Some(name) = &cx.command_name else {
+            return;
+        };
+        let Some(actor_unique_id) = self
+            .connections
+            .get(&addr)
+            .map(|c| c.entity_runtime_id as i64)
+        else {
+            return;
+        };
+        let errors: Vec<&str> = cx
+            .out
+            .lines
+            .iter()
+            .filter(|l| !l.success)
+            .map(|l| l.message.as_str())
+            .collect();
+        let event = mc_rs_proto::packets::telemetry::SlashCommandEvent {
+            actor_unique_id,
+            success_count: cx.out.success_count as i32,
+            error_count: errors.len() as i32,
+            command_name: name.clone(),
+            error_list: errors.join(";"),
+        };
+        self.send_compressed(addr, packet_id::LEGACY_TELEMETRY_EVENT, &event.encode());
+    }
+
     /// Remet la réponse d'une commande à son origine : `CommandOutput` pour un joueur (origine de la
     /// requête renvoyée telle quelle, type `alloutput`, comme BDS), journal pour la console, tampon
     /// pour RCON.

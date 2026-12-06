@@ -5,12 +5,12 @@
 use std::net::SocketAddr;
 
 use mc_rs_command::{ArgValue, ParsedCommand, SelectorEntity};
-use mc_rs_proto::io::ProtoWriter;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::presentation::{
     self as wire, AnimateEntity, CameraFade, CameraFov, CameraInstruction, CameraSet, NpcDialogue,
     EASINGS,
 };
+use mc_rs_proto::packets::world::{GenericValue, LevelEventGeneric};
 
 use super::{addr_of, fmt2, name_of, names_of, players, position, targets, Env};
 use crate::commands::context::CommandCx;
@@ -598,39 +598,13 @@ pub fn dialogue(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 
 // --- Sons et musique ---
 
-/// Corps d'un `LevelEventGeneric` : composé NBT réseau sans en-tête, clés dans l'ordre alphabétique
-/// comme BDS.
-enum NbtValue<'a> {
-    Byte(u8),
-    Float(f32),
-    String(&'a str),
-}
-
-fn headless_compound(entries: &[(&str, NbtValue<'_>)]) -> Vec<u8> {
-    let mut w = ProtoWriter::new();
-    for (name, value) in entries {
-        let tag = match value {
-            NbtValue::Byte(_) => 1,
-            NbtValue::Float(_) => 5,
-            NbtValue::String(_) => 8,
-        };
-        w.write_u8(tag);
-        w.write_string(name);
-        match value {
-            NbtValue::Byte(v) => w.write_u8(*v),
-            NbtValue::Float(v) => w.write_f32_le(*v),
-            NbtValue::String(v) => w.write_string(v),
-        }
-    }
-    w.write_u8(0);
-    w.into_bytes()
-}
-
-fn level_event_generic(event: i32, data: &[u8]) -> Vec<u8> {
-    let mut w = ProtoWriter::new();
-    w.write_var_i32(event);
-    w.write_raw(data);
-    w.into_bytes()
+/// Composé d'une piste de `/music play|queue` (`LevelEventGeneric` 1900 ou 1901).
+fn music_track(event: i32, track: &str, fade: f32, repeat: u8, volume: f32) -> LevelEventGeneric {
+    LevelEventGeneric::new(event)
+        .with("fadeSeconds", GenericValue::Float(fade))
+        .with("repeatMode", GenericValue::Byte(repeat))
+        .with("trackName", GenericValue::String(track.to_string()))
+        .with("volume", GenericValue::Float(volume))
 }
 
 /// `/music play|queue <piste> [volume] [fondu] [répétition]`, `/music stop [fondu]`,
@@ -640,7 +614,7 @@ pub fn music(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let action = parsed.enum_value("action").unwrap_or_default().to_string();
     let fade = parsed.float("fadeSeconds").unwrap_or(0.0).clamp(0.0, 10.0);
     let volume = parsed.float("volume").unwrap_or(1.0).clamp(0.01, 1.0);
-    let (event, data, key, params) = match action.as_str() {
+    let (data, key, params) = match action.as_str() {
         "play" | "queue" => {
             let track = parsed.text("trackName").unwrap_or_default().to_string();
             if track.is_empty() {
@@ -649,40 +623,28 @@ pub fn music(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 return;
             }
             let repeat = u8::from(parsed.enum_value("repeatMode") == Some("loop"));
-            let data = headless_compound(&[
-                ("fadeSeconds", NbtValue::Float(fade)),
-                ("repeatMode", NbtValue::Byte(repeat)),
-                ("trackName", NbtValue::String(&track)),
-                ("volume", NbtValue::Float(volume)),
-            ]);
-            if action == "play" {
-                (1901, data, "commands.music.success.playAction", vec![track])
+            let event = if action == "play" { 1901 } else { 1900 };
+            let data = music_track(event, &track, fade, repeat, volume);
+            let key = if action == "play" {
+                "commands.music.success.playAction"
             } else {
-                (
-                    1900,
-                    data,
-                    "commands.music.success.queueAction",
-                    vec![track],
-                )
-            }
+                "commands.music.success.queueAction"
+            };
+            (data, key, vec![track])
         }
         "stop" => (
-            1902,
-            headless_compound(&[("fadeSeconds", NbtValue::Float(fade))]),
+            LevelEventGeneric::new(1902).with("fadeSeconds", GenericValue::Float(fade)),
             "commands.music.success.stopAction",
             Vec::new(),
         ),
         _ => (
-            1903,
-            headless_compound(&[("volume", NbtValue::Float(volume))]),
+            LevelEventGeneric::new(1903).with("volume", GenericValue::Float(volume)),
             "commands.music.success.volumeAction",
             vec![fmt2(f64::from(volume))],
         ),
     };
-    env.rt.broadcast_packet(
-        packet_id::LEVEL_EVENT_GENERIC,
-        &level_event_generic(event, &data),
-    );
+    env.rt
+        .broadcast_packet(packet_id::LEVEL_EVENT_GENERIC, &data.encode());
     cx.out.success(key, params);
     cx.out.count(1);
 }
@@ -851,14 +813,11 @@ mod tests {
     #[test]
     fn music_data_matches_bds_bytes() {
         // `/music play record.cat` sur BDS 1.26.66.1.
-        let data = headless_compound(&[
-            ("fadeSeconds", NbtValue::Float(0.0)),
-            ("repeatMode", NbtValue::Byte(0)),
-            ("trackName", NbtValue::String("record.cat")),
-            ("volume", NbtValue::Float(1.0)),
-        ]);
+        let data = music_track(1901, "record.cat", 0.0, 0, 1.0).encode();
         let bds = b"\x05\x0bfadeSeconds\x00\x00\x00\x00\x01\nrepeatMode\x00\x08\ttrackName\nrecord.cat\x05\x06volume\x00\x00\x80?\x00";
-        assert_eq!(data, bds.to_vec());
+        // Identifiant 1901 en VarInt32 (zigzag), puis le composé relevé.
+        assert_eq!(data[..2], [0xda, 0x1d]);
+        assert_eq!(data[2..], bds[..]);
     }
 
     #[test]
