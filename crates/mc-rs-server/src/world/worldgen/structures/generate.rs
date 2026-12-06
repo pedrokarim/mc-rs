@@ -106,7 +106,7 @@ pub(crate) fn place_structures(
     super::ocean_ruin::build(&mut canvas, &probe, &seeds, &ruins);
     let reach = super::ocean_monument::REACH;
     let monuments = starts_near(&probe, seed, GridStructure::Monument, cx, cz, reach);
-    super::ocean_monument::build(&mut canvas, &seeds, &monuments);
+    let monuments = super::ocean_monument::build(&mut canvas, &seeds, &monuments);
     let reach = super::woodland_mansion::REACH;
     let mansions = starts_near(&probe, seed, GridStructure::Mansion, cx, cz, reach);
     super::woodland_mansion::build(&mut canvas, &seeds, &mansions);
@@ -141,6 +141,9 @@ pub(crate) fn place_structures(
     // shortcut: ce générateur ne dépend pas de la graine chez BDS (deux mondes de même graine relevés n'ont aucun
     // wagonnet en commun) ; mc-rs prend la graine du chunk, à reprendre si sa source est retrouvée.
     let mut mobs_rng = BedrockRandom::new(seeds.at(cx, cz));
+    // shortcut: ordre des structures dans ce passage non relevé (monument, puis mine), à reprendre avec la source
+    // du générateur.
+    super::ocean_monument::place_mobs(&mut canvas, &mut mobs_rng, &monuments);
     super::mineshaft::place_minecarts(&mut canvas, &mut mobs_rng, &mines);
     canvas.finish_shapes();
     (canvas.block_entities, canvas.mobs)

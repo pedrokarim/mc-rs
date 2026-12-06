@@ -108,6 +108,7 @@ impl MobEntity {
         for (key, name) in [
             (keys::VARIANT, "Variant"),
             (keys::MARK_VARIANT, "MarkVariant"),
+            (keys::SKIN_ID, "SkinID"),
         ] {
             if let Some(v) = state::meta_int(&self.base, key).filter(|v| *v != 0) {
                 put(c, name, NbtTag::Int(v));
@@ -328,6 +329,7 @@ impl MobEntity {
         for (key, name) in [
             (keys::VARIANT, "Variant"),
             (keys::MARK_VARIANT, "MarkVariant"),
+            (keys::SKIN_ID, "SkinID"),
         ] {
             let value = n::int(c, name).unwrap_or(0);
             if state::meta_int(&self.base, key).is_some() || value != 0 {

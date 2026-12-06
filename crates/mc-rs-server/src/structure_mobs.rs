@@ -66,11 +66,8 @@ const VILLAGE_CAT_VARIANTS: [i32; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
 const BLACK_CAT_VARIANT: i32 = 9;
 
 /// Applique ce que l'événement d'apparition de la créature `mob` règle dans sa définition vanilla de 1.26.60
-/// (`.reference/bedrock-samples`), en plus du petit ([`baby_chance`]) : robe du chat, métier et type de biome
-/// du villageois.
-///
-/// shortcut: l'apparence du villageois (`minecraft:skin_id`, six valeurs) n'est pas envoyée, mc-rs n'ayant pas
-/// relevé sa clé de métadonnées chez BDS, à reprendre avec une capture d'un villageois de village.
+/// (`.reference/bedrock-samples`), en plus du petit ([`baby_chance`]) : robe du chat, métier, apparence et type
+/// de biome du villageois.
 fn apply_spawn_event(
     entity: &mut MobEntity,
     mob: &StructureMob,
@@ -94,6 +91,9 @@ fn apply_spawn_event(
             set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
         }
         ("minecraft:villager_v2", Some("minecraft:spawn_from_village")) => {
+            // Apparence tirée parmi six groupes de même poids (`villager_skin_0` à `villager_skin_5`).
+            let skin = MetadataValue::Int(rng.gen_range(0..6));
+            set_meta(&mut entity.base, keys::SKIN_ID, types::INT, skin);
             // Adulte : sans métier 90 fois sur 100, idiot du village 10 fois.
             if !entity.baby && rng.gen_range(0..100) < 10 {
                 let variant = MetadataValue::Int(Profession::Nitwit as i32);
@@ -178,9 +178,44 @@ mod tests {
             "minecraft:piglin",
             "minecraft:piglin_brute",
             "minecraft:hoglin",
+            "minecraft:guardian",
+            "minecraft:chest_minecart",
         ] {
             assert!(MobKind::parse(identifier).is_some(), "{identifier}");
         }
+    }
+
+    /// Villageois d'un village : apparence de 0 à 5, gardée par la sauvegarde (`SkinID`, comme BDS).
+    #[test]
+    fn village_villager_gets_a_skin() {
+        let mob = StructureMob {
+            identifier: "minecraft:villager_v2".into(),
+            event: Some("minecraft:spawn_from_village".into()),
+            position: [0.5, 64.0, 0.5],
+            loot: None,
+        };
+        let mut seen = [false; 6];
+        let mut rng = rand::thread_rng();
+        for _ in 0..200 {
+            let mut entity =
+                MobEntity::spawn(MobKind::parse(&mob.identifier).unwrap(), mob.position);
+            apply_spawn_event(&mut entity, &mob, &[], &mut rng);
+            let skin = crate::entity_interact::state::meta_int(
+                &entity.base,
+                crate::entity_interact::state::keys::SKIN_ID,
+            )
+            .unwrap();
+            seen[skin as usize] = true;
+            if skin != 0 {
+                let back = MobEntity::load_nbt(&entity.save_nbt(0), 0).unwrap();
+                let key = crate::entity_interact::state::keys::SKIN_ID;
+                assert_eq!(
+                    crate::entity_interact::state::meta_int(&back.base, key),
+                    Some(skin)
+                );
+            }
+        }
+        assert!(seen.iter().all(|s| *s));
     }
 
     #[test]

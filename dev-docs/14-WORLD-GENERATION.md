@@ -281,7 +281,7 @@ ouvert (raccourci noté dans `block/container.rs`).
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
-| Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardien de chaque chunk ; les 25 blocs restants sont du terrain sous un pilier |
+| Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | test du gardien déjà présent dans le chunk ; les 25 blocs restants sont du terrain sous un pilier |
 | Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | |
 | Vestige de bastion (Nether) | 4 relevés, un de chaque type : 99,70 à 99,98 % des blocs des pièces identiques, 99,65 à 99,98 % états compris ; 11 graines de butin sur 11 ; brutes au complet | barbe sur le relief |
 
@@ -292,8 +292,17 @@ que les apparitions naturelles soient activées ou non. Ce sont la sorcière et 
 villageois et le zombie-villageois de l'igloo (l'ancien type chez BDS, créé en `_v2` par mc-rs), les créatures des
 blocs de données des villages (identifiant et événement, 5 % de petits villageois, 25 % de chatons), les
 vindicateurs, les évocateurs et les allays du manoir, le golem, les pillards, le capitaine et les allays de
-l'avant-poste, le gardien ancien de chaque aile et du penthouse du monument, les piglins, brutes et hoglins des
-bastions, les wagonnets à coffre des mines.
+l'avant-poste, le gardien de chaque chunk du monument et le gardien ancien de chaque aile et du penthouse, les
+piglins, brutes et hoglins des bastions, les wagonnets à coffre des mines.
+
+Le bâtiment du monument fait apparaître un gardien pour chaque chunk qu'il touche (0x4f6be60) : une pièce tirée
+parmi toutes sauf le penthouse (`nextInt(n - 1)`), un point de sa boîte (un `nextFloat` par axe), puis les gardiens
+anciens. BDS saute ce gardien si un autre est déjà dans la boîte du chunk ; mc-rs le crée toujours. Sur le monument
+de (1080, 130), mc-rs pose 25 gardiens entre y = 39 et 50 ; BDS en montre 18 et 21 dans deux relevés de 30
+secondes, entre y = 40 et 50, puis 30 une minute plus tard.
+
+Les villageois des villages tirent leur apparence (`minecraft:skin_id`, clé de métadonnées 104, de 0 à 5, relevée
+dans l'AddActor de dix villageois de BDS) et la gardent dans la sauvegarde (`SkinID`).
 
 Les wagonnets suivent `postProcessMobsAt` des couloirs (0x4f4bd40) : chaque section tire deux `nextInt(100)` et
 pose un wagonnet sur un tirage nul, sur une case d'air au-dessus d'un bloc non vide, avec un rail droit d'axe tiré et
@@ -315,9 +324,7 @@ dans six villages, autant de golems, de chats, de vaches, de moutons, de chevaux
 sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bloc ; dans un manoir, 14 vindicateurs,
 2 évocateurs et 12 allays, autant que BDS. En jeu, un bot reçoit de mc-rs les 20 créatures du village de
 (-700, -1500), autant que la sauvegarde de BDS. Les bastions sont mesurés plus bas. La cabane, l'igloo et
-l'avant-poste n'ont pas été relevés. Manquent l'apparence du villageois (`skin_id`, clé de métadonnées non
-relevée), le gardien que le bâtiment du monument fait apparaître dans chaque chunk (position tirée dans une pièce
-au hasard, tirage non porté) et les zombies des villages abandonnés.
+l'avant-poste n'ont pas été relevés. Manquent les zombies des villages abandonnés.
 
 #### Structures puzzle
 
@@ -636,8 +643,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
-- Créatures des structures : apparence des villageois (`skin_id`), sorts de l'évocateur, gardien de chaque chunk
-  du monument.
+- Créatures des structures : sorts de l'évocateur, gardien du monument sauté quand le chunk en a déjà un.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.

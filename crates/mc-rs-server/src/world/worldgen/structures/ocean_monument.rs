@@ -461,10 +461,15 @@ static B: LazyLock<Blocks> = LazyLock::new(|| Blocks {
 });
 
 /// Pose dans le `canvas` les monuments des chunks `starts` (candidats de la grille acceptés par le biome) dont
-/// le bâtiment touche le chunk, avec le générateur du chunk.
-pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, starts: &[(i32, i32)]) {
+/// le bâtiment touche le chunk, avec le générateur du chunk, et les rend pour leurs gardiens ([`place_mobs`]).
+pub(super) fn build(
+    canvas: &mut Canvas,
+    seeds: &ChunkSeeds,
+    starts: &[(i32, i32)],
+) -> Vec<Monument> {
     let (cx, cz) = (canvas.chunk_x, canvas.chunk_z);
     let mut rng = None;
+    let mut monuments = Vec::new();
     for &(sx, sz) in starts {
         let monument = create(canvas.seed, sx, sz);
         if !monument.building.bb.touches_chunk(cx, cz) {
@@ -472,7 +477,50 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, starts: &[(i32, i32
         }
         let rng = rng.get_or_insert_with(|| BedrockRandom::new(seeds.at(cx, cz)));
         place(canvas, rng, &monument);
+        monuments.push(monument);
     }
+    monuments
+}
+
+/// Créatures des monuments `monuments` (rendus par [`build`]), tirées dans `rng`, le générateur des créatures du
+/// chunk : le gardien du bâtiment, puis les gardiens anciens des pièces (`postProcessMobsAt` du bâtiment,
+/// 0x4f6be60).
+pub(super) fn place_mobs(canvas: &mut Canvas, rng: &mut BedrockRandom, monuments: &[Monument]) {
+    for monument in monuments {
+        guardian(canvas, rng, monument);
+        elders(canvas, monument);
+    }
+}
+
+/// Gardien que le bâtiment fait apparaître pour chaque chunk qu'il touche (0x4f6be60) : une pièce tirée parmi
+/// toutes sauf la dernière, le penthouse (`nextInt(n - 1)`), puis un point de sa boîte, un `nextFloat` par axe
+/// (`x0 + (x1 - x0) × f`). Le point peut tomber hors du chunk, comme chez BDS.
+///
+/// shortcut: BDS ne le crée que si aucun gardien n'est déjà dans la boîte du chunk (venu d'un chunk voisin) ; mc-rs
+/// le crée toujours, à reprendre si le nombre de gardiens d'un monument s'écarte de celui de BDS.
+fn guardian(canvas: &mut Canvas, rng: &mut BedrockRandom, monument: &Monument) {
+    let rooms = monument.pieces.len() as i32 - 1;
+    let index = if rooms < 1 {
+        0
+    } else {
+        rng.next_int(rooms) as usize
+    };
+    let Some(p) = monument.pieces.get(index) else {
+        return;
+    };
+    let mut along = |a: i32, b: i32| {
+        let f = rng.next_float();
+        a as f32 + (b as f32 - a as f32) * f
+    };
+    let x = along(p.bb.x0, p.bb.x1);
+    let y = along(p.bb.y0, p.bb.y1);
+    let z = along(p.bb.z0, p.bb.z1);
+    canvas.mobs.push(StructureMob {
+        identifier: "minecraft:guardian".to_string(),
+        event: None,
+        position: [x, y, z],
+        loot: None,
+    });
 }
 
 /// Pose dans le `canvas` la part du monument qui touche son chunk.
@@ -490,17 +538,12 @@ fn place(canvas: &mut Canvas, rng: &mut BedrockRandom, monument: &Monument) {
             pose.piece(p);
         }
     }
-    elders(canvas, monument);
 }
 
 /// Gardiens anciens des deux ailes et du penthouse (`postProcessMobsAt`, 0x4f7b670 et 0x4f7c1b0, apparition
 /// 0x4f5f890) : un par pièce, créé par le chunk qui contient le centre de la pièce, au centre de la case
 /// locale (6, 1, 6) de la première aile, (16, 1, 6) de la seconde (drapeau +0x54 posé par 0x4f5fb80), (6, 1, 3)
 /// du penthouse.
-///
-/// shortcut: le gardien que le bâtiment fait apparaître dans chaque chunk à un point tiré dans une salle
-/// (0x4f6be60, générateur des créatures du chunk) n'est pas créé, ni le test de BDS qui attend que le chunk du
-/// gardien ancien soit chargé ; à reprendre avec les apparitions des monuments.
 fn elders(canvas: &mut Canvas, monument: &Monument) {
     let mut wings = 0;
     for p in &monument.pieces {

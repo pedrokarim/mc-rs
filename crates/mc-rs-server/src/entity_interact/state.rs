@@ -47,6 +47,9 @@ pub mod keys {
     pub const TRADE_TIER: u32 = 101;
     pub const MAX_TRADE_TIER: u32 = 102;
     pub const TRADE_EXPERIENCE: u32 = 103;
+    /// Apparence du villageois (`minecraft:skin_id`, 0 à 5) : Int, relevé dans l'AddActor des villageois d'un
+    /// village de BDS 1.26.66.1.
+    pub const SKIN_ID: u32 = 104;
     pub const IS_BUOYANT: u32 = 119;
     pub const BUOYANCY_DATA: u32 = 121;
 }
