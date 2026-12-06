@@ -380,6 +380,7 @@ pub(crate) type ChunkGrid = (
 /// décoration et capable de la garder, comme l'herbe marine ; l'eau va dans la seconde couche du
 /// sous-chunk). Séparé de la sérialisation pour pouvoir l'inspecter (tests / diagnostics).
 /// Terrain d'un chunk avant les features : forme, aquifères, surface rules, bedrock du fond, canyons et grottes.
+#[derive(Clone)]
 struct BaseTerrain {
     grid: Box<[u32]>,
     /// Plus haut bloc de densité positive du bruit seul, par colonne `[x][z]`.
@@ -395,11 +396,66 @@ struct BaseTerrain {
 }
 
 /// Blocs du chunk `(cx, cz)` avant les features (voir [`BaseTerrain`]), pour les features de BDS qui lisent le
-/// terrain des chunks voisins (`lakes`).
+/// terrain des chunks voisins (`lakes`, `dungeons`). Le terrain calculé est gardé pour la génération du chunk
+/// lui-même ([`take_base_terrain`]), qui ne le recalcule pas.
 pub(super) fn terrain_grid(seed: u64, cx: i32, cz: i32) -> Box<[u32]> {
+    if let Some(base) = BASES.lock().unwrap().get(seed, cx, cz) {
+        return base.grid.clone();
+    }
     let router = with_router(seed, |r| r.clone());
     let climate = super::climate::ClimateSampler::from_router(&router);
-    base_terrain(seed, cx, cz, &router, &climate).grid
+    let base = base_terrain(seed, cx, cz, &router, &climate);
+    let grid = base.grid.clone();
+    BASES.lock().unwrap().insert(seed, cx, cz, base);
+    grid
+}
+
+/// Terrains avant features calculés pour un chunk voisin et pas encore repris par la génération de leur chunk.
+#[derive(Default)]
+struct BaseCache {
+    entries: HashMap<(u64, i32, i32), BaseTerrain>,
+    order: std::collections::VecDeque<(u64, i32, i32)>,
+}
+
+/// Terrains gardés au plus : environ 500 Ko chacun.
+const BASE_CAPACITY: usize = 64;
+
+impl BaseCache {
+    fn get(&self, seed: u64, cx: i32, cz: i32) -> Option<&BaseTerrain> {
+        self.entries.get(&(seed, cx, cz))
+    }
+
+    fn insert(&mut self, seed: u64, cx: i32, cz: i32, base: BaseTerrain) {
+        if self.entries.insert((seed, cx, cz), base).is_none() {
+            self.order.push_back((seed, cx, cz));
+        }
+        while self.entries.len() > BASE_CAPACITY {
+            let Some(oldest) = self.order.pop_front() else {
+                break;
+            };
+            self.entries.remove(&oldest);
+        }
+    }
+
+    fn take(&mut self, seed: u64, cx: i32, cz: i32) -> Option<BaseTerrain> {
+        let base = self.entries.remove(&(seed, cx, cz))?;
+        self.order.retain(|k| *k != (seed, cx, cz));
+        Some(base)
+    }
+}
+
+static BASES: LazyLock<Mutex<BaseCache>> = LazyLock::new(|| Mutex::new(BaseCache::default()));
+
+/// Terrain avant features du chunk `(cx, cz)`, repris du cache s'il a déjà été calculé pour un voisin.
+fn take_base_terrain(
+    seed: u64,
+    cx: i32,
+    cz: i32,
+    router: &NoiseRouter,
+    climate: &super::climate::ClimateSampler,
+) -> BaseTerrain {
+    let cached = BASES.lock().unwrap().take(seed, cx, cz);
+    cached.unwrap_or_else(|| base_terrain(seed, cx, cz, router, climate))
 }
 
 fn base_terrain(
@@ -549,10 +605,12 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         biome_idx,
         own_biomes,
         water_before,
-    } = base_terrain(seed, chunk_x, chunk_z, &router, &climate);
+    } = take_base_terrain(seed, chunk_x, chunk_z, &router, &climate);
     let biome3d: Vec<[[u16; 4]; 4]> = own_biomes.to_vec();
 
-    // 3c) Lacs de lave de surface, avant la passe souterraine comme chez BDS (`lakes`).
+    // 3c) Lacs de lave de surface, avant la passe souterraine comme chez BDS (`lakes`). Le terrain est gardé pour
+    // les donjons, posés après les structures (`dungeons`).
+    super::dungeons::remember_terrain(seed, chunk_x, chunk_z, &grid);
     super::lakes::place(&mut grid, seed, chunk_x, chunk_z);
 
     // 4) Passe souterraine de Bedrock : minerais, granite, diorite, andésite, tuf, gravier et argile,
@@ -666,7 +724,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 5) Décoration riche par biome (lianes, herbe/fleurs, aquatique :
     // kelp/seagrass/coraux). Pilotée par les noms de biome Java, opère
     // directement sur la grille. (Les arbres sont posés en 4b ci-dessus.)
-    let mut block_entities = super::decoration::decorate(
+    super::decoration::decorate(
         &mut grid,
         seed,
         chunk_x,
@@ -677,20 +735,16 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &biome3d,
     );
 
-    // 6) Structures (épaves…), après la décoration.
+    // 6) Structures (épaves…), après la décoration, puis les donjons, que BDS pose après les structures : une
+    // block entity de structure sur une case que le donjon a changée disparaît.
     let (structures, mobs) =
         super::structures::generate::place_structures(&mut grid, seed, chunk_x, chunk_z);
-    // Un coffre ou un générateur de donjon recouvert par une structure perd sa block entity.
-    let (chest, spawner) = (
-        BLOCKS.get("minecraft:chest"),
-        BLOCKS.get("minecraft:mob_spawner"),
-    );
-    block_entities.retain(|b| {
-        let [x, y, z] = b.position;
-        let block = grid[grid_index((x - base_x) as usize, y, (z - base_z) as usize)];
-        (block == chest || block == spawner) && !structures.iter().any(|s| s.position == b.position)
-    });
-    block_entities.extend(structures);
+    let (dungeon_entities, carved) = super::dungeons::place(&mut grid, seed, chunk_x, chunk_z);
+    let mut block_entities: Vec<_> = structures
+        .into_iter()
+        .filter(|b| !carved.contains(&b.position))
+        .collect();
+    block_entities.extend(dungeon_entities);
 
     let waterlogged: Box<[bool]> = grid
         .iter()

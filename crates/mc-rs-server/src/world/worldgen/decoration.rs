@@ -15,7 +15,6 @@
 use super::super::block_registry::BLOCKS;
 use super::super::random::Random;
 use super::noise_chunk::{grid_index, MAX_Y, MIN_Y, SEA_LEVEL};
-use crate::block_entities::{BlockEntity, BlockEntityKind};
 
 /// Palette d'IDs runtime résolus une fois.
 pub(super) struct Pal {
@@ -599,87 +598,6 @@ fn decorate_deep_dark(
     }
 }
 
-/// Donjon (monster room) : petite salle de cobblestone/mossy avec spawner +
-/// coffres, sous terre. ~1/3 des chunks tentent d'en placer un. Rend les block entities du générateur de
-/// monstres et des coffres, en coordonnées du monde.
-///
-/// shortcut: salle, fréquence et aléa propres à mc-rs, pas la `MonsterRoomFeature` de BDS (codée en dur, non
-/// relue) ; à reprendre avec la décoration tirée des features et des graines de BDS.
-fn decorate_dungeon(
-    grid: &mut [u32],
-    pal: &Pal,
-    rng: &mut Random,
-    chunk_x: i32,
-    chunk_z: i32,
-) -> Vec<BlockEntity> {
-    let mut block_entities = Vec::new();
-    if rng.next_bounded_int(3) != 0 {
-        return block_entities;
-    }
-    let world = |x: i32, y: i32, z: i32| [chunk_x * 16 + x, y, chunk_z * 16 + z];
-    for _ in 0..16 {
-        let lx = 3 + rng.next_bounded_int(10);
-        let lz = 3 + rng.next_bounded_int(10);
-        let cy = MIN_Y + 8 + rng.next_bounded_int(50);
-        if !is_rock(pal, at(grid, lx, cy - 1, lz)) {
-            continue;
-        }
-        let half = 1 + rng.next_bounded_int(2); // intérieur 3×3 ou 5×5
-        for dx in -(half + 1)..=(half + 1) {
-            for dz in -(half + 1)..=(half + 1) {
-                for dy in -1..=3 {
-                    let (x, y, z) = (lx + dx, cy + dy, lz + dz);
-                    let edge = dx.abs() == half + 1 || dz.abs() == half + 1 || dy == -1 || dy == 3;
-                    if let Some(i) = idx_ok(x, y, z) {
-                        grid[i] = if edge {
-                            if rng.next_bounded_int(4) == 0 {
-                                pal.mossy_cobblestone
-                            } else {
-                                pal.cobblestone
-                            }
-                        } else {
-                            pal.air
-                        };
-                    }
-                }
-            }
-        }
-        // Spawner au centre, avec le monstre de `MonsterRoomFeature` de Java : squelette, zombie (deux chances
-        // sur quatre) ou araignée.
-        if let Some(i) = idx_ok(lx, cy, lz) {
-            grid[i] = pal.mob_spawner;
-            let mob = [
-                "minecraft:skeleton",
-                "minecraft:zombie",
-                "minecraft:zombie",
-                "minecraft:spider",
-            ][rng.next_bounded_int(4) as usize];
-            block_entities.push(BlockEntity::new_spawner(world(lx, cy, lz), mob));
-        }
-        // 1-2 coffres au sol (intérieur).
-        for _ in 0..(1 + rng.next_bounded_int(2)) {
-            let px = lx + rng.next_range(-half, half);
-            let pz = lz + rng.next_range(-half, half);
-            if at(grid, px, cy, pz) == pal.air && !(px == lx && pz == lz) {
-                if let Some(i) = idx_ok(px, cy, pz) {
-                    grid[i] = pal.chest;
-                    let mut be = BlockEntity::new(BlockEntityKind::Chest, world(px, cy, pz));
-                    let loot_seed = rng.next_int() as u32;
-                    super::structures::place::fill_loot(
-                        &mut be,
-                        "minecraft:simple_dungeon",
-                        loot_seed,
-                    );
-                    block_entities.retain(|b| b.position != be.position);
-                    block_entities.push(be);
-                }
-            }
-        }
-        return block_entities;
-    }
-    block_entities
-}
-
 /// Puits du désert : structure de grès avec bassin d'eau + piliers, en surface
 /// de désert. Très rare (~1/1000).
 fn decorate_desert_well(
@@ -748,7 +666,7 @@ pub fn decorate(
     biome_names: &[String],
     surfaces: &[[i32; 16]; 16],
     biome3d: &[[[u16; 4]; 4]],
-) -> Vec<BlockEntity> {
+) {
     let pal = Pal::new();
     let mut rng = Random::new(
         0x9e37_79b9_i64
@@ -818,13 +736,11 @@ pub fn decorate(
     decorate_lush(grid, &pal, biome3d, biome_names, &mut rng);
     decorate_deep_dark(grid, &pal, biome3d, biome_names, &mut rng);
 
-    // ── Structures : donjons (spawner + coffres), puits du désert ──
-    let block_entities = decorate_dungeon(grid, &pal, &mut rng, chunk_x, chunk_z);
+    // ── Structures : puits du désert (les donjons sont posés après les structures, `dungeons`) ──
     decorate_desert_well(grid, &pal, biome_idx, biome_names, surfaces, &mut rng);
 
     // ── Neige/glace (biomes froids), en dernier (top layer) ──
     decorate_snow(grid, &pal, biome_idx, biome_names, surfaces);
-    block_entities
 }
 
 /// Pose la végétation au sol en **touffes** (clumps), sémantique vanilla
@@ -1233,42 +1149,6 @@ mod tests {
             }
         }
         assert!(found, "aucune géode placée sur 200 essais");
-    }
-
-    #[test]
-    fn dungeon_places_spawner_and_chest() {
-        let pal = Pal::new();
-        let mut found = false;
-        for s in 0..40i64 {
-            let mut g = vec![pal.stone; GRID_LEN].into_boxed_slice();
-            let mut rng = Random::new(s);
-            let bes = decorate_dungeon(&mut g, &pal, &mut rng, 2, -3);
-            if g.contains(&pal.mob_spawner) {
-                assert!(g.contains(&pal.cobblestone), "donjon sans murs");
-                // Une block entity par générateur et par coffre, à la position du monde du bloc.
-                for be in &bes {
-                    let [x, y, z] = be.position;
-                    let block = g[grid_index((x - 32) as usize, y, (z + 48) as usize)];
-                    match be.kind {
-                        BlockEntityKind::MobSpawner => {
-                            assert_eq!(block, pal.mob_spawner);
-                            assert!(be.spawn_entity.is_some());
-                        }
-                        BlockEntityKind::Chest => {
-                            assert_eq!(block, pal.chest);
-                            let loot = be.loot.as_ref().expect("coffre sans butin");
-                            assert_eq!(loot.table, "loot_tables/chests/simple_dungeon.json");
-                        }
-                        other => panic!("block entity inattendue {other:?}"),
-                    }
-                }
-                let chests = g.iter().filter(|&&b| b == pal.chest).count();
-                assert_eq!(bes.len(), 1 + chests);
-                found = true;
-                break;
-            }
-        }
-        assert!(found, "aucun donjon placé sur 40 essais");
     }
 
     #[test]

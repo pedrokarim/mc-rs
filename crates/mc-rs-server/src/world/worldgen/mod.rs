@@ -16,6 +16,7 @@ pub mod data;
 pub mod decoration;
 pub mod density;
 pub mod disks;
+pub mod dungeons;
 pub mod features;
 pub mod lakes;
 pub mod noise_chunk;

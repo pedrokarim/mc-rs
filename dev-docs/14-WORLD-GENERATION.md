@@ -51,8 +51,9 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
 5. Passe souterraine (`ore_features.rs`) : filons de ce chunk et des voisins qui débordent chez lui.
 6. Arbres, rejoués sur les 3 × 3 chunks autour (seuls les blocs du chunk sont écrits).
 7. Décoration (`decoration.rs`, `disks.rs`) : herbe, fleurs, lianes, plantes aquatiques, coraux, disques, géodes,
-   spéléothèmes, grottes luxuriantes, sculk, donjons, puits du désert.
-8. Structures (`structures/generate.rs`), qui rendent aussi leurs block entities (coffres, générateurs de monstres).
+   spéléothèmes, grottes luxuriantes, sculk, puits du désert.
+8. Structures (`structures/generate.rs`), qui rendent aussi leurs block entities (coffres, générateurs de monstres),
+   puis donjons (`dungeons.rs`), rejoués sur les 2 × 2 chunks sources qui débordent chez lui.
 9. Seconde couche d'eau des blocs posés dans une source, sérialisation des sous-chunks et des biomes 3D.
 
 La lumière est calculée ensuite dans le thread de génération (`world/light.rs`), hors de ce module.
@@ -277,7 +278,8 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
-| Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
+| Donjon | 7 générateurs relevés : 5 identiques (position, monstre, coffres et leur orientation) ; les 2 autres refusés sur le terrain de mc-rs | terrain vu au moment de la décision (voir « Donjons ») |
+| Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
@@ -630,6 +632,29 @@ Mesure (graine 4817747595384169343, 10 × 10 chunks autour du point d'apparition
 chunks -3, -1 et 1, -1 ; mc-rs pose les mêmes, 98 et 101 blocs de lave tous à la même place (tests
 `lakes::tests`), et aucun autre. Les autres écarts dans leurs boîtes viennent du terrain (pierre chez BDS, terre chez
 mc-rs, hors des cases du lac) et de la végétation.
+
+## Donjons
+
+BDS tire ses donjons dans `OverworldGenerator::postProcess` (0x517cd10), juste après le lac de lave et avec le
+même générateur. Sur un monde neuf : 4 essais profonds en `y = nextInt(58) − 58`, puis 10 essais en
+`y = nextInt(320)`, chacun en `(16 cx + 8 + nextInt(16), y, 16 cz + 8 + nextInt(16))`. `MonsterRoomFeature`
+(0x51d8680) suit celui de Java 1.17 : refus si le sol ou le plafond n'est pas solide ou s'il n'y a pas de 1 à
+5 ouvertures, puis salle d'air, murs de pierre taillée, sol moussu trois fois sur quatre, deux coffres au plus
+(trois essais chacun, sur de l'air qui touche exactement un bloc solide) et le générateur au centre (squelette,
+zombie, zombie ou araignée). Un coffre déjà posé compte comme bloc solide : son matériau, le bois, l'est.
+mc-rs tirait un donjon une fois sur trois par chunk, avec une salle à lui ; il suit maintenant ces tirages
+(`dungeons.rs`).
+
+BDS pose les structures avant les donjons : un donjon peut s'ouvrir sur un couloir de mine, et ses blocs
+remplacent ceux de la structure (une barrière de mine devient de la pierre taillée). mc-rs décide les donjons d'un
+chunk sur le terrain avant features des chunks que leurs boîtes touchent, structures posées.
+
+Mesure (graine 4817747595384169343) : sur 7 générateurs relevés sur BDS, mc-rs en pose 5 à l'identique, position,
+monstre et coffres compris (test `dungeons::tests::dungeons_match_bds`). Les 2 autres sont refusés chez mc-rs : BDS
+décide sur le monde tel qu'il est à son `postProcess`, features des voisins déjà posées, mc-rs sur le terrain avant
+features (raccourci noté dans `dungeons.rs`). Coût : 8 × 8 chunks générés à la suite passent de 7,4 à 10,0 s, le terrain
+des chunks du bord étant calculé en plus et les structures posées deux fois ; le terrain calculé pour un voisin
+sert à sa propre génération.
 
 ## Décoration
 
