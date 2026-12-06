@@ -23,8 +23,9 @@ ne disent rien de la parité avec BDS.
 - Mobs : collision entre entités, villageois et commerce, mobs volants, slimes et phantoms naturels :
   [`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 - Entités sauvegardées : orbes d'XP, flèches, TNT et blocs qui tombent ne sont pas écrits par mc-rs (ceux d'un monde de BDS restent sur le disque), passagers et montures ne sont pas reliés après relecture.
-- Écarts restants du banc de parité : `/clear` et la case du curseur, ouverture de l'inventaire, sons des flèches,
-  attributs d'un mob à son apparition.
+- Écarts restants du banc de parité hors choix assumés : `/clear` (BDS vide la case du curseur, puis renvoie un
+  InventoryContent par fenêtre ; mc-rs suit PMMP), voir le tableau de [`38-PARITE-BDS.md`](38-PARITE-BDS.md).
+  Ouverture de l'inventaire, flèches et apparition d'un mob passent (relancées le 6 décembre, 9 harnais sur 9).
 
 ### Monde
 

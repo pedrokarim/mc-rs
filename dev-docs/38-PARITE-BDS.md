@@ -636,6 +636,11 @@ en NetherNet (`bds-capture parity -mcrs-network nethernet`), une heure environ p
 Les échecs hors écarts connus de ce lancement (`armure-brisee`, `plaque-bois`, `citrouille-pasteque`) sont
 ceux que la partie de survie signale déjà comme variables d'un lancement à l'autre.
 
+Relancées seules le 6 décembre 2026 (branche `agent/parity` sur `main` 1a98149, mc-rs en RakNet) :
+`bds-capture parity -only inventaire,fleches,mobs` donne 9 harnais réussis sur 9, comme le tableau ci-dessous. Les
+écarts que la feuille de route gardait sur ces suites (ouverture de l'inventaire, sons des flèches, attributs d'un
+mob à son apparition) sont corrigés depuis les commits 5c45d33, 2df6d9f, 001bf04 et 098f89d.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
 **221 harnais, 190 réussis, 31 échoués.**
