@@ -119,8 +119,8 @@ donne la même console dans un navigateur, avec les joueurs connectés et les me
 
 <ul>
   <li><strong>Arrêter :</strong> <code>stop</code> sauvegarde le monde et les joueurs, puis quitte. Le serveur
-    sauvegarde aussi toutes les quinze secondes ; un arrêt brutal (Ctrl+C, processus tué) perd au plus ces
-    quinze secondes.</li>
+    sauvegarde aussi toutes les quinze secondes. Ctrl+C, la fermeture de la console et l'arrêt de Windows passent
+    par <code>stop</code> et sauvegardent de même ; seul un processus tué perd au plus ces quinze secondes.</li>
   <li><strong>Journaux :</strong> <code>run/logs/server.&lt;date&gt;.log</code>, un fichier par jour, quatorze
     gardés. <code>RUST_LOG</code> règle la quantité de détails (<code>info</code>, <code>debug</code>).</li>
   <li><strong>Plantage :</strong> le serveur écrit <code>run/logs/CRASH-&lt;date&gt;.log</code> avec la pile

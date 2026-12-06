@@ -16,11 +16,7 @@ ne disent rien de la parité avec BDS.
 - Règles de jeu : neuf restent sans effet (blocs de commande, `doInsomnia`, `respawnBlocksExplode`,
   `recipesUnlock`, `doLimitedCrafting`, `projectilesCanBreakBlocks`, `tntExplosionDropDecay`) ; les autres sont
   mesurées par la suite `survie-regles`.
-- `server.online_mode` : un joueur non authentifié entre quand même.
-- `server.max_players` : affiché dans le ping, ne refuse aucune connexion.
-- `gameplay.pvp`, `gameplay.spawn_protection` : sans effet.
 - `server.sub_motd` : la réponse au ping met le nom du monde à cette place, comme BDS.
-- `[query]` : son port par défaut est celui de RakNet ; Query ne démarre pas sans un autre port.
 
 ### Jeu
 
@@ -39,9 +35,6 @@ ne disent rien de la parité avec BDS.
 
 - Essai du vrai client 1.26.65 en NetherNet (un bot passe déjà par ce transport).
 - Ordre des paquets de connexion, registre des objets et inventaire créatif repris de BDS.
-- Arrêt propre sur Ctrl+C (seul `stop` sauvegarde aujourd'hui).
-- Version incompatible : BDS envoie un `PlayStatus`, mc-rs un `Disconnect` en anglais.
-- `schedule_after` des plugins compte en ticks du serveur (100 par seconde), PMMP en ticks de jeu (20).
 
 ### Plateforme de plugins
 

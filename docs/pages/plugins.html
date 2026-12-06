@@ -164,7 +164,7 @@ la machine.</p>
 <tr><td><code>register_command(nom, fonction)</code></td><td>Branche une commande déclarée dans <code>plugin.yml</code>. La fonction reçoit <code>sender</code>, <code>args</code>, <code>raw_args</code> et <code>label</code>.</td></tr>
 <tr><td><code>run_command(ligne)</code></td><td>Lance une commande du serveur (<code>fill</code>, <code>setblock</code>, <code>give</code>…) au nom du joueur, une fois le gestionnaire terminé. Les commandes d'un plugin ne se lancent pas ainsi.</td></tr>
 <tr><td><code>broadcast(message)</code></td><td>Envoie un message à tous les joueurs.</td></tr>
-<tr><td><code>schedule_after(ticks, fonction)</code></td><td>Appelle la fonction plus tard. Le délai compte en ticks du serveur, 100 par seconde : <code>schedule_after(100, f)</code> attend une seconde.</td></tr>
+<tr><td><code>schedule_after(ticks, fonction)</code></td><td>Appelle la fonction plus tard. Le délai compte en ticks de jeu, 20 par seconde comme PocketMine-MP : <code>schedule_after(20, f)</code> attend une seconde.</td></tr>
 <tr><td><code>log</code>, <code>warn</code>, <code>error_log</code></td><td>Écrivent dans le journal du serveur, précédés du préfixe du plugin.</td></tr>
 <tr><td><code>save_default_config()</code>, <code>load_config()</code></td><td>Copient le <code>config.yml</code> du plugin dans son dossier de données s'il n'y est pas, puis le lisent en table Lua.</td></tr>
 <tr><td><code>get_plugin_name()</code>, <code>get_data_folder()</code>, <code>get_config_path()</code></td><td>Nom du plugin, dossier de données (<code>run/plugin_data/&lt;plugin&gt;/</code>), chemin de sa configuration.</td></tr>
