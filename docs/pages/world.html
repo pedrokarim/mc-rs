@@ -205,6 +205,13 @@ modifications sont écrites toutes les 15 secondes et à l'arrêt par <code>stop
 un monde de MC-RS ne s'ouvre pas dans BDS ni dans le jeu, et l'inverse non plus. Quand une mise à jour de
 Minecraft change la liste des blocs, le serveur convertit les anciens chunks à l'ouverture du monde.</p>
 
+<p>Les entités sont enregistrées au format de BDS, champ par champ : mobs avec leur état (équipement,
+propriétaire, laine, âge, commerce du villageois), montures avec leur coffre, véhicules, porte-armure,
+objets au sol et peintures. Le même code relit les entités d'une base écrite par BDS : 45 sur 47 sur une
+copie de test, sans l'orbe d'XP ni la flèche. Un mob apparu tout seul la nuit est sauvegardé comme les autres,
+et peut disparaître une fois relu s'il est loin des joueurs ; un mob invoqué, né, nommé, apprivoisé ou en
+laisse reste.</p>
+
 <h2 id="temps">Jour, nuit et météo</h2>
 
 <p>Une journée dure 20 minutes, comme dans le jeu ; <code>/time</code> la règle. La météo reste fixe par

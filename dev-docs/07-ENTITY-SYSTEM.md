@@ -20,6 +20,7 @@ Tout est dans `crates/mc-rs-server/src/`.
 | `item_entities.rs` | objets au sol |
 | `passive_entities.rs` | TNT amorcée, bloc qui tombe, orbes d'expérience, peintures |
 | `painting.rs` | modèle des peintures porté de PMMP : motifs, boîte, place libre |
+| `entity_storage/` | sauvegarde des entités avec le monde, au format de BDS ; NBT d'un mob dans `mob_storage.rs` |
 | `entity_culling.rs` | diffusion des AddActor, mouvements et RemoveActor selon la distance |
 | `entity_interact/` | interactions des joueurs avec les entités, détaillées plus bas |
 
@@ -204,6 +205,37 @@ tick. Un second coup dans les 5 ticks casse le porte-armure (2017, 1060, RemoveA
 équipement lâchés) ; à 6 ticks ou plus, il ne fait que le secouer de nouveau (`standwin2.json`, huit
 écarts de 300 à 380 ms). En créatif, un coup le retire sans rien lâcher.
 
+## Sauvegarde avec le monde
+
+Relevée sur quatre sauvegardes de BDS 1.26.66.1 (monde plat, entités invoquées puis monde arrêté ; mobs
+apparus la nuit puis laissés à 2 000 blocs pour que leurs chunks se déchargent). Chaque acteur est enregistré sous
+`actorprefix` suivi de 8 octets : le nombre de démarrages du monde puis un compteur du démarrage, en big-endian
+(`00000001 00000017`). Son `UniqueID` vaut le compteur moins le démarrage décalé de 32 bits. Chaque chunk a une
+entrée `digp` (index du chunk, dimension hors Overworld) qui liste ses acteurs, vide pour un chunk
+sauvegardé sans entité.
+
+Ce que BDS garde au déchargement d'un chunk : tous les mobs, invoqués (`Persistent` 1) ou apparus seuls
+(`NaturalSpawn` 1, `Surface` 1, sans `Persistent`), les enfants d'un slime, les objets au sol, les orbes d'XP,
+les flèches plantées, les bateaux, les wagonnets, les porte-armure et les peintures. `Pos` est la position
+réseau (pieds + 0,375 pour un bateau, + 0,35 pour un wagonnet, + 0,125 pour un objet), centre du tableau pour
+une peinture.
+
+mc-rs écrit les mobs (équipement, effets, propriétaire, laisse, bébé et son âge, laine, couleur, variantes,
+propriétés, offres du villageois), chevaux, ânes et lamas avec selle, armure, tapis et coffre, bateaux et
+wagonnets avec leur coffre, porte-armure, objets au sol et peintures, au même endroit et avec les mêmes champs.
+Ses chunks restent en mémoire : les entités sont écrites à chaque sauvegarde automatique et à l'arrêt, dans le
+chunk de leurs pieds, et relues au chargement du chunk. Une entité relue prend un identifiant de la session et
+une nouvelle entrée ; l'ancienne est effacée à la sauvegarde suivante. Les acteurs que mc-rs ne relit pas (orbes,
+flèches, types sans `MobKind`) restent dans la liste de leur chunk.
+
+Un mob du spawner naturel garde `NaturalSpawn` et peut disparaître une fois relu ; nommé, apprivoisé ou en
+laisse, il reste (`MobState::persistent`). Non relevé sur BDS : `Surface` d'un mob des grottes (mc-rs écrit 0),
+le `Persistent` d'un mob naturel qu'on nomme.
+
+Tests : `cargo test -p mc-rs-server entity_storage`. Les 23 acteurs de
+`entity_storage/testdata/bds_1_26_66_actors.nbt` viennent d'une sauvegarde de BDS ; une base entière de BDS se
+relit avec `MCRS_BDS_DB=<copie>/db cargo test -p mc-rs-server -- --ignored bds_world_entities`.
+
 ## Position des montures : écart avec BDS
 
 BDS mène le bateau côté serveur : il le déplace d'après les touches du joueur, envoie les index
@@ -232,7 +264,10 @@ Chacun porte un commentaire `shortcut:` dans le code :
   de BDS ;
 - après un clic sur le porte-armure, ou une armure de cheval ou un tapis posé d'un clic, BDS renvoie
   tout l'inventaire du joueur, mc-rs seulement la case tenue ;
-- les peintures ne sont pas sauvegardées avec le monde ;
+- orbes d'XP, flèches, TNT et blocs qui tombent ne sont pas écrits par mc-rs, et passagers et montures ne
+  sont pas reliés après relecture ;
+- le propriétaire et le porteur de laisse d'un mob relu ne retrouvent pas leur joueur, dont l'identifiant
+  change à chaque démarrage de mc-rs ;
 - pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
   ou cartes d'exploration sont retirées ;
 - les anciens seaux remplis (`bucket:N`) des tables de commerce ne sont pas traduits ;

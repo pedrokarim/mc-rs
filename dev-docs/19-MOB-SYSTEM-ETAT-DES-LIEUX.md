@@ -58,6 +58,7 @@ bedrock-samples.
 | Slime | taille tirée, VARIANT, boîte, vie, vitesse et dégâts de la taille ; 2 à 4 enfants au retrait du corps, au centre du bloc ; boules de slime du petit seulement | `mob_entities.rs` |
 | Enderman | neutre, téléportations seules (au soleil et au hasard) avec les deux LevelEvent 1018 | `mob_teleport.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
+| Sauvegarde avec le monde | format de BDS 1.26.66.1 ; sur une copie d'une base de BDS, 45 acteurs relus sur 47 (restent une orbe d'XP et une flèche) ; un mob naturel garde `NaturalSpawn` et peut disparaître une fois relu (07-ENTITY-SYSTEM) | `entity_storage/`, `mob_storage.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
