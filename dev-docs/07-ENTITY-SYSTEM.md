@@ -222,15 +222,25 @@ une peinture.
 
 mc-rs écrit les mobs (équipement, effets, propriétaire, laisse, bébé et son âge, laine, couleur, variantes,
 propriétés, offres du villageois), chevaux, ânes et lamas avec selle, armure, tapis et coffre, bateaux et
-wagonnets avec leur coffre, porte-armure, objets au sol et peintures, au même endroit et avec les mêmes champs.
+wagonnets avec leur coffre, porte-armure, objets au sol, peintures, orbes d'XP (`Age`, `experience value`),
+flèches plantées (`StuckToBlockPos`), TNT amorcée (`Fuse`, `IsFuseLit`, `Pos` aux pieds + 0,49) et blocs qui
+tombent (`FallingBlock`, `FallDistance`), au même endroit et avec les mêmes champs.
 Ses chunks restent en mémoire : les entités sont écrites à chaque sauvegarde automatique et à l'arrêt, dans le
 chunk de leurs pieds, et relues au chargement du chunk. Une entité relue prend un identifiant de la session et
-une nouvelle entrée ; l'ancienne est effacée à la sauvegarde suivante. Les acteurs que mc-rs ne relit pas (orbes,
-flèches, types sans `MobKind`) restent dans la liste de leur chunk.
+une nouvelle entrée ; l'ancienne est effacée à la sauvegarde suivante. Les acteurs que mc-rs ne relit pas (types
+sans `MobKind`) restent dans la liste de leur chunk.
+
+Le joueur garde son `UniqueID` d'une session à l'autre, comme chez BDS : il est écrit dans sa sauvegarde
+(`player_data`) et repris à la connexion. `OwnerNew` d'un animal apprivoisé et `LeasherID` d'un mob en laisse le
+désignent ; relus, ils retrouvent leur joueur quand il se reconnecte, et la laisse reste attachée pendant son
+absence. Une monture garde ses passagers dans `LinksTag` (`entityID`, `linkID`) ; à la relecture, chacun remonte
+à sa place (bébé husk à 0,7 au-dessus d'un cochon sans selle, vache à −0,2 dans un bateau). Vérifié sur mc-rs
+avec un bot authentifié : loup, vache en laisse et vache dans un bateau retrouvés après redémarrage. Les quatre
+bases de BDS de ce relevé se relisent entières (37 acteurs sur 37).
 
 Un mob du spawner naturel garde `NaturalSpawn` et peut disparaître une fois relu ; nommé, apprivoisé ou en
-laisse, il reste (`MobState::persistent`). Non relevé sur BDS : `Surface` d'un mob des grottes (mc-rs écrit 0),
-le `Persistent` d'un mob naturel qu'on nomme.
+laisse, il reste (`MobState::persistent`). Un mob venu du passage souterrain n'a pas de `Surface` ; un mob
+naturel qu'on nomme, ou qui a ramassé un objet, prend `Persistent` 1 à côté de `NaturalSpawn` (relevés sur BDS).
 
 Tests : `cargo test -p mc-rs-server entity_storage`. Les 23 acteurs de
 `entity_storage/testdata/bds_1_26_66_actors.nbt` viennent d'une sauvegarde de BDS ; une base entière de BDS se
@@ -264,10 +274,9 @@ Chacun porte un commentaire `shortcut:` dans le code :
   de BDS ;
 - après un clic sur le porte-armure, ou une armure de cheval ou un tapis posé d'un clic, BDS renvoie
   tout l'inventaire du joueur, mc-rs seulement la case tenue ;
-- orbes d'XP, flèches, TNT et blocs qui tombent ne sont pas écrits par mc-rs, et passagers et montures ne
-  sont pas reliés après relecture ;
-- le propriétaire et le porteur de laisse d'un mob relu ne retrouvent pas leur joueur, dont l'identifiant
-  change à chaque démarrage de mc-rs ;
+- une TNT amorcée ou un bloc qui tombe relus ne sont montrés qu'aux joueurs déjà connectés ;
+- tridents, boules de neige et autres projectiles en vol ne sont pas sauvegardés, et une flèche relue n'a
+  plus de tireur ;
 - pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
   ou cartes d'exploration sont retirées ;
 - les anciens seaux remplis (`bucket:N`) des tables de commerce ne sont pas traduits ;

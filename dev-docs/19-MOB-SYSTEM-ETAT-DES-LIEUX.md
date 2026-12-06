@@ -1,6 +1,6 @@
 # 19 – Système de mobs : état des lieux
 
-État au 2026-12-05, après l'audit de l'IA des mobs contre BDS 1.26.66.1. Ce document classe chaque partie du
+État au 2026-12-06, après l'audit de l'IA des mobs contre BDS 1.26.66.1 et l'ajout de l'évocateur et de la poussée entre mobs. Ce document classe chaque partie du
 système en trois groupes : ce qui a été mesuré contre BDS, ce qui existe dans le code sans mesure, ce qui manque.
 L'ancien rapport (juillet 2026, établi par lecture du code) est remplacé : la plupart de ses constats ne
 s'appliquent plus au code actuel.
@@ -58,14 +58,26 @@ bedrock-samples.
 | Slime | taille tirée, VARIANT, boîte, vie, vitesse et dégâts de la taille ; 2 à 4 enfants au retrait du corps, au centre du bloc ; boules de slime du petit seulement | `mob_entities.rs` |
 | Enderman | neutre, téléportations seules (au soleil et au hasard) avec les deux LevelEvent 1018 | `mob_teleport.rs` |
 | Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
-| Sauvegarde avec le monde | format de BDS 1.26.66.1 ; sur une copie d'une base de BDS, 45 acteurs relus sur 47 (restent une orbe d'XP et une flèche) ; un mob naturel garde `NaturalSpawn` et peut disparaître une fois relu (07-ENTITY-SYSTEM) | `entity_storage/`, `mob_storage.rs` |
+| Sauvegarde avec le monde | format de BDS 1.26.66.1, orbes d'XP, flèches plantées, TNT amorcée et blocs qui tombent compris ; quatre bases de BDS relues entières (37 acteurs) ; propriétaire, porteur de laisse et passagers retrouvés après redémarrage ; un mob naturel garde `NaturalSpawn` et peut disparaître une fois relu (07-ENTITY-SYSTEM) | `entity_storage/`, `mob_storage.rs` |
+| Évocateur | sort lancé dès qu'il prend une cible : drapeau CASTING (bit 42), couleur du sort en métadonnée 77, cible en métadonnée 6, sons `cast.spell` et `prepare.*` ; à moins de 3 blocs, cercles de 5 puis 8 crocs à 1,5 et 2,5 blocs, au bloc près ; au-delà, ligne de 16 crocs vers la cible, un par tick ; trois vex à un bloc ; sort de 2 s (5 s pour les vex), puis 5 s d'attente (17 s après les vex) ; sans cible, mouton bleu à moins de 16 blocs rendu rouge 2 s après le début du sort ; fuite du joueur à moins de 8 blocs ; totem au butin | `mob_spells.rs`, `ai/executor.rs` |
+| Croc d'évocateur | AddActor avec le propriétaire (métadonnée 5) et la durée de vie (métadonnée 78), ActorEvent 4 et coup au tick 1, sons au tick 2, retrait au tick 11 ; 6 points de dégâts magiques en normal, recul depuis l'évocateur | `mob_spells.rs`, `main.rs` |
+| Vex | l'évocateur pour propriétaire (métadonnée 5) et sa cible dès l'apparition, épée de fer ; perd un point par seconde (ActorEvent 2, cause −1) à partir d'un délai de 30 à 119 s | `mob_spells.rs` |
+| Poussée entre mobs | formule de BDS : deux vaches à 0,2 bloc s'écartent de 0,045, 0,078, 0,109, 0,142 puis 0,173 bloc par tick, premier écart des cochons (0,1 bloc) et des moutons (0,8 bloc) identique ; rejouée sur mc-rs, un écart au deuxième tick (ci-dessous) | `mob_push.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
-- Sans collision entre entités, l'araignée qui poursuit le joueur finit sur lui ; celle de BDS reste à
-  distance.
+- Le joueur ne pousse pas les mobs et n'est pas poussé par eux : l'araignée qui le poursuit finit sur lui ;
+  celle de BDS reste à distance.
+- BDS joue le son `mob.warning` quand un mob prend une cible ; mc-rs ne l'envoie pour aucun mob.
+- Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
+  tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
+  l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de
+  la poussée elle-même donne les chiffres de BDS (test `two_cows_part_like_on_bds`).
+- Évocateur : chez BDS, il perd parfois sa cible en plein combat et le sort suivant arrive 3 à 6 s plus tard
+  que l'attente prévue ; mc-rs garde la cible et relance le sort à la fin de l'attente. Dégâts des crocs
+  relevés en normal seulement.
 - Aucun animal n'apparaît la nuit : ceux de BDS apparaissent autour d'une mare de lave près du point
   d'apparition, que le générateur de mc-rs ne pose pas.
 - Sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup ; BDS applique le
@@ -108,10 +120,12 @@ bedrock-samples.
   huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
 - Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
   des mobs.
-- Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type`,
+- Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
+  seulement le joueur),
   `nearest_attackable_target` hors joueurs, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
   `mount_pathing`.
-- Collision entre entités, hitbox en plusieurs parties (dragon, wither), portes dans la recherche de route.
+- Poussée entre le joueur et les mobs, hitbox en plusieurs parties (dragon, wither), portes dans la recherche
+  de route.
 - Œufs d'apparition sur une cage à monstres.
 - Bateau mené par le serveur (07-ENTITY-SYSTEM).
 
