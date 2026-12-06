@@ -337,8 +337,9 @@ impl Connection {
         // Le joueur démarre en overworld ; `chunk_cache` pointe sur ce monde.
         let current_dimension = 0;
         let chunk_cache = worlds.arc(current_dimension);
-        let spawn_position = world_spawn_override
-            .unwrap_or_else(|| spawn::find_spawn_position(&chunk_cache, config.world_seed));
+        // Point par défaut cherché hors de la boucle (`world::default_spawn`) ; la boucle n'accepte un pair
+        // qu'une fois trouvé, l'attente ne dure donc pas.
+        let spawn_position = world_spawn_override.unwrap_or_else(|| worlds.wait_default_spawn());
         let inventory = PlayerInventory::new();
         let entity_runtime_id = player_registry::next_entity_id() as u64;
 

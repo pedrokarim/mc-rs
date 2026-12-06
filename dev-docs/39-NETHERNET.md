@@ -98,3 +98,32 @@ On ne sait pas si le vrai client teste lui aussi depuis une adresse IPv6 locale 
 vaut dans les deux cas.
 
 Avant de demander un essai avec le vrai client, un bot doit s'être connecté par ce transport (règle de `AGENTS.md`).
+
+## Premier essai du vrai client (6 décembre 2026)
+
+Le jeu 1.26.6x de Karim a rejoint mc-rs `1a98149` en NetherNet (login Xbox Live, packs, apparition) sur un
+monde neuf `noise`, graine 4230451894214757421. Le journal montrait la boucle principale bloquée
+(`FREEZE … phase [2] accept_peers`) et 15 s entre `NetherNet : … connecté` et `RequestNetworkSettings`.
+
+La cause n'était pas le transport. `Connection::new`, appelé à l'acceptation de chaque pair, cherchait le
+point d'apparition d'un monde sans `/setworldspawn` en lisant le monde autour de l'origine, cache tenu, chunks
+chargés ou générés sur place. Sur cette graine, l'origine est dans l'océan : la recherche va jusqu'au rayon
+de 128 blocs, soit 289 chunks générés sur la boucle. Elle se fait maintenant une fois, sur un thread à part,
+avec les chunks demandés aux workers (`world/default_spawn.rs`), et la boucle garde le pair en attente tant
+que le point n'est pas trouvé (voir [`40-PERFORMANCE.md`](40-PERFORMANCE.md), « Point d'apparition cherché
+hors de la boucle »).
+
+Reproduit avec `bds-capture capture -network nethernet` sur la même graine, monde neuf. Délai entre l'envoi de
+`RequestNetworkSettings` par le bot et la réception de `NetworkSettings`, lu dans la capture :
+
+| Serveur | Délai |
+|---|---|
+| mc-rs `1a98149`, première connexion | 14 497 ms, gel de la boucle signalé par le chien de garde |
+| mc-rs corrigé, trois connexions | 4 à 33 ms, aucun gel |
+| BDS 1.26.66.1, trois connexions | 7 à 16 ms |
+
+Après le correctif, l'écart entre `connecté` et `RequestNetworkSettings` dans le journal de mc-rs est de 80 à
+360 ms, une fois 3,2 s pendant une compilation sur la machine ; la réponse est arrivée 33 ms après l'envoi du
+bot, les 3,2 s précèdent donc l'envoi de sa demande (ouverture des canaux ou bot), la boucle était libre. Un bot RakNet connecté pendant la
+recherche (monde neuf, 9,5 s de recherche) attend sa réponse jusqu'à la fin de celle-ci, sans gel de la boucle.
+

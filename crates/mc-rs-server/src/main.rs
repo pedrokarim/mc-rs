@@ -456,6 +456,10 @@ async fn main() {
     );
     // Chunks demandés par les joueurs : chargés et générés par des workers, hors de la boucle principale.
     let chunk_worker_threads = worlds.start_chunk_workers(config.world.generation_threads);
+    // Point d'apparition d'un monde sans `/setworldspawn` : cherché dès maintenant, sur un thread à part.
+    if server_state.world_spawn.is_none() {
+        worlds.default_spawn();
+    }
     crate::block::server::attach_events(&worlds, &event_manager);
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
     let chunk_cache = worlds.arc(0);
@@ -681,7 +685,11 @@ async fn main() {
         }
         // Pairs RakNet créés au tour précédent et connexions NetherNet inscrites.
         crate::watchdog::checkpoint(2); // accept_peers
-        while let Some(peer) = raknet.accept() {
+
+        // Sans `/setworldspawn`, un pair attend dans `raknet` que le point par défaut soit trouvé, hors de la
+        // boucle (`world::default_spawn`) ; ses paquets restent dans son canal.
+        let spawn_known = server_state.world_spawn.is_some() || worlds.default_spawn().is_some();
+        while let Some(peer) = spawn_known.then(|| raknet.accept()).flatten() {
             let addr = peer.addr;
             info!("New peer: {}", addr);
             let mut conn = Connection::new(
@@ -1884,7 +1892,7 @@ async fn main() {
                         projectiles
                             .unsaved_positions()
                             .chain(block_entities.positions()),
-                        server_state.world_spawn,
+                        server_state.world_spawn.or_else(|| worlds.default_spawn()),
                     );
                     let unloaded = worlds.unload_unused(&in_use);
                     for (dim, chunks) in unloaded.iter().enumerate() {

@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use tracing::{debug, info};
 
 use mc_rs_proto::io::ProtoReader;
@@ -10,9 +8,6 @@ use mc_rs_proto::packets::player::*;
 use mc_rs_proto::packets::world::*;
 
 use crate::item_registry;
-use crate::world::block_registry::BLOCKS;
-use crate::world::chunk_cache::ChunkCache;
-use crate::world::terrain_generator;
 
 use super::{Connection, ConnectionState};
 
@@ -52,89 +47,7 @@ fn encode_update_attrs_inline(
 /// envoie 1,62 (MovePlayer de `/tp`, Respawn) ; PMMP `Human::getOffsetPosition` ajoutait 0,001.
 pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.62;
 
-pub(super) fn make_spawn_position(world_x: i32, world_y: i32, world_z: i32) -> [f32; 3] {
-    let feet_y = (world_y + 1) as f32;
-    [
-        world_x as f32 + 0.5,
-        feet_y + PLAYER_EYE_HEIGHT,
-        world_z as f32 + 0.5,
-    ]
-}
-
-pub(super) fn find_surface_in_loaded_world(
-    cache: &mut ChunkCache,
-    world_x: i32,
-    world_z: i32,
-) -> Option<i32> {
-    for world_y in (-64..=319).rev() {
-        let block_id = cache.get_block(world_x, world_y, world_z);
-        if block_id == BLOCKS.air || block_id == BLOCKS.water {
-            continue;
-        }
-        // Exclure les non-solides (bamboo, fleurs, herbes, torches, vines…)
-        // pour éviter un spawn perché sur un bambou ou une touffe d'herbe.
-        let name = BLOCKS.name_for(block_id).unwrap_or("");
-        if !crate::block_attachment::is_solid_support(name) {
-            continue;
-        }
-        let head = cache.get_block(world_x, world_y + 1, world_z);
-        let head_above = cache.get_block(world_x, world_y + 2, world_z);
-        if head == BLOCKS.air && head_above == BLOCKS.air {
-            return Some(world_y);
-        }
-    }
-
-    None
-}
-
-pub(super) fn find_spawn_position(chunk_cache: &Arc<Mutex<ChunkCache>>, seed: u64) -> [f32; 3] {
-    const SEARCH_STEP: i32 = 8;
-    const MAX_RADIUS: i32 = 128;
-
-    let mut fallback = None;
-    if let Ok(mut cache) = chunk_cache.lock() {
-        for radius in (0..=MAX_RADIUS).step_by(SEARCH_STEP as usize) {
-            if radius == 0 {
-                if let Some(surface_y) = find_surface_in_loaded_world(&mut cache, 0, 0) {
-                    if surface_y > 62 {
-                        return make_spawn_position(0, surface_y, 0);
-                    }
-                    fallback = Some((0, surface_y, 0));
-                }
-                continue;
-            }
-
-            for edge in (-radius..=radius).step_by(SEARCH_STEP as usize) {
-                let perimeter_points = [
-                    (-radius, edge),
-                    (radius, edge),
-                    (edge, -radius),
-                    (edge, radius),
-                ];
-
-                for (world_x, world_z) in perimeter_points {
-                    if let Some(surface_y) =
-                        find_surface_in_loaded_world(&mut cache, world_x, world_z)
-                    {
-                        if fallback.is_none_or(|(_, best_y, _)| surface_y > best_y) {
-                            fallback = Some((world_x, surface_y, world_z));
-                        }
-
-                        if surface_y > 62 {
-                            return make_spawn_position(world_x, surface_y, world_z);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if let Some((world_x, surface_y, world_z)) = fallback {
-        make_spawn_position(world_x, surface_y, world_z)
-    } else {
-        terrain_generator::find_spawn_position(seed)
-    }
-}
+pub(super) use crate::world::default_spawn::find_surface_in_loaded_world;
 
 impl Connection {
     pub(super) fn send_pre_spawn_packets(&mut self) -> Vec<Vec<u8>> {

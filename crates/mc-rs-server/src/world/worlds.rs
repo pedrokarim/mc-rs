@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use super::chunk_cache::{ChunkCache, SharedStorage};
+use super::default_spawn::DefaultSpawn;
 use super::player_roster::PlayerRoster;
 use super::portal_records::PortalRecords;
 
@@ -32,6 +33,8 @@ pub struct Worlds {
     portals: Arc<Mutex<PortalRecords>>,
     /// Joueurs en jeu et leur sommeil.
     roster: PlayerRoster,
+    /// Point d'apparition de l'Overworld quand le monde n'en a pas, cherché hors de la boucle.
+    default_spawn: Arc<DefaultSpawn>,
 }
 
 impl Worlds {
@@ -63,6 +66,7 @@ impl Worlds {
             end: mk(END_GENERATOR, 2),
             portals: Arc::new(Mutex::new(PortalRecords::load(None))),
             roster: PlayerRoster::default(),
+            default_spawn: Arc::default(),
         }
     }
 
@@ -86,6 +90,17 @@ impl Worlds {
 
     pub fn roster(&self) -> &PlayerRoster {
         &self.roster
+    }
+
+    /// Point d'apparition par défaut de l'Overworld (monde sans `/setworldspawn`), `None` tant que la recherche
+    /// n'est pas finie ; le premier appel la lance sur un thread à part ([`DefaultSpawn`]).
+    pub fn default_spawn(&self) -> Option<[f32; 3]> {
+        self.default_spawn.get(&self.overworld)
+    }
+
+    /// Comme [`Self::default_spawn`], en attendant la fin de la recherche.
+    pub fn wait_default_spawn(&self) -> [f32; 3] {
+        self.default_spawn.wait(&self.overworld)
     }
 
     /// Clone l'`Arc` du cache d'une dimension (pour réassigner `Connection.chunk_cache`).

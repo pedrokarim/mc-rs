@@ -6,6 +6,7 @@ pub mod chunk_cache;
 pub mod chunk_serializer;
 pub mod chunk_workers;
 pub mod data_driven_blocks;
+pub mod default_spawn;
 pub mod dimension_grid;
 pub mod end_city;
 pub mod end_city_pieces;

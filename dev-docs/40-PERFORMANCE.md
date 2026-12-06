@@ -308,6 +308,22 @@ avant la fin de cette écriture, et ses entités reviennent avec lui. Test :
 (donc depuis la boucle principale) est compté, et `/timings` donne le total de la fenêtre avec le nombre de
 chunks déchargés. Une ligne de débogage nomme le chunk.
 
+### Point d'apparition cherché hors de la boucle
+
+`world/default_spawn.rs`, `main.rs` (`accept_peers`). Sans `/setworldspawn`, `Connection::new` cherchait le point
+d'apparition à chaque connexion, sur la boucle principale : un sol au-dessus de la mer, en partant de l'origine
+par carrés de 8 blocs jusqu'à 128, chunks chargés ou générés sur place, le cache tenu tout du long. Quand
+l'origine est dans l'océan, ce sont 289 chunks : 14,5 s de boucle bloquée à la première connexion du vrai
+client le 6 décembre, 0,9 s pour la suivante une fois les chunks déchargés (relus dans la LevelDB). La recherche
+se fait maintenant une fois par lancement, sur son thread, dès le démarrage : les chunks de chaque carré et des
+deux suivants sont demandés aux workers en priorité 0, puis lus sous un seul verrou, tous en mémoire. L'ordre des
+points ne change pas, le point trouvé non plus. Un pair arrivé avant la fin attend dans la file de `raknet`, ses paquets dans son
+canal. Les chunks autour de ce point sont gardés comme ceux d'un `/setworldspawn`.
+
+Mesure sur la graine du 6 décembre (monde neuf, origine dans l'océan, point trouvé en (-127,5 ; 69 ; 128,5)) :
+recherche de 6,6 à 9,5 s sur les workers selon la charge de la machine, aucun gel de la boucle, réponse à
+`RequestNetworkSettings` en 4 à 33 ms (14 497 ms avant). Tests : `world::default_spawn`.
+
 ### Varech posé sur l'ancien fond de l'océan
 
 `world/worldgen/decoration.rs`, `world/worldgen/noise_chunk.rs`. Sur 4 096 chunks générés autour du point
@@ -341,8 +357,7 @@ Remesuré ici, autre agent en cours sur la machine : 0,645 ms par appel, tick m
 Restent aussi :
 
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
-  suivante, avec capture de la pile d'appel, n'en a eu aucun. Le premier chunk du point d'apparition est
-  toujours chargé ainsi (`find_spawn_position`), au démarrage.
+  suivante, avec capture de la pile d'appel, n'en a eu aucun.
 - Un mob du dernier anneau de chunks gardés lit parfois un chunk déchargé, chargé alors sur la boucle
   principale (70 à 210 ms, trois fois en `vol-30`) ; commentaire `shortcut:` de `chunks_in_use`.
 
