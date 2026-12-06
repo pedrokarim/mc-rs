@@ -577,6 +577,8 @@ Lancement complet des onze suites le 5 décembre 2026 (branche `agent/survival` 
 `survie-regles` relancées après les dernières corrections du banc (`rayon-deux`, réponses de la console) :
 `survie-liquides` 12 sur 12, `survie-regles` 23 sur 23.
 
+Relancées le 6 décembre 2026 avec les trois suites de refus (branche `agent/survival` sur `main` 8e01af2) : 128 harnais réussis sur 139. Les échecs connus du tableau reviennent (`four`, trois harnais de `survie-combat` sur les mobs, `armure-brisee`, `retour`, `arrivee`), plus quatre qui tiennent au hasard ou au moment de la mesure : `minerais` (orbe d'XP d'un minerai), `feu-vitesse-1` (feu éteint chez BDS), `lit-et-nuit` (drapeau `MOVING` présent chez BDS) et `reapparition-au-lit` (hauteur du point de réapparition). `survie-blocs` relancée seule : `lit-et-nuit` et `reapparition-au-lit` passent, seul `culture` échoue (hasard de la poudre d'os).
+
 | Suite | Réussis | Échecs |
 |---|---|---|
 | `survie-outils` | 9 / 10 | `four` (hasard de l'XP, `known`) |
