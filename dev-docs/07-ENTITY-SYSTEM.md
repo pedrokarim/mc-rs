@@ -126,22 +126,27 @@ celles des niveaux suivants, et mc-rs refuse de les échanger.
 d'expérience, son `haggle.yes` et index 103 du villageois (expérience). À la montée de niveau, index
 101 et 103 au tick de l'échange, sans nouvel UpdateTrade (le client a déjà toutes les offres), puis
 Régénération I de 10 s (index 131) environ 450 ms après la fermeture de l'écran, qu'il soit fermé 1 s
-ou 30 s après l'échange. Les identifiants de demande du client sont impairs et négatifs.
+ou 30 s après l'échange, précédée de l'ActorEvent 23 (« villageois content ») quand le villageois a un
+lit (vu trois fois, jamais sans lit). Les identifiants de demande du client sont impairs et négatifs.
 
 ### Vie des villageois
 
-Relevée sur BDS 1.26.66.1 (`vill1` à `vill5` : villageois invoqués sur un monde plat avec lits,
-cloche, composteur ou haut fourneau), puis rejouée sur mc-rs avec les mêmes scénarios
-(`villager_life.rs`).
+Relevée sur BDS 1.26.66.1 (`vill1` à `vill11` : villageois invoqués sur un monde plat avec lits,
+cloche, composteur ou haut fourneau, ou enfermés seuls pour mesurer la portée de la recherche), puis
+rejouée sur mc-rs avec les mêmes scénarios (`villager_life.rs`).
 
 - Recherche des points d'intérêt 3 à 5 s après l'apparition, puis toutes les 3 à 5 s
   (`minecraft:dweller`) ; après une prise, le point suivant vient en moins de 2 s. Le lit (pris par sa
-  tête) d'abord ; cloche et poste de travail seulement avec un lit, dans un rayon de 32 blocs et 4 de
-  hauteur, le plus proche d'abord.
+  tête) d'abord ; cloche et poste de travail seulement avec un lit ; le plus proche d'abord, dans une
+  boîte autour du bloc des pieds : 15 blocs à l'horizontale (pris à 15 et à (15, 15), pas à 16), 3 vers
+  le haut (pas 4) et au moins 4 vers le bas.
 - Prise : cinq particules « villageois content » (LevelEvent 2009, donnée 41) autour du villageois et
   cinq sur le bloc. Un sans-métier qui prend un poste reçoit le métier : index 2, 102 (à 4) et 68 ;
   quand il le reprend après l'avoir perdu, seul l'index 2 change.
-- Poste cassé : cinq particules « villageois fâché » (donnée 40) et index 2 à 0, au même tick.
+- Poste ou lit cassé : cinq particules « villageois fâché » (donnée 40) au même tick. Le villageois qui
+  n'a jamais commercé perd son métier (index 2 à 0) ; celui qui a commercé le garde et reprend un poste
+  du même métier. La recherche suivante attend un intervalle entier : un autre lit est pris 3,7 à 7,4 s
+  après la casse chez BDS (16 relevés), 3 à 5 s chez mc-rs.
 - Emploi du temps de `villager_v2.json` (travail, rassemblement, maison, lit ; petit et simplet à part),
   avec le délai de `minecraft:scheduler` (0 à 10 s). Le villageois marche vers son poste, sa cloche ou
   son lit.
@@ -314,9 +319,7 @@ Chacun porte un commentaire `shortcut:` dans le code :
   village (quatre villageois et quatre lits ne se répartissent pas de la même façon), et les prises à
   plusieurs ne suivent pas sa cadence (une toutes les 5 à 13 s pour huit villageois) ;
 - délai entre deux prises tiré entre 1 et 30 ticks d'après trois relevés ;
-- le villageois qui perd son poste après avoir commercé garde son métier (cas non relevé) ;
-- rayon de recherche : un lit à 32 blocs est pris, un lit 5 blocs plus haut ne l'est pas, les bornes
-  exactes ne sont pas relevées ;
+- recherche limitée à 4 blocs sous les pieds, plus bas non relevé (fond du monde plat) ;
 - lits, cloches et postes ne sont pas sauvegardés : un villageois relu les cherche de nouveau ;
 - seuls les animaux passifs cherchent leur partenaire, pas le loup ni le lama.
 

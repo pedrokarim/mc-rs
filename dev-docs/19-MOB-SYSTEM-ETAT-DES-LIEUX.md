@@ -65,16 +65,15 @@ bedrock-samples.
 | Poussée entre mobs | formule de BDS : deux vaches à 0,2 bloc s'écartent de 0,045, 0,078, 0,109, 0,142 puis 0,173 bloc par tick, premier écart des cochons (0,1 bloc) et des moutons (0,8 bloc) identique ; rejouée sur mc-rs, un écart au deuxième tick (ci-dessous) | `mob_push.rs` |
 | Poussée par le joueur | le mob reçoit la poussée du joueur qui le chevauche (boîte 0,6 × 1,8, spectateur exclu) : vache à 0,2 bloc écartée de 0,045, 0,074, 0,096 puis 0,118 bloc par tick, comme chez BDS ; le serveur ne pousse pas le joueur, BDS non plus | `mob_push.rs` |
 | Son d'alerte | `mob.warning` au tick de jeu qui suit la prise de cible (métadonnée 6), à 0,85 fois la hauteur du mob, pour tous les mobs qui attaquent | `mob_entities.rs` |
-| Vie des villageois | lit, cloche puis poste de travail pris 3 à 5 s après l'apparition avec les particules de BDS ; métier pris au poste, perdu quand il est cassé ; emploi du temps de `villager_v2.json` ; coucher et réveil à la position de BDS ; réapprovisionnement au retour au poste ; Régénération après une montée de niveau ; scénarios `vill1` à `vill5` rejoués (07-ENTITY-SYSTEM) | `entity_interact/villager_life.rs` |
+| Vie des villageois | lit, cloche puis poste de travail pris 3 à 5 s après l'apparition avec les particules de BDS ; métier pris au poste, perdu quand il est cassé si le villageois n'a jamais commercé ; emploi du temps de `villager_v2.json` ; coucher et réveil à la position de BDS ; réapprovisionnement au retour au poste ; Régénération après une montée de niveau ; portée de la recherche (15 blocs, 3 au-dessus, 4 en dessous) ; scénarios `vill1` à `vill11` rejoués (07-ENTITY-SYSTEM) | `entity_interact/villager_life.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
-- Villageois : BDS distribue lits, cloches et postes par village, mc-rs laisse chaque villageois chercher
-  le plus proche ; à la montée de niveau d'un villageois qui a un lit et un poste, BDS envoie une fois
-  l'ActorEvent 23 (« villageois content »), que mc-rs n'envoie pas (absent quand le villageois n'a ni lit
-  ni poste, raison non trouvée).
+- Villageois : BDS distribue lits, cloches et postes par village (un villageois prend un lit à 19 blocs en x
+  et 16 en z quand d'autres l'entourent, alors que seul il ne cherche qu'à 15), mc-rs laisse chaque villageois
+  chercher le plus proche dans sa boîte de 15 blocs.
 - Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de

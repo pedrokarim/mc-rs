@@ -9,9 +9,11 @@
 //! - prise d'un point : cinq particules « villageois content » (`ParticleIds::VILLAGER_HAPPY`) autour du
 //!   villageois et cinq sur le bloc ; prise d'un poste par un sans-métier : SetActorData {2 métier,
 //!   102 niveau maximal 4, 68 partenaire de commerce 0} ; poste détruit : cinq particules « villageois
-//!   fâché » autour du villageois, au même tick, et SetActorData {2: 0} ;
-//! - lit pris par la tête (bloc visé par `/setblock bed`), le plus proche d'abord : un lit à 32 blocs est
-//!   pris, un lit 5 blocs plus haut ne l'est pas ;
+//!   fâché » autour du villageois, au même tick, et SetActorData {2: 0} si le villageois n'a jamais
+//!   commercé ; celui qui a commercé garde son métier et reprend un poste du même métier ;
+//! - lit pris par la tête (bloc visé par `/setblock bed`), le plus proche d'abord, dans une boîte de 15
+//!   blocs à l'horizontale, 3 vers le haut et 4 vers le bas ; un lit cassé donne les mêmes particules
+//!   « fâché » qu'un poste ;
 //! - coucher à moins de 1,6 bloc du centre d'une moitié du lit : téléporté (ForceMove) au centre de la tête
 //!   reculé de 0,625 vers le pied, 0,6 au-dessus du bloc, lacet `direction × 90 + 180`, puis SetActorData
 //!   {53: 1, 54: 0,3, drapeau SLEEPING} (`sleep_collider_width`, `sleep_collider_height`, `sleep_y_offset`) ;
@@ -21,7 +23,8 @@
 //!   `on_arrival` → `minecraft:resupply_trades`) : 8 échanges faits restent faits 20 s plus tard au poste,
 //!   ils sont rendus après un rassemblement puis un retour au travail ;
 //! - montée de niveau : clés 101 et 103 au tick de l'échange, aucun UpdateTrade, puis Régénération I de
-//!   10 s environ 450 ms après la fermeture de l'écran (clé 131).
+//!   10 s environ 450 ms après la fermeture de l'écran (clé 131), précédée de l'ActorEvent 23 si le
+//!   villageois a un lit.
 //!
 //! Rejoué sur mc-rs avec les mêmes scénarios (`vill1`, `vill2`, `vill3`, `vill5`) : mêmes paquets, mêmes
 //! positions de sommeil et de réveil, mêmes délais à une seconde près (tirages au hasard des deux côtés).
@@ -51,10 +54,13 @@ const SEARCH_VARIANT: u32 = 40;
 /// BDS (lit puis haut fourneau, lit puis cloche, cloche puis composteur).
 // shortcut: délai tiré uniformément entre 1 et 30 ticks d'après trois relevés, loi exacte inconnue ; à reprendre avec les villages de BDS, qui distribuent les points d'intérêt.
 const AFTER_CLAIM_MAX: u32 = 30;
-/// Rayon de recherche horizontal et vertical (blocs).
-// shortcut: un lit à 32 blocs est pris et un lit 5 blocs plus haut ne l'est pas, les bornes exactes ne sont pas relevées, à mesurer avec des lits à 40 et 4 blocs.
-const SEARCH_RADIUS: i32 = 32;
-const SEARCH_HEIGHT: i32 = 4;
+/// Boîte de recherche autour du bloc des pieds, relevée sur BDS avec un villageois enfermé seul
+/// (`vill8` à `vill11`) : lit pris à 15 blocs en x, à (15, 15) en diagonale, pas à 16 ; pris 3 blocs plus
+/// haut, pas 4 ; pris 4 blocs plus bas.
+// shortcut: plus bas que 4 blocs non relevé (fond du monde plat), la boîte s'arrête à 4.
+const SEARCH_RADIUS: i32 = 15;
+const SEARCH_UP: i32 = 3;
+const SEARCH_DOWN: i32 = 4;
 
 /// Délai maximal de l'emploi du temps (`minecraft:scheduler`, `max_delay_secs` 10), en ticks de jeu.
 const SCHEDULE_MAX_DELAY: u32 = 200;
@@ -117,6 +123,8 @@ pub struct Life {
 const LEVEL_UP_REGEN_DELAY: u32 = 9;
 /// Régénération I de 10 s (clé 131 à 20 puis 0 après 9,98 s).
 const LEVEL_UP_REGEN_TICKS: i32 = 200;
+/// `ActorEvent::VILLAGER_HAPPY` (BedrockProtocol).
+const ACTOR_EVENT_VILLAGER_HAPPY: u32 = 23;
 
 /// Échange qui fait monter le villageois de niveau.
 pub fn on_level_up(data: &mut super::state::VillagerData) {
@@ -378,7 +386,7 @@ fn scan(
     let c = feet.map(|v| v.floor() as i32);
     let mut found = Found::default();
     let mut best = [i32::MAX; 3];
-    for dy in -SEARCH_HEIGHT..=SEARCH_HEIGHT {
+    for dy in -SEARCH_DOWN..=SEARCH_UP {
         for dx in -SEARCH_RADIUS..=SEARCH_RADIUS {
             for dz in -SEARCH_RADIUS..=SEARCH_RADIUS {
                 let p = [c[0] + dx, c[1] + dy, c[2] + dz];
@@ -625,6 +633,11 @@ fn level_up_regen(ctx: &mut Ctx, id: u64) {
         Some(_) => data.life.regen_in = None,
         None => return,
     }
+    // ActorEvent VILLAGER_HAPPY avant l'effet quand le villageois a un lit : vu trois fois sur BDS
+    // (lit et poste, lit seul), jamais pour un villageois sans lit (`vill3`, `vill5`, `vill7`).
+    if data.bed.is_some() {
+        ctx.actor_event(id, ACTOR_EVENT_VILLAGER_HAPPY, 0);
+    }
     let effect = crate::effects::EffectInstance::new(
         crate::effects::EffectKind::Regeneration,
         LEVEL_UP_REGEN_TICKS,
@@ -663,8 +676,10 @@ fn step(
             .peek_block(bed[0], bed[1], bed[2])
             .is_some_and(|id| bed_head(id).is_none())
         {
+            // Lit cassé : mêmes particules « fâché » que pour le poste (`vill8.json`).
             data.bed = None;
             taken.retain(|p| *p != bed);
+            out.angry = true;
         }
     }
     if let Some(bell) = data.bell {
@@ -685,9 +700,10 @@ fn step(
         if !still {
             data.workstation = None;
             taken.retain(|p| *p != ws);
-            // Le villageois qui n'a jamais commercé perd son métier (relevé : fermier invoqué sans métier,
-            // composteur cassé).
-            // shortcut: perte du poste d'un villageois qui a déjà commercé non relevée (il garde son métier, sans particules), à mesurer avec un échange avant la casse.
+            // Particules « fâché » dans tous les cas ; le villageois qui n'a jamais commercé perd son
+            // métier, celui qui a commercé le garde et reprend un poste du même métier (relevés : fermier
+            // invoqué sans métier, `vill1.json` ; armurier après un échange, `vill6.json`).
+            out.angry = true;
             if data.experience == 0 {
                 data.profession = Profession::Unskilled;
                 data.offers.clear();
@@ -699,7 +715,6 @@ fn step(
                     MetadataValue::Int(0),
                 );
                 out.keys.push(keys::VARIANT);
-                out.angry = true;
             }
         }
     }
@@ -708,7 +723,10 @@ fn step(
     };
     // Recherche des points d'intérêt manquants.
     // shortcut: BDS rattache lits, cloches et postes à un village ; ici le village se réduit au lit du villageois (sans lit, ni poste ni cloche), à reprendre avec les villages.
-    if !data.life.started {
+    // Premier passage, et perte d'un lit ou d'un poste : l'intervalle repart de zéro. BDS reprend un lit
+    // 3,7 à 7,4 s après la casse du précédent (16 relevés, `vill8` à `vill11`), jamais avant.
+    // shortcut: intervalle de 3 à 5 s après une perte, BDS tarde parfois jusqu'à 7,4 s sans cause trouvée ; à reprendre avec les villages.
+    if !data.life.started || out.angry {
         data.life.started = true;
         data.life.search = SEARCH_BASE + rand::thread_rng().gen_range(0..=SEARCH_VARIANT);
     }
@@ -941,6 +959,45 @@ mod tests {
             set_profession(&mut mob, Profession::Farmer),
             vec![keys::VARIANT]
         );
+    }
+
+    /// Boîte de recherche relevée sur BDS (`vill8` à `vill11`), villageois au bloc (0, -60, 0).
+    #[test]
+    fn bed_search_box_matches_bds() {
+        use crate::block::state;
+        use crate::world::chunk_cache::ChunkCache;
+        let dir = std::env::temp_dir().join(format!("mc-rs-villager-scan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cache = ChunkCache::new(&dir, 1, "flat");
+        let head = state::default_state("minecraft:bed")
+            .and_then(|id| state::with_bool(id, "head_piece_bit", true))
+            .and_then(|id| state::with_int(id, "direction", 3))
+            .expect("tête de lit");
+        let feet = [0.5, -60.0, 0.5];
+        let found = |cache: &mut ChunkCache, p: [i32; 3]| {
+            cache.set_block(p[0], p[1], p[2], head);
+            let bed = scan(
+                cache,
+                feet,
+                [true, false, false],
+                &[],
+                Profession::Unskilled,
+            )
+            .bed;
+            cache.set_block(p[0], p[1], p[2], BLOCKS.air);
+            bed == Some(p)
+        };
+        for (p, taken) in [
+            ([15, -60, 0], true),
+            ([16, -60, 0], false),
+            ([15, -60, 15], true),
+            ([4, -57, 0], true),
+            ([5, -56, 0], false),
+            ([4, -64, 0], true),
+        ] {
+            assert_eq!(found(&mut cache, p), taken, "{p:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// BDS (`vill3.json`, `vill5.json`) : Régénération 9 ticks après la fermeture de l'écran, seulement si
