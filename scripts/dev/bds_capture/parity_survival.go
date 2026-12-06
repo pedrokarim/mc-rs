@@ -25,9 +25,14 @@ type survivalState struct {
 	// Paramètres de connexion, repris par redial.
 	network, addr string
 	token         oauth2.TokenSource
-	// Chute en cours (étape fall) et vitesse verticale, en blocs par tick.
+	// Chute en cours (étape fall, recul) et vitesse verticale, en blocs par tick.
 	falling bool
 	vy      float32
+	// Vitesse horizontale du recul (SetActorMotion du joueur), en blocs par tick, freinée chaque tick comme chez le
+	// client : × 0,91 en l'air, × 0,546 au sol (frottement 0,6 de la pierre).
+	vx, vz float32
+	// En l'air au début du tick (frottement de l'air plutôt que du sol).
+	airborne bool
 	// Entités connues, par identifiant d'exécution (AddActor, AddPlayer, déplacements, RemoveActor).
 	entities map[uint64]*survEntity
 	// Identifiants du joueur dans les sessions précédentes (reconnexion), normalisés eux aussi en $self.
@@ -44,6 +49,8 @@ type survivalState struct {
 type survEntity struct {
 	typ string
 	pos mgl32.Vec3
+	// Identifiant unique (RemoveActor le donne seul) : chez BDS, il diffère de l'identifiant d'exécution.
+	unique int64
 }
 
 // trackEntities suit les entités et les corrections de mouvement ; appelé au début de handle.
@@ -57,9 +64,10 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 	case *packet.CompletedUsingItem:
 		b.surv.mealCompleted = true
 	case *packet.AddActor:
-		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position}
+		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position, unique: p.EntityUniqueID}
 	case *packet.AddPlayer:
-		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: "minecraft:player", pos: p.Position.Sub(mgl32.Vec3{0, 1.62, 0})}
+		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: "minecraft:player", pos: p.Position.Sub(mgl32.Vec3{0, 1.62, 0}),
+			unique: p.AbilityData.EntityUniqueID}
 	case *packet.MoveActorAbsolute:
 		if e := b.surv.entities[p.EntityRuntimeID]; e != nil {
 			e.pos = p.Position
@@ -72,13 +80,26 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 				}
 			}
 		}
+	case *packet.SetActorMotion:
+		// Recul du joueur : le vrai client l'applique lui-même (BDS corrige ensuite par CorrectPlayerMovePrediction
+		// un client qui ne bouge pas ; mc-rs, qui ne simule pas le joueur, n'en fait rien).
+		if p.EntityRuntimeID == b.selfRuntime {
+			b.surv.vx, b.surv.vy, b.surv.vz = p.Velocity.X(), p.Velocity.Y(), p.Velocity.Z()
+			b.surv.falling = true
+		}
 	case *packet.MovePlayer:
 		if e := b.surv.entities[p.EntityRuntimeID]; e != nil {
 			e.pos = p.Position.Sub(mgl32.Vec3{0, 1.62, 0})
 		}
+		// Téléporté, le client repart sans vitesse et retombe s'il n'est pas posé : au réveil, BDS et mc-rs posent le
+		// joueur 0,1 bloc au-dessus du sol (harnais lit-et-nuit, reapparition-au-lit).
+		if p.EntityRuntimeID == b.selfRuntime {
+			b.surv.falling = true
+			b.surv.vx, b.surv.vy, b.surv.vz = 0, 0, 0
+		}
 	case *packet.RemoveActor:
 		for id, e := range b.surv.entities {
-			if int64(id) == p.EntityUniqueID || e == nil {
+			if e == nil || e.unique == p.EntityUniqueID {
 				delete(b.surv.entities, id)
 			}
 		}
@@ -97,16 +118,33 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 			conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: runtime, ActionType: protocol.PlayerActionDimensionChangeDone})
 		}(b.conn, b.selfRuntime, p.LoadingScreenID)
 	case *packet.CorrectPlayerMovePrediction:
-		// BDS simule la chute lui-même : la vitesse corrigée remplace celle du bot.
+		// BDS simule la chute lui-même : la vitesse corrigée remplace celle du bot, qui reprend la gravité depuis la
+		// position corrigée, comme le client (posé, il s'arrête au premier tick).
 		if p.PredictionType == packet.PredictionTypePlayer {
 			b.surv.vy = p.Delta.Y()
+			b.surv.falling = true
+			if b.surv.vx != 0 || b.surv.vz != 0 {
+				b.surv.vx, b.surv.vz = p.Delta.X(), p.Delta.Z()
+			}
 		}
 	}
 }
 
-// fallTick applique la gravité du client (vitesse - 0,08 puis × 0,98 par tick) pendant une chute, jusqu'au
-// premier bloc plein sous les pieds ; appelé sous b.mu avant chaque PlayerAuthInput.
+// fallTick applique la gravité du client (vitesse - 0,08 puis × 0,98 par tick) pendant une chute (étape fall,
+// téléportation, correction de BDS, recul), jusqu'au premier bloc plein sous les pieds ; appelé sous b.mu avant chaque PlayerAuthInput.
 func (b *botSession) fallTick() {
+	// Frottement horizontal du tick : celui du sol si le joueur y était au début du tick. Un recul reçu au sol perd
+	// ainsi 45 % dès le premier tick : le second joueur frappé à l'épée parcourt 2,13 blocs chez BDS.
+	onGround := !b.surv.airborne
+	if b.surv.vx != 0 || b.surv.vz != 0 {
+		b.slideTick(onGround)
+	}
+	b.verticalTick()
+	b.surv.airborne = b.surv.falling
+}
+
+// verticalTick fait tomber le joueur d'un tick s'il est en chute.
+func (b *botSession) verticalTick() {
 	if !b.surv.falling {
 		return
 	}
@@ -115,9 +153,18 @@ func (b *botSession) fallTick() {
 	x, z := int32(math.Floor(float64(feet.X()))), int32(math.Floor(float64(feet.Z())))
 	for y := int32(math.Floor(float64(feet.Y()) - 0.001)); float32(y)+1 > next-1 && y > -64; y-- {
 		id, ok := b.world.block(x, y, z)
-		if ok && b.palette != nil && b.palette.blockState(id, b.hashes) != "minecraft:air" && !isLiquid(b.palette.blockState(id, b.hashes)) {
+		if !ok {
+			// Chunk ou sous-chunk pas encore reçu (téléportation, arrivée dans le Nether) : le client attend sans
+			// tomber.
+			return
+		}
+		if b.palette != nil && b.palette.blockState(id, b.hashes) != "minecraft:air" && !isLiquid(b.palette.blockState(id, b.hashes)) {
 			if top := float32(y) + 1; next <= top {
-				b.pos[1] = top + 1.62
+				// Le bot ne connaît pas la hauteur des blocs partiels (terre labourée, dalle) : posé plus bas que le
+				// haut du bloc, il reste où il est.
+				if feet.Y() >= top {
+					b.pos[1] = top + 1.62
+				}
 				b.surv.falling, b.surv.vy = false, 0
 				return
 			}
@@ -126,6 +173,49 @@ func (b *botSession) fallTick() {
 	}
 	b.pos[1] = next + 1.62
 	b.surv.vy = (b.surv.vy - 0.08) * 0.98
+}
+
+// slideTick déplace le joueur de sa vitesse horizontale (recul), arrêtée sur un bloc plein au niveau des pieds
+// ou de la tête (demi-largeur du joueur : 0,3), puis la freine.
+func (b *botSession) slideTick(onGround bool) {
+	feet := b.pos.Sub(mgl32.Vec3{0, 1.62, 0})
+	solid := func(x, y, z float32) bool {
+		id, ok := b.world.block(int32(math.Floor(float64(x))), int32(math.Floor(float64(y))), int32(math.Floor(float64(z))))
+		if !ok || b.palette == nil {
+			return false
+		}
+		state := b.palette.blockState(id, b.hashes)
+		return state != "minecraft:air" && !isLiquid(state)
+	}
+	for _, axis := range []int{0, 2} {
+		v := &b.surv.vx
+		if axis == 2 {
+			v = &b.surv.vz
+		}
+		if *v == 0 {
+			continue
+		}
+		probe := feet
+		edge := float32(0.3)
+		if *v < 0 {
+			edge = -0.3
+		}
+		probe[axis] += *v + edge
+		if solid(probe.X(), feet.Y()+0.01, probe.Z()) || solid(probe.X(), feet.Y()+1.01, probe.Z()) {
+			*v = 0
+			continue
+		}
+		b.pos[axis] += *v
+	}
+	friction := float32(0.91)
+	if onGround {
+		friction = 0.546
+	}
+	for _, v := range []*float32{&b.surv.vx, &b.surv.vz} {
+		if *v *= friction; *v > -0.003 && *v < 0.003 {
+			*v = 0
+		}
+	}
 }
 
 func isLiquid(state string) bool {

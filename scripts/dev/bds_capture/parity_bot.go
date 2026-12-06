@@ -844,6 +844,21 @@ func stackSlot(container, slot byte) [2]uint32 {
 	return [2]uint32{1000 + uint32(container), uint32(slot)}
 }
 
+// slotKey donne la case du modèle d'inventaire visée par une demande de pile. Les cases d'un four ouvert
+// (ingrédient, combustible, résultat) sont celles de sa fenêtre, que le serveur remplit par InventorySlot : sans
+// elles, les lingots repris au four n'entraient pas dans le modèle, et seul BDS les y remettait (inventaire
+// renvoyé à l'ouverture de l'établi suivant). Appelé sous b.mu.
+func (b *botSession) slotKey(container, slot byte) [2]uint32 {
+	switch container {
+	case protocol.ContainerFurnaceFuel, protocol.ContainerFurnaceIngredient, protocol.ContainerFurnaceResult,
+		protocol.ContainerBlastFurnaceIngredient, protocol.ContainerSmokerIngredient:
+		if b.window != nil {
+			return [2]uint32{uint32(b.window.WindowID), uint32(slot)}
+		}
+	}
+	return stackSlot(container, slot)
+}
+
 // predictStacks applique au modèle d'inventaire les gestes d'une demande, comme le client qui les prédit
 // (BDS ne renvoie ensuite que les quantités, dans la réponse). Appelé sous b.mu.
 func (b *botSession) predictStacks(actions []stackAction) {
@@ -855,7 +870,7 @@ func (b *botSession) predictStacks(actions []stackAction) {
 	for _, a := range actions {
 		switch a.Type {
 		case "place", "take":
-			src, dst := stackSlot(a.Src[0], a.Src[1]), stackSlot(a.Dst[0], a.Dst[1])
+			src, dst := b.slotKey(a.Src[0], a.Src[1]), b.slotKey(a.Dst[0], a.Dst[1])
 			moved := b.inv[src]
 			if moved.Stack.NetworkID == 0 {
 				continue
@@ -874,7 +889,7 @@ func (b *botSession) predictStacks(actions []stackAction) {
 			to.Stack.Count += uint16(a.Count)
 			b.inv[dst] = to
 		case "consume", "drop":
-			src := stackSlot(a.Src[0], a.Src[1])
+			src := b.slotKey(a.Src[0], a.Src[1])
 			it := b.inv[src]
 			if it.Stack.Count <= uint16(a.Count) {
 				it = protocol.ItemInstance{}
@@ -901,7 +916,7 @@ func (b *botSession) predictStacks(actions []stackAction) {
 func (b *botSession) applyStackResponse(resp protocol.ItemStackResponse) {
 	for _, c := range resp.ContainerInfo {
 		for _, sl := range c.SlotInfo {
-			k := stackSlot(c.Container.ContainerID, sl.Slot)
+			k := b.slotKey(c.Container.ContainerID, sl.Slot)
 			it := b.inv[k]
 			if sl.Count == 0 {
 				it = protocol.ItemInstance{}

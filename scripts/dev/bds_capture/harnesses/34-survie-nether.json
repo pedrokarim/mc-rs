@@ -72,9 +72,14 @@
     {
       "name": "retour",
       "domain": "dimensions",
-      "known": "Monde du Nether différent entre BDS et mc-rs autour du portail d'arrivée : chez BDS, le joueur sorti du portail étouffe dans un bloc (cause 4), brûle (causes 6 et 7) et perd des points. Certains lancements, BDS le repousse hors du bloc et le /tp de retour le pose à côté du portail, sans ChangeDimension.",
-      "description": "Sortie du portail d’arrivée (deux blocs vers le sud, perpendiculairement à son plan, celui du portail de départ), retour dedans, 8 s : passage à l'Overworld.",
+      "description": "Portail d'arrivée remplacé par un portail posé par commande autour du joueur : boîte d'obsidienne creuse de 11 × 7 × 11 (sol en y − 1, vide à l'intérieur), cadre dans le plan z du joueur, portail d'axe x. Le relief du Nether et l'orientation du portail créé diffèrent entre les serveurs (chez BDS, le joueur sorti du portail étouffait dans un bloc et brûlait dans la lave). Sortie de deux blocs vers le sud, 3 s, retour dedans, 8 s : passage à l'Overworld.",
       "steps": [
+        {"command": "/fill ~-5 ~-1 ~-5 ~5 ~5 ~5 obsidian hollow"},
+        {"command": "/fill ~-1 ~ ~ ~-1 ~2 ~ obsidian"},
+        {"command": "/fill ~2 ~ ~ ~2 ~2 ~ obsidian"},
+        {"command": "/fill ~-1 ~3 ~ ~2 ~3 ~ obsidian"},
+        {"command": "/fill ~ ~ ~ ~1 ~2 ~ portal [\"portal_axis\"=\"x\"]"},
+        {"wait": "500ms"},
         {"command": "/tp @s ~ ~ ~2"},
         {"wait": "3s"},
         {"command": "/tp @s ~ ~ ~-2"},

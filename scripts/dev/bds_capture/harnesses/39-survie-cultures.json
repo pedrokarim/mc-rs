@@ -222,22 +222,20 @@
     {
       "name": "feu-vitesse-1",
       "domain": "feu",
-      "known": "Hasard : la durée de vie d'un feu sur la pierre varie d'un lancement à l'autre (12 s, puis plus de 20 s chez BDS ; 17 s chez mc-rs). Le harnais montre que les ticks programmés du feu tournent à la vitesse 1.",
-      "description": "Feu allumé au briquet sur de la pierre en (14, 200, 25), doFireTick vrai et randomTickSpeed 1 (valeur par défaut) pendant 20 s : BDS l'éteint vers 12 s, alors qu'à la vitesse 0 il dure (`feu-briquet`).",
+      "description": "Vingt-neuf feux posés par /fill sur de la pierre, en ligne de (-4, 200, 26) à (24, 200, 26), doFireTick vrai et randomTickSpeed 1 (valeur par défaut) pendant 20 s ; à la vitesse 0 ils durent (`feu-briquet`). La durée de vie d'un feu sur la pierre est tirée au hasard (son âge avance d'un cran une fois sur trois à chaque tick programmé, il s'éteint passé l'âge 3) : un feu seul s'éteignait vers 12 s ou durait plus de 20 s selon les lancements. Les feux restants sont recensés, à 8 près sur 29.",
       "steps": [
         {"command": "/give @s flint_and_steel"},
         {"command": "/tp @s 14.5 200 22.5"},
         {"wait": "1s"},
         {"console": "gamerule doFireTick true"},
         {"console": "gamerule randomTickSpeed 1"},
-        {"hotbar": 1},
-        {"use": [14, 199, 25], "face": 1},
+        {"command": "/fill -4 200 26 24 200 26 fire"},
         {"wait": "20s"},
         {"console": "gamerule randomTickSpeed 0"},
         {"console": "gamerule doFireTick false"},
         {"wait": "1s"}
       ],
-      "compare": [{"blocks": {"from": [14, 200, 25], "to": [14, 200, 25]}}]
+      "compare": [{"census": {"from": [-4, 200, 26], "to": [24, 200, 26], "names_only": true}, "tolerance": 8}]
     },
     {
       "name": "rythme-glace",
