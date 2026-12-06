@@ -26,7 +26,7 @@ génération et le relevé (un premier monde tické donnait 77 à 82 % du nyliu
 |---|---|---|
 | Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,78 % des blocs |
 | Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,64 % des blocs |
-| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,60 % des blocs |
+| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,61 % des blocs |
 | End, île centrale et piliers | 10 | 100 % |
 | End, îles extérieures (x 1504 à 1663) | 92 | 99,99 % ; pierre de l'End 100 %, tiges de chorus 92,9 %, fleurs 93,5 % |
 

@@ -17,7 +17,7 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
 | Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
 | Biomes | `nether_biomes.rs` | 100 % des colonnes |
 | Surfaces | `nether_surface.rs` | nylium carmin 96,4 %, biscornu 100 %, sol des âmes 100 % |
-| Tous les blocs | | 99,78 %, 99,64 %, 98,60 % (88,49 % avant les grottes et la décoration) |
+| Tous les blocs | | 99,78 %, 99,64 %, 98,61 % (88,49 % avant les grottes et la décoration) |
 
 - [x] Décoration de `NetherGenerator` (sources de lave, feu, glowstone, champignons, filons, débris) et
   passe des biomes des forêts carmin et biscornue, des deltas de basalte (deltas, colonnes) et d'une partie
@@ -31,11 +31,19 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
   sol des colonnes et des deltas lit deux drapeaux de BDS (octet 5 du `Material` du bloc, octet 0x71 du
   `Block` du dessous) que mc-rs lit comme « bloc solide » ; l'essai « ni solide ni lave » donne 84,8 %.
   Le sens exact de ces deux octets reste à établir dans le binaire.
-- [ ] Vallée des âmes : piliers de basalte (`basalt_pillar_feature`, 0x49864b0) et fossiles
-  (`nether_fossil_feature`, règle `soulsand_valley_fossil_surface_feature` du pack vanilla 1.21.90, une
-  chance sur deux par chunk) absents ; os 0 %, 1 862 blocs de basalte des piliers manquent. Le nombre de
-  piliers par chunk est `Math.Random(10, 20)` dans la règle : une valeur Molang qui ne vient pas de la graine
-  du chunk, qu'aucun port ne peut reproduire bloc à bloc.
+- [ ] Vallée des âmes, piliers de basalte (`basalt_pillar_feature`, 0x49864b0) : lus dans le binaire, posés
+  par la passe des biomes. L'algorithme de BDS n'est pas celui de Java (chances tirées une fois par côté, pas
+  de tirage pour les quatre blocs du pied, disque qui descend autrement). Deux mondes neufs de BDS 1.26.66.1
+  donnent les mêmes piliers, bloc pour bloc : le nombre d'essais `Math.Random(10, 20)` de la règle ne vient pas
+  d'un hasard libre. Il n'est tiré ni du générateur des positions ni de celui de la feature : avec dix essais,
+  mc-rs pose 571 blocs de basalte de plus aux places de BDS et aucun ailleurs. mc-rs s'arrête à ces dix essais
+  sûrs. Avec « 10 + nextInt(11) d'un troisième MT de la graine de la règle », il en pose 759, mais un chunk sur
+  les sept qui contraignent le nombre le contredit (pilier d'indice 15 en (−13, −45), absent chez BDS) : reste à
+  lire l'évaluation Molang des `iterations` dans le binaire. Zone de la vallée des âmes : basalte de 96,5 à
+  97,4 %, blocs de 98,60 à 98,61 %.
+- [ ] Vallée des âmes, fossiles (`nether_fossil_feature`, règle `soulsand_valley_fossil_surface_feature`, deux
+  chances sur six par chunk, gabarits `nether_fossils` déjà dans `data/structures`) : absents, la feature n'est
+  pas encore lue dans le binaire. Os 0 % ; 61 blocs dans les 100 chunks de la zone.
 - [ ] Vestiges de bastion : structure absente (briques de blackstone polie, coffres) ; 0 % de leurs blocs.
 - [x] Forteresses : pièces de BDS (`NetherBridgePieces` de Java 1.12), placement, création, pose, coffres et
   générateurs de blazes, `/locate`. 99,23 % des cases de forteresse identiques à BDS (document 27).
@@ -86,11 +94,17 @@ le bot.
   ticks. Tests `respawn_needs_the_four_crystals`, `respawn_timeline_matches_bds`,
   `destroying_a_respawn_crystal_aborts`. Le relevé a aussi montré que la bedrock du sommet des piliers porte
   `infiniburn_bit` chez BDS (hachage réseau des blocs) : corrigé dans la génération.
-  Restent : l'interruption de la réapparition par un cristal cassé (reprise de Java, pas relevée) ; le feu
-  de mc-rs vieillit et envoie un UpdateBlock à chaque tick aléatoire, BDS n'en envoie aucun ; le grognement
-  porte chez BDS l'identifiant d'une entité absente, -1 chez mc-rs ; la particule `LevelEventGeneric` 2026
-  que BDS joint à chaque explosion ; les objets au sol ne bloquent pas la pose d'un cristal ; les cristaux posés
-  ne sont pas sauvegardés.
+  Relevés ensuite sur BDS et repris : un cristal posé cassé pendant la réapparition l'arrête, le portail se
+  rallume tout de suite (avant l'explosion du cristal), le pilier refait perd son rayon et les autres cristaux
+  posés à portée sautent au tick suivant (test `destroying_a_respawn_crystal_aborts`,
+  `crystal_explosion_chains_nearby_crystals`) ; le grognement porte l'identifiant du dernier dragon
+  (`DragonUUID`, sauvegardé avec le combat) ; chaque explosion envoie après sa particule le `LevelEventGeneric`
+  2026 des blocs détruits (centre, rayon, blocs ; harnais `evenements/explosion-de-tnt`) ; les cristaux posés
+  sont sauvegardés et remis au redémarrage (harnais `evenements/cristal-pose-sauvegarde`). Le feu posé par un
+  cristal ne s'éteint plus : toute bedrock de l'End entretient le feu (un feu sur la bedrock du portail brûle
+  encore après 60 s à `randomTickSpeed` 300 chez BDS) ; l'âge du feu ne part déjà plus au client. Restent :
+  les blocs de la particule 2026 dans l'ordre de mc-rs (tirages différents de ceux de BDS) et les objets au sol,
+  qui ne bloquent pas la pose d'un cristal.
 - [ ] Œuf du dragon : il ne se téléporte pas au clic (`dragon_egg.rs` reste dormant).
 
 ## Portails
@@ -103,9 +117,13 @@ le bot.
   la plus proche (hauteur comprise) où tient un cadre de 4 × 5 avec 3 rangs de sol plein, sinon une place
   étroite, sinon une plateforme d'obsidienne en l'air ; direction de départ tirée au hasard. Cohérent avec les
   portails de BDS posés à 14 et 16 blocs de la cible, mais pas relevé : BDS et mc-rs n'ont pas le même Nether,
-  et la direction de départ dépend du générateur aléatoire de BDS. Pour un portail neuf, BDS envoie aussi le
-  ChangeDimension au point visé (x / 8, hauteur des yeux, z / 8) et le MovePlayer vers le portail construit
-  3 s plus tard ; mc-rs envoie les deux à l'emplacement du portail.
+  et la direction de départ dépend du générateur aléatoire de BDS. Comme BDS, mc-rs envoie pour un portail
+  neuf le ChangeDimension au bloc visé (x et z arrondis vers le bas, hauteur des yeux du joueur prise comme celle
+  des pieds : (147, 121,62, 3) depuis (1176,5, 121,62, 24,5)), les chunks autour, puis construit le portail et
+  y pose le joueur 66 ticks plus tard (MovePlayer « reset » et PlayerAction 14). Le délai (3,3 s) vient d'un
+  seul relevé complet ; deux autres essais ont confirmé le point visé ((−3996, 101,62, −3996) depuis le Nether)
+  sans aller jusqu'au MovePlayer. Les autres joueurs qui voient les chunks du portail ne reçoivent pas ses
+  blocs.
 - [x] Portail de l'End : arrivée en (100, 50, 0), plateforme d'obsidienne 5 × 5 en y = 49, air sur trois
   blocs au-dessus, comme BDS.
 - [x] Sortie de l'End : générique (ShowCredits) la première fois seulement, puis retour au point de
@@ -138,8 +156,14 @@ le bot.
   environ 300 ms après ChangeDimension, quand les chunks autour du joueur sont prêts, mc-rs tout de suite
   après le premier lot de chunks ; le compte des joueurs endormis n'a été relevé qu'avec un seul joueur
   (1, 1, 0 : BDS compte dans `overworldPlayerCount` le joueur qui est dans le Nether), mc-rs compte tous les
-  joueurs comme Allay et ne l'envoie pas quand un joueur se couche ; les `Event` des commandes et de la mort
-  (`SlashCommand`, `PlayerDied`) restent absents de mc-rs.
+  joueurs comme Allay et ne l'envoie pas quand un joueur se couche.
+- [x] Statistiques des commandes et de la mort (`Event` `SlashCommand` et `PlayerDied`, format confirmé par le
+  schéma Mojang 1.26.66 et gophertunnel) : suite `evenements` du banc (`harnesses/13-evenements.json`),
+  identique chez BDS et mc-rs. `SlashCommand` juste avant le CommandOutput : nom canonique (`teleport` pour
+  `/tp`), réussites, clés des erreurs jointes par « ; » ; rien pour une commande inconnue ou mal écrite.
+  `PlayerDied` juste avant le DeathInfo : `ActorType` de l'instigateur (table `data/actor_types.json`, tirée du
+  schéma par `scripts/dev/build_actor_types.py`), variante (-1 sans instigateur, 0 pour un zombie), cause.
+  Restent la variante d'un mob à variantes et une mort pendant un raid, non relevées.
 - [x] Mort et réapparition d'une dimension à l'autre : harnais `dimensions/mort-dans-le-nether`, identique chez
   BDS et mc-rs. Au clic sur « Réapparaître » (Respawn « prêt côté client »), BDS fait passer le joueur dans
   l'Overworld avant les deux Respawn : ChangeDimension au bloc des pieds du point de réapparition, sans
