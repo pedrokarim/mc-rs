@@ -923,6 +923,24 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     let (structures, mobs) =
         super::structures::generate::place_structures(&mut grid, seed, chunk_x, chunk_z);
     let (dungeon_entities, carved) = super::dungeons::place(&mut grid, seed, chunk_x, chunk_z);
+    // 6b) Plaques de sculk du deep dark (`after_surface_pass` de BDS), après les structures (`deep_dark`).
+    static DEEP_DARK: LazyLock<Option<u16>> = LazyLock::new(|| {
+        BIOMES
+            .names
+            .iter()
+            .position(|n| n == "minecraft:deep_dark")
+            .map(|i| i as u16)
+    });
+    if let Some(deep_dark) = *DEEP_DARK {
+        super::deep_dark::place(&mut grid, seed, chunk_x, chunk_z, deep_dark, &|ox, oz| {
+            if (ox, oz) == (chunk_x, chunk_z) {
+                return own_biomes.clone();
+            }
+            super::ore_features::cached_biomes(seed, ox, oz, || {
+                chunk_biomes(&climate, ox * 16, oz * 16)
+            })
+        });
+    }
     let mut block_entities: Vec<_> = structures
         .into_iter()
         .filter(|b| !carved.contains(&b.position))

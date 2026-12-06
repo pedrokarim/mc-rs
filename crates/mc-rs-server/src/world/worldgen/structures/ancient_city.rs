@@ -22,7 +22,10 @@ use super::jigsaw::{self, BoundingBox, ElementKind, JigsawData, Piece};
 use super::jigsaw_placement;
 use super::placement::GridStructure;
 use super::template::{self, Rotation};
+use crate::world::block_registry::BLOCKS;
 use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
+use crate::world::worldgen::noise_chunk::{grid_index, terrain_grid, MAX_Y, MIN_Y};
+use crate::world::worldgen::sculk;
 
 /// Pool des pièces de départ.
 const START_POOL: &str = "minecraft:ancient_city/city_center";
@@ -128,12 +131,75 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, starts: &[(i32, i32
             if !piece.bb.touches_chunk(cx, cz) {
                 continue;
             }
-            // shortcut: le catalyseur sculk et ses plaques (`sculk_catalyst_with_patches_city`, feature
-            // `SculkPatchFeature`) ne sont pas posés, à reprendre avec les features du deep dark.
-            if matches!(piece.element.kind, ElementKind::Feature(_)) {
+            if let ElementKind::Feature(feature) = &piece.element.kind {
+                if feature == SCULK_FEATURE && !SKIP_PATCHES.with(|s| s.get()) {
+                    let origin = (piece.bb.x0, piece.bb.y0, piece.bb.z0);
+                    let mut world = CityWorld {
+                        canvas: &mut *canvas,
+                        neighbours: HashMap::new(),
+                        outside: HashMap::new(),
+                    };
+                    sculk::place_patch(&mut world, &mut rng, origin, &sculk::ANCIENT_CITY);
+                }
                 continue;
             }
             jigsaw::place_element(canvas, &DATA, piece, chunk_seed, &mut rng);
+        }
+    }
+}
+
+/// Feature des éléments `sculk_catalyst_with_patches_city`.
+const SCULK_FEATURE: &str = "minecraft:sculk_catalyst_with_patches_city";
+
+thread_local! {
+    /// Vrai pendant la pose des structures d'un chunk voisin lu par une plaque : ses propres plaques ne sont pas
+    /// posées.
+    static SKIP_PATCHES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Monde vu par une plaque de sculk : le chunk en cours dans le `canvas`, ses voisins avec leurs structures, et
+/// les blocs posés par la plaque hors du chunk, qui ne sont pas gardés.
+struct CityWorld<'c, 'g> {
+    canvas: &'c mut Canvas<'g>,
+    neighbours: HashMap<(i32, i32), Box<[u32]>>,
+    outside: HashMap<(i32, i32, i32), u32>,
+}
+
+impl CityWorld<'_, '_> {
+    fn neighbour(&mut self, cx: i32, cz: i32) -> &[u32] {
+        let seed = self.canvas.seed;
+        self.neighbours.entry((cx, cz)).or_insert_with(|| {
+            let mut grid = terrain_grid(seed, cx, cz);
+            SKIP_PATCHES.with(|s| s.set(true));
+            super::generate::place_structures(&mut grid, seed, cx, cz);
+            SKIP_PATCHES.with(|s| s.set(false));
+            grid
+        })
+    }
+}
+
+impl sculk::SculkWorld for CityWorld<'_, '_> {
+    fn get(&mut self, x: i32, y: i32, z: i32) -> u32 {
+        if !(MIN_Y..MAX_Y).contains(&y) {
+            return BLOCKS.air;
+        }
+        if let Some(b) = self.canvas.get(x, y, z) {
+            return b;
+        }
+        if let Some(&b) = self.outside.get(&(x, y, z)) {
+            return b;
+        }
+        self.neighbour(x >> 4, z >> 4)[grid_index((x & 15) as usize, y, (z & 15) as usize)]
+    }
+
+    fn set(&mut self, x: i32, y: i32, z: i32, block: u32) {
+        if !(MIN_Y..MAX_Y).contains(&y) {
+            return;
+        }
+        if self.canvas.contains(x, z) {
+            self.canvas.set(x, y, z, block);
+        } else {
+            self.outside.insert((x, y, z), block);
         }
     }
 }

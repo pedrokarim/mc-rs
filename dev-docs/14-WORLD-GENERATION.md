@@ -53,9 +53,10 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
 5. Passe souterraine (`ore_features.rs`) : filons de ce chunk et des voisins qui débordent chez lui.
 6. Arbres, rejoués sur les 3 × 3 chunks autour (seuls les blocs du chunk sont écrits).
 7. Décoration (`decoration.rs`, `disks.rs`) : herbe, fleurs, lianes, plantes aquatiques, coraux, disques, géodes,
-   spéléothèmes, grottes luxuriantes, sculk, puits du désert.
+   spéléothèmes, grottes luxuriantes, puits du désert.
 8. Structures (`structures/generate.rs`), qui rendent aussi leurs block entities (coffres, générateurs de monstres),
-   puis donjons (`dungeons.rs`), rejoués sur les 2 × 2 chunks sources qui débordent chez lui.
+   puis donjons (`dungeons.rs`), rejoués sur les 2 × 2 chunks sources qui débordent chez lui, puis plaques de sculk
+   du deep dark (`deep_dark.rs`), rejouées sur les 3 × 3 chunks autour.
 9. Seconde couche d'eau des blocs posés dans une source, sérialisation des sous-chunks et des biomes 3D.
 
 La lumière est calculée ensuite dans le thread de génération (`world/light.rs`), hors de ce module.
@@ -75,6 +76,7 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `carver.rs`, `canyon.rs` | grottes en tunnels et canyons de BDS |
 | `ore_features.rs` | passe souterraine de BDS |
 | `lakes.rs` | lacs de lave de surface de BDS (`LakeFeature`) |
+| `sculk.rs`, `deep_dark.rs` | plaques de sculk de BDS (`SculkPatchFeature`), celles du deep dark |
 | `features.rs`, `decoration.rs`, `trees.rs`, `disks.rs` | décoration par biome lue dans les données Java, formes d'arbres d'Allay |
 | `dim_noise.rs` | forme commune du Nether et de l'End |
 | `structures/placement.rs` | grilles de régions, sels, candidats ; `mod.rs` : tests de biome et `/locate structure` |
@@ -492,10 +494,35 @@ cases, contre 78,36 % sans elle (99,14 % pour la seconde cité).
 
 Mesure (graine 4817747595384169343, cités des chunks 105, -41 et 124, 27, 84 et 87 pièces, test ignoré
 `list_city_pieces` et relevé de BDS) : toutes les pièces sont à la place et dans la rotation de BDS ; 76,45 et
-74,50 % des blocs de la cité identiques, 94,97 et 94,17 % de toute la boîte. L'écart restant est le sculk (un peu
-plus de 8 000 blocs de chaque cité recouverts chez BDS, plus les capteurs et les hurleurs) : le bloc `sculk_catalyst`
-et ses plaques (`sculk_catalyst_with_patches_city`, `SculkPatchFeature` de BDS, 0xd402240) ne sont pas posés. Restent
-aussi une trentaine de fils de redstone sans leurs états de raccord.
+74,50 % des blocs de la cité identiques, 94,97 et 94,17 % de toute la boîte, sans sculk. L'écart restant était le
+sculk : un peu plus de 8 000 blocs de chaque cité recouverts chez BDS, par les plaques des éléments
+`sculk_catalyst_with_patches_city` et surtout par celles du deep dark, posées après les structures. Restent une
+trentaine de fils de redstone sans leurs états de raccord.
+
+#### Plaques de sculk
+
+`sculk.rs` porte `SculkPatchFeature::place` de BDS 1.26.52.3 (0xd402240), le répandeur de la génération
+(constructeur 0xd048190, mise à jour des curseurs 0xd0493c0), les comportements du bloc par défaut, du sculk et des
+veines (vtables 0xf43d658, 0xf43d6a0, 0xf43d6e8) et le `MultifaceSpreader` des veines (0xd069030, 0xd0680f0). Le code
+suit celui de Java, avec ces écarts relevés : les 18 voisins d'un curseur sont mélangés en avançant, un curseur meurt
+à plus de 224 de distance au carré du départ (distance 3D), le délai de perte suit le bloc d'arrivée, et une veine
+qui pose du sculk décharge ses voisines avant d'étendre les veines. Les blocs remplaçables sont la liste de 0xd048280
+(58 blocs, sept noms déduits de leur place dans la liste faute de hash résolu).
+
+Une cité pose sa plaque pendant la pose de ses pièces, avec le générateur des pièces du chunk, au point de l'élément
+(10 curseurs de 32, 64 essais, catalyseur une fois sur deux, 1 à 3 hurleurs). Hors du chunk, elle lit le terrain
+et les structures des voisins ; ce qu'elle y pose n'est pas gardé. Le deep dark suit la règle
+`minecraft:sculk_patch_feature` de la passe `after_surface_pass` (pack 1.19.10) : 256 positions par chunk, y de -63
+à 255, gardées dans le biome `deep_dark`, graine de règle et générateurs comme la passe souterraine. Les plaques d'un
+chunk d'origine sont simulées une fois sur le terrain avant features de ses voisins avec leurs structures, puis
+chaque chunk reprend celles des 3 × 3 chunks autour, sur un bloc resté celui que la plaque a lu.
+
+Mesure (cité du chunk 105, -41, 176 chunks relevés, blocs de sculk de l'un ou l'autre monde) : 79 blocs identiques
+sur 51 038 avant, 18 363 sur 78 143 (23,5 %) après, pour 47 225 blocs de sculk chez mc-rs et 50 816 chez BDS. La
+plaque de cité du chunk 99, -43 donne 118 blocs identiques sur 125 dans son chunk ; aucun chunk du deep dark ne
+dépasse 56 %. Restent les veines de la règle `minecraft:sculk_vein_feature` (`after_underground_pass`, feature
+`multiface_feature`, non portée), l'ordre de décoration des chunks voisins, et la source de l'écart des plaques du
+deep dark (tirage des pousses rares absentes, ordre des coordonnées) à chercher dans BDS.
 
 #### Forts
 
@@ -704,8 +731,8 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 - Villages : features du décor, mesure d'un village enneigé.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
-- Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
-  raccord des fils de redstone, contenu des coffres non comparé à BDS.
+- Cités antiques et deep dark : plaques de sculk à rapprocher de BDS (23,5 % des blocs de sculk identiques), veines
+  du deep dark (`multiface_feature`), états de raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Créatures des structures : sorts de l'évocateur, créatures en attente de `doMobSpawning` gardées dans la
   sauvegarde du chunk.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.

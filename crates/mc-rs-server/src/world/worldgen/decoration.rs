@@ -566,38 +566,6 @@ fn decorate_lush(
     }
 }
 
-/// Deep dark : sculk au sol + capteurs/hurleurs/catalyseurs, dans `deep_dark`.
-fn decorate_deep_dark(
-    grid: &mut [u32],
-    pal: &Pal,
-    biome3d: &[[[u16; 4]; 4]],
-    names: &[String],
-    rng: &mut Random,
-) {
-    for _ in 0..120 {
-        let lx = rng.next_bounded_int(16);
-        let lz = rng.next_bounded_int(16);
-        let wy = MIN_Y + 6 + rng.next_bounded_int(40); // profond (~ -58..-18)
-        if at(grid, lx, wy, lz) != pal.air
-            || cave_biome(biome3d, names, lx, wy, lz) != "minecraft:deep_dark"
-        {
-            continue;
-        }
-        if is_rock(pal, at(grid, lx, wy - 1, lz)) {
-            if let Some(i) = idx_ok(lx, wy - 1, lz) {
-                grid[i] = pal.sculk;
-            }
-            match rng.next_bounded_int(12) {
-                0 => plant(grid, pal, lx, wy, lz, pal.sculk_sensor),
-                1 => plant(grid, pal, lx, wy, lz, pal.sculk_shrieker),
-                2 => plant(grid, pal, lx, wy, lz, pal.sculk_catalyst),
-                3 => plant(grid, pal, lx, wy, lz, pal.sculk_vein),
-                _ => {}
-            }
-        }
-    }
-}
-
 /// Puits du désert : structure de grès avec bassin d'eau + piliers, en surface
 /// de désert. Très rare (~1/1000).
 fn decorate_desert_well(
@@ -732,9 +700,9 @@ pub fn decorate(
     decorate_dripstone(grid, &pal, &mut rng);
     decorate_geode(grid, &pal, &mut rng);
 
-    // ── Biomes 3D de grottes : lush caves (mousse/azalée/lianes) & deep dark (sculk) ──
+    // ── Biomes 3D de grottes : lush caves (mousse/azalée/lianes) ; le sculk du deep dark est posé après les
+    // structures (`deep_dark`) ──
     decorate_lush(grid, &pal, biome3d, biome_names, &mut rng);
-    decorate_deep_dark(grid, &pal, biome3d, biome_names, &mut rng);
 
     // ── Structures : puits du désert (les donjons sont posés après les structures, `dungeons`) ──
     decorate_desert_well(grid, &pal, biome_idx, biome_names, surfaces, &mut rng);
@@ -1177,17 +1145,6 @@ mod tests {
             &mut rng,
         );
         assert!(g.contains(&pal.moss_block), "pas de mousse en lush caves");
-
-        let mut g2 = make();
-        let mut rng2 = Random::new(2);
-        decorate_deep_dark(
-            &mut g2,
-            &pal,
-            &b3d,
-            &["minecraft:deep_dark".to_string()],
-            &mut rng2,
-        );
-        assert!(g2.contains(&pal.sculk), "pas de sculk en deep dark");
     }
 
     #[test]
