@@ -3,8 +3,8 @@
 //!
 //! Chaque pièce posée par l'assemblage et projetée `rigid` (vtable + 0x28 de l'élément à faux, 0xd337a80)
 //! inscrit une entrée dans tous les chunks à 12 blocs au plus de sa boîte (0xd2ec770), selon le type d'ajustement
-//! de la pièce (vtable + 0x88) : 0 pour les villages (0xd3801e0), 1 pour les cités antiques (0xd3ac6b0), 2 pour
-//! les bastions. Entrée du type 0 (0xd30b6e0) : la boîte élargie de 2 blocs en X et en Z, et le niveau du sol,
+//! de la pièce (vtable + 0x88) : 0 pour les villages (0xd3801e0), 1 pour les cités antiques (0xd3ac6b0) et les
+//! bastions (0xd3acac0). Entrée du type 0 (0xd30b6e0) : la boîte élargie de 2 blocs en X et en Z, et le niveau du sol,
 //! `y0` plus le décalage de la pièce (1 pour la pièce de départ, 0xd3b370d ; pour les autres, la hauteur du
 //! bloc puzzle de la pièce qui l'a raccordée à sa mère, 0xd3b49d3). Entrée du type 1 (0xd2edca0, puis
 //! 0xd30bbd0) : la même boîte et le même sol, le centre de la boîte élargie (`x0 − 2 + (x1 − x0 + 5) / 2`,
@@ -29,8 +29,8 @@
 //! plus son décalage). Chaque raccord entre deux pièces ajoute `0,4 × K(dx, dy, dz)`, `dy` mesuré depuis le sol
 //! du raccord.
 //!
-//! shortcut: type 2 de Bedrock (bastions) et types `beard_thin`, `beard_box` de la barbe de Java non portés, à
-//! reprendre avec ces structures.
+//! shortcut: barbe des bastions non appliquée au relief du Nether, et types `beard_thin`, `beard_box` de la barbe
+//! de Java non portés, à reprendre si un relevé du Nether montre la barbe autour d'un bastion.
 
 use std::sync::LazyLock;
 

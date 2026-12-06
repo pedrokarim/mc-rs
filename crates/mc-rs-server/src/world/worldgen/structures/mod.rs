@@ -1,6 +1,7 @@
 //! Structures de l'overworld : placement (identique à BDS), `/locate`, génération.
 
 mod ancient_city;
+pub(crate) mod bastion;
 mod buried_treasure;
 pub(crate) mod canvas;
 pub use canvas::StructureMob;

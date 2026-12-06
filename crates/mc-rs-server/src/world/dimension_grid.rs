@@ -105,6 +105,11 @@ impl DimGrid {
         self.get(lx as usize, wy, lz as usize)
     }
 
+    /// Cases de la grille (`(y - min_y) * 256 + x * 16 + z`), plancher et hauteur : pose des structures.
+    pub fn cells_mut(&mut self) -> (&mut [u32], i32, i32) {
+        (&mut self.cells, self.min_y, self.height)
+    }
+
     /// Coin du chunk, en coordonnées monde.
     pub fn base(&self) -> (i32, i32) {
         (self.base_x, self.base_z)

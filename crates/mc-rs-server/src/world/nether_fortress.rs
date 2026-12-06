@@ -255,6 +255,18 @@ fn start_random(seed: u64, rx: i32, rz: i32) -> Option<((i32, i32), BedrockRando
     (rng.next_int(6) < 2).then_some(((cx, cz), rng))
 }
 
+/// Chunk de départ et générateur de la région `(rx, rz)` après le test, si le tirage de la région donne un
+/// vestige de bastion (`worldgen::structures::bastion`, qui teste ensuite le biome).
+pub(crate) fn bastion_start(seed: u64, rx: i32, rz: i32) -> Option<((i32, i32), BedrockRandom)> {
+    let ((cx, cz), mut rng) = SPREAD.bedrock_candidate_random(seed, rx, rz);
+    (rng.next_int(6) >= 2).then_some(((cx, cz), rng))
+}
+
+/// Région de la grille du complexe du Nether qui contient le chunk `c` (sur un axe).
+pub(crate) fn region_of(c: i32) -> i32 {
+    SPREAD.region_of(c)
+}
+
 /// `/locate structure fortress` : coin nord-ouest du chunk de départ (BDS ne centre pas, contrairement aux
 /// bastions). BDS rend le départ le plus proche en anneaux de chunks (écart maximal sur x ou z avec le chunk
 /// de l'origine) ; à égalité, le plus petit écart en x, puis en z, comme un parcours d'anneau x d'abord.

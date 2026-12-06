@@ -369,10 +369,12 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 crate::world::nether_fortress::locate(seed, ox, oz).map(|p| ("fortress", p))
             }
             "end_city" => crate::world::end_city::locate(seed, ox, oz).map(|p| ("end_city", p)),
+            "bastion_remnant" => crate::world::worldgen::structures::bastion::locate(seed, ox, oz)
+                .map(|p| ("bastion_remnant", p)),
             _ => GridStructure::from_locate_name(name)
                 .and_then(|kind| locate(seed, kind, ox, oz).map(|p| (kind.locate_name(), p))),
         };
-        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses, cités de l'End) sont trouvées, à étendre avec la génération des autres.
+        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses, bastions, cités de l'End) sont trouvées, à étendre avec la génération des autres.
         match found {
             Some((structure, (x, z))) => {
                 cx.out.success(

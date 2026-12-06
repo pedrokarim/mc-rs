@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use crate::block_entities::BlockEntity;
 use crate::world::block_registry::BLOCKS;
-use crate::world::worldgen::noise_chunk::{grid_index, MAX_Y, MIN_Y};
+use crate::world::worldgen::noise_chunk::{MAX_Y, MIN_Y};
 
 /// Niveau de la mer de la dimension chez BDS (champ lu par les structures : épaves échouées posées au moins
 /// à cette hauteur, eau à la place des blocs de données jusqu'à cette hauteur comprise).
@@ -88,6 +88,11 @@ pub(crate) struct Canvas<'a> {
     border: HashMap<(i32, i32, i32), u32>,
     /// Blocs posés dans le chunk dont les états de voisinage restent à calculer.
     shaped: Vec<(i32, i32, i32)>,
+    /// Hauteurs de la grille : plancher compris, plafond exclu.
+    min_y: i32,
+    max_y: i32,
+    /// Grille du Nether : pas de surface de l'Overworld à estimer au-delà du bord.
+    nether: bool,
 }
 
 impl<'a> Canvas<'a> {
@@ -102,7 +107,33 @@ impl<'a> Canvas<'a> {
             surfaces: HashMap::new(),
             border: HashMap::new(),
             shaped: Vec::new(),
+            min_y: MIN_Y,
+            max_y: MAX_Y,
+            nether: false,
         }
+    }
+
+    /// Canvas sur la grille d'un chunk du Nether (`DimGrid`, hauteurs `min_y` à `min_y + height`, même
+    /// disposition que la grille de l'Overworld : 256 blocs par couche, `x * 16 + z`).
+    pub(crate) fn nether(
+        grid: &'a mut [u32],
+        seed: u64,
+        chunk_x: i32,
+        chunk_z: i32,
+        min_y: i32,
+        height: i32,
+    ) -> Self {
+        Self {
+            min_y,
+            max_y: min_y + height,
+            nether: true,
+            ..Self::new(grid, seed, chunk_x, chunk_z)
+        }
+    }
+
+    /// Plancher (compris) et plafond (exclu) de la grille.
+    pub(crate) fn heights(&self) -> (i32, i32) {
+        (self.min_y, self.max_y)
     }
 
     /// La colonne `(x, z)` (coordonnées du monde) appartient-elle au chunk en cours ?
@@ -111,8 +142,8 @@ impl<'a> Canvas<'a> {
     }
 
     fn index(&self, x: i32, y: i32, z: i32) -> Option<usize> {
-        (self.contains(x, z) && (MIN_Y..MAX_Y).contains(&y))
-            .then(|| grid_index((x & 15) as usize, y, (z & 15) as usize))
+        (self.contains(x, z) && (self.min_y..self.max_y).contains(&y))
+            .then(|| (y - self.min_y) as usize * 256 + ((x & 15) * 16 + (z & 15)) as usize)
     }
 
     /// Bloc en `(x, y, z)`, `None` hors du chunk.
@@ -151,6 +182,11 @@ impl<'a> Canvas<'a> {
         }
         if let Some(&b) = self.border.get(&(x, y, z)) {
             return b;
+        }
+        // shortcut: au-delà du bord d'un chunk du Nether, le terrain est lu comme de l'air, à reprendre si un
+        // écart de raccord des escaliers ou des barrières des bastions apparaît aux bords des chunks.
+        if self.nether {
+            return BLOCKS.air;
         }
         if y < self.above_top_solid(x, z) {
             BLOCKS.stone
@@ -212,10 +248,10 @@ impl<'a> Canvas<'a> {
             return None;
         }
         let (lx, lz) = ((x & 15) as usize, (z & 15) as usize);
-        let top = (MIN_Y..MAX_Y)
+        let top = (self.min_y..self.max_y)
             .rev()
-            .find(|&y| self.grid[grid_index(lx, y, lz)] != BLOCKS.air);
-        Some(top.map_or(MIN_Y, |y| y + 1))
+            .find(|&y| self.grid[(y - self.min_y) as usize * 256 + lx * 16 + lz] != BLOCKS.air);
+        Some(top.map_or(self.min_y, |y| y + 1))
     }
 
     /// Ajoute une créature `identifier` aux pieds en `position` si elle tombe dans le chunk : chaque chunk rejoue

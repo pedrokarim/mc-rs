@@ -1,6 +1,10 @@
 //! Gabarits de structures (`data/structures/**/*.nbt`), copiés de BDS 1.26.52.3
 //! (`behavior_packs/vanilla*/structures/`).
 //!
+//! Quelques gabarits sont au format de Bedrock (`.mcstructure`, NBT petit-boutiste, palette de blocs Bedrock) :
+//! les créatures des bastions (`bastion/mobs/*.mcstructure`), un bloc puzzle tourné vers le bas sous deux cases
+//! d'air et l'entité posée au-dessus. BDS charge les deux formats par le même nom de gabarit.
+//!
 //! BDS livre ces gabarits au format Java (NBT gros-boutiste compressé, palette de noms et propriétés Java) et
 //! les convertit en blocs Bedrock au chargement. mc-rs fait de même avec `data/structures/java_blocks.json`
 //! (`scripts/dev/build_structure_blocks.py`) : pour chaque état Java des gabarits, les huit états Bedrock obtenus
@@ -175,12 +179,23 @@ pub struct DataMarker {
     pub block_index: usize,
 }
 
+/// Entité d'un gabarit `.mcstructure` : identifiant, position par rapport au coin du gabarit et définitions
+/// (groupes de composants `+minecraft:piglin`, `+melee_unit`…).
+#[derive(Debug, Clone)]
+pub struct TemplateEntity {
+    pub identifier: String,
+    pub pos: [f32; 3],
+    pub definitions: Vec<String>,
+}
+
 #[derive(Debug)]
 pub struct Template {
     pub size: (i32, i32, i32),
     pub blocks: Vec<TemplateBlock>,
     pub jigsaws: Vec<Jigsaw>,
     pub markers: Vec<DataMarker>,
+    /// Entités des gabarits `.mcstructure` (vide pour les gabarits Java).
+    pub entities: Vec<TemplateEntity>,
 }
 
 impl Template {
@@ -426,6 +441,158 @@ fn parse(bytes: &[u8]) -> Option<Template> {
         blocks,
         jigsaws,
         markers,
+        entities: Vec::new(),
+    })
+}
+
+/// Lit un gabarit `.mcstructure` : blocs de la couche principale (indice `(x * taille_y + y) * taille_z + z`),
+/// blocs puzzle (block entity `JigsawBlock`) et entités, positions rapportées à `structure_world_origin`.
+///
+/// shortcut: seuls l'air et les blocs puzzle sont lus (les autres blocs sont posés en air), à reprendre si un
+/// gabarit `.mcstructure` avec d'autres blocs est ajouté.
+fn parse_mcstructure(bytes: &[u8]) -> Option<Template> {
+    let root = mc_rs_nbt::read_nbt_le(&mut &bytes[..]).ok()?;
+    let root = &root.compound;
+    let size = ints3(root.get("size"))?;
+    let origin = ints3(root.get("structure_world_origin"))?;
+    let Some(NbtTag::Compound(structure)) = root.get("structure") else {
+        return None;
+    };
+    let Some(NbtTag::List(layers)) = structure.get("block_indices") else {
+        return None;
+    };
+    let Some(NbtTag::List(indices)) = layers.first() else {
+        return None;
+    };
+    let Some(NbtTag::Compound(palettes)) = structure.get("palette") else {
+        return None;
+    };
+    let Some(NbtTag::Compound(default)) = palettes.get("default") else {
+        return None;
+    };
+    let Some(NbtTag::List(palette)) = default.get("block_palette") else {
+        return None;
+    };
+    let position_data = match default.get("block_position_data") {
+        Some(NbtTag::Compound(c)) => Some(c),
+        _ => None,
+    };
+    let table = &*BLOCK_TABLE;
+    let air = table.index("minecraft:air[]");
+    let mut blocks = Vec::new();
+    let mut jigsaws = Vec::new();
+    for (i, tag) in indices.iter().enumerate() {
+        let NbtTag::Int(state) = tag else { continue };
+        let Ok(state) = usize::try_from(*state) else {
+            continue;
+        };
+        let i = i as i32;
+        let pos = (i / (size.1 * size.2), i / size.2 % size.1, i % size.2);
+        let Some(NbtTag::Compound(entry)) = palette.get(state) else {
+            continue;
+        };
+        if string(entry.get("name")) != Some("minecraft:jigsaw") {
+            blocks.push(TemplateBlock {
+                pos,
+                state: air,
+                loot_table: None,
+                nbt: None,
+            });
+            continue;
+        }
+        let data = position_data
+            .and_then(|d| d.get(&i.to_string()))
+            .and_then(|d| match d {
+                NbtTag::Compound(c) => match c.get("block_entity_data") {
+                    Some(NbtTag::Compound(b)) => Some(b),
+                    _ => None,
+                },
+                _ => None,
+            })?;
+        let state = |key: &str, default: i32| match entry.get("states") {
+            Some(NbtTag::Compound(s)) => match s.get(key) {
+                Some(NbtTag::Int(v)) => *v,
+                _ => default,
+            },
+            _ => default,
+        };
+        let facing = state("facing_direction", 1);
+        // Face du haut d'un bloc puzzle vertical : état `rotation`, 0 nord, 1 ouest, 2 sud, 3 est (conversion de
+        // l'orientation de Java par BDS, 0xd376010 : `down_north` 0, `down_west` 1, `down_south` 2, `down_east` 3).
+        let top = [Facing::North, Facing::West, Facing::South, Facing::East]
+            [state("rotation", 0).rem_euclid(4) as usize];
+        let facing = [
+            Facing::Down,
+            Facing::Up,
+            Facing::North,
+            Facing::South,
+            Facing::West,
+            Facing::East,
+        ][facing.clamp(0, 5) as usize];
+        let text = |key: &str| {
+            string(data.get(key))
+                .unwrap_or("minecraft:empty")
+                .to_string()
+        };
+        jigsaws.push(Jigsaw {
+            pos,
+            facing,
+            top: if matches!(facing, Facing::Up | Facing::Down) {
+                top
+            } else {
+                Facing::Up
+            },
+            attachment: String::new(),
+            name: text("name"),
+            target: text("target"),
+            target_pool: text("target_pool"),
+            rollable: string(data.get("joint")) != Some("aligned"),
+            selection_priority: 0,
+            placement_priority: 0,
+            final_state: table.index(&written_state_key(
+                string(data.get("final_state")).unwrap_or("minecraft:air"),
+            )),
+        });
+    }
+    let entities = match structure.get("entities") {
+        Some(NbtTag::List(list)) => list
+            .iter()
+            .filter_map(|e| {
+                let NbtTag::Compound(e) = e else { return None };
+                let identifier = string(e.get("identifier"))?.to_string();
+                let Some(NbtTag::List(p)) = e.get("Pos") else {
+                    return None;
+                };
+                let coord = |k: usize, o: i32| match p.get(k) {
+                    Some(NbtTag::Float(v)) => Some(*v - o as f32),
+                    _ => None,
+                };
+                let definitions = match e.get("definitions") {
+                    Some(NbtTag::List(d)) => d
+                        .iter()
+                        .filter_map(|s| string(Some(s)).map(str::to_string))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                Some(TemplateEntity {
+                    identifier,
+                    pos: [
+                        coord(0, origin.0)?,
+                        coord(1, origin.1)?,
+                        coord(2, origin.2)?,
+                    ],
+                    definitions,
+                })
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    Some(Template {
+        size,
+        blocks,
+        jigsaws,
+        markers: Vec::new(),
+        entities,
     })
 }
 
@@ -457,10 +624,13 @@ pub fn get(location: &str) -> Option<Arc<Template>> {
     if let Some(t) = CACHE.lock().unwrap().get(path) {
         return t.clone();
     }
-    let loaded = TEMPLATES
-        .get_file(format!("{path}.nbt"))
-        .and_then(|f| parse(f.contents()))
-        .map(Arc::new);
+    let loaded = match TEMPLATES.get_file(format!("{path}.nbt")) {
+        Some(f) => parse(f.contents()),
+        None => TEMPLATES
+            .get_file(format!("{path}.mcstructure"))
+            .and_then(|f| parse_mcstructure(f.contents())),
+    }
+    .map(Arc::new);
     if loaded.is_none() {
         tracing::warn!("gabarit de structure introuvable : {path}");
     }

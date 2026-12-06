@@ -185,7 +185,11 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
             (c, p, b)
         }
         // Nether : terrain + décoration + forteresse (avec coffres/spawners).
-        "nether" => super::nether_generator::generate_nether_chunk(cx, cz, seed),
+        "nether" => {
+            let (c, p, b, mobs) = super::nether_generator::generate_nether_chunk(cx, cz, seed);
+            structure_mobs = mobs;
+            (c, p, b)
+        }
         // End : relief, piliers, cités (avec coffres) et décoration.
         "end" => super::end_generator::generate_end_chunk(cx, cz, seed),
         _ => {
@@ -1513,6 +1517,14 @@ mod tests {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
             let column = generate(generator, seed, cx, cz);
+            for m in &column.structure_mobs {
+                let [x, y, z] = m.position;
+                println!(
+                    "MOB {} {x} {y} {z} {}",
+                    m.identifier,
+                    m.event.clone().unwrap_or_default()
+                );
+            }
             let mut names: Vec<String> = Vec::new();
             let mut ids = Vec::with_capacity(height * 256);
             for y in 0..height {

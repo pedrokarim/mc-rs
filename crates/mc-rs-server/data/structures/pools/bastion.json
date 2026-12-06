@@ -1,0 +1,2138 @@
+{
+ "_source": "BDS 1.26.52.3 Linux : pools (0x5132a77..0x5148edd, repli « empty »), éléments (0x5171920..0x518fce7), listes de processeurs (0x516a230), départ (0x4f3ee00, 0xd3ac6c0) ; gabarits de behavior_packs/vanilla/structures/bastion ; voir dev-docs/14",
+ "pools": {
+  "minecraft:bastion/bridge/start": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_starting_pieces_entrance_base",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/starting_pieces": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_starting_pieces_entrance",
+     1
+    ],
+    [
+     "minecraft:bridge_starting_pieces_entrance_face",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/bridge_pieces": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_bridge_pieces_bridge",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/legs": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_legs_leg_0",
+     1
+    ],
+    [
+     "minecraft:bridge_legs_leg_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/walls": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_walls_wall_base_0",
+     1
+    ],
+    [
+     "minecraft:bridge_walls_wall_base_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/ramparts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_ramparts_rampart_0",
+     1
+    ],
+    [
+     "minecraft:bridge_ramparts_rampart_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/rampart_plates": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_rampart_plates_plate_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/bridge/connectors": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bridge_connectors_back_bridge_top",
+     1
+    ],
+    [
+     "minecraft:bridge_connectors_back_bridge_bottom",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/starters": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_big_air_full",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/bases": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_bases_lava_basin",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/stairs": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_stairs_lower_stairs",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/bases/centers": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_bases_centers_center_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_bases_centers_center_1",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_bases_centers_center_2",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_bases_centers_center_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/brains": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_brains_center_brain",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/walls": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_walls_lava_wall",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_entrance_wall",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/walls/outer": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_walls_outer_top_corner",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_outer_mid_corner",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_outer_bottom_corner",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_outer_outer_wall",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_outer_medium_outer_wall",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_outer_tall_outer_wall",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/walls/bottom": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_walls_bottom_wall_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_bottom_wall_1",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_bottom_wall_2",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_bottom_wall_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/walls/mid": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_walls_mid_wall_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_mid_wall_1",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_mid_wall_2",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/walls/top": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_walls_top_main_entrance",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_top_wall_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_walls_top_wall_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/connectors": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_connectors_center_to_wall_middle",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_connectors_center_to_wall_top",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_connectors_center_to_wall_top_entrance",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/entrances": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_entrances_entrance_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/ramparts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_ramparts_mid_wall_main",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_ramparts_mid_wall_side",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_ramparts_bottom_wall_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_ramparts_top_wall",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_ramparts_lava_basin_side",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_ramparts_lava_basin_main",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/corners/bottom": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_corners_bottom_corner_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_corners_bottom_corner_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/corners/edges": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_corners_edges_bottom",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_corners_edges_middle",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_corners_edges_top",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/corners/middle": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_corners_middle_corner_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_corners_middle_corner_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/corners/top": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_corners_top_corner_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_corners_top_corner_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/extensions/large_pool": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_extensions_empty",
+     3
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_fire_room",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_large_bridge_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_large_bridge_1",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_large_bridge_2",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_large_bridge_3",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_roofed_bridge",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/extensions/small_pool": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_extensions_empty",
+     2
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_fire_room",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_small_bridge_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_small_bridge_1",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_small_bridge_2",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_small_bridge_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/extensions/houses": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_extensions_house_0",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_extensions_house_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/treasure/roofs": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_treasure_roofs_wall_roof",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_roofs_corner_roof",
+     1
+    ],
+    [
+     "minecraft:bastion_treasure_roofs_center_roof",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/air_base": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_air_base",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/center_pieces": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_center_pieces_center_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_center_pieces_center_1",
+     1
+    ],
+    [
+     "minecraft:bastion_units_center_pieces_center_2",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/pathways": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_pathways_pathway_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_pathways_pathway_wall_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/walls/wall_bases": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_walls_wall_base",
+     1
+    ],
+    [
+     "minecraft:bastion_units_walls_connected_wall",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/stages/stage_0": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_stages_stage_0_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_0_1",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_0_2",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_0_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/stages/stage_1": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_stages_stage_1_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_1_1",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_1_2",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_1_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/stages/rot/stage_1": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_stages_rot_stage_1_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/stages/stage_2": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_stages_stage_2_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_2_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/stages/stage_3": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_stages_stage_3_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_3_1",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_3_2",
+     1
+    ],
+    [
+     "minecraft:bastion_units_stages_stage_3_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/fillers/stage_0": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_fillers_stage_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/edges": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_edges_edge_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/wall_units": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_wall_units_unit_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/edge_wall_units": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_wall_units_edge_0_large",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/ramparts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_ramparts_ramparts_0",
+     1
+    ],
+    [
+     "minecraft:bastion_units_ramparts_ramparts_1",
+     1
+    ],
+    [
+     "minecraft:bastion_units_ramparts_ramparts_2",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/large_ramparts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_ramparts_ramparts_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/units/rampart_plates": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_units_rampart_plates_plate_0",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/origin": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_air_base",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/starting_pieces": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_4",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/mirrored_starting_pieces": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_stairs_0_mirrored",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_stairs_1_mirrored",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_stairs_2_mirrored",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_stairs_3_mirrored",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_starting_pieces_stairs_4_mirrored",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/wall_bases": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_walls_wall_base",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/walls": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_walls_side_wall_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_walls_side_wall_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/stairs": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_1_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_1_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_1_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_1_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_1_4",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_2_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_2_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_2_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_2_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_2_4",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_3_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_3_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_3_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_3_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_stairs_stairs_3_4",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/small_stables/inner": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_inner_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_inner_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_inner_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_inner_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_inner_4",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/small_stables/outer": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_outer_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_outer_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_outer_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_outer_3",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_small_stables_outer_4",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/large_stables/inner": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_inner_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_inner_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_inner_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_inner_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/large_stables/outer": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_outer_0",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_outer_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_outer_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_large_stables_outer_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/posts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_posts_stair_post",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_posts_end_post",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/ramparts": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_ramparts_ramparts_1",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_ramparts_ramparts_2",
+     1
+    ],
+    [
+     "minecraft:bastion_hoglin_stable_ramparts_ramparts_3",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/rampart_plates": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_rampart_plates_rampart_plate_1",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/hoglin_stable/connectors": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_hoglin_stable_connectors_end_post_connector",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/mobs/piglin": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_mobs_melee_piglin",
+     1
+    ],
+    [
+     "minecraft:bastion_mobs_sword_piglin",
+     4
+    ],
+    [
+     "minecraft:bastion_mobs_crossbow_piglin",
+     4
+    ],
+    [
+     "minecraft:bastion_mobs_empty",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/mobs/piglin_melee": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_mobs_melee_piglin_always",
+     1
+    ],
+    [
+     "minecraft:bastion_mobs_melee_piglin",
+     5
+    ],
+    [
+     "minecraft:bastion_mobs_sword_piglin",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/mobs/hoglin": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_mobs_hoglin",
+     2
+    ],
+    [
+     "minecraft:bastion_mobs_empty",
+     1
+    ]
+   ]
+  },
+  "minecraft:bastion/blocks/gold": {
+   "fallback": "empty",
+   "elements": [
+    [
+     "minecraft:bastion_blocks_air",
+     3
+    ],
+    [
+     "minecraft:bastion_blocks_gold",
+     1
+    ]
+   ]
+  }
+ },
+ "elements": {
+  "minecraft:bridge_starting_pieces_entrance_base": {
+   "location": "bastion/bridge/starting_pieces/entrance_base",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bridge_starting_pieces_entrance": {
+   "location": "bastion/bridge/starting_pieces/entrance",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_entrance_replacement"
+  },
+  "minecraft:bridge_starting_pieces_entrance_face": {
+   "location": "bastion/bridge/starting_pieces/entrance_face",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bridge_bridge_pieces_bridge": {
+   "location": "bastion/bridge/bridge_pieces/bridge",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_bridge"
+  },
+  "minecraft:bridge_legs_leg_0": {
+   "location": "bastion/bridge/legs/leg_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bridge_legs_leg_1": {
+   "location": "bastion/bridge/legs/leg_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bridge_walls_wall_base_0": {
+   "location": "bastion/bridge/walls/wall_base_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_rampart"
+  },
+  "minecraft:bridge_walls_wall_base_1": {
+   "location": "bastion/bridge/walls/wall_base_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_rampart"
+  },
+  "minecraft:bridge_ramparts_rampart_0": {
+   "location": "bastion/bridge/ramparts/rampart_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_rampart"
+  },
+  "minecraft:bridge_ramparts_rampart_1": {
+   "location": "bastion/bridge/ramparts/rampart_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_rampart"
+  },
+  "minecraft:bridge_rampart_plates_plate_0": {
+   "location": "bastion/bridge/rampart_plates/plate_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_rampart"
+  },
+  "minecraft:bridge_connectors_back_bridge_top": {
+   "location": "bastion/bridge/connectors/back_bridge_top",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bridge_connectors_back_bridge_bottom": {
+   "location": "bastion/bridge/connectors/back_bridge_bottom",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_bridge_generic"
+  },
+  "minecraft:bastion_treasure_big_air_full": {
+   "location": "bastion/treasure/big_air_full",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_bases_lava_basin": {
+   "location": "bastion/treasure/bases/lava_basin",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_stairs_lower_stairs": {
+   "location": "bastion/treasure/stairs/lower_stairs",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_bases_centers_center_0": {
+   "location": "bastion/treasure/bases/centers__center_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_bases_centers_center_1": {
+   "location": "bastion/treasure/bases/centers__center_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_bases_centers_center_2": {
+   "location": "bastion/treasure/bases/centers__center_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_bases_centers_center_3": {
+   "location": "bastion/treasure/bases/centers__center_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_brains_center_brain": {
+   "location": "bastion/treasure/brains/center_brain",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_lava_wall": {
+   "location": "bastion/treasure/walls/lava_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_entrance_wall": {
+   "location": "bastion/treasure/walls/entrance_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_top_corner": {
+   "location": "bastion/treasure/walls/outer__top_corner",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_mid_corner": {
+   "location": "bastion/treasure/walls/outer__mid_corner",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_bottom_corner": {
+   "location": "bastion/treasure/walls/outer__bottom_corner",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_outer_wall": {
+   "location": "bastion/treasure/walls/outer__outer_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_medium_outer_wall": {
+   "location": "bastion/treasure/walls/outer__medium_outer_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_outer_tall_outer_wall": {
+   "location": "bastion/treasure/walls/outer__tall_outer_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_walls_bottom_wall_0": {
+   "location": "bastion/treasure/walls/bottom__wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_bottom_wall_1": {
+   "location": "bastion/treasure/walls/bottom__wall_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_bottom_wall_2": {
+   "location": "bastion/treasure/walls/bottom__wall_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_bottom_wall_3": {
+   "location": "bastion/treasure/walls/bottom__wall_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_mid_wall_0": {
+   "location": "bastion/treasure/walls/mid__wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_mid_wall_1": {
+   "location": "bastion/treasure/walls/mid__wall_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_mid_wall_2": {
+   "location": "bastion/treasure/walls/mid__wall_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_top_main_entrance": {
+   "location": "bastion/treasure/walls/top__main_entrance",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_top_wall_0": {
+   "location": "bastion/treasure/walls/top__wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_walls_top_wall_1": {
+   "location": "bastion/treasure/walls/top__wall_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_connectors_center_to_wall_middle": {
+   "location": "bastion/treasure/connectors/center_to_wall_middle",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_connectors_center_to_wall_top": {
+   "location": "bastion/treasure/connectors/center_to_wall_top",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_connectors_center_to_wall_top_entrance": {
+   "location": "bastion/treasure/connectors/center_to_wall_top_entrance",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_entrances_entrance_0": {
+   "location": "bastion/treasure/entrances/entrance_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_ramparts_mid_wall_main": {
+   "location": "bastion/treasure/ramparts/mid_wall_main",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_ramparts_mid_wall_side": {
+   "location": "bastion/treasure/ramparts/mid_wall_side",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_ramparts_bottom_wall_0": {
+   "location": "bastion/treasure/ramparts/bottom_wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_bottomrampart"
+  },
+  "minecraft:bastion_treasure_ramparts_top_wall": {
+   "location": "bastion/treasure/ramparts/top_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highrampart"
+  },
+  "minecraft:bastion_treasure_ramparts_lava_basin_side": {
+   "location": "bastion/treasure/ramparts/lava_basin_side",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_ramparts_lava_basin_main": {
+   "location": "bastion/treasure/ramparts/lava_basin_main",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_bottom_corner_0": {
+   "location": "bastion/treasure/corners/bottom__corner_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_bottom_corner_1": {
+   "location": "bastion/treasure/corners/bottom__corner_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_edges_bottom": {
+   "location": "bastion/treasure/corners/edges__bottom",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_corners_edges_middle": {
+   "location": "bastion/treasure/corners/edges__middle",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_corners_edges_top": {
+   "location": "bastion/treasure/corners/edges__top",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_highwall"
+  },
+  "minecraft:bastion_treasure_corners_middle_corner_0": {
+   "location": "bastion/treasure/corners/middle__corner_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_middle_corner_1": {
+   "location": "bastion/treasure/corners/middle__corner_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_top_corner_0": {
+   "location": "bastion/treasure/corners/top__corner_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_corners_top_corner_1": {
+   "location": "bastion/treasure/corners/top__corner_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_empty": {
+   "location": "bastion/treasure/extensions/empty",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_fire_room": {
+   "location": "bastion/treasure/extensions/fire_room",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_large_bridge_0": {
+   "location": "bastion/treasure/extensions/large_bridge_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_large_bridge_1": {
+   "location": "bastion/treasure/extensions/large_bridge_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_large_bridge_2": {
+   "location": "bastion/treasure/extensions/large_bridge_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_large_bridge_3": {
+   "location": "bastion/treasure/extensions/large_bridge_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_roofed_bridge": {
+   "location": "bastion/treasure/extensions/roofed_bridge",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_small_bridge_0": {
+   "location": "bastion/treasure/extensions/small_bridge_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_small_bridge_1": {
+   "location": "bastion/treasure/extensions/small_bridge_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_small_bridge_2": {
+   "location": "bastion/treasure/extensions/small_bridge_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_small_bridge_3": {
+   "location": "bastion/treasure/extensions/small_bridge_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_house_0": {
+   "location": "bastion/treasure/extensions/house_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_extensions_house_1": {
+   "location": "bastion/treasure/extensions/house_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_generic"
+  },
+  "minecraft:bastion_treasure_roofs_wall_roof": {
+   "location": "bastion/treasure/roofs/wall_roof",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_roof"
+  },
+  "minecraft:bastion_treasure_roofs_corner_roof": {
+   "location": "bastion/treasure/roofs/corner_roof",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_roof"
+  },
+  "minecraft:bastion_treasure_roofs_center_roof": {
+   "location": "bastion/treasure/roofs/center_roof",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_treasure_room_roof"
+  },
+  "minecraft:bastion_units_air_base": {
+   "location": "bastion/units/air_base",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_center_pieces_center_0": {
+   "location": "bastion/units/center_pieces/center_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_center_pieces_center_1": {
+   "location": "bastion/units/center_pieces/center_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_center_pieces_center_2": {
+   "location": "bastion/units/center_pieces/center_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_pathways_pathway_0": {
+   "location": "bastion/units/pathways/pathway_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_pathways_pathway_wall_0": {
+   "location": "bastion/units/pathways/pathway_wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_walls_wall_base": {
+   "location": "bastion/units/walls/wall_base",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_walls_connected_wall": {
+   "location": "bastion/units/walls/connected_wall",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_0_0": {
+   "location": "bastion/units/stages/stage_0_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_0_1": {
+   "location": "bastion/units/stages/stage_0_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_0_2": {
+   "location": "bastion/units/stages/stage_0_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_0_3": {
+   "location": "bastion/units/stages/stage_0_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_1_0": {
+   "location": "bastion/units/stages/stage_1_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_1_1": {
+   "location": "bastion/units/stages/stage_1_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_1_2": {
+   "location": "bastion/units/stages/stage_1_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_1_3": {
+   "location": "bastion/units/stages/stage_1_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_rot_stage_1_0": {
+   "location": "bastion/units/stages/rot__stage_1_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_2_0": {
+   "location": "bastion/units/stages/stage_2_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_2_1": {
+   "location": "bastion/units/stages/stage_2_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_3_0": {
+   "location": "bastion/units/stages/stage_3_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_3_1": {
+   "location": "bastion/units/stages/stage_3_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_3_2": {
+   "location": "bastion/units/stages/stage_3_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_stages_stage_3_3": {
+   "location": "bastion/units/stages/stage_3_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_fillers_stage_0": {
+   "location": "bastion/units/fillers/stage_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_edges_edge_0": {
+   "location": "bastion/units/edges/edge_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_wall_units_unit_0": {
+   "location": "bastion/units/wall_units/unit_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_wall_units_edge_0_large": {
+   "location": "bastion/units/wall_units/edge_0_large",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_ramparts_ramparts_0": {
+   "location": "bastion/units/ramparts/ramparts_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_ramparts_ramparts_1": {
+   "location": "bastion/units/ramparts/ramparts_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_ramparts_ramparts_2": {
+   "location": "bastion/units/ramparts/ramparts_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_units_rampart_plates_plate_0": {
+   "location": "bastion/units/rampart_plates/plate_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_housing_units"
+  },
+  "minecraft:bastion_hoglin_stable_air_base": {
+   "location": "bastion/hoglin_stable/air_base",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_0": {
+   "location": "bastion/hoglin_stable/starting_pieces/starting_stairs_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_1": {
+   "location": "bastion/hoglin_stable/starting_pieces/starting_stairs_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_2": {
+   "location": "bastion/hoglin_stable/starting_pieces/starting_stairs_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_3": {
+   "location": "bastion/hoglin_stable/starting_pieces/starting_stairs_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_starting_stairs_4": {
+   "location": "bastion/hoglin_stable/starting_pieces/starting_stairs_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_stairs_0_mirrored": {
+   "location": "bastion/hoglin_stable/starting_pieces/stairs_0_mirrored",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_stairs_1_mirrored": {
+   "location": "bastion/hoglin_stable/starting_pieces/stairs_1_mirrored",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_stairs_2_mirrored": {
+   "location": "bastion/hoglin_stable/starting_pieces/stairs_2_mirrored",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_stairs_3_mirrored": {
+   "location": "bastion/hoglin_stable/starting_pieces/stairs_3_mirrored",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_starting_pieces_stairs_4_mirrored": {
+   "location": "bastion/hoglin_stable/starting_pieces/stairs_4_mirrored",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_walls_wall_base": {
+   "location": "bastion/hoglin_stable/walls/wall_base",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_walls_side_wall_0": {
+   "location": "bastion/hoglin_stable/walls/side_wall_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_sidewall"
+  },
+  "minecraft:bastion_hoglin_stable_walls_side_wall_1": {
+   "location": "bastion/hoglin_stable/walls/side_wall_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_sidewall"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_1_0": {
+   "location": "bastion/hoglin_stable/stairs/stairs_1_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_1_1": {
+   "location": "bastion/hoglin_stable/stairs/stairs_1_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_1_2": {
+   "location": "bastion/hoglin_stable/stairs/stairs_1_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_1_3": {
+   "location": "bastion/hoglin_stable/stairs/stairs_1_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_1_4": {
+   "location": "bastion/hoglin_stable/stairs/stairs_1_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_2_0": {
+   "location": "bastion/hoglin_stable/stairs/stairs_2_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_2_1": {
+   "location": "bastion/hoglin_stable/stairs/stairs_2_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_2_2": {
+   "location": "bastion/hoglin_stable/stairs/stairs_2_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_2_3": {
+   "location": "bastion/hoglin_stable/stairs/stairs_2_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_2_4": {
+   "location": "bastion/hoglin_stable/stairs/stairs_2_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_3_0": {
+   "location": "bastion/hoglin_stable/stairs/stairs_3_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_3_1": {
+   "location": "bastion/hoglin_stable/stairs/stairs_3_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_3_2": {
+   "location": "bastion/hoglin_stable/stairs/stairs_3_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_3_3": {
+   "location": "bastion/hoglin_stable/stairs/stairs_3_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_stairs_stairs_3_4": {
+   "location": "bastion/hoglin_stable/stairs/stairs_3_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_inner_0": {
+   "location": "bastion/hoglin_stable/small_stables/inner_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_inner_1": {
+   "location": "bastion/hoglin_stable/small_stables/inner_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_inner_2": {
+   "location": "bastion/hoglin_stable/small_stables/inner_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_inner_3": {
+   "location": "bastion/hoglin_stable/small_stables/inner_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_inner_4": {
+   "location": "bastion/hoglin_stable/small_stables/inner_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_outer_0": {
+   "location": "bastion/hoglin_stable/small_stables/outer_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_outer_1": {
+   "location": "bastion/hoglin_stable/small_stables/outer_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_outer_2": {
+   "location": "bastion/hoglin_stable/small_stables/outer_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_outer_3": {
+   "location": "bastion/hoglin_stable/small_stables/outer_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_small_stables_outer_4": {
+   "location": "bastion/hoglin_stable/small_stables/outer_4",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_inner_0": {
+   "location": "bastion/hoglin_stable/large_stables/inner_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_inner_1": {
+   "location": "bastion/hoglin_stable/large_stables/inner_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_inner_2": {
+   "location": "bastion/hoglin_stable/large_stables/inner_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_inner_3": {
+   "location": "bastion/hoglin_stable/large_stables/inner_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_outer_0": {
+   "location": "bastion/hoglin_stable/large_stables/outer_0",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_outer_1": {
+   "location": "bastion/hoglin_stable/large_stables/outer_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_outer_2": {
+   "location": "bastion/hoglin_stable/large_stables/outer_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_large_stables_outer_3": {
+   "location": "bastion/hoglin_stable/large_stables/outer_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_posts_stair_post": {
+   "location": "bastion/hoglin_stable/posts/stair_post",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_posts_end_post": {
+   "location": "bastion/hoglin_stable/posts/end_post",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_ramparts_ramparts_1": {
+   "location": "bastion/hoglin_stable/ramparts/ramparts_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_ramparts_ramparts_2": {
+   "location": "bastion/hoglin_stable/ramparts/ramparts_2",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_ramparts_ramparts_3": {
+   "location": "bastion/hoglin_stable/ramparts/ramparts_3",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_rampart_plates_rampart_plate_1": {
+   "location": "bastion/hoglin_stable/rampart_plates/rampart_plate_1",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_hoglin_stable_connectors_end_post_connector": {
+   "location": "bastion/hoglin_stable/connectors/end_post_connector",
+   "projection": "rigid",
+   "processors": "minecraft:bastion_hoglin_stable_generic"
+  },
+  "minecraft:bastion_mobs_sword_piglin": {
+   "location": "bastion/mobs/sword_piglin",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_mobs_crossbow_piglin": {
+   "location": "bastion/mobs/crossbow_piglin",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_mobs_hoglin": {
+   "location": "bastion/mobs/hoglin",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_mobs_melee_piglin": {
+   "location": "bastion/mobs/melee_piglin",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_mobs_melee_piglin_always": {
+   "location": "bastion/mobs/melee_piglin_always",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_mobs_empty": {
+   "location": "bastion/mobs/empty",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_blocks_air": {
+   "location": "bastion/blocks/air",
+   "projection": "rigid"
+  },
+  "minecraft:bastion_blocks_gold": {
+   "location": "bastion/blocks/gold",
+   "projection": "rigid"
+  }
+ },
+ "processors": {
+  "minecraft:bastion_housing_units": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_hoglin_stable_generic": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.1
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_hoglin_stable_sidewall": [
+   {
+    "input": {
+     "block": "minecraft:chiseled_polished_blackstone",
+     "probability": 0.5
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:gold_block",
+     "probability": 0.1
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_treasure_room_roof": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.15
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:blackstone"
+   }
+  ],
+  "minecraft:bastion_treasure_room_generic": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.35
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:chiseled_polished_blackstone",
+     "probability": 0.1
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_treasure_room_highwall": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.01
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.5
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:blackstone"
+   }
+  ],
+  "minecraft:bastion_treasure_room_highrampart": [
+   {
+    "input": {
+     "block": "minecraft:gold_block",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks"
+    },
+    "position": {
+     "axis": "y",
+     "min_chance": 0.0,
+     "max_chance": 0.05,
+     "min_dist": 0,
+     "max_dist": 100
+    },
+    "output": "minecraft:air"
+   }
+  ],
+  "minecraft:bastion_treasure_room_bottomrampart": [
+   {
+    "input": {
+     "block": "minecraft:magma",
+     "probability": 0.75
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:cracked_polished_blackstone_bricks",
+     "probability": 0.15
+    },
+    "output": "minecraft:polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_bridge_rampart": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.4
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:gold_block",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_bridge_generic": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:gold_block",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_bridge_entrance_replacement": [
+   {
+    "input": {
+     "block": "minecraft:chiseled_polished_blackstone",
+     "probability": 0.5
+    },
+    "output": "minecraft:air"
+   },
+   {
+    "input": {
+     "block": "minecraft:gold_block",
+     "probability": 0.6
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.01
+    },
+    "output": "minecraft:gilded_blackstone"
+   }
+  ],
+  "minecraft:bastion_bridge_bridge": [
+   {
+    "input": {
+     "block": "minecraft:polished_blackstone_bricks",
+     "probability": 0.3
+    },
+    "output": "minecraft:cracked_polished_blackstone_bricks"
+   },
+   {
+    "input": {
+     "block": "minecraft:blackstone",
+     "probability": 0.0001
+    },
+    "output": "minecraft:air"
+   }
+  ]
+ }
+}

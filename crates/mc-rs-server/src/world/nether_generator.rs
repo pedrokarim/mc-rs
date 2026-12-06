@@ -13,6 +13,7 @@ use super::dimension_grid::{DimArea, DimGrid};
 use super::nether_biomes::NetherBiomeSource;
 use super::nether_surface::NetherSurfaces;
 use super::nether_terrain::NetherTerrain;
+use super::worldgen::structures::StructureMob;
 
 /// Chunks sources dont la décoration peut atteindre le chunk demandé : de −1 à +1 autour de lui.
 const SOURCE_RADIUS: i32 = 1;
@@ -21,19 +22,25 @@ const AREA_RADIUS: i32 = SOURCE_RADIUS + 1;
 /// Chunks de terrain brut gardés en cache (128 Kio chacun).
 const BASE_CACHE: usize = 192;
 
-/// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities)`.
+/// Génère un chunk Nether : renvoie `(sub_chunk_count, payload, block_entities, créatures des structures)`.
 pub fn generate_nether_chunk(
     chunk_x: i32,
     chunk_z: i32,
     seed: u64,
-) -> (u32, Vec<u8>, Vec<crate::block_entities::BlockEntity>) {
-    let (grid, block_entities) = build_chunk(seed, chunk_x, chunk_z);
+) -> (
+    u32,
+    Vec<u8>,
+    Vec<crate::block_entities::BlockEntity>,
+    Vec<StructureMob>,
+) {
+    let (grid, block_entities, mobs) = build_chunk(seed, chunk_x, chunk_z);
     let biomes = noises(seed).biomes.chunk_biomes(chunk_x, chunk_z);
     let payload = grid.serialize(&biomes);
     (
         (super::nether_terrain::HEIGHT / 16) as u32,
         payload,
         block_entities,
+        mobs,
     )
 }
 
@@ -42,7 +49,11 @@ fn build_chunk(
     seed: u64,
     chunk_x: i32,
     chunk_z: i32,
-) -> (DimGrid, Vec<crate::block_entities::BlockEntity>) {
+) -> (
+    DimGrid,
+    Vec<crate::block_entities::BlockEntity>,
+    Vec<StructureMob>,
+) {
     let side = 2 * AREA_RADIUS + 1;
     let (ax, az) = (chunk_x - AREA_RADIUS, chunk_z - AREA_RADIUS);
     let mut grids = Vec::with_capacity((side * side) as usize);
@@ -52,9 +63,13 @@ fn build_chunk(
         }
     }
     let mut area = DimArea::new(ax, az, side, grids);
-    // Pour chaque source, ses structures puis sa décoration, comme `NetherGenerator::postProcess` de
-    // BDS ; les blocs d'entité ne sont gardés que pour le chunk demandé.
+    // Structures de toutes les sources, puis leur décoration : chez BDS, la décoration d'un chunk voisin passe
+    // après les structures du chunk (filons de magma dans la blackstone des bastions). Mesuré contre BDS sur
+    // une forteresse et quatre bastions : 99,85 % des blocs de forteresse identiques contre 99,75 % en
+    // décorant chaque source juste après ses structures, et 260 à 490 blocs de magma retrouvés par bastion.
+    // Les blocs d'entité ne sont gardés que pour le chunk demandé.
     let mut block_entities = Vec::new();
+    let mut mobs = Vec::new();
     for sx in chunk_x - SOURCE_RADIUS..=chunk_x + SOURCE_RADIUS {
         for sz in chunk_z - SOURCE_RADIUS..=chunk_z + SOURCE_RADIUS {
             let mut entities = Vec::new();
@@ -65,15 +80,34 @@ fn build_chunk(
                 seed,
                 &mut entities,
             );
+            let mut source_mobs = Vec::new();
+            super::worldgen::structures::bastion::place_in_chunk(
+                area.grid_mut(sx, sz),
+                sx,
+                sz,
+                seed,
+                &mut entities,
+                &mut source_mobs,
+            );
             if (sx, sz) == (chunk_x, chunk_z) {
                 block_entities = entities;
+                mobs = source_mobs;
             }
+        }
+    }
+    for sx in chunk_x - SOURCE_RADIUS..=chunk_x + SOURCE_RADIUS {
+        for sz in chunk_z - SOURCE_RADIUS..=chunk_z + SOURCE_RADIUS {
             // La passe des biomes ne prend que le biome du coin bas du chunk source.
             let biome = noises(seed).biomes.chunk_biomes(sx, sz)[0];
             super::nether_decorate::decorate(&mut area, sx, sz, seed, biome);
         }
     }
-    (area.take(chunk_x, chunk_z), block_entities)
+    (area.take(chunk_x, chunk_z), block_entities, mobs)
+}
+
+/// Biomes des colonnes d'un chunk (index `x * 16 + z`) : test de biome des bastions.
+pub(crate) fn chunk_biomes(seed: u64, chunk_x: i32, chunk_z: i32) -> [u32; 256] {
+    noises(seed).biomes.chunk_biomes(chunk_x, chunk_z)
 }
 
 /// Terrain brut d'un chunk : relief, bedrock, surfaces et grottes.
@@ -159,7 +193,7 @@ mod tests {
 
     #[test]
     fn nether_chunk_has_8_sub_chunks() {
-        let (count, payload, _bes) = generate_nether_chunk(0, 0, 12345);
+        let (count, payload, _bes, _) = generate_nether_chunk(0, 0, 12345);
         assert_eq!(count, 8); // 128 / 16
         assert!(!payload.is_empty());
     }
@@ -205,7 +239,7 @@ mod tests {
             ),
         ];
         for ((x, y, z), stem, soil, height) in cases {
-            let (grid, _) = build_chunk(seed, x >> 4, z >> 4);
+            let (grid, _, _) = build_chunk(seed, x >> 4, z >> 4);
             let (stem, soil) = (BLOCKS.get(stem), BLOCKS.get(soil));
             assert_eq!(
                 grid.get_world(x, y - 1, z),
@@ -241,7 +275,7 @@ mod tests {
             ((-350, 81, -721), "minecraft:basalt"),
         ];
         for ((x, y, z), name) in cases {
-            let (grid, _) = build_chunk(seed, x >> 4, z >> 4);
+            let (grid, _, _) = build_chunk(seed, x >> 4, z >> 4);
             let block = BLOCKS.name_for(grid.get_world(x, y, z));
             assert_eq!(block, Some(name), "({x}, {y}, {z})");
         }
@@ -250,7 +284,7 @@ mod tests {
     #[test]
     fn nether_has_terrain_and_bedrock_cap() {
         // Le relief doit produire de la netherrack et le bedrock du plancher et du plafond.
-        let (_, payload, _bes) = generate_nether_chunk(0, 0, 42);
+        let (_, payload, _bes, _) = generate_nether_chunk(0, 0, 42);
         assert!(
             payload.len() > 100,
             "le Nether doit générer du terrain solide"

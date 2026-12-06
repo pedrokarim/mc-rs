@@ -2,9 +2,9 @@
 //! de l'image), celui des cités antiques : construit en 0xd3b12c0, départ 0xd3ab0e0, développement d'une pièce
 //! 0xd3b1720, essai d'un pool 0xd3b1d00. Les villages passent par l'assemblage plus ancien de [`super::jigsaw`].
 //!
-//! - Départ : la rotation et l'élément de départ sont tirés par l'appelant. Les blocs puzzle de l'élément posé
-//!   au point de départ sont mélangés, et le premier qui porte le nom d'ancrage donne le décalage : la pièce est
-//!   posée pour que ce bloc tombe sur le point de départ en X et en Z. Elle est ensuite déplacée en hauteur de
+//! - Départ : la rotation et l'élément de départ sont tirés par l'appelant. Avec un nom d'ancrage, les blocs puzzle
+//!   de l'élément posé au point de départ sont mélangés, et le premier qui porte ce nom donne le décalage : la pièce
+//!   est posée pour que ce bloc tombe sur le point de départ en X et en Z. Elle est ensuite déplacée en hauteur de
 //!   `hauteur - (y local de l'ancre + y0) - 1`, `hauteur` étant celle que donne la pièce au centre de sa boîte.
 //! - Espaces libres : une liste d'espaces, chacun fait de boîtes permises et de boîtes prises. L'espace 0 permet
 //!   la boîte de `distance` blocs autour du centre de la pièce de départ (centre en Y pris avant son déplacement,
@@ -194,14 +194,19 @@ pub(super) fn assemble(
         max_depth,
         distance,
     } = *limits;
-    let mut jigsaws = start.jigsaws(pos, rot);
-    shuffle(&mut jigsaws, rng);
-    let offset = jigsaws
-        .iter()
-        .find(|j| j.name == anchor)
-        .map_or((0, 0, 0), |j| {
-            (j.pos.0 - pos.0, j.pos.1 - pos.1, j.pos.2 - pos.2)
-        });
+    // Sans nom d'ancrage (bastions), BDS ne mélange pas les blocs puzzle du départ et ne le décale pas.
+    let offset = if anchor.is_empty() {
+        (0, 0, 0)
+    } else {
+        let mut jigsaws = start.jigsaws(pos, rot);
+        shuffle(&mut jigsaws, rng);
+        jigsaws
+            .iter()
+            .find(|j| j.name == anchor)
+            .map_or((0, 0, 0), |j| {
+                (j.pos.0 - pos.0, j.pos.1 - pos.1, j.pos.2 - pos.2)
+            })
+    };
     let mut piece = Piece::new(start, (pos.0 - offset.0, 0, pos.2 - offset.2), rot, 0);
     let before = piece.bb;
     let (cx, cz) = before.center_xz();

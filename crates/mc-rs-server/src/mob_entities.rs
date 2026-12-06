@@ -87,6 +87,7 @@ pub enum MobKind {
     Endermite,
     WitherSkeleton,
     Vindicator,
+    Evoker,
     Ravager,
     Hoglin,
     Zoglin,
@@ -180,6 +181,7 @@ impl MobKind {
         Self::Endermite,
         Self::WitherSkeleton,
         Self::Vindicator,
+        Self::Evoker,
         Self::Ravager,
         Self::Hoglin,
         Self::Zoglin,
@@ -377,6 +379,19 @@ impl MobKind {
                 Melee,
                 9.0,
                 0.35,
+                &[]
+            ),
+            // shortcut: l'évocateur erre sans lancer de sorts (crocs, vex) ni fuir le joueur, à reprendre avec les
+            // comportements des illageois.
+            Self::Evoker => d!(
+                "minecraft:evocation_illager",
+                "Evoker",
+                0.6,
+                1.9,
+                Hostile,
+                Neutral,
+                0.0,
+                0.5,
                 &[]
             ),
             Self::Ravager => d!(
@@ -3740,6 +3755,10 @@ mod tests {
             match k.category() {
                 // L'enderman compte parmi les monstres pour l'apparition, mais reste neutre (BDS).
                 MobCategory::Hostile if k == MobKind::Enderman => {
+                    assert!(matches!(k.ai_profile(), AiProfile::Neutral))
+                }
+                // L'évocateur attaque par ses sorts, pas encore portés : il erre sans combattre.
+                MobCategory::Hostile if k == MobKind::Evoker => {
                     assert!(matches!(k.ai_profile(), AiProfile::Neutral))
                 }
                 MobCategory::Hostile => assert!(

@@ -1172,9 +1172,9 @@ fn place_piece(canvas: &mut Canvas, rng: &mut BedrockRandom, piece: &MansionPiec
         let meta = m.metadata.as_str();
         if meta.starts_with("Chest") {
             chest(canvas, rng, piece, meta, (x, y, z));
-        } else if meta == "Group of Allays" {
+        } else if meta == "Group of Allays" && canvas.contains(x, z) {
             canvas.set(x, y, z, BLOCKS.air);
-            // `nextInt(3) + 1` allays au même point (0x50c6500).
+            // `nextInt(3) + 1` allays au même point (0x50c6500), tirés seulement dans le chunk du bloc de données.
             for _ in 0..=rng.next_int(3) {
                 canvas.add_mob("minecraft:allay", None, corner(x, y, z));
             }

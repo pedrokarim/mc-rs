@@ -154,23 +154,87 @@ impl BlockPredicate {
     }
 }
 
-/// Règle d'une liste de processeurs : bloc du gabarit, bloc du monde à remplacer, bloc posé.
+/// Test de position d'une règle (`AxisAlignedPosRuleTest`, vtable 0xf460910, test 0xd334bc0), employé par
+/// une seule liste de BDS (`bastion_treasure_room_highrampart`). Le tirage `nextFloat` est toujours fait ; la
+/// probabilité va de `min_chance` à `max_chance` entre `min_dist` et `max_dist` blocs du point de référence le
+/// long de l'axe, bornée. BDS compare l'étendue `max_dist - min_dist`, et non la distance, aux deux bornes :
+/// pour 0 à 100 blocs, la règle passe dès que le tirage est sous `max_chance`, à toute distance.
+#[derive(Debug, Clone)]
+pub(super) struct AxisAlignedPos {
+    pub min_chance: f32,
+    pub max_chance: f32,
+    pub min_dist: i32,
+    pub max_dist: i32,
+    /// 0 pour x, 1 pour y, 2 pour z.
+    pub axis: usize,
+}
+
+impl AxisAlignedPos {
+    fn test(
+        &self,
+        at: (i32, i32, i32),
+        reference: (i32, i32, i32),
+        rng: &mut BedrockRandom,
+    ) -> bool {
+        let d = [at.0 - reference.0, at.1 - reference.1, at.2 - reference.2];
+        let dist = d[self.axis].abs();
+        let f = rng.next_float();
+        let range = self.max_dist - self.min_dist;
+        if range == 0 {
+            return false;
+        }
+        let r = range as f32;
+        if self.min_chance >= f && self.min_dist as f32 >= r {
+            return true;
+        }
+        if self.max_chance >= f && r >= self.max_dist as f32 {
+            return true;
+        }
+        let t = (dist - self.min_dist) as f32 / r * (self.max_chance - self.min_chance)
+            + self.min_chance;
+        let t = if self.max_chance < t {
+            self.max_chance
+        } else {
+            t.max(self.min_chance)
+        };
+        t >= f
+    }
+}
+
+/// Règle d'une liste de processeurs : bloc du gabarit, bloc du monde à remplacer, test de position, bloc posé.
 #[derive(Debug, Clone)]
 pub(super) struct Rule {
     pub input: Option<BlockPredicate>,
     pub location: Option<BlockPredicate>,
+    pub position: Option<AxisAlignedPos>,
     pub output: u32,
 }
 
-/// Bloc posé à la place de `block` (bloc du gabarit déjà tourné) sur `world` (bloc du monde à cet endroit),
-/// d'après les règles `rules` (`LegacyStructureTemplate::placeInWorld`, 0xd3b8930). Contrairement au
-/// `RuleProcessor` de Java, BDS ne s'arrête pas à la première règle vérifiée : chaque règle teste le bloc
-/// rendu par les précédentes.
-pub(super) fn apply_rules(rules: &[Rule], block: u32, world: u32, rng: &mut BedrockRandom) -> u32 {
+/// Bloc posé à la place de `block` (bloc du gabarit déjà tourné) sur `world` (bloc du monde en `at`), d'après
+/// les règles `rules` (`LegacyStructureTemplate::placeInWorld`, 0xd3b8930) : bloc du gabarit, bloc du monde,
+/// puis position par rapport à `reference`. Contrairement au `RuleProcessor` de Java, BDS ne s'arrête pas à la
+/// première règle vérifiée : chaque règle teste le bloc rendu par les précédentes.
+///
+/// shortcut: `reference` est l'origine de la pièce (point de référence de Java) ; sans effet sur la seule
+/// règle de position de BDS (voir [`AxisAlignedPos`]), à vérifier si une autre règle de position apparaît.
+pub(super) fn apply_rules(
+    rules: &[Rule],
+    block: u32,
+    world: u32,
+    at: (i32, i32, i32),
+    reference: (i32, i32, i32),
+    rng: &mut BedrockRandom,
+) -> u32 {
     let mut out = block;
     for rule in rules {
         let input = rule.input.as_ref().is_none_or(|p| p.test(out, rng));
-        if input && rule.location.as_ref().is_none_or(|p| p.test(world, rng)) {
+        if input
+            && rule.location.as_ref().is_none_or(|p| p.test(world, rng))
+            && rule
+                .position
+                .as_ref()
+                .is_none_or(|p| p.test(at, reference, rng))
+        {
             out = rule.output;
         }
     }
@@ -529,6 +593,17 @@ fn parse_rules(v: &Value) -> Vec<Rule> {
         .map(|r| Rule {
             input: predicate(&r["input"]),
             location: predicate(&r["location"]),
+            position: r["position"].as_object().map(|p| AxisAlignedPos {
+                min_chance: p["min_chance"].as_f64().unwrap_or(0.0) as f32,
+                max_chance: p["max_chance"].as_f64().unwrap_or(0.0) as f32,
+                min_dist: p["min_dist"].as_i64().unwrap_or(0) as i32,
+                max_dist: p["max_dist"].as_i64().unwrap_or(0) as i32,
+                axis: match p["axis"].as_str() {
+                    Some("x") => 0,
+                    Some("z") => 2,
+                    _ => 1,
+                },
+            }),
             output: resolve_output(r["output"].as_str().unwrap()),
         })
         .collect()
@@ -787,6 +862,20 @@ pub(super) fn assemble(
     assembly.pieces
 }
 
+/// Position d'une entité de gabarit dans la pièce tournée de `rot`, relative à l'origine de la pièce. Elle
+/// tourne comme les blocs : la case `x` va en `-x`, donc le point `x` en `1 - x` (`StructureTemplate.transform`
+/// de Java, pivot à l'origine). Sans le décalage d'un bloc, la créature d'une pièce tournée tombait dans la case
+/// voisine, hors du chunk qui la pose quand la pièce touche son bord : une brute manquait au bastion du trésor
+/// relevé.
+fn entity_offset(rot: Rotation, x: f32, z: f32) -> (f32, f32) {
+    match rot {
+        Rotation::None => (x, z),
+        Rotation::Clockwise90 => (1.0 - z, x),
+        Rotation::Clockwise180 => (1.0 - x, 1.0 - z),
+        Rotation::CounterClockwise90 => (z, 1.0 - x),
+    }
+}
+
 /// Pose dans le chunk du `canvas` la part de l'élément de gabarit de `piece`
 /// (`StructurePoolElement::place`, 0xd337f90, pour un gabarit au format Java) et rend ses blocs de données
 /// (position dans le monde, texte).
@@ -798,7 +887,8 @@ pub(super) fn assemble(
 /// bloc hors du chunk ne tire rien. Projection `terrain_matching` : chaque bloc est posé à sa hauteur dans le
 /// gabarit plus la hauteur de sa colonne moins un, colonne lue sur la grille au moment de le poser.
 ///
-/// Comme pour les autres gabarits, chaque coffre tire sa graine de butin dans `rng`, même hors du chunk.
+/// Chaque coffre posé dans le chunk tire sa graine de butin (`LootTableSeed`) dans `rng`, après le test de la
+/// boîte du chunk (0xd3b7a10) : un coffre hors du chunk ne tire rien. Relevé sur les 11 coffres d'un bastion.
 pub(super) fn place_element(
     canvas: &mut Canvas,
     data: &JigsawData,
@@ -834,27 +924,45 @@ pub(super) fn place_element(
         let block = BLOCK_TABLE.block(j.final_state, rot, false);
         let world = canvas.get(x, y, z).unwrap_or(BLOCKS.air);
         let mut local_rng = BedrockRandom::new(chunk_seed);
-        let block = apply_rules(rules, block, world, &mut local_rng);
+        let block = apply_rules(rules, block, world, (x, y, z), piece.pos, &mut local_rng);
         canvas.set(x, y, z, block);
     }
     let mut local_rng = BedrockRandom::new(chunk_seed);
     for b in &tpl.blocks {
         let id = BLOCK_TABLE.block(b.state, rot, false);
-        let chest = BLOCKS.name_for(id) == Some("minecraft:chest");
-        let loot_seed = chest.then(|| rng.next_int_unbounded() as u32);
         let Some((x, y, z)) = at(canvas, b.pos) else {
             continue;
         };
         let world = canvas.get(x, y, z).unwrap_or(BLOCKS.air);
-        let id = apply_rules(rules, id, world, &mut local_rng);
+        let id = apply_rules(rules, id, world, (x, y, z), piece.pos, &mut local_rng);
         canvas.set(x, y, z, id);
-        if let Some(seed) = loot_seed.filter(|_| BLOCKS.name_for(id) == Some("minecraft:chest")) {
+        if BLOCKS.name_for(id) == Some("minecraft:chest") {
+            let seed = rng.next_int_unbounded() as u32;
             let mut be = BlockEntity::new(BlockEntityKind::Chest, [x, y, z]);
             if let Some(table) = &b.loot_table {
                 fill_loot(&mut be, table, seed);
             }
             canvas.add_block_entity(be);
         }
+        // Générateur de monstres du gabarit (cubes de magma de la salle du trésor des bastions).
+        if BLOCKS.name_for(id) == Some("minecraft:mob_spawner") {
+            if let Some(entity) = b.nbt.as_ref().and_then(spawner_entity) {
+                canvas.add_block_entity(BlockEntity::new_spawner([x, y, z], &entity));
+            }
+        }
+    }
+    // Entités des gabarits `.mcstructure` (créatures des bastions), tournées avec la pièce.
+    for e in &tpl.entities {
+        let (dx, dz) = entity_offset(rot, e.pos[0], e.pos[2]);
+        canvas.add_mob(
+            &e.identifier,
+            None,
+            [
+                piece.pos.0 as f32 + dx,
+                piece.pos.1 as f32 + e.pos[1],
+                piece.pos.2 as f32 + dz,
+            ],
+        );
     }
     tpl.markers
         .iter()
@@ -862,9 +970,43 @@ pub(super) fn place_element(
         .collect()
 }
 
+/// Entité d'un générateur de monstres de gabarit Java : `SpawnData.id` (format d'avant 1.18) ou
+/// `SpawnData.entity.id`.
+fn spawner_entity(nbt: &mc_rs_nbt::tag::NbtCompound) -> Option<String> {
+    use mc_rs_nbt::tag::NbtTag;
+    let Some(NbtTag::Compound(data)) = nbt.get("SpawnData") else {
+        return None;
+    };
+    let data = match data.get("entity") {
+        Some(NbtTag::Compound(e)) => e,
+        _ => data,
+    };
+    match data.get("id") {
+        Some(NbtTag::String(id)) => Some(id.clone()),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Une entité reste dans la case de son bloc une fois la pièce tournée.
+    #[test]
+    fn entities_turn_with_their_cell() {
+        for rot in [
+            Rotation::None,
+            Rotation::Clockwise90,
+            Rotation::Clockwise180,
+            Rotation::CounterClockwise90,
+        ] {
+            for (cx, cz) in [(0, 0), (2, 5), (7, 1)] {
+                let (x, z) = entity_offset(rot, cx as f32 + 0.3, cz as f32 + 0.6);
+                let (a, b) = rot.apply(cx, cz);
+                assert_eq!((x.floor() as i32, z.floor() as i32), (a, b), "{rot:?}");
+            }
+        }
+    }
 
     #[test]
     fn village_pools_load() {
@@ -907,12 +1049,12 @@ mod tests {
         let rules = &data.processors["minecraft:wheat_potato_farm"];
         let carrots = BLOCKS.get("minecraft:carrots");
         let mut rng = BedrockRandom::new(1);
-        let out = apply_rules(rules, carrots, BLOCKS.air, &mut rng);
+        let out = apply_rules(rules, carrots, BLOCKS.air, (0, 0, 0), (0, 0, 0), &mut rng);
         assert_eq!(BLOCKS.name_for(out), Some("minecraft:potatoes"));
         assert_eq!(block_state_lookup::state_int(out, "growth"), Some(7));
         let campfire = &data.processors["minecraft:abandoned_taiga_decay"];
         let lit = BLOCKS.get("minecraft:campfire");
-        let out = apply_rules(campfire, lit, BLOCKS.air, &mut rng);
+        let out = apply_rules(campfire, lit, BLOCKS.air, (0, 0, 0), (0, 0, 0), &mut rng);
         assert_eq!(BLOCKS.name_for(out), Some("minecraft:campfire"));
         assert_eq!(block_state_lookup::state_int(out, "extinguished"), Some(1));
     }

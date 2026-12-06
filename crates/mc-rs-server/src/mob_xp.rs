@@ -26,7 +26,7 @@ pub fn mob_xp_drop(entity_type: &str) -> (u32, u32) {
         "minecraft:magma_cube" => (1, 4),
         "minecraft:slime" => (1, 4),
         "minecraft:witch" => (5, 5),
-        "minecraft:evoker" => (10, 10),
+        "minecraft:evocation_illager" => (10, 10),
         "minecraft:vindicator" | "minecraft:pillager" | "minecraft:ravager" => (5, 5),
         "minecraft:piglin_brute" => (20, 20),
         "minecraft:hoglin" => (1, 3),

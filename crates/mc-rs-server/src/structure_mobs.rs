@@ -1,6 +1,7 @@
 //! Créatures posées par les structures à la génération du terrain : sorcière et chat noir de la cabane,
-//! villageois et zombie-villageois de l'igloo, villageois, golems et animaux des villages, vindicateurs et
-//! allays du manoir, pillards, golem et allays de l'avant-poste, gardiens anciens du monument.
+//! villageois et zombie-villageois de l'igloo, villageois, golems et animaux des villages, vindicateurs,
+//! évocateurs et allays du manoir, pillards, golem et allays de l'avant-poste, gardiens anciens du monument, piglins,
+//! brutes et hoglins des bastions.
 //!
 //! La génération (`world::worldgen::structures`, `StructureMob`) dit quelle créature et où, d'après les
 //! `postProcessMobsAt` des pièces de BDS ; le cache des chunks les garde jusqu'à ce que la boucle principale
@@ -23,8 +24,6 @@ pub fn spawn_pending(cache: &mut ChunkCache, mobs: &mut MobEntityManager, diffic
 }
 
 fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, difficulty: i32) {
-    // shortcut: l'évocateur du manoir n'a pas de `MobKind` et n'apparaît pas, à reprendre quand le roster des
-    // mobs l'aura.
     let Some(kind) = MobKind::parse(&mob.identifier) else {
         debug!(
             "créature de structure sans type de mob : {}",
@@ -42,18 +41,97 @@ fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, di
     let [x, y, z] = mob.position.map(|v| v.floor() as i32);
     let tags = crate::entity_properties::biome_tags_at(cache, x, y, z);
     entity.spawned_in_world(tags, difficulty);
+    apply_spawn_event(&mut entity, mob, tags, &mut rand::thread_rng());
     entity.roll_health();
     entity.base.dimension = cache.dimension();
     mobs.insert(entity);
+}
+
+/// Robes des chats des villages (`minecraft:spawn_from_village` de `cat.json`, poids égaux) : toutes sauf la
+/// noire (9).
+const VILLAGE_CAT_VARIANTS: [i32; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
+/// Robe du chat noir de la cabane de sorcière (`minecraft:spawn_midnight_cat`, groupe `cat_black`).
+const BLACK_CAT_VARIANT: i32 = 9;
+
+/// Applique ce que l'événement d'apparition de la créature `mob` règle dans sa définition vanilla de 1.26.60
+/// (`.reference/bedrock-samples`), en plus du petit ([`baby_chance`]) : robe du chat, métier et type de biome
+/// du villageois.
+///
+/// shortcut: l'apparence du villageois (`minecraft:skin_id`, six valeurs) n'est pas envoyée, mc-rs n'ayant pas
+/// relevé sa clé de métadonnées chez BDS, à reprendre avec une capture d'un villageois de village.
+fn apply_spawn_event(
+    entity: &mut MobEntity,
+    mob: &StructureMob,
+    tags: &[String],
+    rng: &mut impl Rng,
+) {
+    use crate::entity_interact::state::{keys, set_meta, types, Profession};
+    use mc_rs_proto::packets::player::MetadataValue;
+    match (mob.identifier.as_str(), mob.event.as_deref()) {
+        ("minecraft:cat", Some("minecraft:spawn_from_village")) => {
+            let variant = VILLAGE_CAT_VARIANTS[rng.gen_range(0..VILLAGE_CAT_VARIANTS.len())];
+            set_meta(
+                &mut entity.base,
+                keys::VARIANT,
+                types::INT,
+                MetadataValue::Int(variant),
+            );
+        }
+        ("minecraft:cat", Some("minecraft:spawn_midnight_cat")) => {
+            let variant = MetadataValue::Int(BLACK_CAT_VARIANT);
+            set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
+        }
+        ("minecraft:villager_v2", Some("minecraft:spawn_from_village")) => {
+            // Adulte : sans métier 90 fois sur 100, idiot du village 10 fois.
+            if !entity.baby && rng.gen_range(0..100) < 10 {
+                let variant = MetadataValue::Int(Profession::Nitwit as i32);
+                set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
+                if let Some(villager) = entity.state.villager.as_mut() {
+                    villager.profession = Profession::Nitwit;
+                }
+            }
+            if let Some(mark) = villager_biome_type(tags) {
+                let mark = MetadataValue::Int(mark);
+                set_meta(&mut entity.base, keys::MARK_VARIANT, types::INT, mark);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Type de biome du villageois (`minecraft:mark_variant`) d'après les tags du biome, filtres de
+/// `minecraft:spawn_from_village` de `villager_v2.json` dans leur ordre : le dernier vérifié l'emporte.
+/// `None` : plaines (aucun groupe ajouté).
+fn villager_biome_type(tags: &[String]) -> Option<i32> {
+    let has = |t: &str| tags.iter().any(|tag| tag == t);
+    let mut mark = None;
+    if has("desert") || has("mesa") {
+        mark = Some(1);
+    }
+    if has("jungle") {
+        mark = Some(2);
+    }
+    if has("savanna") {
+        mark = Some(3);
+    }
+    if (has("cold") && !has("ocean")) || has("frozen") {
+        mark = Some(4);
+    }
+    if has("swamp") || has("mangrove_swamp") {
+        mark = Some(5);
+    }
+    if (has("taiga") || has("extreme_hills")) && !has("cold") {
+        mark = Some(6);
+    }
+    mark
 }
 
 /// Part de petits que donne l'événement d'apparition `event` de l'entité `identifier` (définitions
 /// vanilla de 1.26.60, `.reference/bedrock-samples`) : villageois des villages 5 sur 100, chats des villages
 /// 1 sur 4. `None` : toujours adulte.
 ///
-/// shortcut: le reste des événements (métier et apparence du villageois, robe du chat, capitaine des
-/// pillards, golem né du village) n'est pas rendu, mc-rs n'ayant ni ces variantes ni leurs groupes de
-/// composants ; à reprendre avec les variantes des mobs.
+/// shortcut: le capitaine des pillards et le golem né du village ne sont pas rendus, mc-rs n'ayant pas leurs
+/// groupes de composants, à reprendre avec les comportements des illageois et du golem.
 fn baby_chance(identifier: &str, event: Option<&str>) -> Option<f64> {
     match (identifier, event?) {
         ("minecraft:villager_v2", "minecraft:spawn_from_village") => Some(5.0 / 100.0),
@@ -84,6 +162,10 @@ mod tests {
             "minecraft:allay",
             "minecraft:pillager",
             "minecraft:elder_guardian",
+            "minecraft:evocation_illager",
+            "minecraft:piglin",
+            "minecraft:piglin_brute",
+            "minecraft:hoglin",
         ] {
             assert!(MobKind::parse(identifier).is_some(), "{identifier}");
         }
@@ -103,5 +185,20 @@ mod tests {
             None
         );
         assert_eq!(baby_chance("minecraft:cow", None), None);
+    }
+
+    #[test]
+    fn villager_biome_types_follow_the_definition() {
+        let tags = |list: &[&str]| list.iter().map(|t| t.to_string()).collect::<Vec<_>>();
+        assert_eq!(villager_biome_type(&tags(&["plains", "overworld"])), None);
+        assert_eq!(
+            villager_biome_type(&tags(&["desert", "overworld"])),
+            Some(1)
+        );
+        assert_eq!(villager_biome_type(&tags(&["savanna"])), Some(3));
+        // Taïga enneigée : froide, donc des neiges et non de la taïga.
+        assert_eq!(villager_biome_type(&tags(&["taiga", "cold"])), Some(4));
+        assert_eq!(villager_biome_type(&tags(&["taiga"])), Some(6));
+        assert_eq!(villager_biome_type(&tags(&["cold", "ocean"])), None);
     }
 }

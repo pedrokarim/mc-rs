@@ -21,7 +21,7 @@ pub fn mob_max_hp(entity_type: &str) -> f32 {
         "minecraft:elder_guardian" => 80.0,
         "minecraft:witch" => 26.0,
         "minecraft:vex" => 14.0,
-        "minecraft:evoker" => 24.0,
+        "minecraft:evocation_illager" => 24.0,
         "minecraft:vindicator" => 24.0,
         "minecraft:pillager" => 24.0,
         "minecraft:ravager" => 100.0,
