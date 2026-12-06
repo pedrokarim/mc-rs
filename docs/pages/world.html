@@ -148,9 +148,9 @@ seed = <span class="tok-n">4817747595384169343</span></code></pre>
 
 <p>Les structures sont placées comme dans BDS : sur 82 recherches par type, <code>/locate structure</code> rend la
 réponse de BDS 82 fois pour les monuments, avant-postes, ruines sous-marines, portails en ruine et forts, 77 à 84
-fois pour les autres types (sur 84 pour les mines et les villages), 64 fois pour les ruines de sentier, et 10
-fois sur 10 pour les manoirs. Une fois placées, elles sont construites bloc par
-bloc, avec leurs coffres et leur butin.</p>
+fois pour les autres types (sur 84 pour les mines et les villages), 64 fois pour les ruines de sentier, 10 fois sur
+10 pour les manoirs et 49 fois sur 49 pour les vestiges de bastion. Une fois placées, elles sont construites bloc
+par bloc, avec leurs coffres et leur butin.</p>
 
 <div class="table-wrap">
 <table class="table">
@@ -158,29 +158,33 @@ bloc, avec leurs coffres et leur butin.</p>
 <tbody>
 <tr><td>Chambres d'épreuves</td><td><span class="state state--ok">99,75 à 99,95 %</span> des blocs ; générateurs d'épreuves et coffres-forts sans contenu</td></tr>
 <tr><td>Ruines de sentier</td><td><span class="state state--ok">100 %</span> des blocs, gravier suspect compris</td></tr>
-<tr><td>Monuments océaniques</td><td><span class="state state--ok">99,8 à 100 %</span> ; sans gardiens</td></tr>
+<tr><td>Monuments océaniques</td><td><span class="state state--ok">99,8 à 100 %</span> ; gardiens anciens posés, pas encore le gardien de chaque chunk</td></tr>
 <tr><td>Forts</td><td><span class="state state--ok">97,9 à 99,1 %</span></td></tr>
 <tr><td>Épaves, igloos, temples, pyramides</td><td><span class="state state--ok">99 % et plus</span> quand le terrain est à la même hauteur</td></tr>
 <tr><td>Puits de mine</td><td><span class="state state--ok">96 %</span> des blocs au même endroit</td></tr>
-<tr><td>Avant-postes</td><td><span class="state state--ok">95 %</span> ; pillards, capitaine et golem posés</td></tr>
-<tr><td>Villages</td><td><span class="state state--warn">Pièces à la même place</span>, 74 à 89 % des blocs ; villageois, chats et animaux posés comme chez BDS, sans décor</td></tr>
+<tr><td>Avant-postes</td><td><span class="state state--ok">95 %</span> ; pillards, capitaine, golem et allays posés</td></tr>
+<tr><td>Villages</td><td><span class="state state--warn">Pièces à la même place</span>, 74 à 89 % des blocs ; villageois, golems, chats et animaux de ferme posés, sans le décor</td></tr>
 <tr><td>Cités antiques</td><td><span class="state state--warn">Pièces à la même place</span>, 75 % des blocs ; sans sculk</td></tr>
 <tr><td>Portails en ruine, ruines sous-marines</td><td><span class="state state--warn">Gabarit et rotation exacts</span>, hauteur parfois décalée</td></tr>
-<tr><td>Manoirs</td><td><span class="state state--ok">99 %</span> des blocs identiques sur deux manoirs relevés ; vindicateurs posés, pas encore les évocateurs</td></tr>
+<tr><td>Manoirs</td><td><span class="state state--ok">99 %</span> des blocs identiques sur deux manoirs relevés ; créatures posées, en même nombre que BDS sur le manoir relevé</td></tr>
+<tr><td>Vestiges de bastion</td><td><span class="state state--ok">99,7 à 99,98 %</span> des blocs sur quatre bastions relevés, un de chaque type ; coffres, piglins, brutes et hoglins posés</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>Les créatures des structures (villageois, pillards, gardiens, sorcières) ne sont pas encore créées.</p>
+<p>Les créatures des structures apparaissent avec le terrain, aux places que leur donne BDS. Les villageois
+reçoivent le type de leur biome, les chats des villages une robe tirée au hasard, le chat de la cabane de sorcière
+la robe noire. Les évocateurs ne lancent pas encore de sorts et l'apparence des villageois n'est pas envoyée.</p>
 
 <h2 id="nether">Le Nether</h2>
 
 <p>Mesuré sur trois zones de 100 chunks : 99,8 %, 99,6 % et 98,6 % des blocs sont identiques à ceux de BDS. Relief,
-bedrock et biomes sont exacts ; les forteresses le sont à 99,2 %.</p>
+bedrock et biomes sont exacts ; les forteresses le sont à 99,8 %.</p>
 
-<p>Restent les vestiges de bastion, les piliers de basalte et les fossiles de la vallée des âmes. Les verrues et les
-lianes pleureuses changent de forme d'un serveur à l'autre : BDS décore chaque chunk dans l'ordre où le joueur
-charge ses voisins, un ordre qu'aucune graine ne fixe.</p>
+<p>Les vestiges de bastion sont placés et construits comme ceux de BDS (voir les structures plus haut). Restent les
+piliers de basalte et les fossiles de la vallée des âmes. Les verrues et les lianes pleureuses changent de forme
+d'un serveur à l'autre : BDS décore chaque chunk dans l'ordre où le joueur charge ses voisins, un ordre qu'aucune
+graine ne fixe.</p>
 
 <h2 id="end">L'End</h2>
 

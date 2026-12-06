@@ -79,7 +79,7 @@ La lumière est calculée ensuite dans le thread de génération (`world/light.r
 | `structures/template.rs`, `place.rs`, `shapes.rs` | gabarits `.nbt`, pose (`LegacyStructureTemplate::placeInWorld`), états de voisinage de 1.26.50 |
 | `structures/piece.rs` | boîtes et primitives des pièces (`StructurePiece` de BDS) |
 | `structures/jigsaw.rs` | assemblage par blocs puzzle de BDS, pools, processeurs ; `village.rs` s'en sert |
-| `structures/jigsaw_placement.rs` | assemblage par blocs puzzle à file de priorité de Bedrock (`JigsawPlacement`) ; `ancient_city.rs` s'en sert |
+| `structures/jigsaw_placement.rs` | assemblage par blocs puzzle à file de priorité de Bedrock (`JigsawPlacement`) ; `ancient_city.rs` et `bastion.rs` s'en servent |
 | `structures/jigsaw_structure.rs` | structures puzzle reprises de Java (`JigsawPlacement`) : chambres d'épreuves, ruines de sentier |
 | `structures/terrain_adjustment.rs` | adaptation du terrain aux pièces des structures puzzle (barbes de BDS et de Java) |
 | `structures/*.rs` (une par structure) | épave, igloo, pyramide, temple de la jungle, cabane de sorcière, trésor, ruines sous-marines, avant-poste, portail en ruine, mine (`mineshaft.rs`, `mineshaft_pieces.rs`), fort (`stronghold.rs`, `stronghold_pieces.rs`) |
@@ -280,7 +280,8 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
 | Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardien de chaque chunk ; les 25 blocs restants sont du terrain sous un pilier |
-| Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | évocateurs, nombre d'allays |
+| Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | |
+| Vestige de bastion (Nether) | 4 relevés, un de chaque type : 99,70 à 99,98 % des blocs des pièces identiques, 99,65 à 99,98 % états compris ; 11 graines de butin sur 11 ; brutes au complet | barbe sur le relief |
 
 Les créatures des structures suivent les `postProcessMobsAt` des pièces de BDS. La génération d'un chunk les rend
 avec ses blocs (`Canvas::add_mob`, `StructureMob`), seulement celles dont la position tombe dans le chunk, comme
@@ -288,17 +289,25 @@ BDS ; le cache des chunks les garde et la boucle principale les crée une fois 
 que les apparitions naturelles soient activées ou non. Ce sont la sorcière et le chat noir de la cabane, le
 villageois et le zombie-villageois de l'igloo (l'ancien type chez BDS, créé en `_v2` par mc-rs), les créatures des
 blocs de données des villages (identifiant et événement, 5 % de petits villageois, 25 % de chatons), les
-vindicateurs et les allays (`nextInt(3) + 1`) du manoir, le golem, les pillards, le capitaine et les allays de
-l'avant-poste, le gardien ancien de chaque aile et du penthouse du monument.
+vindicateurs, les évocateurs et les allays du manoir, le golem, les pillards, le capitaine et les allays de
+l'avant-poste, le gardien ancien de chaque aile et du penthouse du monument, les piglins, brutes et hoglins des
+bastions.
+
+Le manoir pose `nextInt(3) + 1` allays au point d'un bloc de données « Group of Allays » (0x50c6500), et seulement
+pendant la génération du chunk qui contient ce bloc : tirés par chaque chunk que touche la pièce, ils étaient 19
+contre 12. L'évocateur a son type de mob (`minecraft:evocation_illager`, l'identifiant de BDS), sans ses sorts.
+L'événement d'apparition règle ce que la définition vanilla en dit : robe des chats des villages (toutes sauf la
+noire, réservée au chat de la cabane), idiot du village une fois sur dix chez les adultes, type de biome du
+villageois (`mark_variant`) d'après les tags du biome, dans l'ordre des filtres de `villager_v2.json`.
 
 Relevé sur BDS 1.26.66.1 (graine 4817747595384169343), en nombre, les créatures ayant bougé depuis leur apparition :
 dans six villages, autant de golems, de chats, de vaches, de moutons, de chevaux et de chameaux, et 56 villageois
-sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bloc ; dans un manoir, 14 vindicateurs
-sur 14 et les 2 évocateurs, mais 19 allays contre 12 (le nombre tiré ne suit pas encore BDS). En jeu, un bot reçoit de mc-rs
-les 20 créatures du village de (-700, -1500), autant que la sauvegarde de BDS. La cabane, l'igloo et
-l'avant-poste n'ont pas été relevés. Manquent l'évocateur (aucun type de mob dans mc-rs), les variantes (métier,
-robe, capitaine), le gardien que le bâtiment du monument fait apparaître dans chaque chunk, les zombies des
-villages abandonnés et les wagonnets à coffre des mines.
+sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bloc ; dans un manoir, 14 vindicateurs,
+2 évocateurs et 12 allays, autant que BDS. En jeu, un bot reçoit de mc-rs les 20 créatures du village de
+(-700, -1500), autant que la sauvegarde de BDS. Les bastions sont mesurés plus bas. La cabane, l'igloo et
+l'avant-poste n'ont pas été relevés. Manquent l'apparence du villageois (`skin_id`, clé de métadonnées non
+relevée), le gardien que le bâtiment du monument fait apparaître dans chaque chunk (position tirée dans une pièce
+au hasard, tirage non porté), les zombies des villages abandonnés et les wagonnets à coffre des mines.
 
 #### Structures puzzle
 
@@ -319,8 +328,8 @@ pour la pièce de départ, `y0` plus la hauteur du bloc puzzle raccordé à la m
 noyau de 24 × 24 × 24 de 0xd2ec2f0. La hauteur du bloc puzzle se vérifie sur les relevés : avec un sol à `y0 + 1`
 pour toutes les pièces, les blocs identiques tombent de 82,7 à 64,6 % (plaines) et de 75,8 à 59,1 % (seconde
 plaine). Les surface rules et la décoration lisent la surface adaptée ; les hauteurs de pose des pièces et les
-biomes de surface lisent celle du bruit seul. Le type 1 (cités antiques) est décrit plus bas ; reste le type 2
-(bastions).
+biomes de surface lisent celle du bruit seul. Le type 1 est celui des cités antiques, décrit plus bas,
+et des bastions (0xd3acac0) ; la barbe des bastions n'est pas appliquée au relief du Nether.
 
 #### Chambres d'épreuves
 
@@ -498,6 +507,54 @@ gabarit, et un muret posé sous un muret devenu haut ensuite reste bas ; mc-rs 
 (`shapes::wall_shape`, règles relevées sur les 1 500 murets des deux manoirs). Les écarts de blocs du premier manoir
 viennent du terrain sous ses fondations.
 
+#### Vestiges de bastion
+
+`bastion.rs` place les bastions sur la grille des forteresses du Nether (`nether_fortress.rs`, régions de 30
+chunks) : un bastion quand le tirage `nextInt(6)` de la région vaut 2 ou plus et que le biome du coin du chunk de
+départ n'est pas un delta de basalte. Ce test de biome est déduit des réponses de BDS et non lu dans son code :
+`/locate structure bastion_remnant` rend les 49 réponses de BDS depuis le centre des régions -3 à 3, et les six
+départs que BDS ne rend jamais tombent tous dans un delta de basalte. Comme pour la forteresse, `/locate` rend le
+premier départ trouvé en anneaux de régions autour de celle de l'origine, x puis z croissants, et non le plus
+proche ; il vise le centre du chunk de départ.
+
+Le départ (0x4f3ee00 puis 0xd3ac6c0) continue le générateur du placement : rotation `nextInt(4)`, un des quatre
+pools de départ (pont, salle du trésor, étable des hoglins, logements), puis un élément du pool. Les pièces sont
+assemblées par `jigsaw_placement.rs` depuis le coin du chunk de départ, à y = 33 (niveau de la mer du Nether plus
+un, 0xd3aca80), jusqu'à la profondeur 15 et dans 80 blocs autour du centre. Sans nom d'ancrage, BDS ne mélange
+pas les blocs puzzle du départ et ne le décale pas (0xd3ab0e0). Pools, éléments et listes de processeurs sont
+écrits en dur dans BDS et relevés dans `pools/bastion.json`.
+
+Les créatures sont des gabarits `.mcstructure` d'une seule entité, raccordés comme les autres pièces. Dans ces
+gabarits, l'état `rotation` d'un bloc puzzle tourné vers le haut ou le bas donne sa face supérieure (0 nord,
+1 ouest, 2 sud, 3 est, convertisseur 0xd376010) : sans elle, les 33 raccords alignés vers le haut des gabarits du
+bastion refusaient toute pièce de créature, l'assemblage divergeait dès la première et 70,5 % seulement des blocs
+de l'étable relevée tombaient juste. Une entité tourne avec sa pièce comme ses blocs, le point `x` allant en
+`1 - x`.
+
+Chaque chunk rejoue le bastion avec un générateur semé par sa graine, comme la forteresse. Un coffre tire sa
+graine de butin dans ce générateur après le test de la boîte du chunk (0xd3b7a10) : un coffre hors du chunk ne
+tire rien, et les 11 graines de l'étable relevée sont celles de BDS. Les filons de magma du Nether remplacent la
+blackstone du bastion : chez BDS, la décoration d'un chunk voisin passe après les structures du chunk. Le
+générateur du Nether pose donc les structures de tous les chunks sources avant leur décoration ; la blackstone
+changée en magma était le premier écart (260 à 490 blocs par bastion).
+
+Mesure (graine 4817747595384169343, un bastion de chaque type relevé sur BDS 1.26.66.1, union des boîtes des
+pièces hors terrain et décoration, test ignoré `list_bastion_pieces`) :
+
+| Bastion | Pièces | Blocs identiques | États compris |
+|---|---|---|---|
+| Étable des hoglins (163, -207) | 107 | 99,70 % | 99,65 % |
+| Salle du trésor (-2, 234) | 185 | 99,97 % | 99,95 % |
+| Logements (-13, 671) | 98 | 99,94 % | 99,94 % |
+| Pont (1169, 608) | 53 | 99,98 % | 99,98 % |
+
+Les écarts restants sont de la décoration (champignons, verrues et tiges des forêts carmin) et quelques murets de
+blackstone. Les coulées de lave ne sont pas comptées : BDS les fige en `lava` pendant le relevé, mc-rs les garde en
+`flowing_lava`. Créatures, en nombre : les brutes sont celles de BDS dans les quatre bastions (10, 13, 8 et 10),
+les piglins aussi dans la salle du trésor (22). Ailleurs, BDS a perdu des piglins et des hoglins pendant les deux
+minutes du relevé (il en reste 15 sur 21 et 11 sur 14 dans l'étable) : leur définition les retire quand aucun
+joueur n'est proche (`despawn_from_distance`). La barbe des bastions n'est pas appliquée au relief du Nether.
+
 ## Lacs de lave
 
 BDS pose ses lacs dans `OverworldGenerator::postProcess` (0x517cd10), avant les donjons et les `feature_rules`,
@@ -554,8 +611,9 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
-- Créatures des structures : évocateur, variantes, gardiens de chaque chunk du monument, nombre d'allays du
-  manoir, wagonnets à coffre des mines.
+- Créatures des structures : apparence des villageois (`skin_id`), sorts de l'évocateur, gardien de chaque chunk
+  du monument, wagonnets à coffre des mines.
+- Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.
 - Biome `sulfur_caves`.

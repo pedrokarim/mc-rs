@@ -134,6 +134,11 @@ même état. Les écarts de bloc sont des colonnes de fondation qui descendent d
 présentes chez BDS et absentes de mc-rs ; ceux d'état, des raccords de barrières au bord d'un chunk (26) ou
 contre ces grottes (9), et quatre verrues qui ont poussé pendant le relevé. Les 49 réponses de `/locate` de BDS (centres des régions -3 à 3) sont retrouvées.
 
+Les structures de tous les chunks sources sont posées avant leur décoration : chez BDS, la décoration d'un chunk
+voisin passe après les structures du chunk (document 14, « Vestiges de bastion »). Sur un second relevé de la même
+forteresse (144 chunks autour de (-208, -208)), 99,85 % des cases de forteresse portent le même bloc, contre
+99,75 % en décorant chaque source juste après ses structures.
+
 ## End
 
 `world/end_generator.rs` enchaîne relief, piliers, cités et décoration des îles extérieures.
