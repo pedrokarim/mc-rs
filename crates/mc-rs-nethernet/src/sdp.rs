@@ -47,6 +47,13 @@ pub fn fingerprints(sdp: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Les candidats ICE (`a=candidate:…`, sans le préfixe), dans l'ordre du SDP.
+pub fn candidates(sdp: &str) -> Vec<&str> {
+    lines(sdp)
+        .filter_map(|l| l.strip_prefix("a=candidate:"))
+        .collect()
+}
+
 /// La description sans sa ligne `a=identity`.
 pub fn strip_identity(sdp: &str) -> String {
     join(

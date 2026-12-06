@@ -358,6 +358,7 @@ async fn negotiate(
     );
     let link = Link::new();
     register_channels(&pc, &link);
+    trace_states(&pc, &network_id);
 
     let result = async {
         let remote = RTCSessionDescription::offer(sdp::strip_identity(&offer))
@@ -387,6 +388,11 @@ async fn negotiate(
         let attribute = shared
             .identity
             .answer_attribute(&sdp::fingerprints(&answer));
+        debug!(
+            "NetherNet : {network_id}, candidats de l'offre [{}], de la réponse [{}]",
+            sdp::candidates(&offer).join(" | "),
+            sdp::candidates(&answer).join(" | ")
+        );
         Ok::<_, Refusal>(sdp::insert_identity(&answer, &attribute))
     }
     .await;
@@ -449,6 +455,29 @@ impl Link {
     fn is_closed(&self) -> bool {
         self.closed.load(Ordering::SeqCst)
     }
+}
+
+/// Journal (`debug`) des états ICE et DTLS et de la paire de candidats choisie : sans eux, une connexion
+/// qui n'ouvre pas ses canaux ne dit pas où elle s'est arrêtée (39-NETHERNET.md).
+fn trace_states(pc: &Arc<RTCPeerConnection>, network_id: &str) {
+    let id = network_id.to_string();
+    pc.on_ice_connection_state_change(Box::new(move |state| {
+        debug!("NetherNet : {id}, ICE {state}");
+        Box::pin(async {})
+    }));
+    let id = network_id.to_string();
+    pc.dtls_transport().on_state_change(Box::new(move |state| {
+        debug!("NetherNet : {id}, DTLS {state}");
+        Box::pin(async {})
+    }));
+    let id = network_id.to_string();
+    pc.sctp()
+        .transport()
+        .ice_transport()
+        .on_selected_candidate_pair_change(Box::new(move |pair| {
+            debug!("NetherNet : {id}, paire ICE {pair}");
+            Box::pin(async {})
+        }));
 }
 
 /// Accepte les deux canaux ouverts par le client (go-nethernet `MessageReliability.Valid`) et

@@ -62,12 +62,39 @@ Pas de découverte LAN NetherNet : BDS 1.26.66.1 n'ouvre pas le port 7551, mêm
 - `bds-capture capture -network nethernet -addr http://127.0.0.1:<port>` rejoint mc-rs en NetherNet.
 - `bds-capture parity -mcrs-network nethernet` joue tout le banc par ce transport (voir [`38-PARITE-BDS.md`](38-PARITE-BDS.md)).
 
-Banc complet en NetherNet le 6 décembre 2026, deux fois. Sur le dernier lancement (vingt et une suites),
-190 harnais réussis sur 221 et aucune connexion manquée. Sur le premier (vingt suites, 158 sur 192), les
-cinq échecs qui ne figuraient pas parmi les écarts connus, rejoués, ont donné le même résultat en NetherNet et
-en RakNet, et la connexion du bot à mc-rs a échoué trois fois au premier essai avant de réussir au second :
-côté bot, « start DTLS: handshake error: EOF » au bout de 30 s, et côté mc-rs, une trentaine de secondes plus
-tôt, « n'a pas ouvert ses canaux de données ». La cause n'est pas trouvée ; le vrai client pourrait
-rencontrer le même échec.
+- `bds-capture nethernet -target mcrs|bds -n 300 -parallel 10` ouvre des connexions en boucle au niveau du
+  transport seul (offre, réponse, ICE, DTLS, SCTP, les deux canaux), avec une identité auto-signée comme le
+  client hors ligne, et donne la part de réussites et les durées d'ouverture et de fermeture. `-mcrs-log`
+  règle le filtre `RUST_LOG` de mc-rs, par exemple `info,mc_rs_nethernet=debug` pour l'état ICE et DTLS de
+  chaque connexion, et le journal de go-nethernet va dans `run/nethernet/`.
+
+Banc complet en NetherNet le 6 décembre 2026, deux fois : 190 harnais réussis sur 221 sur le dernier
+lancement (vingt et une suites), 158 sur 192 sur le premier (vingt suites). Sur le premier, la connexion du
+bot à mc-rs avait échoué trois fois au premier essai : « start DTLS: handshake error » côté bot,
+« n'a pas ouvert ses canaux de données » côté mc-rs.
+
+## Échec intermittent de la connexion (corrigé le 6 décembre 2026)
+
+`bds-capture nethernet` le reproduisait sur 4 % des connexions (8 sur 200, une à une), contre aucune sur
+BDS dans les mêmes conditions. mc-rs restait en ICE « checking » alors que le bot se croyait connecté, et
+ne commençait donc jamais la poignée de main DTLS, dont il est le client.
+
+La cause est dans webrtc-ice 0.17.3. Le bot (pion) teste aussi les paires depuis son adresse IPv6 locale
+au lien (`fe80::…%Wi-Fi`), absente de son offre. mc-rs en fait un candidat « peer-reflexive » sans numéro
+de zone, puis rejette chaque réponse à ses propres tests sur cette paire, parce que l'adresse de la réponse
+en porte un (`fe80::…%13`) et que la comparaison porte sur le `SocketAddr` entier. Quand le bot nomme cette
+paire, ce qui arrivait dans 12 connexions sur 300, la connexion ne s'établit jamais. Le correctif compare
+l'IP et le port seulement, dans une copie de webrtc-ice branchée par `[patch.crates-io]`
+([`crates/vendor/README.md`](../crates/vendor/README.md)).
+
+Mesure après correctif, le 6 décembre 2026, 300 connexions par série :
+
+| Série | mc-rs | BDS 1.26.66.1 |
+|---|---|---|
+| une à une | 300 / 300, ouverture p50 109 ms, p99 1,6 s | 100 / 100 (série de 100, durée avec la fermeture), p50 659 ms, p99 1,7 s |
+| dix à la fois | 300 / 300, ouverture p50 255 ms, p99 1,2 s | 300 / 300, ouverture p50 618 ms, p99 3,1 s |
+
+On ne sait pas si le vrai client teste lui aussi depuis une adresse IPv6 locale au lien ; le correctif
+vaut dans les deux cas.
 
 Avant de demander un essai avec le vrai client, un bot doit s'être connecté par ce transport (règle de `AGENTS.md`).

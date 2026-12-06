@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -279,6 +280,8 @@ type mcrsServer struct {
 	world        string
 	// Joueurs admis (0 : 4, valeur du banc de parité) ; le banc de charge (load.go) en connecte davantage.
 	maxPlayers int
+	// Filtre RUST_LOG (vide : info), par exemple pour suivre les bibliothèques WebRTC (nethernet_stress.go).
+	rustLog string
 }
 
 func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverProc, error) {
@@ -352,7 +355,7 @@ enabled = false
 	if err := os.RemoveAll(filepath.Join(m.dir, "worlds", m.world)); err != nil {
 		return nil, err
 	}
-	return startProc("mc-rs", m.exe, m.dir, logPath, "Server listening on", []string{"RUST_BACKTRACE=full", "RUST_LOG=info"})
+	return startProc("mc-rs", m.exe, m.dir, logPath, "Server listening on", []string{"RUST_BACKTRACE=full", "RUST_LOG=" + cmp.Or(m.rustLog, "info")})
 }
 
 // mcrsLogLine : ligne du journal de mc-rs (tracing) : heure, niveau, cible du message.

@@ -27,12 +27,18 @@ bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 
 bds-capture connections -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19256 -out bds-connections.jsonl
 bds-capture connections -addr 127.0.0.1:19249 -name blockbot -out mcrs-connections.jsonl
 bds-capture parity [-only <suite>[/<harnais>],…]
+bds-capture load [-targets mcrs,bds] [-scenarios vol-30]
+bds-capture nethernet -target mcrs -n 300 -parallel 10
 ```
 
 - `parity` joue les harnais de `harnesses/` contre BDS et contre mc-rs et écrit le tableau de
   [`dev-docs/38-PARITE-BDS.md`](../../../dev-docs/38-PARITE-BDS.md), qui décrit aussi le format des harnais. Code :
   `parity.go` (déroulement), `parity_server.go` (lancement des deux serveurs), `parity_bot.go` (client),
   `parity_world.go` (chunks reçus), `parity_compare.go` (normalisation et comparaison), `parity_report.go`.
+- `load` mesure mc-rs et BDS sous charge (bots qui volent, mobs) : méthode et résultats dans
+  [`dev-docs/40-PERFORMANCE.md`](../../../dev-docs/40-PERFORMANCE.md).
+- `nethernet` (`nethernet_stress.go`) ouvre des connexions NetherNet en boucle contre mc-rs ou BDS, au niveau
+  du transport seul, et compte les échecs : voir [`dev-docs/39-NETHERNET.md`](../../../dev-docs/39-NETHERNET.md).
 
 - `capture` se connecte comme un client et écrit `<préfixe>_s2c.bin` (serveur → client) et `<préfixe>_c2s.bin`
   (client → serveur), au format `[u64 ms][u32 id][u32 longueur][charge utile]` little-endian.

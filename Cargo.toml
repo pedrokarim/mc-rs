@@ -12,6 +12,7 @@ members = [
     "crates/mc-rs-sim",
     "benchmarks/rust",
 ]
+exclude = ["crates/vendor/webrtc-ice"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -39,3 +40,8 @@ ctr = "0.9"
 cfb8 = "0.8"
 zip = { version = "0.6", default-features = false, features = ["deflate"] }
 include_dir = "0.7"
+
+# webrtc-ice 0.17.3 corrigé : adresses IPv6 locales au lien (crates/vendor/README.md).
+# shortcut: copie corrigée de webrtc-ice, à retirer quand webrtc-rs publiera le correctif ou au passage à webrtc 0.21
+[patch.crates-io]
+webrtc-ice = { path = "crates/vendor/webrtc-ice" }
