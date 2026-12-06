@@ -3368,7 +3368,10 @@ fn process_peer_events(
                     }
 
                     for command in pending_commands {
-                        if !connections.contains_key(&addr) {
+                        // Monde de la dimension du joueur : un /fill lancé dans le Nether y change les blocs, comme BDS.
+                        let Some(player_cache) =
+                            connections.get(&addr).map(|c| Arc::clone(&c.chunk_cache))
+                        else {
                             break;
                         }
                         dispatch_command_line(
@@ -3385,7 +3388,7 @@ fn process_peer_events(
                             world_state,
                             server_state,
                             plugin_manager,
-                            chunk_cache,
+                            &player_cache,
                             should_stop,
                         );
                     }

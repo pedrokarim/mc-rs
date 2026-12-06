@@ -81,10 +81,22 @@ impl ExecutionContext<'_> {
         }
     }
 
-    /// Diffuse les changements de blocs mis de côté par `set_blocks`.
+    /// Diffuse les changements de blocs mis de côté par `set_blocks`, aux joueurs du monde changé.
     pub fn flush_block_updates(&mut self) {
-        for (id, payload) in std::mem::take(&mut self.pending_block_updates) {
-            self.broadcast_compressed(id, &payload);
+        let pending = std::mem::take(&mut self.pending_block_updates);
+        if pending.is_empty() {
+            return;
+        }
+        let targets: Vec<SocketAddr> = self
+            .connections
+            .iter()
+            .filter(|(_, c)| c.is_in_game() && Arc::ptr_eq(&c.chunk_cache, self.chunk_cache))
+            .map(|(addr, _)| *addr)
+            .collect();
+        for (id, payload) in pending {
+            for &addr in &targets {
+                self.send_compressed(addr, id, &payload);
+            }
         }
     }
 
