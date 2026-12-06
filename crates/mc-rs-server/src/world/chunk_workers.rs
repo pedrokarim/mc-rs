@@ -93,16 +93,17 @@ impl ChunkWorkers {
     pub fn start(threads: usize) -> Self {
         let threads = threads.max(1);
         info!("{threads} workers de chargement et de génération des chunks");
-        Self::spawn(threads, "chunk-worker")
+        Self::spawn(threads, "chunk-worker", true)
     }
 
     /// Lance le thread unique d'écriture des chunks dans la LevelDB. Un seul thread garde l'ordre des
     /// sauvegardes : une sauvegarde plus ancienne d'un chunk ne peut pas passer après une plus récente.
     pub fn start_saver() -> Self {
-        Self::spawn(1, "chunk-saver")
+        Self::spawn(1, "chunk-saver", false)
     }
 
-    fn spawn(threads: usize, name: &str) -> Self {
+    /// `background` : threads sous la priorité normale, derrière la boucle principale et le réseau.
+    fn spawn(threads: usize, name: &str, background: bool) -> Self {
         let shared = Arc::new(Shared::default());
         for index in 0..threads {
             let worker = Arc::clone(&shared);
@@ -111,7 +112,12 @@ impl ChunkWorkers {
             }
             let spawned = std::thread::Builder::new()
                 .name(format!("{name}-{index}"))
-                .spawn(move || run(&worker));
+                .spawn(move || {
+                    if background {
+                        crate::scheduling::lower_current_thread_priority();
+                    }
+                    run(&worker)
+                });
             if let Err(e) = spawned {
                 if let Ok(mut state) = shared.state.lock() {
                     state.alive -= 1;

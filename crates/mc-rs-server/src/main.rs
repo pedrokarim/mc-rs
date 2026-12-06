@@ -132,6 +132,7 @@ pub mod resource_pack;
 pub mod scoreboard;
 #[allow(dead_code)]
 mod server_state;
+mod scheduling;
 mod shutdown_signals;
 pub mod sign_storage;
 #[allow(dead_code)]
@@ -210,6 +211,7 @@ async fn main() {
     crate::watchdog::start(config.logging.directory.clone());
 
     info!("MC-RS Server starting...");
+    crate::scheduling::opt_out_of_power_throttling();
     bootstrap_notes.flush();
     let world_dir = config.world_dir();
     crate::player_data::warn_legacy_players_dir();

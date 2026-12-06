@@ -36,3 +36,6 @@ cfb8 = { workspace = true }
 # Authentification Xbox (`online_mode`) : clés de Mojang lues en HTTPS, jeton RS256 vérifié.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 jsonwebtoken = "9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
