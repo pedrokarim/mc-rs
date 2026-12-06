@@ -3127,26 +3127,26 @@ impl MobEntityManager {
 }
 
 /// Le mob a-t-il les pieds dans l'eau ?
-fn in_water(cache: &mut ChunkCache, pos: [f32; 3]) -> bool {
-    let id = cache.get_block(
+/// Bloc d'eau à cette position. Un chunk absent n'en a pas : le lire le générait dans la boucle principale
+/// (40-PERFORMANCE.md).
+fn in_water(cache: &ChunkCache, pos: [f32; 3]) -> bool {
+    cache.peek_block(
         pos[0].floor() as i32,
         pos[1].floor() as i32,
         pos[2].floor() as i32,
-    );
-    id == BLOCKS.water
+    ) == Some(BLOCKS.water)
 }
 
-/// Le mob est-il exposé au ciel (aucun bloc opaque au-dessus, jusqu'à 64 blocs) ?
-fn sky_exposed(cache: &mut ChunkCache, pos: [f32; 3], height: f32) -> bool {
+/// Le mob est-il exposé au ciel (aucun bloc opaque au-dessus, jusqu'à 64 blocs) ? Lu sans charger de chunk.
+fn sky_exposed(cache: &ChunkCache, pos: [f32; 3], height: f32) -> bool {
     let x = pos[0].floor() as i32;
     let z = pos[2].floor() as i32;
     let head = (pos[1] + height).floor() as i32;
-    for dy in 1..=64 {
-        if is_supporting_block(cache.get_block(x, head + dy, z)) {
-            return false;
-        }
-    }
-    true
+    !(1..=64).any(|dy| {
+        cache
+            .peek_block(x, head + dy, z)
+            .is_some_and(is_supporting_block)
+    })
 }
 
 /// Les blocs "non-solides" (passable par les items/mobs en chute).

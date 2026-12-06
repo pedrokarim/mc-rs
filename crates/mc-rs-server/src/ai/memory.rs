@@ -51,6 +51,11 @@ pub struct Memory {
     pub route_update_tick: u32,
     /// Demande explicite de recalcul de route au prochain tick.
     pub route_update_required: bool,
+    /// Dernière recherche qui n'a pas atteint sa cible : bloc de départ et bloc visé. La même recherche
+    /// n'est pas refaite avant [`Memory::failed_route_wait`] ticks.
+    pub failed_route: Option<([i32; 3], [i32; 3])>,
+    /// Ticks écoulés depuis l'échec de `failed_route`.
+    pub failed_route_wait: u32,
     /// Segment de direction courant `(start, end)` suivi par le `WalkController`.
     pub move_dir_start: Option<[f64; 3]>,
     pub move_dir_end: Option<[f64; 3]>,

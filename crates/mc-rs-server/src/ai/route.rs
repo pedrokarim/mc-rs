@@ -122,14 +122,41 @@ fn walkable_y<F: FnMut(i32, i32, i32) -> bool>(
 /// A\* sol. `start`/`target` en coordonnées monde ; renvoie la liste des
 /// waypoints (centres de blocs, `y` = niveau des pieds) **hors** nœud de départ.
 /// Vide si déjà arrivé ou aucun progrès possible.
+#[cfg(test)]
 pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
     start: [f32; 3],
     target: [f64; 3],
     max_expanded: usize,
     max_fall: i32,
     max_rise: i32,
-    mut solid: F,
+    solid: F,
 ) -> Vec<[f64; 3]> {
+    find_ground_route(start, target, max_expanded, max_fall, max_rise, solid).0
+}
+
+/// Comme [`find_ground_path`], avec en plus `true` si le chemin mène à la cible (`false` pour un chemin
+/// partiel ou vide). Chaque bloc et chaque colonne praticable ne sont lus qu'une fois par recherche : les
+/// voisins de deux nœuds se recouvrent, et les cardinaux testés pour une diagonale sont les voisins eux-mêmes.
+pub fn find_ground_route<F: FnMut(i32, i32, i32) -> bool>(
+    start: [f32; 3],
+    target: [f64; 3],
+    max_expanded: usize,
+    max_fall: i32,
+    max_rise: i32,
+    mut solid_block: F,
+) -> (Vec<[f64; 3]>, bool) {
+    let mut solid_seen: HashMap<(i32, i32, i32), bool> = HashMap::new();
+    let mut solid = |x, y, z| {
+        *solid_seen
+            .entry((x, y, z))
+            .or_insert_with(|| solid_block(x, y, z))
+    };
+    let mut walkable_seen: HashMap<(i32, i32, i32), Option<i32>> = HashMap::new();
+    let mut walkable = |x, cy, z| {
+        *walkable_seen
+            .entry((x, cy, z))
+            .or_insert_with(|| walkable_y(x, cy, z, max_fall, max_rise, &mut solid))
+    };
     let start_pos = Pos {
         x: start[0].floor() as i32,
         y: start[1].floor() as i32,
@@ -162,7 +189,7 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
             continue;
         }
         if is_close_enough(current, goal, DEFAULT_MAX_FALL) {
-            return reconstruct(&came_from, current, start_pos);
+            return (reconstruct(&came_from, current, start_pos), true);
         }
         closed.insert(current);
         expanded += 1;
@@ -184,30 +211,14 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
             // Anti-corner-cutting : pour une diagonale, au moins un cardinal
             // adjacent doit être walkable.
             if dx != 0 && dz != 0 {
-                let card_x = walkable_y(
-                    current.x + dx,
-                    current.y,
-                    current.z,
-                    max_fall,
-                    max_rise,
-                    &mut solid,
-                )
-                .is_some();
-                let card_z = walkable_y(
-                    current.x,
-                    current.y,
-                    current.z + dz,
-                    max_fall,
-                    max_rise,
-                    &mut solid,
-                )
-                .is_some();
+                let card_x = walkable(current.x + dx, current.y, current.z).is_some();
+                let card_z = walkable(current.x, current.y, current.z + dz).is_some();
                 if !card_x && !card_z {
                     continue;
                 }
             }
 
-            let Some(ny) = walkable_y(nx, current.y, nz, max_fall, max_rise, &mut solid) else {
+            let Some(ny) = walkable(nx, current.y, nz) else {
                 continue;
             };
             let neighbor = Pos {
@@ -233,9 +244,9 @@ pub fn find_ground_path<F: FnMut(i32, i32, i32) -> bool>(
 
     // Cible inatteignable : chemin partiel vers le nœud le plus proche.
     if best != start_pos {
-        return reconstruct(&came_from, best, start_pos);
+        return (reconstruct(&came_from, best, start_pos), false);
     }
-    Vec::new()
+    (Vec::new(), false)
 }
 
 fn is_close_enough(a: Pos, goal: Pos, max_fall: i32) -> bool {
@@ -387,5 +398,34 @@ mod tests {
         let walkable = make_walkable(solids);
         let path = find_ground_path([0.5, 64.0, 0.5], [5.0, 64.0, 5.0], 200, 3, 1, walkable);
         assert!(path.is_empty(), "aucun mouvement possible → chemin vide");
+    }
+
+    /// Cible derrière un mur sans fin : la recherche va jusqu'à la limite de nœuds, rend un chemin partiel
+    /// et ne lit chaque bloc qu'une fois.
+    #[test]
+    fn unreachable_target_reads_each_block_once() {
+        let mut solids = flat(63, 30);
+        for z in -30..=30 {
+            for y in 64..=70 {
+                solids.insert((6, y, z));
+            }
+        }
+        let mut reads = 0;
+        let mut seen = HashSet::new();
+        let (path, complete) = find_ground_route(
+            [0.5, 64.0, 0.5],
+            [12.0, 64.0, 0.0],
+            DEFAULT_MAX_EXPANDED,
+            3,
+            1,
+            |x, y, z| {
+                reads += 1;
+                seen.insert((x, y, z));
+                solids.contains(&(x, y, z))
+            },
+        );
+        assert!(!complete);
+        assert!(path.last().is_some_and(|wp| wp[0] < 6.0));
+        assert_eq!(reads, seen.len());
     }
 }

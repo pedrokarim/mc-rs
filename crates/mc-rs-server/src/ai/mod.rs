@@ -378,8 +378,17 @@ impl BehaviorGroup {
             }
         }
 
-        // Recalcul A\* quand demandé ou route épuisée.
-        if memory.route_update_required || !memory.has_next_node() {
+        // Recalcul A\* quand demandé ou route épuisée. Une recherche qui a échoué n'est refaite à
+        // l'identique (même bloc de départ, même bloc visé) qu'au bout de `ROUTE_UPDATE_CYCLE` ticks : une
+        // cible inaccessible épuisait la limite de nœuds à chaque tick (40-PERFORMANCE.md).
+        let start_block = base.position.map(|v| v.floor() as i32);
+        let goal_block = move_target.map(|v| v.floor() as i32);
+        let same_failure = memory.failed_route == Some((start_block, goal_block));
+        if same_failure {
+            memory.failed_route_wait += 1;
+        }
+        let retry_allowed = !same_failure || memory.failed_route_wait >= ROUTE_UPDATE_CYCLE;
+        if (memory.route_update_required || !memory.has_next_node()) && retry_allowed {
             memory.route_update_required = false;
             let start = base.position;
             // Un grimpeur monte un mur et redescend de l'autre côté (chute libre, le mur ne le retient pas).
@@ -388,7 +397,7 @@ impl BehaviorGroup {
             } else {
                 (route::DEFAULT_MAX_FALL, route::DEFAULT_MAX_RISE)
             };
-            let route = route::find_ground_path(
+            let (route, complete) = route::find_ground_route(
                 start,
                 move_target,
                 route::DEFAULT_MAX_EXPANDED,
@@ -396,6 +405,8 @@ impl BehaviorGroup {
                 max_rise,
                 |x, y, z| route::solid_block(chunk_cache, x, y, z),
             );
+            memory.failed_route = (!complete).then_some((start_block, goal_block));
+            memory.failed_route_wait = 0;
             memory.route = route;
             memory.node_index = 0;
         }
