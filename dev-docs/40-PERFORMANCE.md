@@ -123,6 +123,23 @@ Ce qui reste derrière BDS :
 - Le temps de réponse des commandes sous charge : dans ces passes, p99 de 75 à 666 ms contre 84 à 723 ms
   pour BDS, avec de grands écarts d'une passe à l'autre.
 
+## Résultats du 6 décembre, après la sortie du régime de tâche de fond
+
+Même méthode, mc-rs et BDS dans la même passe, d'autres agents compilaient sur la machine. mc-rs a les
+corrections des trois sections « Workers sur les cœurs économes », « Caches des density functions » et
+« Entités déchargées avec leur chunk ».
+
+| Scénario | Serveur | TPS | CPU moyen / pire s (%) | Mémoire fin (Mio) | Commande moy. / p99 (ms) | Chunks reçus | Corrections | Envois hors chunks reçus | Distance par bot |
+|---|---|---|---|---|---|---|---|---|---|
+| vol-10 | mc-rs | 19,97 | 633 / 829 | 1 766 | 49 / 163 | 4 838 | 0 | 0,0 % | 625 |
+| vol-10 | BDS | 19,11 | 302 / 518 | 904 | 77 / 1 577 | 6 900 | 708 (0) | 1,2 % | 634 |
+| vol-30 | mc-rs | 19,99 | 724 / 957 | 2 134 | 110 / 922 | 14 696 | 0 | 0,0 % | 558 |
+| vol-30 | BDS | 19,32 | 321 / 447 | 941 | 77 / 870 | 18 674 | 876 (1) | 3,4 % | 642 |
+
+Ticks de jeu de mc-rs (moyenne, p99, max) : `vol-10` 6,9 / 35,8 / 159 ms, `vol-30` 15,2 / 88,2 / 425 ms. Les
+bots de mc-rs ne partent plus d'un chunk qu'ils n'ont pas reçu (66 à 71 % des envois de `vol-30` avant ces
+corrections). mc-rs livre 70 à 79 % des chunks de BDS, pour deux fois plus de CPU et de mémoire.
+
 ## Goulets trouvés et corrections
 
 Chaque correction a déplacé le goulet vers la suivante ; elles sont dans l'ordre où la mesure les a fait
@@ -185,6 +202,37 @@ en moyenne 3,3 s dans la file en `vol-10`. Leur nombre suit maintenant `async-wo
 cœurs moins deux, sans plafond : 14 sur la machine de mesure.
 `[world] generation_threads` dans `server.toml` le fixe à la main.
 
+### Workers sur les cœurs économes de Windows
+
+`scheduling.rs`, `main.rs`, `world/chunk_workers.rs`. Mesuré par `GetThreadTimes` contre le temps écoulé et
+par un histogramme de `GetCurrentProcessorNumber` dans chaque worker : les 14 workers ne calculaient que 11 %
+du temps, et tous tournaient sur les 4 cœurs économes (processeurs logiques 12 à 15 de l'i7-13620H). Lancé
+sans fenêtre au premier plan, le serveur reçoit de Windows la qualité de service des tâches de fond
+(« power throttling »), qui le cantonne à ces cœurs. C'était la cause des 540 à 880 ms par chunk : les
+verrous des caches du générateur, l'allocateur, le canal des résultats et l'écriture LevelDB, mesurés un par
+un, restaient sous quelques millisecondes.
+
+Au démarrage, mc-rs se retire de ce régime (`SetProcessInformation(ProcessPowerThrottling)`, vitesse
+d'exécution et résolution du minuteur). En `vol-30`, sans autre changement : 1 660 chunks livrés avant,
+13 900 à 15 046 après. Les workers tournent ensuite sous la priorité normale
+(`THREAD_PRIORITY_BELOW_NORMAL`), derrière la boucle principale et le réseau : à priorité normale, ils
+prenaient tous les cœurs, les commandes répondaient en 2,1 s au p99 et les bots, qui tournent sur la même
+machine, ne parcouraient plus que 497 blocs.
+
+Les mesures plus haut, jusqu'à la section « Résultats du 6 décembre », ont été faites dans ce régime : les
+chunks livrés par mc-rs y sont sous-estimés.
+
+### Caches des density functions
+
+`world/worldgen/density.rs`, `world/worldgen/noise_chunk.rs`. `flat_cache`, `cache_2d` et `cache_once`
+étaient transparents : les bruits 2D du terrain (continents, érosion, crêtes, splines de hauteur) étaient
+recalculés pour chacune des 49 hauteurs d'une colonne de coins. Ils gardent maintenant, par thread, la
+dernière valeur calculée, comme `Cache2D` et `CacheOnce` de vanilla, et les coins comme la carte des biomes
+sont parcourus colonne par colonne. Les blocs générés ne changent pas (même empreinte sur 16 chunks). Sur
+64 chunks d'un seul thread : 103 ms par chunk avant, 89 ms après ; les coins passent de 18,6 à 10,4 ms par
+chunk, les arbres (surfaces des chunks voisins) de 32 à 20 ms, l'ajustement du terrain aux structures de 13
+à 7,7 ms.
+
 ### Chunks envoyés une fois par tick de jeu
 
 `main.rs`, phase `chunk_send`. L'envoi des chunks tournait à chaque tick serveur, 100 fois par seconde : un
@@ -237,8 +285,9 @@ rien ne change (59 %), la génération ne suit pas trente joueurs.
 fois par seconde, comme `World::unloadChunks` de PMMP, un chunk que plus rien n'utilise entre dans la file de
 déchargement, et il est déchargé au bout de 30 s, 96 au plus par passe et par dimension. Sont utilisés les
 chunks à la distance de vue + 2 d'un joueur de la dimension (la marge au-delà de laquelle `order_chunks` les
-oublie), les 3 × 3 chunks du point d'apparition (`World::isSpawnChunk`), et ceux qui portent une entité, avec
-leurs voisins.
+oublie), les 3 × 3 chunks du point d'apparition (`World::isSpawnChunk`), ceux qui portent une entité qui ne
+part pas avec son chunk (projectiles autres que les flèches, TNT amorcée, blocs qui tombent), avec leurs
+voisins, et les voisins de chaque mob des chunks gardés, dont la physique lit les blocs autour de lui.
 
 Deux conditions propres à mc-rs, pour ne rien perdre. Un chunk modifié attend que sa sauvegarde soit écrite
 dans la LevelDB : chaque sauvegarde porte un numéro, que le thread d'écriture publie une fois l'écriture
@@ -246,9 +295,11 @@ faite. Relu trop tôt depuis la LevelDB, le chunk reviendrait sans ses modificat
 attend que les mises à jour de lumière en file soient faites, parce qu'elles lisent les chunks voisins. Sans
 LevelDB, rien n'est déchargé.
 
-Un chunk qui porte une entité n'est jamais déchargé (commentaire `shortcut:` de `chunks_in_use`) : PMMP écrit
-et ferme ses entités, ce que les gestionnaires d'entités de mc-rs ne savent pas encore faire chunk par chunk.
-En 60 s de mesure, 223 chunks déchargés en `vol-10`, 97 à 109 en `vol-30` ; la phase `chunk_unload` coûte
+Entités déchargées avec leur chunk (`entity_storage::unload_chunks`) : mobs, objets au sol, peintures, orbes
+d'XP et flèches sont écrits au format de la sauvegarde des entités ([`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md)), retirés du monde
+et cachés aux joueurs, comme BDS qui garde tous les acteurs d'un chunk déchargé. Le chunk n'est pas relu
+avant la fin de cette écriture, et ses entités reviennent avec lui. Test :
+`unloaded_chunk_takes_its_entities_to_disk`. En 60 s de mesure, 223 chunks déchargés en `vol-10`, 97 à 109 en `vol-30` ; la phase `chunk_unload` coûte
 0,02 ms par tick serveur.
 
 ### Chunks chargés hors des workers, comptés
@@ -273,17 +324,12 @@ génération sur place, le compteur ci-dessus la montrerait.
 
 ## À reprendre
 
-La génération. Dans le serveur, un chunk `noise` neuf prend 540 à 880 ms dans un worker (sonde temporaire
-dans `load_or_generate`, `vol-30`), alors que la lecture LevelDB, l'attente de son verrou, la lumière et
-l'écriture restent sous 15 ms. Pourtant mc-rs n'utilise que 150 à 290 % de CPU avec 14 workers et une longue
-file : les workers attendent plus qu'ils ne calculent. Hors serveur, `measure_chunk_workers` donne de 139 à 557 ms
-par chunk sur place selon la charge de la machine au moment de la mesure. La même mesure montre aussi
-le poids des calculs sur les chunks voisins (surfaces, biomes, structures), mis en cache : la seconde phase,
-sur les mêmes chunks avec des caches remplis, va jusqu'à trois fois plus vite. La cause de l'attente n'est pas
-trouvée. Pistes : les verrous des caches globaux du générateur (`SURF_CACHE`, `BIOME_CACHE`, `LAKES`,
-`LAYOUTS`), pris à chaque voisin, et l'allocateur de Windows, sollicité par quatorze threads. À mesurer sur une
-machine calme, avec un profileur et `MCRS_THREADS` (1 à 14). C'est ce qui reste entre mc-rs et BDS sur les
-chunks livrés.
+Le coût du générateur. Après les caches, un chunk `noise` coûte 89 ms de CPU sur un seul thread, et BDS en
+livre 20 à 40 % de plus avec moitié moins de CPU. Par phase (64 chunks, sonde retirée depuis) : minerais et
+autres passes souterraines 21 ms, car chaque chunk rejoue celles de tous les chunks d'origine qui l'atteignent ;
+arbres 20 ms ; remplissage et aquifères 13 ms ; coins de densité 10 ms, surtout les bruits 3D ; ajustement aux
+structures 8 ms. Pistes, dans cet ordre : garder par chunk d'origine les filons déjà tirés, garder les coins
+d'un chunk dont la surface a été calculée comme voisin (ils sont recalculés à sa génération).
 
 Mobs. `update_route` et `in_water` sont traités par l'agent mobs (fusion du 6 décembre, 69f2800) : chaque bloc
 et colonne lu une fois par recherche A\*, une recherche ratée identique relancée seulement après 20 ticks, et
@@ -297,7 +343,8 @@ Restent aussi :
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
   suivante, avec capture de la pile d'appel, n'en a eu aucun. Le premier chunk du point d'apparition est
   toujours chargé ainsi (`find_spawn_position`), au démarrage.
-- Les chunks qui portent une entité ne sont pas déchargés.
+- Un mob du dernier anneau de chunks gardés lit parfois un chunk déchargé, chargé alors sur la boucle
+  principale (70 à 210 ms, trois fois en `vol-30`) ; commentaire `shortcut:` de `chunks_in_use`.
 
 ## Rejouer la mesure
 
