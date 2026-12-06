@@ -70,6 +70,20 @@ impl BedrockRandom {
         temper(y)
     }
 
+    /// Passe `n` tirages de 32 bits, comme `n` appels de [`Self::next_u32`] (chaque `next_int`, `next_float` ou
+    /// `next_double` en consomme un).
+    pub fn skip(&mut self, n: usize) {
+        let mut left = n;
+        while left > 0 {
+            if self.index >= N {
+                self.twist();
+            }
+            let step = left.min(N - self.index);
+            self.index += step;
+            left -= step;
+        }
+    }
+
     /// Entier dans `0..bound` (reste de la division, comme `Random::nextInt` de Bedrock). `bound` > 0.
     pub fn next_int(&mut self, bound: i32) -> i32 {
         debug_assert!(bound > 0);
@@ -133,6 +147,22 @@ fn temper(mut y: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `skip(n)` laisse le générateur où l'auraient mis `n` tirages, d'un bout à l'autre de l'état.
+    #[test]
+    fn skip_matches_draws() {
+        for n in [0, 1, 5, 623, 624, 625, 1500] {
+            let mut drawn = BedrockRandom::new(42);
+            let mut skipped = BedrockRandom::new(42);
+            drawn.next_u32();
+            skipped.next_u32();
+            for _ in 0..n {
+                drawn.next_u32();
+            }
+            skipped.skip(n);
+            assert_eq!(drawn.next_u32(), skipped.next_u32(), "n = {n}");
+        }
+    }
 
     #[test]
     fn matches_reference_mt19937() {

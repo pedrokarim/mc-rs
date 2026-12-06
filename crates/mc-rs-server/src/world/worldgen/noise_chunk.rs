@@ -129,7 +129,73 @@ fn chunk_surfaces(seed: u64, router: &NoiseRouter, cx: i32, cz: i32) -> SurfaceG
         }
     }
     put_surfaces(seed, cx, cz, &s);
+    CORNERS.lock().unwrap().insert(seed, cx, cz, corners);
     s
+}
+
+/// Coins de densité d'un chunk, `[cell_x][cell_y][cell_z]` ([`sample_corners`]).
+type Corners = Box<[[[f64; NX]; NY]; NX]>;
+
+/// Coins calculés pour les surfaces d'un chunk voisin ([`chunk_surfaces`], arbres et structures) et repris par
+/// le terrain de ce chunk ([`base_terrain`]), qui les aurait sinon échantillonnés une seconde fois.
+#[derive(Default)]
+struct CornerCache {
+    entries: HashMap<(u64, i32, i32), Corners>,
+    order: std::collections::VecDeque<(u64, i32, i32)>,
+}
+
+/// Coins gardés au plus : environ 10 Ko chacun.
+const CORNER_CAPACITY: usize = 512;
+
+impl CornerCache {
+    fn insert(&mut self, seed: u64, cx: i32, cz: i32, corners: Corners) {
+        if self.entries.insert((seed, cx, cz), corners).is_none() {
+            self.order.push_back((seed, cx, cz));
+        }
+        while self.entries.len() > CORNER_CAPACITY {
+            let Some(oldest) = self.order.pop_front() else {
+                break;
+            };
+            self.entries.remove(&oldest);
+        }
+    }
+
+    fn take(&mut self, seed: u64, cx: i32, cz: i32) -> Option<Corners> {
+        let corners = self.entries.remove(&(seed, cx, cz))?;
+        self.order.retain(|k| *k != (seed, cx, cz));
+        Some(corners)
+    }
+}
+
+static CORNERS: LazyLock<Mutex<CornerCache>> = LazyLock::new(|| Mutex::new(CornerCache::default()));
+
+/// Densité moyenne d'arbres par chunk d'origine (clé `(cx, cz)`), rejouée par ses neuf chunks.
+type DensityCache = (u64, HashMap<(i32, i32), f64>);
+static TREE_DENSITY: LazyLock<Mutex<DensityCache>> =
+    LazyLock::new(|| Mutex::new((0, HashMap::new())));
+
+/// Densité d'arbres du chunk d'origine `(cx, cz)` : lue dans le cache, sinon calculée par `compute` et gardée.
+fn tree_density(seed: u64, cx: i32, cz: i32, compute: impl FnOnce() -> f64) -> f64 {
+    {
+        let g = TREE_DENSITY.lock().unwrap();
+        if g.0 == seed {
+            if let Some(&mean) = g.1.get(&(cx, cz)) {
+                return mean;
+            }
+        }
+    }
+    let mean = compute();
+    let mut g = TREE_DENSITY.lock().unwrap();
+    if g.0 != seed {
+        g.0 = seed;
+        g.1.clear();
+    }
+    // Borne mémoire, comme `SURF_CACHE` : un cache de calcul, pas une source de vérité.
+    if g.1.len() > 8192 {
+        g.1.clear();
+    }
+    g.1.insert((cx, cz), mean);
+    mean
 }
 
 /// Plus haut bloc de densité positive de chaque colonne du chunk `(cx, cz)` (`[x][z]`), sans générer le
@@ -467,7 +533,8 @@ fn base_terrain(
 ) -> BaseTerrain {
     let base_x = chunk_x * 16;
     let base_z = chunk_z * 16;
-    let corners = sample_corners(base_x, base_z, router);
+    let cached = CORNERS.lock().unwrap().take(seed, chunk_x, chunk_z);
+    let corners = cached.unwrap_or_else(|| sample_corners(base_x, base_z, router));
 
     // Surfaces (plus haut bloc solide = densité > 0), calculées AVANT le
     // remplissage : nécessaires à l'aquifère et au placement des biomes.
@@ -482,6 +549,9 @@ fn base_terrain(
             }
         }
     }
+
+    // Gardées pour les arbres et les structures des chunks voisins (`chunk_surfaces`).
+    put_surfaces(seed, chunk_x, chunk_z, &surfaces);
 
     // Adaptation du terrain aux pièces des structures puzzle, ajoutée à la densité (`terrain_adjustment`).
     // `surfaces` reste la surface du bruit seul (hauteurs de pose des pièces, biomes) ; `ground` est celle
@@ -658,19 +728,23 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                 let mut trng = super::super::random::Random::new(tree_chunk_seed(ocx, ocz, seed));
 
                 // Densité moyenne d'arbres du chunk d'origine (échantillon 4×4,
-                // déterministe : ne consomme pas le RNG d'arbres).
-                let mut sum = 0.0f64;
-                for sx in 0..4i32 {
-                    for sz in 0..4i32 {
-                        let lx = sx * 4 + 2;
-                        let lz = sz * 4 + 2;
-                        let sy = osurf[lx as usize][lz as usize];
-                        let target = climate.sample((ob_x + lx) >> 2, sy >> 2, (ob_z + lz) >> 2);
-                        let name = &BIOMES.names[BIOMES.params.find(&target) as usize];
-                        sum += super::features::tree_plan(name).density;
+                // déterministe : ne consomme pas le RNG d'arbres), gardée pour les
+                // huit voisins qui rejouent ce chunk d'origine.
+                let mean = tree_density(seed, ocx, ocz, || {
+                    let mut sum = 0.0f64;
+                    for sx in 0..4i32 {
+                        for sz in 0..4i32 {
+                            let lx = sx * 4 + 2;
+                            let lz = sz * 4 + 2;
+                            let sy = osurf[lx as usize][lz as usize];
+                            let target =
+                                climate.sample((ob_x + lx) >> 2, sy >> 2, (ob_z + lz) >> 2);
+                            let name = &BIOMES.names[BIOMES.params.find(&target) as usize];
+                            sum += super::features::tree_plan(name).density;
+                        }
                     }
-                }
-                let mean = sum / 16.0;
+                    sum / 16.0
+                });
                 let attempts = mean.floor() as i32 + i32::from(trng.next_float() < mean.fract());
 
                 // Centres de troncs déjà posés CE chunk d'origine → espacement
@@ -1071,6 +1145,36 @@ mod tests {
         println!(
             "chunk complet : {total:.2} ms ; grottes en tunnels (grille de pierre) : {carve:.2} ms ; structures : {structures:.2} ms"
         );
+    }
+
+    /// Empreinte de 64 chunks générés (blocs, biomes, cases inondées, place et type des block entities, créatures des
+    /// structures), pour vérifier qu'une optimisation du générateur ne change aucun bloc : relever l'empreinte
+    /// avant, puis après. Le 6 décembre 2026 : `2d3ea8622fde4642`.
+    /// `cargo test --release -p mc-rs-server --bin mc-rs-server generation_fingerprint -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn generation_fingerprint() {
+        use std::hash::{Hash, Hasher};
+        let seed = 4_230_451_894_214_757_421u64;
+        let mut all = std::collections::hash_map::DefaultHasher::new();
+        for cx in -4..4 {
+            for cz in -4..4 {
+                let (grid, biomes, waterlogged, block_entities, mobs) =
+                    generate_chunk_grid(cx, cz, seed);
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                grid.hash(&mut h);
+                biomes.hash(&mut h);
+                waterlogged.hash(&mut h);
+                for be in &block_entities {
+                    (be.position, format!("{:?}", be.kind), be.items.len()).hash(&mut h);
+                }
+                format!("{mobs:?}").hash(&mut h);
+                let chunk = h.finish();
+                println!("{cx} {cz} {chunk:016x}");
+                chunk.hash(&mut all);
+            }
+        }
+        println!("empreinte : {:016x}", all.finish());
     }
 
     #[test]

@@ -233,6 +233,28 @@ sont parcourus colonne par colonne. Les blocs générés ne changent pas (même 
 chunk, les arbres (surfaces des chunks voisins) de 32 à 20 ms, l'ajustement du terrain aux structures de 13
 à 7,7 ms.
 
+### Générateur : recherche des biomes, coins et filons
+
+`world/worldgen/climate.rs`, `noise_chunk.rs`, `ore_features.rs`, `bedrock_random.rs`. Une sonde par phase
+(retirée depuis) a montré que la passe souterraine coûtait surtout la carte des biomes des chunks d'origine
+voisins (`chunk_biomes`, 384 recherches dans la liste des biomes par chunk), les filons eux-mêmes 3 ms. Changé,
+sans changer un bloc :
+
+- la recherche dans l'arbre des biomes n'alloue plus de `Vec` par nœud : enfants triés sur la pile, par
+  insertion, stable comme le `sort_by` d'avant (12 à 5,5 ms par chunk) ;
+- les coins de densité calculés pour la surface d'un chunk voisin (arbres) sont repris par le terrain de ce
+  chunk, qui les recalculait ; le terrain garde aussi ses surfaces pour les voisins ;
+- la densité d'arbres d'un chunk d'origine est gardée pour ses neuf chunks (16 recherches de biome chacun) ;
+- un filon sans tirage par bloc qui ne peut pas toucher le chunk passe ses tirages (`BedrockRandom::skip`) sans
+  calculer sa forme, et les sphères d'un filon sont filtrées par colonne avant les hauteurs.
+
+Les mêmes 64 chunks d'un seul thread (`time_chunk_generation`), les deux versions lancées en alternance, quatre
+fois chacune, machine partagée avec d'autres agents : 73,7 à 95,6 ms par chunk avant (médiane 83,8),
+56,0 à 63,9 après (médiane 57,4). Empreinte de 64 chunks de la graine du monde de Karim identique avant et
+après (`generation_fingerprint`, test ignoré à relancer après toute optimisation du générateur), et tests
+d'équivalence : `find_matches_sorted_search` (200 000 points), `column_search_matches_contains`,
+`skip_matches_draws`.
+
 ### Chunks envoyés une fois par tick de jeu
 
 `main.rs`, phase `chunk_send`. L'envoi des chunks tournait à chaque tick serveur, 100 fois par seconde : un
@@ -353,12 +375,10 @@ génération sur place, le compteur ci-dessus la montrerait.
 
 ## À reprendre
 
-Le coût du générateur. Après les caches, un chunk `noise` coûte 89 ms de CPU sur un seul thread, et BDS en
-livre 20 à 40 % de plus avec moitié moins de CPU. Par phase (64 chunks, sonde retirée depuis) : minerais et
-autres passes souterraines 21 ms, car chaque chunk rejoue celles de tous les chunks d'origine qui l'atteignent ;
-arbres 20 ms ; remplissage et aquifères 13 ms ; coins de densité 10 ms, surtout les bruits 3D ; ajustement aux
-structures 8 ms. Pistes, dans cet ordre : garder par chunk d'origine les filons déjà tirés, garder les coins
-d'un chunk dont la surface a été calculée comme voisin (ils sont recalculés à sa génération).
+Le coût du générateur. Un chunk `noise` coûte 57 ms de CPU sur un seul thread après la section « Générateur :
+recherche des biomes, coins et filons », et BDS en livre 20 à 40 % de plus avec moitié moins de CPU. Le reste
+est surtout le terrain avant features (coins de densité, remplissage et aquifères, carvers, ajustement aux
+structures), environ 30 ms par chunk, que les donjons font calculer pour les voisins avant leur génération.
 
 Mobs. `update_route` et `in_water` sont traités par l'agent mobs (fusion du 6 décembre, 69f2800) : chaque bloc
 et colonne lu une fois par recherche A\*, une recherche ratée identique relancée seulement après 20 ticks, et

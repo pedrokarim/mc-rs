@@ -141,6 +141,9 @@ fn union_space<T: Copy>(nodes: &[RNode<T>]) -> [Param; 7] {
     sp
 }
 
+/// Enfants d'un nœud au plus : feuilles d'un petit groupe, ou deux sous-arbres.
+const MAX_CHILDREN: usize = 6;
+
 /// Nœud d'un arbre de recherche spatial (équiv. `RTree` vanilla, mais split
 /// médian sur la dimension la plus large). La recherche branch-and-bound donne
 /// exactement le même résultat que la recherche linéaire (borne inférieure
@@ -165,7 +168,7 @@ impl<T: Copy> RNode<T> {
     }
 
     fn build(mut nodes: Vec<RNode<T>>) -> RNode<T> {
-        if nodes.len() <= 6 {
+        if nodes.len() <= MAX_CHILDREN {
             let space = union_space(&nodes);
             return RNode::Sub {
                 space,
@@ -200,26 +203,37 @@ impl<T: Copy> RNode<T> {
 
     fn search(&self, v: &[f64; 7], best: &mut f64, best_val: &mut T) {
         let d = space_distance(self.space(), v);
-        if d >= *best {
-            return;
+        if d < *best {
+            self.visit(d, v, best, best_val);
         }
+    }
+
+    /// Visite le nœud, à la distance `d` (< `best`) du point.
+    fn visit(&self, d: f64, v: &[f64; 7], best: &mut f64, best_val: &mut T) {
         match self {
             RNode::Leaf { value, .. } => {
                 *best = d;
                 *best_val = *value;
             }
             RNode::Sub { children, .. } => {
-                // Visite les enfants du plus proche au plus lointain (élagage).
-                let mut order: Vec<(f64, &RNode<T>)> = children
-                    .iter()
-                    .map(|c| (space_distance(c.space(), v), c))
-                    .collect();
-                order.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-                for (lb, c) in order {
+                // Visite les enfants du plus proche au plus lointain (élagage). Tri par insertion, stable comme
+                // `sort_by` : à distance égale, l'ordre de construction, donc le même biome. Sans allocation, la
+                // recherche est appelée des centaines de fois par chunk.
+                let mut order = [(0.0f64, 0usize); MAX_CHILDREN];
+                for (i, c) in children.iter().enumerate() {
+                    let entry = (space_distance(c.space(), v), i);
+                    let mut j = i;
+                    while j > 0 && order[j - 1].0 > entry.0 {
+                        order[j] = order[j - 1];
+                        j -= 1;
+                    }
+                    order[j] = entry;
+                }
+                for &(lb, i) in &order[..children.len()] {
                     if lb >= *best {
                         break;
                     }
-                    c.search(v, best, best_val);
+                    children[i].visit(lb, v, best, best_val);
                 }
             }
         }
@@ -379,6 +393,65 @@ impl ClimateSampler {
 mod tests {
     use super::*;
     use crate::world::worldgen::density;
+
+    /// Recherche d'avant (enfants triés par `sort_by` dans un `Vec`), pour comparer.
+    fn sorted_search<T: Copy>(node: &RNode<T>, v: &[f64; 7], best: &mut f64, best_val: &mut T) {
+        let d = space_distance(node.space(), v);
+        if d >= *best {
+            return;
+        }
+        match node {
+            RNode::Leaf { value, .. } => {
+                *best = d;
+                *best_val = *value;
+            }
+            RNode::Sub { children, .. } => {
+                let mut order: Vec<(f64, &RNode<T>)> = children
+                    .iter()
+                    .map(|c| (space_distance(c.space(), v), c))
+                    .collect();
+                order.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+                for (lb, c) in order {
+                    if lb >= *best {
+                        break;
+                    }
+                    sorted_search(c, v, best, best_val);
+                }
+            }
+        }
+    }
+
+    /// La recherche sans allocation rend le même biome que la recherche d'avant, sur des points tirés au hasard
+    /// et sur des points de la grille (égalités de distance).
+    #[test]
+    fn find_matches_sorted_search() {
+        let biomes = load_overworld();
+        let mut rng = crate::world::worldgen::bedrock_random::BedrockRandom::new(7);
+        let mut value = |grid: bool| {
+            let x = rng.next_float() as f64 * 4.0 - 2.0;
+            if grid {
+                (x * 4.0).round() / 4.0
+            } else {
+                x
+            }
+        };
+        for i in 0..200_000 {
+            let grid = i % 2 == 0;
+            let t = TargetPoint {
+                temperature: value(grid),
+                humidity: value(grid),
+                continentalness: value(grid),
+                erosion: value(grid),
+                depth: value(grid),
+                weirdness: value(grid),
+                offset: 0.0,
+            };
+            let mut best = f64::MAX;
+            let mut expected = biomes.params.first;
+            sorted_search(&biomes.params.root, &t.to_array(), &mut best, &mut expected);
+            assert_eq!(biomes.params.find(&t), expected, "{t:?}");
+        }
+    }
 
     #[test]
     fn find_picks_nearest() {

@@ -393,7 +393,14 @@ fn place_rule(
         return;
     };
     let mut feature = BedrockRandom::new(seed);
+    let draws = rule.discard > 0.0 && rule.discard < 1.0;
     for &pos in &positions[..=last] {
+        if !draws && !touches(&pos) {
+            // Filon qui ne peut pas toucher le chunk en cours : sans tirage par bloc, il ne consomme que les tirages
+            // de sa forme (`OreBlob::new`), passés sans la calculer.
+            feature.skip(OreBlob::draws(rule.count));
+            continue;
+        }
         place_ore(grid, target, rule, &mut feature, pos);
     }
 }
@@ -446,6 +453,11 @@ pub(crate) struct OreBlob {
 }
 
 impl OreBlob {
+    /// Tirages consommés par [`Self::new`] : l'angle, les deux hauteurs d'extrémité, puis un par sphère.
+    pub(crate) fn draws(count: i32) -> usize {
+        3 + count.max(0) as usize
+    }
+
     /// Tire le filon de `count` sphères posé depuis `(px, py, pz)` ; `None` s'il ne garde aucune sphère.
     pub(crate) fn new(
         r: &mut BedrockRandom,
@@ -530,6 +542,27 @@ impl OreBlob {
             (fz - s.z) * (fz - s.z) + (fx - s.x) * (fx - s.x) + (fy - s.y) * (fy - s.y) < s.r2
         })
     }
+
+    /// Sphères qui peuvent contenir un bloc de la colonne `(x, z)`, avec leur distance horizontale au carré
+    /// (calculée comme dans [`Self::contains`]), dans `out`. Une sphère écartée ici ne contient aucun bloc de la
+    /// colonne : la somme en `f32` d'un terme positif ne descend pas sous la distance horizontale.
+    pub(crate) fn column(&self, x: i32, z: i32, out: &mut Vec<(f32, f32, f32)>) {
+        let (fx, fz) = (x as f32 + 0.5, z as f32 + 0.5);
+        out.clear();
+        out.extend(self.spheres.iter().filter_map(|s| {
+            let horizontal = (fz - s.z) * (fz - s.z) + (fx - s.x) * (fx - s.x);
+            (horizontal < s.r2).then_some((horizontal, s.y, s.r2))
+        }));
+    }
+
+    /// Le centre du bloc de hauteur `y` est-il dans une des sphères de la colonne ([`Self::column`]) ? Même
+    /// résultat que [`Self::contains`] pour ce bloc.
+    pub(crate) fn column_contains(column: &[(f32, f32, f32)], y: i32) -> bool {
+        let fy = y as f32 + 0.5;
+        column
+            .iter()
+            .any(|&(horizontal, sy, r2)| horizontal + (fy - sy) * (fy - sy) < r2)
+    }
 }
 
 /// `OreFeature::place` (`0xd2f38d0`) dans le chunk de l'overworld en cours.
@@ -563,10 +596,15 @@ fn place_ore(
             bz1.min(target.z0 + 15),
         )
     };
+    let mut column = Vec::new();
     for x in bx0..=bx1 {
         for z in bz0..=bz1 {
+            blob.column(x, z, &mut column);
+            if column.is_empty() {
+                continue;
+            }
             for y in by0..=by1 {
-                if !blob.contains(x, y, z) {
+                if !OreBlob::column_contains(&column, y) {
                     continue;
                 }
                 let cell = match target.index(x, y, z) {
@@ -692,6 +730,34 @@ pub(super) fn cached_biomes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// La recherche par colonne donne les mêmes blocs que `contains`, et `draws` compte les tirages de `new`.
+    #[test]
+    fn column_search_matches_contains() {
+        let mut column = Vec::new();
+        for seed in 0..200u32 {
+            let count = [3, 9, 17, 33, 64][seed as usize % 5];
+            let mut r = BedrockRandom::new(seed);
+            let mut copy = r.clone();
+            let Some(blob) = OreBlob::new(&mut r, count, (0, 0, 0), (MIN_Y, MAX_Y - 1)) else {
+                continue;
+            };
+            copy.skip(OreBlob::draws(count));
+            assert_eq!(copy.next_u32(), r.next_u32(), "tirages de la forme");
+            for x in blob.x0 - 1..=blob.x1 + 1 {
+                for z in blob.z0 - 1..=blob.z1 + 1 {
+                    blob.column(x, z, &mut column);
+                    for y in blob.y0 - 1..=blob.y1 + 1 {
+                        assert_eq!(
+                            OreBlob::column_contains(&column, y),
+                            blob.contains(x, y, z),
+                            "({x}, {y}, {z}), graine {seed}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn hashed_string_matches_bds() {
