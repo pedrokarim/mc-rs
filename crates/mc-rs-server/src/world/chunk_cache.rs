@@ -434,8 +434,9 @@ pub struct ChunkCache {
     pending: HashMap<(i32, i32), PendingChunk>,
     /// Chunks que plus rien n'utilise, avec l'instant où ils ont cessé de servir (PMMP `World::$unloadQueue`).
     unload_queue: HashMap<(i32, i32), Instant>,
-    /// Chunks confiés au thread d'écriture, avec le numéro de leur dernière sauvegarde. Un chunk n'est déchargé
-    /// qu'une fois celle-ci écrite : relu trop tôt depuis la LevelDB, il reviendrait sans ses modifications.
+    /// Chunks confiés au thread d'écriture, avec le numéro de leur dernière sauvegarde. Un chunk n'est déchargé,
+    /// et un chunk déchargé (entités écrites à son déchargement) n'est relu, qu'une fois celle-ci écrite : relu
+    /// trop tôt depuis la LevelDB, il reviendrait sans ses modifications.
     in_flight: HashMap<(i32, i32), u64>,
     /// Numéro de la dernière sauvegarde préparée.
     save_generation: u64,
@@ -618,6 +619,9 @@ impl ChunkCache {
         if self.chunks.contains_key(&(cx, cz)) {
             return true;
         }
+        if self.held_for_writing(cx, cz) {
+            return false;
+        }
         let now = Instant::now();
         if let Some(pending) = self.pending.get_mut(&(cx, cz)) {
             pending.requested = now;
@@ -781,6 +785,10 @@ impl ChunkCache {
     fn ensure_chunk_loaded(&mut self, cx: i32, cz: i32) {
         if self.chunks.contains_key(&(cx, cz)) {
             return;
+        }
+        // Écriture en file sur un chunk déchargé : le thread d'écriture la finit en quelques millisecondes.
+        while self.held_for_writing(cx, cz) {
+            std::thread::sleep(Duration::from_millis(1));
         }
         if self.workers.is_some() {
             INLINE_LOADS.fetch_add(1, AtomicOrdering::Relaxed);
@@ -1389,10 +1397,15 @@ impl ChunkCache {
     /// chunks du point d'apparition. Un chunk modifié attend que sa sauvegarde soit écrite ; sans LevelDB, rien
     /// n'est déchargé (les modifications seraient perdues). Les mises à jour de lumière en attente lisent les
     /// chunks voisins : la passe attend qu'elles soient faites. Renvoie le nombre de chunks déchargés.
-    pub fn unload_unused(&mut self, in_use: &HashSet<(i32, i32)>, now: Instant) -> usize {
+    pub fn unload_unused(
+        &mut self,
+        in_use: &HashSet<(i32, i32)>,
+        now: Instant,
+    ) -> HashSet<(i32, i32)> {
+        let mut unloaded = HashSet::new();
         if self.storage.is_none() {
             self.unload_queue.clear();
-            return 0;
+            return unloaded;
         }
         let chunks = &self.chunks;
         self.unload_queue
@@ -1403,7 +1416,7 @@ impl ChunkCache {
             }
         }
         if !self.sky_light_update.is_empty() || !self.block_light_update.is_empty() {
-            return 0;
+            return unloaded;
         }
         let saved = self.saved_generation.load(AtomicOrdering::Acquire);
         self.in_flight.retain(|_, generation| *generation > saved);
@@ -1414,9 +1427,8 @@ impl ChunkCache {
             .map(|(chunk, since)| (*chunk, *since))
             .collect();
         due.sort_unstable_by_key(|(_, since)| *since);
-        let mut unloaded = 0;
         for (chunk, _) in due {
-            if unloaded >= MAX_UNLOADS_PER_PASS {
+            if unloaded.len() >= MAX_UNLOADS_PER_PASS {
                 break;
             }
             if self.dirty.contains(&chunk) || self.in_flight.contains_key(&chunk) {
@@ -1425,17 +1437,40 @@ impl ChunkCache {
             self.chunks.remove(&chunk);
             self.unload_queue.remove(&chunk);
             self.block_updates.forget_chunk(chunk);
-            unloaded += 1;
+            unloaded.insert(chunk);
         }
-        if unloaded > 0 {
-            UNLOADED.fetch_add(unloaded as u64, AtomicOrdering::Relaxed);
+        if !unloaded.is_empty() {
+            UNLOADED.fetch_add(unloaded.len() as u64, AtomicOrdering::Relaxed);
             debug!(
-                "{unloaded} chunks déchargés de la dimension {}, {} en mémoire",
+                "{} chunks déchargés de la dimension {}, {} en mémoire",
+                unloaded.len(),
                 self.dimension,
                 self.chunks.len()
             );
         }
         unloaded
+    }
+
+    /// Réserve une écriture sur les chunks déchargés `chunks` (entités écrites à leur déchargement) : ils ne
+    /// sont pas relus avant qu'elle soit faite. Renvoie ce que la tâche d'écriture appelle après l'écriture ;
+    /// elle passe par [`Self::run_on_saver`], après les sauvegardes déjà en file, dans l'ordre des numéros.
+    pub fn hold_until_written(&mut self, chunks: &[(i32, i32)]) -> impl FnOnce() + Send + 'static {
+        self.save_generation += 1;
+        let generation = self.save_generation;
+        for chunk in chunks {
+            self.in_flight.insert(*chunk, generation);
+        }
+        let written = Arc::clone(&self.saved_generation);
+        move || {
+            written.fetch_max(generation, AtomicOrdering::Release);
+        }
+    }
+
+    /// Chunk absent dont une écriture est encore en file ([`Self::hold_until_written`]).
+    fn held_for_writing(&self, cx: i32, cz: i32) -> bool {
+        self.in_flight.get(&(cx, cz)).is_some_and(|generation| {
+            *generation > self.saved_generation.load(AtomicOrdering::Acquire)
+        })
     }
 
     /// Get the number of cached chunks.
@@ -1564,18 +1599,18 @@ mod tests {
         // Lumière en attente : la passe n'en décharge aucun (elle lit les chunks voisins).
         let later = start + UNLOAD_DELAY + Duration::from_secs(1);
         cache.unload_unused(&in_use, start);
-        assert_eq!(cache.unload_unused(&in_use, later), 0);
+        assert_eq!(cache.unload_unused(&in_use, later).len(), 0);
         cache.execute_light_updates();
         // (2, 0) part ; (5, 0) est modifié et pas encore sauvegardé.
-        assert_eq!(cache.unload_unused(&in_use, later), 1);
+        assert_eq!(cache.unload_unused(&in_use, later).len(), 1);
         assert!(cache.chunks.contains_key(&(0, 0)));
         assert!(!cache.chunks.contains_key(&(2, 0)));
         assert!(cache.chunks.contains_key(&(5, 0)));
         // Sauvegarde préparée mais pas écrite : le chunk reste.
         let save = cache.take_dirty_save().unwrap();
-        assert_eq!(cache.unload_unused(&in_use, later), 0);
+        assert_eq!(cache.unload_unused(&in_use, later).len(), 0);
         save.write();
-        assert_eq!(cache.unload_unused(&in_use, later), 1);
+        assert_eq!(cache.unload_unused(&in_use, later).len(), 1);
         assert!(!cache.chunks.contains_key(&(5, 0)));
         assert_eq!(
             cache.get_block(80, 70, 0),
@@ -1591,7 +1626,7 @@ mod tests {
         cache.get_block(0, 0, 0);
         let later = Instant::now() + UNLOAD_DELAY * 2;
         cache.unload_unused(&HashSet::new(), Instant::now());
-        assert_eq!(cache.unload_unused(&HashSet::new(), later), 0);
+        assert!(cache.unload_unused(&HashSet::new(), later).is_empty());
         assert_eq!(cache.cached_count(), 1);
     }
 

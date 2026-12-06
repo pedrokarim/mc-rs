@@ -530,6 +530,127 @@ fn world_saved_by_mc_rs_reloads_its_entities() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Un chunk déchargé emporte ses entités sur le disque, comme chez BDS ; la sauvegarde suivante les y laisse,
+/// et elles reviennent quand le chunk est relu (mobs, objet, peinture, orbe d'XP et flèche). Une entité sauvée
+/// plus tôt dans un autre chunk quitte la liste de ce chunk.
+#[test]
+fn unloaded_chunk_takes_its_entities_to_disk() {
+    let dir = temp_world("unload");
+    let storage = Arc::new(Mutex::new(WorldStorage::open(&dir).unwrap()));
+    let worlds = Worlds::from_shared_storage(Some(storage.clone()), 1, "flat");
+    let mut mobs = MobEntityManager::new();
+    let cow = MobEntity::spawn(MobKind::Cow, [4.5, -60.0, 4.5]);
+    let cow_id = cow.base.entity_runtime_id;
+    mobs.insert(cow);
+    mobs.insert(MobEntity::spawn(MobKind::Pig, [100.5, -60.0, 100.5]));
+    let mut items = ItemEntityManager::new();
+    items.spawn(PendingItemEntitySpawn::stationary(
+        stack("minecraft:diamond", 2),
+        [20.5, -60.0, 4.5],
+    ));
+    let mut passive = PassiveEntityManager::new();
+    let motive = crate::painting::MOTIVES
+        .iter()
+        .find(|m| m.name == "Kebab")
+        .unwrap();
+    let painting = crate::painting::Painting::new(0, [6, -59, 6], crate::painting::NORTH, motive);
+    passive
+        .paintings
+        .by_id
+        .insert(painting.runtime_id, painting);
+    passive.spawn_xp_orb(ExperienceOrbEntity::new(900, 900, [9.5, -60.0, 2.5], 3));
+    let mut projectiles = ProjectileManager::new();
+    projectiles.launch(Projectile::from_dispenser(
+        [12.5, -59.0, 5.5],
+        [0.0, -0.5, 0.0],
+        0,
+    ));
+    let mut blocks = BlockEntities::new();
+    macro_rules! all {
+        () => {
+            Entities {
+                mobs: &mut mobs,
+                items: &mut items,
+                passive: &mut passive,
+                projectiles: &mut projectiles,
+                blocks: &mut blocks,
+            }
+        };
+    }
+    {
+        let mut cache = worlds.overworld().lock().unwrap();
+        for (cx, cz) in [(0, 0), (1, 0), (6, 6)] {
+            cache.get_chunk(cx, cz);
+        }
+    }
+    // La vache est sauvée dans le chunk (0, 0), puis passe dans le chunk (1, 0).
+    save_all(&worlds, &all!(), true);
+    mobs.get_mut(cow_id).unwrap().base.position = [20.5, -60.0, 8.5];
+
+    let unloaded: HashSet<(i32, i32)> = [(0, 0), (1, 0)].into();
+    let removed = {
+        let mut cache = worlds.overworld().lock().unwrap();
+        let removed = unload_chunks(&mut cache, &unloaded, &mut all!());
+        cache.run_on_saver(Box::new(|| {}), true);
+        removed
+    };
+    assert_eq!(removed.len(), 5);
+    assert_eq!(mobs.all().count(), 1, "le cochon du chunk (6, 6) reste");
+    assert_eq!(items.all().count(), 0);
+    assert!(passive.paintings.by_id.is_empty());
+    assert!(passive.xp_orbs.is_empty());
+    assert_eq!(projectiles.saved_arrows(1).len(), 0);
+
+    // La sauvegarde suivante ne voit que le cochon et laisse les cinq autres sur le disque.
+    save_all(&worlds, &all!(), true);
+    assert_eq!(actor_keys(&storage).len(), 6);
+    let digest = |cx: i32, cz: i32| {
+        let bytes = storage
+            .lock()
+            .unwrap()
+            .db_mut()
+            .get(&keys::digest_key((0, cx, cz)))
+            .unwrap_or_default();
+        keys::parse_digest(&bytes).len()
+    };
+    assert_eq!(
+        (digest(0, 0), digest(1, 0)),
+        (3, 2),
+        "peinture, orbe et flèche ; vache et diamant"
+    );
+
+    // Le chunk relu rend ses entités, sous de nouvelles clés ; les anciennes partent à la sauvegarde.
+    let spawned_orb;
+    {
+        let mut cache = worlds.overworld().lock().unwrap();
+        cache.save_dirty();
+        cache.execute_light_updates();
+        let in_use: HashSet<(i32, i32)> = [(6, 6)].into();
+        let now = std::time::Instant::now();
+        cache.unload_unused(&in_use, now);
+        let gone = cache.unload_unused(&in_use, now + std::time::Duration::from_secs(31));
+        assert!(gone.contains(&(0, 0)) && gone.contains(&(1, 0)));
+        for (cx, cz) in [(0, 0), (1, 0)] {
+            cache.get_chunk(cx, cz);
+        }
+        let spawned = spawn_loaded(&mut cache, &mut all!());
+        assert_eq!(spawned.orbs.len(), 1);
+        spawned_orb = spawned.orbs.into_iter().next();
+    }
+    let mut kinds: Vec<_> = mobs.all().map(|m| m.kind).collect();
+    kinds.sort_by_key(|k| format!("{k:?}"));
+    assert_eq!(kinds, [MobKind::Cow, MobKind::Pig]);
+    assert_eq!(items.all().count(), 1);
+    assert_eq!(passive.paintings.by_id.len(), 1);
+    assert_eq!(projectiles.saved_arrows(1).len(), 1);
+    passive.spawn_xp_orb(spawned_orb.unwrap());
+    save_all(&worlds, &all!(), true);
+    assert_eq!(actor_keys(&storage).len(), 6);
+    drop(worlds);
+    drop(storage);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Mesure (ignorée) : relit les entités de toute une base écrite par BDS, sur une copie
 /// (`MCRS_BDS_DB=<copie>/db cargo test -p mc-rs-server -- --ignored bds_world_entities --nocapture`).
 #[test]

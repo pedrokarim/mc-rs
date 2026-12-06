@@ -17,9 +17,14 @@ use crate::entity_storage::keys::qualified_id;
 use crate::entity_storage::nbt::{self as n, put};
 
 impl Projectile {
+    /// Vrai si la sauvegarde du monde écrit ce projectile (une flèche qui n'a pas disparu).
+    pub(crate) fn saved_with_world(&self) -> bool {
+        self.kind == ProjectileKind::Arrow && !self.despawn
+    }
+
     /// NBT d'une flèche, `None` pour les autres projectiles.
     pub(crate) fn save_nbt(&self, start: u32) -> Option<NbtCompound> {
-        if self.kind != ProjectileKind::Arrow || self.despawn {
+        if !self.saved_with_world() {
             return None;
         }
         let mut c = n::actor(
@@ -132,6 +137,41 @@ impl ProjectileManager {
                 Some((p.dimension, to_f32(p.position), p.unique_id, c))
             })
             .collect()
+    }
+
+    /// Dimension et pieds des projectiles que la sauvegarde n'écrit pas : ils gardent leur chunk chargé.
+    pub(crate) fn unsaved_positions(&self) -> impl Iterator<Item = (i32, [f32; 3])> + '_ {
+        self.projectiles
+            .iter()
+            .chain(&self.queued)
+            .filter(|p| !p.saved_with_world())
+            .map(|p| (p.dimension, to_f32(p.position)))
+    }
+
+    /// Retire les flèches dont `leaving(dimension, pieds)` est vrai et les rend au format de [`Self::saved_arrows`]
+    /// (chunk déchargé).
+    pub(crate) fn take_saved_arrows(
+        &mut self,
+        start: u32,
+        leaving: impl Fn(i32, [f32; 3]) -> bool,
+    ) -> Vec<(i32, [f32; 3], i64, NbtCompound)> {
+        let mut out = Vec::new();
+        for list in [&mut self.projectiles, &mut self.queued] {
+            list.retain(|p| {
+                let feet = to_f32(p.position);
+                if !leaving(p.dimension, feet) {
+                    return true;
+                }
+                match p.save_nbt(start) {
+                    Some(c) => {
+                        out.push((p.dimension, feet, p.unique_id, c));
+                        false
+                    }
+                    None => true,
+                }
+            });
+        }
+        out
     }
 }
 

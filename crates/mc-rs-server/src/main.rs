@@ -128,11 +128,11 @@ pub mod rcon;
 pub mod recipes_bds;
 #[allow(dead_code)]
 pub mod resource_pack;
+mod scheduling;
 #[allow(dead_code)]
 pub mod scoreboard;
 #[allow(dead_code)]
 mod server_state;
-mod scheduling;
 mod shutdown_signals;
 pub mod sign_storage;
 #[allow(dead_code)]
@@ -1837,10 +1837,39 @@ async fn main() {
                         &mob_entities,
                         &item_entities,
                         &passive_entities,
-                        projectiles.positions().chain(block_entities.positions()),
+                        projectiles
+                            .unsaved_positions()
+                            .chain(block_entities.positions()),
                         server_state.world_spawn,
                     );
-                    worlds.unload_unused(&in_use);
+                    let unloaded = worlds.unload_unused(&in_use);
+                    for (dim, chunks) in unloaded.iter().enumerate() {
+                        if chunks.is_empty() {
+                            continue;
+                        }
+                        let Ok(mut cache) = worlds.get(dim as i32).lock() else {
+                            continue;
+                        };
+                        let removed = crate::entity_storage::unload_chunks(
+                            &mut cache,
+                            chunks,
+                            &mut crate::entity_storage::Entities {
+                                mobs: &mut mob_entities,
+                                items: &mut item_entities,
+                                passive: &mut passive_entities,
+                                projectiles: &mut projectiles,
+                                blocks: &mut block_entities,
+                            },
+                        );
+                        drop(cache);
+                        for id in removed {
+                            let remove = RemoveEntity {
+                                entity_unique_id: id,
+                            }
+                            .encode();
+                            broadcast_entity_remove_culled(&mut connections, &mut raknet, id, &remove);
+                        }
+                    }
                 }
 
                 drop(phase);
@@ -2772,20 +2801,15 @@ fn broadcast_entity_remove_culled(
     }
 }
 
-/// Scan périodique de visibilité des items. Capture les transitions
-/// entrée/sortie de vue pour les items immobiles quand un joueur se
-/// déplace (les mobs sont suivis à chaque tick de jeu par `mob_network`).
-///
-/// Pour chaque (joueur, entité), `classify_transition` met à jour
-/// `visible_entities` et indique si on doit envoyer Add (JustEntered) ou
-/// Remove (JustLeft). Les autres cas (StillHidden, StillVisible) ne génèrent
-/// aucun trafic — c'est tout l'intérêt du culling.
 /// Chunks à garder en mémoire, par dimension : ceux qu'un joueur a autour de lui (distance de vue + 2, la marge
 /// au-delà de laquelle `Connection::order_chunks` les oublie), les 3 × 3 chunks du point d'apparition de
-/// l'Overworld (PMMP `World::isSpawnChunk`), et ceux où se trouve une entité, avec leurs voisins (sa physique et
-/// son IA lisent les blocs autour d'elle).
-// shortcut: un chunk qui porte une entité n'est jamais déchargé ; PMMP l'écrit et ferme ses entités
-// (`World::unloadChunk`), à faire quand les gestionnaires d'entités sauront retirer celles d'un chunk.
+/// l'Overworld (PMMP `World::isSpawnChunk`), ceux où se trouve une entité qui ne part pas avec son chunk (`others` :
+/// projectiles autres que les flèches, TNT amorcée, blocs qui tombent), et les voisins de ceux-là comme de chaque
+/// mob resté dans les chunks gardés (sa physique et son IA lisent les blocs autour de lui). Les autres entités
+/// partent avec leur chunk, écrites sur le disque comme chez BDS (`entity_storage::unload_chunks`).
+// shortcut: un mob du dernier anneau de chunks gardés lit encore parfois un chunk déchargé, chargé alors sur la
+// boucle principale (70 à 210 ms, trois fois en vol-30 le 2026-12-06) ; à reprendre en ne faisant agir que les
+// mobs dont les chunks voisins sont chargés, comme les entités hors de la distance de simulation de BDS.
 fn chunks_in_use(
     connections: &HashMap<SocketAddr, Connection>,
     mobs: &MobEntityManager,
@@ -2794,8 +2818,8 @@ fn chunks_in_use(
     others: impl Iterator<Item = (i32, [f32; 3])>,
     world_spawn: Option<[f32; 3]>,
 ) -> [std::collections::HashSet<(i32, i32)>; 3] {
-    let mut in_use: [std::collections::HashSet<(i32, i32)>; 3] = Default::default();
-    let mut keep = |dimension: i32, center: (i32, i32), radius: i32| {
+    type InUse = [std::collections::HashSet<(i32, i32)>; 3];
+    fn keep(in_use: &mut InUse, dimension: i32, center: (i32, i32), radius: i32) {
         let Some(set) = usize::try_from(dimension)
             .ok()
             .and_then(|d| in_use.get_mut(d))
@@ -2807,33 +2831,36 @@ fn chunks_in_use(
                 set.insert((cx, cz));
             }
         }
-    };
+    }
+    let mut in_use: InUse = Default::default();
     let chunk_of = |p: [f32; 3]| ((p[0].floor() as i32) >> 4, (p[2].floor() as i32) >> 4);
     for c in connections.values() {
         keep(
+            &mut in_use,
             c.current_dimension,
             (c.last_chunk_x, c.last_chunk_z),
             c.view_distance + 2,
         );
     }
     let spawn = world_spawn.unwrap_or([0.0; 3]);
-    keep(0, chunk_of(spawn), 1);
-    for mob in mobs.all() {
-        keep(mob.base.dimension, chunk_of(mob.base.position), 1);
+    keep(&mut in_use, 0, chunk_of(spawn), 1);
+    for mob in mobs.all().filter(|m| !m.saved_with_world()) {
+        keep(
+            &mut in_use,
+            mob.base.dimension,
+            chunk_of(mob.base.position),
+            1,
+        );
     }
-    for item in items.all() {
-        keep(item.dimension, chunk_of(item.position), 1);
-    }
-    for orb in passive.xp_orbs.values() {
-        keep(orb.dimension, chunk_of(orb.position), 1);
-    }
-    for painting in passive.paintings.by_id.values() {
-        let block = painting.block;
-        keep(painting.dimension, (block[0] >> 4, block[2] >> 4), 1);
+    for item in items
+        .all()
+        .filter(|i| !crate::entity_storage::item_saved_with_world(i))
+    {
+        keep(&mut in_use, item.dimension, chunk_of(item.position), 1);
     }
     // Projectiles (flèches plantées comprises), TNT amorcée et blocs qui tombent de `block::entities`.
     for (dimension, position) in others {
-        keep(dimension, chunk_of(position), 1);
+        keep(&mut in_use, dimension, chunk_of(position), 1);
     }
     // TNT amorcée et blocs qui tombent n'ont pas de dimension : gardés dans les trois.
     let unplaced = passive
@@ -2843,12 +2870,35 @@ fn chunks_in_use(
         .chain(passive.falling_blocks.values().map(|f| f.position));
     for position in unplaced {
         for dimension in 0..3 {
-            keep(dimension, chunk_of(position), 1);
+            keep(&mut in_use, dimension, chunk_of(position), 1);
         }
+    }
+    // Voisins des mobs des chunks gardés jusqu'ici, sans propagation d'un mob à l'autre.
+    let kept: Vec<(i32, (i32, i32))> = mobs
+        .all()
+        .filter(|m| m.saved_with_world())
+        .map(|m| (m.base.dimension, chunk_of(m.base.position)))
+        .filter(|(dim, chunk)| {
+            usize::try_from(*dim)
+                .ok()
+                .and_then(|d| in_use.get(d))
+                .is_some_and(|set| set.contains(chunk))
+        })
+        .collect();
+    for (dim, chunk) in kept {
+        keep(&mut in_use, dim, chunk, 1);
     }
     in_use
 }
 
+/// Scan périodique de visibilité des items. Capture les transitions
+/// entrée/sortie de vue pour les items immobiles quand un joueur se
+/// déplace (les mobs sont suivis à chaque tick de jeu par `mob_network`).
+///
+/// Pour chaque (joueur, entité), `classify_transition` met à jour
+/// `visible_entities` et indique si on doit envoyer Add (JustEntered) ou
+/// Remove (JustLeft). Les autres cas (StillHidden, StillVisible) ne génèrent
+/// aucun trafic — c'est tout l'intérêt du culling.
 fn entity_visibility_scan(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,

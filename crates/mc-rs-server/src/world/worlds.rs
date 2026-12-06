@@ -131,17 +131,15 @@ impl Worlds {
     }
 
     /// Décharge dans chaque dimension les chunks qui ne sont plus dans `in_use` (indice = dimension) depuis
-    /// 30 s ([`ChunkCache::unload_unused`]). Renvoie le nombre de chunks déchargés.
-    pub fn unload_unused(&self, in_use: &[HashSet<(i32, i32)>; 3]) -> usize {
+    /// 30 s ([`ChunkCache::unload_unused`]). Renvoie les chunks déchargés de chaque dimension.
+    pub fn unload_unused(&self, in_use: &[HashSet<(i32, i32)>; 3]) -> [HashSet<(i32, i32)>; 3] {
         let now = Instant::now();
-        (0..3)
-            .map(|dim| {
-                self.get(dim as i32)
-                    .lock()
-                    .map(|mut cache| cache.unload_unused(&in_use[dim], now))
-                    .unwrap_or(0)
-            })
-            .sum()
+        std::array::from_fn(|dim| {
+            self.get(dim as i32)
+                .lock()
+                .map(|mut cache| cache.unload_unused(&in_use[dim], now))
+                .unwrap_or_default()
+        })
     }
 
     /// Itère les 3 caches (utilitaire pour des opérations cross-dimension).
