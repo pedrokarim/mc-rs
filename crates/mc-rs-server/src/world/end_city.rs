@@ -536,6 +536,62 @@ mod tests {
         }
     }
 
+    /// Bannière et crânes d'une cité sauvegardés dans la LevelDB puis relus par un nouveau cache : même genre, même
+    /// NBT, même bloc (la tête posée selon `SkullType`).
+    #[test]
+    fn banner_and_skulls_survive_save_and_reload() {
+        use crate::world::chunk_cache::ChunkCache;
+        let dir =
+            std::env::temp_dir().join(format!("mc-rs-end-city-reload-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let targets = [
+            (BlockEntityKind::Banner, [44, 132, 1726]),
+            (BlockEntityKind::Skull, [126, 135, 1642]),
+            (BlockEntityKind::Skull, [-1556, 140, -323]),
+        ];
+        let open = || {
+            ChunkCache::with_shared_storage(ChunkCache::open_shared_storage(&dir), SEED, "end", 2)
+        };
+        let mut generated = Vec::new();
+        {
+            let mut cache = open();
+            for (kind, pos) in targets {
+                let (cx, cz) = (pos[0] >> 4, pos[2] >> 4);
+                cache.get_chunk(cx, cz);
+                // Une valeur changée avant la sauvegarde prouve que la relecture vient du disque, pas d'une
+                // nouvelle génération.
+                let be = cache.block_entity_mut(pos).expect("block entity générée");
+                assert_eq!(be.kind, kind, "{pos:?}");
+                let (key, value) = match kind {
+                    BlockEntityKind::Banner => ("Base", mc_rs_nbt::tag::NbtTag::Int(1)),
+                    _ => ("Rotation", mc_rs_nbt::tag::NbtTag::Float(90.0)),
+                };
+                be.extra_nbt.insert(key.into(), value);
+                let be = be.clone();
+                generated.push((be.to_compound(), cache.get_block(pos[0], pos[1], pos[2])));
+                assert!(
+                    cache.save_chunk_now(cx, cz),
+                    "chunk ({cx}, {cz}) non sauvegardé"
+                );
+            }
+        }
+        let mut cache = open();
+        for ((kind, pos), (nbt, block)) in targets.into_iter().zip(generated) {
+            let (cx, cz) = (pos[0] >> 4, pos[2] >> 4);
+            cache.get_chunk(cx, cz);
+            let be = cache.block_entity(pos).expect("block entity relue");
+            assert_eq!(be.kind, kind, "{pos:?}");
+            assert_eq!(be.to_compound(), nbt, "NBT relu en {pos:?}");
+            assert_eq!(
+                cache.get_block(pos[0], pos[1], pos[2]),
+                block,
+                "bloc relu en {pos:?}"
+            );
+        }
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn cities_fit_in_reach() {
         for rx in -8..8 {
