@@ -41,6 +41,12 @@ impl Body {
 }
 
 impl BlockEntities {
+    /// Dimension et pieds de chaque TNT amorcée et de chaque bloc qui tombe (chunks à garder chargés).
+    pub fn positions(&self) -> impl Iterator<Item = (i32, [f32; 3])> + '_ {
+        let tnt = self.tnt.iter().map(|t| (t.dimension, t.body.position));
+        tnt.chain(self.falling.iter().map(|f| (f.dimension, f.body.position)))
+    }
+
     /// TNT et blocs qui tombent à sauvegarder : (dimension, pieds, identifiant unique, NBT).
     pub fn saved(&self, start: u32) -> Vec<(i32, [f32; 3], i64, NbtCompound)> {
         let tnt = self.tnt.iter().map(|t| {

@@ -1776,6 +1776,7 @@ async fn main() {
                         &mob_entities,
                         &item_entities,
                         &passive_entities,
+                        projectiles.positions().chain(block_entities.positions()),
                         server_state.world_spawn,
                     );
                     worlds.unload_unused(&in_use);
@@ -2709,6 +2710,7 @@ fn chunks_in_use(
     mobs: &MobEntityManager,
     items: &ItemEntityManager,
     passive: &crate::passive_entities::PassiveEntityManager,
+    others: impl Iterator<Item = (i32, [f32; 3])>,
     world_spawn: Option<[f32; 3]>,
 ) -> [std::collections::HashSet<(i32, i32)>; 3] {
     let mut in_use: [std::collections::HashSet<(i32, i32)>; 3] = Default::default();
@@ -2747,6 +2749,10 @@ fn chunks_in_use(
     for painting in passive.paintings.by_id.values() {
         let block = painting.block;
         keep(painting.dimension, (block[0] >> 4, block[2] >> 4), 1);
+    }
+    // Projectiles (flèches plantées comprises), TNT amorcée et blocs qui tombent de `block::entities`.
+    for (dimension, position) in others {
+        keep(dimension, chunk_of(position), 1);
     }
     // TNT amorcée et blocs qui tombent n'ont pas de dimension : gardés dans les trois.
     let unplaced = passive
