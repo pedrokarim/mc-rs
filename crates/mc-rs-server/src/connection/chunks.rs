@@ -141,7 +141,9 @@ impl Connection {
             let conn_zlib = matches!(self.compression_algo, CompressionAlgorithm::Zlib);
             let ready = {
                 let mut cache = self.chunk_cache.lock().unwrap();
-                if !cache.request_chunk(cx, cz) {
+                let (dx, dz) = (cx - self.last_chunk_x, cz - self.last_chunk_z);
+                let priority = (dx * dx + dz * dz).unsigned_abs();
+                if !cache.request_chunk(cx, cz, priority) {
                     None
                 } else if conn_zlib {
                     let col = cache.get_chunk_mut(cx, cz);

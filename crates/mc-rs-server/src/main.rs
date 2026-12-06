@@ -454,6 +454,7 @@ async fn main() {
         warn!("Plugin manager lock is poisoned before POSTWORLD enable; plugins are disabled.");
     }
     let mut auto_save_counter: u32 = 0;
+    let mut chunk_unload_counter: u32 = 0;
     // Compteur pour le scan périodique de visibilité d'entités. Tourne à 5 Hz
     // (toutes les 20 server ticks à 100 TPS) pour capter les transitions
     // entrée/sortie de vue des entités stationnaires quand un joueur se
@@ -1712,6 +1713,23 @@ async fn main() {
                 }
 
                 drop(phase);
+                let phase = crate::timings::phase("chunk_unload");
+                // Déchargement des chunks que plus rien n'utilise, une fois par seconde (PMMP `World::doTick` →
+                // `unloadChunks`, après 30 s sans chargeur).
+                chunk_unload_counter += 1;
+                if chunk_unload_counter >= 100 {
+                    chunk_unload_counter = 0;
+                    let in_use = chunks_in_use(
+                        &connections,
+                        &mob_entities,
+                        &item_entities,
+                        &passive_entities,
+                        server_state.world_spawn,
+                    );
+                    worlds.unload_unused(&in_use);
+                }
+
+                drop(phase);
                 crate::watchdog::checkpoint(12); // process_peer_events@tick
                 let phase = crate::timings::phase("player_packets");
                 // Also check for events after session ticks
@@ -2617,6 +2635,70 @@ fn broadcast_entity_remove_culled(
 /// `visible_entities` et indique si on doit envoyer Add (JustEntered) ou
 /// Remove (JustLeft). Les autres cas (StillHidden, StillVisible) ne génèrent
 /// aucun trafic — c'est tout l'intérêt du culling.
+/// Chunks à garder en mémoire, par dimension : ceux qu'un joueur a autour de lui (distance de vue + 2, la marge
+/// au-delà de laquelle `Connection::order_chunks` les oublie), les 3 × 3 chunks du point d'apparition de
+/// l'Overworld (PMMP `World::isSpawnChunk`), et ceux où se trouve une entité, avec leurs voisins (sa physique et
+/// son IA lisent les blocs autour d'elle).
+// shortcut: un chunk qui porte une entité n'est jamais déchargé ; PMMP l'écrit et ferme ses entités
+// (`World::unloadChunk`), à faire quand les gestionnaires d'entités sauront retirer celles d'un chunk.
+fn chunks_in_use(
+    connections: &HashMap<SocketAddr, Connection>,
+    mobs: &MobEntityManager,
+    items: &ItemEntityManager,
+    passive: &crate::passive_entities::PassiveEntityManager,
+    world_spawn: Option<[f32; 3]>,
+) -> [std::collections::HashSet<(i32, i32)>; 3] {
+    let mut in_use: [std::collections::HashSet<(i32, i32)>; 3] = Default::default();
+    let mut keep = |dimension: i32, center: (i32, i32), radius: i32| {
+        let Some(set) = usize::try_from(dimension)
+            .ok()
+            .and_then(|d| in_use.get_mut(d))
+        else {
+            return;
+        };
+        for cx in center.0 - radius..=center.0 + radius {
+            for cz in center.1 - radius..=center.1 + radius {
+                set.insert((cx, cz));
+            }
+        }
+    };
+    let chunk_of = |p: [f32; 3]| ((p[0].floor() as i32) >> 4, (p[2].floor() as i32) >> 4);
+    for c in connections.values() {
+        keep(
+            c.current_dimension,
+            (c.last_chunk_x, c.last_chunk_z),
+            c.view_distance + 2,
+        );
+    }
+    let spawn = world_spawn.unwrap_or([0.0; 3]);
+    keep(0, chunk_of(spawn), 1);
+    for mob in mobs.all() {
+        keep(mob.base.dimension, chunk_of(mob.base.position), 1);
+    }
+    for item in items.all() {
+        keep(item.dimension, chunk_of(item.position), 1);
+    }
+    for orb in passive.xp_orbs.values() {
+        keep(orb.dimension, chunk_of(orb.position), 1);
+    }
+    for painting in passive.paintings.by_id.values() {
+        let block = painting.block;
+        keep(painting.dimension, (block[0] >> 4, block[2] >> 4), 1);
+    }
+    // TNT amorcée et blocs qui tombent n'ont pas de dimension : gardés dans les trois.
+    let unplaced = passive
+        .tnt
+        .values()
+        .map(|t| t.position)
+        .chain(passive.falling_blocks.values().map(|f| f.position));
+    for position in unplaced {
+        for dimension in 0..3 {
+            keep(dimension, chunk_of(position), 1);
+        }
+    }
+    in_use
+}
+
 fn entity_visibility_scan(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,

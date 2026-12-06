@@ -101,6 +101,13 @@ impl BlockUpdates {
         }
     }
 
+    /// Le chunk est déchargé : sa liste de sous-chunks à ticks aléatoires est oubliée (PMMP `World::unloadChunk`,
+    /// `registeredTickingChunks`). Les mises à jour programmées restent en file et sont sautées tant que le
+    /// chunk n'est pas chargé, comme chez PMMP.
+    pub fn forget_chunk(&mut self, chunk: (i32, i32)) {
+        self.tickable.remove(&chunk);
+    }
+
     /// Effets accumulés depuis le dernier appel (vidés).
     pub fn take_effects(&mut self) -> Effects {
         std::mem::take(&mut self.effects)

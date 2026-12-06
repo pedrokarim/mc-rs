@@ -1,12 +1,13 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::sync::{mpsc, Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use tracing::{debug, error, info};
 
 use super::block_registry::BLOCKS;
 use super::chunk_serializer::{self, SubChunk};
-use super::chunk_workers::ChunkWorkers;
+use super::chunk_workers::{ChunkWorkers, Priority};
 use super::light::{Bounds, LightKind, LightStore, LightUpdate};
 use super::storage::WorldStorage;
 use super::terrain_generator;
@@ -268,6 +269,9 @@ struct DirtySave {
     dimension: i32,
     records: Vec<ChunkRecord>,
     serialized_in: Duration,
+    /// Numéro de cette sauvegarde, publié dans `written` une fois écrite (voir `ChunkCache::in_flight`).
+    generation: u64,
+    written: Arc<AtomicU64>,
 }
 
 impl DirtySave {
@@ -281,6 +285,8 @@ impl DirtySave {
             record.write(&mut storage, self.dimension);
         }
         storage.flush();
+        self.written
+            .fetch_max(self.generation, AtomicOrdering::Release);
         if !self.records.is_empty() {
             info!(
                 "Saved {} dirty chunks (sérialisés en {} ms, écrits en {} ms)",
@@ -291,6 +297,71 @@ impl DirtySave {
         }
     }
 }
+
+/// Demande d'un chunk confiée aux workers.
+#[derive(Debug, Clone, Copy)]
+struct PendingChunk {
+    /// Meilleure priorité demandée (distance au carré, en chunks, au joueur le plus proche qui l'attend).
+    priority: Priority,
+    /// Dernière demande : la file d'un joueur redemande à chaque envoi les chunks qu'elle attend.
+    requested: Instant,
+    /// Un worker le charge ou le génère.
+    running: bool,
+}
+
+/// Une demande que personne n'a renouvelée depuis ce délai est abandonnée si aucun worker ne l'a commencée :
+/// le joueur est parti, ou des chunks plus proches de lui sont passés devant. PMMP rejette de même la
+/// population d'un chunk qui n'a plus de chargeur (`World::unregisterChunkLoader`).
+const ABANDON_REQUEST_AFTER: Duration = Duration::from_secs(2);
+
+/// Chunks chargés ou générés sur place, dans le thread appelant, par un cache qui a des workers : une lecture
+/// de bloc dans un chunk absent (`get_block`), en général depuis la boucle principale. Affiché par `/timings`.
+static INLINE_LOADS: AtomicU64 = AtomicU64::new(0);
+
+/// Chunks déchargés depuis le démarrage, toutes dimensions ([`ChunkCache::unload_unused`]).
+static UNLOADED: AtomicU64 = AtomicU64::new(0);
+
+/// Total de [`UNLOADED`] depuis le démarrage.
+pub fn unloaded_chunks() -> u64 {
+    UNLOADED.load(AtomicOrdering::Relaxed)
+}
+
+/// Total de [`INLINE_LOADS`] depuis le démarrage.
+pub fn inline_loads() -> u64 {
+    INLINE_LOADS.load(AtomicOrdering::Relaxed)
+}
+
+/// Au début d'une tâche : vrai si le chunk est encore à faire et que cette tâche le prend. Faux pour une tâche
+/// en double (chunk déjà pris ou inséré) et pour une demande abandonnée, retirée ici.
+fn claim_pending(cache: &Weak<Mutex<ChunkCache>>, cx: i32, cz: i32) -> bool {
+    let Some(cache) = cache.upgrade() else {
+        return false;
+    };
+    let Ok(mut cache) = cache.lock() else {
+        return false;
+    };
+    if cache.chunks.contains_key(&(cx, cz)) {
+        cache.pending.remove(&(cx, cz));
+        return false;
+    }
+    let Some(pending) = cache.pending.get_mut(&(cx, cz)) else {
+        return false;
+    };
+    if pending.running {
+        return false;
+    }
+    if pending.requested.elapsed() > ABANDON_REQUEST_AFTER {
+        cache.pending.remove(&(cx, cz));
+        return false;
+    }
+    pending.running = true;
+    true
+}
+
+/// Délai avant de décharger un chunk que plus rien n'utilise (PMMP `World::unloadChunks` : 30 s).
+const UNLOAD_DELAY: Duration = Duration::from_secs(30);
+/// Chunks déchargés au plus par passe et par dimension (PMMP `World::unloadChunks` : 96 par tick).
+const MAX_UNLOADS_PER_PASS: usize = 96;
 
 /// Lien d'un cache vers les workers : la file des tâches et le cache lui-même (en référence faible, pour
 /// que les tâches en attente n'empêchent pas sa destruction).
@@ -360,7 +431,16 @@ pub struct ChunkCache {
     /// and the per-chunk `dimension_id` sent on the wire.
     dimension: i32,
     /// Chunks confiés aux workers et pas encore insérés.
-    pending: HashSet<(i32, i32)>,
+    pending: HashMap<(i32, i32), PendingChunk>,
+    /// Chunks que plus rien n'utilise, avec l'instant où ils ont cessé de servir (PMMP `World::$unloadQueue`).
+    unload_queue: HashMap<(i32, i32), Instant>,
+    /// Chunks confiés au thread d'écriture, avec le numéro de leur dernière sauvegarde. Un chunk n'est déchargé
+    /// qu'une fois celle-ci écrite : relu trop tôt depuis la LevelDB, il reviendrait sans ses modifications.
+    in_flight: HashMap<(i32, i32), u64>,
+    /// Numéro de la dernière sauvegarde préparée.
+    save_generation: u64,
+    /// Numéro de la dernière sauvegarde écrite, publié par le thread d'écriture.
+    saved_generation: Arc<AtomicU64>,
     /// Créatures des structures des chunks générés depuis le dernier [`Self::take_structure_mobs`].
     structure_mobs: Vec<super::worldgen::structures::StructureMob>,
     /// Entités sauvegardées des chunks chargés depuis le dernier [`Self::take_stored_actors`].
@@ -500,7 +580,11 @@ impl ChunkCache {
             seed,
             generator: generator.to_lowercase(),
             dimension,
-            pending: HashSet::new(),
+            pending: HashMap::new(),
+            unload_queue: HashMap::new(),
+            in_flight: HashMap::new(),
+            save_generation: 0,
+            saved_generation: Arc::new(AtomicU64::new(0)),
             structure_mobs: Vec::new(),
             stored_actors: Vec::new(),
             workers: None,
@@ -522,15 +606,24 @@ impl ChunkCache {
         }
     }
 
-    /// Vrai si le chunk est en mémoire, prêt à être envoyé. Sinon, il est confié aux workers (une seule fois
-    /// tant qu'il n'est pas prêt) et la réponse est faux ; sans workers, il est chargé ou généré sur place.
-    /// PMMP : `World::requestChunkPopulation`, appelé par `Player::requestChunks`.
-    pub fn request_chunk(&mut self, cx: i32, cz: i32) -> bool {
+    /// Vrai si le chunk est en mémoire, prêt à être envoyé. Sinon, il est confié aux workers et la réponse est
+    /// faux ; sans workers, il est chargé ou généré sur place. PMMP : `World::requestChunkPopulation`, appelé par
+    /// `Player::requestChunks`.
+    ///
+    /// `priority` est la distance au carré, en chunks, entre le chunk et le joueur qui le demande : les workers
+    /// prennent d'abord les plus proches, tous joueurs confondus. Un chunk déjà confié n'est confié à nouveau que
+    /// si la priorité s'améliore (le joueur s'en est approché) ; la tâche en double s'arrête d'elle-même. Chaque
+    /// appel renouvelle la demande (voir [`ABANDON_REQUEST_AFTER`]).
+    pub fn request_chunk(&mut self, cx: i32, cz: i32, priority: Priority) -> bool {
         if self.chunks.contains_key(&(cx, cz)) {
             return true;
         }
-        if self.pending.contains(&(cx, cz)) {
-            return false;
+        let now = Instant::now();
+        if let Some(pending) = self.pending.get_mut(&(cx, cz)) {
+            pending.requested = now;
+            if pending.running || priority >= pending.priority {
+                return false;
+            }
         }
         let Some(link) = &self.workers else {
             self.ensure_chunk_loaded(cx, cz);
@@ -541,6 +634,9 @@ impl ChunkCache {
         let generator = self.generator.clone();
         let (seed, dim) = (self.seed, self.dimension);
         let job = Box::new(move || {
+            if !claim_pending(&target, cx, cz) {
+                return;
+            }
             // Ni le cache ni la LevelDB ne sont tenus pendant la génération.
             let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let (mut column, generated) =
@@ -576,13 +672,26 @@ impl ChunkCache {
                 ),
             }
         });
-        if link.workers.submit(job) {
-            self.pending.insert((cx, cz));
+        if link.workers.submit_with_priority(priority, job) {
+            self.pending.insert(
+                (cx, cz),
+                PendingChunk {
+                    priority,
+                    requested: now,
+                    running: false,
+                },
+            );
             false
         } else {
+            self.pending.remove(&(cx, cz));
             self.ensure_chunk_loaded(cx, cz);
             true
         }
+    }
+
+    /// Demandes en attente des workers (chunks confiés et pas encore insérés).
+    pub fn pending_requests(&self) -> usize {
+        self.pending.len()
     }
 
     /// Insère un chunk chargé ou généré, sauf s'il est déjà en mémoire (chargé sur place entre-temps, et
@@ -672,6 +781,13 @@ impl ChunkCache {
     fn ensure_chunk_loaded(&mut self, cx: i32, cz: i32) {
         if self.chunks.contains_key(&(cx, cz)) {
             return;
+        }
+        if self.workers.is_some() {
+            INLINE_LOADS.fetch_add(1, AtomicOrdering::Relaxed);
+            debug!(
+                "chunk ({cx}, {cz}) de la dimension {} chargé sur place, hors des workers",
+                self.dimension
+            );
         }
         let (column, generated) = load_or_generate(
             self.storage.as_ref(),
@@ -1222,11 +1338,9 @@ impl ChunkCache {
     }
 
     /// Sauvegarde les chunks modifiés sans attendre leur écriture, confiée au thread d'écriture (écrits sur
-    /// place sans lui). Les chunks ne quittent jamais le cache : un chunk en attente d'écriture n'est donc
-    /// jamais relu depuis la LevelDB.
+    /// place sans lui). Un chunk en attente d'écriture n'est pas déchargé ([`Self::unload_unused`]) : il n'est
+    /// donc jamais relu depuis la LevelDB avant d'y être.
     pub fn save_dirty_in_background(&mut self) {
-        // shortcut: aucun chunk n'est déchargé, à revoir quand le cache en déchargera (attendre l'écriture
-        // d'un chunk avant de le relire).
         let Some(save) = self.take_dirty_save() else {
             return;
         };
@@ -1248,10 +1362,13 @@ impl ChunkCache {
             return None;
         };
         let started = Instant::now();
+        self.save_generation += 1;
+        let generation = self.save_generation;
         let records: Vec<ChunkRecord> = self
             .dirty
             .drain()
             .filter_map(|(cx, cz)| {
+                self.in_flight.insert((cx, cz), generation);
                 self.chunks
                     .get(&(cx, cz))
                     .map(|chunk| ChunkRecord::of(cx, cz, chunk))
@@ -1262,7 +1379,63 @@ impl ChunkCache {
             dimension: self.dimension,
             records,
             serialized_in: started.elapsed(),
+            generation,
+            written: Arc::clone(&self.saved_generation),
         })
+    }
+
+    /// Décharge les chunks que plus rien n'utilise depuis [`UNLOAD_DELAY`] (PMMP `World::unloadChunks`), au
+    /// plus [`MAX_UNLOADS_PER_PASS`]. `in_use` : chunks autour des joueurs de la dimension et des entités, et
+    /// chunks du point d'apparition. Un chunk modifié attend que sa sauvegarde soit écrite ; sans LevelDB, rien
+    /// n'est déchargé (les modifications seraient perdues). Les mises à jour de lumière en attente lisent les
+    /// chunks voisins : la passe attend qu'elles soient faites. Renvoie le nombre de chunks déchargés.
+    pub fn unload_unused(&mut self, in_use: &HashSet<(i32, i32)>, now: Instant) -> usize {
+        if self.storage.is_none() {
+            self.unload_queue.clear();
+            return 0;
+        }
+        let chunks = &self.chunks;
+        self.unload_queue
+            .retain(|chunk, _| !in_use.contains(chunk) && chunks.contains_key(chunk));
+        for chunk in self.chunks.keys() {
+            if !in_use.contains(chunk) {
+                self.unload_queue.entry(*chunk).or_insert(now);
+            }
+        }
+        if !self.sky_light_update.is_empty() || !self.block_light_update.is_empty() {
+            return 0;
+        }
+        let saved = self.saved_generation.load(AtomicOrdering::Acquire);
+        self.in_flight.retain(|_, generation| *generation > saved);
+        let mut due: Vec<((i32, i32), Instant)> = self
+            .unload_queue
+            .iter()
+            .filter(|(_, since)| now.saturating_duration_since(**since) >= UNLOAD_DELAY)
+            .map(|(chunk, since)| (*chunk, *since))
+            .collect();
+        due.sort_unstable_by_key(|(_, since)| *since);
+        let mut unloaded = 0;
+        for (chunk, _) in due {
+            if unloaded >= MAX_UNLOADS_PER_PASS {
+                break;
+            }
+            if self.dirty.contains(&chunk) || self.in_flight.contains_key(&chunk) {
+                continue;
+            }
+            self.chunks.remove(&chunk);
+            self.unload_queue.remove(&chunk);
+            self.block_updates.forget_chunk(chunk);
+            unloaded += 1;
+        }
+        if unloaded > 0 {
+            UNLOADED.fetch_add(unloaded as u64, AtomicOrdering::Relaxed);
+            debug!(
+                "{unloaded} chunks déchargés de la dimension {}, {} en mémoire",
+                self.dimension,
+                self.chunks.len()
+            );
+        }
+        unloaded
     }
 
     /// Get the number of cached chunks.
@@ -1314,12 +1487,12 @@ mod tests {
         ChunkCache::attach_workers(&cache, ChunkWorkers::start(2));
         {
             let mut guard = cache.lock().unwrap();
-            assert!(!guard.request_chunk(3, -2));
-            assert!(!guard.request_chunk(3, -2));
+            assert!(!guard.request_chunk(3, -2, 4));
+            assert!(!guard.request_chunk(3, -2, 4));
             assert!(guard.pending.len() <= 1);
         }
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-        while !cache.lock().unwrap().request_chunk(3, -2) {
+        while !cache.lock().unwrap().request_chunk(3, -2, 4) {
             assert!(std::time::Instant::now() < deadline, "chunk jamais prêt");
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
@@ -1330,7 +1503,7 @@ mod tests {
 
         let mut direct = ChunkCache::with_shared_storage(None, 7, "normal", 0);
         assert!(
-            direct.request_chunk(3, -2),
+            direct.request_chunk(3, -2, 0),
             "sans workers, chargé sur place"
         );
         assert_eq!(
@@ -1339,8 +1512,92 @@ mod tests {
         );
     }
 
+    /// Une demande que personne n'a renouvelée n'est pas faite : le worker la retire sans générer le chunk.
+    /// Une demande renouvelée avec une meilleure priorité est confiée une seconde fois, et la tâche en double
+    /// ne refait pas le chunk.
+    #[test]
+    fn abandoned_request_is_dropped_and_closer_request_is_resubmitted() {
+        let workers = ChunkWorkers::start(1);
+        let (release, gate) = mpsc::channel::<()>();
+        assert!(workers.submit(Box::new(move || {
+            let _ = gate.recv();
+        })));
+        let cache = Arc::new(Mutex::new(ChunkCache::with_shared_storage(
+            None, 7, "flat", 0,
+        )));
+        ChunkCache::attach_workers(&cache, workers);
+        {
+            let mut guard = cache.lock().unwrap();
+            assert!(!guard.request_chunk(10, 10, 50));
+            assert!(!guard.request_chunk(1, 1, 9));
+            assert!(!guard.request_chunk(1, 1, 2));
+            assert_eq!(guard.pending[&(1, 1)].priority, 2);
+            guard.pending.get_mut(&(10, 10)).unwrap().requested =
+                Instant::now() - ABANDON_REQUEST_AFTER * 2;
+        }
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !cache.lock().unwrap().pending.is_empty() {
+            assert!(Instant::now() < deadline, "file jamais vidée");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let guard = cache.lock().unwrap();
+        assert!(guard.chunks.contains_key(&(1, 1)));
+        assert!(!guard.chunks.contains_key(&(10, 10)));
+    }
+
+    /// Déchargement (PMMP `World::unloadChunks`) : un chunk inutilisé part après 30 s, pas avant ; un chunk
+    /// utilisé reste ; un chunk modifié attend que sa sauvegarde soit écrite ; il se relit ensuite avec ses
+    /// modifications.
+    #[test]
+    fn unused_chunks_are_unloaded_after_delay_once_saved() {
+        let mut cache = ChunkCache::new(&temp_world_dir("unload"), 1, "flat");
+        let stone = BLOCKS.get("minecraft:stone");
+        cache.get_block(0, 0, 0);
+        cache.get_block(40, 0, 0);
+        cache.get_block(80, 70, 0);
+        // Sans workers, un chunk généré est à sauvegarder : il l'est ici, avant la modification.
+        cache.save_dirty();
+        cache.set_block(80, 70, 0, stone);
+        let in_use: HashSet<(i32, i32)> = [(0, 0)].into();
+        let start = Instant::now();
+        // Lumière en attente : la passe n'en décharge aucun (elle lit les chunks voisins).
+        let later = start + UNLOAD_DELAY + Duration::from_secs(1);
+        cache.unload_unused(&in_use, start);
+        assert_eq!(cache.unload_unused(&in_use, later), 0);
+        cache.execute_light_updates();
+        // (2, 0) part ; (5, 0) est modifié et pas encore sauvegardé.
+        assert_eq!(cache.unload_unused(&in_use, later), 1);
+        assert!(cache.chunks.contains_key(&(0, 0)));
+        assert!(!cache.chunks.contains_key(&(2, 0)));
+        assert!(cache.chunks.contains_key(&(5, 0)));
+        // Sauvegarde préparée mais pas écrite : le chunk reste.
+        let save = cache.take_dirty_save().unwrap();
+        assert_eq!(cache.unload_unused(&in_use, later), 0);
+        save.write();
+        assert_eq!(cache.unload_unused(&in_use, later), 1);
+        assert!(!cache.chunks.contains_key(&(5, 0)));
+        assert_eq!(
+            cache.get_block(80, 70, 0),
+            stone,
+            "relu avec sa modification"
+        );
+    }
+
+    /// Sans LevelDB, rien n'est déchargé : les modifications seraient perdues.
+    #[test]
+    fn chunks_without_storage_are_never_unloaded() {
+        let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 0);
+        cache.get_block(0, 0, 0);
+        let later = Instant::now() + UNLOAD_DELAY * 2;
+        cache.unload_unused(&HashSet::new(), Instant::now());
+        assert_eq!(cache.unload_unused(&HashSet::new(), later), 0);
+        assert_eq!(cache.cached_count(), 1);
+    }
+
     /// Mesure (ignorée) : temps de génération de 64 chunks « noise » sur place, puis par les workers, et
-    /// temps passé dans `request_chunk` par l'appelant (la boucle principale en jeu).
+    /// temps passé dans `request_chunk` par l'appelant (la boucle principale en jeu). `MCRS_THREADS` fixe le
+    /// nombre de workers (défaut : `ChunkWorkers::default_threads`).
     /// `cargo test --release -p mc-rs-server -- --ignored measure_chunk_workers --nocapture`
     #[test]
     #[ignore]
@@ -1349,19 +1606,22 @@ mod tests {
         let seed = 4817747595384169343;
         let coords: Vec<(i32, i32)> = (0..64).map(|i| (i % 8 + 40, i / 8 + 40)).collect();
         // Router et données chargés une fois, hors mesure.
-        ChunkCache::with_shared_storage(None, seed, "noise", 0).request_chunk(0, 0);
+        ChunkCache::with_shared_storage(None, seed, "noise", 0).request_chunk(0, 0, 0);
 
         let mut inline = ChunkCache::with_shared_storage(None, seed, "noise", 0);
         let start = Instant::now();
         for &(cx, cz) in &coords {
-            inline.request_chunk(cx, cz);
+            inline.request_chunk(cx, cz, 0);
         }
         let inline_time = start.elapsed();
 
         let cache = Arc::new(Mutex::new(ChunkCache::with_shared_storage(
             None, seed, "noise", 0,
         )));
-        let threads = ChunkWorkers::default_threads();
+        let threads: usize = std::env::var("MCRS_THREADS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(ChunkWorkers::default_threads);
         ChunkCache::attach_workers(&cache, ChunkWorkers::start(threads));
         let start = Instant::now();
         let mut caller = std::time::Duration::ZERO;
@@ -1371,7 +1631,7 @@ mod tests {
                 let mut guard = cache.lock().unwrap();
                 coords
                     .iter()
-                    .filter(|&&(cx, cz)| guard.request_chunk(cx, cz))
+                    .filter(|&&(cx, cz)| guard.request_chunk(cx, cz, 0))
                     .count()
             };
             caller += t.elapsed();

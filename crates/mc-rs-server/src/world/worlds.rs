@@ -9,8 +9,10 @@
 //! son `chunk_cache` vers `worlds.get(current_dimension)` lors d'un transfert (DIM-D), de
 //! sorte que tout le code chunk per-connexion opère automatiquement sur le bon monde.
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use super::chunk_cache::{ChunkCache, SharedStorage};
 use super::player_roster::PlayerRoster;
@@ -126,6 +128,20 @@ impl Worlds {
                 c.save_dirty_in_background();
             }
         }
+    }
+
+    /// Décharge dans chaque dimension les chunks qui ne sont plus dans `in_use` (indice = dimension) depuis
+    /// 30 s ([`ChunkCache::unload_unused`]). Renvoie le nombre de chunks déchargés.
+    pub fn unload_unused(&self, in_use: &[HashSet<(i32, i32)>; 3]) -> usize {
+        let now = Instant::now();
+        (0..3)
+            .map(|dim| {
+                self.get(dim as i32)
+                    .lock()
+                    .map(|mut cache| cache.unload_unused(&in_use[dim], now))
+                    .unwrap_or(0)
+            })
+            .sum()
     }
 
     /// Itère les 3 caches (utilitaire pour des opérations cross-dimension).

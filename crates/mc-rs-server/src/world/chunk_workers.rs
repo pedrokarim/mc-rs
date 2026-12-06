@@ -9,22 +9,87 @@
 //! Avant, un chunk absent était généré dans la boucle principale (environ 90 ms pour le générateur
 //! « noise »), ce qui figeait tout le serveur pendant qu'un joueur explorait.
 
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+use std::sync::{Arc, Condvar, Mutex};
 
 use tracing::{error, info};
 
 /// Une tâche : charger ou générer un chunk, puis l'insérer dans son cache.
 pub type Job = Box<dyn FnOnce() + Send>;
 
+/// Priorité d'une tâche : la plus petite passe d'abord, à égalité dans l'ordre d'arrivée.
+pub type Priority = u32;
+
+/// Tâche en file, ordonnée par (priorité, numéro d'arrivée).
+struct Queued {
+    priority: Priority,
+    seq: u64,
+    job: Job,
+}
+
+impl PartialEq for Queued {
+    fn eq(&self, other: &Self) -> bool {
+        (self.priority, self.seq) == (other.priority, other.seq)
+    }
+}
+
+impl Eq for Queued {}
+
+impl PartialOrd for Queued {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Queued {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (self.priority, self.seq).cmp(&(other.priority, other.seq))
+    }
+}
+
+#[derive(Default)]
+struct State {
+    queue: BinaryHeap<Reverse<Queued>>,
+    seq: u64,
+    /// Plus aucun `ChunkWorkers` : les workers finissent la file puis s'arrêtent.
+    closed: bool,
+    /// Workers encore en vie.
+    alive: usize,
+}
+
+#[derive(Default)]
+struct Shared {
+    state: Mutex<State>,
+    ready: Condvar,
+}
+
+/// Ferme la file quand le dernier `ChunkWorkers` disparaît.
+struct Handle(Arc<Shared>);
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.0.state.lock() {
+            state.closed = true;
+        }
+        self.0.ready.notify_all();
+    }
+}
+
 /// Point d'entrée des workers, clonable (un par cache de dimension).
+///
+/// La file est à priorité : la boucle des joueurs demande d'abord les chunks les plus proches d'eux
+/// ([`ChunkCache::request_chunk`](super::chunk_cache::ChunkCache::request_chunk)), et un chunk où un joueur
+/// va entrer ne doit pas attendre derrière les chunks lointains des autres joueurs. À priorité égale, l'ordre
+/// d'arrivée est gardé (le thread d'écriture en dépend).
 #[derive(Clone)]
 pub struct ChunkWorkers {
-    sender: Sender<Job>,
+    handle: Arc<Handle>,
 }
 
 impl ChunkWorkers {
-    /// Lance `threads` workers (au moins un). Ils s'arrêtent quand le dernier `ChunkWorkers` est détruit.
+    /// Lance `threads` workers (au moins un). Ils s'arrêtent quand le dernier `ChunkWorkers` est détruit,
+    /// après avoir vidé la file.
     pub fn start(threads: usize) -> Self {
         let threads = threads.max(1);
         info!("{threads} workers de chargement et de génération des chunks");
@@ -38,18 +103,25 @@ impl ChunkWorkers {
     }
 
     fn spawn(threads: usize, name: &str) -> Self {
-        let (sender, receiver) = mpsc::channel::<Job>();
-        let receiver = Arc::new(Mutex::new(receiver));
+        let shared = Arc::new(Shared::default());
         for index in 0..threads {
-            let receiver = Arc::clone(&receiver);
+            let worker = Arc::clone(&shared);
+            if let Ok(mut state) = shared.state.lock() {
+                state.alive += 1;
+            }
             let spawned = std::thread::Builder::new()
                 .name(format!("{name}-{index}"))
-                .spawn(move || run(&receiver));
+                .spawn(move || run(&worker));
             if let Err(e) = spawned {
+                if let Ok(mut state) = shared.state.lock() {
+                    state.alive -= 1;
+                }
                 error!("Impossible de lancer le thread {name}-{index} : {e}");
             }
         }
-        Self { sender }
+        Self {
+            handle: Arc::new(Handle(shared)),
+        }
     }
 
     /// Nombre de workers par défaut : les cœurs moins deux (la boucle principale et RakNet), au moins un,
@@ -63,23 +135,63 @@ impl ChunkWorkers {
             .max(1)
     }
 
-    /// Poste une tâche ; faux si tous les workers sont arrêtés.
+    /// Poste une tâche en fin de file (priorité 0, ordre d'arrivée) ; faux si tous les workers sont arrêtés.
     pub fn submit(&self, job: Job) -> bool {
-        self.sender.send(job).is_ok()
+        self.submit_with_priority(0, job)
+    }
+
+    /// Poste une tâche de priorité `priority` (la plus petite passe d'abord) ; faux si tous les workers sont
+    /// arrêtés.
+    pub fn submit_with_priority(&self, priority: Priority, job: Job) -> bool {
+        let shared = &self.handle.0;
+        let Ok(mut state) = shared.state.lock() else {
+            return false;
+        };
+        if state.alive == 0 {
+            return false;
+        }
+        let seq = state.seq;
+        state.seq += 1;
+        state.queue.push(Reverse(Queued { priority, seq, job }));
+        drop(state);
+        shared.ready.notify_one();
+        true
     }
 }
 
-fn run(receiver: &Mutex<Receiver<Job>>) {
-    loop {
-        // Le verrou n'est tenu que le temps de recevoir : les workers exécutent leurs tâches en parallèle.
-        let job = match receiver.lock() {
-            Ok(guard) => guard.recv(),
-            Err(_) => return,
-        };
-        match job {
-            Ok(job) => job(),
-            Err(_) => return,
+/// Décompte le worker à sa sortie, même sur une panique d'une tâche.
+struct AliveGuard<'a>(&'a Shared);
+
+impl Drop for AliveGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.0.state.lock() {
+            state.alive -= 1;
         }
+    }
+}
+
+fn run(shared: &Shared) {
+    let _alive = AliveGuard(shared);
+    loop {
+        // Le verrou n'est tenu que le temps de prendre une tâche : les workers les exécutent en parallèle.
+        let job = {
+            let Ok(mut state) = shared.state.lock() else {
+                return;
+            };
+            loop {
+                if let Some(Reverse(queued)) = state.queue.pop() {
+                    break queued.job;
+                }
+                if state.closed {
+                    return;
+                }
+                state = match shared.ready.wait(state) {
+                    Ok(state) => state,
+                    Err(_) => return,
+                };
+            }
+        };
+        job();
     }
 }
 
@@ -104,5 +216,49 @@ mod tests {
             std::thread::yield_now();
         }
         assert_eq!(done.load(Ordering::SeqCst), 8);
+    }
+
+    /// Un seul worker, occupé : les tâches en attente partent par priorité, puis dans leur ordre d'arrivée.
+    #[test]
+    fn jobs_run_by_priority_then_arrival() {
+        let workers = ChunkWorkers::start(1);
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        assert!(workers.submit(Box::new(move || {
+            let _ = gate.recv();
+        })));
+        for (priority, label) in [(5, "c"), (1, "a"), (5, "d"), (2, "b")] {
+            let order = Arc::clone(&order);
+            assert!(workers.submit_with_priority(
+                priority,
+                Box::new(move || order.lock().unwrap().push(label))
+            ));
+        }
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while order.lock().unwrap().len() < 4 && Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+        assert_eq!(*order.lock().unwrap(), ["a", "b", "c", "d"]);
+    }
+
+    /// La file est vidée avant l'arrêt des workers (sauvegardes en attente à l'arrêt du serveur).
+    #[test]
+    fn queue_drained_after_last_handle_dropped() {
+        let workers = ChunkWorkers::start(1);
+        let done = Arc::new(AtomicUsize::new(0));
+        for _ in 0..4 {
+            let done = Arc::clone(&done);
+            assert!(workers.submit(Box::new(move || {
+                std::thread::sleep(Duration::from_millis(5));
+                done.fetch_add(1, Ordering::SeqCst);
+            })));
+        }
+        drop(workers);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while done.load(Ordering::SeqCst) < 4 && Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+        assert_eq!(done.load(Ordering::SeqCst), 4);
     }
 }

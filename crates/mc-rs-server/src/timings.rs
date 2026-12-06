@@ -64,6 +64,10 @@ pub struct Timings {
     /// Plus long traitement des paquets reçus depuis la dernière remise à zéro : la boucle ne tique pas
     /// pendant ce temps.
     longest_receive: Duration,
+    /// Chunks chargés hors des workers au début de la fenêtre (`chunk_cache::inline_loads`).
+    inline_loads_since: u64,
+    /// Chunks déchargés au début de la fenêtre (`chunk_cache::unloaded_chunks`).
+    unloaded_since: u64,
 }
 
 /// Répartition des durées d'une suite de ticks.
@@ -122,6 +126,8 @@ impl Timings {
             phases_since: now,
             tick_samples: Vec::new(),
             longest_receive: Duration::ZERO,
+            inline_loads_since: 0,
+            unloaded_since: 0,
         }
     }
 
@@ -264,6 +270,8 @@ impl Timings {
         self.phases_since = Instant::now();
         self.tick_samples.clear();
         self.longest_receive = Duration::ZERO;
+        self.inline_loads_since = crate::world::chunk_cache::inline_loads();
+        self.unloaded_since = crate::world::chunk_cache::unloaded_chunks();
     }
 
     /// Lignes de TPS de `/status` (PMMP `StatusCommand` : durée de fonctionnement, TPS actuel et moyen avec la
@@ -333,6 +341,11 @@ impl Timings {
         lines.push(format!(
             "Plus long traitement des paquets reçus : {:.2} ms",
             self.longest_receive.as_secs_f64() * 1000.0
+        ));
+        lines.push(format!(
+            "Chunks chargés hors des workers : {} ; chunks déchargés : {}",
+            crate::world::chunk_cache::inline_loads().saturating_sub(self.inline_loads_since),
+            crate::world::chunk_cache::unloaded_chunks().saturating_sub(self.unloaded_since)
         ));
         for (name, stats) in sorted {
             lines.push(format!(
