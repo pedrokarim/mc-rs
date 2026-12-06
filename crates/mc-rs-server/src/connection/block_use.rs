@@ -154,6 +154,7 @@ impl Connection {
         let main = tx.blocks[0];
         let mut ev = crate::event::block::BlockPlaceEvent {
             player_addr: self.addr,
+            player_name: self.display_name.clone().unwrap_or_default(),
             position: main.0,
             block_runtime_id: main.1,
             replaced_block_runtime_id: ctx.replace_id,

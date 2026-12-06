@@ -526,6 +526,7 @@ impl Connection {
 
         let mut ev = crate::event::block::BlockBreakEvent {
             player_addr: self.addr,
+            player_name: self.display_name.clone().unwrap_or_default(),
             position: pos,
             old_block_runtime_id: target,
             new_block_runtime_id: air,

@@ -1,0 +1,10 @@
+name: EventGuard
+version: 1.0.0
+main: main.lua
+api: 1.0.0
+description: "Exemple d'événements : accueil, filtre du chat, zone protégée, inventaire gardé à la mort"
+authors: ["mc-rs"]
+load: POSTWORLD
+prefix: "EventGuard"
+# Exemple : laissé de côté au démarrage. Passer à true pour l'essayer (réglages dans config.yml).
+enabled: false

@@ -7,6 +7,8 @@ use std::net::SocketAddr;
 /// Port de `BlockBreakEvent.php`. Cancellable. Éditable : drops, item use, xp.
 pub struct BlockBreakEvent {
     pub player_addr: SocketAddr,
+    /// Nom du joueur (PMMP `getPlayer()`), pour les plugins.
+    pub player_name: String,
     pub position: [i32; 3],
     pub old_block_runtime_id: u32,
     pub new_block_runtime_id: u32,
@@ -20,6 +22,8 @@ cancellable_event!(BlockBreakEvent);
 /// Port de `BlockPlaceEvent.php`. Cancellable.
 pub struct BlockPlaceEvent {
     pub player_addr: SocketAddr,
+    /// Nom du joueur (PMMP `getPlayer()`), pour les plugins.
+    pub player_name: String,
     pub position: [i32; 3],
     pub block_runtime_id: u32,
     pub replaced_block_runtime_id: u32,

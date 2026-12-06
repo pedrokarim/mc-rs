@@ -652,6 +652,7 @@ impl Connection {
         };
         let mut ev = crate::event::player::PlayerDeathEvent {
             player_addr: self.addr,
+            player_name: self.display_name.clone().unwrap_or_default(),
             death_message: key.clone(),
             drops: self.death_drops(),
             xp_drop: xp,
@@ -807,6 +808,7 @@ impl Connection {
         };
         let mut ev = crate::event::player::PlayerRespawnEvent {
             player_addr: self.addr,
+            player_name: self.display_name.clone().unwrap_or_default(),
             respawn_position,
         };
         if let Ok(mut events) = self.events.lock() {

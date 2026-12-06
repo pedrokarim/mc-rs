@@ -1,0 +1,11 @@
+# Message envoyé à tous à l'arrivée d'un joueur ; {player} est remplacé par son nom. Vide : aucun message.
+welcome: "Bienvenue, {player} !"
+# Mots refusés dans le chat (sans tenir compte de la casse) : le message n'est pas envoyé.
+banned_words: ["motinterdit"]
+# Zone où personne ne casse ni ne pose de bloc : carré de côté 2 × radius autour de (x, z). radius 0 : pas de zone.
+protected_zone:
+  x: 0
+  z: 0
+  radius: 16
+# Le joueur mort garde son inventaire et son expérience.
+keep_inventory: true

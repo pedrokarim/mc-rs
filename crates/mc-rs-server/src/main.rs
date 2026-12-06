@@ -118,6 +118,7 @@ pub mod player_registry;
 pub mod player_slots;
 #[allow(dead_code)]
 mod plugin;
+mod plugin_events;
 #[allow(dead_code)]
 pub mod position;
 pub mod projectile;
@@ -462,6 +463,10 @@ async fn main() {
         manager.enable_plugins(PluginLoadOrder::PostWorld, &mut command_system);
     } else {
         warn!("Plugin manager lock is poisoned before POSTWORLD enable; plugins are disabled.");
+    }
+    // Événements du serveur passés aux gestionnaires `register_event` des plugins.
+    if let Ok(mut events) = event_manager.lock() {
+        crate::plugin_events::bridge(&mut events, &plugin_manager);
     }
     let mut auto_save_counter: u32 = 0;
     let mut chunk_unload_counter: u32 = 0;
@@ -1055,8 +1060,43 @@ async fn main() {
                 // `TaskScheduler` de PocketMine-MP.
                 let phase = crate::timings::phase("plugins");
                 if game_tick {
-                    if let Ok(mut manager) = plugin_manager.lock() {
-                        manager.tick_scheduler();
+                    let deferred = match plugin_manager.lock() {
+                        Ok(mut manager) => {
+                            manager.tick_scheduler();
+                            manager.take_deferred()
+                        }
+                        Err(_) => Vec::new(),
+                    };
+                    // Demandes faites hors d'une commande (tâches, événements) : exécutées par la console, une
+                    // fois le gestionnaire de plugins libéré (une commande peut lever des événements).
+                    if !deferred.is_empty() {
+                        let mut runtime = ExecutionContext::new(
+                            CommandSource::Console,
+                            &command_system,
+                            &mut connections,
+                            &mut peers,
+                            &mut raknet,
+                            &mut registry,
+                            &mut item_entities,
+                            &mut mob_entities,
+                            &mut world_state,
+                            &mut server_state,
+                            &plugin_manager,
+                            &chunk_cache,
+                            &mut should_stop,
+                        );
+                        for action in deferred {
+                            match action {
+                                crate::plugin::DeferredAction::Broadcast { source, message } => {
+                                    runtime.broadcast_chat(&source, &message);
+                                }
+                                crate::plugin::DeferredAction::RunCommand { plugin, line } => {
+                                    if let Err(error) = runtime.run_command(&line) {
+                                        warn!("Plugin {plugin}: /{line} : {error}");
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 drop(phase);

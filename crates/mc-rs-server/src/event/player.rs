@@ -57,6 +57,8 @@ cancellable_event!(PlayerMoveEvent);
 /// Port de `PlayerDeathEvent.php`. Éditable : drops + death message + keep inventory.
 pub struct PlayerDeathEvent {
     pub player_addr: SocketAddr,
+    /// Nom du joueur (PMMP `getPlayer()`), pour les plugins.
+    pub player_name: String,
     pub death_message: String,
     pub drops: Vec<mc_rs_proto::packets::player::ItemStack>,
     pub xp_drop: u32,
@@ -68,6 +70,8 @@ impl Event for PlayerDeathEvent {}
 /// Port de `PlayerRespawnEvent.php`.
 pub struct PlayerRespawnEvent {
     pub player_addr: SocketAddr,
+    /// Nom du joueur (PMMP `getPlayer()`), pour les plugins.
+    pub player_name: String,
     pub respawn_position: [f32; 3],
 }
 impl Event for PlayerRespawnEvent {}

@@ -150,6 +150,18 @@ pub struct LoadedPlugin {
 #[derive(Debug, Default)]
 pub struct PluginManager {
     plugins: Vec<LoadedPlugin>,
+    /// Demandes faites au serveur hors d'une commande (tâche programmée, événement, `on_enable`), exécutées au
+    /// tick de jeu suivant par la boucle principale.
+    deferred: Vec<DeferredAction>,
+}
+
+/// Demande d'un plugin que le serveur exécute au tick de jeu suivant, au nom de la console.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeferredAction {
+    /// `broadcast` : message à tous, préfixé du nom du plugin.
+    Broadcast { source: String, message: String },
+    /// `run_command` : commande du serveur, lancée par la console.
+    RunCommand { plugin: String, line: String },
 }
 
 #[derive(Debug, Deserialize)]
@@ -193,7 +205,8 @@ struct PluginRuntime {
     lua: Lua,
     tick_counter: u64,
     scheduled_tasks: Vec<ScheduledTask>,
-    event_handlers: HashMap<String, RegistryKey>,
+    /// Gestionnaires par nom d'événement PocketMine-MP, dans l'ordre d'inscription (`plugin_events.rs`).
+    event_handlers: HashMap<&'static str, Vec<RegistryKey>>,
 }
 
 impl PluginRuntime {
@@ -231,12 +244,12 @@ enum PluginAction {
     RunCommand {
         line: String,
     },
-    /// Schedule a Lua callback to fire after `delay_ticks` server ticks.
+    /// Fonction Lua appelée après `delay_ticks` ticks de jeu (`schedule_after`).
     Schedule {
         delay_ticks: u64,
         callback_key: mlua::RegistryKey,
     },
-    /// Register a Lua event handler. `event_name` ex: "PlayerJoin".
+    /// Gestionnaire d'événement (`register_event`), nom PocketMine-MP avec ou sans suffixe `Event`.
     RegisterEvent {
         event_name: String,
         callback_key: mlua::RegistryKey,
@@ -439,7 +452,10 @@ impl PluginManager {
             );
         }
 
-        Self { plugins }
+        Self {
+            plugins,
+            deferred: Vec::new(),
+        }
     }
 
     pub fn register_permissions(&self, registry: &mut PermissionRegistry) {
@@ -576,7 +592,7 @@ impl PluginManager {
             })?
         };
 
-        Self::flush_actions(entry, Some(runtime));
+        Self::flush_actions(entry, Some(runtime), &mut self.deferred);
         if let Some(message) = response {
             runtime.send_feedback(&message);
         }
@@ -675,7 +691,7 @@ impl PluginManager {
             })?;
         }
 
-        Self::flush_actions(entry, None);
+        Self::flush_actions(entry, None, &mut self.deferred);
         Ok(())
     }
 
@@ -773,7 +789,11 @@ impl PluginManager {
         Ok(())
     }
 
-    fn flush_actions(entry: &mut LoadedPlugin, mut runtime: Option<&mut dyn ServerCommandRuntime>) {
+    fn flush_actions(
+        entry: &mut LoadedPlugin,
+        mut runtime: Option<&mut dyn ServerCommandRuntime>,
+        deferred: &mut Vec<DeferredAction>,
+    ) {
         let Some(plugin_runtime) = entry.runtime.as_mut() else {
             return;
         };
@@ -792,18 +812,18 @@ impl PluginManager {
                     PluginLogLevel::Error => error!("{message}"),
                 },
                 PluginAction::Broadcast { message } => {
+                    let source = entry
+                        .manifest
+                        .prefix
+                        .as_deref()
+                        .unwrap_or(entry.manifest.name.as_str());
                     if let Some(runtime) = runtime.as_deref_mut() {
-                        let source = entry
-                            .manifest
-                            .prefix
-                            .as_deref()
-                            .unwrap_or(entry.manifest.name.as_str());
                         runtime.broadcast_chat(source, &message);
                     } else {
-                        warn!(
-                            "Plugin {} attempted to broadcast outside a command runtime; ignoring message",
-                            entry.manifest.name
-                        );
+                        deferred.push(DeferredAction::Broadcast {
+                            source: source.to_string(),
+                            message,
+                        });
                     }
                 }
                 PluginAction::RunCommand { line } => {
@@ -812,10 +832,10 @@ impl PluginManager {
                             runtime.send_feedback(&format!("/{line} : {error}"));
                         }
                     } else {
-                        warn!(
-                            "Plugin {} attempted to run /{} outside a command runtime; ignoring it",
-                            entry.manifest.name, line
-                        );
+                        deferred.push(DeferredAction::RunCommand {
+                            plugin: entry.manifest.name.clone(),
+                            line,
+                        });
                     }
                 }
                 PluginAction::Schedule {
@@ -831,14 +851,26 @@ impl PluginManager {
                 PluginAction::RegisterEvent {
                     event_name,
                     callback_key,
-                } => {
-                    if let Some(old) = plugin_runtime
+                } => match crate::plugin_events::canonical_name(&event_name) {
+                    Some(name) => plugin_runtime
                         .event_handlers
-                        .insert(event_name, callback_key)
-                    {
-                        let _ = plugin_runtime.lua.remove_registry_value(old);
+                        .entry(name)
+                        .or_default()
+                        .push(callback_key),
+                    None => {
+                        warn!(
+                            "Plugin {} registered unknown event {}; known events: {}",
+                            entry.manifest.name,
+                            event_name,
+                            crate::plugin_events::EVENTS
+                                .iter()
+                                .map(|(name, _)| *name)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        );
+                        let _ = plugin_runtime.lua.remove_registry_value(callback_key);
                     }
-                }
+                },
             }
         }
     }
@@ -865,7 +897,69 @@ impl PluginManager {
                     rt.scheduled_tasks.push(task);
                 }
             }
+            // Ce que les tâches ont demandé (`broadcast`, `run_command`, nouvelles tâches) : elles n'ont pas de
+            // commande en cours, tout passe par la file d'attente.
+            Self::flush_actions(entry, None, &mut self.deferred);
         }
+    }
+
+    /// Passe un événement du serveur aux gestionnaires Lua inscrits sous son nom (`plugin_events.rs`), plugin
+    /// après plugin. Les champs modifiables sont relus après chaque gestionnaire ; un événement annulé n'est plus
+    /// passé aux suivants (`handleCancelled` à faux, valeur par défaut de PocketMine-MP).
+    pub fn dispatch_event<E: crate::plugin_events::LuaEvent>(&mut self, event: &mut E) {
+        let cancellable = |table: &Table| table.get::<bool>("cancelled").unwrap_or(false);
+        for entry in &mut self.plugins {
+            if !matches!(entry.status, PluginStatus::Enabled) {
+                continue;
+            }
+            let Some(rt) = entry.runtime.as_mut() else {
+                continue;
+            };
+            let Some(handlers) = rt.event_handlers.get(E::NAME) else {
+                continue;
+            };
+            let mut stopped = false;
+            for key in handlers {
+                let Ok(handler) = rt.lua.registry_value::<Function>(key) else {
+                    continue;
+                };
+                let table = match event.to_table(&rt.lua) {
+                    Ok(table) => table,
+                    Err(e) => {
+                        warn!("Plugin {}: {} table: {e}", entry.manifest.name, E::NAME);
+                        break;
+                    }
+                };
+                if let Err(e) = handler.call::<()>(table.clone()) {
+                    warn!(
+                        "Plugin {} failed while handling {}: {e}",
+                        entry.manifest.name,
+                        E::NAME
+                    );
+                    continue;
+                }
+                if let Err(e) = event.read_back(&table) {
+                    warn!(
+                        "Plugin {} left an invalid {} field: {e}",
+                        entry.manifest.name,
+                        E::NAME
+                    );
+                }
+                if cancellable(&table) {
+                    stopped = true;
+                    break;
+                }
+            }
+            Self::flush_actions(entry, None, &mut self.deferred);
+            if stopped {
+                break;
+            }
+        }
+    }
+
+    /// Demandes des plugins en attente, à exécuter au nom de la console (boucle principale, tick de jeu).
+    pub fn take_deferred(&mut self) -> Vec<DeferredAction> {
+        std::mem::take(&mut self.deferred)
     }
 }
 
@@ -1072,8 +1166,8 @@ fn install_lua_api(lua: &Lua) -> mlua::Result<()> {
         })?,
     )?;
 
-    // register_event(event_name, callback) — handler appelé quand le serveur fire
-    // un event de ce nom (ex: "PlayerJoin", "BlockBreak").
+    // register_event(nom, fonction) : fonction appelée à chaque événement de ce nom (`plugin_events.rs`), nom de la
+    // classe PocketMine-MP avec ou sans suffixe (`PlayerJoinEvent`, `BlockBreak`).
     globals.set(
         "register_event",
         lua.create_function(|lua, (event_name, handler): (String, Function)| {
