@@ -14,8 +14,8 @@ export const CONFIG_SCHEMA = [
       { key: 'motd', type: 'string', default: 'MC-RS Server', label: 'Nom du serveur', help: 'Première ligne dans la liste des serveurs. Les codes de couleur § sont acceptés.' },
       { key: 'sub_motd', type: 'string', default: 'Powered by Rust', label: 'Sous-titre', notApplied: true, help: 'Pas encore utilisé : la réponse au ping met le nom du monde à cette place, comme BDS.' },
       { key: 'port', type: 'int', default: 19132, min: 1, max: 65535, label: 'Port', help: 'Port UDP de RakNet, et port TCP de la signalisation NetherNet.' },
-      { key: 'max_players', type: 'int', default: 20, min: 1, max: 1000, label: 'Joueurs au plus', notApplied: true, help: 'Affiché dans la liste des serveurs ; la limite ne bloque pas encore les connexions.' },
-      { key: 'online_mode', type: 'bool', default: false, label: 'Authentification Xbox Live', notApplied: true, help: 'Pas encore appliqué : un joueur sans compte Xbox authentifié entre toujours.' },
+      { key: 'max_players', type: 'int', default: 20, min: 1, max: 1000, label: 'Joueurs au plus', help: 'Au-delà, le joueur est refusé comme sur BDS (« Le serveur est plein »). La liste des serveurs affiche les joueurs connectés et ce maximum. /setmaxplayers le change sans redémarrer.' },
+      { key: 'online_mode', type: 'bool', default: false, label: 'Authentification Xbox Live', help: 'Vérifie le jeton de chaque joueur auprès des services de Minecraft, comme BDS et PocketMine-MP, et refuse un joueur non connecté à Xbox Live. Le serveur doit pouvoir joindre ces services en HTTPS. BDS l\'active par défaut.' },
       { key: 'view_distance', type: 'int', default: 16, min: 2, max: 32, label: 'Distance de vue (chunks)', help: 'Le client peut demander moins, jamais plus.' },
       { key: 'tick_rate', type: 'int', default: 10, min: 1, max: 50, label: 'Durée d\'un tick serveur (ms)', help: '10 ms donne 100 ticks par seconde pour le réseau ; le jeu avance d\'un tick toutes les 5 boucles. À laisser à 10.' },
     ],
@@ -36,12 +36,11 @@ export const CONFIG_SCHEMA = [
     title: 'Jeu',
     intro: 'Valeurs de départ ; les commandes /gamemode, /difficulty et /gamerule les changent en jeu.',
     fields: [
-      { key: 'gamemode', type: 'select', default: 'survival', options: [['survival', 'Survie'], ['creative', 'Créatif'], ['adventure', 'Aventure'], ['spectator', 'Spectateur']], label: 'Mode de jeu', help: 'Mode des nouveaux joueurs. Le server.toml généré au premier lancement met creative.' },
+      { key: 'gamemode', type: 'select', default: 'survival', options: [['survival', 'Survie'], ['creative', 'Créatif'], ['adventure', 'Aventure'], ['spectator', 'Spectateur']], label: 'Mode de jeu', help: 'Mode des nouveaux joueurs. Une valeur inconnue donne la survie, comme BDS.' },
       { key: 'difficulty', type: 'select', default: 'normal', options: [['peaceful', 'Paisible'], ['easy', 'Facile'], ['normal', 'Normale'], ['hard', 'Difficile']], label: 'Difficulté' },
-      { key: 'pvp', type: 'bool', default: true, label: 'Combat entre joueurs', notApplied: true, help: 'Pas encore appliqué : les joueurs peuvent toujours se frapper.' },
-      { key: 'do_daylight_cycle', type: 'bool', default: true, label: 'Cycle jour et nuit', help: 'Une journée dure 20 minutes.' },
-      { key: 'do_weather_cycle', type: 'bool', default: false, label: 'Changements de météo', help: 'Pluie et orage.' },
-      { key: 'spawn_protection', type: 'int', default: 16, min: 0, max: 256, label: 'Protection du point d\'apparition (blocs)', notApplied: true, help: 'Pas encore appliquée : tout le monde peut construire au point d\'apparition.' },
+      { key: 'pvp', type: 'bool', default: true, label: 'Combat entre joueurs', help: 'Valeur de la règle pvp à chaque démarrage. /gamerule pvp la change ensuite, jusqu\'à l\'arrêt du serveur.' },
+      { key: 'do_daylight_cycle', type: 'bool', default: true, label: 'Cycle jour et nuit', help: 'Une journée dure 20 minutes. Valeur de la règle doDaylightCycle à chaque démarrage.' },
+      { key: 'do_weather_cycle', type: 'bool', default: false, label: 'Changements de météo', help: 'Pluie et orage. Valeur de la règle doWeatherCycle à chaque démarrage.' },
     ],
   },
   {
@@ -119,7 +118,7 @@ export const CONFIG_SCHEMA = [
     fields: [
       { key: 'enabled', type: 'bool', default: false, label: 'Activer Query' },
       { key: 'address', type: 'string', default: '0.0.0.0', label: 'Adresse d\'écoute' },
-      { key: 'port', type: 'int', default: 19132, min: 1, max: 65535, label: 'Port UDP', help: 'À changer : par défaut, c\'est le port du serveur, déjà occupé par RakNet, et Query ne démarre pas (journal « [query] failed to bind »).' },
+      { key: 'port', type: 'int', default: 0, min: 0, max: 65535, label: 'Port UDP', help: '0 : Query répond sur le port du jeu, comme PocketMine-MP. Un autre port ouvre un socket à part.' },
     ],
   },
   {

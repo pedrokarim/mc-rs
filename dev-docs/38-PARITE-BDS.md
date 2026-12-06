@@ -336,6 +336,30 @@ Contraintes de BDS dont les suites tiennent compte :
 - BDS n'accepte un joueur sans compte Xbox qu'en RakNet : `survie-deux-joueurs` passe BDS en
   `transport=raknet` (`"world": {"transport": "raknet"}`).
 
+### Refus de connexion
+
+Trois suites, en RakNet, mesurent la façon dont BDS refuse un joueur. L'étape `join` connecte un joueur de plus,
+hors ligne, et range les paquets que le serveur lui envoie avec ceux du joueur du banc ; `protocol` lui fait
+annoncer un autre numéro de protocole. L'étape `ping` lit les joueurs et le maximum annoncés par la réponse au
+ping RakNet. Chaque harnais compare la suite des paquets de connexion (noms seulement), puis `PlayStatus` et
+`Disconnect` en entier.
+
+```powershell
+scripts\dev\bds_capture\bds-capture.exe parity -only refus-version,refus-plein,refus-hors-ligne
+```
+
+| Suite | Fichier | Ce que fait BDS 1.26.66.1 |
+|---|---|---|
+| `refus-version` | `41-refus-version.json` | protocole 2224 : `PlayStatus` 1 (`LoginFailedClient`) seul ; 2300 : `PlayStatus` 2 (`LoginFailedServer`) seul ; même protocole : connexion acceptée |
+| `refus-plein` | `42-refus-plein.json` | `max_players` 1 : le ping annonce « 1 joueur(s) sur 1 » ; le joueur de trop reçoit `NetworkSettings`, `ServerToClientHandshake`, puis `Disconnect` 25 (`ServerFull`) au message vide |
+| `refus-hors-ligne` | `43-refus-hors-ligne.json` | `online_mode` : un joueur hors ligne reçoit `NetworkSettings` puis `Disconnect` 46 (`NotAuthenticated`) au message vide, sans handshake |
+
+BDS ne répond au ping RakNet qu'avec `enable-lan-visibility=true` (`"lan_visibility": true` dans `world`).
+`max_players` est écrit à chaque suite (4 sans valeur dans `world`), sans quoi BDS garde celui de la suite
+précédente. Le joueur du banc est authentifié par Xbox : dans `refus-hors-ligne`, mc-rs vérifie son jeton
+auprès des services de Minecraft (`xbox_auth.rs`), et la suite demande un accès HTTPS sortant. Le 6 décembre
+2026, les trois suites passent : 6 harnais sur 6.
+
 ### Règles de jeu
 
 Les 39 règles de BDS partent au client dans StartGame, et une à une dans GameRulesChanged quand elles changent.
