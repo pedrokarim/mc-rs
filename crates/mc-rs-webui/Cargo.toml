@@ -34,6 +34,10 @@ mime_guess = "2"
 toml = "0.8"
 sysinfo = { version = "0.32", default-features = false, features = ["system"] }
 
+# Nombre de threads du processus sous Windows (`sysinfo` ne le donne que sous Linux).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "macros", "migrate", "chrono", "uuid"], optional = true }
 mongodb = { version = "3", optional = true }
 axum-server = { version = "0.7", optional = true, features = ["tls-rustls"] }

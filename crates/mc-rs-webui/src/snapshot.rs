@@ -71,7 +71,12 @@ pub struct SystemStats {
     pub mem_total_mb: f32,
     /// CPU utilisé par le process (0.0..100.0 sur un seul coeur ; >100 possible sur multi-core).
     pub cpu_percent: f32,
+    /// Threads du processus, tous compris.
     pub threads: u32,
+    /// Dont les workers du runtime tokio (réseau, panneau web, boucle principale).
+    pub tokio_workers: u32,
+    /// Dont les threads des chunks : chargement et génération (`[world] generation_threads`), plus celui d'écriture.
+    pub chunk_workers: u32,
     pub pid: u32,
     pub host_cpu_count: u32,
 }

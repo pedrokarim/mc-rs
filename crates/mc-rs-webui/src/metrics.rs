@@ -88,8 +88,12 @@ impl SystemProbe {
         // memory() renvoie des octets.
         let mem_mb = (proc.memory() as f32) / (1024.0 * 1024.0);
         let cpu_percent = proc.cpu_usage();
-        // tasks() = threads sur Linux, None ailleurs → fallback 0.
-        let threads = proc.tasks().map(|t| t.len() as u32).unwrap_or(0);
+        // `tasks()` donne les threads sous Linux seulement ; Windows passe par la ToolHelp.
+        let threads = proc
+            .tasks()
+            .map(|t| t.len() as u32)
+            .or_else(|| process_thread_count(self.pid.as_u32()))
+            .unwrap_or(0);
         SystemStats {
             mem_mb,
             mem_total_mb: self.host_total_mb,
@@ -97,8 +101,46 @@ impl SystemProbe {
             threads,
             pid: self.pid.as_u32(),
             host_cpu_count: self.host_cpu_count,
+            ..SystemStats::default()
         }
     }
+}
+
+/// Threads du processus `pid` : champ `cntThreads` de son entrée dans l'instantané des processus de la ToolHelp
+/// (`CreateToolhelp32Snapshot`, documentation Win32).
+#[cfg(windows)]
+fn process_thread_count(pid: u32) -> Option<u32> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    // SAFETY : appels Win32 documentés ; `entry` est initialisé avec sa taille (`dwSize`), comme l'exige
+    // `Process32FirstW`, et l'instantané est refermé sur tous les chemins.
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut found = None;
+        let mut more = Process32FirstW(snapshot, &mut entry) != 0;
+        while more {
+            if entry.th32ProcessID == pid {
+                found = Some(entry.cntThreads);
+                break;
+            }
+            more = Process32NextW(snapshot, &mut entry) != 0;
+        }
+        CloseHandle(snapshot);
+        found
+    }
+}
+
+#[cfg(not(windows))]
+fn process_thread_count(_pid: u32) -> Option<u32> {
+    None
 }
 
 /// [`SystemProbe`] dans un thread à lui, échantillonné une fois par seconde. Sous Windows, `sysinfo`
@@ -189,6 +231,15 @@ mod tests {
         sleep(Duration::from_millis(1050));
         t.on_tick();
         assert!(t.current_tps() > 40.0);
+    }
+
+    /// Le serveur affichait « 0 threads » sous Windows : `sysinfo` n'y donne pas les threads.
+    #[test]
+    fn system_probe_counts_the_process_threads() {
+        let _extra = std::thread::spawn(|| sleep(Duration::from_millis(500)));
+        let mut probe = SystemProbe::new();
+        let stats = probe.sample();
+        assert!(stats.threads >= 2, "threads = {}", stats.threads);
     }
 
     #[test]

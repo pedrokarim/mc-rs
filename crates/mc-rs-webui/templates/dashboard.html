@@ -35,6 +35,7 @@
           <div class="label"><i data-lucide="cpu"></i><span>CPU</span></div>
           <div class="value"><span x-text="snap.system.cpu_percent.toFixed(1)"></span><span class="dim">%</span></div>
           <div class="sub" x-text="`${snap.system.threads} threads · ${snap.system.host_cpu_count} cores`"></div>
+          <div class="sub" x-text="`${snap.system.tokio_workers} tokio · ${snap.system.chunk_workers} chunks`"></div>
           <div class="spark" x-ref="sparkCpu"></div>
         </div>
         <div class="card">
@@ -56,7 +57,7 @@
       </section>
 
       <!-- ═══ Graphs principaux ═══ -->
-      <section style="margin-top:24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+      <section style="margin-top:24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))">
         <div class="card" style="padding:14px">
           <div class="label" style="padding:0 2px 10px"><i data-lucide="activity"></i><span>TPS (5 min)</span></div>
           <div x-ref="chartTps"></div>
@@ -106,7 +107,7 @@ function dashboard() {
       this.snap = { tps:0, players:[], chunks_loaded:0, uptime_seconds:0, world_time:0,
         weather:'clear', difficulty:2, world_name:'{{ world_name }}',
         max_players:{{ max_players }}, total_ticks:0,
-        system:{mem_mb:0,mem_total_mb:0,cpu_percent:0,threads:0,host_cpu_count:0,pid:0},
+        system:{mem_mb:0,mem_total_mb:0,cpu_percent:0,threads:0,tokio_workers:0,chunk_workers:0,host_cpu_count:0,pid:0},
         entities:{mobs:0,items:0,passive:0,players:0},
         net:{bytes_in_per_sec:0,bytes_out_per_sec:0,active_sessions:0},
         history_tps:{values:[],last_ts:0}, history_players:{values:[],last_ts:0},

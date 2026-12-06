@@ -145,7 +145,9 @@ textarea { resize: vertical; min-height: 100px; }
 }
 
 /* ═══════════════ Layout ═══════════════ */
-.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+/* Colonne de contenu : ne s'élargit pas à la taille de la barre du haut sur un écran étroit. */
+.app > * { min-width: 0; }
 .main { padding: 24px 32px 64px; max-width: 100%; overflow: hidden; }
 
 /* ═══════════════ Sidebar ═══════════════ */
@@ -198,7 +200,8 @@ textarea { resize: vertical; min-height: 100px; }
   border-bottom: 1px solid var(--border);
   gap: 16px;
 }
-.topbar .user { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.topbar .user { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar .user > span:not(.badge) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .user [data-lucide] { color: var(--text-muted); }
 .topbar .user strong { color: var(--text); font-weight: 600; }
 .topbar button { padding: 6px 12px; }
@@ -319,11 +322,13 @@ tr:hover td { background: var(--bg-hover); }
 
 /* ═══════════════ Responsive ═══════════════ */
 @media (max-width: 900px) {
-  .app { grid-template-columns: 200px 1fr; }
+  .app { grid-template-columns: 200px minmax(0, 1fr); }
   .main { padding: 16px 20px; }
   .topbar { padding: 0 20px; }
 }
 @media (max-width: 640px) {
-  .app { grid-template-columns: 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .topbar { padding: 0 16px; }
+  .topbar button span { display: none; }
   .sidebar { display: none; }
 }

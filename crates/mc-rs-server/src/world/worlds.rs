@@ -95,7 +95,8 @@ impl Worlds {
 
     /// Confie le chargement et la génération des chunks demandés par les joueurs à `threads` workers
     /// (0 : nombre par défaut, `ChunkWorkers::default_threads`), partagés par les trois dimensions.
-    pub fn start_chunk_workers(&self, threads: usize) {
+    /// Renvoie le nombre de threads de génération lancés (`threads` à 0 : selon les cœurs de la machine).
+    pub fn start_chunk_workers(&self, threads: usize) -> usize {
         let threads = if threads == 0 {
             super::chunk_workers::ChunkWorkers::default_threads()
         } else {
@@ -109,6 +110,7 @@ impl Worlds {
                 c.saver = Some(saver.clone());
             }
         }
+        threads
     }
 
     /// Sauve les chunks modifiés de toutes les dimensions (autosave + shutdown).

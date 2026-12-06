@@ -455,7 +455,7 @@ async fn main() {
         worlds.arc(2),
     );
     // Chunks demandés par les joueurs : chargés et générés par des workers, hors de la boucle principale.
-    worlds.start_chunk_workers(config.world.generation_threads);
+    let chunk_worker_threads = worlds.start_chunk_workers(config.world.generation_threads);
     crate::block::server::attach_events(&worlds, &event_manager);
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
     let chunk_cache = worlds.arc(0);
@@ -839,7 +839,10 @@ async fn main() {
                 // Push history rings ~1 Hz (tous les 100 server ticks à 100 TPS).
                 webui_history_counter = webui_history_counter.wrapping_add(1);
                 if webui_history_counter.is_multiple_of(100) {
-                    let sys = webui_system_probe.latest();
+                    let mut sys = webui_system_probe.latest();
+                    // Threads du serveur affichés par le panneau : workers tokio, génération et écriture des chunks.
+                    sys.tokio_workers = tokio::runtime::Handle::current().metrics().num_workers() as u32;
+                    sys.chunk_workers = chunk_worker_threads as u32 + 1;
                     let now_unix = chrono::Utc::now().timestamp();
                     if let Ok(mut snap) = webui_snapshot.try_write() {
                         snap.system = sys;
