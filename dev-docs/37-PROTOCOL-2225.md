@@ -33,7 +33,7 @@ Les trois implémentations concordent sur tous les paquets ci-dessous.
 | LevelChunk | Booléen `Is Client Biome Update` en fin de paquet ; `false` comme BDS | `mc-rs-proto/src/packets/chunks.rs` |
 | PlayerList | L'identifiant PlayFab quitte le skin et passe dans l'entrée, après le XUID | `mc-rs-proto/src/packets/player.rs` |
 | AddPlayer, AddActor | `PassengerOfBlockArguments` optionnel (absent) : AddPlayer après les liens d'entités, avant l'identifiant d'appareil ; AddActor en fin de paquet | `player.rs` |
-| Animate | Main (`u8`, 0 main principale) en fin de paquet | `mc-rs-server/src/combat_packets.rs` |
+| Animate | Main (`u8`, 0 main principale) en fin de paquet | `mc-rs-proto/src/packets/combat.rs` (`animate_from`, seul encodeur) |
 | InventoryTransaction | `UseItemOnEntity` : main (`u8`) entre le slot de barre rapide et l'item ; `ReleaseItem` : main en fin de transaction. Une transaction de la main secondaire est refusée et l'inventaire resynchronisé, comme dragonfly | `player.rs`, `connection/inventory.rs` |
 | ItemStackRequest | Action 18 `CraftReservedAction` (chaîne + `u8`), lue et sans effet ; `CraftNonImplemented` passe à 19, `CraftResults` à 20 ; indices de variante Cereal 7 à 18 (décalage de 2) | `player.rs` |
 | Paquets 354, 356, 358, 360 (nouveaux, client vers serveur) | `ServerboundStonecutterSetRecipe`, `MatchmakingCancel`, `CursorItemDrag`, `RegisterAudioContent` : ignorés, comme dragonfly | `packets/mod.rs`, `connection/mod.rs` |

@@ -54,12 +54,7 @@ pub fn death_animation(runtime_entity_id: u64) -> Vec<u8> {
 
 // ── Animate (S→C, 0x2C) ─────────────────────────────────────────────────────
 
-/// `AnimatePacket` (protocole 2225) : u8 action, VarU64 actorRuntimeId, f32 LE
-/// data, swingSource optionnel (chaîne), puis main qui s'anime (`HandSlot`,
-/// u8, 0 = main principale), ajoutée en 2225. Réf : PMMP
-/// `AnimatePacket::encodePayload` (jusqu'à 1001), schéma Mojang
-/// `AnimatePacketPayload.json`, gophertunnel `packet/animate.go`,
-/// CloudburstProtocol `AnimateSerializer_v2225`.
+/// Bras qui s'anime (`AnimatePacket`, encodé par `mc_rs_proto::packets::combat::animate_from`).
 pub fn arm_swing(runtime_entity_id: u64) -> Vec<u8> {
     arm_swing_from(runtime_entity_id, None)
 }
@@ -67,18 +62,8 @@ pub fn arm_swing(runtime_entity_id: u64) -> Vec<u8> {
 /// Bras qui s'anime, avec la source du geste (gophertunnel `swingSourceToString` : « interact »
 /// pour un clic droit sur une entité, que BDS 1.26.66.1 envoie après l'habillage d'un porte-armure).
 pub fn arm_swing_from(runtime_entity_id: u64, source: Option<&str>) -> Vec<u8> {
-    const ACTION_SWING_ARM: u8 = 1;
-    const HAND_SLOT_MAIN: u8 = 0;
-    let mut w = ProtoWriter::with_capacity(24);
-    w.write_u8(ACTION_SWING_ARM);
-    w.write_var_u64(runtime_entity_id);
-    w.write_f32_le(0.0);
-    w.write_bool(source.is_some());
-    if let Some(source) = source {
-        w.write_string(source);
-    }
-    w.write_u8(HAND_SLOT_MAIN);
-    w.into_bytes()
+    use mc_rs_proto::packets::combat::{animate_action, animate_from};
+    animate_from(animate_action::SWING_ARM, runtime_entity_id, source)
 }
 
 // ── Respawn (S→C, 0x2D) ─────────────────────────────────────────────────────

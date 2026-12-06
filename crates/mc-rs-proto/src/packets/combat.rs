@@ -105,14 +105,27 @@ pub mod animate_action {
     pub const MAGIC_CRITICAL_HIT: u8 = 5;
 }
 
-/// Animate (S→C) : u8 action, VarU64 acteur, f32 donnée, source du coup optionnelle (absente).
-/// gophertunnel v1.62.0 (protocole 2193) `animate.go`.
+/// Animate (S→C) sans source du geste.
 pub fn animate(action: u8, actor_runtime_id: u64) -> Vec<u8> {
-    let mut w = ProtoWriter::with_capacity(16);
+    animate_from(action, actor_runtime_id, None)
+}
+
+/// Animate (S→C, protocole 2225) : u8 action, VarU64 acteur, f32 donnée, source du geste optionnelle
+/// (chaîne : « interact », « attack »…), puis la main qui s'anime (`HandSlot`, u8, 0 = main principale),
+/// ajoutée en 2225. Schéma Mojang `AnimatePacketPayload.json` (tag `v1.26.66`), gophertunnel
+/// `packet/animate.go`, CloudburstProtocol `AnimateSerializer_v2225`. Sans la main, gophertunnel et le
+/// client lisent au-delà de la fin du paquet.
+pub fn animate_from(action: u8, actor_runtime_id: u64, source: Option<&str>) -> Vec<u8> {
+    const HAND_SLOT_MAIN: u8 = 0;
+    let mut w = ProtoWriter::with_capacity(24);
     w.write_u8(action);
     w.write_var_u64(actor_runtime_id);
     w.write_f32_le(0.0);
-    w.write_bool(false);
+    w.write_bool(source.is_some());
+    if let Some(source) = source {
+        w.write_string(source);
+    }
+    w.write_u8(HAND_SLOT_MAIN);
     w.into_bytes()
 }
 
@@ -191,5 +204,23 @@ mod tests {
         assert_eq!(r.read_var_u32().unwrap(), 1);
         assert_eq!(r.read_string().unwrap(), "Steve");
         assert_eq!(r.remaining(), 0);
+    }
+
+    #[test]
+    fn animate_ends_with_the_hand() {
+        for (source, expected) in [(None, None), (Some("interact"), Some("interact"))] {
+            let bytes = animate_from(animate_action::STOP_SLEEP, 7, source);
+            let mut r = ProtoReader::new(&bytes);
+            assert_eq!(r.read_u8().unwrap(), animate_action::STOP_SLEEP);
+            assert_eq!(r.read_var_u64().unwrap(), 7);
+            assert_eq!(r.read_f32_le().unwrap(), 0.0);
+            let has_source = r.read_bool().unwrap();
+            assert_eq!(has_source, expected.is_some());
+            if has_source {
+                assert_eq!(r.read_string().unwrap(), "interact");
+            }
+            assert_eq!(r.read_u8().unwrap(), 0, "main principale");
+            assert_eq!(r.remaining(), 0);
+        }
     }
 }
