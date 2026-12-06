@@ -84,6 +84,23 @@ impl MobEntity {
         self.save_variants(&mut c);
         self.save_links(&mut c, start);
         if is_vehicle(self.kind) {
+            if self.kind == MobKind::HopperMinecart {
+                // Les 5 cases aspirées (`hopper_minecart.rs`), sous la clé des autres coffres d'entité.
+                // shortcut: clé `ChestItems` supposée comme pour le wagonnet à coffre, sauvegarde de BDS non relevée ;
+                // à vérifier sur un monde de BDS avec un wagonnet à entonnoir rempli
+                let list = (0..crate::hopper_minecart::SLOTS)
+                    .map(|i| {
+                        let stack = self
+                            .state
+                            .chest_items
+                            .get(i)
+                            .cloned()
+                            .unwrap_or(ItemStack::AIR);
+                        n::chest_slot(i, &stack)
+                    })
+                    .collect();
+                put(&mut c, "ChestItems", NbtTag::List(list));
+            }
             if crate::entity_interact::entity_inventory::is_chest_entity(self.kind) {
                 self.save_chest(&mut c);
                 if let Some(loot) = &self.state.loot {
@@ -336,6 +353,9 @@ impl MobEntity {
                 .set_entity_flag(entity_flags::CAN_SHOW_NAMETAG, true);
         }
         mob.load_variants(c);
+        if kind == MobKind::HopperMinecart {
+            mob.state.chest_items = n::read_chest(c, crate::hopper_minecart::SLOTS, 0);
+        }
         if crate::entity_interact::entity_inventory::is_chest_entity(kind) {
             mob.state.chest_items = n::read_chest(
                 c,

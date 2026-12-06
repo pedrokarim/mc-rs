@@ -315,8 +315,12 @@ fn saved_mobs_read_back_the_same() {
     let mut cart = MobEntity::spawn(MobKind::ChestMinecart, [9.5, -60.0, 2.5]);
     cart.state.chest_items = vec![ItemStack::AIR; 27];
     cart.state.chest_items[26] = stack("minecraft:stone", 64);
+    // Les 5 cases du wagonnet à entonnoir (`hopper_minecart.rs`).
+    let mut hopper = MobEntity::spawn(MobKind::HopperMinecart, [11.5, -60.0, 2.5]);
+    hopper.state.chest_items = vec![ItemStack::AIR; crate::hopper_minecart::SLOTS];
+    hopper.state.chest_items[3] = stack("minecraft:dirt", 2);
 
-    for original in [horse, donkey, sheep, zombie, cart] {
+    for original in [horse, donkey, sheep, zombie, cart, hopper] {
         let c = original.save_nbt(3);
         let back = MobEntity::load_nbt(&c, 0).unwrap();
         assert_eq!(back.kind, original.kind);

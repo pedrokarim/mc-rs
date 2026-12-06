@@ -59,6 +59,7 @@ pub mod explosion;
 pub mod form_api;
 #[allow(dead_code)]
 pub mod game_rules;
+mod hopper_minecart;
 #[allow(dead_code)]
 pub mod inventory;
 #[allow(dead_code)]
@@ -1790,6 +1791,14 @@ async fn main() {
                             &mut raknet,
                         );
                     }
+                    // Objets au sol aspirés par les wagonnets à entonnoir (`hopper_minecart.rs`).
+                    crate::hopper_minecart::tick(&mut crate::hopper_minecart::World {
+                        connections: &mut connections,
+                        raknet: &mut raknet,
+                        mob_entities: &mut mob_entities,
+                        item_entities: &mut item_entities,
+                        worlds: &worlds,
+                    });
                 }
                 let phase = crate::timings::phase("mob_sounds_bosses");
 

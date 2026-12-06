@@ -393,6 +393,12 @@ pub fn unpack_loot(mob: &mut MobEntity) {
 /// Objets que lâche la monture à sa mort : selle, corps, coffre et son contenu. Les retire de la
 /// monture.
 pub fn take_on_death(mob: &mut MobEntity) -> Vec<ItemStack> {
+    if mob.kind == MobKind::HopperMinecart {
+        return std::mem::take(&mut mob.state.chest_items)
+            .into_iter()
+            .filter(|item| !item.is_air())
+            .collect();
+    }
     if is_chest_entity(mob.kind) {
         unpack_loot(mob);
         return std::mem::take(&mut mob.state.chest_items)

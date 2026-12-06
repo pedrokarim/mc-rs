@@ -316,7 +316,8 @@ fn explode(
     }
 }
 
-trait PeekAt {
+/// Bloc aux pieds d'une entité, sans charger de chunk (air hors des chunks chargés).
+pub(crate) trait PeekAt {
     fn peek_block_at(&self, feet: [f32; 3]) -> u32;
 }
 
