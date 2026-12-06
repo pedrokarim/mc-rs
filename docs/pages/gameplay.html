@@ -65,7 +65,7 @@
 <h1>Survie et gameplay</h1>
 
 <p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS puis sur MC-RS,
-et les deux serveurs doivent répondre par les mêmes paquets. Sur 110 vérifications, 108 donnent le même résultat.</p>
+et les deux serveurs doivent répondre par les mêmes paquets. Sur 110 vérifications, 107 donnent le même résultat.</p>
 
 <h2 id="partie">La partie rejouée</h2>
 
@@ -78,14 +78,14 @@ hasard qui ne tombe pas pareil d'un lancement à l'autre.</p>
 <tbody>
 <tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">10 / 10</td><td></td></tr>
 <tr><td>Faim et repas, potion, lait, chute, noyade, lave, feu, mort, objets ramassés</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">9 / 9</td><td>Stades donnés par la poudre d'os, variables d'un lancement à l'autre</td></tr>
+<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">8 / 9</td><td>BDS envoie trois fois chaque stade du blé, MC-RS une fois</td></tr>
 <tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">4 / 4</td><td></td></tr>
-<tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">6 / 6</td><td></td></tr>
+<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">3 / 4</td><td>MC-RS se fige une dizaine de secondes en construisant le portail d'arrivée</td></tr>
+<tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">5 / 6</td><td>Un point de santé d'écart après la relance, selon le moment de la régénération</td></tr>
 <tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td><td></td></tr>
 <tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td><td></td></tr>
-<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">33 / 34</td><td>Délai d'un observateur, variable d'un lancement à l'autre</td></tr>
-<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">12 / 13</td><td>Côté de la tige où naît une citrouille, tiré au hasard</td></tr>
+<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">34 / 34</td><td></td></tr>
+<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -120,7 +120,8 @@ près quand BDS lui-même varie d'un lancement à l'autre.</p>
 
 <p>Blé et cultures, canne à sucre, cactus, bambou, citrouilles et pastèques, arbres, poudre d'os, terre labourée
 qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme
-dans BDS.</p>
+dans BDS. Le blé pousse pourtant de 13 à 24 % plus vite que dans BDS, sur terre humide comme sur terre sèche ;
+la cause n'est pas trouvée. À <code>randomTickSpeed</code> 1000, BDS ne tient plus ses 20 ticks par seconde et tout y ralentit.</p>
 
 <h2 id="mobs">Mobs</h2>
 

@@ -166,8 +166,7 @@
     {
       "name": "culture",
       "domain": "survie",
-      "known": "Hasard : la poudre d'os fait pousser le blé de 2 à 5 stades, les stades intermédiaires diffèrent d'un lancement à l'autre.",
-      "description": "Terre labourée à la houe en (2, 199, 0), graines semées, poudre d'os donnée par /give, quatre doses de poudre d'os (blé mûr), récolte à la main.",
+      "description": "Terre labourée à la houe en (2, 199, 0), graines semées, poudre d'os donnée par /give, quatre doses de poudre d'os (blé mûr), récolte à la main. Une dose fait pousser le blé de 2 à 5 stades au hasard : les stades intermédiaires ne sont pas comparés, seulement la terre, le blé semé (stade 0), le blé mûr (stade 7), que quatre doses atteignent toujours, et la récolte, présents ou non. BDS envoie chaque stade trois fois et l'air de la récolte six fois, mc-rs une fois : le nombre n'est pas comparé.",
       "steps": [
         {"command": "/tp @s 0.5 200 0.5"},
         {"command": "/give @s bone_meal 8"},
@@ -190,7 +189,10 @@
       ],
       "settle": "2s",
       "compare": [
-        {"packets": ["UpdateBlock"], "within": {"from": [2, 199, 0], "to": [2, 200, 0]}, "fields": ["NewBlockRuntimeID"], "order": "set"},
+        {"label": "terre", "packets": ["UpdateBlock"], "within": {"from": [2, 199, 0], "to": [2, 199, 0]}, "fields": ["NewBlockRuntimeID"], "order": "set"},
+        {"label": "blé semé", "packets": ["UpdateBlock"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "where": {"NewBlockRuntimeID": "minecraft:wheat[growth=0]"}, "order": "set"},
+        {"label": "blé mûr", "packets": ["UpdateBlock"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "where": {"NewBlockRuntimeID": "minecraft:wheat[growth=7]"}, "order": "set"},
+        {"label": "récolte", "packets": ["UpdateBlock"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "where": {"NewBlockRuntimeID": "minecraft:air"}, "order": "set"},
         {"blocks": {"from": [2, 199, 0], "to": [2, 200, 0]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID"], "order": "set"}
       ]

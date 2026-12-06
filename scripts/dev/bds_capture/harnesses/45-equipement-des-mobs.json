@@ -1,0 +1,251 @@
+{
+  "suite": "equipement-des-mobs",
+  "description": "Équipement des mobs posé par /replaceitem entity, de nuit, joueur en créatif à l'écart. Chaque mob est désarmé dans la mise en place (cases vidées une à une), pour écarter l'équipement tiré au hasard à l'apparition.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "time set midnight"
+    },
+    {
+      "console": "difficulty normal"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -8 199 -8 8 199 8 stone"
+    },
+    {
+      "command": "/fill -8 200 -8 8 210 8 air"
+    },
+    {
+      "command": "/tp @s -6.5 200 -6.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/gamemode creative @s"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "command": "/summon zombie 4 200 4"
+    },
+    {
+      "command": "/summon cow -4 200 4"
+    },
+    {
+      "command": "/summon horse 4 200 -4"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.weapon.offhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.armor.head 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.armor.chest 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.armor.legs 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=zombie] slot.armor.feet 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.weapon.mainhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.weapon.offhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.armor.head 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.armor.chest 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.armor.legs 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=cow] slot.armor.feet 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.weapon.mainhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.weapon.offhand 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.armor.head 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.armor.chest 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.armor.legs 0 air"
+    },
+    {
+      "command": "/replaceitem entity @e[type=horse] slot.armor.feet 0 air"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "zombie",
+      "domain": "commandes",
+      "description": "Pièces posées sur un zombie par /replaceitem entity : casque, épée, bouclier en main secondaire (MobEquipment case 1, barre 0, fenêtre 0), torse vidé, `keep` sur une case occupée (refus) et sur une case vide, numéro de case ignoré (slot.armor.head 3 réussit), slot.hotbar et slot.inventory refusés (commands.generic.exception), armure de cheval dans le corps, main vidée.",
+      "steps": [
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.head 0 iron_helmet"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 iron_sword"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.weapon.offhand 0 shield"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.chest 0 air"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.head 0 keep diamond_helmet"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.feet 0 keep iron_boots"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.head 3 golden_helmet"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.hotbar 0 stone"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.inventory 0 stone"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.armor.body 0 iron_horse_armor"
+        },
+        {
+          "command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "MobEquipment"
+          ]
+        },
+        {
+          "packets": [
+            "MobArmourEquipment"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vache",
+      "domain": "commandes",
+      "description": "Une vache prend un casque et une épée.",
+      "steps": [
+        {
+          "command": "/replaceitem entity @e[type=cow] slot.armor.head 0 iron_helmet"
+        },
+        {
+          "command": "/replaceitem entity @e[type=cow] slot.weapon.mainhand 0 iron_sword"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "MobEquipment"
+          ]
+        },
+        {
+          "packets": [
+            "MobArmourEquipment"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cheval",
+      "domain": "commandes",
+      "description": "Armure de cheval posée dans le corps d'un cheval, puis un casque : MobArmourEquipment complet à chaque fois.",
+      "steps": [
+        {
+          "command": "/replaceitem entity @e[type=horse] slot.armor.body 0 iron_horse_armor"
+        },
+        {
+          "command": "/replaceitem entity @e[type=horse] slot.armor.head 0 iron_helmet"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "MobEquipment"
+          ]
+        },
+        {
+          "packets": [
+            "MobArmourEquipment"
+          ]
+        }
+      ]
+    }
+  ]
+}

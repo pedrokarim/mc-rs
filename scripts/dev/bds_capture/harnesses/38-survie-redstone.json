@@ -365,14 +365,14 @@
     {
       "name": "observateur",
       "domain": "redstone",
-      "description": "Bloc de pierre posé devant l'observateur (face ouest) : impulsion vers la lampe à l'est.",
+      "description": "Bloc de pierre posé devant l'observateur (face ouest) : impulsion vers la lampe à l'est. L'observateur s'allume 2 ou 3 ticks après la pierre selon la parité du tick où arrive la commande, chez BDS comme chez mc-rs : la région commence à l'observateur et compare la lampe allumée un tick après lui, puis les deux extinctions.",
       "steps": [
         {"command": "/tp @s -0.5 200 26.5"},
         {"wait": "500ms"},
         {"command": "/setblock 2 200 26 stone"},
         {"wait": "1s"}
       ],
-      "compare": [{"changes": {"from": [0, 199, 26], "to": [6, 202, 26]}, "tolerance": 1}]
+      "compare": [{"changes": {"from": [3, 199, 26], "to": [6, 202, 26]}, "tolerance": 1}]
     },
     {
       "name": "dropper",

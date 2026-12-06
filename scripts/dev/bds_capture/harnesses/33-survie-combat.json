@@ -70,13 +70,14 @@
     {
       "name": "zombie-attaque",
       "domain": "combat",
-      "description": "Zombies restants tués, puis un zombie invoqué contre le joueur pendant 3,5 s : trois coups reçus (un par seconde, le premier un peu plus d'une seconde après l'apparition), réduits par le plastron (3 points à la difficulté normale, 2,28 avec 6 points d'armure). En 4 s, le quatrième coup tombait en même temps que le /kill et comptait chez un seul des deux serveurs.",
+      "description": "Zombies restants tués, puis un zombie invoqué contre le joueur pendant 3,5 s : trois coups reçus (un par seconde, le premier un peu plus d'une seconde après l'apparition), réduits par le plastron (3 points à la difficulté normale, 2,28 avec 6 points d'armure). En 4 s, le quatrième coup tombait en même temps que le /kill et comptait chez un seul des deux serveurs. Le zombie est désarmé dès son apparition (/replaceitem entity, 0,35 s environ, retirées de l'attente) : un zombie apparu avec une arme (au plus un sur vingt) tuait le joueur chez un seul des deux serveurs.",
       "steps": [
         {"command": "/kill @e[type=zombie]"},
         {"wait": "1s"},
         {"command": "/effect @s instant_health 1 4"},
         {"command": "/summon zombie 1.5 200 0.5"},
-        {"wait": "3500ms"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "3150ms"},
         {"command": "/kill @e[type=zombie]"},
         {"wait": "1s"}
       ],

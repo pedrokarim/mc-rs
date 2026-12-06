@@ -40,7 +40,7 @@
     {
       "name": "cultures-mures",
       "domain": "cultures",
-      "description": "Blé, carottes, pommes de terre et betteraves sur terre humide, randomTickSpeed 1000 pendant 15 s : tous au dernier stade, terre restée humide.",
+      "description": "Blé, carottes, pommes de terre et betteraves sur terre humide, randomTickSpeed 300 pendant 30 s : tous au dernier stade, terre restée humide. À 1000, BDS ne tient plus ses 20 ticks par seconde sur la machine du banc (44 ticks de jeu en 5,3 s, 14 à 3000, sonde du 6 décembre 2026) : le harnais tourne à 300, où il les tient.",
       "steps": [
         {"command": "/fill 12 199 0 19 199 2 farmland [\"moisturized_amount\"=7]"},
         {"command": "/fill 12 199 1 19 199 1 water"},
@@ -53,8 +53,8 @@
         {"command": "/fill 18 200 0 19 200 0 beetroot"},
         {"command": "/fill 18 200 2 19 200 2 beetroot"},
         {"wait": "1s"},
-        {"console": "gamerule randomTickSpeed 1000"},
-        {"wait": "15s"},
+        {"console": "gamerule randomTickSpeed 300"},
+        {"wait": "30s"},
         {"console": "gamerule randomTickSpeed 0"},
         {"wait": "1s"}
       ],
@@ -63,7 +63,7 @@
     {
       "name": "canne-cactus",
       "domain": "cultures",
-      "description": "Canne à sucre sur sable au bord de l'eau, cactus sur sable, bambou sur terre ; randomTickSpeed 1000 pendant 15 s : canne et cactus montent à 3 blocs, le cactus peut fleurir. Les blocs sont comptés par nom : BDS n'envoie pas leur âge, et un bloc né arrive chez lui à l'âge 0, 1 ou 3, selon une règle que mc-rs ne reproduit pas.",
+      "description": "Canne à sucre sur sable au bord de l'eau, cactus sur sable, bambou sur terre ; randomTickSpeed 300 pendant 30 s : canne et cactus montent à 3 blocs, le cactus peut fleurir. Les blocs sont comptés par nom : BDS n'envoie pas leur âge, et un bloc né arrive chez lui à l'âge 0, 1 ou 3, selon une règle que mc-rs ne reproduit pas. À 1000, BDS ne tient plus ses 20 ticks par seconde sur la machine du banc (44 ticks de jeu en 5,3 s, 14 à 3000, sonde du 6 décembre 2026) : le harnais tourne à 300, où il les tient.",
       "steps": [
         {"command": "/setblock 0 199 12 sand"},
         {"command": "/setblock 0 199 13 water"},
@@ -73,8 +73,8 @@
         {"command": "/setblock 6 199 12 dirt"},
         {"command": "/setblock 6 200 12 bamboo"},
         {"wait": "1s"},
-        {"console": "gamerule randomTickSpeed 1000"},
-        {"wait": "15s"},
+        {"console": "gamerule randomTickSpeed 300"},
+        {"wait": "30s"},
         {"console": "gamerule randomTickSpeed 0"},
         {"wait": "1s"}
       ],
@@ -87,7 +87,7 @@
     {
       "name": "citrouille-pasteque",
       "domain": "cultures",
-      "description": "Tiges de citrouille et de pastèque sur terre humide, une seule place libre sur de la terre à l'est ; randomTickSpeed 1000 pendant 15 s : le fruit pousse à cette place, la tige s'y tourne.",
+      "description": "Tiges de citrouille et de pastèque sur terre humide, une seule place libre sur de la terre à l'est ; randomTickSpeed 300 pendant 40 s : le fruit pousse à cette place, la tige s'y tourne. À 1000, BDS ne tient plus ses 20 ticks par seconde sur la machine du banc (44 ticks de jeu en 5,3 s, 14 à 3000, sonde du 6 décembre 2026) : le harnais tourne à 300, où il les tient.",
       "steps": [
         {"command": "/setblock 1 199 16 farmland [\"moisturized_amount\"=7]"},
         {"command": "/setblock 1 199 17 water"},
@@ -102,8 +102,8 @@
         {"command": "/setblock 2 199 19 dirt"},
         {"command": "/setblock 1 200 19 melon_stem"},
         {"wait": "1s"},
-        {"console": "gamerule randomTickSpeed 1000"},
-        {"wait": "15s"},
+        {"console": "gamerule randomTickSpeed 300"},
+        {"wait": "40s"},
         {"console": "gamerule randomTickSpeed 0"},
         {"wait": "1s"}
       ],

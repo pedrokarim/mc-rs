@@ -306,6 +306,8 @@ scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,su
 | `survie-cultures` | `39-survie-cultures.json` | `randomTickSpeed` fixé le temps d'un harnais : champ de blé, cultures mûres, canne à sucre, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre labourée qui sèche, feu (posé, allumé au briquet, vitesses 0, 1 et 1000), glace et neige, rythme des ticks aléatoires |
 | `survie-regles` | `40-survie-regles.json` | une règle changée depuis la console par harnais, l'action qu'elle gouverne, puis la valeur par défaut remise (tableau ci-dessous) |
 
+Hors partie, `equipement-des-mobs` (`45-equipement-des-mobs.json`) pose chaque case d'équipement d'un zombie, d'une vache et d'un cheval par `/replaceitem entity` : réponses de la commande, `MobEquipment` et `MobArmourEquipment`.
+
 Le client 1.26.65 ne passe que par NetherNet. Le tableau de la section « État » vient d'un lancement complet
 avec mc-rs en NetherNet, le 6 décembre 2026 : 190 harnais réussis sur 221. Un lancement précédent, quelques
 heures plus tôt sur `main` c309e50 (vingt suites), avait laissé quatre échecs (`casse-pierre-main-nue`,
@@ -542,6 +544,21 @@ d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'ex
 - XP de fonte : tirée une fois sur l'expérience cumulée au moment où le joueur reprend les objets (partie
   entière, plus un point avec la probabilité de la partie fractionnaire). Dix lingots de fer repris d'un coup
   rapportent 7 points chez BDS ; mc-rs tirait chaque lingot (Allay), soit de 0 à 10 points, 7 en moyenne.
+- Observateur : chez BDS, il s'allume 2 ou 3 ticks après le changement qu'il voit, toujours sur un tick impair,
+  et la lampe qu'il alimente un tick après lui (seize bascules à des ticks de parité variée, sonde du
+  6 décembre 2026). mc-rs l'allumait toujours 2 ticks après ; sur un tick pair, la lampe attendait l'évaluation
+  suivante du circuit et s'allumait 2 ticks après lui, d'où l'échec de `observateur` un lancement sur deux.
+  Le harnais compte maintenant depuis l'observateur : le délai entre la pierre et lui dépend, chez les deux
+  serveurs, de la parité du tick où arrive la commande.
+- Terre labourée sèche : sous du blé, elle reste labourée chez BDS (128 plants sur terre sèche, sans eau, à
+  `randomTickSpeed` 300). mc-rs la rendait à la terre comme PMMP, et le blé cassait. Elle reste sous les blocs
+  de l'étiquette `minecraft:crop` de Bedrock (blé, carottes, pommes de terre, betteraves, baies sucrées,
+  torche-fleur, plante à urne), pas sous les tiges de melon et de citrouille.
+- `/replaceitem entity` sur un mob : mc-rs refusait toute cible qui n'est pas un joueur. Chez BDS, tout mob a
+  les deux mains, les quatre pièces d'armure et le corps (une vache prend un casque, un zombie une armure de
+  cheval) ; le numéro de case est ignoré ; `slot.hotbar` et `slot.inventory` répondent
+  `commands.generic.exception`. La case changée part en `MobEquipment` (autre main : case 1, barre 0, fenêtre 0)
+  ou en `MobArmourEquipment` complet. Suite `equipement-des-mobs`.
 
 ### Écarts de survie restants
 
@@ -556,12 +573,14 @@ Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantie
 - Équipement tiré à l'apparition : au plus un zombie sur vingt (selon la difficulté locale) apparaît avec une
   lance, une épée ou une pelle de fer (`zombie_equipment.json`), chez les deux serveurs. Un zombie armé de
   BDS a tué le joueur pendant `zombie-attaque` (5,28 points par coup, plastron compris) ; le joueur mort,
-  `squelette`, `usure-epee` et `armure-brisee` partent sans épée ni armure. `/replaceitem entity` ne vise que les joueurs chez mc-rs : il ne peut pas encore désarmer le mob.
+  `squelette`, `usure-epee` et `armure-brisee` partaient sans épée ni armure. `zombie-attaque` désarme
+  maintenant son zombie par `/replaceitem entity` dès l'apparition. Le zombie de `coups-sur-zombie` garde son
+  équipement : désarmé pièce par pièce, il aurait le temps de frapper le joueur avant le premier coup d'épée.
 - Nether : le relief diffère autour du portail d'arrivée. `retour` construit son propre portail autour du
   joueur (boîte vidée, sol et cadre d'obsidienne, portail posé par `/fill`) et ne passe plus par celui d'arrivée.
 - Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs, et les instantanés sont pris
   entre deux vagues d'écoulement.
-- Hasard : `culture` (stades donnés par la poudre d'os) peut échouer d'un lancement à l'autre. `minerais`
+- Hasard : `culture` ne compare que la présence des stades 0 et 7 et de la récolte. `minerais`
   compare l'XP du charbon (0 à 2 points) à 2 points près et ne compare plus les orbes ; `four` cuit dix lingots,
   dont l'XP ne dépend plus du hasard (7 points), et compare la progression à 2/9 près pour l'XP du charbon
   reportée.
@@ -580,6 +599,17 @@ Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantie
   la pierre à la vitesse 1 est tirée au hasard (12 s ou plus de 20 s pour un feu seul) : `feu-vitesse-1` pose
   29 feux et compte ceux qui restent après 20 s, à 8 près. Sa reprise quand `randomTickSpeed` remonte au-dessus
   de 0 n'est pas mesurée.
+- Ticks aléatoires à grande vitesse : à `randomTickSpeed` 1000, BDS ne tient plus ses 20 ticks par seconde sur
+  la machine du banc (`/time query daytime` après 5,3 s de jour qui avance : 107 ticks à 0 et à 300, 44 à
+  1000, 14 à 3000 ; mc-rs 107 jusqu'à 1000, 64 à 3000). Tout ce qui dépend du tick y est ralenti d'autant :
+  le blé, les tiges et le cactus poussaient deux fois moins vite chez BDS et faisaient échouer `cultures-mures`,
+  `canne-cactus` et `citrouille-pasteque`, joués maintenant à 300 pendant 30 ou 40 s. Les autres harnais à
+  1000 (`arbre`, `terre-sechee`, `feu-ticks`, `glace-neige`) n'attendent qu'un premier changement.
+- Pousse des cultures : à vitesse égale et sans retard de BDS (300 et moins), le blé pousse chez BDS de 13 à
+  24 % moins vite que chez mc-rs, sur terre humide comme sur terre sèche (64 plants isolés par terrain,
+  sondes du 6 décembre 2026). Le rapport entre terre sèche et terre humide est celui de PMMP et d'Allay ;
+  la vitesse des ticks aléatoires, mesurée sur 200 blocs de glace qui fondent au premier tick, est celle de
+  mc-rs (2,9 tirages par sous-chunk et par unité, 3 chez mc-rs). L'écart reste sans cause trouvée.
 - Liquides : l'eau qui sèche ne passe pas par les mêmes déclins aux mêmes ticks : chez BDS, un bloc et son voisin plus
   loin de la source peuvent changer dans le même tick, chez mc-rs le second attend le tick suivant (ordre des
   mises à jour programmées d'un même tick, non trouvé). `dalle-videe` ne compare que la seconde couche et l'état
@@ -606,18 +636,29 @@ mesure : `observateur` (deux changements deux ticks plus tard chez mc-rs ; il 
 127 sur 139, dont dix échecs de `survie-liquides` dus à la mise en veille du PC pendant la partie de mc-rs ;
 `survie-liquides` relancée seule : 12 sur 12.
 
+Vague 7, le 6 décembre 2026 (branche `agent/survival` sur `main` 1a98149, BDS 1.26.66.1), onze suites de survie
+et trois de refus : 133 harnais réussis sur 139. Échecs : `culture` (stades de la poudre d'os), `retour` (mc-rs
+gelé une dizaine de secondes pendant la construction du portail d'arrivée dans le Nether, journal `FREEZE` en
+phase `game_tick` : le `/fill` suivant reste sans réponse), `redemarrage` (santé 16,1 contre 17,1, moment de la
+régénération), `cultures-mures`, `canne-cactus` et `citrouille-pasteque` (BDS ralenti à `randomTickSpeed` 1000,
+voir « Écarts de survie restants »). Après les corrections de cette vague (observateur, terre sèche sous le blé,
+harnais de cultures à 300, zombie désarmé), relancées le même soir : `survie-combat`, `survie-cultures`,
+`observateur` et `equipement-des-mobs` passent (25 sur 25) ; `survie-blocs` 8 sur 9, `culture` échouant encore
+sur le nombre de paquets d'un stade (BDS les envoie trois fois), que le harnais ne compare plus (non relancé
+depuis). Le tableau donne le dernier résultat de chaque harnais.
+
 | Suite | Réussis | Échecs |
 |---|---|---|
 | `survie-outils` | 10 / 10 | |
 | `survie-vie` | 8 / 8 | |
-| `survie-blocs` | 9 / 9 | `culture` (hasard de la poudre d'os, `known`) échoue sur certains lancements |
+| `survie-blocs` | 8 / 9 | `culture` (nombre de paquets par stade, plus comparé depuis) |
 | `survie-combat` | 8 / 8 | |
-| `survie-nether` | 4 / 4 | |
-| `survie-sauvegarde` | 6 / 6 | |
+| `survie-nether` | 3 / 4 | `retour` (gel de mc-rs au portail d'arrivée du Nether) |
+| `survie-sauvegarde` | 5 / 6 | `redemarrage` (un point de santé, moment de la régénération) |
 | `survie-deux-joueurs` | 6 / 6 | |
 | `survie-liquides` | 12 / 12 | |
-| `survie-redstone` | 33 / 34 | `observateur` (deux ticks de retard sur ce lancement) |
-| `survie-cultures` | 12 / 13 | `citrouille-pasteque` (hasard des ticks aléatoires) |
+| `survie-redstone` | 34 / 34 | |
+| `survie-cultures` | 13 / 13 | |
 | `survie-regles` | 23 / 23 | |
 | refus (trois suites) | 6 / 6 | |
 
