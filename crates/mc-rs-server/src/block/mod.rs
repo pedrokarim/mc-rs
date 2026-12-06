@@ -5,6 +5,7 @@
 //!
 //! Documentation : `dev-docs/06-BLOCK-SYSTEM.md`.
 
+pub mod bed;
 pub mod behavior;
 pub mod container;
 pub mod entities;

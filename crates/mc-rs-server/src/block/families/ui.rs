@@ -5,8 +5,9 @@
 
 use super::oriented::{self, place_facing_opposite};
 use super::player_facing;
+use crate::block::bed;
 use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction, UiRequest};
-use crate::block::facing::{self, Facing};
+use crate::block::facing::Facing;
 use crate::block::physics;
 use crate::block::state;
 use crate::block::world::BlockWorld;
@@ -165,28 +166,14 @@ pub struct Bed;
 const MAX_BED_DISTANCE_SQ: f32 = 2.5 * 2.5 + 1e-3;
 
 impl Bed {
-    fn facing(id: u32) -> Option<Facing> {
-        facing::from_swne_value(state::get_int(id, "direction")?)
-    }
-
     fn is_head(id: u32) -> bool {
-        state::get_bool(id, "head_piece_bit").unwrap_or(false)
+        bed::is_head(id)
     }
 
     /// PMMP `getOtherHalf`.
     fn other_half(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<[i32; 3]> {
-        let facing = Self::facing(id)?;
-        let side = if Self::is_head(id) {
-            facing.opposite()
-        } else {
-            facing
-        };
-        let other_pos = side.side(pos);
-        let other = w.get(other_pos);
-        (state::same_type(other, id)
-            && Self::is_head(other) != Self::is_head(id)
-            && Self::facing(other) == Some(facing))
-        .then_some(other_pos)
+        let other_pos = bed::other_half_pos(pos, id)?;
+        bed::pairs(id, w.get(other_pos)).then_some(other_pos)
     }
 
     /// PMMP `Bed::canBeSupportedAt` : un appui quelconque dessous.

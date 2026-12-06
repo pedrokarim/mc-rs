@@ -2,7 +2,10 @@
 
 use mc_rs_command::{ParsedCommand, StateValue};
 
+use std::collections::HashMap;
+
 use super::Env;
+use crate::block::bed;
 use crate::commands::context::CommandCx;
 use crate::commands::names;
 use crate::world::block_registry::BLOCKS;
@@ -106,7 +109,15 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         cx.out.error("commands.setblock.noChange", Vec::new());
         return;
     }
-    env.rt.set_blocks(&[(pos, block)], false, mode == "destroy");
+    // Lit : la tête au bloc visé, le pied derrière. BDS refuse de le poser sur un lit, tête ou pied, quelle que
+    // soit sa direction, sauf en `destroy` qui casse d'abord (relevé, `bds_bedcmd3`).
+    let halves = bed::command_halves(pos, block);
+    if halves.is_some() && mode != "destroy" && bed::is_bed(current) {
+        cx.out.error("commands.setblock.failed", Vec::new());
+        return;
+    }
+    let changes = halves.map_or_else(|| vec![(pos, block)], |h| h.to_vec());
+    env.rt.set_blocks(&changes, false, mode == "destroy");
     cx.out.success("commands.setblock.success", Vec::new());
     cx.out.count(1);
 }
@@ -144,27 +155,66 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     });
     let on_shell = |p: [i32; 3]| (0..3).any(|i| p[i] == min[i] || p[i] == max[i]);
     let mut changes = Vec::new();
+    // Blocs déjà prévus par cette commande : BDS pose dans l'ordre, et le pied d'un lit peut tomber sur une
+    // cible suivante.
+    let mut planned: HashMap<[i32; 3], u32> = HashMap::new();
+    let mut beds_placed = 0u32;
+    let mut unfillable = None;
     for pos in positions(min, max) {
         let target = match mode {
             "outline" if !on_shell(pos) => continue,
             "hollow" if !on_shell(pos) => BLOCKS.air,
             _ => block,
         };
-        if mode == "keep" || filter.is_some() {
-            let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
-            if mode == "keep" && current != BLOCKS.air {
+        let current = match planned.get(&pos) {
+            Some(&id) => id,
+            None => env.rt.world_block_at(pos[0], pos[1], pos[2]),
+        };
+        if mode == "keep" && current != BLOCKS.air {
+            continue;
+        }
+        if let Some((name, states)) = &filter {
+            if !matches_block(current, name, states) {
                 continue;
             }
-            if let Some((name, states)) = &filter {
-                if !matches_block(current, name, states) {
-                    continue;
+        }
+        match bed::command_halves(pos, target) {
+            Some(halves) => {
+                // Une cible qui porte déjà un lit arrête BDS, qui garde ce qu'il a déjà posé (relevé,
+                // `bds_bedcmd5` : lits vers l'ouest, le premier pied tombe sur la deuxième cible).
+                if mode != "destroy" && bed::is_bed(current) {
+                    unfillable = Some(pos);
+                    break;
                 }
+                for (p, id) in halves {
+                    planned.insert(p, id);
+                    changes.push((p, id));
+                }
+                beds_placed += 1;
+            }
+            None => {
+                planned.insert(pos, target);
+                changes.push((pos, target));
             }
         }
-        changes.push((pos, target));
     }
     let mut changed = env.rt.set_blocks(&changes, true, mode == "destroy");
-    if mode == "destroy" {
+    if let Some(pos) = unfillable {
+        // shortcut: paramètres lus dans la console de BDS (« Cannot fill block 'Bed' at 1, -60, 10 »), pas
+        // dans un CommandOutput ; à vérifier au banc de parité (suite commandes) quand il rejouera un lit.
+        cx.out.error(
+            "commands.fill.unfillable",
+            vec![
+                names::block_key("minecraft:bed"),
+                format!("{}, {}, {}", pos[0], pos[1], pos[2]),
+            ],
+        );
+        return;
+    }
+    if beds_placed > 0 {
+        // BDS compte les cibles, pas les pieds (relevé : 3 pour trois lits).
+        changed = beds_placed;
+    } else if mode == "destroy" {
         // BDS compte chaque bloc posé qui n'est pas de l'air, changé ou non : pierre sur pierre
         // compte, de l'air sur de la pierre ne compte pas (relevé, suite probe2).
         changed = changes.iter().filter(|(_, b)| *b != BLOCKS.air).count() as u32;

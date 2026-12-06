@@ -1009,15 +1009,8 @@ impl ServerCommandRuntime for TestRuntime {
         &mut self.world_state
     }
 
-    fn set_blocks(&mut self, changes: &[([i32; 3], u32)], _batch: bool, _destroy: bool) -> u32 {
-        let mut changed = 0;
-        for (pos, block) in changes {
-            let previous = self.blocks.insert(*pos, *block).unwrap_or(BLOCKS.air);
-            if previous != *block {
-                changed += 1;
-            }
-        }
-        changed
+    fn set_blocks(&mut self, changes: &[([i32; 3], u32)], batch: bool, destroy: bool) -> u32 {
+        super::block_writes::apply(&mut self.blocks, changes, batch, destroy).changed
     }
 
     fn reload_config(&mut self) -> Result<(), String> {

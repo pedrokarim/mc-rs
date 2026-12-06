@@ -365,12 +365,8 @@ fn bed_direction(direction: i32) -> [i32; 2] {
 
 /// Tête de lit : sa direction.
 fn bed_head(id: u32) -> Option<i32> {
-    use crate::block::state;
-    if BLOCKS.name_for(id) != Some("minecraft:bed") {
-        return None;
-    }
-    state::get_bool(id, "head_piece_bit")
-        .unwrap_or(false)
+    use crate::block::{bed, state};
+    (bed::is_bed(id) && bed::is_head(id))
         .then(|| state::get_int(id, "direction"))
         .flatten()
 }

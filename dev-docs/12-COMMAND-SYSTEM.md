@@ -120,6 +120,16 @@ Quelques comportements de BDS repris tels quels :
   qui n'est pas de l'air et `/setblock … destroy` réussit toujours ; `/fill`, `/clone` et `/structure load` envoient les changements groupés par sous-chunk
   (`UpdateSubChunkBlocks`). `/clone` gère `filtered` et `force` et refuse le chevauchement sans
   `force` ;
+- en `destroy`, le bloc cassé passe à l'air dans le même paquet que le nouveau bloc (`UpdateSubChunkBlocks`
+  [air, pierre] pour de la pierre sur de la pierre, comme BDS) ; la logique commune est dans
+  `commands/block_writes.rs` ;
+- un lit (`block/bed.rs`, relevé sur BDS 1.26.66.1) : `/setblock` et `/fill` posent la tête au bloc visé,
+  quel que soit `head_piece_bit`, et le pied derrière elle, sur ce qui s'y trouve ; un block entity `Bed`
+  rouge (couleur 14) sur chaque moitié, envoyé après les blocs puis renvoyé au tick suivant avec les blocs
+  en drapeaux 4. Un lit visé par un lit est refusé (`commands.setblock.failed` ; `/fill` s'arrête avec
+  `commands.fill.unfillable` et garde ce qu'il a posé), sauf en `destroy`. `/fill` compte les cibles, pas
+  les pieds. Remplacer une moitié par un autre bloc retire l'autre moitié après les poses de la commande ;
+  un lit cassé en `destroy` lâche un seul lit de sa couleur, et sa tête envoie l'effet 2021 sur le pied ;
 - `/damage` et `/kill` passent par `Connection::attack`, comme les autres dégâts du joueur :
   cause demandée, agresseur, armure, effets, temps d'invulnérabilité ; `/kill` inflige 1000 de dégâts
   `SUICIDE` comme PMMP ;

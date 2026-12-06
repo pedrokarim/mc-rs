@@ -582,6 +582,52 @@ fn setblock_places_what_bds_places() {
     );
 }
 
+/// Lit relevé sur BDS 1.26.66.1 (`bds_bedcmd` 1 à 5) : tête au bloc visé, pied derrière ; refusé sur un lit,
+/// sauf en `destroy` ; `/fill` compte les cibles et s'arrête à la première qui porte déjà un lit.
+#[test]
+fn bed_commands_place_both_halves_like_bds() {
+    use crate::world::block_state_lookup::resolve;
+    let bed = |direction: i32, head: bool| {
+        resolve(&format!(
+            "bed[direction={direction},head_piece_bit={head},occupied_bit=false]"
+        ))
+        .unwrap()
+    };
+    let (system, mut rt) = setup();
+    let out = rt.run(
+        &system,
+        r#"setblock 12 70 6 bed ["direction"=3,"head_piece_bit"=false]"#,
+    );
+    assert_eq!(first(&out).message, "commands.setblock.success", "{out:?}");
+    assert_eq!(rt.world_block_at(12, 70, 6), bed(3, true));
+    assert_eq!(rt.world_block_at(11, 70, 6), bed(3, false));
+    // Sur la tête, le pied ou en `keep` : refusé, avec deux messages différents.
+    let out = rt.run(&system, r#"setblock 11 70 6 bed ["direction"=1]"#);
+    assert_eq!(first(&out).message, "commands.setblock.failed");
+    let out = rt.run(&system, "setblock 12 70 6 bed [] keep");
+    assert_eq!(first(&out).message, "commands.setblock.noChange");
+    // `destroy` casse le lit (les deux moitiés) puis pose le nouveau.
+    let out = rt.run(&system, r#"setblock 12 70 6 bed ["direction"=0] destroy"#);
+    assert_eq!(first(&out).message, "commands.setblock.success");
+    assert_eq!(rt.world_block_at(12, 70, 6), bed(0, true));
+    assert_eq!(rt.world_block_at(12, 70, 5), bed(0, false));
+    assert_eq!(rt.world_block_at(11, 70, 6), block("minecraft:air"));
+    // Pierre sur la tête : le pied part aussi.
+    rt.run(&system, "setblock 12 70 6 stone");
+    assert_eq!(rt.world_block_at(12, 70, 5), block("minecraft:air"));
+
+    let out = rt.run(&system, r#"fill 44 70 6 46 70 6 bed ["direction"=0]"#);
+    assert_eq!(first(&out).params, vec!["3"], "{out:?}");
+    assert_eq!(rt.world_block_at(45, 70, 5), bed(0, false));
+    // Vers l'ouest, le premier pied tombe sur la deuxième cible : BDS s'arrête là et garde le premier lit.
+    let out = rt.run(&system, r#"fill 0 70 10 2 70 10 bed ["direction"=1]"#);
+    assert_eq!(first(&out).message, "commands.fill.unfillable", "{out:?}");
+    assert_eq!(first(&out).params[1], "1, 70, 10");
+    assert_eq!(rt.world_block_at(0, 70, 10), bed(1, true));
+    assert_eq!(rt.world_block_at(1, 70, 10), bed(1, false));
+    assert_eq!(rt.world_block_at(2, 70, 10), block("minecraft:air"));
+}
+
 #[test]
 fn setblock_reports_no_change_like_bds() {
     let (system, mut rt) = setup();

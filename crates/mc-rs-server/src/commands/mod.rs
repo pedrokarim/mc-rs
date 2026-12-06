@@ -48,6 +48,7 @@ mod status;
 mod timings;
 mod version;
 
+mod block_writes;
 mod catalog;
 mod context;
 mod engine;

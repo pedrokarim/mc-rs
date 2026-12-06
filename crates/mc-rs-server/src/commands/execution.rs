@@ -2423,95 +2423,141 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_blocks(&mut self, changes: &[([i32; 3], u32)], batch: bool, destroy: bool) -> u32 {
-        use crate::world::block_registry::BLOCKS;
+        use super::block_writes::{self, BlockGrid};
+        use crate::block::bed;
+
+        /// Le monde de la commande, vu par `block_writes`.
+        struct CacheGrid<'c>(&'c mut crate::world::chunk_cache::ChunkCache);
+        impl BlockGrid for CacheGrid<'_> {
+            fn get(&mut self, pos: [i32; 3]) -> u32 {
+                self.0.get_block(pos[0], pos[1], pos[2])
+            }
+            fn set(&mut self, pos: [i32; 3], id: u32) {
+                self.0.set_block(pos[0], pos[1], pos[2], id);
+                if crate::liquid_flow::Liquid::from_id(id).is_some() {
+                    self.0.block_updates.no_self_update.insert(pos);
+                }
+            }
+        }
+
         // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
-        let mut changed: Vec<([i32; 3], u32, u32)> = Vec::new();
-        {
+        let (writes, broken_colors, bed_entities) = {
             let Ok(mut cache) = self.chunk_cache.lock() else {
                 return 0;
             };
-            for &(pos, block) in changes {
-                let previous = cache.get_block(pos[0], pos[1], pos[2]);
-                // En mode `destroy`, BDS casse le bloc puis pose le nouveau, même identique
-                // (pierre sur pierre : effet de casse et objet lâché).
-                let broken = destroy && previous != BLOCKS.air;
-                if previous != block || broken {
-                    cache.set_block(pos[0], pos[1], pos[2], block);
-                    if crate::liquid_flow::Liquid::from_id(block).is_some() {
-                        cache.block_updates.no_self_update.insert(pos);
-                    }
-                    changed.push((pos, previous, block));
-                }
+            // Couleur des lits cassés, lue avant que leur block entity parte.
+            let writes = {
+                let mut grid = CacheGrid(&mut cache);
+                block_writes::apply(&mut grid, changes, batch, destroy)
+            };
+            let broken_colors: Vec<i8> = writes
+                .broken
+                .iter()
+                .map(|b| bed::color(cache.block_entity(b.pos)))
+                .collect();
+            for &pos in &writes.removed_beds {
+                cache.remove_block_entity(pos);
             }
-        }
-        if changed.is_empty() {
-            return 0;
-        }
-        if destroy {
-            let drops = self.server_state.game_rules.bool("doTileDrops");
-            let mut rng = rand::thread_rng();
-            for &(pos, previous, _) in &changed {
-                if previous == BLOCKS.air {
+            // Lit posé par commande : block entity rouge sur chaque moitié (BDS).
+            let mut bed_entities = Vec::new();
+            for &pos in &writes.beds {
+                if !bed::is_bed(cache.get_block(pos[0], pos[1], pos[2])) {
                     continue;
                 }
-                let center = [
-                    pos[0] as f32 + 0.5,
-                    pos[1] as f32 + 0.5,
-                    pos[2] as f32 + 0.5,
-                ];
-                // LevelEvent ParticlesDestroyBlock (2001), donnée = bloc cassé.
-                let particles =
-                    crate::world::tick::encode_level_event(2001, center, previous as i32);
-                self.broadcast_compressed(packet_id::LEVEL_EVENT, &particles);
-                if drops {
-                    let tool = crate::block_break::HeldTool::hand();
-                    for stack in crate::block_break::drop_stacks(previous, &tool, &mut rng) {
-                        self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(
-                            stack, center,
-                        ));
-                    }
+                cache.set_block_entity(bed::block_entity(pos, bed::DEFAULT_COLOR));
+                if let Some(be) = cache.block_entity(pos) {
+                    bed_entities.push((pos, block_actor_data(pos, &be.network_nbt())));
                 }
             }
-        }
-        // Drapeaux : NEIGHBORS | NETWORK (3) pour un bloc seul ou une casse, NETWORK (2) pour un lot.
-        let flags = if batch && !destroy { 2 } else { 3 };
-        let mut payloads = Vec::new();
-        if batch {
-            let mut by_sub_chunk: std::collections::BTreeMap<[i32; 3], Vec<_>> =
-                std::collections::BTreeMap::new();
-            for &(pos, _, block) in &changed {
-                let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
-                by_sub_chunk.entry(origin).or_default().push(
-                    mc_rs_proto::packets::world::SubChunkBlockChange {
-                        position: pos,
-                        runtime_id: block,
-                        flags,
-                        synced_entity_unique_id: mc_rs_proto::packets::world::NO_SYNCED_ENTITY,
-                        synced_type: 0,
-                    },
+            if !bed_entities.is_empty() {
+                // BDS renvoie au tick suivant les lits posés, en drapeaux 4, avec leurs block entities.
+                let mut seen = std::collections::HashSet::new();
+                let resend: Vec<_> = bed_entities
+                    .iter()
+                    .filter(|(pos, _)| seen.insert(*pos))
+                    .map(|(pos, nbt)| {
+                        let id = cache.get_block(pos[0], pos[1], pos[2]);
+                        ((*pos, id, 4), nbt.clone())
+                    })
+                    .collect();
+                let entries: Vec<_> = resend.iter().map(|(e, _)| *e).collect();
+                let packets = &mut cache.block_updates.effects.packets;
+                packets.extend(sub_chunk_updates(&entries));
+                packets.extend(
+                    resend
+                        .into_iter()
+                        .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
                 );
             }
-            for (origin, standard) in by_sub_chunk {
-                let packet = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
-                    sub_chunk_origin: origin,
-                    standard,
-                    extra: Vec::new(),
-                };
-                payloads.push((packet_id::UPDATE_SUB_CHUNK_BLOCKS, packet.encode()));
+            (writes, broken_colors, bed_entities)
+        };
+        if writes.entries.is_empty() {
+            return writes.changed;
+        }
+        let drops = self.server_state.game_rules.bool("doTileDrops");
+        let mut rng = rand::thread_rng();
+        for (broken, color) in writes.broken.iter().zip(broken_colors) {
+            let pos = broken.pos;
+            let center = [
+                pos[0] as f32 + 0.5,
+                pos[1] as f32 + 0.5,
+                pos[2] as f32 + 0.5,
+            ];
+            // LevelEvent ParticlesDestroyBlock (2001), donnée = bloc cassé.
+            let particles =
+                crate::world::tick::encode_level_event(2001, center, broken.previous as i32);
+            self.broadcast_compressed(packet_id::LEVEL_EVENT, &particles);
+            // Tête de lit cassée : le pied part avec ParticlesDestroyBlockNoSound (2021) à sa position entière ;
+            // un pied cassé emporte la tête sans rien (relevés `destroy_again`, `destroy_foot`).
+            if let Some((other, other_id)) = broken.other_half {
+                if bed::is_head(broken.previous) {
+                    let at = other.map(|v| v as f32);
+                    let event = crate::world::tick::encode_level_event(2021, at, other_id as i32);
+                    self.broadcast_compressed(packet_id::LEVEL_EVENT, &event);
+                }
             }
-        } else {
-            for &(pos, _, block) in &changed {
-                let packet = mc_rs_proto::packets::world::UpdateBlock {
-                    position: pos,
-                    runtime_id: block,
-                    flags,
-                    layer: 0,
-                };
-                payloads.push((packet_id::UPDATE_BLOCK, packet.encode()));
+            if !drops {
+                continue;
+            }
+            let stacks = if bed::is_bed(broken.previous) {
+                // Un seul lit, de la couleur de son block entity (BDS : méta 14 pour un lit posé par commande).
+                crate::item_registry::network_id("minecraft:bed")
+                    .map(|id| {
+                        let mut stack = ItemStack::new(id, 1, 0);
+                        stack.meta = color as u32;
+                        vec![stack]
+                    })
+                    .unwrap_or_default()
+            } else {
+                let tool = crate::block_break::HeldTool::hand();
+                crate::block_break::drop_stacks(broken.previous, &tool, &mut rng)
+            };
+            for stack in stacks {
+                self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(stack, center));
             }
         }
-        self.pending_block_updates.extend(payloads);
-        changed.len() as u32
+        // Un UpdateBlock pour une seule écriture de `/setblock`, sinon un UpdateSubChunkBlocks par sous-chunk
+        // (`/fill`, `/clone`, lit, bloc cassé puis posé), puis les block entities des lits posés.
+        if batch || writes.entries.len() > 1 {
+            self.pending_block_updates
+                .extend(sub_chunk_updates(&writes.entries));
+        } else {
+            let (pos, block, flags) = writes.entries[0];
+            let packet = mc_rs_proto::packets::world::UpdateBlock {
+                position: pos,
+                runtime_id: block,
+                flags,
+                layer: 0,
+            };
+            self.pending_block_updates
+                .push((packet_id::UPDATE_BLOCK, packet.encode()));
+        }
+        self.pending_block_updates.extend(
+            bed_entities
+                .into_iter()
+                .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
+        );
+        writes.changed
     }
 
     fn world_state(&mut self) -> &mut crate::world::tick::WorldState {
@@ -2566,4 +2612,48 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         motd.max_players = max;
         self.raknet.set_motd(motd);
     }
+}
+
+/// UpdateSubChunkBlocks des écritures, un par sous-chunk, dans l'ordre des écritures.
+fn sub_chunk_updates(entries: &[([i32; 3], u32, u32)]) -> Vec<(u32, Vec<u8>)> {
+    let mut groups: Vec<(
+        [i32; 3],
+        Vec<mc_rs_proto::packets::world::SubChunkBlockChange>,
+    )> = Vec::new();
+    for &(pos, block, flags) in entries {
+        let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
+        let change = mc_rs_proto::packets::world::SubChunkBlockChange {
+            position: pos,
+            runtime_id: block,
+            flags,
+            synced_entity_unique_id: mc_rs_proto::packets::world::NO_SYNCED_ENTITY,
+            synced_type: 0,
+        };
+        match groups.iter_mut().find(|(o, _)| *o == origin) {
+            Some((_, standard)) => standard.push(change),
+            None => groups.push((origin, vec![change])),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|(origin, standard)| {
+            let packet = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
+                sub_chunk_origin: origin,
+                standard,
+                extra: Vec::new(),
+            };
+            (packet_id::UPDATE_SUB_CHUNK_BLOCKS, packet.encode())
+        })
+        .collect()
+}
+
+/// Charge utile d'un BlockActorData : position en trois VarInt32 puis NBT réseau (comme
+/// `BlockWorld::send_block_entity`).
+fn block_actor_data(pos: [i32; 3], nbt: &[u8]) -> Vec<u8> {
+    let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
+    writer.write_var_i32(pos[0]);
+    writer.write_var_i32(pos[1]);
+    writer.write_var_i32(pos[2]);
+    writer.write_raw(nbt);
+    writer.into_bytes()
 }
