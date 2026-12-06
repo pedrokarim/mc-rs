@@ -843,7 +843,7 @@ impl PluginManager {
         }
     }
 
-    /// Tick scheduler — appelé chaque server tick. Fire les callbacks Lua dont
+    /// Ordonnanceur, appelé à chaque tick de jeu (20 par seconde) : appelle les fonctions Lua dont
     /// `fire_at_tick` est atteint.
     pub fn tick_scheduler(&mut self) {
         for entry in &mut self.plugins {
@@ -1055,7 +1055,8 @@ fn install_lua_api(lua: &Lua) -> mlua::Result<()> {
         })?,
     )?;
 
-    // schedule.after(delay_ticks, callback) — fire callback dans N server ticks.
+    // schedule_after(delay_ticks, callback) : appelle callback après ce nombre de ticks de jeu (20 par seconde,
+    // comme `TaskScheduler::scheduleDelayedTask` de PocketMine-MP).
     globals.set(
         "schedule_after",
         lua.create_function(|lua, (delay_ticks, handler): (u64, Function)| {

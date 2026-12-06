@@ -515,6 +515,10 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return playStep(second, server, *st.Player2, id)
 	case st.Chat != "":
 		b.chat(st.Chat)
+	case st.Join != nil:
+		return b.joinAttempt(*st.Join)
+	case st.Ping:
+		return b.ping()
 	case st.Stack != nil:
 		if !b.stackRequest(st.Stack) {
 			return "demande de pile sans réponse en 3 s"

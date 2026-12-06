@@ -1,0 +1,48 @@
+{
+  "suite": "refus-hors-ligne",
+  "description": "Authentification Xbox exigée (online-mode de BDS, online_mode de mc-rs) : un joueur hors ligne est refusé, le joueur du banc (authentifié) entre.",
+  "world": {
+    "transport": "raknet",
+    "online_mode": true
+  },
+  "setup": [
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "joueur-hors-ligne",
+      "domain": "connexion",
+      "description": "Un joueur hors ligne (jeton auto-signé) tente de se connecter : paquets reçus avant la coupure.",
+      "steps": [
+        {
+          "join": {
+            "name": "HorsLigne"
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "suite de la connexion",
+          "packets": [
+            "NetworkSettings",
+            "ServerToClientHandshake",
+            "PlayStatus",
+            "Disconnect"
+          ],
+          "names": true
+        },
+        {
+          "packets": [
+            "PlayStatus",
+            "Disconnect"
+          ]
+        }
+      ]
+    }
+  ]
+}

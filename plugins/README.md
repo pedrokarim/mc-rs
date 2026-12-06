@@ -53,8 +53,8 @@ API globale disponible :
 - `warn(message)`
 - `error_log(message)`
 - `broadcast(message)`
-- `schedule_after(ticks, fonction)` : appelle la fonction une fois, après ce nombre de ticks du serveur. Le serveur
-  compte 100 ticks par seconde (PocketMine-MP en compte 20) : `schedule_after(100, f)` attend une seconde.
+- `schedule_after(ticks, fonction)` : appelle la fonction une fois, après ce nombre de ticks de jeu. Le jeu en
+  compte 20 par seconde, comme PocketMine-MP : `schedule_after(20, f)` attend une seconde.
 - `register_event(nom, fonction)` : enregistre un gestionnaire, mais le serveur ne déclenche encore aucun
   événement ; la fonction n'est jamais appelée.
 - `save_default_config()`

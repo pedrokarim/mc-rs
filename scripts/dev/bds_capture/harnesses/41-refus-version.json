@@ -1,0 +1,104 @@
+{
+  "suite": "refus-version",
+  "description": "Client d'une autre version de protocole : le serveur refuse la connexion dès RequestNetworkSettings.",
+  "world": {
+    "transport": "raknet"
+  },
+  "setup": [
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "protocole-ancien",
+      "domain": "connexion",
+      "description": "Un joueur hors ligne annonce le protocole 2224, plus ancien que celui du serveur : paquets reçus avant la coupure.",
+      "steps": [
+        {
+          "join": {
+            "name": "Ancien",
+            "protocol": 2224
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "suite de la connexion",
+          "packets": [
+            "NetworkSettings",
+            "ServerToClientHandshake",
+            "PlayStatus",
+            "Disconnect"
+          ],
+          "names": true
+        },
+        {
+          "packets": [
+            "PlayStatus",
+            "Disconnect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "protocole-recent",
+      "domain": "connexion",
+      "description": "Un joueur hors ligne annonce le protocole 2300, plus récent que celui du serveur.",
+      "steps": [
+        {
+          "join": {
+            "name": "Recent",
+            "protocol": 2300
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "suite de la connexion",
+          "packets": [
+            "NetworkSettings",
+            "ServerToClientHandshake",
+            "PlayStatus",
+            "Disconnect"
+          ],
+          "names": true
+        },
+        {
+          "packets": [
+            "PlayStatus",
+            "Disconnect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "protocole-egal",
+      "domain": "connexion",
+      "description": "Même protocole que le serveur, hors ligne, sans authentification exigée : la connexion est acceptée.",
+      "steps": [
+        {
+          "join": {
+            "name": "Egal"
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "Disconnect"
+          ]
+        }
+      ]
+    }
+  ]
+}

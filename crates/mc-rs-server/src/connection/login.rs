@@ -32,11 +32,17 @@ impl Connection {
                 pkt.protocol_version,
                 mc_rs_proto::CURRENT_PROTOCOL
             );
-            let disconnect = Disconnect {
-                reason: DisconnectReason::Unknown,
-                message: Some("Incompatible protocol version".to_string()),
+            // BDS 1.26.66.1 répond par un PlayStatus seul, sans Disconnect : client trop ancien, ou serveur
+            // trop ancien (banc de parité, suite `refus-version` ; PocketMine-MP
+            // `NetworkSession::disconnectIncompatibleProtocol`).
+            let status = if (pkt.protocol_version as i64) < mc_rs_proto::CURRENT_PROTOCOL as i64 {
+                PlayStatusType::LoginFailedClient
+            } else {
+                PlayStatusType::LoginFailedServer
             };
-            return vec![self.encode_raw_packet(packet_id::DISCONNECT, &disconnect.encode())];
+            return vec![
+                self.encode_raw_packet(packet_id::PLAY_STATUS, &PlayStatus { status }.encode())
+            ];
         }
 
         let settings = NetworkSettings::default_settings();
@@ -55,6 +61,22 @@ impl Connection {
         };
 
         info!("[{}] Login: protocol={}", self.addr, pkt.protocol_version);
+
+        // `online_mode` : jeton OpenID vérifié (`xbox_auth.rs`). Un joueur hors ligne ou mal authentifié reçoit,
+        // comme chez BDS 1.26.66.1, un Disconnect `NotAuthenticated` sans message, juste après NetworkSettings
+        // (banc de parité, suite `refus-hors-ligne`).
+        if let Some(auth) = self.config.xbox_auth.clone() {
+            if let Err(reason) = verify_online_login(&auth, &pkt) {
+                warn!("[{}] Not authenticated: {reason}", self.addr);
+                let disconnect = Disconnect {
+                    reason: DisconnectReason::NotAuthenticated,
+                    message: Some(String::new()),
+                };
+                return vec![
+                    self.encode_compressed_packet(packet_id::DISCONNECT, &disconnect.encode())
+                ];
+            }
+        }
 
         // Parse authInfoJson to extract identity and public key
         match jwt::extract_login_identity(&pkt.chain_data) {
@@ -271,6 +293,22 @@ impl Connection {
                 "NetherNet, no game encryption"
             }
         );
+
+        // Serveur plein : BDS 1.26.66.1 répond au ClientToServerHandshake par un Disconnect `ServerFull`
+        // sans message (suite `refus-plein`).
+        if !self.holds_slot {
+            if !self.config.slots.try_take() {
+                info!("[{}] Server full, connection refused", self.addr);
+                let disconnect = Disconnect {
+                    reason: DisconnectReason::ServerFull,
+                    message: Some(String::new()),
+                };
+                return vec![
+                    self.encode_compressed_packet(packet_id::DISCONNECT, &disconnect.encode())
+                ];
+            }
+            self.holds_slot = true;
+        }
 
         // Send PlayStatus(LOGIN_SUCCESS)
         let play_status = PlayStatus {
@@ -520,6 +558,20 @@ fn write_uuid_pmmp(writer: &mut mc_rs_proto::io::ProtoWriter, uuid_str: &str) {
     p2.reverse();
     writer.write_raw(&p1);
     writer.write_raw(&p2);
+}
+
+/// Login d'un joueur authentifié par Xbox : type d'authentification 0 et jeton OpenID valide.
+fn verify_online_login(
+    auth: &std::sync::Arc<crate::xbox_auth::XboxAuth>,
+    pkt: &Login,
+) -> Result<(), String> {
+    let info: serde_json::Value =
+        serde_json::from_str(&pkt.chain_data).map_err(|e| format!("invalid auth info: {e}"))?;
+    if info["AuthenticationType"].as_i64() != Some(0) {
+        return Err("player is not logged into Xbox Live".into());
+    }
+    let token = info["Token"].as_str().ok_or("missing OpenID token")?;
+    auth.verify(token, &pkt.client_data_jwt).map(|_| ())
 }
 
 #[cfg(test)]

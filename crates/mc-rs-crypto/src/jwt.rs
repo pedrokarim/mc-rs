@@ -258,6 +258,23 @@ fn verify_jwt_signature(jwt: &str, pub_key_b64: &str) -> Result<(), ChainVerifyE
         .map_err(|_| ChainVerifyError::SignatureFailed(0))
 }
 
+/// Jeton auto-signé (données client du Login) : sa clé `x5u` doit être `expected_key_b64` et le signer
+/// (PocketMine-MP `AuthJwtHelper::validateSelfSignedToken`).
+pub fn verify_self_signed(jwt: &str, expected_key_b64: &str) -> Result<(), ChainVerifyError> {
+    let decoded = decode_jwt(jwt)?;
+    let x5u = decoded.header["x5u"]
+        .as_str()
+        .ok_or_else(|| ChainVerifyError::InvalidCertificate("x5u missing".into()))?;
+    let header_der = decode_base64_der(x5u)
+        .map_err(|e| ChainVerifyError::InvalidKey(format!("base64 x5u: {e}")))?;
+    let expected_der = decode_base64_der(expected_key_b64)
+        .map_err(|e| ChainVerifyError::InvalidKey(format!("base64 key: {e}")))?;
+    if header_der != expected_der {
+        return Err(ChainVerifyError::SignatureFailed(0));
+    }
+    verify_jwt_signature(jwt, x5u)
+}
+
 /// Vérifie la chain JWT du Certificate field (login authentifié Xbox).
 /// Algorithme PMMP `XboxAuthJwt::validateLoginJwt` :
 ///   - chain[0] : si header.x5u est la clé Mojang root, signed by Mojang

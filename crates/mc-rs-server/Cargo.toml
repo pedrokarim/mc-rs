@@ -33,3 +33,6 @@ include_dir = { workspace = true }
 zip = { workspace = true }
 aes = { workspace = true }
 cfb8 = { workspace = true }
+# Authentification Xbox (`online_mode`) : clés de Mojang lues en HTTPS, jeton RS256 vérifié.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+jsonwebtoken = "9"

@@ -110,6 +110,7 @@ pub mod player;
 pub mod player_data;
 #[allow(dead_code)]
 pub mod player_registry;
+pub mod player_slots;
 #[allow(dead_code)]
 mod plugin;
 #[allow(dead_code)]
@@ -126,6 +127,7 @@ pub mod resource_pack;
 pub mod scoreboard;
 #[allow(dead_code)]
 mod server_state;
+mod shutdown_signals;
 pub mod sign_storage;
 #[allow(dead_code)]
 pub mod skins;
@@ -151,6 +153,7 @@ pub mod watchdog;
 #[allow(dead_code)]
 mod world;
 mod world_clock;
+pub mod xbox_auth;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -204,13 +207,24 @@ async fn main() {
     let world_dir = config.world_dir();
     crate::player_data::warn_legacy_players_dir();
     let world_seed = config.resolve_world_seed(&world_dir);
-    let conn_config = config.connection_config(world_seed);
     let mut server_state = ServerState::load(
         config.server.motd.clone(),
         config.world.name.clone(),
         world_seed,
         config.server.max_players,
     );
+    let conn_config = config.connection_config(world_seed, server_state.slots.clone());
+    // Règles de départ lues dans server.toml : BDS n'a que la règle de jeu, PocketMine-MP que la clé
+    // `pvp` ; mc-rs applique la règle, que la clé fixe à chaque démarrage.
+    for (rule, on) in [
+        ("pvp", config.gameplay.pvp),
+        ("doDayLightCycle", config.gameplay.do_daylight_cycle),
+        ("doWeatherCycle", config.gameplay.do_weather_cycle),
+    ] {
+        server_state
+            .game_rules
+            .set(rule, crate::game_rules::GameRuleValue::Bool(on));
+    }
     let plugin_manager = Arc::new(Mutex::new(PluginManager::load_from_dir(
         std::path::Path::new(&config.plugins.directory),
         std::path::Path::new("plugin_data"),
@@ -447,6 +461,7 @@ async fn main() {
     let mut shown_bosses: std::collections::HashSet<(SocketAddr, i64)> =
         std::collections::HashSet::new();
     let (console_tx, mut console_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    crate::shutdown_signals::spawn(console_tx.clone());
     let console_tx_stdin = console_tx.clone();
     tokio::spawn(async move {
         let mut lines = BufReader::new(tokio::io::stdin()).lines();
@@ -522,14 +537,13 @@ async fn main() {
     };
     drop(webui_task); // detach — la tâche vit tant que le process tourne
 
-    // ── Query Gamespy v4 (UDP) ──
-    // query_protocol::start lance un thread bloquant qui lit `query_snapshot`
-    // (std::sync, accessible depuis un thread non-tokio). La main loop met à
-    // jour ce snapshot quand le ServerSnapshot webui change.
+    // ── Query (GameSpy 4) ──
+    // Comme PocketMine-MP, sur le port du jeu : RakNet passe les paquets `FE FD` à `query_protocol`. Un
+    // autre port ouvre un socket à part. La boucle principale tient `query_snapshot` à jour.
     let query_snapshot =
         std::sync::Arc::new(std::sync::RwLock::new(crate::query_protocol::QueryStatus {
             motd: config.server.motd.clone(),
-            gametype: "SMP".to_string(),
+            gametype: crate::query_protocol::gametype(config.gameplay.gamemode_id()).to_string(),
             map: config.world.name.clone(),
             num_players: 0,
             max_players: config.server.max_players,
@@ -537,31 +551,32 @@ async fn main() {
             host_ip: "0.0.0.0".to_string(),
             player_names: Vec::new(),
             plugins: String::new(),
+            server_engine: format!("MC-RS {}", env!("CARGO_PKG_VERSION")),
+            whitelist: false,
             version: mc_rs_proto::MINECRAFT_VERSION.to_string(),
         }));
 
     if config.query.enabled {
-        let bind = format!("{}:{}", config.query.address, config.query.port);
-        let snap_clone = query_snapshot.clone();
-        let status_fn = move || {
-            snap_clone.read().map(|s| s.clone()).unwrap_or_else(|_| {
-                crate::query_protocol::QueryStatus {
-                    motd: String::new(),
-                    gametype: "SMP".into(),
-                    map: String::new(),
-                    num_players: 0,
-                    max_players: 0,
-                    host_port: 0,
-                    host_ip: String::new(),
-                    player_names: Vec::new(),
-                    plugins: String::new(),
-                    version: String::new(),
-                }
-            })
-        };
-        match crate::query_protocol::start(&bind, status_fn) {
-            Ok(()) => info!("[query] listening on {}", bind),
-            Err(e) => warn!("[query] failed to bind {}: {e}", bind),
+        let snapshot = query_snapshot.clone();
+        let handler = std::sync::Arc::new(crate::query_protocol::QueryHandler::new(move || {
+            snapshot
+                .read()
+                .map(|s| s.clone())
+                .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+        }));
+        let port = config.query.port;
+        if port == 0 || port == config.server.port {
+            let shared = handler.clone();
+            raknet.set_raw_handler(std::sync::Arc::new(move |packet, peer| {
+                shared.handle(packet, peer)
+            }));
+            info!("[query] answering on the game port {}", config.server.port);
+        } else {
+            let bind = format!("{}:{}", config.query.address, port);
+            match crate::query_protocol::start_dedicated(&bind, handler) {
+                Ok(()) => info!("[query] listening on {}", bind),
+                Err(e) => warn!("[query] failed to bind {}: {e}", bind),
+            }
         }
     }
 
@@ -759,9 +774,19 @@ async fn main() {
                         .default_gamemode
                         .unwrap_or_else(|| config.gameplay.gamemode_id());
                     // Snapshot Query : reflète num_players + player_names temps réel.
+                    // Ping RakNet et signalisation NetherNet : joueurs placés, comme BDS (suite `refus-plein`).
+                    let placed = server_state.slots.taken();
+                    let mut motd = raknet.motd();
+                    if motd.online_players != placed {
+                        motd.online_players = placed;
+                        raknet.set_motd(motd);
+                    }
                     if let Ok(mut qs) = query_snapshot.write() {
                         qs.num_players = players_snap.len() as u32;
                         qs.player_names = players_snap.iter().map(|p| p.name.clone()).collect();
+                        qs.gametype = crate::query_protocol::gametype(live_gamemode).to_string();
+                        qs.max_players = server_state.max_players;
+                        qs.whitelist = server_state.persistent.whitelist_enabled;
                     }
                     if let Ok(mut snap) = webui_snapshot.try_write() {
                         snap.tps = current_tps;
@@ -989,10 +1014,13 @@ async fn main() {
                 }
 
                 drop(phase);
-                // Tick Lua plugin scheduler chaque server tick (100 TPS).
+                // Ordonnanceur des plugins : il compte en ticks de jeu (20 par seconde), comme le
+                // `TaskScheduler` de PocketMine-MP.
                 let phase = crate::timings::phase("plugins");
-                if let Ok(mut manager) = plugin_manager.lock() {
-                    manager.tick_scheduler();
+                if game_tick {
+                    if let Ok(mut manager) = plugin_manager.lock() {
+                        manager.tick_scheduler();
+                    }
                 }
                 drop(phase);
 

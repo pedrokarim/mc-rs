@@ -1,0 +1,60 @@
+{
+  "suite": "refus-plein",
+  "description": "Serveur plein (un joueur au plus) : le ping annonce le compte, une seconde connexion est refusée.",
+  "world": {
+    "transport": "raknet",
+    "max_players": 1,
+    "lan_visibility": true
+  },
+  "setup": [
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "ping-plein",
+      "domain": "connexion",
+      "description": "Ping RakNet avec le joueur du banc connecté : joueurs et maximum annoncés.",
+      "steps": [
+        {
+          "ping": true
+        }
+      ],
+      "compare": []
+    },
+    {
+      "name": "connexion-de-trop",
+      "domain": "connexion",
+      "description": "Un second joueur, hors ligne, tente de se connecter au serveur plein : paquets reçus avant la coupure.",
+      "steps": [
+        {
+          "join": {
+            "name": "DeTrop"
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "suite de la connexion",
+          "packets": [
+            "NetworkSettings",
+            "ServerToClientHandshake",
+            "PlayStatus",
+            "Disconnect"
+          ],
+          "names": true
+        },
+        {
+          "packets": [
+            "PlayStatus",
+            "Disconnect"
+          ]
+        }
+      ]
+    }
+  ]
+}

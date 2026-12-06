@@ -82,6 +82,11 @@ type step struct {
 	// Clic dans le vide avec l'objet tenu (PlayerAuthInput), puis relâchement (ReleaseItem) : tir à l'arc.
 	UseAir  bool `json:"use_air"`
 	Release bool `json:"release"`
+	// Connexion d'un joueur de plus, hors ligne (parity_join.go) : ses paquets reçus rejoignent ceux du joueur
+	// du banc, et l'issue (acceptée, refusée) est relevée.
+	Join *joinStep `json:"join"`
+	// Ping RakNet hors connexion : relève les joueurs connectés et le maximum annoncés.
+	Ping bool `json:"ping"`
 }
 
 func (s step) String() string {
@@ -128,6 +133,10 @@ func (s step) String() string {
 		return "clic dans le vide"
 	case s.Release:
 		return "relâchement de l'objet"
+	case s.Join != nil:
+		return "connexion de " + s.Join.Name
+	case s.Ping:
+		return "ping"
 	case s.OpenInventory:
 		return "ouverture de l'inventaire"
 	case s.CrafterSlot != nil:

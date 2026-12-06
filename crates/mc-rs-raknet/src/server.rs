@@ -103,6 +103,10 @@ impl RakNetPeer {
     }
 }
 
+/// Paquet qui n'est pas du RakNet, reçu d'une adresse sans session (RakLib `rawPacketFilters`, par
+/// lequel PocketMine-MP sert Query sur le port du jeu) : la réponse rendue part par le même socket.
+pub type RawPacketHandler = Arc<dyn Fn(&[u8], SocketAddr) -> Option<Vec<u8>> + Send + Sync>;
+
 /// The RakNet server — manages UDP socket and all sessions.
 pub struct RakNetServer {
     io: UdpIo,
@@ -114,6 +118,7 @@ pub struct RakNetServer {
     /// session RakNet. Retirés quand le transport ferme le canal.
     external: HashMap<SocketAddr, mpsc::UnboundedSender<Vec<u8>>>,
     pending_peers: Vec<RakNetPeer>,
+    raw_handler: Option<RawPacketHandler>,
 }
 
 impl RakNetServer {
@@ -136,7 +141,13 @@ impl RakNetServer {
             sessions: HashMap::new(),
             external: HashMap::new(),
             pending_peers: Vec::new(),
+            raw_handler: None,
         })
+    }
+
+    /// Branche le traitement des paquets qui ne sont pas du RakNet (voir [`RawPacketHandler`]).
+    pub fn set_raw_handler(&mut self, handler: RawPacketHandler) {
+        self.raw_handler = Some(handler);
     }
 
     /// Take a newly connected peer (if any).
@@ -238,11 +249,21 @@ impl RakNetServer {
             _ if id::is_ack(packet_id) || id::is_nack(packet_id) || id::is_datagram(packet_id) => {
                 if let Some(session) = self.sessions.get_mut(&addr) {
                     session.handle_raw_packet(packet);
+                } else {
+                    self.handle_raw(packet, addr);
                 }
             }
-            _ => {
-                trace!("Unknown packet 0x{:02X} from {}", packet_id, addr);
-            }
+            _ => self.handle_raw(packet, addr),
+        }
+    }
+
+    /// Comme RakLib : un paquet d'une adresse sans session, qui n'est pas un paquet hors connexion de
+    /// RakNet, va au traitement brut (Query commence par `FE FD`, que RakNet lirait comme un ACK).
+    fn handle_raw(&self, packet: &[u8], addr: SocketAddr) {
+        let reply = self.raw_handler.as_ref().and_then(|h| h(packet, addr));
+        match reply {
+            Some(reply) => self.io.send(reply, addr),
+            None => trace!("Unknown packet 0x{:02X} from {}", packet[0], addr),
         }
     }
 

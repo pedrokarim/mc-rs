@@ -117,6 +117,7 @@ pub struct Disconnect {
 #[repr(i32)]
 pub enum DisconnectReason {
     Unknown = 0,
+    ServerFull = 25,
     NotAuthenticated = 46,
     Kicked = 55,
     ServerShutdown = 68,

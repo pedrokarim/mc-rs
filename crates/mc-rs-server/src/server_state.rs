@@ -36,6 +36,8 @@ pub struct ServerState {
     /// Spawn du monde chargé (`level.dat.json`), fixé par `/setworldspawn`.
     pub world_spawn: Option<[f32; 3]>,
     pub max_players: u32,
+    /// Places du serveur (`max_players` et joueurs placés), partagées avec les connexions.
+    pub slots: std::sync::Arc<crate::player_slots::PlayerSlots>,
     /// Tableau des scores du monde (`worlds/<monde>/scoreboard.json`).
     pub scoreboard: crate::scoreboard::Scoreboard,
     /// État des commandes : fonctions, programmations, zones chargées, permissions d'entrée.
@@ -84,6 +86,7 @@ impl ServerState {
             world_seed,
             world_spawn: None,
             max_players,
+            slots: std::sync::Arc::new(crate::player_slots::PlayerSlots::new(max_players)),
             scoreboard: crate::scoreboard::Scoreboard::load(&crate::config::world_dir(&world_name)),
             command_state: crate::commands::CommandState::load(&crate::config::world_dir(
                 &world_name,

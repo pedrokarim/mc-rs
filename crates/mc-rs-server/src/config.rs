@@ -19,10 +19,13 @@ sub_motd = "Powered by Rust"
 # Port UDP d'écoute
 port = 19132
 
-# Nombre maximum de joueurs simultanés
+# Nombre maximum de joueurs simultanés. Au-delà, le joueur est refusé comme sur BDS
+# (« Le serveur est plein »), et le ping de la liste des serveurs affiche le compte.
 max_players = 20
 
-# Authentification Xbox Live (true = online, false = cracké)
+# Authentification Xbox Live : true vérifie le jeton de chaque joueur auprès des services
+# de Minecraft (accès HTTPS sortant nécessaire) et refuse les joueurs non connectés à Xbox Live,
+# comme BDS (online-mode, activé par défaut chez lui) ; false accepte tout le monde.
 online_mode = false
 
 # Distance de vue maximale en chunks (2-32)
@@ -48,22 +51,21 @@ generation_threads = 0
 
 [gameplay]
 # Mode de jeu par défaut : "survival", "creative", "adventure", "spectator"
-gamemode = "creative"
+# (survie, comme BDS et PocketMine-MP ; une valeur inconnue donne aussi la survie)
+gamemode = "survival"
 
 # Difficulté : "peaceful", "easy", "normal", "hard"
 difficulty = "normal"
 
-# Activer le PvP entre joueurs
+# Activer le PvP entre joueurs : valeur de départ de la règle de jeu pvp, relue à chaque
+# démarrage ; /gamerule pvp la change ensuite jusqu'à l'arrêt du serveur.
 pvp = true
 
-# Activer le cycle jour/nuit (journées de 20 minutes)
+# Activer le cycle jour/nuit (journées de 20 minutes) : règle doDaylightCycle au démarrage
 do_daylight_cycle = true
 
-# Activer les changements de météo (pluie, orage)
+# Activer les changements de météo (pluie, orage) : règle doWeatherCycle au démarrage
 do_weather_cycle = false
-
-# Rayon de protection du spawn en blocs (0 = désactivé)
-spawn_protection = 16
 
 [logging]
 # Dossier où sont écrits les fichiers de log
@@ -127,11 +129,14 @@ port = 25575
 password = ""
 
 [query]
-# Query Gamespy v4 (UDP) : status serveur public (motd, joueurs, version).
-# Utilisé par les outils tiers (BungeeCord, GameTracker, etc.). Lecture seule.
+# Query GameSpy 4 (UDP) : état public du serveur (motd, joueurs, version), lu par
+# les outils tiers (GameTracker, sites de listes de serveurs). Lecture seule.
 enabled = false
+
+# 0 : répondre sur le port du jeu ([server] port), comme PocketMine-MP. Un autre
+# port ouvre un socket à part, sur `address`.
+port = 0
 address = "0.0.0.0"
-port = 19132
 
 [plugins]
 # Dossier des plugins. Leurs données vont dans plugin_data/, à côté de ce fichier.
@@ -367,8 +372,9 @@ fn default_rcon_port() -> u16 {
 fn default_query_address() -> String {
     "0.0.0.0".to_string()
 }
+/// 0 : le port du jeu, comme PocketMine-MP (Query passe par le socket RakNet).
 fn default_query_port() -> u16 {
-    19132
+    0
 }
 
 impl Default for RconSection {
@@ -453,8 +459,6 @@ pub struct GameplaySection {
     pub do_daylight_cycle: bool,
     #[serde(default)]
     pub do_weather_cycle: bool,
-    #[serde(default = "default_spawn_protection")]
-    pub spawn_protection: i32,
 }
 
 /// Subset of config values needed by each Connection.
@@ -467,6 +471,10 @@ pub struct ConnectionConfig {
     pub generator_id: i32, // 1=infinite, 2=flat for StartGame
     pub world_seed: u64,
     pub resource_pack_must_accept: bool,
+    /// Places du serveur, partagées avec la boucle principale (`player_slots.rs`).
+    pub slots: Arc<crate::player_slots::PlayerSlots>,
+    /// `online_mode` : vérification des jetons Xbox (`xbox_auth.rs`) ; `None` hors ligne.
+    pub xbox_auth: Option<Arc<crate::xbox_auth::XboxAuth>>,
 }
 
 /// Dossier d'un monde : `worlds/<name>`. Tout ce qui appartient au monde y est rangé (chunks, `level.dat.json`,
@@ -519,9 +527,6 @@ fn default_difficulty() -> String {
 }
 fn default_true() -> bool {
     true
-}
-fn default_spawn_protection() -> i32 {
-    16
 }
 fn default_log_dir() -> String {
     "logs".to_string()
@@ -587,7 +592,6 @@ impl Default for GameplaySection {
             pvp: true,
             do_daylight_cycle: true,
             do_weather_cycle: false,
-            spawn_protection: default_spawn_protection(),
         }
     }
 }
@@ -599,7 +603,8 @@ impl GameplaySection {
             "creative" | "1" => 1,
             "adventure" | "2" => 2,
             "spectator" | "3" => 3,
-            _ => 1, // default creative
+            // Valeur inconnue : survie, le mode par défaut de BDS (`gamemode=survival`) et de PocketMine-MP.
+            _ => 0,
         }
     }
 
@@ -609,7 +614,7 @@ impl GameplaySection {
             "creative" | "1" => "Creative",
             "adventure" | "2" => "Adventure",
             "spectator" | "3" => "Spectator",
-            _ => "Creative",
+            _ => "Survival",
         }
     }
 
@@ -676,6 +681,17 @@ impl ServerConfig {
                         Self::default()
                     }
                 };
+                // `spawn_protection` n'est plus lu : BDS ne protège pas le spawn, et PocketMine-MP a retiré
+                // cette protection en 4.0 au profit d'un plugin (BasicSpawnProtection).
+                if toml::from_str::<toml::Value>(&content)
+                    .ok()
+                    .and_then(|v| v.get("gameplay")?.get("spawn_protection")?.as_integer())
+                    .is_some_and(|radius| radius > 0)
+                {
+                    notes.warn.push(format!(
+                        "{path}: spawn_protection is ignored, BDS has no spawn protection (a plugin can add one)"
+                    ));
+                }
                 notes.info.push(format!(
                     "Config loaded from {}\n  Server: {}:{} (max {} players)\n  World: \"{}\" ({}, seed={})\n  Gameplay: {}, {}, daylight={}, weather={}",
                     path,
@@ -742,7 +758,11 @@ impl ServerConfig {
     }
 
     /// Build a ConnectionConfig from the full server config.
-    pub fn connection_config(&self, world_seed: u64) -> Arc<ConnectionConfig> {
+    pub fn connection_config(
+        &self,
+        world_seed: u64,
+        slots: Arc<crate::player_slots::PlayerSlots>,
+    ) -> Arc<ConnectionConfig> {
         Arc::new(ConnectionConfig {
             default_gamemode: self.gameplay.gamemode_id(),
             difficulty: self.gameplay.difficulty_id(),
@@ -755,6 +775,11 @@ impl ServerConfig {
             },
             world_seed,
             resource_pack_must_accept: self.resource_pack.must_accept,
+            slots,
+            xbox_auth: self
+                .server
+                .online_mode
+                .then(crate::xbox_auth::XboxAuth::start),
         })
     }
 }
@@ -775,5 +800,22 @@ mod tests {
         assert_eq!(config.nethernet.public_ip, None);
         assert_eq!(config.nethernet.key_file, default_nethernet_key_file());
         assert_eq!(config.world.generator, "normal");
+        // Survie par défaut, comme BDS et PocketMine-MP ; Query sur le port du jeu, comme PocketMine-MP.
+        assert_eq!(config.gameplay.gamemode, "survival");
+        assert_eq!(config.gameplay.gamemode_id(), 0);
+        assert!(!config.query.enabled);
+        assert_eq!(config.query.port, 0);
+        assert!(!config.server.online_mode);
+    }
+
+    #[test]
+    fn unknown_gamemode_falls_back_to_survival() {
+        let config: ServerConfig =
+            toml::from_str("[gameplay]\ngamemode = \"hardcore\"\n").expect("server.toml invalide");
+        assert_eq!(config.gameplay.gamemode_id(), 0);
+        assert_eq!(config.gameplay.gamemode_display(), "Survival");
+        let config: ServerConfig =
+            toml::from_str("[gameplay]\ngamemode = \"creative\"\n").expect("server.toml invalide");
+        assert_eq!(config.gameplay.gamemode_id(), 1);
     }
 }

@@ -85,6 +85,14 @@ pub fn protocol_game_type(internal_game_mode: i32) -> i32 {
     }
 }
 
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if self.holds_slot {
+            self.config.slots.release();
+        }
+    }
+}
+
 #[cfg(test)]
 mod game_type_tests {
     use super::protocol_game_type;
@@ -162,6 +170,9 @@ pub struct Connection {
     pub world_spawn_block: Option<[i32; 3]>,
     /// Position de réapparition annoncée au client (Respawn `READY_TO_SPAWN`), reprise à l'action RESPAWN.
     pub pending_respawn: Option<[f32; 3]>,
+    /// Place prise sur le serveur une fois le chiffrement établi, rendue quand la connexion disparaît
+    /// (`player_slots.rs`).
+    holds_slot: bool,
     pub position: [f32; 3],
     pub pitch: f32,
     pub yaw: f32,
@@ -335,6 +346,7 @@ impl Connection {
                 ]
             }),
             pending_respawn: None,
+            holds_slot: false,
             position: spawn_position,
             pitch: 0.0,
             yaw: 0.0,

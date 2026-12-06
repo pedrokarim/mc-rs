@@ -25,6 +25,14 @@ type worldConfig struct {
 	Difficulty string `json:"difficulty"`
 	// Transport de BDS : nethernet (défaut) ou raknet, qui accepte un second joueur hors ligne.
 	Transport string `json:"transport"`
+	// Joueurs au plus (max-players de BDS, max_players de mc-rs) ; 0 garde la valeur du banc (10 chez BDS,
+	// 4 chez mc-rs).
+	MaxPlayers int `json:"max_players"`
+	// Authentification Xbox exigée (online-mode de BDS, online_mode de mc-rs). Le joueur du banc est
+	// authentifié ; le second joueur et les connexions de l'étape join sont hors ligne.
+	OnlineMode bool `json:"online_mode"`
+	// BDS visible sur le réseau local (enable-lan-visibility) : sans elle, il ne répond pas au ping RakNet.
+	LanVisibility bool `json:"lan_visibility"`
 }
 
 func (w worldConfig) withDefaults() worldConfig {
@@ -215,20 +223,23 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 		"gamemode":                             w.Gamemode,
 		"difficulty":                           w.Difficulty,
 		"allow-cheats":                         "true",
-		"online-mode":                          "false",
+		"online-mode":                          fmt.Sprint(w.OnlineMode),
 		"allow-list":                           "false",
 		"default-player-permission-level":      "operator",
 		"view-distance":                        fmt.Sprint(b.viewDistance),
 		"max-players":                          fmt.Sprint(max(b.maxPlayers, 10)),
 		"tick-distance":                        "4",
 		"client-side-chunk-generation-enabled": "false",
-		"enable-lan-visibility":                "false",
+		"enable-lan-visibility":                fmt.Sprint(w.LanVisibility),
 		"player-idle-timeout":                  "0",
 		"content-log-console-output-enabled":   "false",
 		"transport":                            "nethernet",
 	}
 	if w.Transport == "raknet" {
 		values["transport"] = "raknet"
+	}
+	if w.MaxPlayers > 0 {
+		values["max-players"] = fmt.Sprint(w.MaxPlayers)
 	}
 	if w.Generator == "flat" {
 		values["level-type"] = "FLAT"
@@ -279,13 +290,17 @@ func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverP
 			return nil, err
 		}
 	}
+	maxPlayers := max(m.maxPlayers, 4)
+	if w.MaxPlayers > 0 {
+		maxPlayers = w.MaxPlayers
+	}
 	config := fmt.Sprintf(`# Écrit par bds-capture parity à chaque suite : ne pas modifier à la main.
 [server]
 motd = "mc-rs parity"
 sub_motd = "parity"
 port = %d
 max_players = %d
-online_mode = false
+online_mode = %t
 view_distance = %d
 tick_rate = 10
 
@@ -323,7 +338,7 @@ must_accept = false
 
 [menu_forge]
 enabled = false
-`, m.port, max(m.maxPlayers, 4), m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
+`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

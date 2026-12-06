@@ -2378,6 +2378,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn set_max_players(&mut self, max: u32) {
         self.server_state.max_players = max;
+        self.server_state.slots.set_max(max);
         let mut motd = self.raknet.motd();
         motd.name = self.server_state.server_motd.clone();
         motd.max_players = max;
