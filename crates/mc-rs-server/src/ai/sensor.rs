@@ -21,7 +21,8 @@ fn line_of_sight(cache: &mut ChunkCache, from: [f32; 3], to: [f32; 3]) -> bool {
         let x = (from[0] + d[0] * t).floor() as i32;
         let y = (from[1] + d[1] * t).floor() as i32;
         let z = (from[2] + d[2] * t).floor() as i32;
-        if !collision_boxes(cache.get_block(x, y, z)).is_empty() {
+        // Un chunk absent cache la vue : le lire le chargerait sur la boucle principale.
+        if !cache.readable(x, z) || !collision_boxes(cache.get_block(x, y, z)).is_empty() {
             return false;
         }
     }

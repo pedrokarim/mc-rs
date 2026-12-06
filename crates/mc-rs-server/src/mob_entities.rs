@@ -2759,6 +2759,11 @@ impl MobEntityManager {
             if entity.base.dimension != chunk_cache.dimension() {
                 continue;
             }
+            // Hors de la zone simulée, comme une entité au-delà de la distance de simulation de BDS : sa
+            // physique et son IA liraient un chunk absent, chargé alors sur la boucle principale.
+            if !neighbour_chunks_loaded(chunk_cache, entity.base.position) {
+                continue;
+            }
 
             entity.attack_time = entity.attack_time.saturating_sub(1);
 
@@ -3318,6 +3323,13 @@ impl MobEntityManager {
             }
         }
     }
+}
+
+/// Les 3 × 3 chunks autour de `position` se lisent-ils sans chargement ([`ChunkCache::readable`]) ? Un mob ne lit
+/// pas plus loin pendant son tick (physique, IA, téléportation de l'enderman à 16 blocs au plus).
+pub(crate) fn neighbour_chunks_loaded(cache: &ChunkCache, position: [f32; 3]) -> bool {
+    let (x, z) = (position[0].floor() as i32, position[2].floor() as i32);
+    (-1..=1).all(|dx| (-1..=1).all(|dz| cache.readable(x + dx * 16, z + dz * 16)))
 }
 
 /// Le mob a-t-il les pieds dans l'eau ?
@@ -3972,6 +3984,67 @@ mod tests {
         assert!(is_supporting_block(BLOCKS.stone));
         assert!(!is_supporting_block(BLOCKS.air));
         assert!(!is_supporting_block(BLOCKS.short_grass));
+    }
+
+    /// Un mob dont les chunks voisins ne sont pas en mémoire ne fait rien et ne charge rien (cache avec workers,
+    /// comme au serveur) ; une fois les 3 × 3 chunks chargés par les workers, il tombe.
+    #[test]
+    fn mob_without_loaded_neighbours_waits_without_loading() {
+        let worlds = crate::world::worlds::Worlds::from_shared_storage(None, 42, "flat");
+        worlds.start_chunk_workers(1);
+        let cache = worlds.overworld();
+        let mut mobs = MobEntityManager::new();
+        let entity_id = mobs
+            .spawn(MobKind::Zombie, [0.5, 70.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let height = |mobs: &MobEntityManager| {
+            mobs.all()
+                .find(|e| e.base.entity_runtime_id == entity_id)
+                .map(|e| e.base.position[1])
+                .unwrap()
+        };
+        for _ in 0..20 {
+            let _ = mobs.tick(&mut cache.lock().unwrap(), &[], false);
+        }
+        assert_eq!(height(&mobs), 70.0, "mob figé hors de la zone simulée");
+        assert_eq!(
+            cache.lock().unwrap().cached_count(),
+            0,
+            "aucun chunk chargé"
+        );
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        loop {
+            let mut guard = cache.lock().unwrap();
+            let mut ready = true;
+            for cx in -1..=1 {
+                for cz in -1..=1 {
+                    ready &= guard.request_chunk(cx, cz, 0);
+                }
+            }
+            if ready {
+                break;
+            }
+            drop(guard);
+            assert!(
+                std::time::Instant::now() < deadline,
+                "chunks jamais chargés"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        for _ in 0..20 {
+            let _ = mobs.tick(&mut cache.lock().unwrap(), &[], false);
+        }
+        assert!(
+            height(&mobs) < 70.0,
+            "le mob tombe une fois ses voisins chargés"
+        );
+        assert_eq!(
+            cache.lock().unwrap().cached_count(),
+            9,
+            "rien chargé de plus"
+        );
     }
 
     #[test]

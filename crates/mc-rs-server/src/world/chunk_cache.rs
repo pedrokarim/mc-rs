@@ -1071,6 +1071,12 @@ impl ChunkCache {
             .contains_key(&(world_x.div_euclid(16), world_z.div_euclid(16)))
     }
 
+    /// Vrai si lire la colonne ne charge rien sur le thread appelant : son chunk est en mémoire, ou le cache n'a pas
+    /// de workers et charge sur place par conception (outils, tests ; voir [`Self::request_chunk`]).
+    pub fn readable(&self, world_x: i32, world_z: i32) -> bool {
+        self.workers.is_none() || self.is_loaded(world_x, world_z)
+    }
+
     /// Vrai si `world_y` est dans les bornes de hauteur de la dimension.
     pub fn in_height(&self, world_y: i32) -> bool {
         let (min_y, height) = self.y_bounds();

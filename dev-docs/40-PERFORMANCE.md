@@ -324,6 +324,19 @@ Mesure sur la graine du 6 décembre (monde neuf, origine dans l'océan, point tr
 recherche de 6,6 à 9,5 s sur les workers selon la charge de la machine, aucun gel de la boucle, réponse à
 `RequestNetworkSettings` en 4 à 33 ms (14 497 ms avant). Tests : `world::default_spawn`.
 
+### Mobs hors de la zone simulée
+
+`mob_entities.rs` (`neighbour_chunks_loaded`), `ai/sensor.rs`. Un mob du dernier anneau de chunks gardés lisait
+parfois un chunk absent, chargé alors sur la boucle principale (70 à 210 ms, trois fois en `vol-30`). Un mob dont
+les 3 × 3 chunks voisins ne sont pas tous en mémoire ne fait plus rien pendant le tick, comme une entité au-delà
+de la distance de simulation de BDS ; sa physique, son IA et la téléportation de l'enderman (16 blocs au plus)
+ne lisent pas plus loin. La ligne de vue d'un mob vers un joueur s'arrête sur un chunk absent. Un cache sans
+workers (outils, tests) charge toujours sur place (`ChunkCache::readable`).
+
+Une passe `vol-30` de chaque version, le 6 décembre, machine chargée par d'autres compilations : avant, 2 chunks
+chargés hors des workers, phase `mobs` au plus 377 ms, tick de jeu au plus 382 ms ; après, aucun chunk chargé
+hors des workers, `mobs` au plus 23 ms, tick au plus 60 ms. Test : `mob_without_loaded_neighbours_waits_without_loading`.
+
 ### Varech posé sur l'ancien fond de l'océan
 
 `world/worldgen/decoration.rs`, `world/worldgen/noise_chunk.rs`. Sur 4 096 chunks générés autour du point
@@ -358,8 +371,6 @@ Restent aussi :
 
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
   suivante, avec capture de la pile d'appel, n'en a eu aucun.
-- Un mob du dernier anneau de chunks gardés lit parfois un chunk déchargé, chargé alors sur la boucle
-  principale (70 à 210 ms, trois fois en `vol-30`) ; commentaire `shortcut:` de `chunks_in_use`.
 
 ## Rejouer la mesure
 

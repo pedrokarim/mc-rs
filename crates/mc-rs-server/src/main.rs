@@ -2860,9 +2860,8 @@ fn broadcast_entity_remove_culled(
 /// projectiles autres que les flèches, TNT amorcée, blocs qui tombent), et les voisins de ceux-là comme de chaque
 /// mob resté dans les chunks gardés (sa physique et son IA lisent les blocs autour de lui). Les autres entités
 /// partent avec leur chunk, écrites sur le disque comme chez BDS (`entity_storage::unload_chunks`).
-// shortcut: un mob du dernier anneau de chunks gardés lit encore parfois un chunk déchargé, chargé alors sur la
-// boucle principale (70 à 210 ms, trois fois en vol-30 le 2026-12-06) ; à reprendre en ne faisant agir que les
-// mobs dont les chunks voisins sont chargés, comme les entités hors de la distance de simulation de BDS.
+// Un mob dont les 3 × 3 chunks voisins ne sont pas tous en mémoire ne fait rien (`MobEntityManager::tick`) : celui
+// du dernier anneau gardé ne charge plus de chunk sur la boucle.
 fn chunks_in_use(
     connections: &HashMap<SocketAddr, Connection>,
     mobs: &MobEntityManager,
