@@ -134,6 +134,7 @@ pub mod spawn_rules_vanilla;
 #[allow(dead_code)]
 pub mod stack_sizes;
 pub mod station;
+mod structure_mobs;
 pub mod tick_clock;
 pub mod timings;
 #[allow(dead_code)]
@@ -1016,6 +1017,14 @@ async fn main() {
                                 &mut cache,
                                 &mut mob_entities,
                             );
+                        }
+                    }
+                    // Créatures des structures des chunks générés (`structure_mobs.rs`).
+                    let difficulty =
+                        server_state.effective_difficulty(config.gameplay.difficulty_id());
+                    for dim in active_dimensions(&connections) {
+                        if let Ok(mut cache) = worlds.get(dim).lock() {
+                            crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty);
                         }
                     }
 

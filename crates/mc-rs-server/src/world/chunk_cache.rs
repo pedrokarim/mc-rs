@@ -39,6 +39,9 @@ pub struct ChunkColumn {
     pub block_entities: Vec<crate::block_entities::BlockEntity>,
     /// Lumière des blocs et du ciel (`world/light.rs`), calculée à l'arrivée du chunk.
     pub light: super::light::ChunkLight,
+    /// Créatures des structures d'un chunk qui vient d'être généré, à créer une fois
+    /// ([`ChunkCache::take_structure_mobs`]) ; vide pour un chunk lu sur le disque.
+    pub structure_mobs: Vec<super::worldgen::structures::StructureMob>,
 }
 
 impl ChunkColumn {
@@ -154,18 +157,25 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         cached_zlib_batch: None,
         block_entities,
         light: super::light::ChunkLight::dark(0, 0),
+        structure_mobs: Vec::new(),
     })
 }
 
 /// Génère un chunk avec le générateur configuré. Le Nether (forteresse) et le générateur `noise`
 /// (structures) émettent des block entities.
 fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
+    let mut structure_mobs = Vec::new();
     let (sub_count, payload, block_entities) = match generator {
         "flat" => {
             let (c, p) = super::flat_generator::generate_flat_chunk();
             (c, p, Vec::new())
         }
-        "noise" => super::worldgen::noise_chunk::generate_noise_chunk(cx, cz, seed),
+        "noise" => {
+            let (c, p, b, mobs) =
+                super::worldgen::noise_chunk::generate_noise_chunk_with_mobs(cx, cz, seed);
+            structure_mobs = mobs;
+            (c, p, b)
+        }
         // Nether : terrain + décoration + forteresse (avec coffres/spawners).
         "nether" => super::nether_generator::generate_nether_chunk(cx, cz, seed),
         // End : relief, piliers, cités (avec coffres) et décoration.
@@ -191,6 +201,7 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         cached_zlib_batch: None,
         block_entities,
         light: super::light::ChunkLight::dark(0, 0),
+        structure_mobs,
     }
 }
 
@@ -263,6 +274,8 @@ pub struct ChunkCache {
     dimension: i32,
     /// Chunks confiés aux workers et pas encore insérés.
     pending: HashSet<(i32, i32)>,
+    /// Créatures des structures des chunks générés depuis le dernier [`Self::take_structure_mobs`].
+    structure_mobs: Vec<super::worldgen::structures::StructureMob>,
     /// Workers de chargement et de génération ; sans eux, `request_chunk` charge sur place.
     workers: Option<WorkerLink>,
     /// Mises à jour programmées, file des voisins, règles et effets des blocs de cette dimension
@@ -416,6 +429,7 @@ impl ChunkCache {
             generator: generator.to_lowercase(),
             dimension,
             pending: HashSet::new(),
+            structure_mobs: Vec::new(),
             workers: None,
             block_updates: Default::default(),
             sky_light_update: LightUpdate::new(LightKind::Sky),
@@ -485,14 +499,21 @@ impl ChunkCache {
 
     /// Insère un chunk chargé ou généré, sauf s'il est déjà en mémoire (chargé sur place entre-temps, et
     /// peut-être déjà modifié : on garde celui-là).
-    fn insert_column(&mut self, cx: i32, cz: i32, column: ChunkColumn, generated: bool) {
+    fn insert_column(&mut self, cx: i32, cz: i32, mut column: ChunkColumn, generated: bool) {
         if self.chunks.contains_key(&(cx, cz)) {
             return;
         }
+        self.structure_mobs.append(&mut column.structure_mobs);
         self.chunks.insert((cx, cz), column);
         if generated && self.storage.is_some() {
             self.dirty.insert((cx, cz));
         }
+    }
+
+    /// Créatures des structures des chunks générés depuis le dernier appel, à créer une seule fois : un chunk
+    /// relu sur le disque n'en rend plus.
+    pub fn take_structure_mobs(&mut self) -> Vec<super::worldgen::structures::StructureMob> {
+        std::mem::take(&mut self.structure_mobs)
     }
 
     /// Set the dimension this cache belongs to (builder style).

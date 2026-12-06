@@ -773,7 +773,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, _, _) = super::super::noise_chunk::generate_chunk_grid(cx, cz, seed);
+            let (grid, ..) = super::super::noise_chunk::generate_chunk_grid(cx, cz, seed);
             for &b in grid.iter() {
                 let i = palette.iter().position(|&p| p == b).unwrap_or_else(|| {
                     palette.push(b);

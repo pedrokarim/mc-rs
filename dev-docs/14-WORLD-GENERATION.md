@@ -264,26 +264,41 @@ d'une graine gardée dans la block entity (raccourci noté dans `place.rs`).
 | Structure | Mesure contre BDS | Manque |
 |---|---|---|
 | Épave | 6 relevées : 5 identiques à 99,3 % ou plus, états compris ; la sixième un bloc trop haut (terrain) | |
-| Igloo | 3 relevés : 2 identiques bloc pour bloc ; le troisième, avec sous-sol, trois blocs plus haut (terrain) | villageois et zombie-villageois du sous-sol |
+| Igloo | 3 relevés : 2 identiques bloc pour bloc ; le troisième, avec sous-sol, trois blocs plus haut (terrain) | |
 | Pyramide du désert | 99,6 % quand BDS prend la même hauteur (BDS la fixe avec le premier des quatre chunks traités) | |
 | Temple de la jungle | 3 relevés : identiques hors lianes | |
-| Cabane de sorcière | non mesurée | sorcière et chat |
+| Cabane de sorcière | non mesurée | |
 | Trésor enfoui | 12 sur 15 au bon endroit ; les 3 autres décalés par le terrain (l'algorithme rejoué sur le terrain de BDS retrouve les 15) | |
 | Ruines sous-marines | 6 relevées : gabarit, rotation et origine exacts ; 3 identiques ; les 3 autres décalées en hauteur d'un ou deux blocs (92,6 %, 95,0 % et 41,2 % une fois le décalage retiré) | noyés, coffre non inondé, butin des blocs suspects |
-| Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | pillards, golem, coffre de la tour envahie |
+| Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 | wagonnets à coffre, variante de mesa non mesurée |
 | Donjon, puits du désert | salle et aléa propres à mc-rs (`decoration.rs`) ; le générateur du donjon a sa block entity (squelette, zombie ou araignée, tirage de Java) et ses coffres la table `simple_dungeon` | `MonsterRoomFeature` et puits de BDS |
-| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), créatures, villages enneigés non relevés |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), zombies des villages abandonnés, villages enneigés non relevés |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris | block entities des générateurs d'épreuves, des coffres-forts et des pots ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
-| Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardiens et grand gardien ; les 25 blocs restants sont du terrain sous un pilier |
-| Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | évocateurs, vindicateurs et allays |
+| Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | gardien de chaque chunk ; les 25 blocs restants sont du terrain sous un pilier |
+| Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | évocateurs, nombre d'allays |
 
-Les entités des structures (villageois, pillards, gardiens, sorcière…) ne sont pas créées : la génération des chunks
-ne livre pas d'entités.
+Les créatures des structures suivent les `postProcessMobsAt` des pièces de BDS. La génération d'un chunk les rend
+avec ses blocs (`Canvas::add_mob`, `StructureMob`), seulement celles dont la position tombe dans le chunk, comme
+BDS ; le cache des chunks les garde et la boucle principale les crée une fois (`structure_mobs.rs`), persistantes,
+que les apparitions naturelles soient activées ou non. Ce sont la sorcière et le chat noir de la cabane, le
+villageois et le zombie-villageois de l'igloo (l'ancien type chez BDS, créé en `_v2` par mc-rs), les créatures des
+blocs de données des villages (identifiant et événement, 5 % de petits villageois, 25 % de chatons), les
+vindicateurs et les allays (`nextInt(3) + 1`) du manoir, le golem, les pillards, le capitaine et les allays de
+l'avant-poste, le gardien ancien de chaque aile et du penthouse du monument.
+
+Relevé sur BDS 1.26.66.1 (graine 4817747595384169343), en nombre, les créatures ayant bougé depuis leur apparition :
+dans six villages, autant de golems, de chats, de vaches, de moutons, de chevaux et de chameaux, et 56 villageois
+sur 58 ; les trois gardiens anciens d'un monument, celui du penthouse à 1,1 bloc ; dans un manoir, 14 vindicateurs
+sur 14 et les 2 évocateurs, mais 19 allays contre 12 (le nombre tiré ne suit pas encore BDS). En jeu, un bot reçoit de mc-rs
+les 20 créatures du village de (-700, -1500), autant que la sauvegarde de BDS. La cabane, l'igloo et
+l'avant-poste n'ont pas été relevés. Manquent l'évocateur (aucun type de mob dans mc-rs), les variantes (métier,
+robe, capitaine), le gardien que le bâtiment du monument fait apparaître dans chaque chunk, les zombies des
+villages abandonnés et les wagonnets à coffre des mines.
 
 #### Structures puzzle
 
@@ -534,12 +549,13 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : features du décor, créatures, mesure d'un village enneigé.
+- Villages : features du décor, zombies des villages abandonnés, mesure d'un village enneigé.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
 - Block entities des chambres d'épreuves (générateurs d'épreuves, coffres-forts, pots).
-- Entités des structures.
+- Créatures des structures : évocateur, variantes, gardiens de chaque chunk du monument, nombre d'allays du
+  manoir, wagonnets à coffre des mines.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.
 - Biome `sulfur_caves`.

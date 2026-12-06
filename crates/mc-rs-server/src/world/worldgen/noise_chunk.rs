@@ -340,17 +340,36 @@ pub fn generate_noise_chunk(
     chunk_z: i32,
     seed: u64,
 ) -> (u32, Vec<u8>, Vec<crate::block_entities::BlockEntity>) {
-    let (grid, biome3d, waterlogged, block_entities) = generate_chunk_grid(chunk_x, chunk_z, seed);
-    let (count, payload) = serialize_chunk(&grid, &biome3d, &waterlogged);
+    let (count, payload, block_entities, _) =
+        generate_noise_chunk_with_mobs(chunk_x, chunk_z, seed);
     (count, payload, block_entities)
 }
 
-/// Grille de blocs d'un chunk (`grid_index`), biomes 3D par sous-chunk et blocs gorgés d'eau.
+/// [`generate_noise_chunk`], plus les créatures posées par les structures du chunk.
+pub fn generate_noise_chunk_with_mobs(
+    chunk_x: i32,
+    chunk_z: i32,
+    seed: u64,
+) -> (
+    u32,
+    Vec<u8>,
+    Vec<crate::block_entities::BlockEntity>,
+    Vec<super::structures::StructureMob>,
+) {
+    let (grid, biome3d, waterlogged, block_entities, mobs) =
+        generate_chunk_grid(chunk_x, chunk_z, seed);
+    let (count, payload) = serialize_chunk(&grid, &biome3d, &waterlogged);
+    (count, payload, block_entities, mobs)
+}
+
+/// Grille de blocs d'un chunk (`grid_index`), biomes 3D par sous-chunk, blocs gorgés d'eau, block entities et
+/// créatures des structures.
 pub(crate) type ChunkGrid = (
     Box<[u32]>,
     Vec<[[u16; 4]; 4]>,
     Box<[bool]>,
     Vec<crate::block_entities::BlockEntity>,
+    Vec<super::structures::StructureMob>,
 );
 
 /// Construit la grille de blocs pleine hauteur d'un chunk (terrain + aquifères +
@@ -655,7 +674,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     );
 
     // 6) Structures (épaves…), après la décoration.
-    let structures =
+    let (structures, mobs) =
         super::structures::generate::place_structures(&mut grid, seed, chunk_x, chunk_z);
     // Un coffre ou un générateur de donjon recouvert par une structure perd sa block entity.
     let (chest, spawner) = (
@@ -677,7 +696,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         })
         .collect();
 
-    (grid, biome3d, waterlogged, block_entities)
+    (grid, biome3d, waterlogged, block_entities, mobs)
 }
 
 /// Sérialise une grille + biomes 3D au format réseau sub-chunk de Bedrock.
@@ -782,7 +801,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
+            let (grid, ..) = generate_chunk_grid(cx, cz, seed);
             let columns: Vec<serde_json::Value> = (0..256usize)
                 .map(|i| {
                     let column: String = (MIN_Y..80)
@@ -818,7 +837,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, waterlogged, _) = generate_chunk_grid(cx, cz, seed);
+            let (grid, _, waterlogged, ..) = generate_chunk_grid(cx, cz, seed);
             let mut cells = serde_json::Map::new();
             for y in 32..80 {
                 for x in 0..16usize {
@@ -880,7 +899,7 @@ mod tests {
         for key in chunks.split_whitespace() {
             let (cx, cz) = key.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let (grid, _, _, bes) = generate_chunk_grid(cx, cz, seed);
+            let (grid, _, _, bes, _) = generate_chunk_grid(cx, cz, seed);
             let mut palette: Vec<u32> = Vec::new();
             let mut ids = Vec::with_capacity(128 * 256);
             let y0: i32 = std::env::var("MCRS_DUMP_Y0").map_or(0, |v| v.parse().unwrap());
@@ -987,7 +1006,7 @@ mod tests {
         let (x0, z0) = (ccx - 2, ccz - 2);
         for cx in x0..x0 + 5 {
             for cz in z0..z0 + 5 {
-                let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
+                let (grid, ..) = generate_chunk_grid(cx, cz, seed);
                 for lx in 0..16usize {
                     for lz in 0..16usize {
                         for wy in SEA_LEVEL..MAX_Y {
@@ -1022,7 +1041,7 @@ mod tests {
             std::collections::HashMap::new();
         for cx in x0..x0 + 5 {
             for cz in z0..z0 + 5 {
-                let (grid, _, _, _) = generate_chunk_grid(cx, cz, seed);
+                let (grid, ..) = generate_chunk_grid(cx, cz, seed);
                 for lx in 0..16usize {
                     for lz in 0..16usize {
                         for wy in SEA_LEVEL..MAX_Y {

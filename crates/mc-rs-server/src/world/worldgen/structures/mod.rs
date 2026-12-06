@@ -3,6 +3,7 @@
 mod ancient_city;
 mod buried_treasure;
 pub(crate) mod canvas;
+pub use canvas::StructureMob;
 mod desert_pyramid;
 pub(crate) mod generate;
 mod igloo;

@@ -185,7 +185,14 @@ pub(super) fn build(
         let mut rng = BedrockRandom::new(chunk_seed);
         for piece in &village.pieces {
             if piece.bb.touches_chunk(cx, cz) {
-                post_process(canvas, probe, piece, chunk_seed, &mut rng);
+                post_process(
+                    canvas,
+                    probe,
+                    piece,
+                    village.abandoned,
+                    chunk_seed,
+                    &mut rng,
+                );
             }
         }
     }
@@ -196,27 +203,56 @@ fn post_process(
     canvas: &mut Canvas,
     probe: &BiomeProbe,
     piece: &Piece,
+    abandoned: bool,
     chunk_seed: u32,
     rng: &mut BedrockRandom,
 ) {
     let data = &*VILLAGE;
     if piece.element.projection == Projection::TerrainMatching {
-        spawn_markers(&jigsaw::place_element(canvas, data, piece, chunk_seed, rng));
+        let markers = jigsaw::place_element(canvas, data, piece, chunk_seed, rng);
+        spawn_markers(canvas, &markers, abandoned);
         return;
     }
     if !supported(canvas, &piece.bb) {
         return;
     }
-    spawn_markers(&jigsaw::place_element(canvas, data, piece, chunk_seed, rng));
+    let markers = jigsaw::place_element(canvas, data, piece, chunk_seed, rng);
+    spawn_markers(canvas, &markers, abandoned);
     foundations(canvas, probe, &piece.bb, rng);
     prop_falling_blocks(canvas, &piece.bb);
 }
 
-/// Créatures des blocs de données (villageois, golems, chats, animaux des enclos, zombies des villages
-/// abandonnés). Le bloc de données lui-même n'est pas posé (0xd3b7a10 saute les blocs de structure).
+/// Créatures des blocs de données des gabarits (villageois, golems, chats, animaux des enclos) : la donnée
+/// est l'identifiant de l'entité, suivi de son événement d'apparition (`minecraft:villager_v2:
+/// minecraft:spawn_from_village`). Le bloc de données lui-même n'est pas posé (0xd3b7a10 saute les blocs de
+/// structure).
 ///
-/// shortcut: les créatures ne sont pas encore créées, à reprendre avec l'apparition des entités de structure.
-fn spawn_markers(_markers: &[((i32, i32, i32), String)]) {}
+/// shortcut: la créature apparaît au centre de la case, position relevée sur les villages de BDS à un bloc
+/// près (les créatures y ont bougé) ; à reprendre avec la fonction de BDS qui lit ces blocs de données.
+/// shortcut: un village abandonné ne fait apparaître personne ; BDS y met des zombies-villageois, par une
+/// règle non relevée, à reprendre en relevant un village abandonné.
+fn spawn_markers(canvas: &mut Canvas, markers: &[((i32, i32, i32), String)], abandoned: bool) {
+    if abandoned {
+        return;
+    }
+    for ((x, y, z), data) in markers {
+        let Some((identifier, event)) = entity_marker(data) else {
+            continue;
+        };
+        let at = [*x as f32 + 0.5, *y as f32, *z as f32 + 0.5];
+        canvas.add_mob(identifier, event, at);
+    }
+}
+
+/// Identifiant et événement d'un bloc de données d'entité (`minecraft:cow`, `minecraft:cat:
+/// minecraft:spawn_from_village`), `None` pour une autre donnée.
+fn entity_marker(data: &str) -> Option<(&str, Option<&str>)> {
+    let rest = data.strip_prefix("minecraft:")?;
+    match rest.find(':') {
+        Some(i) => Some((&data[..10 + i], Some(&rest[i + 1..]))),
+        None => Some((data, None)),
+    }
+}
 
 /// Bloc en `(x, y, z)` ; hors du chunk, terrain estimé (plein sous la surface, eau jusqu'au niveau de la mer,
 /// air au-dessus).
@@ -355,6 +391,22 @@ mod tests {
     use super::*;
 
     const SEED: u64 = 4_817_747_595_384_169_343;
+
+    #[test]
+    fn entity_markers_split_identifier_and_event() {
+        assert_eq!(
+            entity_marker("minecraft:villager_v2:minecraft:spawn_from_village"),
+            Some((
+                "minecraft:villager_v2",
+                Some("minecraft:spawn_from_village")
+            ))
+        );
+        assert_eq!(
+            entity_marker("minecraft:cow"),
+            Some(("minecraft:cow", None))
+        );
+        assert_eq!(entity_marker("chest"), None);
+    }
 
     /// Villages d'une graine autour de l'origine, avec leurs pièces :
     /// `MCRS_DUMP_SEED=<seed> MCRS_VILLAGE=<cx>,<cz> cargo test --release -p mc-rs-server --bin mc-rs-server

@@ -23,7 +23,7 @@
 
 use std::sync::LazyLock;
 
-use super::canvas::{Canvas, BDS_SEA_LEVEL};
+use super::canvas::{Canvas, StructureMob, BDS_SEA_LEVEL};
 use super::jigsaw::BoundingBox;
 use super::piece::{block, fill_column_down, next_boolean};
 use crate::world::block_registry::BLOCKS;
@@ -489,6 +489,42 @@ fn place(canvas: &mut Canvas, rng: &mut BedrockRandom, monument: &Monument) {
         if p.bb.touches_chunk(cx, cz) {
             pose.piece(p);
         }
+    }
+    elders(canvas, monument);
+}
+
+/// Gardiens anciens des deux ailes et du penthouse (`postProcessMobsAt`, 0x4f7b670 et 0x4f7c1b0, apparition
+/// 0x4f5f890) : un par pièce, créé par le chunk qui contient le centre de la pièce, au centre de la case
+/// locale (6, 1, 6) de la première aile, (16, 1, 6) de la seconde (drapeau +0x54 posé par 0x4f5fb80), (6, 1, 3)
+/// du penthouse.
+///
+/// shortcut: le gardien que le bâtiment fait apparaître dans chaque chunk à un point tiré dans une salle
+/// (0x4f6be60, générateur des créatures du chunk) n'est pas créé, ni le test de BDS qui attend que le chunk du
+/// gardien ancien soit chargé ; à reprendre avec les apparitions des monuments.
+fn elders(canvas: &mut Canvas, monument: &Monument) {
+    let mut wings = 0;
+    for p in &monument.pieces {
+        let (lx, lz) = match p.kind {
+            Kind::Wing { .. } => {
+                wings += 1;
+                (if wings == 1 { 6 } else { 16 }, 6)
+            }
+            Kind::Penthouse => (6, 3),
+            _ => continue,
+        };
+        let centre = |a: i32, b: i32| a + (b - a + 1) / 2;
+        if !canvas.contains(centre(p.bb.x0, p.bb.x1), centre(p.bb.z0, p.bb.z1)) {
+            continue;
+        }
+        canvas.mobs.push(StructureMob {
+            identifier: "minecraft:elder_guardian".to_string(),
+            event: None,
+            position: [
+                p.wx(lx, lz) as f32 + 0.5,
+                (p.bb.y0 + 1) as f32,
+                p.wz(lx, lz) as f32 + 0.5,
+            ],
+        });
     }
 }
 
@@ -1710,6 +1746,32 @@ mod tests {
         for m in [&a, &b] {
             assert!(m.rooms.iter().filter(|r| r.index < 75).all(|r| r.claimed));
         }
+    }
+
+    /// Gardiens anciens du monument du chunk (67, 8) : un par aile et un au penthouse, chacun créé par un seul
+    /// chunk. BDS 1.26.66.1 les a au même endroit à un ou deux blocs près pour le penthouse et la seconde aile
+    /// (les gardiens nagent et se posent au fond), à 11 blocs pour la première.
+    #[test]
+    fn elders_follow_bds() {
+        let monument = create(SEED, 67, 8);
+        let mut found = Vec::new();
+        for cx in 63..=71 {
+            for cz in 4..=12 {
+                let mut grid = vec![0u32; GRID_LEN];
+                let mut canvas = Canvas::new(&mut grid, SEED, cx, cz);
+                elders(&mut canvas, &monument);
+                found.extend(canvas.mobs.into_iter().map(|m| m.position));
+            }
+        }
+        found.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(
+            found,
+            vec![
+                [1058.5, 41.0, 114.5],
+                [1079.5, 53.0, 132.5],
+                [1101.5, 41.0, 114.5]
+            ]
+        );
     }
 
     /// Le pilier central des salles simples dépend du générateur du chunk posé : la salle 56 du second monument

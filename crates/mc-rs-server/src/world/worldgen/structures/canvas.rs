@@ -61,6 +61,19 @@ pub(crate) fn undecorated(b: u32) -> u32 {
     }
 }
 
+/// Créature posée par une structure (`postProcessMobsAt` des pièces de BDS, blocs de données des gabarits),
+/// créée par la boucle principale à l'arrivée du chunk généré (`structure_mobs`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct StructureMob {
+    /// Identifiant de l'entité (`minecraft:witch`).
+    pub identifier: String,
+    /// Événement d'apparition de la définition (`minecraft:spawn_from_village`) ; `None` pour
+    /// `minecraft:entity_spawned`.
+    pub event: Option<String>,
+    /// Position des pieds.
+    pub position: [f32; 3],
+}
+
 /// Grille du chunk en cours et ce qu'y ajoutent les structures.
 pub(crate) struct Canvas<'a> {
     grid: &'a mut [u32],
@@ -68,6 +81,8 @@ pub(crate) struct Canvas<'a> {
     pub chunk_z: i32,
     pub seed: u64,
     pub block_entities: Vec<BlockEntity>,
+    /// Créatures posées dans le chunk.
+    pub mobs: Vec<StructureMob>,
     surfaces: HashMap<(i32, i32), Box<[[i32; 16]; 16]>>,
     /// Blocs de structure posés juste au-delà du bord du chunk : voisins des blocs du chunk.
     border: HashMap<(i32, i32, i32), u32>,
@@ -83,6 +98,7 @@ impl<'a> Canvas<'a> {
             chunk_z,
             seed,
             block_entities: Vec::new(),
+            mobs: Vec::new(),
             surfaces: HashMap::new(),
             border: HashMap::new(),
             shaped: Vec::new(),
@@ -200,6 +216,18 @@ impl<'a> Canvas<'a> {
             .rev()
             .find(|&y| self.grid[grid_index(lx, y, lz)] != BLOCKS.air);
         Some(top.map_or(MIN_Y, |y| y + 1))
+    }
+
+    /// Ajoute une créature `identifier` aux pieds en `position` si elle tombe dans le chunk : chaque chunk rejoue
+    /// la structure entière, seul celui qui contient la créature la garde.
+    pub(crate) fn add_mob(&mut self, identifier: &str, event: Option<&str>, position: [f32; 3]) {
+        if self.contains(position[0].floor() as i32, position[2].floor() as i32) {
+            self.mobs.push(StructureMob {
+                identifier: identifier.to_string(),
+                event: event.map(str::to_string),
+                position,
+            });
+        }
     }
 
     /// Ajoute une block entity (coffre, générateur) si elle tombe dans le chunk.

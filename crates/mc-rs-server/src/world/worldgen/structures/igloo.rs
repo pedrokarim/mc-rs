@@ -57,8 +57,8 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, cx: i32, cz: i32) {
     let d = connected(rot, (3, -3 * shafts - 1, 5), (3, 5, 7));
     let at = (pos.0 + d.0, pos.1 + d.1, pos.2 + d.2);
     let markers = place_template(canvas, &bottom, at, &placement, &mut rng);
-    // shortcut: le villageois et le zombie-villageois des blocs de données ne sont pas créés (la génération
-    // des chunks ne fait pas apparaître d'entités), à reprendre quand elle pourra en livrer.
+    // Villageois et zombie-villageois des blocs de données : BDS garde leur position (0x4f9a2c0) et les fait
+    // apparaître au centre de la case (`postProcessMobsAt`, 0x4f99b90).
     for m in markers {
         let (mx, my, mz) = m.pos;
         match m.metadata.as_str() {
@@ -73,7 +73,18 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, cx: i32, cz: i32) {
                     fill_loot(be, "minecraft:igloo_chest", seed);
                 }
             }
-            "Villager" | "Zombie Villager" => canvas.set(mx, my, mz, BLOCKS.air),
+            "Villager" | "Zombie Villager" => {
+                canvas.set(mx, my, mz, BLOCKS.air);
+                // Types 0x100030f et 0x30b2c de BDS : l'ancien villageois et l'ancien zombie-villageois, que
+                // mc-rs crée sous leur forme `_v2` (`MobKind::parse`).
+                let identifier = if m.metadata == "Villager" {
+                    "minecraft:villager"
+                } else {
+                    "minecraft:zombie_villager"
+                };
+                let at = [mx as f32 + 0.5, my as f32, mz as f32 + 0.5];
+                canvas.add_mob(identifier, None, at);
+            }
             _ => {}
         }
     }

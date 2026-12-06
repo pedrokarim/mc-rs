@@ -81,8 +81,11 @@ pub(super) fn build(canvas: &mut Canvas, seeds: &ChunkSeeds, cx: i32, cz: i32) {
     for (x, z) in [(1, 2), (5, 2), (1, 7), (5, 7)] {
         p.fill_column_down(canvas, log, x, -1, z);
     }
-    // shortcut: la sorcière (et le chat noir) de la cabane ne sont pas créés, la génération des chunks ne
-    // faisant pas apparaître d'entités, à reprendre quand elle pourra en livrer.
+    // Sorcière puis chat noir (`postProcessMobsAt`, 0x4f99650) au centre de la case (2, 2, 5) de la cabane.
+    let (x, y, z) = p.world(2, 2, 5);
+    let at = [x as f32 + 0.5, y as f32, z as f32 + 0.5];
+    canvas.add_mob("minecraft:witch", None, at);
+    canvas.add_mob("minecraft:cat", Some("minecraft:spawn_midnight_cat"), at);
 }
 
 #[cfg(test)]

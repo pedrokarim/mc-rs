@@ -54,8 +54,13 @@ pub(crate) fn temple_kind(probe: &BiomeProbe, cx: i32, cz: i32) -> Option<Temple
 }
 
 /// Pose dans `grid` (grille pleine hauteur du chunk `(cx, cz)`) les structures qui le touchent ; rend
-/// leurs block entities.
-pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) -> Vec<BlockEntity> {
+/// leurs block entities et leurs créatures.
+pub(crate) fn place_structures(
+    grid: &mut [u32],
+    seed: u64,
+    cx: i32,
+    cz: i32,
+) -> (Vec<BlockEntity>, Vec<super::StructureMob>) {
     let probe = BiomeProbe::new(seed);
     let seeds = ChunkSeeds::new(seed);
     let mut canvas = Canvas::new(grid, seed, cx, cz);
@@ -131,7 +136,7 @@ pub(crate) fn place_structures(grid: &mut [u32], seed: u64, cx: i32, cz: i32) ->
         structure.build(&mut canvas, &starts);
     }
     canvas.finish_shapes();
-    canvas.block_entities
+    (canvas.block_entities, canvas.mobs)
 }
 
 #[cfg(test)]
@@ -175,6 +180,32 @@ mod tests {
                 if biome_ok(&probe, kind, sx, sz) {
                     let (x, z) = (sx * 16 + 8, sz * 16 + 8);
                     println!("{sx},{sz} {}", probe.name(x, probe.surface_y(x, z), z));
+                }
+            }
+        }
+    }
+
+    /// Créatures posées par les structures dans des rectangles de chunks, pour les comparer aux entités d'une
+    /// sauvegarde de BDS : `MCRS_DUMP_SEED=<seed> MCRS_RECTS="cx0,cz0,cx1,cz1;..." cargo test --release -p
+    /// mc-rs-server --bin mc-rs-server dump_structure_mobs -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn dump_structure_mobs() {
+        let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
+        for rect in std::env::var("MCRS_RECTS").unwrap().split(';') {
+            let v: Vec<i32> = rect.split(',').map(|n| n.trim().parse().unwrap()).collect();
+            for cx in v[0]..=v[2] {
+                for cz in v[1]..=v[3] {
+                    let (.., mobs) =
+                        crate::world::worldgen::noise_chunk::generate_chunk_grid(cx, cz, seed);
+                    for m in mobs {
+                        let [x, y, z] = m.position;
+                        println!(
+                            "MOB {} {x} {y} {z} {}",
+                            m.identifier,
+                            m.event.unwrap_or_default()
+                        );
+                    }
                 }
             }
         }

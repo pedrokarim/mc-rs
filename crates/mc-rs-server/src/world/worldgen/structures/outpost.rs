@@ -216,27 +216,32 @@ fn post_process(
     Some(y)
 }
 
-/// Bloc de données (0x4e85170).
-///
-/// shortcut: les entités (pillards `pillager`, capitaine `captain`, golem de fer de `cage`, allays de
-/// `Group of Allays`) ne sont pas créées, la zone d'apparition des pillards autour de la tour (0x4e860c0) non
-/// plus, à reprendre avec l'apparition des entités de structure.
-///
-/// Pour `Group of Allays`, BDS tire aussi `nextInt(3)` dans `rng` (champ 0x1a4 de la pièce, 3) : ce tirage
-/// n'est pas reproduit, il ne change que les coffres posés ensuite par le même avant-poste dans le chunk, et
-/// la tour, seule à porter un coffre, passe toujours avant les décors.
+/// Bloc de données (0x4f85170) : les créatures gardent la case du bloc, vidé, et apparaissent à son coin
+/// (`postProcessMobsAt`, 0x4f85720) : golem de fer de la cage (`cage`), pillard (`pillager`), capitaine
+/// (`captain`, événement `minecraft:spawn_as_illager_captain`), `nextInt(3) + 1` allays (`Group of Allays`,
+/// champ 0x1a4 de la pièce, 3).
 fn data_marker(
     canvas: &mut Canvas,
     metadata: &str,
     (x, y, z): (i32, i32, i32),
     rng: &mut BedrockRandom,
 ) {
-    if metadata.starts_with("cage")
-        || metadata.starts_with("pillager")
-        || metadata.starts_with("captain")
-        || metadata.starts_with("Group of Allays")
-    {
+    let corner = super::woodland_mansion::corner;
+    if metadata.starts_with("cage") {
         canvas.set(x, y, z, BLOCKS.air);
+        canvas.add_mob("minecraft:iron_golem", None, corner(x, y, z));
+    } else if metadata.starts_with("pillager") {
+        canvas.set(x, y, z, BLOCKS.air);
+        canvas.add_mob("minecraft:pillager", None, corner(x, y, z));
+    } else if metadata.starts_with("captain") {
+        canvas.set(x, y, z, BLOCKS.air);
+        let event = Some("minecraft:spawn_as_illager_captain");
+        canvas.add_mob("minecraft:pillager", event, corner(x, y, z));
+    } else if metadata.starts_with("Group of Allays") {
+        canvas.set(x, y, z, BLOCKS.air);
+        for _ in 0..=rng.next_int(3) {
+            canvas.add_mob("minecraft:allay", None, corner(x, y, z));
+        }
     }
     if !metadata.starts_with("topChest") {
         return;

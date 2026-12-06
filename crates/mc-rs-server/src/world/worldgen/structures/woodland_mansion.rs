@@ -1174,12 +1174,22 @@ fn place_piece(canvas: &mut Canvas, rng: &mut BedrockRandom, piece: &MansionPiec
             chest(canvas, rng, piece, meta, (x, y, z));
         } else if meta == "Group of Allays" {
             canvas.set(x, y, z, BLOCKS.air);
-            // Nombre d'allays (0x50c6500) ; les entités ne sont pas créées par la génération des chunks.
-            rng.next_int(3);
+            // `nextInt(3) + 1` allays au même point (0x50c6500).
+            for _ in 0..=rng.next_int(3) {
+                canvas.add_mob("minecraft:allay", None, corner(x, y, z));
+            }
+        } else if meta == "Warrior" {
+            canvas.add_mob("minecraft:vindicator", None, corner(x, y, z));
+        } else if meta == "Mage" {
+            canvas.add_mob("minecraft:evocation_illager", None, corner(x, y, z));
         }
-        // shortcut: les évocateurs (« Mage ») et les vindicateurs (« Warrior ») ne sont pas créés, la
-        // génération des chunks ne fait pas apparaître d'entités ; à reprendre avec les entités des structures.
     }
+}
+
+/// Position d'une créature des blocs de données du manoir et de l'avant-poste : BDS garde la case et fait
+/// apparaître la créature à son coin, sans la centrer (`postProcessMobsAt`, 0x50c6a40 et 0x4f85e80).
+pub(super) fn corner(x: i32, y: i32, z: i32) -> [f32; 3] {
+    [x as f32, y as f32, z as f32]
 }
 
 /// Coffre d'un bloc de données `Chest`, `ChestNorth`… (0x50c6500) : orienté selon le nom, le miroir et la
