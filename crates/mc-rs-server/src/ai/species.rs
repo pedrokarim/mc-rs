@@ -4,8 +4,8 @@
 use super::behavior::{AlwaysEvaluator, Behavior, ClosureEvaluator, FnEvaluator};
 use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
-    BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor, DragonExecutor,
-    FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
+    AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor,
+    DragonExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
     GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
     RangedSpec, TemptExecutor,
 };
@@ -499,6 +499,40 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // Objet (bateau, wagonnet, porte-armure) : ni comportement, ni
             // contrôleur ; seule la physique de `MobEntityManager::tick` s'applique.
             BehaviorGroup::new(vec![], vec![], sensors, vec![], false)
+        }
+        AiProfile::Spellcaster => {
+            // Évocateur : fuit le joueur à moins de `max_dist` (`avoid_mob_type`), sinon erre. Les sorts sont
+            // lancés par `mob_spells`, qui l'immobilise pendant le sort.
+            let avoid = crate::mob_definitions::get(kind.actor_type())
+                .and_then(|d| d.behaviors.get("avoid_mob_type"))
+                .and_then(|b| b.get("entity_types"))
+                .and_then(|t| t.as_array())
+                .and_then(|t| t.first());
+            let num = |key: &str, default: f64| {
+                avoid
+                    .and_then(|a| a.get(key))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(default)
+            };
+            let max_dist = num("max_dist", 8.0);
+            let flee = Behavior::new(
+                Box::new(ClosureEvaluator(Box::new(
+                    AvoidPlayerExecutor::should_flee(max_dist),
+                ))),
+                Box::new(AvoidPlayerExecutor::new(
+                    speed * num("walk_speed_multiplier", 1.0) as f32,
+                    max_dist,
+                )),
+                PRIO_PANIC,
+                1,
+            );
+            BehaviorGroup::new(
+                idle_look(kind),
+                vec![flee, roam()],
+                sensors,
+                standard_controllers(),
+                true,
+            )
         }
         AiProfile::GuardianLaser => {
             // Aquatique : se tient à distance, charge un rayon, frappe. Nage 3D.

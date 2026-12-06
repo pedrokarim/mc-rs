@@ -99,6 +99,7 @@ fn families(kind: MobKind, baby: bool) -> &'static [&'static str] {
         }
         MobKind::Pillager => &["pillager"],
         MobKind::Vindicator => &["vindicator"],
+        MobKind::Evoker => &["evocation_illager"],
         MobKind::Piglin => &["piglin"],
         MobKind::Strider => &["strider"],
         _ => &[],

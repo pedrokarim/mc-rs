@@ -2129,6 +2129,8 @@ pub mod entity_flags {
     pub const LEASHED: i64 = 1 << 30;
     pub const CHESTED: i64 = 1 << 36;
     pub const STANDING: i64 = 1 << 39;
+    /// Sort en cours (évocateur), gophertunnel `EntityDataFlagCasting`.
+    pub const CASTING: i64 = 1 << 42;
     pub const SHEARED: i64 = 1 << 31; // PMMP EntityMetadataFlags::SHEARED = 31
     pub const CAN_SHOW_NAMETAG: i64 = 1 << 14; // PMMP = 14 (was wrongly at bit 5!)
     pub const NO_AI: i64 = 1 << 16; // aka IMMOBILE — disables client physics

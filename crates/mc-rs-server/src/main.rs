@@ -94,6 +94,7 @@ pub mod mob_physics;
 pub mod mob_projectiles;
 #[allow(dead_code)]
 pub mod mob_spawner;
+pub mod mob_spells;
 pub mod mob_teleport;
 pub mod mob_water;
 #[allow(dead_code)]
@@ -1399,6 +1400,7 @@ async fn main() {
                 let difficulty =
                     server_state.effective_difficulty(config.gameplay.difficulty_id());
                 let dmg_mult = difficulty_damage_multiplier(difficulty);
+                mob_entities.difficulty = difficulty;
                 // Jour (sun-burning des zombies/skeletons) : hors plage de nuit Bedrock.
                 let is_day = {
                     let t = world_state.time.rem_euclid(24000);
@@ -1542,6 +1544,26 @@ async fn main() {
                                 }
                             }
                         }
+                    }
+                    // Crocs d'évocateur : paquets de la dimension, puis coups aux joueurs (dégâts magiques,
+                    // recul depuis l'évocateur comme chez BDS).
+                    for (dimension, id, bytes) in tick_result.dimension_packets {
+                        broadcast_packet_dim(&mut connections, &mut raknet, dimension, id, &bytes);
+                    }
+                    for hit in tick_result.fang_hits {
+                        apply_mob_attack_to_player(
+                            &mut connections,
+                            &mut raknet,
+                            &mut item_entities,
+                            &mut passive_entities,
+                            &mut mob_entities,
+                            hit.owner,
+                            hit.owner_position,
+                            hit.player,
+                            crate::event::entity::DamageCause::Magic,
+                            crate::mob_spells::FANG_DAMAGE,
+                            None,
+                        );
                     }
                     // Corps des mobs morts, au bout de l'animation de mort : RemoveActor, puis XP.
                     for (dimension, bytes) in tick_result.sounds {

@@ -47,6 +47,7 @@ pub enum AiProfile {
     Dragon,        // ender dragon : cercle ↔ strafe + souffle (phases)
     GuardianLaser, // guardian : se tient à distance, charge un rayon, frappe
     Inert,         // objet : aucun comportement (bateau, wagonnet, porte-armure)
+    Spellcaster,   // évocateur : fuit le joueur, ses sorts sont dans `mob_spells`
 }
 
 /// Descripteur statique par espèce. Ajouter un mob = ajouter une variante +
@@ -381,15 +382,13 @@ impl MobKind {
                 0.35,
                 &[]
             ),
-            // shortcut: l'évocateur erre sans lancer de sorts (crocs, vex) ni fuir le joueur, à reprendre avec les
-            // comportements des illageois.
             Self::Evoker => d!(
                 "minecraft:evocation_illager",
                 "Evoker",
                 0.6,
                 1.9,
                 Hostile,
-                Neutral,
+                Spellcaster,
                 0.0,
                 0.5,
                 &[]
@@ -1555,6 +1554,8 @@ pub struct MobEntity {
     pub state: crate::entity_interact::state::MobState,
     /// Objets en main et armure (`mob_equipment.rs`).
     pub equipment: crate::mob_equipment::Equipment,
+    /// Sorts de l'évocateur et minuterie des vex invoqués (`mob_spells.rs`).
+    pub spell: crate::mob_spells::Caster,
 }
 
 impl MobEntity {
@@ -1614,6 +1615,7 @@ impl MobEntity {
             teleport_delay: crate::mob_teleport::random_delay(),
             state,
             equipment: Default::default(),
+            spell: Default::default(),
         };
         if kind.is_slime() {
             // `minecraft:entity_spawned` : petite, moyenne ou grande, une chance sur trois chacune.
@@ -1861,6 +1863,10 @@ pub struct TickResult {
     pub block_changes: Vec<([i32; 3], u32)>,
     /// Paquets pour les joueurs qui voient le mob (effets de statut) : (unique_id, paquet, octets).
     pub viewer_packets: Vec<(i64, u32, Vec<u8>)>,
+    /// Paquets pour toute une dimension (crocs d'évocateur) : (dimension, paquet, octets).
+    pub dimension_packets: Vec<(i32, u32, Vec<u8>)>,
+    /// Coups de croc aux joueurs.
+    pub fang_hits: Vec<crate::mob_spells::FangHit>,
 }
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
@@ -2000,6 +2006,10 @@ pub struct MobEntityManager {
     ai: HashMap<u64, AiComponent>,
     /// Mobs morts dont le corps reste affiché le temps de l'animation de mort.
     corpses: Vec<Corpse>,
+    /// Crocs d'évocateur (`mob_spells.rs`).
+    pub(crate) fangs: Vec<crate::mob_spells::Fang>,
+    /// Difficulté du serveur, pour l'équipement des mobs invoqués par un sort.
+    pub difficulty: i32,
 }
 
 /// Valeur de la mèche (clé 55) au tick où BDS joue le son « fuse » : 27, deux ticks après l'amorçage.
@@ -2049,6 +2059,14 @@ fn sync_target(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Opt
         .then(|| base.metadata_delta_packet(&[0]))
 }
 
+/// Recopie la cible dans la clé 6 seule (évocateur, vex) : SetActorData au changement.
+fn sync_target_key(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Option<Vec<u8>> {
+    use mc_rs_proto::packets::player::MetadataValue;
+    let wanted = MetadataValue::Long(target.map_or(0, crate::player_registry::unique_id_of));
+    base.set_metadata(TARGET_KEY, 7, wanted)
+        .then(|| base.metadata_delta_packet(&[TARGET_KEY]))
+}
+
 /// Ticks de jeu entre la mort d'un mob et son RemoveActor. Relevé sur BDS 1.26.66.1 : 1,06 s pour un
 /// zombie tué à l'épée (survie-combat), 1,07 s pour un squelette tué par `/kill` (mobs_summon.json).
 /// Les objets tombent à la mort, l'XP au retrait du corps.
@@ -2084,6 +2102,8 @@ impl MobEntityManager {
             mob_griefing: true,
             ai: HashMap::new(),
             corpses: Vec::new(),
+            fangs: Vec::new(),
+            difficulty: 2,
         }
     }
 
@@ -2762,9 +2782,19 @@ impl MobEntityManager {
             if entity.state.player_controlled || entity.state.vehicle.is_some() {
                 continue;
             }
-            // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA.
+            // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA. Pendant un sort, l'évocateur
+            // reste sur place (`mob_spells`).
             let ai_enabled = !entity.state.frozen();
-            if let (true, Some(ai)) = (ai_enabled, self.ai.get_mut(&entity_id)) {
+            if let (true, true, Some(ai)) = (
+                ai_enabled,
+                entity.spell.casting(),
+                self.ai.get_mut(&entity_id),
+            ) {
+                ai.memory.move_target = None;
+                ai.memory.walk = None;
+                ai.memory.route.clear();
+                ai.memory.clear_move_direction();
+            } else if let (true, Some(ai)) = (ai_enabled, self.ai.get_mut(&entity_id)) {
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
@@ -2797,6 +2827,11 @@ impl MobEntityManager {
                 }
                 if entity.kind.hostile_below_brightness().is_some() {
                     if let Some(update) = sync_target(&mut entity.base, ai.memory.target()) {
+                        metadata_updates.push((entity.base.entity_unique_id, update));
+                    }
+                } else if matches!(entity.kind, MobKind::Evoker | MobKind::Vex) {
+                    // Clé 6 à la prise de cible, sans drapeau ANGRY (BDS 1.26.66.1).
+                    if let Some(update) = sync_target_key(&mut entity.base, ai.memory.target()) {
                         metadata_updates.push((entity.base.entity_unique_id, update));
                     }
                 }
@@ -3043,6 +3078,12 @@ impl MobEntityManager {
         // Reproduction : apparie deux adultes en amour, de même espèce, proches.
         self.try_breed();
 
+        // Sorts de l'évocateur, crocs et minuterie des vex.
+        let mut spells = crate::mob_spells::SpellOutput::default();
+        self.tick_spells(chunk_cache, players, &mut spells);
+        metadata_updates.append(&mut spells.metadata);
+        damage_requests.append(&mut spells.damage);
+
         // Corps des mobs morts de cette dimension, retirés à la fin de l'animation de mort.
         let dimension = chunk_cache.dimension();
         let mut corpses_removed = Vec::new();
@@ -3091,6 +3132,20 @@ impl MobEntityManager {
             damage_requests,
             block_changes,
             viewer_packets,
+            dimension_packets: spells.packets,
+            fang_hits: spells.hits,
+        }
+    }
+
+    /// Cible de l'IA du mob `id` (riposte, sinon joueur vu).
+    pub(crate) fn target_of(&self, id: u64) -> Option<u64> {
+        self.ai.get(&id).and_then(|ai| ai.memory.target())
+    }
+
+    /// Donne au mob `id` la cible `target`, comme un coup reçu (`hurt_by_target`).
+    pub(crate) fn set_aggro(&mut self, id: u64, target: u64) {
+        if let Some(ai) = self.ai.get_mut(&id) {
+            ai.memory.set_aggro(target, AGGRO_TICKS);
         }
     }
 
@@ -3774,10 +3829,6 @@ mod tests {
                 MobCategory::Hostile if k == MobKind::Enderman => {
                     assert!(matches!(k.ai_profile(), AiProfile::Neutral))
                 }
-                // L'évocateur attaque par ses sorts, pas encore portés : il erre sans combattre.
-                MobCategory::Hostile if k == MobKind::Evoker => {
-                    assert!(matches!(k.ai_profile(), AiProfile::Neutral))
-                }
                 MobCategory::Hostile => assert!(
                     matches!(
                         k.ai_profile(),
@@ -3789,6 +3840,7 @@ mod tests {
                             | AiProfile::Creaking
                             | AiProfile::Dragon
                             | AiProfile::GuardianLaser
+                            | AiProfile::Spellcaster
                     ),
                     "hostile {k:?} doit avoir un profil de combat"
                 ),

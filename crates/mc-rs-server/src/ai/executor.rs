@@ -1572,6 +1572,91 @@ impl Executor for GuardianLaserExecutor {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Fuite devant le joueur (`minecraft:behavior.avoid_mob_type`)
+// ---------------------------------------------------------------------------
+
+/// Le mob s'éloigne du joueur le plus proche tant qu'il est à moins de `max_dist` blocs (évocateur :
+/// 8 blocs, `walk_speed_multiplier` 0,6). Il vise un point à `FLEE_STEP` blocs à l'opposé du joueur,
+/// recalculé quand il l'atteint ou toutes les secondes.
+pub struct AvoidPlayerExecutor {
+    speed: f32,
+    max_dist_sq: f64,
+    repick: u32,
+}
+
+/// Distance du point de fuite (blocs).
+const FLEE_STEP: f32 = 7.0;
+/// Ticks entre deux choix du point de fuite.
+const FLEE_REPICK_TICKS: u32 = 20;
+
+impl AvoidPlayerExecutor {
+    pub fn new(speed: f32, max_dist: f64) -> Self {
+        Self {
+            speed,
+            max_dist_sq: max_dist * max_dist,
+            repick: 0,
+        }
+    }
+
+    fn nearest(&self, base: &EntityBase, players: &[super::PlayerSnapshot]) -> Option<[f32; 3]> {
+        players
+            .iter()
+            .filter(|p| p.is_attackable())
+            .map(|p| (dist_sq(base.position, p.position), p.position))
+            .filter(|(d, _)| *d <= self.max_dist_sq)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, p)| p)
+    }
+
+    /// Lançable si un joueur attaquable est à portée.
+    pub fn should_flee(
+        max_dist: f64,
+    ) -> impl Fn(&Memory, &EntityBase, &[super::PlayerSnapshot]) -> bool {
+        let probe = Self::new(0.0, max_dist);
+        move |_m, base, players| probe.nearest(base, players).is_some()
+    }
+}
+
+impl Executor for AvoidPlayerExecutor {
+    fn on_start(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.movement_speed = self.speed;
+        self.repick = 0;
+    }
+
+    fn execute(&mut self, ctx: &mut ExecCtx) -> bool {
+        let Some(player) = self.nearest(ctx.base, ctx.players) else {
+            return false;
+        };
+        let reached = ctx.memory.move_target.is_none_or(|t| {
+            let dx = t[0] - ctx.base.position[0] as f64;
+            let dz = t[2] - ctx.base.position[2] as f64;
+            dx * dx + dz * dz < TARGET_REACHED_DIST_SQ
+        });
+        if self.repick == 0 || reached {
+            let (dx, dz) = (
+                ctx.base.position[0] - player[0],
+                ctx.base.position[2] - player[2],
+            );
+            let len = (dx * dx + dz * dz).sqrt().max(1e-3);
+            ctx.memory.move_target = Some([
+                (ctx.base.position[0] + dx / len * FLEE_STEP) as f64,
+                ctx.base.position[1] as f64,
+                (ctx.base.position[2] + dz / len * FLEE_STEP) as f64,
+            ]);
+            ctx.memory.route_update_required = true;
+            self.repick = FLEE_REPICK_TICKS;
+        }
+        self.repick -= 1;
+        true
+    }
+
+    fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.move_target = None;
+        memory.clear_move_direction();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

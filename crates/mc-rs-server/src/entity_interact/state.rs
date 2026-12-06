@@ -184,25 +184,31 @@ impl MobState {
                 base.attributes.clear();
                 base.network_y_offset = BOAT_NETWORK_Y;
                 base.metadata = vehicle_metadata(kind);
-                base.metadata
-                    .push((keys::ROW_TIME_LEFT, types::FLOAT, MetadataValue::Float(0.0)));
-                base.metadata.push((
+                set_meta(
+                    base,
+                    keys::ROW_TIME_LEFT,
+                    types::FLOAT,
+                    MetadataValue::Float(0.0),
+                );
+                set_meta(
+                    base,
                     keys::ROW_TIME_RIGHT,
                     types::FLOAT,
                     MetadataValue::Float(0.0),
-                ));
-                base.metadata.push((
+                );
+                set_meta(
+                    base,
                     keys::FLAGS_TWO,
                     types::LONG,
                     MetadataValue::Long(FLAG_TWO_COLLIDABLE),
-                ));
-                base.metadata
-                    .push((keys::IS_BUOYANT, types::BYTE, MetadataValue::Byte(1)));
-                base.metadata.push((
+                );
+                set_meta(base, keys::IS_BUOYANT, types::BYTE, MetadataValue::Byte(1));
+                set_meta(
+                    base,
                     keys::BUOYANCY_DATA,
                     types::STRING,
                     MetadataValue::String(BOAT_BUOYANCY.to_string()),
-                ));
+                );
                 push_chest_metadata(kind, base);
             }
             MobKind::Minecart | MobKind::ChestMinecart => {
@@ -212,12 +218,24 @@ impl MobState {
                 base.network_y_offset = MINECART_NETWORK_Y;
                 base.metadata = vehicle_metadata(kind);
                 let air = crate::world::block_registry::BLOCKS.air as i32;
-                base.metadata
-                    .push((keys::DISPLAY_BLOCK, types::INT, MetadataValue::Int(air)));
-                base.metadata
-                    .push((keys::DISPLAY_OFFSET, types::INT, MetadataValue::Int(6)));
-                base.metadata
-                    .push((keys::CUSTOM_DISPLAY, types::BYTE, MetadataValue::Byte(0)));
+                set_meta(
+                    base,
+                    keys::DISPLAY_BLOCK,
+                    types::INT,
+                    MetadataValue::Int(air),
+                );
+                set_meta(
+                    base,
+                    keys::DISPLAY_OFFSET,
+                    types::INT,
+                    MetadataValue::Int(6),
+                );
+                set_meta(
+                    base,
+                    keys::CUSTOM_DISPLAY,
+                    types::BYTE,
+                    MetadataValue::Byte(0),
+                );
                 push_chest_metadata(kind, base);
             }
             MobKind::ArmorStand => {
@@ -227,37 +245,47 @@ impl MobState {
                     base,
                     entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY,
                 );
-                base.metadata
-                    .push((keys::HURT_TICKS, types::INT, MetadataValue::Int(0)));
-                base.metadata
-                    .push((keys::HURT_DIRECTION, types::INT, MetadataValue::Int(1)));
+                set_meta(base, keys::HURT_TICKS, types::INT, MetadataValue::Int(0));
+                set_meta(
+                    base,
+                    keys::HURT_DIRECTION,
+                    types::INT,
+                    MetadataValue::Int(1),
+                );
             }
             MobKind::Sheep => {
-                base.metadata
-                    .push((keys::COLOR, types::BYTE, MetadataValue::Byte(0)));
+                set_meta(base, keys::COLOR, types::BYTE, MetadataValue::Byte(0));
             }
             MobKind::Wolf | MobKind::Cat | MobKind::Parrot => {
-                base.metadata
-                    .push((keys::COLOR, types::BYTE, MetadataValue::Byte(0)));
+                set_meta(base, keys::COLOR, types::BYTE, MetadataValue::Byte(0));
                 if kind != MobKind::Wolf {
                     let variant = rng.gen_range(0..if kind == MobKind::Cat { 11 } else { 5 });
-                    base.metadata
-                        .push((keys::VARIANT, types::INT, MetadataValue::Int(variant)));
+                    set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(variant));
                 }
             }
             MobKind::Villager | MobKind::WanderingTrader => {
                 let wandering = kind == MobKind::WanderingTrader;
                 let data = VillagerData::new(Profession::Unskilled, wandering);
-                base.metadata
-                    .push((keys::VARIANT, types::INT, MetadataValue::Int(0)));
-                base.metadata
-                    .push((keys::TRADE_TARGET, types::LONG, MetadataValue::Long(0)));
-                base.metadata
-                    .push((keys::TRADE_TIER, types::INT, MetadataValue::Int(0)));
-                base.metadata
-                    .push((keys::MAX_TRADE_TIER, types::INT, MetadataValue::Int(4)));
-                base.metadata
-                    .push((keys::TRADE_EXPERIENCE, types::INT, MetadataValue::Int(0)));
+                set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(0));
+                set_meta(
+                    base,
+                    keys::TRADE_TARGET,
+                    types::LONG,
+                    MetadataValue::Long(0),
+                );
+                set_meta(base, keys::TRADE_TIER, types::INT, MetadataValue::Int(0));
+                set_meta(
+                    base,
+                    keys::MAX_TRADE_TIER,
+                    types::INT,
+                    MetadataValue::Int(4),
+                );
+                set_meta(
+                    base,
+                    keys::TRADE_EXPERIENCE,
+                    types::INT,
+                    MetadataValue::Int(0),
+                );
                 state.villager = Some(data);
             }
             _ => {}
@@ -284,24 +312,27 @@ impl MobState {
                 base.attributes
                     .push(attribute("minecraft:horse.jump_strength", jump));
                 if kind == MobKind::Horse {
-                    base.metadata.push((
+                    set_meta(
+                        base,
                         keys::VARIANT,
                         types::INT,
                         MetadataValue::Int(rng.gen_range(0..7)),
-                    ));
-                    base.metadata.push((
+                    );
+                    set_meta(
+                        base,
                         keys::MARK_VARIANT,
                         types::INT,
                         MetadataValue::Int(rng.gen_range(0..5)),
-                    ));
+                    );
                 }
             }
             MobKind::Llama => {
-                base.metadata.push((
+                set_meta(
+                    base,
                     keys::VARIANT,
                     types::INT,
                     MetadataValue::Int(rng.gen_range(0..4)),
-                ));
+                );
             }
             _ => {}
         }
