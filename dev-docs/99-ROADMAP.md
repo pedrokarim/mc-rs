@@ -31,11 +31,33 @@ ne disent rien de la parité avec BDS.
 
 - Vestiges de bastion, entités des structures, block entities des chambres d'épreuves.
 - Écoulement des liquides de la génération, canyons sous-marins, frontières de biomes, décoration de BDS.
+- Champignonnière : aucun champignon géant (rouge ou brun) n'est généré ; vu en jeu le 6 décembre, voir plus bas.
 
 ### Réseau et serveur
 
-- Essai du vrai client 1.26.65 en NetherNet (un bot passe déjà par ce transport).
+- Vrai client 1.26.6x en NetherNet : il se connecte et apparaît depuis le 6 décembre (voir plus bas) ; reste une
+  partie complète en jeu.
 - Ordre des paquets de connexion, registre des objets et inventaire créatif repris de BDS.
+
+### Observé en jeu le 6 décembre 2026
+
+Premier essai du vrai client (Windows, 1.26.6x) sur mc-rs compilé sur `1a98149`, monde neuf `world_bds_seed_4`,
+graine 4230451894214757421, générateur `noise`.
+
+- Connexion : le jeu passe par NetherNet, login Xbox Live, packs, apparition. Pendant l'acceptation de la
+  connexion, le chien de garde a vu la boucle principale bloquée environ 6 s (`FREEZE … phase [2]
+  accept_peers`), et 15 s séparent la connexion NetherNet du `RequestNetworkSettings`. Cause, corrigée par
+  `c8de76b` : chaque connexion cherchait le point d'apparition sur la boucle (jusqu'à 289 chunks lus quand l'origine
+  est dans l'océan) ; la recherche se fait une fois au démarrage, sur son propre thread. Avec un bot NetherNet sur la
+  même graine, 4 à 33 ms au lieu de 14,5 s (BDS : 7 à 16 ms), pas encore revu avec le vrai client.
+- Monde : autour de 0, 0 c'est de l'océan tiède profond ; Karim est arrivé sur une champignonnière vers
+  (-318, 79, 475). Le biome est juste pour mc-rs (`mushroom_island` sur les 144 × 144 colonnes relevées autour,
+  mycélium en surface, relief vallonné), mais l'île est incomplète en jeu : pas un seul champignon géant, le
+  générateur n'en pose nulle part. Le reste de la décoration de l'île n'a pas été relevé bloc par bloc.
+- Pas encore comparé à BDS avec cette graine (`scripts/dev/bds_load_area.py` puis
+  `scripts/dev/render_surface_map.py compare`) : la parité des biomes (99,4 %) a été mesurée sur d'autres graines.
+- Relevé de la surface par mc-rs : `MCRS_DUMP_SEED=4230451894214757421 MCRS_DUMP_RECT="-24,25,-16,33"`, test
+  ignoré `dump_surface_map` (voir l'en-tête de `render_surface_map.py`).
 
 ### Plateforme de plugins
 
