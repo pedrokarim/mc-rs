@@ -9,12 +9,21 @@
 //! poussée tient tant que les boîtes se chevauchent. Le dernier tick poussé situe le seuil entre 0,948 et
 //! 0,978 bloc pour deux boîtes de 0,9 : la somme des demi-largeurs plus [`PUSH_MARGIN`].
 //!
-//! shortcut: le joueur ne pousse ni n'est poussé par les mobs (poussée calculée par le client), à relever
-//! sur BDS avec un joueur immobile au milieu d'un troupeau.
+//! Le joueur pousse les mobs de la même façon, en mode survie comme en créatif (`push2.json` : une vache
+//! invoquée à 0,2 bloc d'un joueur immobile s'en écarte de 0,045, 0,074, 0,096 puis 0,118 bloc par tick, un
+//! cochon à 0,1 bloc de 0,095) : le mob reçoit les deux poussées, le joueur n'en reçoit aucune du serveur
+//! (ni SetActorMotion ni correction de position), son client la calcule.
 
 use std::collections::HashMap;
 
+use crate::ai::PlayerSnapshot;
 use crate::mob_entities::{AiProfile, MobEntityManager, MobKind};
+
+/// Boîte du joueur (BDS : 0,6 × 1,8).
+const PLAYER_HALF_WIDTH: f32 = 0.3;
+const PLAYER_HEIGHT: f32 = 1.8;
+/// Mode spectateur : aucune collision.
+const SPECTATOR: i32 = 3;
 
 /// Marge ajoutée à la somme des demi-largeurs (BDS : seuil entre 0,948 et 0,978 pour 0,9).
 const PUSH_MARGIN: f32 = 0.05;
@@ -45,14 +54,15 @@ fn push_between(a: [f32; 3], b: [f32; 3]) -> Option<(f32, f32)> {
 
 impl MobEntityManager {
     /// Poussées entre les mobs de `dimension`, ajoutées à leur vitesse après le déplacement du tick.
-    pub(crate) fn push_entities(&mut self, dimension: i32) {
+    pub(crate) fn push_entities(&mut self, dimension: i32, players: &[PlayerSnapshot]) {
         struct Body {
-            id: u64,
+            /// Mob poussé, `None` pour un joueur.
+            id: Option<u64>,
             pos: [f32; 3],
             half: f32,
             height: f32,
         }
-        let bodies: Vec<Body> = self
+        let mut bodies: Vec<Body> = self
             .all()
             .filter(|m| m.base.dimension == dimension && pushable(m.kind) && m.health() > 0.0)
             // Un passager suit sa monture : il ne pousse pas et n'est pas poussé (Java `isPassenger`).
@@ -60,13 +70,27 @@ impl MobEntityManager {
             .map(|m| {
                 let (width, height) = m.box_size();
                 Body {
-                    id: m.base.entity_runtime_id,
+                    id: Some(m.base.entity_runtime_id),
                     pos: m.base.position,
                     half: width / 2.0,
                     height,
                 }
             })
             .collect();
+        if bodies.is_empty() {
+            return;
+        }
+        bodies.extend(
+            players
+                .iter()
+                .filter(|p| p.alive && p.gamemode != SPECTATOR)
+                .map(|p| Body {
+                    id: None,
+                    pos: p.position,
+                    half: PLAYER_HALF_WIDTH,
+                    height: PLAYER_HEIGHT,
+                }),
+        );
         if bodies.len() < 2 {
             return;
         }
@@ -95,12 +119,16 @@ impl MobEntityManager {
                         let Some((px, pz)) = push_between(a.pos, b.pos) else {
                             continue;
                         };
-                        let pa = pushes.entry(a.id).or_default();
-                        pa.0 += px;
-                        pa.1 += pz;
-                        let pb = pushes.entry(b.id).or_default();
-                        pb.0 -= px;
-                        pb.1 -= pz;
+                        if let Some(id) = a.id {
+                            let pa = pushes.entry(id).or_default();
+                            pa.0 += px;
+                            pa.1 += pz;
+                        }
+                        if let Some(id) = b.id {
+                            let pb = pushes.entry(id).or_default();
+                            pb.0 -= px;
+                            pb.1 -= pz;
+                        }
                     }
                 }
             }
@@ -134,7 +162,7 @@ mod tests {
         for id in [a, b] {
             mobs.get_mut(id).unwrap().base.on_ground = true;
         }
-        mobs.push_entities(0);
+        mobs.push_entities(0, &[]);
         let bds = [0.745, 0.823, 0.932, 1.074, 1.247];
         for expected in bds {
             for id in [a, b] {
@@ -149,7 +177,7 @@ mod tests {
             assert!((x - expected).abs() < 0.002, "{x} au lieu de {expected}");
             let xa = mobs.get(a).unwrap().base.position[0];
             assert!((xa + x - 1.2).abs() < 1e-4);
-            mobs.push_entities(0);
+            mobs.push_entities(0, &[]);
         }
     }
 
@@ -160,5 +188,38 @@ mod tests {
         assert!((2.0 * px + 0.0316).abs() < 5e-4);
         let (px, _) = push_between([0.0; 3], [0.8, 0.0, 0.0]).unwrap();
         assert!((2.0 * px + 0.0894).abs() < 5e-4);
+    }
+
+    /// Vache invoquée à 0,2 bloc d'un joueur immobile : positions relevées sur BDS 1.26.66.1, le joueur ne
+    /// bouge pas.
+    #[test]
+    fn still_player_pushes_a_cow_like_bds() {
+        let mut mobs = MobEntityManager::new();
+        let cow = mobs
+            .spawn(MobKind::Cow, [0.7, -60.0, 0.5])
+            .base
+            .entity_runtime_id;
+        mobs.get_mut(cow).unwrap().base.on_ground = true;
+        let player = PlayerSnapshot {
+            runtime_id: 1,
+            position: [0.5, -60.0, 0.5],
+            gamemode: 1,
+            alive: true,
+            held_item: 0,
+            look_dir: [0.0, 0.0, 1.0],
+        };
+        for expected in [0.745, 0.819, 0.915, 1.033, 1.170, 1.326] {
+            mobs.push_entities(0, std::slice::from_ref(&player));
+            let mob = mobs.get_mut(cow).unwrap();
+            let v = mob.base.velocity;
+            mob.base.position[0] += v[0];
+            mob.base.velocity[0] *= 0.546;
+            let x = mob.base.position[0];
+            assert!((x - expected).abs() < 0.003, "{x} au lieu de {expected}");
+        }
+        // Boîtes séparées (0,826 > 0,45 + 0,3 + 0,05) : plus de poussée.
+        let before = mobs.get(cow).unwrap().base.velocity[0];
+        mobs.push_entities(0, std::slice::from_ref(&player));
+        assert_eq!(mobs.get(cow).unwrap().base.velocity[0], before);
     }
 }

@@ -3121,7 +3121,7 @@ impl MobEntityManager {
         }
 
         // Les mobs qui se chevauchent se poussent (`mob_push`).
-        self.push_entities(chunk_cache.dimension());
+        self.push_entities(chunk_cache.dimension(), players);
 
         // Reproduction : apparie deux adultes en amour, de même espèce, proches.
         self.try_breed();
