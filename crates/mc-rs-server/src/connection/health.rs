@@ -1003,7 +1003,7 @@ impl Connection {
             pitch: self.pitch,
             yaw: self.yaw,
             head_yaw: self.head_yaw,
-            gamemode: super::protocol_game_type(self.gamemode),
+            gamemode: super::announced_game_type(self.gamemode, self.world_gamemode),
             entity_unique_id: self.entity_unique_id,
             permission_level: if self.is_op { 2 } else { 1 },
             command_permission: if self.is_op { 1 } else { 0 },

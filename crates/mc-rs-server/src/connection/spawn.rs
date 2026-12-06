@@ -172,8 +172,9 @@ impl Connection {
         // StartGame
         let mut start_game = StartGame::default_with_id(self.entity_unique_id, self.position);
         start_game.actor_runtime_id = self.entity_runtime_id;
-        // Valeurs protocole (PMMP PreSpawnPacketHandler : coreGameModeToProtocol).
-        start_game.player_gamemode = super::protocol_game_type(self.gamemode);
+        // Valeurs protocole (PMMP PreSpawnPacketHandler : coreGameModeToProtocol), 5 pour le joueur dans le mode du
+        // monde, comme BDS.
+        start_game.player_gamemode = super::announced_game_type(self.gamemode, self.world_gamemode);
         start_game.world_gamemode = super::protocol_game_type(self.world_gamemode);
         start_game.difficulty = self.current_difficulty;
         start_game.world_name = self.config.world_name.clone();

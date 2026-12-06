@@ -25,7 +25,6 @@
     {
       "name": "arrivee",
       "domain": "joueurs",
-      "known": "Choix assumé, comme à la connexion : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde »).",
       "description": "Le second joueur se connecte : liste des joueurs et apparition de son personnage chez le premier.",
       "steps": [{"player2": {"wait": "1s"}}, {"console": "tp Survivant2 2.5 200 0.5"}, {"wait": "2s"}],
       "settle": "2s",

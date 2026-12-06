@@ -25,7 +25,7 @@
     {
       "name": "startgame",
       "domain": "réseau",
-      "known": "Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs).",
+      "known": "Choix assumés : inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs).",
       "description": "Champs de StartGame, hors identifiants, graines et heure du monde propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.",
       "compare": [
         {

@@ -85,6 +85,18 @@ pub fn protocol_game_type(internal_game_mode: i32) -> i32 {
     }
 }
 
+/// Mode de jeu du joueur annoncé à la connexion (StartGame) et aux autres joueurs (AddPlayer) : 5, « celui du
+/// monde », quand il est égal au mode par défaut du monde, comme BDS 1.26.66.1 (harnais `startgame` et
+/// `survie-deux-joueurs/arrivee`) ; sinon sa valeur protocole.
+pub fn announced_game_type(internal_game_mode: i32, world_game_mode: i32) -> i32 {
+    const WORLD_DEFAULT: i32 = 5;
+    if internal_game_mode == world_game_mode {
+        WORLD_DEFAULT
+    } else {
+        protocol_game_type(internal_game_mode)
+    }
+}
+
 impl Drop for Connection {
     fn drop(&mut self) {
         if self.holds_slot {
@@ -105,6 +117,8 @@ mod game_type_tests {
         // Spectateur → CREATIVE (PMMP), jamais 3/4 (absents de l'enum 2169).
         assert_eq!(protocol_game_type(3), 1);
         assert_eq!(protocol_game_type(42), 0);
+        assert_eq!(super::announced_game_type(0, 0), 5);
+        assert_eq!(super::announced_game_type(1, 0), 1);
     }
 }
 
