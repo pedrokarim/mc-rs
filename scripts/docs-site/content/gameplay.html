@@ -5,7 +5,7 @@ description: Ce qui se joue dans MC-RS comme dans BDS, mesuré par des parties d
 <h1>Survie et gameplay</h1>
 
 <p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS puis sur MC-RS,
-et les deux serveurs doivent répondre par les mêmes paquets. Sur 107 vérifications, 98 donnent le même résultat.</p>
+et les deux serveurs doivent répondre par les mêmes paquets. Sur 110 vérifications, 108 donnent le même résultat.</p>
 
 <h2 id="partie">La partie rejouée</h2>
 
@@ -16,35 +16,35 @@ hasard qui ne tombe pas pareil d'un lancement à l'autre.</p>
 <table class="table">
 <thead><tr><th>Ce que fait le joueur</th><th class="num">Identique</th><th>Écarts</th></tr></thead>
 <tbody>
-<tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">8 / 10</td><td>XP du charbon et de la fonte, tirée au hasard</td></tr>
+<tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">10 / 10</td><td></td></tr>
 <tr><td>Faim et repas, potion, lait, chute, noyade, lave, feu, mort, objets ramassés</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">8 / 9</td><td>Stades donnés par la poudre d'os</td></tr>
-<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">5 / 8</td><td>Comportement des mobs</td></tr>
-<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">3 / 4</td><td>Le terrain autour du portail d'arrivée</td></tr>
-<tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">6 / 6</td><td></td></tr>
-<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">5 / 6</td><td>Mode de jeu annoncé (choix du serveur)</td></tr>
-<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">10 / 10</td><td></td></tr>
-<tr><td>Redstone : 33 montages, du fil au distributeur</td><td class="num">32 / 33</td><td>Délai d'une plaque, variable chez BDS</td></tr>
-<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td><td></td></tr>
+<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">9 / 9</td><td>Stades donnés par la poudre d'os, variables d'un lancement à l'autre</td></tr>
+<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td><td></td></tr>
+<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">4 / 4</td><td></td></tr>
+<tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">6 / 6</td><td></td></tr>
+<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td><td></td></tr>
+<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td><td></td></tr>
+<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">33 / 34</td><td>Délai d'un observateur, variable d'un lancement à l'autre</td></tr>
+<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">12 / 13</td><td>Côté de la tige où naît une citrouille, tiré au hasard</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>Méthode et résultats détaillés : <a href="parity.html">Parité avec BDS</a>.</p>
+<p>Méthode et résultats détaillés : <a href="parity.html">Parité avec BDS</a>.</p>
 
 <h2 id="blocs">Casser et poser des blocs</h2>
 
-<p>Le cassage reprend celui de PocketMine-MP : vitesse selon l'outil et ses enchantements, sous l'eau et en l'air,
+<p>Le cassage reprend celui de PocketMine-MP : vitesse selon l'outil et ses enchantements, sous l'eau et en l'air,
 portée de 7 blocs en survie et 13 en créatif, usure de l'outil, expérience. Ce qui tombe d'un bloc a été relevé
-sur BDS pour 20 946 états de bloc sur 22 091, avec chaque outil, Toucher de soie et Fortune ; le reste vient de
+sur BDS pour 20 946 états de bloc sur 22 091, avec chaque outil, Toucher de soie et Fortune ; le reste vient de
 PocketMine-MP.</p>
 
-<p>Comme PocketMine-MP, le serveur ne vérifie pas la durée du cassage : un client modifié peut casser plus vite que
+<p>Comme PocketMine-MP, le serveur ne vérifie pas la durée du cassage : un client modifié peut casser plus vite que
 la normale.</p>
 
 <h2 id="fabrication">Fabrication et postes de travail</h2>
 
-<p>Les recettes sont celles que BDS 1.26.66.1 envoie au client : 4 756 recettes de fabrication (dont 223 de
+<p>Les recettes sont celles que BDS 1.26.66.1 envoie au client : 4 756 recettes de fabrication (dont 223 de
 cuisson et 13 de forge) et 210 mélanges de potions. Établi, fours, fumoir, haut fourneau, feu de camp, alambic,
 enclume, meule, tailleur de pierre, métier à tisser, tables d'enchantement, de forgeron et de cartographie, balise
 et crafteur ouvrent leur fenêtre et travaillent.</p>
@@ -53,18 +53,18 @@ et crafteur ouvrent leur fenêtre et travaillent.</p>
 
 <p>Fil et puissance, répéteurs, torches, comparateurs, boutons, leviers, plaques de pression, pistons et pistons
 collants (limite de 12 blocs, obsidienne immobile), observateurs, droppers, distributeurs, entonnoirs, portes et
-trappes de fer, rails propulsés et détecteurs : chaque montage réagit au même tick que chez BDS, à deux ticks
+trappes de fer, rails propulsés et détecteurs : chaque montage réagit au même tick que chez BDS, à deux ticks
 près quand BDS lui-même varie d'un lancement à l'autre.</p>
 
 <h2 id="cultures">Cultures et ticks aléatoires</h2>
 
 <p>Blé et cultures, canne à sucre, cactus, bambou, citrouilles et pastèques, arbres, poudre d'os, terre labourée
-qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme
+qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme
 dans BDS.</p>
 
 <h2 id="mobs">Mobs</h2>
 
-<p>Les mobs apparaissent, se déplacent, disparaissent et combattent comme dans BDS : armure, invulnérabilité
+<p>Les mobs apparaissent, se déplacent, disparaissent et combattent comme dans BDS : armure, invulnérabilité
 après un coup, recul, mort et orbe d'expérience. Chaque comportement ci-dessous a été relevé sur BDS puis rejoué
 sur MC-RS.</p>
 
@@ -73,10 +73,10 @@ sur MC-RS.</p>
   hostile la nuit, araignée des cavernes (poison), slime qui se divise, enderman qui se téléporte, évocateur
   (crocs, vex, mouton bleu rendu rouge, totem au butin).</li>
   <li>Les mobs qui se chevauchent se poussent, au même rythme que dans BDS.</li>
-  <li>Eau : nage, réserve d'air et noyade des mobs.</li>
-  <li>Animaux : fuite après un coup, nourriture qui les attire, reproduction.</li>
+  <li>Eau : nage, réserve d'air et noyade des mobs.</li>
+  <li>Animaux : fuite après un coup, nourriture qui les attire, reproduction.</li>
   <li>Effets de statut sur les mobs (<code>/effect</code>), œufs d'apparition.</li>
-  <li>Montures : inventaire des chevaux, ânes, mulets et lamas (selle, armure, tapis, coffre). Coffre du bateau
+  <li>Montures : inventaire des chevaux, ânes, mulets et lamas (selle, armure, tapis, coffre). Coffre du bateau
   et du wagonnet.</li>
 </ul>
 
@@ -92,11 +92,12 @@ sur MC-RS.</p>
 <h2 id="manque">Ce qui manque encore</h2>
 
 <ul>
-  <li>Neuf règles de jeu restent sans effet : celles des blocs de commande (<code>commandBlockOutput</code>,
+  <li>Neuf règles de jeu restent sans effet : celles des blocs de commande (<code>commandBlockOutput</code>,
   <code>commandBlocksEnabled</code>, <code>maxCommandChainLength</code>), <code>doInsomnia</code>,
   <code>respawnBlocksExplode</code>, <code>recipesUnlock</code>, <code>doLimitedCrafting</code>,
   <code>projectilesCanBreakBlocks</code> et <code>tntExplosionDropDecay</code>. Les autres s'appliquent comme chez
   BDS, mesurées par la suite <code>survie-regles</code>.</li>
-  <li>Le serveur ne simule pas le déplacement du joueur : il accepte la position envoyée par le client, là où BDS
-  la corrige.</li>
+  <li>Le serveur ne simule pas le déplacement du joueur : il accepte la position envoyée par le client, là où BDS
+  la corrige. Un client qui n'applique pas le recul d'un coup reste en place chez MC-RS ; BDS le déplace
+  lui-même.</li>
 </ul>

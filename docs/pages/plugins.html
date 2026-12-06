@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugins Lua · MC-RS</title>
-<meta name="description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
+<meta name="description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, événements, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
 <meta property="og:title" content="Plugins Lua · MC-RS">
-<meta property="og:description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
+<meta property="og:description" content="Écrire un plugin Lua pour MC-RS : dossier, plugin.yml, commandes, événements, configuration, tâches planifiées, et ce que l'API ne fait pas encore.">
 <meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
 <meta name="theme-color" content="#1b1c21">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -66,14 +66,15 @@
 
 <p class="lead">Un plugin est un dossier dans <code>plugins/</code> avec un <code>plugin.yml</code> et un script Lua
 5.4. Le serveur les charge au démarrage. Aujourd'hui, un plugin peut ajouter des commandes, lancer celles du
-serveur, planifier des tâches et lire sa configuration.</p>
+serveur, réagir aux événements du jeu (arrivée, chat, blocs, mort…), planifier des tâches et lire sa
+configuration.</p>
 
 <div class="callout callout--warn" role="note">
   <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h16v2H5v14h14v2H3V3zm18 0h-2v18h2V3zM11 15h2v2h-2v-2zm2-8h-2v6h2V7z" fill="currentColor"/></svg>
   <div>
     <p class="callout__title">Une API encore courte</p>
-    <p>Les événements (<code>register_event</code>) sont enregistrés mais le serveur ne les déclenche pas encore,
-    et un plugin ne peut pas lire ni modifier le monde autrement qu'en lançant une commande. Ouvrir l'API au
+    <p>Sept événements seulement sont passés aux plugins, et un plugin ne peut pas lire ni modifier le monde
+    autrement qu'en lançant une commande. Ouvrir l'API au
     contenu et aux mécaniques de jeu est la prochaine grande étape du projet (<a href="roadmap.html">feuille de
     route</a>).</p>
   </div>
@@ -124,7 +125,7 @@ permissions:
 
 register_command(<span class="tok-s">"bonjour"</span>, <span class="tok-k">function</span>(sender, args)
   <span class="tok-k">local</span> cible = args[<span class="tok-n">1</span>] <span class="tok-k">or</span> sender.name
-  broadcast(prefix .. <span class="tok-s">" Bonjour, "</span> .. cible .. <span class="tok-s">" !"</span>)
+  broadcast(prefix .. <span class="tok-s">" Bonjour, "</span> .. cible .. <span class="tok-s">" !"</span>)
   <span class="tok-k">return</span> <span class="tok-s">"Message envoyé."</span>
 <span class="tok-k">end</span>)</code></pre>
 </figure>
@@ -163,12 +164,12 @@ la machine.</p>
 <tbody>
 <tr><td><code>register_command(nom, fonction)</code></td><td>Branche une commande déclarée dans <code>plugin.yml</code>. La fonction reçoit <code>sender</code>, <code>args</code>, <code>raw_args</code> et <code>label</code>.</td></tr>
 <tr><td><code>run_command(ligne)</code></td><td>Lance une commande du serveur (<code>fill</code>, <code>setblock</code>, <code>give</code>…) au nom du joueur, une fois le gestionnaire terminé. Les commandes d'un plugin ne se lancent pas ainsi.</td></tr>
-<tr><td><code>broadcast(message)</code></td><td>Envoie un message à tous les joueurs.</td></tr>
+<tr><td><code>broadcast(message)</code></td><td>Envoie un message à tous les joueurs. Hors d'une commande (tâche, événement, <code>on_enable</code>), il part au tick de jeu suivant.</td></tr>
 <tr><td><code>schedule_after(ticks, fonction)</code></td><td>Appelle la fonction plus tard. Le délai compte en ticks de jeu, 20 par seconde comme PocketMine-MP : <code>schedule_after(20, f)</code> attend une seconde.</td></tr>
 <tr><td><code>log</code>, <code>warn</code>, <code>error_log</code></td><td>Écrivent dans le journal du serveur, précédés du préfixe du plugin.</td></tr>
 <tr><td><code>save_default_config()</code>, <code>load_config()</code></td><td>Copient le <code>config.yml</code> du plugin dans son dossier de données s'il n'y est pas, puis le lisent en table Lua.</td></tr>
 <tr><td><code>get_plugin_name()</code>, <code>get_data_folder()</code>, <code>get_config_path()</code></td><td>Nom du plugin, dossier de données (<code>run/plugin_data/&lt;plugin&gt;/</code>), chemin de sa configuration.</td></tr>
-<tr><td><code>register_event(nom, fonction)</code></td><td>Enregistre un gestionnaire d'événement. Pas encore appelé par le serveur.</td></tr>
+<tr><td><code>register_event(nom, fonction)</code></td><td>Appelle la fonction à chaque événement de ce nom (<a href="#evenements">ci-dessous</a>).</td></tr>
 </tbody>
 </table>
 </div>
@@ -179,6 +180,50 @@ la machine.</p>
 <p><code>sender</code> a les champs <code>name</code>, <code>is_player</code>, <code>is_op</code>, et pour un joueur
 sa position <code>x</code>, <code>y</code>, <code>z</code>.</p>
 
+<h2 id="evenements">Les événements</h2>
+
+<p>Les noms sont ceux des classes de PocketMine-MP, avec ou sans le suffixe <code>Event</code> :
+<code>register_event("PlayerJoin", f)</code> et <code>register_event("PlayerJoinEvent", f)</code> reviennent au
+même. Un nom inconnu est refusé au chargement, avec la liste des noms acceptés dans le journal.</p>
+
+<p>La fonction reçoit une table. Les champs de la dernière colonne sont relus après elle et changent ce que fait
+le serveur ; <code>event.cancelled = true</code> annule un événement annulable : le message n'est pas envoyé, le
+bloc reste ou revient chez le joueur.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Événement</th><th>Quand</th><th>Champs</th><th>Modifiables</th></tr></thead>
+<tbody>
+<tr><td><code>PlayerJoin</code></td><td>Le joueur vient d'arriver en jeu.</td><td><code>player</code>, <code>xuid</code>, <code>x</code>, <code>y</code>, <code>z</code>, <code>gamemode</code></td><td>aucun</td></tr>
+<tr><td><code>PlayerQuit</code></td><td>Le joueur quitte le serveur.</td><td><code>player</code>, <code>xuid</code>, <code>reason</code></td><td>aucun</td></tr>
+<tr><td><code>PlayerChat</code></td><td>Avant l'envoi d'un message de chat.</td><td><code>player</code>, <code>message</code>, <code>cancelled</code></td><td><code>message</code>, <code>cancelled</code></td></tr>
+<tr><td><code>BlockBreak</code></td><td>Avant qu'un joueur casse un bloc.</td><td><code>player</code>, <code>x</code>, <code>y</code>, <code>z</code>, <code>block</code>, <code>xp</code>, <code>cancelled</code></td><td><code>xp</code>, <code>cancelled</code></td></tr>
+<tr><td><code>BlockPlace</code></td><td>Avant qu'un joueur pose un bloc.</td><td><code>player</code>, <code>x</code>, <code>y</code>, <code>z</code>, <code>block</code>, <code>replaced</code>, <code>cancelled</code></td><td><code>cancelled</code></td></tr>
+<tr><td><code>PlayerDeath</code></td><td>À la mort du joueur, avant les drops.</td><td><code>player</code>, <code>message</code>, <code>keep_inventory</code>, <code>keep_xp</code>, <code>xp</code></td><td><code>keep_inventory</code>, <code>keep_xp</code>, <code>xp</code></td></tr>
+<tr><td><code>PlayerRespawn</code></td><td>À la réapparition.</td><td><code>player</code>, <code>x</code>, <code>y</code>, <code>z</code></td><td><code>x</code>, <code>y</code>, <code>z</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<p><code>block</code> et <code>replaced</code> sont des identifiants (<code>minecraft:stone</code>) ;
+<code>message</code> de <code>PlayerDeath</code> est la clé de traduction du message de mort. Comme dans
+PocketMine-MP, les plugins sont appelés dans leur ordre de chargement et chacun voit les modifications des
+précédents ; un événement annulé n'est plus passé aux suivants. Une erreur Lua dans un gestionnaire va au journal
+sans arrêter le serveur.</p>
+
+<figure class="code">
+<figcaption class="code__head"><span title="plugins/bonjour/main.lua">plugins/bonjour/main.lua</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
+<pre><code>register_event(<span class="tok-s">"PlayerJoin"</span>, <span class="tok-k">function</span>(event)
+  broadcast(<span class="tok-s">"Bienvenue, "</span> .. event.player .. <span class="tok-s">" !"</span>)
+<span class="tok-k">end</span>)
+
+register_event(<span class="tok-s">"BlockBreak"</span>, <span class="tok-k">function</span>(event)
+  <span class="tok-k">if</span> event.block == <span class="tok-s">"minecraft:diamond_ore"</span> <span class="tok-k">then</span>
+    event.xp = event.xp * <span class="tok-n">2</span>
+  <span class="tok-k">end</span>
+<span class="tok-k">end</span>)</code></pre>
+</figure>
+
 <h2 id="exemples">Exemples livrés</h2>
 
 <ul>
@@ -186,6 +231,9 @@ sa position <code>x</code>, <code>y</code>, <code>z</code>.</p>
   <li><code>plugins/test-zones/</code> : <code>/testzone &lt;zone&gt;</code> construit un terrain de test devant le
   joueur avec <code>run_command</code> (minerais, plantes, cultures mûres), <code>/testzone clear</code>
   l'efface.</li>
+  <li><code>plugins/event-guard/</code> : les événements. Message d'accueil, mots refusés dans le chat, zone où
+  l'on ne casse ni ne pose de bloc, inventaire gardé à la mort, réglés dans son <code>config.yml</code>. Laissé de
+  côté au démarrage : passer <code>enabled</code> à <code>true</code> dans son <code>plugin.yml</code>.</li>
 </ul>
 
 <p>Pour envoyer au jeu des blocs, des objets ou des interfaces propres à un serveur, voir
@@ -195,7 +243,7 @@ sa position <code>x</code>, <code>y</code>, <code>z</code>.</p>
   <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/plugins.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
   <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/protocol.html"><small>Page précédente</small>Protocole</a><a href="../pages/resource-packs.html"><small>Page suivante</small>Packs et interfaces</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#dossier">Un premier plugin</a></li><li class="toc-2"><a href="#plugin-yml">Le fichier plugin.yml</a></li><li class="toc-2"><a href="#api">L'API</a></li><li class="toc-2"><a href="#exemples">Exemples livrés</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#dossier">Un premier plugin</a></li><li class="toc-2"><a href="#plugin-yml">Le fichier plugin.yml</a></li><li class="toc-2"><a href="#api">L'API</a></li><li class="toc-2"><a href="#evenements">Les événements</a></li><li class="toc-2"><a href="#exemples">Exemples livrés</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">

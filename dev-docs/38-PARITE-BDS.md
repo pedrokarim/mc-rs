@@ -327,10 +327,18 @@ Contraintes de BDS dont les suites tiennent compte :
   (`minecraft:WorkBench_recipeId` pour l'établi, `minecraft:Chest_recipeId` pour le coffre) ;
 - les objets d'un bloc cassé tombent au hasard autour de lui : les blocs à casser sont posés au-dessus de la
   tête du joueur, dans un puits de verre, pour que tout soit ramassé sans bouger ;
-- le bot suit les corrections de position de BDS, mais n'applique pas le recul que mc-rs envoie
-  (`SetActorMotion`) : un harnais qui suit un coup reçu replace le joueur par `/tp` ; pour la même raison,
-  un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc par BDS et pas par
-  mc-rs : les harnais ne placent le joueur que sur des cases libres ;
+- le bot fait ce que le client fait de lui-même : il applique le recul reçu (`SetActorMotion`, freiné à chaque
+  tick comme chez le client), et il retombe après une téléportation ou une correction de BDS (gravité du
+  client, arrêt sur le premier bloc plein, attente tant que le sous-chunk n'est pas reçu). BDS corrige la
+  position d'un client qui ne le fait pas, mc-rs non : sans cela, le recul d'un zombie poussait le joueur chez
+  BDS seulement, et le joueur restait chez mc-rs à 0,1 bloc du sol au réveil (`lit-et-nuit`,
+  `reapparition-au-lit`). Un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc
+  par BDS et pas par mc-rs : les harnais ne placent le joueur que sur des cases libres ;
+- BDS donne à une entité un identifiant unique distinct de son identifiant d'exécution (mc-rs prend le même) :
+  le bot retire de son modèle l'entité d'un `RemoveActor` par son identifiant unique ;
+- les cases d'un four ouvert (ingrédient, combustible, résultat) sont celles de sa fenêtre dans le modèle
+  d'inventaire du bot : sans cela, les lingots repris au four n'y entraient pas, et seul BDS les y remettait en
+  renvoyant l'inventaire à l'ouverture de l'établi suivant ;
 - un liquide posé par `/setblock` ne coule pas chez BDS tant qu'un voisin ne change pas : les harnais de
   liquides versent l'eau et la lave au seau ;
 - BDS n'accepte un joueur sans compte Xbox qu'en RakNet : `survie-deux-joueurs` passe BDS en
@@ -522,30 +530,41 @@ d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'ex
   `/setworldspawn` ne changeait rien pour les joueurs connectés.
 - Règles : `doTileDrops` à faux n'empêchait pas les objets d'un bloc cassé par le joueur ; `tntExplodes` à faux
   laissait amorcer la TNT ; la console de mc-rs écrivait encore ses réponses avec `sendCommandFeedback` à faux ;
-  un wagonnet tué par `/kill` avec `doEntityDrops` à faux ne lâchait rien.
+  un wagonnet tué par `/kill` avec `doEntityDrops` à faux ne lâchait rien. Avec `doMobLoot` à faux, un mob tué
+  par le joueur lâchait encore son orbe d'XP (BDS n'en lâche aucun, harnais `squelette`).
+- Mode de jeu annoncé : BDS envoie 5 (« celui du monde ») dans StartGame et dans l'AddPlayer d'un autre joueur
+  quand le joueur est dans le mode par défaut du monde ; mc-rs donnait la valeur en clair, comme PMMP
+  (`connexion/startgame`, `survie-deux-joueurs/arrivee`).
+- Commandes dans le Nether : `/fill` et `/setblock` tapés par un joueur changeaient les blocs de l'Overworld ;
+  ils changent ceux de la dimension du joueur, envoyés aux seuls joueurs de ce monde (`retour`).
+- `AnimatePacket` : le protocole 2225 le termine par la main qui s'anime (u8). L'encodeur de mc-rs-proto (bras
+  du joueur, réveil, coups critiques) l'oubliait ; le bot le décodait en erreur au réveil (« panique : EOF »).
+- XP de fonte : tirée une fois sur l'expérience cumulée au moment où le joueur reprend les objets (partie
+  entière, plus un point avec la probabilité de la partie fractionnaire). Dix lingots de fer repris d'un coup
+  rapportent 7 points chez BDS ; mc-rs tirait chaque lingot (Allay), soit de 0 à 10 points, 7 en moyenne.
 
 ### Écarts de survie restants
 
-Chaque harnais qui échoue encore porte son explication dans `known`. Par chantier :
+Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantier :
 
-- Mobs (chantier mobs) : le zombie meurt au troisième coup des deux côtés, mais l'ordre des `ActorEvent` dépend
-  du moment des coups par rapport au feu du soleil ; chez BDS l'épée du bot ne touche pas le squelette, chez
-  mc-rs elle le tue ; usure de l'épée et butin en conséquence.
-- Mouvement du joueur : BDS corrige la position du joueur (`CorrectPlayerMovePrediction`) et bascule le
-  drapeau MOVING (34) quand il bouge ; mc-rs ne simule pas le mouvement du joueur. Au réveil, BDS pose le joueur
-  0,1 bloc au-dessus du sol et le fait retomber, mc-rs le laisse à 0,1 bloc. `lit-et-nuit` et
-  `reapparition-au-lit` échouent quand l'instantané tombe pendant ce mouvement.
-- Armure usée pendant un combat : BDS renvoie le contenu de la fenêtre 120 environ une fois par seconde pendant
-  `coups-sur-zombie` et `squelette`, d'où un plastron à `Damage` 4 dans le modèle du bot ; mc-rs ne le renvoie
-  pas (`usure-epee`).
-- Nether : le monde de BDS diffère de celui de mc-rs autour du portail d'arrivée. Le joueur de BDS y étouffe
-  dans un bloc et brûle ; certains lancements, BDS le repousse hors du bloc et le `/tp` de retour le pose à côté
-  du portail, sans `ChangeDimension` (`retour`).
+- Mobs (chantier mobs) : le zombie de mc-rs se met en marche dès son apparition, celui de BDS environ 400 ms
+  plus tard. Les mobs se poussent entre eux et le joueur pousse les mobs qu'il
+  chevauche (790ec4f, 866fd20) ; le serveur ne pousse pas le joueur, chez BDS non plus (son client s'en charge), et
+  le bot ne le fait pas. Les harnais de combat passent depuis qu'ils se jouent de nuit (au soleil, le nombre
+  d'`ActorEvent` dépendait du tick où le feu tombait entre deux coups) et que les coups sont espacés pour finir
+  avant le premier tir du squelette et le dernier coup du zombie.
+- Équipement tiré à l'apparition : au plus un zombie sur vingt (selon la difficulté locale) apparaît avec une
+  lance, une épée ou une pelle de fer (`zombie_equipment.json`), chez les deux serveurs. Un zombie armé de
+  BDS a tué le joueur pendant `zombie-attaque` (5,28 points par coup, plastron compris) ; le joueur mort,
+  `squelette`, `usure-epee` et `armure-brisee` partent sans épée ni armure. `/replaceitem entity` ne vise que les joueurs chez mc-rs : il ne peut pas encore désarmer le mob.
+- Nether : le relief diffère autour du portail d'arrivée. `retour` construit son propre portail autour du
+  joueur (boîte vidée, sol et cadre d'obsidienne, portail posé par `/fill`) et ne passe plus par celui d'arrivée.
 - Liquides : l'ordre des ticks programmés d'un même tick diffère entre les serveurs, et les instantanés sont pris
   entre deux vagues d'écoulement.
-- Hasard : `culture` (stades donnés par la poudre d'os), `minerais` (0 à 2 points d'XP du charbon) et `four`
-  (part fractionnaire de l'XP de fonte, et XP du charbon reportée) peuvent échouer d'un lancement à l'autre.
-- Mode de jeu du second joueur : 5 (« par défaut ») chez BDS, 0 chez mc-rs, choix assumé (`arrivee`).
+- Hasard : `culture` (stades donnés par la poudre d'os) peut échouer d'un lancement à l'autre. `minerais`
+  compare l'XP du charbon (0 à 2 points) à 2 points près et ne compare plus les orbes ; `four` cuit dix lingots,
+  dont l'XP ne dépend plus du hasard (7 points), et compare la progression à 2/9 près pour l'XP du charbon
+  reportée.
 - Redstone : le délai entre un levier, un bouton ou une plaque et le circuit varie chez BDS de 1 à 4 ticks
   d'un lancement à l'autre, selon la parité du tick où l'action arrive (une fois 7 ticks pour une plaque). Les
   harnais déclenchés par un levier comptent depuis le premier bloc qui suit le levier ; ceux qui comptent depuis
@@ -558,8 +577,9 @@ Chaque harnais qui échoue encore porte son explication dans `known`. Par chanti
   (`BlockWorld::set_silently` récrit l'écriture du tick), l'âge reste donc tiré au hasard des deux côtés, et
   `canne-cactus` compte les blocs par nom. La poudre d'os sur une canne à
   sucre la pousse encore de deux blocs d'un coup, comme PMMP (non mesuré sur BDS). La durée de vie d'un feu sur
-  la pierre à la vitesse 1 varie d'un lancement à l'autre (`feu-vitesse-1`, dans `known`) ; sa reprise quand
-  `randomTickSpeed` remonte au-dessus de 0 n'est pas mesurée.
+  la pierre à la vitesse 1 est tirée au hasard (12 s ou plus de 20 s pour un feu seul) : `feu-vitesse-1` pose
+  29 feux et compte ceux qui restent après 20 s, à 8 près. Sa reprise quand `randomTickSpeed` remonte au-dessus
+  de 0 n'est pas mesurée.
 - Liquides : l'eau qui sèche ne passe pas par les mêmes déclins aux mêmes ticks : chez BDS, un bloc et son voisin plus
   loin de la source peuvent changer dans le même tick, chez mc-rs le second attend le tick suivant (ordre des
   mises à jour programmées d'un même tick, non trouvé). `dalle-videe` ne compare que la seconde couche et l'état
@@ -579,19 +599,27 @@ Lancement complet des onze suites le 5 décembre 2026 (branche `agent/survival` 
 
 Relancées le 6 décembre 2026 avec les trois suites de refus (branche `agent/survival` sur `main` 8e01af2) : 128 harnais réussis sur 139. Les échecs connus du tableau reviennent (`four`, trois harnais de `survie-combat` sur les mobs, `armure-brisee`, `retour`, `arrivee`), plus quatre qui tiennent au hasard ou au moment de la mesure : `minerais` (orbe d'XP d'un minerai), `feu-vitesse-1` (feu éteint chez BDS), `lit-et-nuit` (drapeau `MOVING` présent chez BDS) et `reapparition-au-lit` (hauteur du point de réapparition). `survie-blocs` relancée seule : `lit-et-nuit` et `reapparition-au-lit` passent, seul `culture` échoue (hasard de la poudre d'os).
 
+Vague 6, le 6 décembre 2026 (branche `agent/survival` rebasée sur `main` 8af13fe, BDS 1.26.66.1), onze suites de
+survie et trois de refus : 137 harnais réussis sur 139. Les deux échecs tiennent au hasard ou au moment de la
+mesure : `observateur` (deux changements deux ticks plus tard chez mc-rs ; il passait sur `main` 1b3bb62) et
+`citrouille-pasteque` (fruit né d'un autre côté de la tige). Le lancement précédent, sur `main` 1b3bb62, donnait
+127 sur 139, dont dix échecs de `survie-liquides` dus à la mise en veille du PC pendant la partie de mc-rs ;
+`survie-liquides` relancée seule : 12 sur 12.
+
 | Suite | Réussis | Échecs |
 |---|---|---|
-| `survie-outils` | 9 / 10 | `four` (hasard de l'XP, `known`) |
+| `survie-outils` | 10 / 10 | |
 | `survie-vie` | 8 / 8 | |
-| `survie-blocs` | 8 / 9 | `culture` (hasard de la poudre d'os, `known`) |
-| `survie-combat` | 4 / 8 | `coups-sur-zombie`, `squelette`, `usure-epee` (mobs, `known`) ; `armure-brisee` (un `bow.hit` de plus chez BDS, flèche du squelette du harnais précédent) ; relancée, `armure-brisee` passe et `zombie-attaque` échoue (zombie en feu, `known`) |
-| `survie-nether` | 3 / 4 | `retour` (monde de BDS autour du portail d'arrivée, `known`) |
+| `survie-blocs` | 9 / 9 | `culture` (hasard de la poudre d'os, `known`) échoue sur certains lancements |
+| `survie-combat` | 8 / 8 | |
+| `survie-nether` | 4 / 4 | |
 | `survie-sauvegarde` | 6 / 6 | |
-| `survie-deux-joueurs` | 5 / 6 | `arrivee` (mode de jeu 5 chez BDS, choix assumé) |
-| `survie-liquides` | 10 / 12 | `pierre` (lave de l'étage et lave du centre sur les mêmes cases, ordre différent sur ce lancement) ; `dalle-videe` (BDS a refusé le seau sur la dalle et renvoyé les blocs) ; relancée, 12 / 12 |
-| `survie-redstone` | 34 / 34 | |
-| `survie-cultures` | 11 / 13 | `cultures-mures` (stade 6 chez BDS, 7 chez mc-rs), `citrouille-pasteque` (citrouille née d'un autre côté de la tige) : hasard des ticks aléatoires |
-| `survie-regles` | 21 / 23 | `commandes-muettes` et `rayon-trois` : erreurs du banc, corrigées (journal de fond de mc-rs pris pour une réponse ; carré de `spawnRadius` 3 qui sortait de la plateforme, devenu `rayon-deux`) ; relancée, 23 / 23 |
+| `survie-deux-joueurs` | 6 / 6 | |
+| `survie-liquides` | 12 / 12 | |
+| `survie-redstone` | 33 / 34 | `observateur` (deux ticks de retard sur ce lancement) |
+| `survie-cultures` | 12 / 13 | `citrouille-pasteque` (hasard des ticks aléatoires) |
+| `survie-regles` | 23 / 23 | |
+| refus (trois suites) | 6 / 6 | |
 
 La régénération calée sur la règle de Java a fait passer `zombie-attaque`, `avant-depart`, `reconnexion` et
 `redemarrage`, qui échouaient d'un point de santé selon le lancement. En redstone passent de bout en bout contre

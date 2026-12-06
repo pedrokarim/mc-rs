@@ -86,7 +86,6 @@
     },
     {
       "name": "lit-et-nuit",
-      "known": "Drapeau MOVING (34) : BDS le met et l'ôte sans cesse après le réveil, en corrigeant la position du bot, qui ne retombe pas des 0,1 bloc où le pose le réveil ; mc-rs ne gère pas ce drapeau.",
       "domain": "survie",
       "description": "Lit posé en (-2, 200, 2), nuit (/time set 13000, cycle du jour actif), joueur placé à côté du lit, en (-1, 200, 3), puis couché : nuit sautée, point de réapparition au lit.",
       "steps": [
@@ -112,7 +111,6 @@
     },
     {
       "name": "reapparition-au-lit",
-      "known": "Position de la mort : chez BDS, le joueur posé à 0,1 bloc du sol au réveil retombe (corrections de mouvement du serveur) ; mc-rs ne simule pas le mouvement du joueur et le laisse à 0,1 bloc.",
       "domain": "survie",
       "description": "Mort puis réapparition : le joueur revient à côté du lit.",
       "steps": [

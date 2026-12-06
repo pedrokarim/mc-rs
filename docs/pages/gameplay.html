@@ -65,7 +65,7 @@
 <h1>Survie et gameplay</h1>
 
 <p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS puis sur MC-RS,
-et les deux serveurs doivent répondre par les mêmes paquets. Sur 107 vérifications, 98 donnent le même résultat.</p>
+et les deux serveurs doivent répondre par les mêmes paquets. Sur 110 vérifications, 108 donnent le même résultat.</p>
 
 <h2 id="partie">La partie rejouée</h2>
 
@@ -76,16 +76,16 @@ hasard qui ne tombe pas pareil d'un lancement à l'autre.</p>
 <table class="table">
 <thead><tr><th>Ce que fait le joueur</th><th class="num">Identique</th><th>Écarts</th></tr></thead>
 <tbody>
-<tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">8 / 10</td><td>XP du charbon et de la fonte, tirée au hasard</td></tr>
+<tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">10 / 10</td><td></td></tr>
 <tr><td>Faim et repas, potion, lait, chute, noyade, lave, feu, mort, objets ramassés</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">8 / 9</td><td>Stades donnés par la poudre d'os</td></tr>
-<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">5 / 8</td><td>Comportement des mobs</td></tr>
-<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">3 / 4</td><td>Le terrain autour du portail d'arrivée</td></tr>
+<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">9 / 9</td><td>Stades donnés par la poudre d'os, variables d'un lancement à l'autre</td></tr>
+<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td><td></td></tr>
+<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">4 / 4</td><td></td></tr>
 <tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">6 / 6</td><td></td></tr>
-<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">5 / 6</td><td>Mode de jeu annoncé (choix du serveur)</td></tr>
-<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">10 / 10</td><td></td></tr>
-<tr><td>Redstone : 33 montages, du fil au distributeur</td><td class="num">32 / 33</td><td>Délai d'une plaque, variable chez BDS</td></tr>
-<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td><td></td></tr>
+<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td><td></td></tr>
+<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td><td></td></tr>
+<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">33 / 34</td><td>Délai d'un observateur, variable d'un lancement à l'autre</td></tr>
+<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">12 / 13</td><td>Côté de la tige où naît une citrouille, tiré au hasard</td></tr>
 </tbody>
 </table>
 </div>
@@ -158,7 +158,8 @@ sur MC-RS.</p>
   <code>projectilesCanBreakBlocks</code> et <code>tntExplosionDropDecay</code>. Les autres s'appliquent comme chez
   BDS, mesurées par la suite <code>survie-regles</code>.</li>
   <li>Le serveur ne simule pas le déplacement du joueur : il accepte la position envoyée par le client, là où BDS
-  la corrige.</li>
+  la corrige. Un client qui n'applique pas le recul d'un coup reste en place chez MC-RS ; BDS le déplace
+  lui-même.</li>
 </ul>
 
   </article>
