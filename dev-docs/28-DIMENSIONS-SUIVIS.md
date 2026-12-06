@@ -193,14 +193,51 @@ dimension et ne sont montrés qu'aux joueurs de celle-ci.
   RemoveActor, puis le son. La TNT allumée par un bloc suit la même suite. Cristal : au centre du bloc donné,
   sans socle ni rayon. Orbe : valeur 1, gravité et collision. Les coordonnées entières de `/summon` sont
   centrées sur le bloc (4 donne 4,5), comme chez BDS.
-- [ ] `/summon` des autres entités non vivantes : flèche, œuf, boule de neige, fiole d'expérience, potion
-  jetable, fusée, éclair, charge de vent et wagonnets à TNT, à entonnoir et à bloc de commande répondent
-  encore `commands.summon.failed` (`falling_block` ne s'invoque pas non plus chez BDS). Les AddActor de BDS
-  sont relevés pour chacune. Côté vivant, 14 types sans `MobKind` (axolotl, grenouille, têtard, golem de
-  cuivre…) relèvent de l'agent `mobs`.
-- [ ] Les sélecteurs (`@e[type=tnt]`, `/kill`) ne voient ni la TNT, ni les cristaux, ni les orbes : ces
-  entités n'ont pas de liste commune lisible par les commandes. La TNT ne bascule pas non plus le drapeau
-  « en mouvement » (34) que BDS change pendant la chute.
+- [x] `/summon` des autres entités non vivantes, relevé paquet par paquet sur BDS 1.26.66.1 (suite `invocations`,
+  `scripts/dev/bds_capture/harnesses/44-invocations.json`) :
+  - projectiles (flèche, boule de neige, œuf, fiole d'expérience, potion jetable, charge de vent) :
+    AddActor invisible avec gravité et collision, son `disappeared` (0,9 au-dessus des pieds pour la flèche et la
+    charge, 0,125 sinon) et SetActorData complet ; au premier tick les drapeaux sans INVISIBLE, au deuxième le son
+    `reappeared` au centre de la boîte et le drapeau « en mouvement » (34). Ils tombent puis touchent comme un
+    projectile lancé (`Projectile::summoned`). La charge de vent invoquée ne bouge pas ;
+  - fusée : vitesse de départ 0,02, clés 16 (compound vide), 17 (direction 0, 1, 0) et 18 (-1), son `launch` au
+    premier tick, ActorEvent 25 et SetActorData de la clé 16 au 28e, RemoveActor au 29e ;
+  - éclair (`lightning.rs`) : AddActor sans drapeaux, boîte 0,6 × 1,8, drapeau ONFIRE seulement dans l'air au ras
+    d'un bloc plein. Au même tick, 5 points (cause 24, réduits par l'armure) et 8 s de feu à chaque être vivant de
+    la boîte (3 blocs autour, de 3 sous l'éclair à 9 au-dessus) ; au tick suivant, feu autour de l'impact, objets
+    au sol détruits, wagonnet à TNT détruit sans exploser, sons `thunder` et `explode`, creeper chargé, cochon en
+    cochon zombie et villageois en sorcière 15 ticks plus tard (hors difficulté paisible), meuh-champignon qui
+    change de couleur avec le son `convert_mooshroom`, tortue tuée (coup × 2 000). RemoveActor après 10 à 32 ticks ;
+  - wagonnets à TNT, à entonnoir et à bloc de commande : des `MobKind` (véhicules), avec leur conteneur (11 et 5,
+    16 et 1, clé 70 du bloc de commande) et l'objet rendu par `/kill` (le wagonnet à bloc de commande rend un
+    wagonnet). Wagonnet à TNT (`tnt_minecart.rs`) : chute de 4 blocs ou plus, explosion de rayon 3 à l'arrivée ;
+    feu (`/damage … fire`) ou lave, ActorEvent 31, son `ignite` (LevelEvent 1005), drapeau IGNITED et mèche de 80
+    ticks (clé 55 de 79 à 0) ; rail d'activation alimenté, même mèche en silence ; explosion voisine, mèche courte.
+    Une explosion dans un liquide ne casse aucun bloc (PMMP `Explosion::explodeA`), y compris pour la TNT.
+
+  Restent, chacun noté `shortcut:` dans le code : la durée totale du feu d'un éclair (8 s, reprise de Java ; BDS
+  relevé sur 3 s), la loi exacte de sa durée de vie, la règle `doFireTick` et la difficulté pour son feu, l'effet de
+  l'éclair sur les autres wagonnets et les bateaux, la mèche d'un wagonnet amorcé par une explosion (un seul relevé),
+  le ramassage d'une flèche invoquée, le ramassage des objets par le wagonnet à entonnoir et la commande du
+  wagonnet à bloc de commande. L'AddActor de l'éclair n'a que quatre clés là où BDS envoie la soixantaine de clés
+  communes. Côté vivant, 14 types sans `MobKind` (axolotl, grenouille, têtard, golem de cuivre…) relèvent de
+  l'agent `mobs`.
+- [x] Les sélecteurs voient les entités non vivantes (`object_entities.rs`) : TNT amorcée, blocs qui tombent,
+  cristaux, orbes, projectiles, fusées, éclairs et entités de `/summon` pas encore créées. `@e[type=…]`, `r=`,
+  `/execute as` (nom anglais de l'entité, « [Experience Orb] orbe »), `/tp` (MoveActorAbsolute) et `/kill`
+  (RemoveActor seul, comme BDS : pas d'explosion ni d'effet). La boucle principale recopie la liste à chaque tick
+  pour les commandes et applique leurs demandes au tick suivant.
+- [x] Les orbes d'XP se posent sur le bloc plein qu'elles traversent en descendant (elles passaient à travers le
+  sol) et n'envoient plus de MoveActorAbsolute quand elles sont immobiles. Les déplacements latéraux contre un mur
+  restent sans collision (`shortcut:` dans `passive_entities.rs`).
+- [ ] Ordre des entités dans les réponses de `/kill @e` : BDS liste la plus récente d'abord, mc-rs par identifiant
+  croissant (`mc-rs-command`, `selector.rs`).
+- [x] Explosions (TNT, wagonnet à TNT) : les orbes d'XP et les objets au sol que leurs dégâts tuent (5 points de
+  vie) disparaissent, et les blocs qui se cassent à la pioche rendent les drops d'un outil compatible (la pierre
+  rend de la pierre taillée), comme PMMP `Explosion::explodeB` et BDS 1.26.66.1. Les blocs touchés suivent les
+  rayons de PMMP `Explosion::explodeA` (16 rayons par arête, force de 0,7 à 1,3 fois le rayon, résistance de chaque
+  bloc) au lieu d'une sphère pleine : la TNT sur la dalle des harnais cassait 35 blocs, BDS en casse une dizaine.
+- [ ] La TNT ne bascule pas le drapeau « en mouvement » (34) que BDS change pendant la chute.
 
 - [ ] Apparition naturelle des mobs du Nether et de l'End : relève de l'agent `mobs`, non mesurée ici.
 - [ ] Persistance des coffres (`chest_manager`) : les coffres se remplissent de nouveau au redémarrage.

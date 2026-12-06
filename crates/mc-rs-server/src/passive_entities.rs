@@ -190,9 +190,11 @@ impl ExperienceOrbEntity {
     /// sinon `None`.
     /// `find_closest_player` retourne (runtime_id, distance, player_pos) du
     /// joueur le plus proche à moins de `XP_ORB_ATTRACT_RANGE`.
-    pub fn tick<F>(&mut self, find_closest_player: F) -> OrbTickResult
+    /// `is_solid(bloc)` : bloc plein sur lequel l'orbe se pose.
+    pub fn tick<F, G>(&mut self, find_closest_player: F, is_solid: G) -> OrbTickResult
     where
         F: Fn([f32; 3]) -> Option<(u64, f32, [f32; 3])>,
+        G: Fn([i32; 3]) -> bool,
     {
         self.age_ticks += 1;
         if self.age_ticks > XP_ORB_DESPAWN_TICKS {
@@ -224,6 +226,15 @@ impl ExperienceOrbEntity {
         self.position[0] += self.motion[0];
         self.position[1] += self.motion[1];
         self.position[2] += self.motion[2];
+        // Pose sur le bloc plein qu'elle traverse en descendant (BDS 1.26.66.1 : orbe de `/summon xp_orb` posée
+        // sur la dalle, immobile ; sans cela elle passait à travers le sol).
+        // shortcut: seule la chute est arrêtée, pas les déplacements latéraux contre un mur, à reprendre avec la
+        // physique des entités (`mob_physics::travel`) quand les orbes l'emprunteront
+        let feet = self.position.map(|v| v.floor() as i32);
+        if self.motion[1] <= 0.0 && is_solid(feet) {
+            self.position[1] = feet[1] as f32 + 1.0;
+            self.motion[1] = 0.0;
+        }
         OrbTickResult::Live
     }
 
@@ -349,15 +360,22 @@ impl PassiveEntityManager {
     /// Tick des orbes d'XP : attraction vers le joueur proche, ramassage,
     /// expiration. `find_closest(pos, dimension)` renvoie `(runtime_id, distance, position)`
     /// du joueur le plus proche de la dimension dans le rayon d'attraction (ou `None`).
-    pub fn tick_xp_orbs<F>(&mut self, find_closest: F) -> XpOrbTick
+    pub fn tick_xp_orbs<F, G>(&mut self, find_closest: F, is_solid: G) -> XpOrbTick
     where
         F: Fn([f32; 3], i32) -> Option<(u64, f32, [f32; 3])> + Copy,
+        G: Fn(i32, [i32; 3]) -> bool + Copy,
     {
         let mut out = XpOrbTick::default();
         let mut to_remove = Vec::new();
         for (rid, orb) in self.xp_orbs.iter_mut() {
             let dimension = orb.dimension;
-            match orb.tick(move |pos| find_closest(pos, dimension)) {
+            let before = orb.position;
+            match orb.tick(
+                move |pos| find_closest(pos, dimension),
+                move |block| is_solid(dimension, block),
+            ) {
+                // Orbe immobile : aucun paquet de mouvement.
+                OrbTickResult::Live if orb.position == before => {}
                 OrbTickResult::Live => {
                     out.movements.push((
                         orb.entity_unique_id,
@@ -414,12 +432,22 @@ mod tests {
     }
 
     #[test]
+    fn xp_orb_rests_on_solid_block() {
+        let mut orb = ExperienceOrbEntity::new(1, 1, [0.5, 200.0, 0.5], 1);
+        let floor = |block: [i32; 3]| block[1] < 200;
+        for _ in 0..20 {
+            orb.tick(|_| None, floor);
+        }
+        assert_eq!(orb.position[1], 200.0);
+    }
+
+    #[test]
     fn xp_orb_despawns() {
         let mut orb = ExperienceOrbEntity::new(1, 1, [0.0, 64.0, 0.0], 5);
         let nop = |_pos: [f32; 3]| None;
         let mut despawned = false;
         for _ in 0..(XP_ORB_DESPAWN_TICKS + 1) {
-            if matches!(orb.tick(nop), OrbTickResult::Despawn) {
+            if matches!(orb.tick(nop, |_| false), OrbTickResult::Despawn) {
                 despawned = true;
                 break;
             }
@@ -434,7 +462,7 @@ mod tests {
             // joueur à distance 0.5
             Some((42u64, 0.5, [pos[0] + 0.5, pos[1], pos[2]]))
         };
-        match orb.tick(near) {
+        match orb.tick(near, |_| false) {
             OrbTickResult::Pickup(pid, xp) => {
                 assert_eq!(pid, 42);
                 assert_eq!(xp, 7);
@@ -453,7 +481,10 @@ mod tests {
         assert!(!orb.remove_packet().is_empty());
         mgr.spawn_xp_orb(orb);
         // Joueur adjacent → ramassage routé par le manager, orbe retirée.
-        let out = mgr.tick_xp_orbs(|_pos, _dim| Some((42u64, 0.5, [0.0, 64.0, 0.0])));
+        let out = mgr.tick_xp_orbs(
+            |_pos, _dim| Some((42u64, 0.5, [0.0, 64.0, 0.0])),
+            |_dim, _block| false,
+        );
         assert_eq!(out.pickups.len(), 1);
         assert_eq!(out.pickups[0].0, 42, "runtime id du joueur");
         assert_eq!(out.pickups[0].1, 7, "valeur d'XP");

@@ -295,6 +295,75 @@ impl BlockEntities {
         self.len() == 0
     }
 
+    /// TNT amorcée et blocs qui tombent, vus par les sélecteurs des commandes (`object_entities.rs`).
+    pub fn objects(&self) -> Vec<crate::object_entities::ObjectEntity> {
+        let tnt = self
+            .tnt
+            .iter()
+            .map(|t| (t.dimension, &t.body, "minecraft:tnt"));
+        let falling = self
+            .falling
+            .iter()
+            .map(|f| (f.dimension, &f.body, "minecraft:falling_block"));
+        tnt.chain(falling)
+            .map(
+                |(dimension, body, actor_type)| crate::object_entities::ObjectEntity {
+                    runtime_id: body.unique_id as u64,
+                    actor_type,
+                    position: body.position,
+                    dimension,
+                    size: [SIZE, SIZE],
+                },
+            )
+            .collect()
+    }
+
+    /// `/kill` : l'entité disparaît sans exploser ni se poser (BDS 1.26.66.1 : seul le RemoveActor part).
+    pub fn remove(&mut self, runtime_id: u64) -> Option<Broadcast> {
+        let id = runtime_id as i64;
+        if let Some(i) = self.tnt.iter().position(|t| t.body.unique_id == id) {
+            let tnt = self.tnt.swap_remove(i);
+            return Some(Broadcast {
+                dimension: tnt.dimension,
+                packets: vec![tnt.body.remove_packet()],
+            });
+        }
+        let i = self.falling.iter().position(|f| f.body.unique_id == id)?;
+        let falling = self.falling.swap_remove(i);
+        Some(Broadcast {
+            dimension: falling.dimension,
+            packets: vec![falling.body.remove_packet()],
+        })
+    }
+
+    /// `/tp` : l'entité repart de `feet`, sans vitesse.
+    pub fn teleport(&mut self, runtime_id: u64, feet: [f32; 3]) -> Option<Broadcast> {
+        let id = runtime_id as i64;
+        let (dimension, body) = self
+            .tnt
+            .iter_mut()
+            .map(|t| (t.dimension, &mut t.body))
+            .chain(self.falling.iter_mut().map(|f| (f.dimension, &mut f.body)))
+            .find(|(_, b)| b.unique_id == id)?;
+        body.position = feet;
+        body.motion = [0.0; 3];
+        body.fall_distance = 0.0;
+        body.sent = feet;
+        let payload = MoveActorAbsolute {
+            runtime_entity_id: runtime_id,
+            position: body.network_position(),
+            pitch: 0.0,
+            yaw: 0.0,
+            head_yaw: 0.0,
+            flags: MoveActorAbsolute::FLAG_TELEPORT,
+        }
+        .encode();
+        Some(Broadcast {
+            dimension,
+            packets: vec![(packet_id::MOVE_ACTOR_ABSOLUTE, payload)],
+        })
+    }
+
     /// Crée l'entité demandée par un bloc ; renvoie ses paquets d'apparition.
     // shortcut: un joueur qui arrive dans la dimension ou à portée ne reçoit pas les entités déjà en vol (quelques
     // secondes de vie), à faire si le culling des entités de mc-rs les prend un jour en charge
@@ -439,7 +508,10 @@ impl BlockEntities {
                 if tnt.fuse == 0 {
                     let mut middle = tnt.body.position;
                     middle[1] += SIZE * EXPLOSION_HEIGHT;
-                    if let Some(hit) = explode(&mut w, dim, middle, tnt.body.unique_id, remove) {
+                    let radius = crate::explosion::ExplosionSource::Tnt.default_radius();
+                    if let Some(hit) =
+                        explode(&mut w, dim, middle, tnt.body.unique_id, remove, radius)
+                    {
                         out.hits.push(hit);
                     }
                 } else {
@@ -532,28 +604,49 @@ fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) 
 // shortcut: zone de l'explosion calculée en sphère par `explosion.rs` au lieu des rayons de PMMP freinés par la
 // résistance des blocs, et la TNT sous l'eau casse les blocs comme ailleurs (PMMP ne le gère pas non plus), à
 // reprendre avec le port de `Explosion::explodeA`
-fn explode(
+/// Outil de l'explosion pour les drops (PMMP `Explosion::explodeB`) : les blocs qui se cassent à la pioche
+/// (`BlockBreakInfo::isExplosionHarvestable`) rendent les drops d'un outil compatible sans enchantement, les autres
+/// ceux de la main. BDS 1.26.66.1 : la pierre cassée par un wagonnet à TNT rend de la pierre taillée.
+fn explosion_tool(id: u32) -> HeldTool {
+    use crate::block_break::tool_type;
+    let harvestable =
+        crate::block_break::profile(id).is_some_and(|p| p.tool_type & tool_type::PICKAXE != 0);
+    if harvestable {
+        let mut tool = HeldTool::hand();
+        tool.tool_type = tool_type::PICKAXE;
+        tool.harvest_level = u8::MAX;
+        tool
+    } else {
+        HeldTool::hand()
+    }
+}
+
+pub(crate) fn explode(
     w: &mut BlockWorld,
     dim: i32,
     middle: [f32; 3],
     source: i64,
     remove: (u32, Vec<u8>),
+    radius: f32,
 ) -> Option<Hit> {
     if !w.rules().tnt_explodes {
         w.packet(remove.0, remove.1);
         return None;
     }
-    let explosion =
-        crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Tnt, middle);
-    let result = explosion.compute_result(|x, y, z| {
-        let id = w.get([x, y, z]);
-        id != BLOCKS.air
-            && !matches!(
-                state::short_name(id),
-                "water" | "flowing_water" | "lava" | "flowing_lava"
-            )
-            && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
+    let explosion = crate::explosion::Explosion {
+        radius,
+        ..crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Tnt, middle)
+    };
+    // Rayons de PMMP `Explosion::explodeA`. Depuis un liquide, aucun bloc ne casse : sa résistance (500) arrête
+    // chaque rayon dès le bloc du centre (BDS 1.26.66.1 : wagonnet à TNT qui explose dans la lave, dalle intacte,
+    // harnais `invocations/wagonnet-tnt-lave`).
+    let mut result = explosion.compute_result(|x, y, z| {
+        w.is_loaded([x, y, z])
+            .then(|| crate::explosion::blast_resistance(w.get([x, y, z])))
     });
+    result
+        .blocks_destroyed
+        .retain(|&pos| crate::explosion::breaks(w.get(pos)));
     // Donnée de la particule : la puissance (4), relevée sur BDS 1.26.66.1 (harnais `evenements/explosion-de-tnt`).
     w.level_event(
         LevelEvent::PARTICLE_EXPLODE,
@@ -578,8 +671,8 @@ fn explode(
             continue;
         }
         if w.rules().do_tile_drops && rand::random::<f32>() < chance {
-            let mut drops =
-                crate::block_break::drop_stacks(id, &HeldTool::hand(), &mut rand::thread_rng());
+            let tool = explosion_tool(id);
+            let mut drops = crate::block_break::drop_stacks(id, &tool, &mut rand::thread_rng());
             crate::station::shulker::fill_drops(w.block_entity(pos), id, &mut drops);
             for drop in drops {
                 w.drop_item(center(pos), drop);

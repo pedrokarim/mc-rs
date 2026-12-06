@@ -89,12 +89,13 @@
     {
       "name": "explosion-de-tnt",
       "domain": "evenements",
-      "description": "Bloc de TNT allumé par un bloc de redstone à 10 blocs du joueur, qui ne le sent pas : particule de l'explosion (LevelEvent 2025, donnée 4 = puissance) puis particule des blocs détruits (LevelEventGeneric 2026). Les blocs n'arrivent pas dans le même ordre (tirages différents), seul l'événement est comparé.",
+      "description": "Bloc de TNT allumé par un bloc de redstone à 10 blocs du joueur, qui ne le sent pas : particule de l'explosion (LevelEvent 2025, donnée 4 = puissance) puis particule des blocs détruits (LevelEventGeneric 2026). Les blocs n'arrivent pas dans le même ordre (tirages différents), seul l'événement est comparé. Les objets lâchés sont retirés à la fin : ceux qui restent sur la dalle seraient détruits par l'explosion de summon-tnt, qui verrait un RemoveActor de plus.",
       "steps": [
         {"command": "/tp @s -3.5 200 -3.5"},
         {"command": "/setblock 4 200 4 tnt"},
         {"command": "/setblock 4 200 5 redstone_block"},
-        {"wait": "6s"}
+        {"wait": "6s"},
+        {"command": "/kill @e[type=item]"}
       ],
       "compare": [
         {"packets": ["LevelEvent"], "where": {"EventType": 2025}, "fields": ["EventType", "EventData"]},
@@ -156,7 +157,7 @@
     {
       "name": "summon-cristal",
       "domain": "evenements",
-      "description": "/summon ender_crystal dans l'Overworld : AddActor au centre du bloc donné, sans socle ni rayon. Dernier harnais : chez mc-rs, /kill ne voit pas les cristaux, celui-ci resterait dans le monde des harnais suivants.",
+      "description": "/summon ender_crystal dans l'Overworld : AddActor au centre du bloc donné, sans socle ni rayon.",
       "steps": [
         {"command": "/summon ender_crystal 4 200 4"},
         {"wait": "1s"}

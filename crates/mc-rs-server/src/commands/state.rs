@@ -167,6 +167,11 @@ pub struct CommandState {
     pub resource_packs: Vec<PackSummary>,
     /// Entités non vivantes de `/summon`, créées par la boucle principale au tick de jeu suivant (`summon.rs`).
     pub summons: Vec<crate::summon::Summon>,
+    /// Entités non vivantes (TNT, cristaux, orbes, projectiles, éclairs), recopiées à chaque tick pour les
+    /// sélecteurs (`object_entities.rs`).
+    pub objects: Vec<mc_rs_command::selector::SelectorEntity>,
+    /// Ce que les commandes demandent sur ces entités, appliqué au tick suivant.
+    pub object_actions: Vec<crate::object_entities::ObjectAction>,
     world_dir: PathBuf,
 }
 

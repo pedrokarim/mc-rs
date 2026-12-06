@@ -711,6 +711,44 @@ impl ExecutionContext<'_> {
         }
         self.peers.remove(&addr);
     }
+
+    /// Entité non vivante de ce tick : demande `action` et met la copie des sélecteurs à jour. Une entité de
+    /// `/summon` pas encore créée change sa demande.
+    fn object_command(
+        &mut self,
+        entity_id: u64,
+        action: crate::object_entities::ObjectAction,
+    ) -> bool {
+        use crate::object_entities::ObjectAction;
+        let state = &mut self.server_state.command_state;
+        if let Some(i) = state
+            .summons
+            .iter()
+            .position(|s| s.unique_id as u64 == entity_id)
+        {
+            match action {
+                ObjectAction::Kill(_) => {
+                    state.summons.remove(i);
+                }
+                ObjectAction::Teleport { feet, .. } => state.summons[i].feet = feet,
+                ObjectAction::PrimeTntMinecart(_) => return false,
+            }
+        } else if !state.objects.iter().any(|o| o.id == entity_id) {
+            return false;
+        } else {
+            state.object_actions.push(action.clone());
+        }
+        match action {
+            ObjectAction::Kill(_) => state.objects.retain(|o| o.id != entity_id),
+            ObjectAction::Teleport { feet, .. } => {
+                if let Some(object) = state.objects.iter_mut().find(|o| o.id == entity_id) {
+                    object.position = feet;
+                }
+            }
+            ObjectAction::PrimeTntMinecart(_) => {}
+        }
+        true
+    }
 }
 
 impl ServerCommandRuntime for ExecutionContext<'_> {
@@ -909,6 +947,17 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             entity.tags = base.tags.clone();
             entities.push(entity);
         }
+        // Entités non vivantes (`object_entities.rs`), puis celles de `/summon` demandées depuis la dernière copie.
+        let objects = &self.server_state.command_state.objects;
+        entities.extend(objects.iter().cloned());
+        entities.extend(
+            self.server_state
+                .command_state
+                .summons
+                .iter()
+                .filter(|s| !objects.iter().any(|o| o.unique_id == s.unique_id))
+                .map(|s| crate::object_entities::selector_entity(&s.object())),
+        );
         entities
     }
 
@@ -1785,7 +1834,15 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             self.send_to_viewers(uid, packet_id::MOVE_ACTOR_ABSOLUTE, &packet);
             return true;
         }
-        false
+        // shortcut: une entité non vivante ne change pas de dimension par `/tp` (BDS non relevé), à reprendre avec
+        // un relevé de `/tp @e[type=tnt]` vers une autre dimension
+        self.object_command(
+            entity_id,
+            crate::object_entities::ObjectAction::Teleport {
+                runtime_id: entity_id,
+                feet: position,
+            },
+        )
     }
 
     fn entity_tag(&mut self, entity_id: u64, tag: &str, add: bool) -> bool {
@@ -1866,6 +1923,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             );
             return true;
         }
+        // TNT, cristal, orbe, projectile, éclair : BDS 1.26.66.1 n'envoie que le RemoveActor.
+        if self.object_command(
+            entity_id,
+            crate::object_entities::ObjectAction::Kill(entity_id),
+        ) {
+            return true;
+        }
         self.remove_entity(entity_id).is_ok()
     }
 
@@ -1893,8 +1957,21 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             conn.attack(&mut source);
             return !source.cancelled;
         }
-        if self.mob_entities.get(entity_id).is_some() {
+        if let Some(mob) = self.mob_entities.get(entity_id) {
+            use crate::event::entity::DamageCause;
             let cause = super::vanilla::damage_cause(cause);
+            // Wagonnet à TNT touché par le feu : la mèche s'allume, il n'est pas détruit (BDS 1.26.66.1).
+            if mob.kind == MobKind::TntMinecart
+                && matches!(
+                    cause,
+                    DamageCause::Fire | DamageCause::FireTick | DamageCause::Lava
+                )
+            {
+                self.server_state.command_state.object_actions.push(
+                    crate::object_entities::ObjectAction::PrimeTntMinecart(entity_id),
+                );
+                return true;
+            }
             self.apply_mob_damage(entity_id, amount, damager, cause);
             return true;
         }
@@ -1925,7 +2002,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 });
             return Ok(unique_id as u64);
         }
-        // shortcut: hors TNT, cristal de l'End et orbe d'XP (`summon.rs`), seules les entités qui ont un MobKind s'invoquent ; éclair, projectiles (flèche, boule de neige, œuf, fiole d'XP, potion jetable, fusée, charge de vent) et wagonnets à TNT, à entonnoir et à bloc de commande répondent `commands.summon.failed`, à brancher quand ces entités auront leur type côté serveur.
         let kind = MobKind::parse(entity_type)
             .ok_or_else(|| format!("{entity_type} : entité sans type de mob"))?;
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];

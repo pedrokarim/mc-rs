@@ -1,8 +1,9 @@
-//! Entités non vivantes de `/summon` : la commande réserve l'identifiant et met la demande de côté
+//! Entités non vivantes de `/summon` : la commande réserve l'identifiant et met la demande de côté
 //! (`CommandState::summons`), la boucle principale crée l'entité au tick de jeu suivant, là où vivent la TNT
-//! amorcée (`block::entities`), les cristaux de l'End (`dragon_fight_manager`) et les orbes d'XP
-//! (`passive_entities`). Paquets relevés sur BDS 1.26.66.1 (scénario `/summon` de chaque type, harnais
-//! `evenements/summon-*`).
+//! amorcée (`block::entities`), les cristaux de l'End (`dragon_fight_manager`), les orbes d'XP
+//! (`passive_entities`), les projectiles et fusées (`projectile`) et les éclairs (`lightning`). Les wagonnets
+//! sont des mobs (`MobKind`). Paquets relevés sur BDS 1.26.66.1 (scénario `/summon` de chaque type, harnais
+//! `evenements/summon-*` et suite `invocations`).
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -10,6 +11,19 @@ use std::net::SocketAddr;
 use mc_rs_raknet::RakNetServer;
 
 use crate::connection::Connection;
+use crate::projectile::firework::Firework;
+use crate::projectile::{Projectile, ProjectileKind};
+
+/// Ce que la création des entités de `/summon` touche.
+pub struct World<'a> {
+    pub connections: &'a mut HashMap<SocketAddr, Connection>,
+    pub raknet: &'a mut RakNetServer,
+    pub block_entities: &'a mut crate::block::entities::BlockEntities,
+    pub dragon_fight: &'a mut crate::dragon_fight_manager::DragonFightManager,
+    pub passive_entities: &'a mut crate::passive_entities::PassiveEntityManager,
+    pub projectiles: &'a mut crate::projectile::ProjectileManager,
+    pub lightning: &'a mut crate::lightning::Lightning,
+}
 
 /// Type d'entité non vivante que mc-rs sait invoquer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,24 +31,49 @@ pub enum SummonKind {
     Tnt,
     EnderCrystal,
     XpOrb,
+    /// Flèche, boule de neige, œuf, fiole d'expérience, potion jetable, charge de vent (`Projectile::summoned`).
+    Projectile(ProjectileKind),
+    FireworksRocket,
+    LightningBolt,
 }
 
 impl SummonKind {
-    /// `minecraft:tnt`, `minecraft:ender_crystal`, `minecraft:xp_orb` ; `None` pour les autres types.
+    /// Type réseau de l'entité ; `None` pour les types que `/summon` crée ailleurs (mobs, wagonnets).
     pub fn parse(entity_type: &str) -> Option<Self> {
-        match entity_type {
-            "minecraft:tnt" => Some(Self::Tnt),
-            "minecraft:ender_crystal" => Some(Self::EnderCrystal),
-            "minecraft:xp_orb" => Some(Self::XpOrb),
-            _ => None,
+        Some(match entity_type {
+            "minecraft:tnt" => Self::Tnt,
+            "minecraft:ender_crystal" => Self::EnderCrystal,
+            "minecraft:xp_orb" => Self::XpOrb,
+            "minecraft:arrow" => Self::Projectile(ProjectileKind::Arrow),
+            "minecraft:snowball" => Self::Projectile(ProjectileKind::Snowball),
+            "minecraft:egg" => Self::Projectile(ProjectileKind::Egg),
+            "minecraft:xp_bottle" => Self::Projectile(ProjectileKind::ExperienceBottle),
+            "minecraft:splash_potion" => Self::Projectile(ProjectileKind::SplashPotion),
+            "minecraft:wind_charge_projectile" => {
+                Self::Projectile(ProjectileKind::Charge(WIND_CHARGE))
+            }
+            "minecraft:fireworks_rocket" => Self::FireworksRocket,
+            "minecraft:lightning_bolt" => Self::LightningBolt,
+            _ => return None,
+        })
+    }
+
+    fn actor_type(self) -> &'static str {
+        match self {
+            Self::Tnt => "minecraft:tnt",
+            Self::EnderCrystal => "minecraft:ender_crystal",
+            Self::XpOrb => "minecraft:xp_orb",
+            Self::Projectile(kind) => kind.actor_type(),
+            Self::FireworksRocket => "minecraft:fireworks_rocket",
+            Self::LightningBolt => "minecraft:lightning_bolt",
         }
     }
 }
 
+/// Charge de vent invoquée : immobile, sans gravité, elle reste en place (BDS 1.26.66.1 : encore là après 15 s).
+const WIND_CHARGE: &str = "minecraft:wind_charge_projectile";
+
 /// Entité demandée par `/summon`, créée au tick de jeu suivant.
-// shortcut: les sélecteurs (`@e`) ne voient que joueurs, mobs et objets au sol : une TNT amorcée, un cristal ou une
-// orbe invoqués ne sont pas des cibles de `/kill` ni de `/tp`, à brancher quand ces entités auront une liste
-// commune lisible par les commandes
 #[derive(Debug, Clone)]
 pub struct Summon {
     pub kind: SummonKind,
@@ -43,39 +82,72 @@ pub struct Summon {
     pub dimension: i32,
 }
 
+impl Summon {
+    /// L'entité telle que les sélecteurs la verront, avant qu'elle n'existe (`/summon` puis `/kill` dans le même
+    /// tick).
+    pub fn object(&self) -> crate::object_entities::ObjectEntity {
+        crate::object_entities::ObjectEntity {
+            runtime_id: self.unique_id as u64,
+            actor_type: self.kind.actor_type(),
+            position: self.feet,
+            dimension: self.dimension,
+            size: [0.25, 0.25],
+        }
+    }
+}
+
 /// Valeur d'une orbe invoquée : 1 chez BDS 1.26.66.1 (clé 15 de l'AddActor).
 const SUMMONED_ORB_VALUE: u32 = 1;
 
 /// Crée les entités demandées par `/summon` depuis le dernier tick et envoie leurs paquets d'apparition.
-#[allow(clippy::too_many_arguments)]
-pub fn spawn_pending(
-    summons: Vec<Summon>,
-    connections: &mut HashMap<SocketAddr, Connection>,
-    raknet: &mut RakNetServer,
-    block_entities: &mut crate::block::entities::BlockEntities,
-    dragon_fight: &mut crate::dragon_fight_manager::DragonFightManager,
-    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
-) {
+pub fn spawn_pending(summons: Vec<Summon>, world: &mut World) {
     for summon in summons {
         match summon.kind {
             SummonKind::Tnt => {
-                let spawned =
-                    block_entities.summon_tnt(summon.dimension, summon.unique_id, summon.feet);
-                crate::send_to_dimension(connections, raknet, spawned.dimension, &spawned.packets);
+                let spawned = world.block_entities.summon_tnt(
+                    summon.dimension,
+                    summon.unique_id,
+                    summon.feet,
+                );
+                crate::send_to_dimension(
+                    world.connections,
+                    world.raknet,
+                    spawned.dimension,
+                    &spawned.packets,
+                );
             }
             // L'AddActor part avec les autres cristaux (`show_end_crystals`), plus loin dans le même tick.
-            SummonKind::EnderCrystal => {
-                dragon_fight.summon_crystal(summon.unique_id as u64, summon.feet, summon.dimension)
-            }
+            SummonKind::EnderCrystal => world.dragon_fight.summon_crystal(
+                summon.unique_id as u64,
+                summon.feet,
+                summon.dimension,
+            ),
             SummonKind::XpOrb => crate::spawn_xp_orb_as(
                 summon.unique_id,
-                connections,
-                raknet,
-                passive_entities,
+                world.connections,
+                world.raknet,
+                world.passive_entities,
                 summon.dimension,
                 summon.feet,
                 SUMMONED_ORB_VALUE,
             ),
+            // AddActor au prochain tick des projectiles, dans le même tick du serveur.
+            SummonKind::Projectile(kind) => world.projectiles.summon(Projectile::summoned(
+                kind,
+                summon.unique_id,
+                summon.feet,
+                summon.dimension,
+            )),
+            SummonKind::FireworksRocket => world.projectiles.summon_firework(Firework::summoned(
+                summon.unique_id,
+                summon.feet,
+                summon.dimension,
+            )),
+            SummonKind::LightningBolt => {
+                world
+                    .lightning
+                    .spawn(summon.unique_id, summon.feet, summon.dimension)
+            }
         }
     }
 }
@@ -95,6 +167,15 @@ mod tests {
             SummonKind::parse("minecraft:xp_orb"),
             Some(SummonKind::XpOrb)
         );
+        assert_eq!(
+            SummonKind::parse("minecraft:wind_charge_projectile"),
+            Some(SummonKind::Projectile(ProjectileKind::Charge(WIND_CHARGE)))
+        );
+        assert_eq!(
+            SummonKind::parse("minecraft:lightning_bolt"),
+            Some(SummonKind::LightningBolt)
+        );
         assert_eq!(SummonKind::parse("minecraft:zombie"), None);
+        assert_eq!(SummonKind::parse("minecraft:tnt_minecart"), None);
     }
 }

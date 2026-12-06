@@ -808,6 +808,7 @@ mod tests {
             bbox: Aabb::of_entity([0.5, ground, 3.5], 0.6, 1.8),
             eye: [0.5, ground + 1.62, 3.5],
             is_player: false,
+            actor_type: "minecraft:pig",
         };
         let owner = Owner {
             feet: [0.5, ground, 0.5],

@@ -72,6 +72,7 @@ mod item_registry;
 mod item_upgrade;
 pub mod items_vanilla;
 pub mod level_dat;
+mod lightning;
 #[allow(dead_code)]
 pub mod liquid_flow;
 pub mod liquids;
@@ -103,6 +104,7 @@ pub mod mob_xp;
 #[allow(dead_code)]
 pub mod nether_portal;
 pub mod nethernet;
+mod object_entities;
 #[allow(dead_code)]
 pub mod pack_encoder;
 pub mod painting;
@@ -145,6 +147,7 @@ mod structure_mobs;
 pub mod summon;
 pub mod tick_clock;
 pub mod timings;
+mod tnt_minecart;
 #[allow(dead_code)]
 pub mod torch;
 pub mod trim_data;
@@ -340,6 +343,9 @@ async fn main() {
     let mut passive_entities = crate::passive_entities::PassiveEntityManager::new();
     // Projectiles et nuages d'effet lancés par les joueurs.
     let mut projectiles = crate::projectile::ProjectileManager::new();
+    // Éclairs et wagonnets à TNT de `/summon` (`lightning.rs`, `tnt_minecart.rs`).
+    let mut lightning = crate::lightning::Lightning::new();
+    let mut tnt_minecarts = crate::tnt_minecart::TntMinecarts::new();
     // Event manager partagé (tous les Connection le clonent).
     let event_manager: Arc<std::sync::Mutex<crate::event::EventManager>> =
         Arc::new(std::sync::Mutex::new(crate::event::EventManager::new()));
@@ -977,7 +983,9 @@ async fn main() {
                 }
                 drop(phase);
                 let phase = crate::timings::phase("block_effects");
-                send_block_effects(
+                // Les explosions amorcent les wagonnets à TNT à portée (`tnt_minecart.rs`) et détruisent orbes et
+                // objets au sol (`object_entities.rs`).
+                for (dimension, center, radius) in send_block_effects(
                     &worlds,
                     &mut connections,
                     &mut raknet,
@@ -985,7 +993,18 @@ async fn main() {
                     &mut projectiles,
                     &mut block_entities,
                     world_gametick_fired,
-                );
+                ) {
+                    tnt_minecarts.on_explosion(dimension, center, radius);
+                    crate::object_entities::blast(
+                        dimension,
+                        center,
+                        radius,
+                        &mut passive_entities,
+                        &mut item_entities,
+                        &mut connections,
+                        &mut raknet,
+                    );
+                }
                 drop(phase);
                 let phase = crate::timings::phase("containers");
 
@@ -1092,12 +1111,24 @@ async fn main() {
 
                     crate::summon::spawn_pending(
                         std::mem::take(&mut server_state.command_state.summons),
-                        &mut connections,
-                        &mut raknet,
-                        &mut block_entities,
-                        &mut dragon_fight,
-                        &mut passive_entities,
+                        &mut crate::summon::World {
+                            connections: &mut connections,
+                            raknet: &mut raknet,
+                            block_entities: &mut block_entities,
+                            dragon_fight: &mut dragon_fight,
+                            passive_entities: &mut passive_entities,
+                            projectiles: &mut projectiles,
+                            lightning: &mut lightning,
+                        },
                     );
+                    lightning.tick(&mut crate::lightning::World {
+                        connections: &mut connections,
+                        raknet: &mut raknet,
+                        mob_entities: &mut mob_entities,
+                        item_entities: &mut item_entities,
+                        worlds: &worlds,
+                        difficulty,
+                    });
                     // Combat de l'ender dragon (`dragon_fight_manager.rs`).
                     crate::dragon_fight_manager::place_requested_crystals(
                         &mut connections,
@@ -1323,7 +1354,15 @@ async fn main() {
                                 a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)
                             })
                     };
-                    let orb_tick = passive_entities.tick_xp_orbs(find_closest);
+                    let is_solid = |dim: i32, [x, y, z]: [i32; 3]| {
+                        worlds.get(dim).lock().is_ok_and(|cache| {
+                            cache.peek_block(x, y, z).is_some_and(|id| {
+                                crate::block::physics::support(id, crate::block::facing::Facing::Up)
+                                    .is_full()
+                            })
+                        })
+                    };
+                    let orb_tick = passive_entities.tick_xp_orbs(find_closest, is_solid);
                     // Mouvements (attraction) → MoveActorAbsolute aux joueurs qui la voient.
                     for (uid, _pos, move_pkt) in orb_tick.movements {
                         for (addr, conn) in connections.iter_mut() {
@@ -1678,6 +1717,26 @@ async fn main() {
                         );
                     }
                 }
+                // Mèche et chute des wagonnets à TNT, après le mouvement des mobs (`tnt_minecart.rs`).
+                if game_tick {
+                    tnt_minecarts.tick(&mut crate::tnt_minecart::World {
+                        connections: &mut connections,
+                        raknet: &mut raknet,
+                        mob_entities: &mut mob_entities,
+                        worlds: &worlds,
+                    });
+                    for (dimension, center, radius) in tnt_minecarts.take_blasts() {
+                        crate::object_entities::blast(
+                            dimension,
+                            center,
+                            radius,
+                            &mut passive_entities,
+                            &mut item_entities,
+                            &mut connections,
+                            &mut raknet,
+                        );
+                    }
+                }
                 let phase = crate::timings::phase("mob_sounds_bosses");
 
                 // Pas de son d'ambiance envoyé par le serveur : chez BDS 1.26.66.1 (33 captures), le client le
@@ -1821,6 +1880,23 @@ async fn main() {
                 };
                 projectiles.tick(&worlds, &mut world, world_state.is_raining);
                 world.flush();
+                // Entités non vivantes : demandes des commandes, puis la liste que leurs sélecteurs liront
+                // (`object_entities.rs`).
+                let mut objects = crate::object_entities::Stores {
+                    block_entities: &mut block_entities,
+                    dragon_fight: &mut dragon_fight,
+                    passive_entities: &mut passive_entities,
+                    projectiles: &mut projectiles,
+                    lightning: &mut lightning,
+                };
+                objects.apply(
+                    std::mem::take(&mut server_state.command_state.object_actions),
+                    &mut connections,
+                    &mut raknet,
+                    &mut tnt_minecarts,
+                );
+                server_state.command_state.objects =
+                    objects.snapshot(&server_state.command_state.summons);
                 drop(phase);
                 crate::timings::get().on_server_tick(
                     std::time::Instant::now(),
@@ -1961,7 +2037,7 @@ fn broadcast_xp_orb(
 }
 
 /// Envoie aux joueurs de chaque dimension ce que les blocs ont produit (blocs changés, sons, particules) et
-/// fait apparaître les drops.
+/// fait apparaître les drops. Renvoie les explosions des entités de blocs (dimension, centre, rayon).
 fn send_block_effects(
     worlds: &crate::world::worlds::Worlds,
     connections: &mut HashMap<SocketAddr, Connection>,
@@ -1970,7 +2046,8 @@ fn send_block_effects(
     projectiles: &mut crate::projectile::ProjectileManager,
     block_entities: &mut crate::block::entities::BlockEntities,
     game_tick: bool,
-) {
+) -> Vec<(i32, [f32; 3], f32)> {
+    let mut explosions = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
     if game_tick {
@@ -1982,6 +2059,9 @@ fn send_block_effects(
         for hit in &out.hits {
             for conn in connections.values_mut() {
                 conn.take_block_entity_hit(hit);
+            }
+            if let crate::block::entities::Damage::Explosion { center, size } = hit.damage {
+                explosions.push((hit.dimension, center, size / 2.0));
             }
         }
     }
@@ -2063,6 +2143,7 @@ fn send_block_effects(
             );
         }
     }
+    explosions
 }
 
 /// Envoie des paquets à tous les joueurs en jeu d'une dimension.
@@ -2385,14 +2466,12 @@ fn apply_explosion(
     let griefing = explosion.break_blocks
         && (mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper);
     let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
-        let result = explosion.compute_result(|x, y, z| {
-            let id = cache.get_block(x, y, z);
-            if id == air {
-                return false;
-            }
-            // Bloc incassable (dureté négative : bedrock…) → ne casse pas.
-            crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
+        let mut result = explosion.compute_result(|x, y, z| {
+            Some(crate::explosion::blast_resistance(cache.get_block(x, y, z)))
         });
+        result
+            .blocks_destroyed
+            .retain(|b| crate::explosion::breaks(cache.get_block(b[0], b[1], b[2])));
         for b in &result.blocks_destroyed {
             cache.set_block(b[0], b[1], b[2], air);
         }

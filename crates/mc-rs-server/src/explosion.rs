@@ -85,38 +85,68 @@ impl Explosion {
         }
     }
 
-    /// Calcule les blocs à détruire dans un rayon sphérique simplifié.
-    /// PMMP fait du raycast ; ici on approxime via itération sphère.
-    /// `is_block_breakable` : closure décidant si un bloc résiste (bedrock, etc.).
-    /// `FnMut` pour autoriser un prédicat qui lit le monde via `&mut ChunkCache`.
-    pub fn compute_result<F>(&self, mut is_block_breakable: F) -> ExplosionResult
+    /// Blocs touchés : PMMP `Explosion::explodeA`. 16 × 16 × 16 rayons partent du centre (ceux des faces du
+    /// cube), chacun avec une force de `radius` × 0,7 à 1,3 qui avance par pas de 0,3 bloc, perd 0,225 par pas et
+    /// `(résistance / 5 + 0,3) × 0,3` dans chaque bloc traversé ; un bloc est touché tant que la force reste
+    /// positive. `blast_resistance(x, y, z)` donne la résistance du bloc à l'échelle de PMMP, `None` hors des
+    /// chunks chargés. L'air fait partie du résultat, comme chez PMMP : l'appelant écarte ce qu'il ne casse pas.
+    // shortcut: `Block::getAffectedBlocks` (deuxième moitié d'un lit ou d'une porte) n'est pas suivi, la moitié
+    // restante tombe par la mise à jour de ses voisins ; à reprendre si un harnais montre un écart
+    pub fn compute_result<F>(&self, mut blast_resistance: F) -> ExplosionResult
     where
-        F: FnMut(i32, i32, i32) -> bool,
+        F: FnMut(i32, i32, i32) -> Option<f32>,
     {
+        use rand::Rng;
         let mut result = ExplosionResult::default();
-        if !self.break_blocks {
+        if !self.break_blocks || self.radius < 0.1 {
             return result;
         }
-        let r = self.radius.ceil() as i32;
-        let cx = self.center[0].floor() as i32;
-        let cy = self.center[1].floor() as i32;
-        let cz = self.center[2].floor() as i32;
-        for dx in -r..=r {
-            for dy in -r..=r {
-                for dz in -r..=r {
-                    let bx = cx + dx;
-                    let by = cy + dy;
-                    let bz = cz + dz;
-                    let d = ((dx * dx + dy * dy + dz * dz) as f32).sqrt();
-                    if d > self.radius {
+        let mut rng = rand::thread_rng();
+        let mut affected = std::collections::HashSet::new();
+        let last = (RAYS - 1) as f32;
+        for i in 0..RAYS {
+            for j in 0..RAYS {
+                for k in 0..RAYS {
+                    let on_face = i == 0
+                        || i == RAYS - 1
+                        || j == 0
+                        || j == RAYS - 1
+                        || k == 0
+                        || k == RAYS - 1;
+                    if !on_face {
                         continue;
                     }
-                    if is_block_breakable(bx, by, bz) {
-                        result.blocks_destroyed.push([bx, by, bz]);
-                        // Chance de fire au bord de l'explosion.
-                        if self.fire_chance > 0.0 && d > self.radius * 0.7 {
-                            result.fire_positions.push([bx, by + 1, bz]);
+                    let shift = [
+                        i as f32 / last * 2.0 - 1.0,
+                        j as f32 / last * 2.0 - 1.0,
+                        k as f32 / last * 2.0 - 1.0,
+                    ];
+                    let len =
+                        (shift[0] * shift[0] + shift[1] * shift[1] + shift[2] * shift[2]).sqrt();
+                    let shift = shift.map(|v| v / len * STEP_LEN);
+                    let mut pointer = self.center;
+                    let mut force = self.radius * (rng.gen_range(700..=1300) as f32 / 1000.0);
+                    while force > 0.0 {
+                        let block = pointer.map(|v| v.floor() as i32);
+                        pointer = [
+                            pointer[0] + shift[0],
+                            pointer[1] + shift[1],
+                            pointer[2] + shift[2],
+                        ];
+                        if let Some(resistance) = blast_resistance(block[0], block[1], block[2]) {
+                            if resistance >= 0.0 {
+                                force -= (resistance / 5.0 + 0.3) * STEP_LEN;
+                                if force > 0.0 && affected.insert(block) {
+                                    result.blocks_destroyed.push(block);
+                                    if self.fire_chance > 0.0
+                                        && rng.gen::<f32>() <= self.fire_chance
+                                    {
+                                        result.fire_positions.push(block);
+                                    }
+                                }
+                            }
                         }
+                        force -= STEP_LEN * 0.75;
                     }
                 }
             }
@@ -124,6 +154,27 @@ impl Explosion {
         result
     }
 }
+
+/// Résistance d'un état de bloc à l'échelle de PMMP (`RuntimeBlockStateRegistry::$blastResistance`), 0 pour un
+/// bloc inconnu des données de cassage.
+pub fn blast_resistance(id: u32) -> f32 {
+    crate::block_break::profile(id).map_or(0.0, |p| p.blast_resistance)
+}
+
+/// Le bloc touché part (PMMP `Explosion::explodeB` le remplace par de l'air) : ni air, ni liquide, ni bloc
+/// incassable.
+pub fn breaks(id: u32) -> bool {
+    id != crate::world::block_registry::BLOCKS.air
+        && !matches!(
+            crate::block::state::short_name(id),
+            "water" | "flowing_water" | "lava" | "flowing_lava"
+        )
+        && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
+}
+
+/// PMMP `Explosion` : nombre de rayons par arête du cube et longueur d'un pas.
+const RAYS: i32 = 16;
+const STEP_LEN: f32 = 0.3;
 
 #[cfg(test)]
 mod tests {
@@ -145,8 +196,18 @@ mod tests {
 
     #[test]
     fn breaks_blocks_in_radius() {
-        let e = Explosion::new(ExplosionSource::Tnt, [0.0, 0.0, 0.0]);
-        let result = e.compute_result(|_x, _y, _z| true);
+        let e = Explosion::new(ExplosionSource::Tnt, [0.5, 0.5, 0.5]);
+        // Pierre partout (résistance 30 chez PMMP) : quelques blocs autour du centre, aucun au-delà du rayon.
+        let result = e.compute_result(|_x, _y, _z| Some(30.0));
         assert!(!result.blocks_destroyed.is_empty());
+        assert!(result
+            .blocks_destroyed
+            .iter()
+            .all(|b| b.iter().all(|v| v.abs() <= 3)));
+        // Obsidienne (6 000) : rien.
+        assert!(e
+            .compute_result(|_x, _y, _z| Some(6000.0))
+            .blocks_destroyed
+            .is_empty());
     }
 }

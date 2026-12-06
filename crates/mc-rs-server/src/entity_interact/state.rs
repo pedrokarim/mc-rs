@@ -211,7 +211,11 @@ impl MobState {
                 );
                 push_chest_metadata(kind, base);
             }
-            MobKind::Minecart | MobKind::ChestMinecart => {
+            MobKind::Minecart
+            | MobKind::ChestMinecart
+            | MobKind::TntMinecart
+            | MobKind::HopperMinecart
+            | MobKind::CommandBlockMinecart => {
                 state.integrity = VEHICLE_INTEGRITY;
                 state.hurt_direction = 1;
                 base.attributes.clear();
@@ -237,6 +241,16 @@ impl MobState {
                     MetadataValue::Byte(0),
                 );
                 push_chest_metadata(kind, base);
+                // Wagonnet à bloc de commande : sans STACKABLE, et HAS_COMMAND_BLOCK (clé 70) à 1 (BDS 1.26.66.1,
+                // `/summon command_block_minecart`).
+                if kind == MobKind::CommandBlockMinecart {
+                    set_flags(
+                        base,
+                        entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY,
+                    );
+                    base.metadata
+                        .push((HAS_COMMAND_BLOCK, types::BYTE, MetadataValue::Byte(1)));
+                }
             }
             MobKind::ArmorStand => {
                 state.integrity = super::armor_stand::SPAWN_INTEGRITY;
@@ -398,12 +412,18 @@ fn vehicle_metadata(kind: MobKind) -> Vec<(u32, u32, MetadataValue)> {
     ]
 }
 
+/// `HAS_COMMAND_BLOCK` (PMMP `EntityMetadataProperties`).
+const HAS_COMMAND_BLOCK: u32 = 70;
+
 /// Coffre d'un bateau ou d'un wagonnet : type de conteneur (BDS : 34 pour le bateau, 10 pour le
-/// wagonnet) et 27 cases, index 44 et 45 de l'AddActor (`chestents3.json`).
+/// wagonnet) et 27 cases, index 44 et 45 de l'AddActor (`chestents3.json`). Wagonnet à entonnoir : type 11 et
+/// 5 cases ; à bloc de commande : type 16 et 1 case (BDS 1.26.66.1, `/summon`).
 fn push_chest_metadata(kind: MobKind, base: &mut EntityBase) {
-    let container_type = match kind {
-        MobKind::ChestBoat => 34,
-        MobKind::ChestMinecart => 10,
+    let (container_type, slots) = match kind {
+        MobKind::ChestBoat => (34, super::entity_inventory::ENTITY_CHEST_SLOTS as i32),
+        MobKind::ChestMinecart => (10, super::entity_inventory::ENTITY_CHEST_SLOTS as i32),
+        MobKind::HopperMinecart => (11, 5),
+        MobKind::CommandBlockMinecart => (16, 1),
         _ => return,
     };
     base.metadata.push((
@@ -411,11 +431,8 @@ fn push_chest_metadata(kind: MobKind, base: &mut EntityBase) {
         types::BYTE,
         MetadataValue::Byte(container_type),
     ));
-    base.metadata.push((
-        keys::CONTAINER_SIZE,
-        types::INT,
-        MetadataValue::Int(super::entity_inventory::ENTITY_CHEST_SLOTS as i32),
-    ));
+    base.metadata
+        .push((keys::CONTAINER_SIZE, types::INT, MetadataValue::Int(slots)));
 }
 
 /// Remplace le champ de drapeaux (clé 0).

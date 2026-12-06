@@ -352,7 +352,8 @@ pub fn damage_cause(cause: &str) -> crate::event::entity::DamageCause {
         "entity_explosion" => C::EntityExplosion,
         "void" => C::Void,
         "suicide" | "self_destruct" => C::Suicide,
-        "magic" | "wither" | "lightning" | "sonic_boom" => C::Magic,
+        "magic" | "wither" | "sonic_boom" => C::Magic,
+        "lightning" => C::Lightning,
         "starve" => C::Starvation,
         _ => C::Custom,
     }

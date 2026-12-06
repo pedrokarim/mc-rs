@@ -52,6 +52,8 @@ pub const ARROW_REAPPEARED_TICKS: u32 = 2;
 pub fn arrow_sound(sound: &'static str, position: [f32; 3]) -> Vec<u8> {
     LevelSoundEvent::actor_sound(sound, position, "minecraft:arrow", -1, false).encode()
 }
+/// Dégâts d'une boule de neige sur un blaze.
+const SNOWBALL_BLAZE_DAMAGE: i32 = 3;
 /// `ParticleIds::ITEM_BREAK` et `SNOWBALL_POOF`.
 const PARTICLE_ITEM_BREAK: i32 = 14;
 const PARTICLE_SNOWBALL_POOF: i32 = 15;
@@ -231,6 +233,8 @@ pub struct Projectile {
     homing: Option<u64>,
     /// Son `reappeared` deux ticks après le tir : flèches hors arbalète du joueur, flèches et potions des mobs.
     reappears: bool,
+    /// Projectile de `/summon` (`Projectile::summoned`) : invisible à l'apparition, puis visible au tick suivant.
+    summoned: bool,
 }
 
 /// `Location::getDirectionVector` en double précision.
@@ -274,6 +278,8 @@ pub struct Target {
     pub bbox: Aabb,
     pub eye: Vec3,
     pub is_player: bool,
+    /// Type réseau de l'entité (`minecraft:blaze`), pour les dégâts propres à une cible.
+    pub actor_type: &'static str,
 }
 
 /// Ce que le tick d'un projectile demande au reste du monde.
@@ -392,7 +398,54 @@ impl Projectile {
             send_motion: false,
             homing: None,
             reappears: kind == ProjectileKind::Arrow,
+            summoned: false,
         }
+    }
+
+    /// Projectile de `/summon` aux pieds donnés, immobile, sans lanceur, sous l'identifiant réservé par la commande.
+    /// BDS 1.26.66.1 (flèche, boule de neige, œuf, fiole d'expérience, potion jetable, charge de vent) : AddActor
+    /// sans CAN_SHOW_NAMETAG et avec INVISIBLE, son `disappeared`, SetActorData complet ; au tick suivant
+    /// CAN_SHOW_NAMETAG sans INVISIBLE, sans mouvement ; au deuxième la chute commence, son `reappeared` au
+    /// centre de la boîte et MOVING tant que le projectile bouge (`summoned_tick`).
+    // shortcut: ramassage d'une flèche invoquée non relevé sur BDS (ramassable par tous ici, comme celle d'un
+    // distributeur), à mesurer avec un joueur qui passe dessus
+    pub fn summoned(kind: ProjectileKind, unique_id: i64, feet: [f32; 3], dimension: i32) -> Self {
+        let mut projectile = Self::aimed(kind, feet, [0.0; 3], dimension);
+        projectile.unique_id = unique_id;
+        projectile.yaw = 0.0;
+        projectile.pitch = 0.0;
+        projectile.last_yaw = 0.0;
+        projectile.last_pitch = 0.0;
+        projectile.reappears = false;
+        projectile.summoned = true;
+        projectile
+    }
+
+    /// Hauteur du son `disappeared` d'un projectile invoqué au-dessus de ses pieds : 0,9 pour la flèche et la
+    /// charge de vent, 0,125 pour les autres (BDS 1.26.66.1, mêmes valeurs sur chaque invocation).
+    fn disappeared_height(&self) -> f64 {
+        match self.kind {
+            ProjectileKind::Arrow | ProjectileKind::Charge(_) => 0.9,
+            _ => 0.125,
+        }
+    }
+
+    /// Paquets qui suivent l'AddActor d'un projectile invoqué : son `disappeared`, puis toutes les métadonnées.
+    fn summoned_spawn_packets(&self) -> Vec<(u32, Vec<u8>)> {
+        let mut position = self.position;
+        position[1] += self.disappeared_height();
+        let sound = LevelSoundEvent::actor_sound(
+            LevelSoundEvent::DISAPPEARED,
+            to_f32(position),
+            self.kind.actor_type(),
+            self.unique_id,
+            false,
+        )
+        .encode();
+        vec![
+            (packet_id::LEVEL_SOUND_EVENT, sound),
+            (packet_id::SET_ACTOR_DATA, self.base().actor_data_packet()),
+        ]
     }
 
     /// Projectile sans lanceur joueur, regard tiré du mouvement comme dans `move_by` ; `motion` en blocs par
@@ -477,6 +530,13 @@ impl Projectile {
         let mut flags = entity_flags::HAS_GRAVITY
             | entity_flags::CAN_SHOW_NAMETAG
             | entity_flags::HAS_COLLISION;
+        if self.summoned {
+            if self.ticks_lived == 0 {
+                flags = (flags & !entity_flags::CAN_SHOW_NAMETAG) | entity_flags::INVISIBLE;
+            } else if length_squared(self.motion) != 0.0 {
+                flags |= entity_flags::MOVING;
+            }
+        }
         if self.no_client_predictions {
             flags |= entity_flags::NO_AI;
         }
@@ -631,6 +691,14 @@ impl Projectile {
 
     /// Un tick de jeu : `Entity::onUpdate`.
     fn update(&mut self, cache: &mut ChunkCache, targets: &[Target], events: &mut Vec<Event>) {
+        if self.summoned && self.ticks_lived == 0 {
+            self.ticks_lived = 1;
+            self.pending.push((
+                packet_id::SET_ACTOR_DATA,
+                self.base().metadata_delta_packet(&[meta::FLAGS]),
+            ));
+            return;
+        }
         if self.returning {
             self.update_returning(events);
         } else if self.has_movement_update() {
@@ -662,6 +730,30 @@ impl Projectile {
             )
             .encode();
             self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+        }
+        if self.summoned && self.ticks_lived == ARROW_REAPPEARED_TICKS {
+            self.summoned_tick(events);
+        }
+    }
+
+    /// Deuxième tick d'un projectile invoqué : son `reappeared` au centre de la boîte, MOVING s'il tombe.
+    fn summoned_tick(&mut self, events: &mut Vec<Event>) {
+        let mut center = self.position;
+        center[1] += self.kind.size().1 / 2.0;
+        let payload = LevelSoundEvent::actor_sound(
+            LevelSoundEvent::REAPPEARED,
+            to_f32(center),
+            self.kind.actor_type(),
+            self.unique_id,
+            false,
+        )
+        .encode();
+        self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+        if length_squared(self.motion) != 0.0 {
+            self.pending.push((
+                packet_id::SET_ACTOR_DATA,
+                self.base().metadata_delta_packet(&[meta::FLAGS]),
+            ));
         }
     }
 
@@ -998,7 +1090,12 @@ impl Projectile {
 
     /// `Projectile::onHitEntity` et ses surcharges.
     fn on_hit_entity(&mut self, target: Target, events: &mut Vec<Event>) {
-        let damage = self.result_damage(&mut rand::thread_rng());
+        let mut damage = self.result_damage(&mut rand::thread_rng());
+        // Boule de neige sur un blaze : 3 points (BDS 1.26.66.1, `/summon snowball` au-dessus d'un blaze ; Java
+        // `Snowball::onHitEntity`).
+        if self.kind == ProjectileKind::Snowball && target.actor_type == "minecraft:blaze" {
+            damage = SNOWBALL_BLAZE_DAMAGE;
+        }
         if damage >= 0 {
             events.push(Event::Damage {
                 owner: self.owner,
@@ -1061,9 +1158,10 @@ impl Projectile {
         let still = length_squared(self.motion) == 0.0;
         let was_still = length_squared(self.last_motion) == 0.0;
         if was_still != still {
-            // Contournement de PMMP : pas de prédiction du client quand le mouvement est nul.
+            // Contournement de PMMP : pas de prédiction du client quand le mouvement est nul. Un projectile invoqué
+            // envoie ses seuls drapeaux (`summoned_tick`), comme BDS.
             self.no_client_predictions = still;
-            self.metadata_dirty = true;
+            self.metadata_dirty = !self.summoned;
         }
         if diff_position > 0.0001 || diff_rotation > 1.0 || (!was_still && still) {
             self.last_position = self.position;
@@ -1136,6 +1234,9 @@ pub struct ProjectileManager {
     fireworks: Vec<Firework>,
     hooks: Vec<FishingHook>,
     ender_eyes: Vec<eye_of_ender::EnderEye>,
+    /// Projectiles et fusées de `/summon`, qui apparaissent au prochain tick (`summon.rs`).
+    summoned: Vec<Projectile>,
+    summoned_fireworks: Vec<Firework>,
     accumulator: u32,
 }
 
@@ -1147,6 +1248,102 @@ impl ProjectileManager {
     /// Projectile tiré par un mob ou un distributeur.
     pub fn launch(&mut self, projectile: Projectile) {
         self.queued.push(projectile);
+    }
+
+    /// Projectile de `/summon` (`Projectile::summoned`).
+    pub fn summon(&mut self, projectile: Projectile) {
+        self.summoned.push(projectile);
+    }
+
+    /// Fusée de `/summon` (`Firework::summoned`).
+    pub fn summon_firework(&mut self, firework: Firework) {
+        self.summoned_fireworks.push(firework);
+    }
+
+    /// Projectiles et fusées vus par les sélecteurs des commandes (`object_entities.rs`).
+    pub fn objects(&self) -> Vec<crate::object_entities::ObjectEntity> {
+        let projectiles = self
+            .projectiles
+            .iter()
+            .chain(&self.queued)
+            .chain(&self.summoned)
+            .filter(|p| !p.despawn)
+            .map(|p| {
+                let (width, height) = p.kind.size();
+                crate::object_entities::ObjectEntity {
+                    runtime_id: p.runtime_id(),
+                    actor_type: p.kind.actor_type(),
+                    position: to_f32(p.position),
+                    dimension: p.dimension,
+                    size: [width as f32, height as f32],
+                }
+            });
+        let fireworks = self
+            .fireworks
+            .iter()
+            .chain(&self.summoned_fireworks)
+            .filter(|f| !f.despawn)
+            .map(|f| crate::object_entities::ObjectEntity {
+                runtime_id: f.runtime_id(),
+                actor_type: "minecraft:fireworks_rocket",
+                position: f.position(),
+                dimension: f.dimension,
+                size: [0.25, 0.25],
+            });
+        projectiles.chain(fireworks).collect()
+    }
+
+    /// `/kill` : le projectile ou la fusée disparaît au prochain tick de jeu, sans effet (BDS 1.26.66.1 : seul
+    /// le RemoveActor part). `false` si l'identifiant n'est pas à ce module.
+    pub fn remove(&mut self, runtime_id: u64) -> bool {
+        self.summoned.retain(|p| p.runtime_id() != runtime_id);
+        self.summoned_fireworks
+            .retain(|f| f.runtime_id() != runtime_id);
+        if let Some(p) = self
+            .projectiles
+            .iter_mut()
+            .chain(self.queued.iter_mut())
+            .find(|p| p.runtime_id() == runtime_id)
+        {
+            p.despawn = true;
+            return true;
+        }
+        if let Some(f) = self
+            .fireworks
+            .iter_mut()
+            .find(|f| f.runtime_id() == runtime_id)
+        {
+            f.despawn = true;
+            return true;
+        }
+        false
+    }
+
+    /// `/tp` : nouvelle position, envoyée au prochain `sync`. Une flèche plantée reste plantée, en l'air s'il le
+    /// faut (BDS 1.26.66.1).
+    pub fn teleport(&mut self, runtime_id: u64, feet: [f32; 3]) -> bool {
+        if let Some(p) = self
+            .projectiles
+            .iter_mut()
+            .chain(self.queued.iter_mut())
+            .chain(self.summoned.iter_mut())
+            .find(|p| p.runtime_id() == runtime_id)
+        {
+            p.position = to_f64(feet);
+            p.last_position = p.position;
+            p.send_move = true;
+            return true;
+        }
+        if let Some(f) = self
+            .fireworks
+            .iter_mut()
+            .chain(self.summoned_fireworks.iter_mut())
+            .find(|f| f.runtime_id() == runtime_id)
+        {
+            f.teleport(feet);
+            return true;
+        }
+        false
     }
 
     /// Dimension et pieds de chaque projectile en vol ou planté (plaques de pression, fil).
@@ -1186,6 +1383,15 @@ impl ProjectileManager {
         for eye in &mut eyes {
             eye.sync(world);
         }
+        // `/summon` : AddActor, puis le son `disappeared` et les métadonnées dans le même tick.
+        let mut summoned = std::mem::take(&mut self.summoned);
+        for projectile in &mut summoned {
+            sync(world, projectile);
+            projectile.pending = projectile.summoned_spawn_packets();
+            sync(world, projectile);
+        }
+        launched.append(&mut summoned);
+        fireworks.append(&mut self.summoned_fireworks);
         self.ender_eyes.append(&mut eyes);
         if !launched.is_empty() {
             for projectile in &mut launched {
@@ -1498,6 +1704,7 @@ fn targets_in(world: &World, dimension: i32) -> Vec<Target> {
             bbox: Aabb::of_entity(to_f64(c.feet_position()), PLAYER_WIDTH, PLAYER_HEIGHT),
             eye: to_f64(c.position),
             is_player: true,
+            actor_type: "minecraft:player",
         })
         .collect();
     out.extend(
@@ -1516,6 +1723,7 @@ fn targets_in(world: &World, dimension: i32) -> Vec<Target> {
                     bbox: Aabb::of_entity(feet, width, height),
                     eye: [feet[0], feet[1] + eye_height, feet[2]],
                     is_player: false,
+                    actor_type: m.kind.actor_type(),
                 }
             }),
     );

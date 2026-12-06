@@ -166,6 +166,10 @@ pub enum MobKind {
     ChestBoat,
     Minecart,
     ChestMinecart,
+    /// Wagonnets de `/summon` (`tnt_minecart.rs` pour la mèche et l'explosion).
+    TntMinecart,
+    HopperMinecart,
+    CommandBlockMinecart,
     ArmorStand,
 }
 
@@ -251,6 +255,9 @@ impl MobKind {
         Self::ChestBoat,
         Self::Minecart,
         Self::ChestMinecart,
+        Self::TntMinecart,
+        Self::HopperMinecart,
+        Self::CommandBlockMinecart,
         Self::ArmorStand,
     ];
 
@@ -1093,6 +1100,39 @@ impl MobKind {
             Self::ChestMinecart => d!(
                 "minecraft:chest_minecart",
                 "Minecart with Chest",
+                0.98,
+                0.7,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::TntMinecart => d!(
+                "minecraft:tnt_minecart",
+                "Minecart with TNT",
+                0.98,
+                0.7,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::HopperMinecart => d!(
+                "minecraft:hopper_minecart",
+                "Minecart with Hopper",
+                0.98,
+                0.7,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::CommandBlockMinecart => d!(
+                "minecraft:command_block_minecart",
+                "Minecart with Command Block",
                 0.98,
                 0.7,
                 Object,
@@ -2829,7 +2869,11 @@ impl MobEntityManager {
                     chunk_cache,
                     &mut attack_requests,
                 );
-                if let Some(update) = sync_fuse(&mut entity.base, ai.memory.fuse) {
+                // La mèche du wagonnet à TNT est tenue par `tnt_minecart.rs`, pas par l'IA.
+                let fuse = (entity.kind != MobKind::TntMinecart)
+                    .then(|| sync_fuse(&mut entity.base, ai.memory.fuse))
+                    .flatten();
+                if let Some(update) = fuse {
                     metadata_updates.push((entity.base.entity_unique_id, update));
                 }
                 let crossbow = crate::mob_crossbow::sync(
@@ -3043,7 +3087,11 @@ impl MobEntityManager {
                 if entity.base.on_ground {
                     if !was_on_ground && entity.fall_distance > FALL_DAMAGE_THRESHOLD {
                         let dmg = (entity.fall_distance - FALL_DAMAGE_THRESHOLD).ceil();
-                        if dmg > 0.0 && entity.kind != MobKind::Chicken {
+                        // Wagonnet à TNT : il explose à l'arrivée (`tnt_minecart.rs`) au lieu de se casser.
+                        if dmg > 0.0
+                            && entity.kind != MobKind::Chicken
+                            && entity.kind != MobKind::TntMinecart
+                        {
                             damage_requests.push((entity_id, dmg, DamageCause::Fall));
                         }
                     }

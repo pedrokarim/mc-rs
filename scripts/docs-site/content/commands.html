@@ -43,6 +43,19 @@ par le banc de parité, comme les messages d'erreur de syntaxe.</p>
 répondent « Non intégré » : elles dépendent de l'éditeur, des tests ou des scripts de Mojang, que MC-RS
 n'a pas.</p>
 
+<h2 id="entites">Entités invoquées et sélecteurs</h2>
+
+<p><code>/summon</code> crée aussi les entités qui ne sont pas des mobs, comme BDS 1.26.66.1 les envoie au
+client : TNT, cristal de l'End, orbe d'expérience, flèche, boule de neige, œuf, fiole d'expérience, potion
+jetable, charge de vent, fusée, éclair et les wagonnets à TNT, à entonnoir et à bloc de commande. L'éclair blesse ce qui se
+trouve à trois blocs de lui et y met le feu, charge le creeper, change le cochon en cochon zombie et le
+villageois en sorcière. La fusée explose au bout d'une seconde et demie. Le wagonnet à TNT explose après une chute
+de quatre blocs, ou quatre secondes après avoir touché le feu, la lave ou un rail d'activation alimenté.</p>
+
+<p>Les sélecteurs voient ces entités : <code>/kill @e[type=tnt]</code> retire la TNT sans explosion,
+<code>/tp @e[type=arrow] ~ ~5 ~</code> déplace la flèche, <code>/execute as @e[type=xp_orb] run say</code> parle au
+nom de l'orbe (« [Experience Orb] »).</p>
+
 <h2 id="plugins">Commandes des plugins</h2>
 
 <p>Un plugin Lua déclare ses commandes dans son code ; elles rejoignent la liste envoyée au client, avec leur

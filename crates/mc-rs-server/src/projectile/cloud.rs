@@ -305,6 +305,7 @@ mod tests {
             bbox: Aabb::of_entity(feet, 0.6, 1.8),
             eye: [feet[0], feet[1] + 1.62, feet[2]],
             is_player: true,
+            actor_type: "minecraft:player",
         }
     }
 

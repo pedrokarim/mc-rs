@@ -484,6 +484,19 @@ impl DragonFightManager {
         self.save_placed_crystals();
     }
 
+    /// `/tp` d'un cristal : nouvelle position, gardée dans l'état sauvegardé pour un cristal posé. Renvoie sa
+    /// dimension, `None` pour un identifiant inconnu.
+    pub fn teleport_crystal(&mut self, runtime_id: u64, feet: [f32; 3]) -> Option<i32> {
+        let crystal = self
+            .crystals
+            .iter_mut()
+            .find(|c| c.runtime_id == runtime_id)?;
+        crystal.position = feet;
+        let dimension = crystal.dimension;
+        self.save_placed_crystals();
+        Some(dimension)
+    }
+
     /// Un cristal est détruit : celui d'un pilier n'apparaîtra plus, celui de la réapparition l'interrompt. Renvoie
     /// le cristal (position de l'explosion) ; `None` pour un cristal inconnu ou indestructible.
     pub fn on_crystal_destroyed(&mut self, runtime_id: u64) -> Option<Crystal> {

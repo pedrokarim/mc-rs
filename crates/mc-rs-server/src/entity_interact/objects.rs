@@ -53,7 +53,13 @@ pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
 pub fn is_vehicle(kind: MobKind) -> bool {
     matches!(
         kind,
-        MobKind::Boat | MobKind::ChestBoat | MobKind::Minecart | MobKind::ChestMinecart
+        MobKind::Boat
+            | MobKind::ChestBoat
+            | MobKind::Minecart
+            | MobKind::ChestMinecart
+            | MobKind::TntMinecart
+            | MobKind::HopperMinecart
+            | MobKind::CommandBlockMinecart
     )
 }
 
@@ -80,6 +86,11 @@ pub fn item_of(mob: &MobEntity) -> Option<&'static str> {
     let name = match mob.kind {
         MobKind::Minecart => "minecraft:minecart".to_string(),
         MobKind::ChestMinecart => "minecraft:chest_minecart".to_string(),
+        // `/kill` sur BDS 1.26.66.1 : le wagonnet à TNT et celui à entonnoir rendent leur objet, celui à bloc de
+        // commande un wagonnet vide (son objet n'existe qu'en créatif).
+        MobKind::TntMinecart => "minecraft:tnt_minecart".to_string(),
+        MobKind::HopperMinecart => "minecraft:hopper_minecart".to_string(),
+        MobKind::CommandBlockMinecart => "minecraft:minecart".to_string(),
         MobKind::ArmorStand => "minecraft:armor_stand".to_string(),
         MobKind::Boat if wood == "bamboo" => "minecraft:bamboo_raft".to_string(),
         MobKind::ChestBoat if wood == "bamboo" => "minecraft:bamboo_chest_raft".to_string(),

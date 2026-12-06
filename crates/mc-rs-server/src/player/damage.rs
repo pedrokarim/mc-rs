@@ -448,6 +448,8 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
         DamageCause::Starvation => one("death.attack.starve"),
         DamageCause::Freezing => one("death.attack.freeze"),
         DamageCause::Wither => one("death.attack.wither"),
+        // Clé de la langue de BDS 1.26.66.1 (`en_US.lang`).
+        DamageCause::Lightning => one("death.attack.lightningBolt"),
         DamageCause::Custom => generic(),
     }
 }

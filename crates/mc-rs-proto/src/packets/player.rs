@@ -2117,6 +2117,8 @@ pub mod entity_flags {
     pub const TEMPTED: i64 = 1 << 6;
     pub const IN_LOVE: i64 = 1 << 7;
     pub const SADDLED: i64 = 1 << 8;
+    /// Creeper chargé (PMMP `EntityMetadataFlags::POWERED` = 9).
+    pub const POWERED: i64 = 1 << 9;
     /// Creeper amorcé (PMMP `EntityMetadataFlags::IGNITED` = 10).
     pub const IGNITED: i64 = 1 << 10;
     pub const BABY: i64 = 1 << 11; // PMMP EntityMetadataFlags::BABY = 11
@@ -2139,6 +2141,7 @@ pub mod entity_flags {
     pub const WALLCLIMBING: i64 = 1 << 18;
     pub const CAN_CLIMB: i64 = 1 << 19;
     pub const CAN_FLY: i64 = 1 << 21;
+    pub const MOVING: i64 = 1 << 34; // PMMP EntityMetadataFlags::MOVING
     pub const BREATHING: i64 = 1 << 35; // NOT in water
     pub const HAS_COLLISION: i64 = 1 << 48;
     pub const HAS_GRAVITY: i64 = 1 << 49; // AFFECTED_BY_GRAVITY

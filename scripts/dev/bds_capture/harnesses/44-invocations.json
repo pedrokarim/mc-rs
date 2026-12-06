@@ -1,0 +1,1034 @@
+{
+  "suite": "invocations",
+  "description": "Entités non vivantes de /summon (projectiles, fusée, éclair, wagonnets) et sélecteurs qui voient les entités non vivantes (/kill, /tp, /execute as). Le joueur est en survie à l'écart, sur une dalle de pierre autour de (0, 200, 0).",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "difficulty normal"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -8 199 -8 8 199 8 stone"
+    },
+    {
+      "command": "/fill -8 200 -8 8 210 8 air"
+    },
+    {
+      "command": "/tp @s -6.5 200 -6.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/setworldspawn -6 200 -6"
+    },
+    {
+      "command": "/spawnpoint @s -6 200 -6"
+    },
+    {
+      "command": "/gamemode survival @s"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "summon-fleche",
+      "domain": "invocations",
+      "description": "/summon arrow en l'air : AddActor invisible avec gravité et collision, son disappeared puis reappeared au deuxième tick, chute jusqu'à la dalle.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/summon arrow 4 206 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:arrow",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0",
+            "EntityMetadata.53",
+            "EntityMetadata.54"
+          ]
+        },
+        {
+          "label": "drapeaux de la flèche",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:arrow",
+          "fields": [
+            "EntityMetadata.0"
+          ],
+          "order": "first"
+        },
+        {
+          "label": "sons de la flèche",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:arrow"
+          },
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "summon-boule-de-neige",
+      "domain": "invocations",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon snowball 4 206 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:snowball",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        },
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:snowball",
+          "fields": [
+            "EntityMetadata.0"
+          ],
+          "order": "first"
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:snowball"
+          },
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "summon-oeuf",
+      "domain": "invocations",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon egg 4 206 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:egg",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:egg"
+          },
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "summon-fiole-d-experience",
+      "domain": "invocations",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon xp_bottle 4 206 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:xp_bottle",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "summon-potion-jetable",
+      "domain": "invocations",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon splash_potion 4 206 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:splash_potion",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "summon-charge-de-vent",
+      "domain": "invocations",
+      "description": "/summon wind_charge_projectile : immobile, elle reste en place.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon wind_charge_projectile 4 202 4"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=wind_charge_projectile]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wind_charge_projectile",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        },
+        {
+          "packets": [
+            "MoveActorAbsolute",
+            "MoveActorDelta"
+          ],
+          "actor_type": "minecraft:wind_charge_projectile",
+          "order": "count"
+        },
+        {
+          "packets": [
+            "RemoveActor"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "summon-fusee",
+      "domain": "invocations",
+      "description": "/summon fireworks_rocket : montée lente, son launch au premier tick, explosion (ActorEvent 25) au 28e tick, RemoveActor au suivant.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon fireworks_rocket -3 200 3"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:fireworks_rocket",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Velocity",
+            "EntityMetadata.0",
+            "EntityMetadata.16",
+            "EntityMetadata.17",
+            "EntityMetadata.18"
+          ]
+        },
+        {
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:fireworks_rocket",
+          "fields": [
+            "EventType"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        },
+        {
+          "packets": [
+            "RemoveActor"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "eclair-en-l-air",
+      "domain": "invocations",
+      "description": "Éclair à 5 blocs du sol : sons thunder et explode, aucun feu, sans drapeau ONFIRE.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon lightning_bolt 0 205 0"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "order": "last",
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:lightning_bolt",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0",
+            "EntityMetadata.53",
+            "EntityMetadata.54"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:lightning_bolt"
+          },
+          "fields": [
+            "SoundType",
+            "Position"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "order": "count"
+        },
+        {
+          "packets": [
+            "RemoveActor"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "eclair-au-sol",
+      "domain": "invocations",
+      "description": "Éclair posé sur la pierre : drapeau ONFIRE, de 0 à 2 feux autour du point d'impact.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/summon lightning_bolt 0 200 0"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:lightning_bolt",
+          "fields": [
+            "EntityMetadata.0"
+          ],
+          "order": "first"
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:lightning_bolt"
+          },
+          "fields": [
+            "SoundType"
+          ]
+        },
+        {
+          "census": {
+            "from": [
+              -2,
+              199,
+              -2
+            ],
+            "to": [
+              2,
+              201,
+              2
+            ]
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "eclair-degats",
+      "domain": "invocations",
+      "description": "Deux vaches à un bloc de l'éclair : 5 points (cause 24), puis le feu (cause 7) ; vache à 6 blocs épargnée.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/summon cow 1 200 0"
+        },
+        {
+          "command": "/summon cow -1 200 0"
+        },
+        {
+          "command": "/summon cow 0 200 6"
+        },
+        {
+          "wait": "1500ms"
+        },
+        {
+          "command": "/summon lightning_bolt 0 200 0"
+        },
+        {
+          "wait": "2500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "feu des vaches",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:cow",
+          "where": {
+            "EventType": 2,
+            "EventData": 7
+          },
+          "fields": [
+            "EventData"
+          ],
+          "order": "first"
+        },
+        {
+          "label": "vaches touchées",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:cow",
+          "where": {
+            "EventType": 2,
+            "EventData": 24
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "eclair-reactions",
+      "domain": "invocations",
+      "description": "Cochon en cochon zombie, villageois en sorcière, creeper chargé, meuh-champignon brune : sans dégâts. Joueur en créatif, pour que le creeper ne vienne pas exploser.",
+      "steps": [
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/summon pig 1 200 0"
+        },
+        {
+          "command": "/summon villager -1 200 0"
+        },
+        {
+          "command": "/summon creeper 0 200 1"
+        },
+        {
+          "command": "/summon mooshroom 0 200 -1"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/summon lightning_bolt 0 200 0"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/gamemode survival @s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "order": "set"
+        },
+        {
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EventType": 2,
+            "EventData": 24
+          },
+          "order": "count"
+        },
+        {
+          "label": "meuh-champignon brune",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:mooshroom",
+          "where": {
+            "EntityMetadata.2": 1
+          },
+          "order": "count"
+        },
+        {
+          "label": "son de la meuh-champignon",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "SoundType": "convert_mooshroom"
+          },
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "son du cochon transformé",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "SoundType": "mob.pig.death"
+          },
+          "fields": [
+            "EntityType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-tnt-chute-3",
+      "domain": "invocations",
+      "description": "Wagonnet à TNT qui tombe de 3 blocs : rien.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/summon tnt_minecart 4 203 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:tnt_minecart",
+          "fields": [
+            "EntityType",
+            "Position",
+            "EntityMetadata.0"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 2025
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-tnt-chute-4",
+      "domain": "invocations",
+      "description": "Wagonnet à TNT qui tombe de 4 blocs : mèche (ActorEvent 31, LevelEvent 1005), explosion de rayon 3 à l'arrivée.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/summon tnt_minecart 4 204 4"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:tnt_minecart",
+          "fields": [
+            "EventType"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 2025
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 1005
+          },
+          "order": "count"
+        },
+        {
+          "packets": [
+            "RemoveActor"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-tnt-lave",
+      "domain": "invocations",
+      "description": "Wagonnet à TNT dans la lave : mèche de 80 ticks (clé 55 de 79 à 0), puis l'explosion.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/setblock 4 200 4 lava"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon tnt_minecart 4 200 4"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:tnt_minecart",
+          "fields": [
+            "EventType"
+          ]
+        },
+        {
+          "label": "mèche",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:tnt_minecart",
+          "fields": [
+            "EntityMetadata.55"
+          ],
+          "order": "set"
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 2025
+          },
+          "fields": [
+            "EventType",
+            "EventData"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "selecteurs-objets",
+      "domain": "invocations",
+      "description": "@e voit flèche, TNT et orbe : /tp, /execute as … run say avec le nom de l'entité, /kill qui ne fait partir que le RemoveActor.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/summon arrow 4 201 4"
+        },
+        {
+          "command": "/summon tnt 2 200 4"
+        },
+        {
+          "command": "/summon xp_orb 0 200 4"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @e[type=arrow] 4 204 2"
+        },
+        {
+          "command": "/tp @e[type=tnt] 2 200 0"
+        },
+        {
+          "command": "/execute as @e[type=xp_orb] run say orbe"
+        },
+        {
+          "command": "/kill @e[type=tnt]"
+        },
+        {
+          "command": "/kill @e[type=xp_orb]"
+        },
+        {
+          "command": "/kill @e[type=arrow]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "Text"
+          ],
+          "fields": [
+            "TextType",
+            "SourceName",
+            "Message",
+            "Parameters"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "where": {
+            "EventType": 2025
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "wagonnets-a-entonnoir-et-a-bloc-de-commande",
+      "domain": "invocations",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/summon hopper_minecart 4 200 4"
+        },
+        {
+          "command": "/summon command_block_minecart 2 200 4"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=hopper_minecart]"
+        },
+        {
+          "command": "/kill @e[type=command_block_minecart]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ],
+          "order": "last"
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:hopper_minecart",
+          "fields": [
+            "EntityType",
+            "EntityMetadata.0",
+            "EntityMetadata.44",
+            "EntityMetadata.45"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:command_block_minecart",
+          "fields": [
+            "EntityType",
+            "EntityMetadata.0",
+            "EntityMetadata.44",
+            "EntityMetadata.45",
+            "EntityMetadata.70"
+          ]
+        },
+        {
+          "label": "objets rendus",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.ItemType.NetworkID"
+          ],
+          "order": "set"
+        }
+      ],
+      "description": "Dernier harnais : les objets rendus restent au sol."
+    }
+  ]
+}

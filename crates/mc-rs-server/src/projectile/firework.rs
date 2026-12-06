@@ -31,6 +31,14 @@ const SHAPE_HUGE_SPHERE: u8 = 1;
 const DISPLAY_FIREWORK: u32 = 16;
 const CUSTOM_DISPLAY: u32 = 18;
 const TYPE_COMPOUND: u32 = 5;
+/// Clé 17 d'une fusée invoquée (direction du vol, vecteur), relevée sur BDS 1.26.66.1.
+const DIRECTION: u32 = 17;
+const TYPE_VEC3: u32 = 8;
+const TYPE_LONG: u32 = 7;
+/// Fusée de `/summon` : vitesse de l'AddActor et durée avant l'explosion, identiques sur les quatre invocations
+/// relevées sur BDS 1.26.66.1 (explosion 28 ticks après l'AddActor, retrait au tick suivant).
+const SUMMONED_VELOCITY: f64 = 0.02;
+const SUMMONED_LIFETIME: u32 = 28;
 
 /// Une étoile de la fusée : sa forme et son scintillement, seuls utiles au serveur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +65,10 @@ pub struct Firework {
     lifetime: u32,
     pub despawn: bool,
     send_move: bool,
+    /// Fusée de `/summon` (`Firework::summoned`).
+    summoned: bool,
+    /// Paquets pour ceux qui voient la fusée, envoyés au prochain `sync`.
+    pending: Vec<(u32, Vec<u8>)>,
 }
 
 /// Ce que l'explosion fait : dégâts par cible (runtime ID, joueur ou non, dégâts).
@@ -140,7 +152,31 @@ impl Firework {
             lifetime: lifetime(flight, &mut rand::thread_rng()),
             despawn: false,
             send_move: false,
+            summoned: false,
+            pending: Vec::new(),
         }
+    }
+
+    /// Fusée de `/summon` aux pieds donnés, sous l'identifiant réservé par la commande. BDS 1.26.66.1 : AddActor
+    /// à 0,02 bloc par tick vers le haut, sans étoile (clé 16 vide), direction (0, 1, 0) en clé 17 et -1 en
+    /// clé 18 ; au tick suivant le son `launch` et le drapeau MOVING ; au 28e tick l'ActorEvent 25 avec la clé 16
+    /// renvoyée, puis le retrait au tick d'après.
+    pub fn summoned(unique_id: i64, feet: [f32; 3], dimension: i32) -> Self {
+        let mut firework = Self::new(
+            &ItemStack::AIR,
+            super::to_f64(feet),
+            0.0,
+            0.0,
+            dimension,
+            None,
+        );
+        firework.unique_id = unique_id;
+        firework.fireworks = NbtCompound::new();
+        firework.explosions.clear();
+        firework.motion = [0.0, SUMMONED_VELOCITY, 0.0];
+        firework.lifetime = SUMMONED_LIFETIME;
+        firework.summoned = true;
+        firework
     }
 
     pub fn runtime_id(&self) -> u64 {
@@ -155,6 +191,9 @@ impl Firework {
         owner_feet: Option<Vec3>,
         targets: &[Target],
     ) -> Option<Blast> {
+        if self.summoned {
+            return self.update_summoned();
+        }
         match owner_feet {
             Some(feet) if self.attached.is_some() => {
                 self.position = feet;
@@ -178,6 +217,36 @@ impl Firework {
         }
         self.despawn = true;
         Some(self.blast(cache, targets))
+    }
+
+    /// Tick d'une fusée invoquée : vol de la fusée lancée sur un bloc, son `launch` et MOVING au premier tick,
+    /// explosion sans étoile à la fin de la durée, retrait au tick suivant.
+    fn update_summoned(&mut self) -> Option<Blast> {
+        if self.age >= self.lifetime {
+            self.despawn = true;
+            return None;
+        }
+        self.motion[1] += UPWARDS_ACCELERATION;
+        for i in 0..3 {
+            self.position[i] += self.motion[i];
+        }
+        self.send_move = true;
+        self.age += 1;
+        if self.age == 1 {
+            self.pending.push((
+                packet_id::LEVEL_SOUND_EVENT,
+                LevelSoundEvent::world_sound(LevelSoundEvent::LAUNCH, to_f32(self.position))
+                    .encode(),
+            ));
+            self.pending.push((
+                packet_id::SET_ACTOR_DATA,
+                self.base().metadata_delta_packet(&[meta::FLAGS]),
+            ));
+        }
+        if self.age < self.lifetime {
+            return None;
+        }
+        Some(Blast::default())
     }
 
     /// Cibles touchées : à moins de 5 blocs (pieds), sans bloc entre la fusée et elles (Allay).
@@ -230,6 +299,12 @@ impl Firework {
                 0,
             ),
         )];
+        if self.summoned {
+            packets.push((
+                packet_id::SET_ACTOR_DATA,
+                self.base().metadata_delta_packet(&[DISPLAY_FIREWORK]),
+            ));
+        }
         for explosion in &self.explosions {
             let sound = if explosion.shape == SHAPE_HUGE_SPHERE {
                 LevelSoundEvent::LARGE_BLAST
@@ -252,6 +327,9 @@ impl Firework {
 
     /// dragonfly `parseEntityMetadata` : drapeaux communs, objet affiché et joueur porteur.
     fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+        if self.summoned {
+            return self.summoned_metadata();
+        }
         let mut fireworks = NbtCompound::new();
         fireworks.insert(
             "Fireworks".to_string(),
@@ -300,6 +378,43 @@ impl Firework {
         md
     }
 
+    /// Métadonnées d'une fusée invoquée (BDS 1.26.66.1) : gravité et collision, MOVING une fois lancée, clé 16
+    /// en compound vide, direction et clé 18.
+    fn summoned_metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+        let mut flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION;
+        if self.age > 0 {
+            flags |= entity_flags::MOVING;
+        }
+        let mut nbt = Vec::new();
+        mc_rs_nbt::write_nbt_network(
+            &mut nbt,
+            &NbtRoot {
+                name: String::new(),
+                compound: NbtCompound::new(),
+            },
+        );
+        vec![
+            (meta::FLAGS, meta::TYPE_LONG, MetadataValue::Long(flags)),
+            (
+                meta::BOUNDING_BOX_WIDTH,
+                meta::TYPE_FLOAT,
+                MetadataValue::Float(0.25),
+            ),
+            (
+                meta::BOUNDING_BOX_HEIGHT,
+                meta::TYPE_FLOAT,
+                MetadataValue::Float(0.25),
+            ),
+            (
+                DISPLAY_FIREWORK,
+                TYPE_COMPOUND,
+                MetadataValue::Compound(nbt),
+            ),
+            (DIRECTION, TYPE_VEC3, MetadataValue::Vec3([0.0, 1.0, 0.0])),
+            (CUSTOM_DISPLAY, TYPE_LONG, MetadataValue::Long(-1)),
+        ]
+    }
+
     fn base(&self) -> EntityBase {
         let mut base = EntityBase::new(
             "minecraft:fireworks_rocket",
@@ -323,7 +438,7 @@ impl Firework {
     /// Diffusion : apparition, mouvement, disparition.
     pub fn sync(&mut self, world: &mut World) {
         let base = self.base();
-        let mut packets = Vec::new();
+        let mut packets = std::mem::take(&mut self.pending);
         if self.send_move && !self.despawn {
             packets.push((
                 packet_id::MOVE_ACTOR_ABSOLUTE,
@@ -349,6 +464,12 @@ impl Firework {
 
     pub fn position(&self) -> [f32; 3] {
         to_f32(self.position)
+    }
+
+    /// Téléportation (`/tp`) : la fusée repart de `position`.
+    pub fn teleport(&mut self, position: [f32; 3]) {
+        self.position = super::to_f64(position);
+        self.send_move = true;
     }
 }
 
@@ -403,6 +524,7 @@ mod tests {
             bbox: ray::Aabb::of_entity([1.5, y, 0.5], 0.6, 1.8),
             eye: [1.5, y + 1.62, 0.5],
             is_player: true,
+            actor_type: "minecraft:player",
         };
         let mut blast = None;
         let mut ticks = 0;

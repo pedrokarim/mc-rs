@@ -1397,6 +1397,8 @@ impl LevelSoundEvent {
     pub const HURT: &'static str = "hurt";
     pub const ATTACK: &'static str = "attack";
     pub const EXPLODE: &'static str = "explode";
+    /// Tonnerre de l'éclair (BDS 1.26.66.1, `/summon lightning_bolt`).
+    pub const THUNDER: &'static str = "thunder";
     /// Mèche du creeper (relevé sur BDS 1.26.66.1 ; PMMP `LevelSoundEvent::FUSE`).
     pub const FUSE: &'static str = "fuse";
     /// Apparition d'un mob (`/summon`, œuf d'apparition), relevé sur BDS 1.26.66.1.
