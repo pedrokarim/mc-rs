@@ -17,11 +17,62 @@ use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::worldgen::structures::StructureMob;
 
-/// Crée les créatures des chunks générés depuis le dernier appel dans le cache `cache`.
-pub fn spawn_pending(cache: &mut ChunkCache, mobs: &mut MobEntityManager, difficulty: i32) {
-    for mob in cache.take_structure_mobs() {
+/// Crée les créatures des chunks générés depuis le dernier appel dans le cache `cache`, si `mob_spawning`
+/// (règle `doMobSpawning`).
+///
+/// Règle fausse, relevé sur BDS 1.26.66.1 (monde neuf, règle coupée avant d'approcher un village, un village
+/// abandonné, un monument et une mine, puis rétablie) : les créatures des gabarits des villages ne sont jamais
+/// créées, celles du passage `postProcessMobs` (gardiens et gardiens anciens du monument) apparaissent au retour,
+/// la règle rétablie. mc-rs garde ces dernières en attente tant que leur chunk est en mémoire.
+///
+/// shortcut: les créatures en attente sont perdues si leur chunk quitte la mémoire ou si le serveur s'arrête
+/// avant que la règle redevienne vraie, à reprendre en les écrivant dans la sauvegarde du chunk.
+pub fn spawn_pending(
+    cache: &mut ChunkCache,
+    mobs: &mut MobEntityManager,
+    difficulty: i32,
+    mob_spawning: bool,
+) {
+    let pending = cache.take_structure_mobs();
+    if !mob_spawning {
+        let waiting = pending
+            .into_iter()
+            .filter(|m| {
+                let [x, _, z] = m.position.map(|v| v.floor() as i32);
+                !m.template && cache.is_loaded(x, z)
+            })
+            .collect();
+        cache.defer_structure_mobs(waiting);
+        return;
+    }
+    for mob in pending {
+        if let Some(chunk) = mob.unique_in_chunk {
+            let kind = MobKind::parse(&mob.identifier);
+            if kind.is_some_and(|k| kind_in_chunk_box(mobs, cache.dimension(), k, chunk)) {
+                continue;
+            }
+        }
         spawn(cache, mobs, &mob, difficulty);
     }
+}
+
+/// Vrai si une créature `kind` de la dimension `dimension` est dans la boîte du chunk `(cx, cz)` telle que
+/// BDS la teste (0x4f6be60) : de `16 cx` à `16 cx + 16` et de `16 cz` à `16 cz + 16`, bornes comprises, sur
+/// toute la hauteur.
+fn kind_in_chunk_box(
+    mobs: &MobEntityManager,
+    dimension: i32,
+    kind: MobKind,
+    (cx, cz): (i32, i32),
+) -> bool {
+    let (x0, z0) = ((cx * 16) as f32, (cz * 16) as f32);
+    mobs.all().any(|m| {
+        let [x, _, z] = m.base.position;
+        m.kind == kind
+            && m.base.dimension == dimension
+            && (x0..=x0 + 16.0).contains(&x)
+            && (z0..=z0 + 16.0).contains(&z)
+    })
 }
 
 fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, difficulty: i32) {
@@ -44,17 +95,13 @@ fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, di
     entity.spawned_in_world(tags, difficulty);
     apply_spawn_event(&mut entity, mob, tags, &mut rand::thread_rng());
     entity.roll_health();
-    // Wagonnet à coffre des mines : contenu tiré de sa table de butin.
-    //
-    // shortcut: BDS garde la table et la graine dans l'entité et ne tire le contenu qu'à l'ouverture ; mc-rs le
-    // tire à l'apparition, à reprendre quand l'inventaire des entités gardera une table de butin.
+    // Wagonnet à coffre des mines : coffre vide, table de butin tirée à la première ouverture.
     if let Some(loot) = &mob.loot {
-        let mut items = vec![
+        entity.state.chest_items = vec![
             mc_rs_proto::packets::player::ItemStack::AIR;
             crate::entity_interact::entity_inventory::ENTITY_CHEST_SLOTS
         ];
-        crate::loot_table::fill_container(&mut items, &loot.table, loot.seed as u32);
-        entity.state.chest_items = items;
+        entity.state.loot = Some(loot.clone());
     }
     entity.base.dimension = cache.dimension();
     mobs.insert(entity);
@@ -217,6 +264,8 @@ mod tests {
             event: Some("minecraft:spawn_from_village".into()),
             position: [0.5, 64.0, 0.5],
             loot: None,
+            template: true,
+            unique_in_chunk: None,
         };
         let mut seen = [false; 6];
         let mut rng = rand::thread_rng();
@@ -251,6 +300,8 @@ mod tests {
             event: Some("from_village".into()),
             position: [0.5, 64.0, 0.5],
             loot: None,
+            template: true,
+            unique_in_chunk: None,
         };
         let mut rng = rand::thread_rng();
         for _ in 0..50 {
@@ -260,6 +311,43 @@ mod tests {
             assert!(ZOMBIE_VILLAGER_PROFESSIONS.contains(&variant));
             assert!((0..6).contains(&meta_int(&entity.base, keys::SKIN_ID).unwrap()));
         }
+    }
+
+    /// Boîte du chunk du test du gardien : bornes comprises, autres types et autres dimensions ignorés.
+    #[test]
+    fn guardian_box_includes_chunk_borders() {
+        let mut mobs = MobEntityManager::new();
+        mobs.insert(MobEntity::spawn(MobKind::Guardian, [32.0, 40.0, 20.5]));
+        assert!(kind_in_chunk_box(&mobs, 0, MobKind::Guardian, (1, 1)));
+        assert!(kind_in_chunk_box(&mobs, 0, MobKind::Guardian, (2, 1)));
+        assert!(!kind_in_chunk_box(&mobs, 0, MobKind::Guardian, (3, 1)));
+        assert!(!kind_in_chunk_box(&mobs, 0, MobKind::Guardian, (1, 2)));
+        assert!(!kind_in_chunk_box(&mobs, 1, MobKind::Guardian, (1, 1)));
+        assert!(!kind_in_chunk_box(&mobs, 0, MobKind::ElderGuardian, (1, 1)));
+    }
+
+    /// Wagonnet des mines : coffre vide et table gardée par la sauvegarde, contenu tiré à l'ouverture.
+    #[test]
+    fn minecart_loot_waits_for_opening() {
+        use crate::entity_interact::entity_inventory::unpack_loot;
+        let loot = crate::block_entities::PendingLoot {
+            table: "loot_tables/chests/abandoned_mineshaft.json".into(),
+            seed: 347_550_791,
+        };
+        let mut cart = MobEntity::spawn(MobKind::ChestMinecart, [0.5, 10.0, 0.5]);
+        cart.state.chest_items = vec![
+            mc_rs_proto::packets::player::ItemStack::AIR;
+            crate::entity_interact::entity_inventory::ENTITY_CHEST_SLOTS
+        ];
+        cart.state.loot = Some(loot.clone());
+        let mut back = MobEntity::load_nbt(&cart.save_nbt(0), 0).unwrap();
+        assert_eq!(back.state.loot, Some(loot));
+        assert!(back.state.chest_items.iter().all(|i| i.is_air()));
+        unpack_loot(&mut back);
+        assert_eq!(back.state.loot, None);
+        assert!(back.state.chest_items.iter().any(|i| !i.is_air()));
+        let again = MobEntity::load_nbt(&back.save_nbt(0), 0).unwrap();
+        assert_eq!(again.state.loot, None);
     }
 
     #[test]

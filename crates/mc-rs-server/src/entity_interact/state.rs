@@ -147,6 +147,9 @@ pub struct MobState {
     pub chested: bool,
     /// Coffre d'un âne, d'un mulet ou d'un lama (`entity_inventory.rs`).
     pub chest_items: Vec<mc_rs_proto::packets::player::ItemStack>,
+    /// Table de butin et graine du coffre pas encore ouvert (wagonnet à coffre des mines) : le contenu est tiré
+    /// à la première ouverture ou à la destruction ([`super::entity_inventory::unpack_loot`]), comme chez BDS.
+    pub loot: Option<crate::block_entities::PendingLoot>,
     /// Joueur qui tient la laisse.
     pub leash_holder: Option<i64>,
     pub custom_name: Option<String>,

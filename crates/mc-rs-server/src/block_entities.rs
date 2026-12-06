@@ -255,16 +255,22 @@ impl BlockEntity {
                 if let Some(entity) = &self.spawn_entity {
                     c.insert("EntityIdentifier".into(), NbtTag::String(entity.clone()));
                 }
-                c.insert("Delay".into(), NbtTag::Short(0));
+                // `Delay` et dimensions affichées des générateurs posés par la génération, relevés dans les
+                // sauvegardes de BDS 1.26.66.1 (donjons : zombie, araignée, squelette ; mines : araignée
+                // venimeuse) : 20, puis 0,8 × 1,8 quel que soit le mob.
+                //
+                // shortcut: `Delay` reste à 20, le compte à rebours du générateur n'étant pas gardé
+                // (`mob_spawner::tick_spawners`), à reprendre avec lui.
+                c.insert("Delay".into(), NbtTag::Short(20));
                 c.insert("MinSpawnDelay".into(), NbtTag::Short(200));
                 c.insert("MaxSpawnDelay".into(), NbtTag::Short(800));
                 c.insert("SpawnCount".into(), NbtTag::Short(4));
                 c.insert("SpawnRange".into(), NbtTag::Short(4));
                 c.insert("MaxNearbyEntities".into(), NbtTag::Short(6));
                 c.insert("RequiredPlayerRange".into(), NbtTag::Short(16));
-                // Dimensions de l'entité affichée (mob qui tourne dans le bloc).
-                // Sans elles le client ne rend pas le mob. Valeurs blaze (~0.6×1.8).
-                c.insert("DisplayEntityWidth".into(), NbtTag::Float(0.6));
+                // Dimensions de l'entité affichée (mob qui tourne dans le bloc) : sans elles le client ne rend pas
+                // le mob.
+                c.insert("DisplayEntityWidth".into(), NbtTag::Float(0.8));
                 c.insert("DisplayEntityHeight".into(), NbtTag::Float(1.8));
                 c.insert("DisplayEntityScale".into(), NbtTag::Float(1.0));
             }

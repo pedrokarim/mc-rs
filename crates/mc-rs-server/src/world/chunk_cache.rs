@@ -718,6 +718,14 @@ impl ChunkCache {
         std::mem::take(&mut self.structure_mobs)
     }
 
+    /// Remet en attente des créatures de structures prises par [`Self::take_structure_mobs`] et pas encore créées.
+    pub fn defer_structure_mobs(
+        &mut self,
+        mut mobs: Vec<super::worldgen::structures::StructureMob>,
+    ) {
+        self.structure_mobs.append(&mut mobs);
+    }
+
     /// Entités sauvegardées des chunks chargés depuis le dernier appel, à remettre dans le monde
     /// (`entity_storage::spawn_loaded`).
     pub fn take_stored_actors(&mut self) -> Vec<crate::entity_storage::StoredActor> {

@@ -86,6 +86,10 @@ impl MobEntity {
         if is_vehicle(self.kind) {
             if crate::entity_interact::entity_inventory::is_chest_entity(self.kind) {
                 self.save_chest(&mut c);
+                if let Some(loot) = &self.state.loot {
+                    put(&mut c, "LootTable", NbtTag::String(loot.table.clone()));
+                    put(&mut c, "LootTableSeed", NbtTag::Int(loot.seed));
+                }
             }
             return c;
         }
@@ -338,6 +342,11 @@ impl MobEntity {
                 crate::entity_interact::entity_inventory::ENTITY_CHEST_SLOTS,
                 0,
             );
+            mob.state.loot =
+                n::string(c, "LootTable").map(|table| crate::block_entities::PendingLoot {
+                    table: table.to_string(),
+                    seed: n::int(c, "LootTableSeed").unwrap_or(0),
+                });
         }
         if !is_vehicle(kind) {
             mob.load_living(c);

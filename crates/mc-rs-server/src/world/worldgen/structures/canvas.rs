@@ -72,8 +72,15 @@ pub struct StructureMob {
     pub event: Option<String>,
     /// Position des pieds.
     pub position: [f32; 3],
-    /// Wagonnet à coffre : table de butin et graine de son contenu.
+    /// Wagonnet à coffre : table de butin et graine de son contenu.
     pub loot: Option<crate::block_entities::PendingLoot>,
+    /// Créature d'un gabarit de pièce jigsaw (blocs de données des villages, entités des bastions) : BDS la
+    /// crée à la pose des blocs, et la perd si `doMobSpawning` est faux. Les autres viennent du passage
+    /// `postProcessMobs` (0xd351430), qui attend que la règle redevienne vraie.
+    pub template: bool,
+    /// Chunk `(cx, cz)` dont la boîte ne doit pas déjà contenir une créature du même type, sinon celle-ci
+    /// n'apparaît pas (gardien du bâtiment du monument, 0x4f6be60).
+    pub unique_in_chunk: Option<(i32, i32)>,
 }
 
 /// Grille du chunk en cours et ce qu'y ajoutent les structures.
@@ -259,12 +266,34 @@ impl<'a> Canvas<'a> {
     /// Ajoute une créature `identifier` aux pieds en `position` si elle tombe dans le chunk : chaque chunk rejoue
     /// la structure entière, seul celui qui contient la créature la garde.
     pub(crate) fn add_mob(&mut self, identifier: &str, event: Option<&str>, position: [f32; 3]) {
+        self.push_mob(identifier, event, position, false);
+    }
+
+    /// Comme [`Self::add_mob`], pour une créature d'un gabarit de pièce jigsaw ([`StructureMob::template`]).
+    pub(crate) fn add_template_mob(
+        &mut self,
+        identifier: &str,
+        event: Option<&str>,
+        position: [f32; 3],
+    ) {
+        self.push_mob(identifier, event, position, true);
+    }
+
+    fn push_mob(
+        &mut self,
+        identifier: &str,
+        event: Option<&str>,
+        position: [f32; 3],
+        template: bool,
+    ) {
         if self.contains(position[0].floor() as i32, position[2].floor() as i32) {
             self.mobs.push(StructureMob {
                 identifier: identifier.to_string(),
                 event: event.map(str::to_string),
                 position,
                 loot: None,
+                template,
+                unique_in_chunk: None,
             });
         }
     }

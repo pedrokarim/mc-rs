@@ -233,7 +233,7 @@ fn spawn_markers(canvas: &mut Canvas, markers: &[((i32, i32, i32), String)], mob
             continue;
         };
         let at = [*x as f32 + 0.5, *y as f32, *z as f32 + 0.5];
-        canvas.add_mob(identifier, event, at);
+        canvas.add_template_mob(identifier, event, at);
     }
 }
 

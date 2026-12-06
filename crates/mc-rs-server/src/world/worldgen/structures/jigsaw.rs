@@ -954,7 +954,7 @@ pub(super) fn place_element(
     // Entités des gabarits `.mcstructure` (créatures des bastions), tournées avec la pièce.
     for e in &tpl.entities {
         let (dx, dz) = entity_offset(rot, e.pos[0], e.pos[2]);
-        canvas.add_mob(
+        canvas.add_template_mob(
             &e.identifier,
             None,
             [

@@ -261,7 +261,9 @@ structures deviennent des block entities enregistrées avec le chunk, lues par `
 `buried_treasure::tests::generated_chest_is_a_container`). Comme chez BDS, ils gardent leur table de butin et une
 graine (`LootTable`, `LootTableSeed`) avec des cases vides ; le contenu est tiré au premier accès (ouverture,
 entonnoir, cassage : `BlockEntity::unpack_loot`), avec le tirage de mc-rs. Un comparateur lit vide un coffre jamais
-ouvert (raccourci noté dans `block/container.rs`).
+ouvert (raccourci noté dans `block/container.rs`). Les générateurs de monstres posés par la génération (donjons,
+mines, forteresses, salle du trésor des bastions) portent `Delay` 20 et des dimensions affichées de 0,8 × 1,8 quel que
+soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette, araignée venimeuse relevés).
 
 | Structure | Mesure contre BDS | Manque |
 |---|---|---|
@@ -287,19 +289,28 @@ ouvert (raccourci noté dans `block/container.rs`).
 
 Les créatures des structures suivent les `postProcessMobsAt` des pièces de BDS. La génération d'un chunk les rend
 avec ses blocs (`Canvas::add_mob`, `StructureMob`), seulement celles dont la position tombe dans le chunk, comme
-BDS ; le cache des chunks les garde et la boucle principale les crée une fois (`structure_mobs.rs`), persistantes,
-que les apparitions naturelles soient activées ou non. Ce sont la sorcière et le chat noir de la cabane, le
+BDS ; le cache des chunks les garde et la boucle principale les crée une fois (`structure_mobs.rs`), persistantes.
+Ce sont la sorcière et le chat noir de la cabane, le
 villageois et le zombie-villageois de l'igloo (l'ancien type chez BDS, créé en `_v2` par mc-rs), les créatures des
 blocs de données des villages (identifiant et événement, 5 % de petits villageois, 25 % de chatons), les
 vindicateurs, les évocateurs et les allays du manoir, le golem, les pillards, le capitaine et les allays de
 l'avant-poste, le gardien de chaque chunk du monument et le gardien ancien de chaque aile et du penthouse, les
 piglins, brutes et hoglins des bastions, les wagonnets à coffre des mines.
 
+Elles n'apparaissent que si `doMobSpawning` est vrai. Relevé sur un monde neuf de BDS 1.26.66.1, la règle coupée
+avant d'approcher un village, un village abandonné, un monument et une mine : aucune créature de structure. La règle
+rétablie, au retour, les gardiens et gardiens anciens du monument et les wagonnets de la mine apparaissent (passage
+`postProcessMobs`, 0xd351430, resté en attente), les villageois et les zombies-villageois non (blocs de données des
+gabarits, perdus). mc-rs perd de même les créatures des gabarits jigsaw (villages, bastions) et garde les autres en
+attente tant que leur chunk est en mémoire ; elles sont perdues si le chunk en sort avant que la règle redevienne
+vraie.
+
 Le bâtiment du monument fait apparaître un gardien pour chaque chunk qu'il touche (0x4f6be60) : une pièce tirée
 parmi toutes sauf le penthouse (`nextInt(n - 1)`), un point de sa boîte (un `nextFloat` par axe), puis les gardiens
-anciens. BDS saute ce gardien si un autre est déjà dans la boîte du chunk ; mc-rs le crée toujours. Sur le monument
-de (1080, 130), mc-rs pose 25 gardiens entre y = 39 et 50 ; BDS en montre 18 et 21 dans deux relevés de 30
-secondes, entre y = 40 et 50, puis 30 une minute plus tard.
+anciens. Le gardien n'apparaît pas si un autre est déjà dans la boîte du chunk (de 16 cx à 16 cx + 16 et de 16 cz
+à 16 cz + 16, bornes comprises) : mc-rs fait ce test à la création des créatures, quand les gardiens des chunks déjà
+générés existent. Sur le monument de (1080, 130), sans ce test, mc-rs posait 25 gardiens entre y = 39 et 50 ; BDS en
+montre 18 et 21 dans deux relevés de 30 secondes, entre y = 40 et 50.
 
 Les villageois des villages tirent leur apparence (`minecraft:skin_id`, clé de métadonnées 104, de 0 à 5, relevée
 dans l'AddActor de dix villageois de BDS) et la gardent dans la sauvegarde (`SkinID`).
@@ -309,8 +320,10 @@ pose un wagonnet sur un tirage nul, sur une case d'air au-dessus d'un bloc non v
 la graine de la table `abandoned_mineshaft` (0xd355060). Chez BDS, ce passage (0xd351430) ne tourne que si
 `doMobSpawning` est vrai, une fois toutes les structures du chunk posées, et tire dans un générateur qui ne vient pas
 de la graine : deux mondes de même graine relevés autour de la chambre de (-86, -187) ont chacun cinq wagonnets,
-aucun en commun. Les dix sont sur des cases de couloir de mc-rs ; mc-rs tire avec la graine du chunk et remplit le
-coffre à l'apparition.
+aucun en commun. Les dix sont sur des cases de couloir de mc-rs ; mc-rs tire avec la graine du chunk. Comme chez
+BDS, le wagonnet garde `LootTable` et `LootTableSeed` avec 27 cases vides dans sa sauvegarde, et son contenu est
+tiré à la première ouverture ; détruit avant, il lâche ce butin (trois wagonnets tués par `/kill` sur BDS ont lâché
+87 objets).
 
 Le manoir pose `nextInt(3) + 1` allays au point d'un bloc de données « Group of Allays » (0x50c6500), et seulement
 pendant la génération du chunk qui contient ce bloc : tirés par chaque chunk que touche la pièce, ils étaient 19
@@ -650,7 +663,8 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques : plaques de sculk et leur bloc central (`SculkPatchFeature`, utile aussi au deep dark), états de
   raccord des fils de redstone, contenu des coffres non comparé à BDS.
-- Créatures des structures : sorts de l'évocateur, gardien du monument sauté quand le chunk en a déjà un.
+- Créatures des structures : sorts de l'évocateur, créatures en attente de `doMobSpawning` gardées dans la
+  sauvegarde du chunk.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.

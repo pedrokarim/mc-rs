@@ -262,6 +262,12 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     if !can_open(mob, player) {
         return;
     }
+    if let Some(mob) = ctx.mobs.get_mut(target) {
+        unpack_loot(mob);
+    }
+    let Some(mob) = ctx.mobs.get(target) else {
+        return;
+    };
     // Bloc de la position réseau de l'entité (BDS : wagonnet à y réseau −59,65 → bloc −60).
     let pos = mob.base.network_position().map(|v| v.floor() as i32);
     let source = crate::station::WindowSource::Entity {
@@ -371,10 +377,24 @@ pub fn on_equip_body(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     armor_sound(ctx, target, "armor.equip_generic");
 }
 
+/// Tire le contenu du coffre de l'entité depuis sa table de butin, s'il ne l'a pas encore été (BDS 1.26.66.1 : le
+/// wagonnet à coffre des mines garde `LootTable` et `LootTableSeed` et un `ChestItems` vide jusqu'à
+/// l'ouverture ; détruit sans avoir été ouvert, il lâche ce butin).
+pub fn unpack_loot(mob: &mut MobEntity) {
+    let Some(loot) = mob.state.loot.take() else {
+        return;
+    };
+    mob.state
+        .chest_items
+        .resize(ENTITY_CHEST_SLOTS, ItemStack::AIR);
+    crate::loot_table::fill_container(&mut mob.state.chest_items, &loot.table, loot.seed as u32);
+}
+
 /// Objets que lâche la monture à sa mort : selle, corps, coffre et son contenu. Les retire de la
 /// monture.
 pub fn take_on_death(mob: &mut MobEntity) -> Vec<ItemStack> {
     if is_chest_entity(mob.kind) {
+        unpack_loot(mob);
         return std::mem::take(&mut mob.state.chest_items)
             .into_iter()
             .filter(|item| !item.is_air())

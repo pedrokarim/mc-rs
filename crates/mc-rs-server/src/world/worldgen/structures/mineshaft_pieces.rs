@@ -761,6 +761,8 @@ fn chest_minecart(
                 table: MINECART_LOOT.to_string(),
                 seed: rng.next_int_unbounded(),
             }),
+            template: false,
+            unique_in_chunk: None,
         });
 }
 

@@ -1089,9 +1089,10 @@ async fn main() {
                     // Créatures des structures des chunks générés (`structure_mobs.rs`).
                     let difficulty =
                         server_state.effective_difficulty(config.gameplay.difficulty_id());
+                    let mob_spawning = server_state.game_rules.bool("doMobSpawning");
                     for dim in active_dimensions(&connections) {
                         if let Ok(mut cache) = worlds.get(dim).lock() {
-                            crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty);
+                            crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty, mob_spawning);
                             let loaded = crate::entity_storage::spawn_loaded(
                                 &mut cache,
                                 &mut crate::entity_storage::Entities {

@@ -496,8 +496,12 @@ pub(super) fn place_mobs(canvas: &mut Canvas, rng: &mut BedrockRandom, monuments
 /// toutes sauf la dernière, le penthouse (`nextInt(n - 1)`), puis un point de sa boîte, un `nextFloat` par axe
 /// (`x0 + (x1 - x0) × f`). Le point peut tomber hors du chunk, comme chez BDS.
 ///
-/// shortcut: BDS ne le crée que si aucun gardien n'est déjà dans la boîte du chunk (venu d'un chunk voisin) ; mc-rs
-/// le crée toujours, à reprendre si le nombre de gardiens d'un monument s'écarte de celui de BDS.
+/// BDS ne le crée que si aucun gardien n'est déjà dans la boîte du chunk (venu d'un chunk voisin) : le test se
+/// fait à l'apparition ([`StructureMob::unique_in_chunk`]), quand les créatures existent.
+///
+/// shortcut: chez BDS, un gardien déjà présent évite aussi les tirages de la pièce et du point ; mc-rs tire
+/// toujours, sans effet sur les créatures (le générateur de BDS ne vient pas de la graine), à reprendre si ce
+/// passage devient déterministe.
 fn guardian(canvas: &mut Canvas, rng: &mut BedrockRandom, monument: &Monument) {
     let rooms = monument.pieces.len() as i32 - 1;
     let index = if rooms < 1 {
@@ -520,6 +524,8 @@ fn guardian(canvas: &mut Canvas, rng: &mut BedrockRandom, monument: &Monument) {
         event: None,
         position: [x, y, z],
         loot: None,
+        template: false,
+        unique_in_chunk: Some((canvas.chunk_x, canvas.chunk_z)),
     });
 }
 
@@ -568,6 +574,8 @@ fn elders(canvas: &mut Canvas, monument: &Monument) {
                 p.wz(lx, lz) as f32 + 0.5,
             ],
             loot: None,
+            template: false,
+            unique_in_chunk: None,
         });
     }
 }
