@@ -776,6 +776,50 @@ fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> O
     Some(stack)
 }
 
+/// `/replaceitem entity` sur un mob, relevé sur BDS 1.26.66.1 (harnais `equipement-des-mobs`) : tout
+/// mob a les deux mains, les quatre pièces d'armure et le corps (une vache prend un casque, un zombie une
+/// armure de cheval) ; le numéro de case est ignoré (`slot.armor.head 3` réussit) ; `keep` sur une case
+/// occupée donne `failed`, comme pour un joueur ; `slot.hotbar` et `slot.inventory` donnent
+/// `commands.generic.exception`.
+// shortcut: les autres emplacements (selle, coffre, `slot.equippable`) et les entités qui ne sont pas des mobs
+// suivis (porte-armure, wagonnet) répondent `failed`, à relever sur BDS avant de les brancher.
+/// `failed` : paramètres de `commands.replaceitem.failed` (emplacement, case, nombre, nom de l'objet).
+fn replace_mob_item(
+    env: &mut Env<'_>,
+    cx: &mut CommandCx,
+    target: &SelectorEntity,
+    failed: &[String],
+    keep: bool,
+    stack: &ItemStack,
+) -> bool {
+    let slot_type = failed[0].as_str();
+    if matches!(slot_type, "slot.hotbar" | "slot.inventory") {
+        cx.out.error("commands.generic.exception", Vec::new());
+        return false;
+    }
+    let replaced = match env.rt.mob_slot_item(target.id, slot_type) {
+        Some(current) if !(keep && current.is_some()) => {
+            env.rt.replace_mob_slot(target.id, slot_type, stack.clone())
+        }
+        _ => false,
+    };
+    if !replaced {
+        cx.out.error("commands.replaceitem.failed", failed.to_vec());
+        return false;
+    }
+    cx.out.success(
+        "commands.replaceitem.success.entity",
+        vec![
+            failed[0].clone(),
+            failed[1].clone(),
+            name_of(target),
+            failed[2].clone(),
+            failed[3].clone(),
+        ],
+    );
+    true
+}
+
 pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let slot_type = parsed.text("slotType").unwrap_or_default().to_string();
     let slot_id = parsed.int("slotId").unwrap_or(0);
@@ -800,6 +844,18 @@ pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
     };
     let mut done = 0;
     for target in &found {
+        if !target.is_player {
+            let failed = [
+                slot_type.clone(),
+                slot_id.to_string(),
+                amount.to_string(),
+                item_name.clone(),
+            ];
+            if replace_mob_item(env, cx, target, &failed, keep, &stack) {
+                done += 1;
+            }
+            continue;
+        }
         let Some(addr) = addr_of(env, target) else {
             cx.out.error(
                 "commands.replaceitem.failed",

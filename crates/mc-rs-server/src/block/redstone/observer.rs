@@ -52,13 +52,22 @@ fn powered(id: u32) -> bool {
     state::get_bool(id, "powered_bit").unwrap_or(false)
 }
 
+/// Délai jusqu'à l'impulsion d'un observateur qui voit un changement au tick `now` : 2 ticks, ou 3 pour que
+/// l'impulsion tombe sur un tick impair, juste avant une évaluation du circuit (ticks pairs). Relevé sur BDS
+/// 1.26.66.1 (seize bascules d'un bloc observé, à des ticks de parité variée) : l'observateur s'allume 2 ou
+/// 3 ticks après le changement, la lampe qu'il alimente toujours un tick après lui.
+fn activation_delay(now: u64) -> u64 {
+    ACTIVATION_DELAY + u64::from((now + ACTIVATION_DELAY).is_multiple_of(2))
+}
+
 /// Le bloc en `pos` a changé d'état : les observateurs tournés vers lui programment leur impulsion.
 pub fn on_observed_change(w: &mut BlockWorld, pos: [i32; 3]) {
+    let delay = activation_delay(w.now_tick());
     for face in Facing::ALL {
         let other = face.side(pos);
         let id = w.get(other);
         if observed_face(id) == Some(face.opposite()) && !powered(id) && !w.is_scheduled(other) {
-            w.schedule(other, ACTIVATION_DELAY);
+            w.schedule(other, delay);
         }
     }
 }
@@ -122,28 +131,41 @@ mod tests {
 
     #[test]
     fn observer_pulses_when_the_watched_block_changes() {
-        let mut cache = flat_cache("observer");
-        let y = ground(&mut cache);
-        // Observe l'ouest, sortie à l'est vers une lampe.
-        let observer = state::with_str(BLOCKS.get("minecraft:observer"), FACING, "west").unwrap();
-        cache.set_block(1, y, 0, observer);
-        cache.set_block(2, y, 0, BLOCKS.get("minecraft:redstone_lamp"));
-        run(&mut cache, 3);
-        assert!(!powered(block(&cache, [1, y, 0])));
-        cache.set_block(0, y, 0, BLOCKS.stone);
-        run(&mut cache, 2);
-        assert!(!powered(block(&cache, [1, y, 0])));
-        run(&mut cache, 1);
-        assert!(powered(block(&cache, [1, y, 0])));
-        // La lampe ne le voit qu'à l'évaluation suivante du circuit, au tick pair qui suit (BDS : un tick après
-        // l'observateur, banc de parité `survie-redstone/observateur`).
-        assert_eq!(state::short_name(block(&cache, [2, y, 0])), "redstone_lamp");
-        run(&mut cache, 2);
-        assert_eq!(
-            state::short_name(block(&cache, [2, y, 0])),
-            "lit_redstone_lamp"
-        );
-        assert!(!powered(block(&cache, [1, y, 0])));
+        // Le bloc observé change à un tick pair puis à un tick impair : l'observateur s'allume 2 ou 3 ticks
+        // plus tard, toujours sur un tick impair, et la lampe un tick après lui (BDS 1.26.66.1).
+        for wait in [3, 4] {
+            let mut cache = flat_cache("observer");
+            let y = ground(&mut cache);
+            // Observe l'ouest, sortie à l'est vers une lampe.
+            let observer =
+                state::with_str(BLOCKS.get("minecraft:observer"), FACING, "west").unwrap();
+            cache.set_block(1, y, 0, observer);
+            cache.set_block(2, y, 0, BLOCKS.get("minecraft:redstone_lamp"));
+            run(&mut cache, wait);
+            assert!(!powered(block(&cache, [1, y, 0])));
+            cache.set_block(0, y, 0, BLOCKS.stone);
+            let changed = cache.block_updates.now();
+            let mut on = None;
+            for _ in 0..4 {
+                run(&mut cache, 1);
+                if powered(block(&cache, [1, y, 0])) {
+                    on = Some(cache.block_updates.tick);
+                    break;
+                }
+            }
+            let on = on.expect("impulsion");
+            assert!(matches!(on - changed, 2 | 3), "{changed} → {on}");
+            assert!(!on.is_multiple_of(2), "{on}");
+            assert_eq!(state::short_name(block(&cache, [2, y, 0])), "redstone_lamp");
+            run(&mut cache, 1);
+            assert_eq!(
+                state::short_name(block(&cache, [2, y, 0])),
+                "lit_redstone_lamp"
+            );
+            assert!(powered(block(&cache, [1, y, 0])));
+            run(&mut cache, 1);
+            assert!(!powered(block(&cache, [1, y, 0])));
+        }
     }
 
     #[test]

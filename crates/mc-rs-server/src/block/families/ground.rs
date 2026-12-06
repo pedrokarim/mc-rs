@@ -218,6 +218,23 @@ impl Farmland {
         state::get_int(id, "moisturized_amount").unwrap_or(0)
     }
 
+    /// Bloc qui garde la terre labourée sèche : étiquette `minecraft:crop` de Bedrock (relevé de BDS dans
+    /// `.reference/Allay/data/resources/unpacked/block_tags.json`, Allay `BlockFarmlandBaseComponentImpl`). Les
+    /// tiges de melon et de citrouille n'en sont pas. PMMP rend la terre même sous le blé ; BDS 1.26.66.1 garde la
+    /// terre sèche sous le blé (sonde du banc de parité, 128 plants sur terre sèche à `randomTickSpeed` 300).
+    fn maintained_by(above: u32) -> bool {
+        matches!(
+            state::short_name(above),
+            "wheat"
+                | "carrots"
+                | "potatoes"
+                | "beetroot"
+                | "sweet_berry_bush"
+                | "torchflower_crop"
+                | "pitcher_crop"
+        )
+    }
+
     /// PMMP `Farmland::onEntityLand` : un être vivant qui tombe de plus d'un demi-bloc la piétine, avec une chance
     /// qui croît avec la hauteur de chute.
     pub fn on_entity_land(w: &mut BlockWorld, pos: [i32; 3], fall_distance: f32) {
@@ -245,7 +262,9 @@ impl Behavior for Farmland {
         let wetness = Self::wetness(id);
         let new = if !Self::can_hydrate(w, pos) {
             if wetness == 0 {
-                w.set(pos, BLOCKS.get("minecraft:dirt"));
+                if !Self::maintained_by(w.get(up(pos))) {
+                    w.set(pos, BLOCKS.get("minecraft:dirt"));
+                }
                 return;
             }
             wetness - 1
@@ -417,8 +436,14 @@ mod tests {
         Farmland.on_random_tick(&mut w, [0, y - 1, 0], wet);
         let dry = w.get([0, y - 1, 0]);
         assert_eq!(Farmland::wetness(dry), 0);
+        // Sous le blé, la terre sèche reste ; sous une tige de melon, elle redevient de la terre.
+        w.set([0, y, 0], BLOCKS.get("minecraft:wheat"));
+        Farmland.on_random_tick(&mut w, [0, y - 1, 0], dry);
+        assert_eq!(state::name(w.get([0, y - 1, 0])), "minecraft:farmland");
+        w.set([0, y, 0], BLOCKS.get("minecraft:melon_stem"));
         Farmland.on_random_tick(&mut w, [0, y - 1, 0], dry);
         assert_eq!(state::name(w.get([0, y - 1, 0])), "minecraft:dirt");
+        w.set([0, y, 0], BLOCKS.air);
         w.set([3, y - 1, 3], BLOCKS.water);
         w.set([0, y - 1, 0], BLOCKS.get("minecraft:farmland"));
         let dry = w.get([0, y - 1, 0]);

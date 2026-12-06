@@ -2256,6 +2256,27 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.send_mob_effect_outcome(entity_id, outcome)
     }
 
+    fn mob_slot_item(&self, entity_id: u64, slot_type: &str) -> Option<Option<ItemStack>> {
+        let mut equipment = self.mob_entities.get(entity_id)?.equipment.clone();
+        equipment.slot_mut(slot_type).map(|item| item.take())
+    }
+
+    fn replace_mob_slot(&mut self, entity_id: u64, slot_type: &str, item: ItemStack) -> bool {
+        let Some(mob) = self.mob_entities.get_mut(entity_id) else {
+            return false;
+        };
+        let Some(slot) = mob.equipment.slot_mut(slot_type) else {
+            return false;
+        };
+        *slot = (!item.is_air()).then_some(item);
+        let unique = mob.base.entity_unique_id;
+        let packets = mob.equipment.slot_packets(entity_id, slot_type);
+        for (id, bytes) in &packets {
+            self.send_to_viewers(unique, *id, bytes);
+        }
+        true
+    }
+
     fn remove_player_effect(&mut self, addr: SocketAddr, kind: crate::effects::EffectKind) -> bool {
         let Some(connection) = self.connections.get_mut(&addr) else {
             return false;

@@ -76,6 +76,7 @@ pub struct TestMob {
     pub dimension: i32,
     pub tags: Vec<String>,
     pub health: f32,
+    pub equipment: crate::mob_equipment::Equipment,
 }
 
 pub struct TestRuntime {
@@ -792,6 +793,23 @@ impl ServerCommandRuntime for TestRuntime {
         self.players.iter().any(|p| p.entity_id == entity_id)
     }
 
+    fn mob_slot_item(&self, entity_id: u64, slot_type: &str) -> Option<Option<ItemStack>> {
+        let mob = self.mobs.iter().find(|m| m.entity_id == entity_id)?;
+        let mut equipment = mob.equipment.clone();
+        equipment.slot_mut(slot_type).map(|item| item.take())
+    }
+
+    fn replace_mob_slot(&mut self, entity_id: u64, slot_type: &str, item: ItemStack) -> bool {
+        let Some(mob) = self.mobs.iter_mut().find(|m| m.entity_id == entity_id) else {
+            return false;
+        };
+        let Some(slot) = mob.equipment.slot_mut(slot_type) else {
+            return false;
+        };
+        *slot = (!item.is_air()).then_some(item);
+        true
+    }
+
     fn summon_entity(
         &mut self,
         entity_type: &str,
@@ -812,6 +830,7 @@ impl ServerCommandRuntime for TestRuntime {
             dimension,
             tags: Vec::new(),
             health: 10.0,
+            equipment: Default::default(),
         });
         Ok(id)
     }

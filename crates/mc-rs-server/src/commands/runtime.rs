@@ -294,6 +294,16 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn remove_mob_effect(&mut self, _entity_id: u64, _kind: crate::effects::EffectKind) -> bool {
         false
     }
+    /// Case d'équipement d'un mob suivi (`/replaceitem entity`) : `None` si l'entité n'est pas un mob suivi
+    /// ou si l'emplacement n'existe pas, `Some(None)` pour une case vide.
+    fn mob_slot_item(&self, _entity_id: u64, _slot_type: &str) -> Option<Option<ItemStack>> {
+        None
+    }
+    /// Pose un objet (l'air vide la case) dans une case d'équipement d'un mob et le montre aux joueurs qui le
+    /// voient ; faux si ce n'est pas un mob suivi ou si l'emplacement n'existe pas.
+    fn replace_mob_slot(&mut self, _entity_id: u64, _slot_type: &str, _item: ItemStack) -> bool {
+        false
+    }
     /// Ajoute (ou retire) des niveaux d'expérience ; nouveau niveau.
     fn add_player_levels(&mut self, addr: SocketAddr, levels: i32) -> Result<i32, String>;
     /// Fait monter le joueur `rider` sur l'entité `ride` (règles du clic droit : selle, places

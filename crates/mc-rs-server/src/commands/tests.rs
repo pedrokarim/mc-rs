@@ -332,6 +332,65 @@ fn replaceitem_fills_a_container_slot() {
 }
 
 #[test]
+fn replaceitem_equips_a_mob() {
+    let (system, mut rt) = setup();
+    rt.run(&system, "summon zombie 4 64 4");
+    // Relevé BDS 1.26.66.1 (harnais `equipement-des-mobs`), dans l'ordre de ces lignes.
+    let lines = [
+        "replaceitem entity @e[type=zombie] slot.armor.head 0 iron_helmet",
+        "replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 iron_sword",
+        "replaceitem entity @e[type=zombie] slot.armor.head 0 keep diamond_helmet",
+        "replaceitem entity @e[type=zombie] slot.armor.head 3 iron_helmet",
+        "replaceitem entity @e[type=zombie] slot.hotbar 0 stone",
+        "replaceitem entity @e[type=zombie] slot.armor.body 0 iron_horse_armor",
+        "replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air",
+    ];
+    let answers: Vec<String> = lines
+        .iter()
+        .map(|line| first(&rt.run(&system, line)).message.clone())
+        .collect();
+    assert_eq!(
+        answers,
+        [
+            "commands.replaceitem.success.entity",
+            "commands.replaceitem.success.entity",
+            "commands.replaceitem.failed",
+            "commands.replaceitem.success.entity",
+            "commands.generic.exception",
+            "commands.replaceitem.success.entity",
+            "commands.replaceitem.success.entity",
+        ]
+    );
+    let out = rt.run(
+        &system,
+        "replaceitem entity @e[type=zombie] slot.weapon.offhand 0 shield",
+    );
+    assert_eq!(
+        first(&out).params,
+        ["slot.weapon.offhand", "0", "Zombie", "1", "Shield"]
+    );
+    let equipment = &rt.mobs[0].equipment;
+    let name = |item: &Option<ItemStack>| {
+        item.as_ref()
+            .and_then(|s| crate::item_registry::item_name_by_id(s.id))
+            .map(str::to_string)
+    };
+    assert_eq!(
+        name(&equipment.armor[0]).as_deref(),
+        Some("minecraft:iron_helmet")
+    );
+    assert_eq!(
+        name(&equipment.body).as_deref(),
+        Some("minecraft:iron_horse_armor")
+    );
+    assert_eq!(
+        name(&equipment.offhand).as_deref(),
+        Some("minecraft:shield")
+    );
+    assert!(equipment.mainhand.is_none());
+}
+
+#[test]
 fn replaceitem_uses_vanilla_slots() {
     let (system, mut rt) = setup();
     // BDS : `commands.replaceitem.success.entity` [emplacement, indice, joueur, nombre, nom].

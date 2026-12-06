@@ -35,12 +35,19 @@ fn wrapper(item: &Option<ItemStack>) -> ItemStackWrapper {
     }
 }
 
-fn hand_packet(runtime_id: u64, item: &Option<ItemStack>, slot: u8, window: u8) -> Vec<u8> {
+/// MobEquipment : case d'inventaire `slot`, case de barre `hotbar`, fenêtre `window` (les trois derniers
+/// octets du paquet).
+fn hand_packet(
+    runtime_id: u64,
+    item: &Option<ItemStack>,
+    slot: u8,
+    hotbar: u8,
+    window: u8,
+) -> Vec<u8> {
     let mut bytes = MobEquipment::encode_item(runtime_id, &wrapper(item), slot);
-    // Dernier octet : la fenêtre (0 pour la main, 119 pour l'autre main).
-    if let Some(last) = bytes.last_mut() {
-        *last = window;
-    }
+    let len = bytes.len();
+    bytes[len - 2] = hotbar;
+    bytes[len - 1] = window;
     bytes
 }
 
@@ -68,7 +75,27 @@ impl Equipment {
 
     /// MobEquipment de la main (emplacement 0, fenêtre 0).
     pub fn mainhand_packet(&self, runtime_id: u64) -> Vec<u8> {
-        hand_packet(runtime_id, &self.mainhand, 0, 0)
+        hand_packet(runtime_id, &self.mainhand, 0, 0, 0)
+    }
+
+    /// Paquet qui montre une case changée par `/replaceitem entity`, relevé sur BDS 1.26.66.1 (harnais
+    /// `equipement-des-mobs`) : MobEquipment pour une main (case 1, barre 0 et fenêtre 0 pour l'autre
+    /// main), MobArmourEquipment complet pour l'armure et le corps, même vidés.
+    pub fn slot_packets(&self, runtime_id: u64, slot_type: &str) -> Vec<(u32, Vec<u8>)> {
+        match slot_type {
+            "slot.weapon.mainhand" => vec![(
+                packet_id::MOB_EQUIPMENT,
+                hand_packet(runtime_id, &self.mainhand, 0, 0, 0),
+            )],
+            "slot.weapon.offhand" => vec![(
+                packet_id::MOB_EQUIPMENT,
+                hand_packet(runtime_id, &self.offhand, 1, 0, 0),
+            )],
+            _ => vec![(
+                packet_id::MOB_ARMOR_EQUIPMENT,
+                self.armor_packet(runtime_id),
+            )],
+        }
     }
 
     /// Paquets qui montrent l'équipement à un joueur qui découvre le mob, après son AddActor.
@@ -77,13 +104,13 @@ impl Equipment {
         if self.mainhand.is_some() {
             out.push((
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &self.mainhand, 0, 0),
+                hand_packet(runtime_id, &self.mainhand, 0, 0, 0),
             ));
         }
         if self.offhand.is_some() {
             out.push((
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &self.offhand, 1, OFFHAND_WINDOW),
+                hand_packet(runtime_id, &self.offhand, 1, 1, OFFHAND_WINDOW),
             ));
         }
         if self.has_armor() {
@@ -102,11 +129,11 @@ impl Equipment {
         vec![
             (
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &self.mainhand, 0, 0),
+                hand_packet(runtime_id, &self.mainhand, 0, 0, 0),
             ),
             (
                 packet_id::MOB_EQUIPMENT,
-                hand_packet(runtime_id, &self.offhand, 1, OFFHAND_WINDOW),
+                hand_packet(runtime_id, &self.offhand, 1, 1, OFFHAND_WINDOW),
             ),
             (
                 packet_id::MOB_ARMOR_EQUIPMENT,
@@ -125,20 +152,29 @@ impl Equipment {
         };
         let mut dropped = Vec::new();
         for (slot, chance) in &def.equipment_drops {
-            let item = match slot.as_str() {
-                "slot.weapon.mainhand" => &mut self.mainhand,
-                "slot.weapon.offhand" => &mut self.offhand,
-                "slot.armor.head" => &mut self.armor[0],
-                "slot.armor.chest" => &mut self.armor[1],
-                "slot.armor.legs" => &mut self.armor[2],
-                "slot.armor.feet" => &mut self.armor[3],
-                _ => continue,
+            let Some(item) = self.slot_mut(slot) else {
+                continue;
             };
             if item.is_some() && rng.gen::<f32>() < *chance {
                 dropped.extend(item.take());
             }
         }
         dropped
+    }
+
+    /// Case d'un emplacement nommé comme dans les définitions et `/replaceitem entity`
+    /// (`slot.weapon.mainhand`, `slot.armor.head`…).
+    pub fn slot_mut(&mut self, slot_type: &str) -> Option<&mut Option<ItemStack>> {
+        Some(match slot_type {
+            "slot.weapon.mainhand" => &mut self.mainhand,
+            "slot.weapon.offhand" => &mut self.offhand,
+            "slot.armor.head" => &mut self.armor[0],
+            "slot.armor.chest" => &mut self.armor[1],
+            "slot.armor.legs" => &mut self.armor[2],
+            "slot.armor.feet" => &mut self.armor[3],
+            "slot.armor.body" => &mut self.body,
+            _ => return None,
+        })
     }
 
     /// Range un objet tiré : l'armure à sa place (une bannière sur la tête, comme le capitaine
