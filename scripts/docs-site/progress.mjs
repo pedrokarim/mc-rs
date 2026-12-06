@@ -69,7 +69,7 @@ export const DOMAINS = [
     rows: [
       { name: 'Biomes de l\'Overworld', block: 'grass', href: 'world.html', percent: 99.4, note: 'des colonnes ont le même biome que chez BDS, même graine' },
       { name: 'Eau et cavités', block: 'water', href: 'world.html', percent: 99.6, note: 'des blocs d\'eau et d\'air des aquifères aux mêmes places' },
-      { name: 'Nether', block: 'netherrack', href: 'world.html#nether', percent: 99.6, note: 'des blocs identiques dans la zone la moins fidèle des trois relevées' },
+      { name: 'Nether', block: 'netherrack', href: 'world.html#nether', percent: 99.7, note: 'des blocs identiques dans la zone la moins fidèle des trois relevées' },
       { name: 'Île centrale de l\'End', block: 'endstone', href: 'world.html#end', percent: 100, note: 'des blocs identiques' },
       { name: 'Structures', block: 'stonebricks', href: 'world.html#structures', ok: 8, total: 12, note: 'familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches' },
     ],

@@ -10,14 +10,16 @@ visible. Chaque point dit ce qui a été mesuré et ce qui ne l'a pas été. Gé
 Mesure : trois zones de 100 chunks, graine 4817747595384169343, comparées bloc à bloc avec un monde de BDS
 jamais tické (`scripts/dev/dimension_blocks.py`, méthode dans le document 27) : l'origine (enfer, forêt
 carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vallée des âmes et de deltas.
+Chez BDS, le joueur est resté 35 s au centre de chaque zone ; mc-rs joue de même 700 ticks de jeu des blocs
+avant la lecture (`MCRS_DUMP_TICKS=700`, test ignoré `chunk_cache::tests::dump_dimension_chunks`).
 
 | Partie | Source | Identique à BDS |
 |---|---|---|
-| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,88 %, 99,67 %, 99,93 % des classes |
+| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs`, `nether_decorate.rs` | 99,91 %, 99,69 %, 99,94 % des classes |
 | Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
 | Biomes | `nether_biomes.rs` | 100 % des colonnes |
 | Surfaces | `nether_surface.rs` | nylium carmin 96,4 %, biscornu 100 %, sol des âmes 100 % |
-| Tous les blocs | | 99,78 %, 99,64 %, 99,92 % (88,49 % avant les grottes et la décoration) |
+| Tous les blocs | | 99,81 %, 99,66 %, 99,93 % (88,49 % avant les grottes et la décoration) |
 
 - [x] Décoration de `NetherGenerator` (sources de lave, feu, glowstone, champignons, filons, débris) et
   passe des biomes des forêts carmin et biscornue, des deltas de basalte (deltas, colonnes) et de la vallée
@@ -25,6 +27,15 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
   (document 27). La passe prend le biome du centre du chunk source, pas celui de son coin : racines carmin de
   85 à 94 %, tiges de 89 à 93,5 %.
 - [x] Grottes du Nether (`NetherCaveFeature`) : portées du binaire.
+- [x] Cascades des sources de lave : après chaque essai de `HellSpringFeature`, BDS programme une mise à jour de
+  lave sans délai (`0xc9d2c20`), jouée quand le chunk tourne. Dans le monde de BDS, toutes les sources ouvertes des
+  chunks qui ont tourné ont coulé, et la clé `PendingTicks` d'un chunk voisin qui n'a pas tourné garde les mises à
+  jour des coulées arrivées à son bord. mc-rs garde ces sources avec le chunk (`ChunkColumn::liquid_ticks`, clé
+  0x91 de la LevelDB tant qu'elles attendent) et les programme quand les huit chunks voisins sont chargés.
+  Lave contre air : de 1 080, 550 et 1 195 blocs de lave de BDS à l'air chez mc-rs à 125, 220 et 534 ; la
+  lave de la zone de l'origine passe de 98,0 à 99,7 %. Restent des coulées moins avancées que chez BDS au bout de
+  700 ticks (une nappe de la forêt biscornue n'atteint le déclin 7 de BDS qu'après 2 000 ticks, cause non
+  trouvée) et des coulées détournées par des blocs de décoration qui diffèrent.
 - [ ] Ordre de décoration des chunks : BDS décore chaque chunk quand ses voisins sont chargés, dans l'ordre
   où le joueur les charge. Là où les features de deux chunks se recouvrent (chapeaux de champignons, lianes),
   l'ordre change les blocs et la suite des tirages ; mc-rs décore toujours les 3 × 3 sources dans le même
@@ -207,37 +218,57 @@ dimension et ne sont montrés qu'aux joueurs de celle-ci.
     la boîte (3 blocs autour, de 3 sous l'éclair à 9 au-dessus) ; au tick suivant, feu autour de l'impact, objets
     au sol détruits, wagonnet à TNT détruit sans exploser, sons `thunder` et `explode`, creeper chargé, cochon en
     cochon zombie et villageois en sorcière 15 ticks plus tard (hors difficulté paisible), meuh-champignon qui
-    change de couleur avec le son `convert_mooshroom`, tortue tuée (coup × 2 000). RemoveActor après 10 à 32 ticks ;
+    change de couleur avec le son `convert_mooshroom`, tortue tuée (coup × 2 000). RemoveActor après 10 à 34 ticks.
+    Le feu dure 160 ticks : 7 coups (cause 7), aux ticks 20 à 140, aucun au tick où il s'éteint (harnais
+    `invocations/eclair-feu-golem`, deux golems de fer) ;
   - wagonnets à TNT, à entonnoir et à bloc de commande : des `MobKind` (véhicules), avec leur conteneur (11 et 5,
     16 et 1, clé 70 du bloc de commande) et l'objet rendu par `/kill` (le wagonnet à bloc de commande rend un
     wagonnet). Wagonnet à TNT (`tnt_minecart.rs`) : chute de 4 blocs ou plus, explosion de rayon 3 à l'arrivée ;
     feu (`/damage … fire`) ou lave, ActorEvent 31, son `ignite` (LevelEvent 1005), drapeau IGNITED et mèche de 80
     ticks (clé 55 de 79 à 0) ; rail d'activation alimenté, même mèche en silence ; explosion voisine, mèche courte.
     Une explosion dans un liquide ne casse aucun bloc (PMMP `Explosion::explodeA`), y compris pour la TNT.
+  - wagonnet à entonnoir (`hopper_minecart.rs`) : il aspire dans ses 5 cases un objet au sol par tick, sans
+    attendre son délai de ramassage, et le RemoveActor part seul (harnais `invocations/wagonnet-a-entonnoir-ramasse`).
+    Portée relevée vers le haut entre 2,19 et 2,6 blocs au-dessus de ses pieds (`-hauteur`, objets lâchés dans un
+    puits de verre) : mc-rs la prend de 0,35 à 2,35. Un objet à 1,8 bloc sur le côté reste au sol (`-portee`).
+    Inactif sur un rail d'activation alimenté. Son contenu tombe à sa destruction et se sauvegarde (`ChestItems`).
+    Les harnais lâchent l'objet dans un puits de verre : chez BDS, l'objet d'un `/setblock … destroy` part avec un
+    élan tiré au hasard (jusqu'à 0,1 bloc par tick sur les côtés), absent chez mc-rs (drops des blocs, hors de ce suivi).
 
-  Restent, chacun noté `shortcut:` dans le code : la durée totale du feu d'un éclair (8 s, reprise de Java ; BDS
-  relevé sur 3 s), la loi exacte de sa durée de vie, la règle `doFireTick` et la difficulté pour son feu, l'effet de
-  l'éclair sur les autres wagonnets et les bateaux, la mèche d'un wagonnet amorcé par une explosion (un seul relevé),
-  le ramassage d'une flèche invoquée, le ramassage des objets par le wagonnet à entonnoir et la commande du
-  wagonnet à bloc de commande. L'AddActor de l'éclair n'a que quatre clés là où BDS envoie la soixantaine de clés
-  communes. Côté vivant, 14 types sans `MobKind` (axolotl, grenouille, têtard, golem de cuivre…) relèvent de
-  l'agent `mobs`.
+  Restent, chacun noté `shortcut:` dans le code : la loi de la durée de vie de l'éclair (23 durées de BDS, de 10
+  à 34 ticks, un groupe de 10 à 13 puis de 20 à 34 ; ni la loi de Java ni celle de mc-rs, trois groupes autour de
+  10, 20 et 30, ne s'y ajustent), la règle `doFireTick` et la difficulté pour son feu, l'effet de l'éclair sur
+  les autres wagonnets et les bateaux, la mèche d'un wagonnet amorcé par une explosion (un seul relevé), le
+  ramassage d'une flèche invoquée, la fenêtre du wagonnet à entonnoir (il ne s'ouvre pas, ne verse rien et ne
+  prend rien dans un conteneur), le bas et la largeur de sa portée, et la commande du wagonnet à bloc de commande.
+  L'AddActor de l'éclair n'a que quatre clés là où BDS envoie la soixantaine de clés communes. Côté vivant, 14
+  types sans `MobKind` (axolotl, grenouille, têtard, golem de cuivre…) relèvent de l'agent `mobs`.
 - [x] Les sélecteurs voient les entités non vivantes (`object_entities.rs`) : TNT amorcée, blocs qui tombent,
   cristaux, orbes, projectiles, fusées, éclairs et entités de `/summon` pas encore créées. `@e[type=…]`, `r=`,
   `/execute as` (nom anglais de l'entité, « [Experience Orb] orbe »), `/tp` (MoveActorAbsolute) et `/kill`
   (RemoveActor seul, comme BDS : pas d'explosion ni d'effet). La boucle principale recopie la liste à chaque tick
   pour les commandes et applique leurs demandes au tick suivant.
-- [x] Les orbes d'XP se posent sur le bloc plein qu'elles traversent en descendant (elles passaient à travers le
-  sol) et n'envoient plus de MoveActorAbsolute quand elles sont immobiles. Les déplacements latéraux contre un mur
-  restent sans collision (`shortcut:` dans `passive_entities.rs`).
-- [ ] Ordre des entités dans les réponses de `/kill @e` : BDS liste la plus récente d'abord, mc-rs par identifiant
-  croissant (`mc-rs-command`, `selector.rs`).
+- [x] Orbes d'XP (`passive_entities.rs`) : elles se posent sur le bloc plein qu'elles traversent en descendant et
+  n'envoient plus de MoveActorAbsolute quand elles sont immobiles. Comme chez BDS (harnais `invocations/orbe-mur`),
+  elles suivent la gravité, le déplacement puis la traînée (0,98, et 0,588 au sol) et s'arrêtent contre un mur à
+  leur demi-largeur, 0,125 ; elles traversaient les murs et glissaient sans frottement. L'orbe de `/summon` part
+  avec l'élan de Java, de -0,2 à 0,2 sur les côtés et de 0 à 0,4 vers le haut (`invocations/orbes-elan`, 15 orbes
+  de BDS dans ces bornes). Reste l'attraction : BDS attend une quarantaine de ticks puis accélère l'orbe peu à
+  peu, mc-rs lui donne tout de suite la vitesse de PMMP.
+- [x] Ordre des entités de `@e` sans `c` : BDS les range du plus proche au plus loin de l'exécutant (harnais
+  `invocations/selecteurs-ordre`, quatre entités placées pour que l'ordre de création, son inverse et la distance
+  diffèrent) ; mc-rs aussi (`mc-rs-command`, `selector.rs`). L'ordre de `@a` avec plusieurs joueurs et le
+  rang d'une entité d'une autre dimension ne sont pas relevés.
 - [x] Explosions (TNT, wagonnet à TNT) : les orbes d'XP et les objets au sol que leurs dégâts tuent (5 points de
   vie) disparaissent, et les blocs qui se cassent à la pioche rendent les drops d'un outil compatible (la pierre
   rend de la pierre taillée), comme PMMP `Explosion::explodeB` et BDS 1.26.66.1. Les blocs touchés suivent les
   rayons de PMMP `Explosion::explodeA` (16 rayons par arête, force de 0,7 à 1,3 fois le rayon, résistance de chaque
   bloc) au lieu d'une sphère pleine : la TNT sur la dalle des harnais cassait 35 blocs, BDS en casse une dizaine.
-- [ ] La TNT ne bascule pas le drapeau « en mouvement » (34) que BDS change pendant la chute.
+- [x] Drapeau « en mouvement » (34) de la TNT amorcée (harnais `invocations/tnt-en-chute`) : BDS le pose au
+  premier tick qui suit l'invocation, l'ôte au cinquième, en haut du saut (0,0195 bloc par tick), le remet au
+  sixième (0,05) et l'ôte à l'arrivée au sol, dans le SetActorData de la mèche du même tick. mc-rs le calcule sur
+  la vitesse que laisse le tick, avec un seuil de 0,02. Les objets lancés par une explosion le portent aussi chez
+  BDS, pas chez mc-rs.
 
 - [ ] Apparition naturelle des mobs du Nether et de l'End : relève de l'agent `mobs`, non mesurée ici.
 - [ ] Persistance des coffres (`chest_manager`) : les coffres se remplissent de nouveau au redémarrage.

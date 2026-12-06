@@ -21,12 +21,14 @@ dans sa base que les chunks modifiés : le bot remplit la couche y = 127 de ver
 d'origine) sur chaque zone pour qu'elle soit sauvegardée. Le monde du Nether est relevé avec
 `randomtickspeed` à 0 : sinon le nylium couvert redevient de la netherrack et les lianes poussent entre la
 génération et le relevé (un premier monde tické donnait 77 à 82 % du nylium carmin pour cette seule raison).
+Les mises à jour programmées tournent toujours : le joueur reste 35 s par zone, et mc-rs joue 700 ticks de jeu
+des blocs avant la lecture (`MCRS_DUMP_TICKS=700`) pour que les sources de lave coulent comme chez BDS.
 
 | Zone | Chunks | Identique à BDS |
 |---|---|---|
-| Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,78 % des blocs |
-| Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,64 % des blocs |
-| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 99,92 % des blocs |
+| Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,81 % des blocs |
+| Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,66 % des blocs |
+| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 99,93 % des blocs |
 | End, île centrale et piliers | 10 | 100 % |
 | End, îles extérieures (x 1504 à 1663) | 92 | 99,99 % ; pierre de l'End 100 %, tiges de chorus 92,9 %, fleurs 93,5 % |
 
