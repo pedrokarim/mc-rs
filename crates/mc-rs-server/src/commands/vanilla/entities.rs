@@ -38,7 +38,12 @@ fn spawn(
 /// `/summon <type> [position] facing <position|entité> [événement] [nom]`.
 pub fn summon(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let entity_type = full_type(parsed.text("entityType").unwrap_or_default());
-    let feet = super::position(cx, parsed, "spawnPos").unwrap_or(cx.origin.position);
+    // Une coordonnée absolue entière de x ou de z vise le centre du bloc : `/summon xp_orb 4 200 4` pose
+    // l'orbe en (4,5 ; 200 ; 4,5) chez BDS 1.26.66.1 (harnais `evenements/summon-orbe`).
+    let feet = parsed
+        .coords("spawnPos")
+        .map(|c| c.resolve_centered(cx.origin.anchor_position(), cx.origin.rotation))
+        .unwrap_or(cx.origin.position);
     if feet[0].abs() > WORLD_LIMIT || feet[2].abs() > WORLD_LIMIT {
         cx.out.error("commands.summon.outOfWorld", Vec::new());
         return;

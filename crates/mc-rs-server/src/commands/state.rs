@@ -165,6 +165,8 @@ pub struct CommandState {
     pub active_cameras: HashMap<String, String>,
     /// Packs de ressources envoyés aux joueurs, dans l'ordre (`/packstack client`).
     pub resource_packs: Vec<PackSummary>,
+    /// Entités non vivantes de `/summon`, créées par la boucle principale au tick de jeu suivant (`summon.rs`).
+    pub summons: Vec<crate::summon::Summon>,
     world_dir: PathBuf,
 }
 

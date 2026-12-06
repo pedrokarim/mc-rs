@@ -5,7 +5,7 @@
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{
-    entity_flags, AddActor, MetadataValue, MoveActorAbsolute, RemoveEntity,
+    entity_flags, AddActor, MetadataValue, MoveActorAbsolute, RemoveEntity, SetActorData,
 };
 use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 
@@ -27,8 +27,17 @@ const SIZE: f32 = 0.98;
 const GROUND_FRICTION: f32 = 0.6;
 /// PMMP `Entity::getOffsetPosition` des deux entités : position envoyée au client.
 const NETWORK_OFFSET: f32 = 0.49;
-/// PMMP `Entity::entityBaseTick` : sous le monde de plus de 16 blocs, l'entité meurt (dégâts du vide).
+/// PMMP `Entity::entityBaseTick` : sous le monde de plus de 16 blocs, l'entité meurt (dégâts du vide).
 const VOID_DEPTH: i32 = 16;
+/// Mèche d'une TNT amorcée par `/summon` ou par un bloc allumé, en ticks de jeu.
+pub const DEFAULT_FUSE: u32 = 80;
+/// Hauteur du centre de l'explosion d'une TNT amorcée, en fraction de sa boîte : relevée sur BDS 1.26.66.1
+/// (centre 0,06125 au-dessus des pieds, Java `PrimedTnt::explode`, `getY(0.0625)`), PMMP prend la mi-hauteur.
+const EXPLOSION_HEIGHT: f32 = 0.0625;
+/// Clé `FUSE_TIME` : ticks restants avant l'explosion, -1 pour aucune mèche.
+const FUSE_KEY: u32 = 55;
+/// Drapeau `IGNITED`.
+const IGNITED: i64 = 1 << 10;
 
 /// Corps d'une entité de bloc : position (bas de la boîte), mouvement, sol.
 struct Body {
@@ -42,8 +51,12 @@ struct Body {
 
 impl Body {
     fn new(position: [f32; 3], motion: [f32; 3]) -> Self {
+        Self::with_id(crate::player_registry::next_entity_id(), position, motion)
+    }
+
+    fn with_id(unique_id: i64, position: [f32; 3], motion: [f32; 3]) -> Self {
         Body {
-            unique_id: crate::player_registry::next_entity_id(),
+            unique_id,
             position,
             motion,
             on_ground: false,
@@ -126,6 +139,16 @@ impl Body {
         }
         .encode();
         Some((packet_id::MOVE_ACTOR_ABSOLUTE, payload))
+    }
+
+    fn data_packet(&self, metadata: Vec<(u32, u32, MetadataValue)>) -> (u32, Vec<u8>) {
+        let payload = SetActorData {
+            runtime_entity_id: self.unique_id as u64,
+            metadata,
+            tick: 0,
+        }
+        .encode();
+        (packet_id::SET_ACTOR_DATA, payload)
     }
 
     fn remove_packet(&self) -> (u32, Vec<u8>) {
@@ -281,26 +304,13 @@ impl BlockEntities {
                 position,
                 fuse,
                 works_underwater,
-            } => {
-                // PMMP `TNT::ignite` : petit saut dans une direction au hasard.
-                let angle = rand::random::<f32>() * std::f32::consts::TAU;
-                let motion = [-angle.sin() * 0.02, 0.2, -angle.cos() * 0.02];
-                let body = Body::new(position, motion);
-                // PMMP `PrimedTNT::syncNetworkData` : drapeau IGNITED, VARIANT (sous l'eau), durée de la mèche.
-                let flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION | (1 << 10);
-                let metadata = vec![
-                    (0, 7, MetadataValue::Long(flags)),
-                    (2, 2, MetadataValue::Int(works_underwater as i32)),
-                    (55, 2, MetadataValue::Int(fuse as i32)),
-                ];
-                let add = body.add_packet("minecraft:tnt", metadata);
-                self.tnt.push(PrimedTnt {
-                    dimension,
-                    body,
-                    fuse,
-                });
-                vec![add]
-            }
+            } => self.prime_tnt(
+                dimension,
+                crate::player_registry::next_entity_id(),
+                position,
+                fuse,
+                works_underwater,
+            ),
             EntityRequest::FallingBlock { position, block } => {
                 // PMMP `FallableTrait` : `Location` au centre du bloc, au niveau de sa base.
                 let at = [
@@ -330,6 +340,52 @@ impl BlockEntities {
             | EntityRequest::BeaconEffects { .. } => Vec::new(),
         };
         Broadcast { dimension, packets }
+    }
+
+    /// TNT amorcée par `/summon tnt` aux pieds `feet`, sous l'identifiant `unique_id` déjà attribué : la même
+    /// entité qu'une TNT allumée chez BDS 1.26.66.1 (mêmes paquets, mèche de 80 ticks), sans le son d'allumage.
+    pub fn summon_tnt(&mut self, dimension: i32, unique_id: i64, feet: [f32; 3]) -> Broadcast {
+        let packets = self.prime_tnt(dimension, unique_id, feet, DEFAULT_FUSE, false);
+        Broadcast { dimension, packets }
+    }
+
+    /// PMMP `TNT::ignite` puis `PrimedTNT` : petit saut dans une direction au hasard. Paquets relevés sur BDS
+    /// 1.26.66.1 : AddActor sans le drapeau IGNITED et sans mèche (-1), puis dans le même tick un SetActorData qui
+    /// pose IGNITED et la mèche moins un tick.
+    // shortcut: le SetActorData ne porte que les drapeaux et la mèche, BDS y renvoie toutes les métadonnées de
+    // l'AddActor, et l'AddActor n'a pas les quelque 60 clés de base de BDS (air, boîte de collision…) ; à
+    // reprendre avec un modèle des entités non vivantes comme `data/mob_metadata_bds.json` pour les mobs
+    fn prime_tnt(
+        &mut self,
+        dimension: i32,
+        unique_id: i64,
+        position: [f32; 3],
+        fuse: u32,
+        works_underwater: bool,
+    ) -> Vec<(u32, Vec<u8>)> {
+        let angle = rand::random::<f32>() * std::f32::consts::TAU;
+        let motion = [-angle.sin() * 0.02, 0.2, -angle.cos() * 0.02];
+        let body = Body::with_id(unique_id, position, motion);
+        // PMMP `PrimedTNT::syncNetworkData` : VARIANT (sous l'eau).
+        let flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION;
+        let add = body.add_packet(
+            "minecraft:tnt",
+            vec![
+                (0, 7, MetadataValue::Long(flags)),
+                (2, 2, MetadataValue::Int(works_underwater as i32)),
+                (FUSE_KEY, 2, MetadataValue::Int(-1)),
+            ],
+        );
+        let ignite = body.data_packet(vec![
+            (0, 7, MetadataValue::Long(flags | IGNITED)),
+            (FUSE_KEY, 2, MetadataValue::Int(fuse as i32 - 1)),
+        ]);
+        self.tnt.push(PrimedTnt {
+            dimension,
+            body,
+            fuse,
+        });
+        vec![add, ignite]
     }
 
     /// Un tick de jeu de toutes les dimensions.
@@ -365,18 +421,29 @@ impl BlockEntities {
             let tnt = &mut self.tnt[i];
             tnt.body.step(&w);
             packets.extend(tnt.body.move_packet());
-            // PMMP `PrimedTNT::entityBaseTick` : la mèche baisse, l'explosion à zéro.
+            // PMMP `PrimedTNT::entityBaseTick` : la mèche baisse, l'explosion à zéro. BDS 1.26.66.1 envoie la
+            // mèche restante moins un à chaque tick, jusqu'à 0 au tick qui précède l'explosion.
+            // shortcut: le drapeau MOVING (34) que BDS pose et retire selon le mouvement n'est pas envoyé, à faire
+            // avec le modèle des métadonnées des entités non vivantes
             tnt.fuse = tnt.fuse.saturating_sub(1);
+            if tnt.fuse > 0 {
+                let left = tnt.fuse as i32 - 1;
+                packets.push(
+                    tnt.body
+                        .data_packet(vec![(FUSE_KEY, 2, MetadataValue::Int(left))]),
+                );
+            }
             if tnt.fuse == 0 || tnt.body.in_void(dim) {
                 let tnt = self.tnt.swap_remove(i);
-                packets.push(tnt.body.remove_packet());
+                let remove = tnt.body.remove_packet();
                 if tnt.fuse == 0 {
-                    // PMMP `PrimedTNT::explode` : centre à mi-hauteur de la boîte.
                     let mut middle = tnt.body.position;
-                    middle[1] += SIZE / 2.0;
-                    if let Some(hit) = explode(&mut w, dim, middle, tnt.body.unique_id) {
+                    middle[1] += SIZE * EXPLOSION_HEIGHT;
+                    if let Some(hit) = explode(&mut w, dim, middle, tnt.body.unique_id, remove) {
                         out.hits.push(hit);
                     }
+                } else {
+                    packets.push(remove);
                 }
             } else {
                 i += 1;
@@ -460,11 +527,20 @@ fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) 
 /// PMMP `Explosion::explodeA` puis `explodeB` pour une TNT (rayon 4) : particules et son, TNT voisines amorcées
 /// (mèche de 10 à 30 ticks), les autres blocs remplacés par de l'air avec une chance de drop de 1 sur 4 (PMMP
 /// `$yield` = 100 / rayon). Renvoie les dégâts à infliger aux joueurs.
+///
+/// `remove` (RemoveActor de la TNT) part entre les particules et le son, comme chez BDS 1.26.66.1.
 // shortcut: zone de l'explosion calculée en sphère par `explosion.rs` au lieu des rayons de PMMP freinés par la
 // résistance des blocs, et la TNT sous l'eau casse les blocs comme ailleurs (PMMP ne le gère pas non plus), à
 // reprendre avec le port de `Explosion::explodeA`
-fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Option<Hit> {
+fn explode(
+    w: &mut BlockWorld,
+    dim: i32,
+    middle: [f32; 3],
+    source: i64,
+    remove: (u32, Vec<u8>),
+) -> Option<Hit> {
     if !w.rules().tnt_explodes {
+        w.packet(remove.0, remove.1);
         return None;
     }
     let explosion =
@@ -491,6 +567,7 @@ fn explode(w: &mut BlockWorld, dim: i32, middle: [f32; 3], source: i64) -> Optio
         &result.blocks_destroyed,
     );
     w.packet(packet_id::LEVEL_EVENT_GENERIC, blocks.encode());
+    w.packet(remove.0, remove.1);
     w.sound(LevelSoundEvent::EXPLODE, middle);
     let chance = 1.0 / explosion.radius;
     for pos in result.blocks_destroyed {

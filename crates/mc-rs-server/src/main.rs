@@ -140,6 +140,7 @@ pub mod spawn_rules_vanilla;
 pub mod stack_sizes;
 pub mod station;
 mod structure_mobs;
+pub mod summon;
 pub mod tick_clock;
 pub mod timings;
 #[allow(dead_code)]
@@ -1067,6 +1068,14 @@ async fn main() {
                         }
                     }
 
+                    crate::summon::spawn_pending(
+                        std::mem::take(&mut server_state.command_state.summons),
+                        &mut connections,
+                        &mut raknet,
+                        &mut block_entities,
+                        &mut dragon_fight,
+                        &mut passive_entities,
+                    );
                     // Combat de l'ender dragon (`dragon_fight_manager.rs`).
                     crate::dragon_fight_manager::place_requested_crystals(
                         &mut connections,
@@ -1830,6 +1839,27 @@ fn spawn_and_broadcast_xp_orb(
     xp: u32,
 ) {
     let uid = crate::player_registry::next_entity_id();
+    spawn_xp_orb_as(
+        uid,
+        connections,
+        raknet,
+        passive_entities,
+        dimension,
+        position,
+        xp,
+    );
+}
+
+/// `spawn_and_broadcast_xp_orb` sous un identifiant déjà réservé (`/summon xp_orb`).
+fn spawn_xp_orb_as(
+    uid: i64,
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
+    dimension: i32,
+    position: [f32; 3],
+    xp: u32,
+) {
     let mut orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
     orb.dimension = dimension;
     let add_bytes = orb.add_actor_packet();

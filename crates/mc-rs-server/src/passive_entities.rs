@@ -244,10 +244,18 @@ impl ExperienceOrbEntity {
             body_yaw: 0.0,
             attributes: Vec::new(),
             metadata: vec![
-                (0, 7, MetadataValue::Long(0)),                    // flags
-                (38, 3, MetadataValue::Float(1.0)),                // scale
-                (53, 3, MetadataValue::Float(0.25)),               // largeur hitbox
-                (54, 3, MetadataValue::Float(0.25)),               // hauteur hitbox
+                // Gravité et collision, comme toute orbe de BDS 1.26.66.1 (`/summon xp_orb`, fiole d'XP).
+                (
+                    0,
+                    7,
+                    MetadataValue::Long(
+                        mc_rs_proto::packets::player::entity_flags::HAS_GRAVITY
+                            | mc_rs_proto::packets::player::entity_flags::HAS_COLLISION,
+                    ),
+                ),
+                (38, 3, MetadataValue::Float(1.0)),  // scale
+                (53, 3, MetadataValue::Float(0.25)), // largeur hitbox
+                (54, 3, MetadataValue::Float(0.25)), // hauteur hitbox
                 (15, 2, MetadataValue::Int(self.xp_value as i32)), // EXPERIENCE_VALUE
             ],
             properties: Default::default(),

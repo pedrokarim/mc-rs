@@ -102,6 +102,37 @@
       ]
     },
     {
+      "name": "summon-tnt",
+      "domain": "evenements",
+      "description": "/summon tnt à 10 blocs du joueur : AddActor sans mèche (-1) ni drapeau IGNITED, SetActorData qui les pose dans le même tick, mèche restante moins un à chaque tick (79 à 0), explosion au 80e tick avec son centre 0,06125 au-dessus des pieds, puis RemoveActor entre les particules et le son.",
+      "steps": [
+        {"command": "/fill -6 199 -6 6 199 6 stone"},
+        {"command": "/tp @s -3.5 200 -3.5"},
+        {"command": "/summon tnt 4 200 4"},
+        {"wait": "6s"}
+      ],
+      "compare": [
+        {"packets": ["CommandOutput"], "order": "last", "fields": ["OutputMessages", "SuccessCount"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:tnt", "fields": ["EntityType", "EntityMetadata.0", "EntityMetadata.2", "EntityMetadata.55"]},
+        {"packets": ["SetActorData"], "actor_type": "minecraft:tnt", "fields": ["EntityMetadata.55"]},
+        {"packets": ["LevelEvent"], "where": {"EventType": 2025}, "fields": ["EventType", "EventData", "Position.1"]},
+        {"packets": ["LevelEvent", "LevelEventGeneric", "RemoveActor", "LevelSoundEvent"], "names": true}
+      ]
+    },
+    {
+      "name": "summon-orbe",
+      "domain": "evenements",
+      "description": "/summon xp_orb : orbe d'une valeur de 1, gravité et collision.",
+      "steps": [
+        {"command": "/summon xp_orb 4 200 4"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:xp_orb", "fields": ["EntityType", "Position", "EntityMetadata.0", "EntityMetadata.15", "EntityMetadata.53"]}
+      ]
+    },
+    {
       "name": "cristal-pose-sauvegarde",
       "domain": "evenements",
       "description": "Cristal de l'End posé sur un bloc d'obsidienne, puis arrêt du serveur, relance et reconnexion : le cristal est toujours là, au même endroit.",
@@ -120,6 +151,19 @@
       ],
       "compare": [
         {"packets": ["AddActor"], "where": {"EntityType": "minecraft:ender_crystal"}, "fields": ["EntityType", "Position"]}
+      ]
+    },
+    {
+      "name": "summon-cristal",
+      "domain": "evenements",
+      "description": "/summon ender_crystal dans l'Overworld : AddActor au centre du bloc donné, sans socle ni rayon. Dernier harnais : chez mc-rs, /kill ne voit pas les cristaux, celui-ci resterait dans le monde des harnais suivants.",
+      "steps": [
+        {"command": "/summon ender_crystal 4 200 4"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:ender_crystal", "fields": ["EntityType", "Position", "EntityMetadata.0", "EntityMetadata.47", "EntityMetadata.53", "EntityMetadata.54"]}
       ]
     }
   ]

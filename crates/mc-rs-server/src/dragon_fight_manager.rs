@@ -470,6 +470,20 @@ impl DragonFightManager {
         }
     }
 
+    /// Cristal invoqué par `/summon ender_crystal`, aux pieds donnés : pas de vérification de la réapparition,
+    /// que seul l'objet déclenche (Java `EndCrystalItem::useOn`).
+    pub fn summon_crystal(&mut self, runtime_id: u64, position: [f32; 3], dimension: i32) {
+        self.crystals.push(Crystal {
+            spike: None,
+            runtime_id,
+            position,
+            dimension,
+            beam_target: None,
+            invulnerable: false,
+        });
+        self.save_placed_crystals();
+    }
+
     /// Un cristal est détruit : celui d'un pilier n'apparaîtra plus, celui de la réapparition l'interrompt. Renvoie
     /// le cristal (position de l'explosion) ; `None` pour un cristal inconnu ou indestructible.
     pub fn on_crystal_destroyed(&mut self, runtime_id: u64) -> Option<Crystal> {

@@ -1888,7 +1888,20 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         if !crate::entities_vanilla::is_summonable(entity_type) {
             return Err(format!("{entity_type} n'est pas invocable"));
         }
-        // shortcut: seules les entités qui ont un MobKind (mobs) s'invoquent ; bateaux, wagonnets, TNT, supports d'armure, éclairs et projectiles répondent `commands.summon.failed`, à brancher quand ces entités auront leur type côté serveur.
+        if let Some(kind) = crate::summon::SummonKind::parse(entity_type) {
+            let unique_id = crate::player_registry::next_entity_id();
+            self.server_state
+                .command_state
+                .summons
+                .push(crate::summon::Summon {
+                    kind,
+                    unique_id,
+                    feet: feet.map(|v| v as f32),
+                    dimension,
+                });
+            return Ok(unique_id as u64);
+        }
+        // shortcut: hors TNT, cristal de l'End et orbe d'XP (`summon.rs`), seules les entités qui ont un MobKind s'invoquent ; éclair, projectiles (flèche, boule de neige, œuf, fiole d'XP, potion jetable, fusée, charge de vent) et wagonnets à TNT, à entonnoir et à bloc de commande répondent `commands.summon.failed`, à brancher quand ces entités auront leur type côté serveur.
         let kind = MobKind::parse(entity_type)
             .ok_or_else(|| format!("{entity_type} : entité sans type de mob"))?;
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
