@@ -93,6 +93,8 @@ impl BlockEntities {
             dimension,
             body,
             fuse,
+            flags,
+            moving: false,
         });
         Some(Broadcast {
             dimension,

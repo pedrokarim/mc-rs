@@ -34,9 +34,8 @@ const ACTOR_TYPE: &str = "minecraft:lightning_bolt";
 /// Dégâts d'un éclair (BDS 1.26.66.1 : 5 points à une vache, un squelette, un joueur en survie ; 4,92 au husk et
 /// son armure naturelle).
 const DAMAGE: f32 = 5.0;
-/// Durée du feu des entités frappées, en ticks de jeu (8 s, comme Java `LightningBolt::tick`).
-// shortcut: BDS 1.26.66.1 montre le feu et ses coups pendant 3 s (harnais arrêté ensuite), durée totale de 8 s
-// reprise de Java, à relever avec une vache frappée laissée 10 s
+/// Durée du feu des entités frappées, en ticks de jeu. BDS 1.26.66.1 (harnais `invocations/eclair-feu-golem`, deux
+/// golems de fer) : drapeau ONFIRE ôté 160 ticks après l'éclair, sans coup à ce tick-là ; 7 coups de feu en tout.
 const BURN_TICKS: u32 = 160;
 /// Un coup de feu (1 point, cause `FireTick`) par seconde de feu, le premier une seconde après l'éclair.
 const BURN_PERIOD: u32 = 20;
@@ -81,8 +80,9 @@ const FIRE_IMMUNE: &[&str] = &[
 ];
 
 /// Durée de vie d'un éclair, en ticks de jeu.
-// shortcut: loi déduite de 11 éclairs de BDS 1.26.66.1 (10 à 12, 21, 22, 25, 28, 30 et 32 ticks : des groupes
-// autour de 10, 20 et 30), loi exacte inconnue ; à reprendre avec une série plus longue
+// shortcut: loi déduite de 11 éclairs de BDS 1.26.66.1 (groupes autour de 10, 20 et 30 ticks) ; avec les 12
+// relevés depuis (harnais `invocations/eclair-durees`), 10 à 13 puis 20 à 34 ticks, rien entre 14 et 19, et ni la
+// loi de Java ni celle-ci ne s'y ajustent ; à reprendre avec la loi de BDS (désassemblage) ou une série plus longue
 fn lifetime(rng: &mut impl Rng) -> u32 {
     10 * rng.gen_range(1..=3) + rng.gen_range(0..=2)
 }
@@ -525,11 +525,10 @@ impl Lightning {
         let mut hits = Vec::new();
         for (&runtime_id, elapsed) in &mut self.burning {
             *elapsed += 1;
-            if *elapsed % BURN_PERIOD == 0 {
-                hits.push(runtime_id);
-            }
             if *elapsed >= BURN_TICKS {
                 done.push(runtime_id);
+            } else if *elapsed % BURN_PERIOD == 0 {
+                hits.push(runtime_id);
             }
         }
         for runtime_id in hits {

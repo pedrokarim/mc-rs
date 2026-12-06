@@ -953,6 +953,556 @@
       ]
     },
     {
+      "name": "selecteurs-ordre",
+      "domain": "invocations",
+      "description": "Ordre des entités de @e : flèche, wagonnet, cristal puis seconde flèche invoqués dans cet ordre, à des distances du joueur qui donnent un autre ordre (seconde flèche, wagonnet, flèche, cristal), /execute as @e run say (joueur compris), puis /kill @e[type=!player]. Un wagonnet plutôt qu'une orbe : l'orbe invoquée part dans une direction tirée au hasard.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/summon arrow 4 200 4"
+        },
+        {
+          "command": "/summon minecart -6 200 4"
+        },
+        {
+          "command": "/summon ender_crystal 6 200 6"
+        },
+        {
+          "command": "/summon arrow 0 200 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/execute as @e run say ordre"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "packets": [
+            "Text"
+          ],
+          "fields": [
+            "TextType",
+            "SourceName",
+            "Message",
+            "Parameters"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tnt-en-chute",
+      "domain": "invocations",
+      "description": "/summon tnt 5 blocs au-dessus de la dalle : drapeaux de la TNT pendant le saut, la chute et après l'arrivée (MOVING, 34), jusqu'à l'explosion (80 ticks, même nombre de paquets des deux côtés). Dalle refaite et objets de l'explosion ôtés par la console.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/summon tnt 4 205 4"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:tnt",
+          "fields": [
+            "EntityMetadata.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "eclair-feu-golem",
+      "domain": "invocations",
+      "description": "Deux golems de fer (100 points) à 3 blocs de l'éclair, hors du cube où il pose du feu, laissés 12 s : coups de l'éclair (cause 24) et du feu (cause 7), dont le nombre donne la durée du feu. Golems et objets ôtés par la console à la fin.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/summon iron_golem 3 200 0"
+        },
+        {
+          "command": "/summon iron_golem 0 200 3"
+        },
+        {
+          "wait": "1500ms"
+        },
+        {
+          "command": "/summon lightning_bolt 0 200 0"
+        },
+        {
+          "wait": "12s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        }
+      ],
+      "compare": [
+        {
+          "label": "coups de l'éclair",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:iron_golem",
+          "where": {
+            "EventType": 2,
+            "EventData": 24
+          },
+          "order": "count"
+        },
+        {
+          "label": "coups du feu",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:iron_golem",
+          "where": {
+            "EventType": 2,
+            "EventData": 7
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "eclair-durees",
+      "domain": "invocations",
+      "description": "Douze éclairs en l'air (y = 206), loin du joueur, à 2 s d'écart pour qu'aucun ne vive en même temps qu'un autre : durée de vie de chacun, de l'AddActor au RemoveActor (relevé à la main dans les journaux du banc).",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/summon lightning_bolt 2 206 -6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 2 206 -2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 2 206 2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 2 206 6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 5 206 -6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 5 206 -2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 5 206 2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 5 206 6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 8 206 -6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 8 206 -2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 8 206 2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon lightning_bolt 8 206 6"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "éclairs",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:lightning_bolt",
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "orbes-elan",
+      "domain": "invocations",
+      "description": "Douze orbes invoquées loin du joueur : élan de départ de chacune (Velocity de l'AddActor, relevé à la main dans les journaux du banc).",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/summon xp_orb 2 200 -6"
+        },
+        {
+          "command": "/summon xp_orb 2 200 -2"
+        },
+        {
+          "command": "/summon xp_orb 2 200 2"
+        },
+        {
+          "command": "/summon xp_orb 2 200 6"
+        },
+        {
+          "command": "/summon xp_orb 5 200 -6"
+        },
+        {
+          "command": "/summon xp_orb 5 200 -2"
+        },
+        {
+          "command": "/summon xp_orb 5 200 2"
+        },
+        {
+          "command": "/summon xp_orb 5 200 6"
+        },
+        {
+          "command": "/summon xp_orb 8 200 -6"
+        },
+        {
+          "command": "/summon xp_orb 8 200 -2"
+        },
+        {
+          "command": "/summon xp_orb 8 200 2"
+        },
+        {
+          "command": "/summon xp_orb 8 200 6"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        }
+      ],
+      "compare": [
+        {
+          "label": "orbes",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:xp_orb",
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "orbe-mur",
+      "domain": "invocations",
+      "description": "Orbe invoquée à 5 blocs du joueur, derrière un mur de pierre de 4 blocs de haut : attirée contre le mur sans le traverser (encore là au /kill), ou ramassée à travers lui.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/fill -4 200 -8 -4 203 8 stone"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon xp_orb -1 200 -6"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/kill @e[type=xp_orb]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-a-entonnoir-ramasse",
+      "domain": "invocations",
+      "description": "Bloc de terre cassé (/setblock … destroy) deux blocs au-dessus d'un wagonnet à entonnoir, au fond d'un puits de verre qui retient l'élan de l'objet : le wagonnet le ramasse dès le tick suivant, sans TakeItemActor (plus d'objet au /kill). Wagonnet et puits ôtés à la fin.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/fill 3 200 3 5 203 5 glass"
+        },
+        {
+          "command": "/fill 4 200 4 4 203 4 air"
+        },
+        {
+          "command": "/summon hopper_minecart 4 200 4"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock 4 202 4 dirt"
+        },
+        {
+          "command": "/setblock 4 202 4 air destroy"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "label": "objet ôté",
+          "packets": [
+            "TakeItemActor"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-a-entonnoir-portee",
+      "domain": "invocations",
+      "description": "Portée du ramassage du wagonnet à entonnoir sur les côtés : objet lâché 2 blocs à côté du wagonnet, qui tombe hors de sa portée (encore là au /kill).",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/summon hopper_minecart 4 200 4"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock 6 201 4 dirt"
+        },
+        {
+          "command": "/setblock 6 201 4 air destroy"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wagonnet-a-entonnoir-hauteur",
+      "domain": "invocations",
+      "description": "Portée du ramassage du wagonnet à entonnoir vers le haut : wagonnet au fond d'un puits de verre d'un bloc de large, objets lâchés à 6 puis 4 blocs au-dessus, qui tombent sur lui (hauteur où ils disparaissent, relevée à la main). Wagonnet et puits ôtés à la fin.",
+      "steps": [
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        },
+        {
+          "command": "/fill 3 200 3 5 207 5 glass"
+        },
+        {
+          "command": "/fill 4 200 4 4 207 4 air"
+        },
+        {
+          "command": "/summon hopper_minecart 4 200 4"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock 4 206 4 dirt"
+        },
+        {
+          "command": "/setblock 4 206 4 air destroy"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/setblock 4 204 4 dirt"
+        },
+        {
+          "command": "/setblock 4 204 4 air destroy"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -8 200 -8 8 210 8 air"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        }
+      ]
+    },
+    {
       "name": "wagonnets-a-entonnoir-et-a-bloc-de-commande",
       "domain": "invocations",
       "steps": [

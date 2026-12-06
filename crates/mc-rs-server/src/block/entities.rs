@@ -38,6 +38,13 @@ const EXPLOSION_HEIGHT: f32 = 0.0625;
 const FUSE_KEY: u32 = 55;
 /// Drapeau `IGNITED`.
 const IGNITED: i64 = 1 << 10;
+/// Distance parcourue pendant un tick (au carré) au-delà de laquelle une TNT amorcée porte le drapeau MOVING. BDS
+/// 1.26.66.1 (harnais `invocations/tnt-en-chute`) : drapeau ôté au cinquième tick, en haut du saut (0,0196 bloc
+/// parcouru), remis au sixième (0,05), encore là au tick où la TNT touche le sol et ôté au suivant, dans le
+/// SetActorData de la mèche du même tick.
+// shortcut: seuil pris à 0,02, la valeur exacte de BDS est entre 0,0196 et 0,05 ; à resserrer avec d'autres
+// trajectoires (TNT poussée par une explosion)
+const MOVING_DISTANCE_SQ: f32 = 0.02 * 0.02;
 
 /// Corps d'une entité de bloc : position (bas de la boîte), mouvement, sol.
 struct Body {
@@ -210,6 +217,9 @@ struct PrimedTnt {
     dimension: i32,
     body: Body,
     fuse: u32,
+    /// Drapeaux de l'entité sans MOVING, et état MOVING envoyé au client.
+    flags: i64,
+    moving: bool,
 }
 
 struct FallingBlock {
@@ -453,6 +463,8 @@ impl BlockEntities {
             dimension,
             body,
             fuse,
+            flags: flags | IGNITED,
+            moving: false,
         });
         vec![add, ignite]
     }
@@ -488,19 +500,26 @@ impl BlockEntities {
                 continue;
             }
             let tnt = &mut self.tnt[i];
+            let before = tnt.body.position;
             tnt.body.step(&w);
             packets.extend(tnt.body.move_packet());
+            // Drapeau MOVING d'après la distance parcourue pendant ce tick.
+            let moved: f32 = (0..3)
+                .map(|a| (tnt.body.position[a] - before[a]).powi(2))
+                .sum();
+            let moving = moved > MOVING_DISTANCE_SQ;
+            let mut metadata = Vec::new();
+            if moving != tnt.moving {
+                tnt.moving = moving;
+                let flags = tnt.flags | if moving { entity_flags::MOVING } else { 0 };
+                metadata.push((0, 7, MetadataValue::Long(flags)));
+            }
             // PMMP `PrimedTNT::entityBaseTick` : la mèche baisse, l'explosion à zéro. BDS 1.26.66.1 envoie la
             // mèche restante moins un à chaque tick, jusqu'à 0 au tick qui précède l'explosion.
-            // shortcut: le drapeau MOVING (34) que BDS pose et retire selon le mouvement n'est pas envoyé, à faire
-            // avec le modèle des métadonnées des entités non vivantes
             tnt.fuse = tnt.fuse.saturating_sub(1);
             if tnt.fuse > 0 {
-                let left = tnt.fuse as i32 - 1;
-                packets.push(
-                    tnt.body
-                        .data_packet(vec![(FUSE_KEY, 2, MetadataValue::Int(left))]),
-                );
+                metadata.push((FUSE_KEY, 2, MetadataValue::Int(tnt.fuse as i32 - 1)));
+                packets.push(tnt.body.data_packet(metadata));
             }
             if tnt.fuse == 0 || tnt.body.in_void(dim) {
                 let tnt = self.tnt.swap_remove(i);

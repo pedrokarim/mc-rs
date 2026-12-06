@@ -21,6 +21,14 @@ pub const XP_ORB_DESPAWN_TICKS: u32 = 6000; // 5 min @ 20 TPS
 pub const XP_ORB_PICKUP_RANGE: f32 = 1.425; // PMMP `ExperienceOrb::PICKUP_RANGE`
 pub const XP_ORB_ATTRACT_RANGE: f32 = 8.0;
 pub const FALLING_BLOCK_MAX_AGE: u32 = 600; // 30s
+/// Demi-largeur et hauteur de la boîte d'une orbe (clés 53 et 54 de son AddActor).
+const XP_ORB_HALF_WIDTH: f32 = 0.125;
+const XP_ORB_HEIGHT: f32 = 0.25;
+/// Frottement au sol d'une orbe, en plus de la traînée (BDS 1.26.66.1, harnais `invocations/orbe-mur` : vitesse
+/// au sol multipliée par 0,588 à chaque tick, 0,6 × 0,98 comme Java `ExperienceOrb::tick`).
+const XP_ORB_GROUND_FRICTION: f32 = 0.6;
+/// Marge des tests de collision, pour qu'une boîte posée contre une face ne touche pas le bloc voisin.
+const COLLISION_EPSILON: f32 = 1e-4;
 
 // ── PrimedTNT ───────────────────────────────────────────────────────────────
 
@@ -164,6 +172,8 @@ pub struct ExperienceOrbEntity {
     pub target_player_runtime_id: Option<u64>,
     /// Dimension de l'orbe : seuls les joueurs de cette dimension l'attirent.
     pub dimension: i32,
+    /// Posée sur un bloc à la fin du dernier tick.
+    pub on_ground: bool,
 }
 
 impl ExperienceOrbEntity {
@@ -182,7 +192,73 @@ impl ExperienceOrbEntity {
             age_ticks: 0,
             target_player_runtime_id: None,
             dimension: 0,
+            on_ground: false,
         }
+    }
+
+    /// Élan de départ d'une orbe de `/summon xp_orb` : Java `ExperienceOrb(Level, x, y, z, value)`, de -0,2 à 0,2
+    /// sur les côtés et de 0 à 0,4 vers le haut. BDS 1.26.66.1 (harnais `invocations/orbes-elan`, 15 orbes) : de
+    /// -0,198 à 0,174 sur les côtés, de 0,047 à 0,377 vers le haut.
+    pub fn summon_motion(rng: &mut impl rand::Rng) -> [f32; 3] {
+        [
+            (rng.gen::<f32>() * 0.2 - 0.1) * 2.0,
+            rng.gen::<f32>() * 0.2 * 2.0,
+            (rng.gen::<f32>() * 0.2 - 0.1) * 2.0,
+        ]
+    }
+
+    /// La boîte de l'orbe aux pieds `feet` touche un bloc plein.
+    fn collides<G: Fn([i32; 3]) -> bool>(feet: [f32; 3], is_solid: &G) -> bool {
+        let (h, e) = (XP_ORB_HALF_WIDTH, COLLISION_EPSILON);
+        let span = |from: f32, to: f32| (from + e).floor() as i32..=(to - e).floor() as i32;
+        span(feet[0] - h, feet[0] + h).any(|x| {
+            span(feet[1], feet[1] + XP_ORB_HEIGHT)
+                .any(|y| span(feet[2] - h, feet[2] + h).any(|z| is_solid([x, y, z])))
+        })
+    }
+
+    /// Déplacement de `motion`, axe par axe (côtés puis hauteur) : un bloc plein arrête l'orbe contre sa face et
+    /// annule sa vitesse sur cet axe. BDS 1.26.66.1 (harnais `invocations/orbe-mur`) : l'orbe attirée par le
+    /// joueur s'arrête à 0,125 bloc d'un mur, sa demi-largeur.
+    fn move_with_collisions<G: Fn([i32; 3]) -> bool>(&mut self, is_solid: &G) {
+        let h = XP_ORB_HALF_WIDTH;
+        for axis in [0, 2] {
+            let m = self.motion[axis];
+            if m == 0.0 {
+                continue;
+            }
+            let mut next = self.position;
+            next[axis] += m;
+            if Self::collides(next, is_solid) {
+                next[axis] = if m > 0.0 {
+                    (next[axis] + h).floor() - h
+                } else {
+                    (next[axis] - h).floor() + 1.0 + h
+                };
+                self.motion[axis] = 0.0;
+                if Self::collides(next, is_solid) {
+                    continue;
+                }
+            }
+            self.position = next;
+        }
+        self.on_ground = false;
+        let m = self.motion[1];
+        let mut next = self.position;
+        next[1] += m;
+        if Self::collides(next, is_solid) {
+            if m <= 0.0 {
+                next[1] = (next[1] + COLLISION_EPSILON).floor() + 1.0;
+                self.on_ground = true;
+            } else {
+                next[1] = (next[1] + XP_ORB_HEIGHT).floor() - XP_ORB_HEIGHT;
+            }
+            self.motion[1] = 0.0;
+            if Self::collides(next, is_solid) {
+                return;
+            }
+        }
+        self.position = next;
     }
 
     /// Tick. Retourne `PickupResult::Pickup(player_id, xp_amount)` si
@@ -202,38 +278,45 @@ impl ExperienceOrbEntity {
         }
 
         // Attraction vers le joueur le plus proche.
-        if let Some((pid, dist, ppos)) = find_closest_player(self.position) {
-            if dist < XP_ORB_PICKUP_RANGE {
+        // shortcut: attraction immédiate et vitesse imposée (PMMP) ; BDS 1.26.66.1 (harnais `invocations/orbe-mur`)
+        // attend une quarantaine de ticks puis accélère l'orbe peu à peu, à porter avec une série de relevés
+        let attracted = match find_closest_player(self.position) {
+            Some((pid, dist, _)) if dist < XP_ORB_PICKUP_RANGE => {
                 return OrbTickResult::Pickup(pid, self.xp_value);
             }
-            self.target_player_runtime_id = Some(pid);
-            // Vecteur vers le joueur normalisé puis * 0.1.
-            let dx = ppos[0] - self.position[0];
-            let dy = ppos[1] - self.position[1];
-            let dz = ppos[2] - self.position[2];
-            let len = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
-            let factor = (1.0 - dist / XP_ORB_ATTRACT_RANGE).max(0.0) * 0.1;
-            self.motion[0] = dx / len * factor;
-            self.motion[1] = dy / len * factor;
-            self.motion[2] = dz / len * factor;
-        } else {
-            self.target_player_runtime_id = None;
-            // Gravity only.
-            self.motion[0] *= 1.0 - DEFAULT_DRAG;
-            self.motion[2] *= 1.0 - DEFAULT_DRAG;
+            Some((pid, dist, ppos)) => {
+                self.target_player_runtime_id = Some(pid);
+                // Vecteur vers le joueur normalisé puis * 0.1.
+                let dx = ppos[0] - self.position[0];
+                let dy = ppos[1] - self.position[1];
+                let dz = ppos[2] - self.position[2];
+                let len = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
+                let factor = (1.0 - dist / XP_ORB_ATTRACT_RANGE).max(0.0) * 0.1;
+                self.motion[0] = dx / len * factor;
+                self.motion[1] = dy / len * factor;
+                self.motion[2] = dz / len * factor;
+                true
+            }
+            None => {
+                self.target_player_runtime_id = None;
+                false
+            }
+        };
+        // BDS 1.26.66.1 (harnais `invocations/orbe-mur`) : gravité, déplacement, puis traînée de 0,98, et 0,6 de
+        // plus au sol, comme Java `ExperienceOrb::tick`.
+        if !attracted {
             self.motion[1] -= DEFAULT_GRAVITY;
         }
-        self.position[0] += self.motion[0];
-        self.position[1] += self.motion[1];
-        self.position[2] += self.motion[2];
-        // Pose sur le bloc plein qu'elle traverse en descendant (BDS 1.26.66.1 : orbe de `/summon xp_orb` posée
-        // sur la dalle, immobile ; sans cela elle passait à travers le sol).
-        // shortcut: seule la chute est arrêtée, pas les déplacements latéraux contre un mur, à reprendre avec la
-        // physique des entités (`mob_physics::travel`) quand les orbes l'emprunteront
-        let feet = self.position.map(|v| v.floor() as i32);
-        if self.motion[1] <= 0.0 && is_solid(feet) {
-            self.position[1] = feet[1] as f32 + 1.0;
-            self.motion[1] = 0.0;
+        self.move_with_collisions(&is_solid);
+        if !attracted {
+            let ground = if self.on_ground {
+                XP_ORB_GROUND_FRICTION
+            } else {
+                1.0
+            };
+            self.motion[0] *= (1.0 - DEFAULT_DRAG) * ground;
+            self.motion[1] *= 1.0 - DEFAULT_DRAG;
+            self.motion[2] *= (1.0 - DEFAULT_DRAG) * ground;
         }
         OrbTickResult::Live
     }
@@ -439,6 +522,47 @@ mod tests {
             orb.tick(|_| None, floor);
         }
         assert_eq!(orb.position[1], 200.0);
+    }
+
+    /// Orbe poussée contre un mur (blocs pleins à partir de x = 2) : arrêtée à sa demi-largeur de la face.
+    #[test]
+    fn xp_orb_stops_against_wall() {
+        let mut orb = ExperienceOrbEntity::new(1, 1, [1.5, 200.0, 0.5], 1);
+        orb.motion = [0.3, 0.0, 0.0];
+        let solid = |block: [i32; 3]| block[1] < 200 || block[0] >= 2;
+        for _ in 0..10 {
+            orb.tick(|_| None, solid);
+        }
+        assert_eq!(orb.position[0], 2.0 - XP_ORB_HALF_WIDTH);
+        assert_eq!(orb.position[1], 200.0);
+    }
+
+    /// Trajectoire relevée sur BDS 1.26.66.1 (harnais `invocations/orbe-mur`) : élan (-0,129, 0,104, -0,167), sol
+    /// atteint au cinquième tick, puis frottement.
+    #[test]
+    fn xp_orb_follows_bds_trajectory() {
+        let mut orb = ExperienceOrbEntity::new(1, 1, [-0.5, 200.0, -5.5], 1);
+        orb.motion = [-0.129_218_31, 0.104_297_62, -0.166_938];
+        let floor = |block: [i32; 3]| block[1] < 200;
+        let bds = [
+            [-0.629, 200.064, -5.667],
+            [-0.756, 200.087, -5.831],
+            [-0.88, 200.07, -5.991],
+            [-1.002, 200.013, -6.148],
+            [-1.121, 200.0, -6.302],
+            [-1.191, 200.0, -6.393],
+            [-1.232, 200.0, -6.446],
+        ];
+        for want in bds {
+            orb.tick(|_| None, floor);
+            for axis in 0..3 {
+                assert!(
+                    (orb.position[axis] - want[axis]).abs() < 0.002,
+                    "{:?} != {want:?}",
+                    orb.position
+                );
+            }
+        }
     }
 
     #[test]

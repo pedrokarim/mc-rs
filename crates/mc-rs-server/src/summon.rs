@@ -122,7 +122,7 @@ pub fn spawn_pending(summons: Vec<Summon>, world: &mut World) {
                 summon.feet,
                 summon.dimension,
             ),
-            SummonKind::XpOrb => crate::spawn_xp_orb_as(
+            SummonKind::XpOrb => crate::summon_xp_orb(
                 summon.unique_id,
                 world.connections,
                 world.raknet,

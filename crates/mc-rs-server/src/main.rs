@@ -2069,19 +2069,13 @@ fn spawn_and_broadcast_xp_orb(
     xp: u32,
 ) {
     let uid = crate::player_registry::next_entity_id();
-    spawn_xp_orb_as(
-        uid,
-        connections,
-        raknet,
-        passive_entities,
-        dimension,
-        position,
-        xp,
-    );
+    let mut orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
+    orb.dimension = dimension;
+    broadcast_xp_orb(connections, raknet, passive_entities, orb);
 }
 
-/// `spawn_and_broadcast_xp_orb` sous un identifiant déjà réservé (`/summon xp_orb`).
-fn spawn_xp_orb_as(
+/// Orbe de `/summon xp_orb`, sous un identifiant déjà réservé, avec l'élan de départ que lui donne BDS.
+fn summon_xp_orb(
     uid: i64,
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
@@ -2092,6 +2086,8 @@ fn spawn_xp_orb_as(
 ) {
     let mut orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
     orb.dimension = dimension;
+    orb.motion =
+        crate::passive_entities::ExperienceOrbEntity::summon_motion(&mut rand::thread_rng());
     broadcast_xp_orb(connections, raknet, passive_entities, orb);
 }
 

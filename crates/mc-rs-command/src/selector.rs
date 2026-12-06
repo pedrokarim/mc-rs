@@ -941,11 +941,17 @@ impl Selector {
                 + (e.position[1] as f64 - base[1]).powi(2)
                 + (e.position[2] as f64 - base[2]).powi(2)
         };
+        // Les entités d'une autre dimension (@e sans filtre de position) passent après les autres.
+        // shortcut: leur rang chez BDS n'est pas relevé, à mesurer avec une entité dans le Nether
         let by_distance = |list: &mut Vec<SelectorEntity>| {
             list.sort_by(|a, b| {
-                dist(a)
-                    .partial_cmp(&dist(b))
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                (a.dimension != origin.dimension)
+                    .cmp(&(b.dimension != origin.dimension))
+                    .then(
+                        dist(a)
+                            .partial_cmp(&dist(b))
+                            .unwrap_or(std::cmp::Ordering::Equal),
+                    )
                     .then(a.id.cmp(&b.id))
             })
         };
@@ -966,6 +972,10 @@ impl Selector {
             }
             SelectorKind::NearestPlayer | SelectorKind::NearestEntity => by_distance(&mut list),
             _ if count.is_some() => by_distance(&mut list),
+            // BDS 1.26.66.1 range aussi @e sans `c` du plus proche au plus loin (banc de parité,
+            // `invocations/selecteurs-ordre` : ni l'ordre de création ni son inverse).
+            // shortcut: @a sans `c` reste rangé par identifiant, ordre de BDS non relevé avec plusieurs joueurs
+            SelectorKind::AllEntities => by_distance(&mut list),
             _ => list.sort_by_key(|e| e.id),
         }
         if let Some(c) = count {
@@ -1045,7 +1055,8 @@ mod tests {
         assert_eq!(ids("@s"), vec![1]);
         assert_eq!(ids("@a"), vec![1, 2]);
         assert_eq!(ids("@p"), vec![1]);
-        assert_eq!(ids("@e"), vec![1, 2, 3, 4, 5]);
+        // Du plus proche au plus loin, l'autre dimension à la fin (BDS 1.26.66.1).
+        assert_eq!(ids("@e"), vec![1, 3, 2, 4, 5]);
         assert_eq!(ids("@n[type=!player]"), vec![3]);
         assert_eq!(ids("@initiator"), Vec::<u64>::new());
     }
