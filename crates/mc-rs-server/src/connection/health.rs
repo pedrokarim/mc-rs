@@ -1405,9 +1405,14 @@ impl Connection {
     }
 
     fn block_at(&self, x: f32, y: f32, z: f32) -> u32 {
+        // De l'air si le chunk n'est pas chargé, comme `World::getBlockAt` de PMMP : le joueur peut devancer
+        // ses chunks (`handle_player_auth_input`), et les générer ici bloquerait la boucle principale.
+        let air = crate::world::block_registry::BLOCKS.air;
         match self.chunk_cache.lock() {
-            Ok(mut cache) => cache.get_block(x.floor() as i32, y.floor() as i32, z.floor() as i32),
-            Err(_) => 0,
+            Ok(cache) => cache
+                .peek_block(x.floor() as i32, y.floor() as i32, z.floor() as i32)
+                .unwrap_or(air),
+            Err(_) => air,
         }
     }
 

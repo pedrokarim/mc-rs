@@ -156,6 +156,12 @@ type loadResult struct {
 	Chunks      int64   `json:"chunks"`
 	Corrections int64   `json:"corrections"`
 	Distance    float64 `json:"distance"`
+	// Corrections reçues alors que le bot était dans un chunk qu'il n'avait pas encore reçu, et recul moyen
+	// d'une correction (blocs, à l'horizontale, de la position du bot à celle imposée par le serveur).
+	CorrectionsAhead int64   `json:"corrections_ahead"`
+	PullbackMean     float64 `json:"pullback_mean"`
+	// Part des PlayerAuthInput envoyés depuis un chunk que le bot n'avait pas encore reçu (%).
+	AheadShare float64 `json:"ahead_share"`
 	// Rapport de /timings (mc-rs seulement : BDS ne publie pas le temps de ses ticks).
 	Timings []string `json:"timings,omitempty"`
 }
@@ -317,14 +323,27 @@ func runLoad(target string, sc loadScenario, bds bdsServer, mcrs mcrsServer, dur
 		res.CommandMaxMs = cmdTimes[len(cmdTimes)-1]
 	}
 	res.CommandLost = lost
-	var dist float64
+	var dist, pullback float64
+	var inputs, ahead int64
 	for _, b := range bots {
 		chunks, corrections, d := b.counters()
 		res.Chunks += chunks
 		res.Corrections += corrections
 		dist += d
+		b.mu.Lock()
+		res.CorrectionsAhead += b.correctionsAhead
+		pullback += b.pullback
+		inputs += b.inputs
+		ahead += b.aheadInputs
+		b.mu.Unlock()
 	}
 	res.Distance = dist / float64(len(bots))
+	if inputs > 0 {
+		res.AheadShare = 100 * float64(ahead) / float64(inputs)
+	}
+	if res.Corrections > 0 {
+		res.PullbackMean = pullback / float64(res.Corrections)
+	}
 	if target == "mcrs" {
 		res.Timings = consoleBlock(server, "timings", "TPS ")
 	}
@@ -413,6 +432,13 @@ type loadBot struct {
 	measureFrom mgl32.Vec3
 	chunks      int64
 	corrections int64
+	// Chunks reçus (jamais retirés : un serveur qui décharge un chunk loin derrière le bot ne change pas
+	// le classement des corrections, qui ont lieu devant lui).
+	received         map[protocol.ChunkPos]bool
+	correctionsAhead int64
+	pullback         float64
+	// PlayerAuthInput envoyés pendant la mesure, dont depuis un chunk pas encore reçu.
+	inputs, aheadInputs int64
 
 	outputs chan struct{}
 	closed  chan struct{}
@@ -447,7 +473,7 @@ func dialLoadBot(addr, name string) (*loadBot, error) {
 	conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeEnd})
 	gd := conn.GameData()
 	b := &loadBot{name: name, conn: conn, self: gd.EntityRuntimeID, pos: gd.PlayerPosition, yaw: gd.Yaw,
-		outputs: make(chan struct{}, 8), closed: make(chan struct{})}
+		received: map[protocol.ChunkPos]bool{}, outputs: make(chan struct{}, 8), closed: make(chan struct{})}
 	go b.readLoop()
 	go b.tickLoop()
 	return b, nil
@@ -464,18 +490,18 @@ func (b *loadBot) readLoop() {
 		case *packet.LevelChunk:
 			b.mu.Lock()
 			b.chunks++
+			b.received[p.Position] = true
 			b.mu.Unlock()
 		case *packet.MovePlayer:
 			if p.EntityRuntimeID == b.self {
 				b.mu.Lock()
-				b.pos, b.teleportAck = p.Position, true
-				b.corrections++
+				b.correct(p.Position)
+				b.teleportAck = true
 				b.mu.Unlock()
 			}
 		case *packet.CorrectPlayerMovePrediction:
 			b.mu.Lock()
-			b.pos = p.Position
-			b.corrections++
+			b.correct(p.Position)
 			b.mu.Unlock()
 		case *packet.CommandOutput:
 			select {
@@ -484,6 +510,21 @@ func (b *loadBot) readLoop() {
 			}
 		}
 	}
+}
+
+// inReceivedChunk dit si le bot est dans un chunk qu'il a reçu (appelé sous b.mu).
+func (b *loadBot) inReceivedChunk() bool {
+	return b.received[protocol.ChunkPos{int32(math.Floor(float64(b.pos.X()))) >> 4, int32(math.Floor(float64(b.pos.Z()))) >> 4}]
+}
+
+// correct compte une correction de position et la classe (appelé sous b.mu).
+func (b *loadBot) correct(to mgl32.Vec3) {
+	if !b.inReceivedChunk() {
+		b.correctionsAhead++
+	}
+	b.pullback += math.Hypot(float64(b.pos.X()-to.X()), float64(b.pos.Z()-to.Z()))
+	b.pos = to
+	b.corrections++
 }
 
 // tickLoop envoie un PlayerAuthInput toutes les 50 ms, comme le vrai client ; un bot qui vole avance de
@@ -518,6 +559,10 @@ func (b *loadBot) tickLoop() {
 		pk.Position = b.pos
 		pk.InputData = flags
 		b.tick++
+		b.inputs++
+		if !b.inReceivedChunk() {
+			b.aheadInputs++
+		}
 		b.mu.Unlock()
 		if b.conn.WritePacket(pk) != nil {
 			b.stop()
@@ -537,6 +582,7 @@ func (b *loadBot) fly(angle float64) {
 func (b *loadBot) resetCounters() {
 	b.mu.Lock()
 	b.chunks, b.corrections, b.measureFrom = 0, 0, b.pos
+	b.correctionsAhead, b.pullback, b.inputs, b.aheadInputs = 0, 0, 0, 0
 	b.mu.Unlock()
 }
 
@@ -575,20 +621,21 @@ func (b *loadBot) close() {
 // loadTable : tableau Markdown des résultats, une ligne par serveur et par scénario.
 func loadTable(results []loadResult) string {
 	var sb strings.Builder
-	sb.WriteString("| Scénario | Serveur | TPS | CPU moyen / pire s (% d'un cœur) | Mémoire fin / pic (Mio) | Commande moy. / p99 / max (ms) | Chunks reçus | Corrections | Distance par bot (blocs) |\n")
-	sb.WriteString("|---|---|---|---|---|---|---|---|---|\n")
+	sb.WriteString("| Scénario | Serveur | TPS | CPU moyen / pire s (% d'un cœur) | Mémoire fin / pic (Mio) | Commande moy. / p99 / max (ms) | Chunks reçus | Corrections (hors chunks reçus, recul moyen en blocs) | Hors chunks reçus (% des envois) | Distance par bot (blocs) |\n")
+	sb.WriteString("|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range results {
 		if r.Error != "" {
-			fmt.Fprintf(&sb, "| %s | %s | erreur : %s |  |  |  |  |  |  |\n", r.Scenario, r.Target, r.Error)
+			fmt.Fprintf(&sb, "| %s | %s | erreur : %s |  |  |  |  |  |  |  |\n", r.Scenario, r.Target, r.Error)
 			continue
 		}
 		lost := ""
 		if r.CommandLost > 0 {
 			lost = fmt.Sprintf(", %d sans réponse", r.CommandLost)
 		}
-		fmt.Fprintf(&sb, "| %s | %s | %.2f | %.0f / %.0f | %.0f / %.0f | %.1f / %.1f / %.1f%s | %d | %d | %.0f |\n",
+		fmt.Fprintf(&sb, "| %s | %s | %.2f | %.0f / %.0f | %.0f / %.0f | %.1f / %.1f / %.1f%s | %d | %d (%d, %.1f) | %.1f | %.0f |\n",
 			r.Scenario, r.Target, r.TPS, r.CPUMean, r.CPUMax, r.WorkingSetMiB, r.PeakWorkingMiB,
-			r.CommandMeanMs, r.CommandP99Ms, r.CommandMaxMs, lost, r.Chunks, r.Corrections, r.Distance)
+			r.CommandMeanMs, r.CommandP99Ms, r.CommandMaxMs, lost, r.Chunks, r.Corrections, r.CorrectionsAhead,
+			r.PullbackMean, r.AheadShare, r.Distance)
 	}
 	return sb.String()
 }

@@ -569,7 +569,7 @@ impl Connection {
             'search: for x in cells(self.position[0] - 0.3, self.position[0] + 0.3) {
                 for y in cells(feet_y, feet_y + 1.8) {
                     for z in cells(self.position[2] - 0.3, self.position[2] + 0.3) {
-                        if cache.get_block(x, y, z) == gateway {
+                        if cache.peek_block(x, y, z) == Some(gateway) {
                             hit = Some([x, y, z]);
                             break 'search;
                         }

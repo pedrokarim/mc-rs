@@ -175,9 +175,15 @@ impl Connection {
     pub(crate) fn is_underwater(&self) -> bool {
         let eye = self.position;
         let block_y = eye[1].floor();
+        // Chunk pas encore chargé (joueur en avance sur ses chunks) : pas d'eau, sans générer le chunk dans la
+        // boucle principale (`World::getBlockAt` de PMMP rend de l'air).
         let block = match self.chunk_cache.lock() {
-            Ok(mut cache) => {
-                cache.get_block(eye[0].floor() as i32, block_y as i32, eye[2].floor() as i32)
+            Ok(cache) => {
+                match cache.peek_block(eye[0].floor() as i32, block_y as i32, eye[2].floor() as i32)
+                {
+                    Some(block) => block,
+                    None => return false,
+                }
             }
             Err(_) => return false,
         };

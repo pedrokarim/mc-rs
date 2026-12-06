@@ -32,8 +32,10 @@ pub const AIR_KEY: u32 = 7;
 /// Dégâts de noyade d'un tick sans air ; le délai d'invulnérabilité les espace de 10 ticks.
 pub const DROWNING_DAMAGE: f32 = 2.0;
 
+/// Eau à cette position ; jamais dans un chunk pas encore chargé, qui n'est pas généré ici (un mob au bord du
+/// terrain chargé respire et nage dans la boucle principale).
 fn is_water(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
-    cache.get_block(x, y, z) == BLOCKS.water
+    cache.peek_block(x, y, z) == Some(BLOCKS.water)
 }
 
 /// Profondeur des pieds sous le haut de la colonne d'eau où ils se trouvent, `None` hors de l'eau.
