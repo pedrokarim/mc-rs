@@ -1072,7 +1072,14 @@ fn decorate_aquatic(
     let biome_at = |lx: usize, lz: usize| -> &str { &biome_names[biome_idx[lx][lz] as usize] };
     for lx in 0..16i32 {
         for lz in 0..16i32 {
-            let floor = surfaces[lx as usize][lz as usize];
+            // Fond réel de la colonne. `surfaces` vient de la densité, avant les canyons et les grottes qui
+            // creusent parfois sous l'océan et s'y remplissent d'eau : le varech posé sur l'ancien fond flottait
+            // et se cassait, colonne entière, au premier changement voisin. Vanilla pose la végétation sur la
+            // carte de hauteur `OCEAN_FLOOR`, lue sur les blocs au moment de la pose.
+            let mut floor = surfaces[lx as usize][lz as usize];
+            while floor > MIN_Y && at(grid, lx, floor, lz) == pal.water {
+                floor -= 1;
+            }
             // Colonne sous-marine : sol solide sous le niveau de la mer + eau dessus.
             if floor >= SEA_LEVEL || at(grid, lx, floor + 1, lz) != pal.water {
                 continue;

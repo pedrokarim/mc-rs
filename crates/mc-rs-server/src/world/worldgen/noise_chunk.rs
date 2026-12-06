@@ -478,9 +478,6 @@ fn base_terrain(
         }
     }
 
-    // Eau après le remplissage : un bloc posé ensuite à sa place la garde s'il le peut (waterlogging).
-    let water_before: Box<[bool]> = grid.iter().map(|&b| b == BLOCKS.water).collect();
-
     // 2a) Biome de SURFACE (2D) : échantillonné à la surface de chaque colonne.
     // Utilisé par les surface rules et la déco de surface. (`BIOMES` = static
     // module-level, partagé avec `locate_biome`.)
@@ -520,6 +517,11 @@ fn base_terrain(
     // la surface : l'herbe creusée se reporte sur la terre du dessous.
     super::canyon::carve_canyons(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
     super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
+
+    // Eau du terrain de base, carvers compris (ils remplissent d'eau les canyons et les grottes sous l'océan) :
+    // un bloc posé ensuite à sa place la garde s'il le peut (waterlogging). Pris avant les carvers, le
+    // varech posé au fond d'un canyon sous-marin restait sans eau et se cassait.
+    let water_before: Box<[bool]> = grid.iter().map(|&b| b == BLOCKS.water).collect();
 
     BaseTerrain {
         grid,
@@ -781,6 +783,47 @@ fn serialize_chunk(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Le varech repose sur du varech ou sur un bloc à face pleine (`Kelp::supported`), même là où un canyon
+    /// a creusé le fond de l'océan après le calcul de la surface : relevé sur la graine du banc de charge, où
+    /// des colonnes posées sur l'ancien fond flottaient et se cassaient à la première mise à jour voisine
+    /// (40-PERFORMANCE.md). (31, -6) : canyon sous un océan à 61 ; (20, -6) : fond creusé sous 36.
+    #[test]
+    fn kelp_rests_on_the_carved_ocean_floor() {
+        let seed = 4817747595384169343;
+        let is_kelp = |b: u32| crate::block::state::short_name(b) == "kelp";
+        let mut kelp = 0;
+        for (cx, cz) in [(31, -6), (20, -6)] {
+            let (grid, _, waterlogged, ..) = generate_chunk_grid(cx, cz, seed);
+            for lx in 0..16usize {
+                for lz in 0..16usize {
+                    for y in (MIN_Y + 1)..MAX_Y {
+                        let idx = grid_index(lx, y, lz);
+                        if !is_kelp(grid[idx]) {
+                            continue;
+                        }
+                        kelp += 1;
+                        assert!(
+                            waterlogged[idx],
+                            "varech sans eau en ({cx},{cz}) {lx},{y},{lz}"
+                        );
+                        let below = grid[grid_index(lx, y - 1, lz)];
+                        assert!(
+                            is_kelp(below)
+                                || crate::block::physics::support(
+                                    below,
+                                    crate::block::facing::Facing::Up
+                                )
+                                .is_full(),
+                            "varech sans support en ({cx},{cz}) {lx},{y},{lz}, dessous {}",
+                            crate::block::state::short_name(below)
+                        );
+                    }
+                }
+            }
+        }
+        assert!(kelp > 0, "aucun varech généré dans ces chunks");
+    }
 
     /// Outil de comparaison avec BDS, lancé à la demande :
     /// `MCRS_DUMP_SEED=<seed> MCRS_DUMP_CHUNKS="cx,cz cx,cz…" MCRS_DUMP_OUT=<fichier.json>
