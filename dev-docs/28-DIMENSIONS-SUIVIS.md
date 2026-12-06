@@ -13,44 +13,50 @@ carmin), une zone de forêt biscornue et de deltas de basalte, une zone de vall�
 
 | Partie | Source | Identique à BDS |
 |---|---|---|
-| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,87 %, 99,66 %, 99,12 % des classes |
+| Relief (netherrack, lave, air) | `nether_terrain.rs`, `nether_caves.rs` | 99,88 %, 99,67 %, 99,93 % des classes |
 | Bedrock du plancher et du plafond | `nether_terrain.rs` | 100 % |
 | Biomes | `nether_biomes.rs` | 100 % des colonnes |
 | Surfaces | `nether_surface.rs` | nylium carmin 96,4 %, biscornu 100 %, sol des âmes 100 % |
-| Tous les blocs | | 99,78 %, 99,64 %, 98,61 % (88,49 % avant les grottes et la décoration) |
+| Tous les blocs | | 99,78 %, 99,64 %, 99,92 % (88,49 % avant les grottes et la décoration) |
 
 - [x] Décoration de `NetherGenerator` (sources de lave, feu, glowstone, champignons, filons, débris) et
-  passe des biomes des forêts carmin et biscornue, des deltas de basalte (deltas, colonnes) et d'une partie
-  de la vallée des âmes (filons de sable des âmes, racines) : portées du binaire (document 27).
+  passe des biomes des forêts carmin et biscornue, des deltas de basalte (deltas, colonnes) et de la vallée
+  des âmes (filons de sable des âmes, piliers de basalte, racines, fossiles) : portées du binaire
+  (document 27). La passe prend le biome du centre du chunk source, pas celui de son coin : racines carmin de
+  85 à 94 %, tiges de 89 à 93,5 %.
 - [x] Grottes du Nether (`NetherCaveFeature`) : portées du binaire.
 - [ ] Ordre de décoration des chunks : BDS décore chaque chunk quand ses voisins sont chargés, dans l'ordre
   où le joueur les charge. Là où les features de deux chunks se recouvrent (chapeaux de champignons, lianes),
   l'ordre change les blocs et la suite des tirages ; mc-rs décore toujours les 3 × 3 sources dans le même
-  ordre. D'où les 64 % des blocs de verrues et les 67 % des lianes pleureuses, sans remède exact possible.
+  ordre. D'où les 65 % des blocs de verrues et les 68 % des lianes pleureuses, sans remède exact possible.
 - [ ] Deltas de basalte : basalte 96,5 %, magma 97,5 % dans la zone de la vallée des âmes. La recherche du
   sol des colonnes et des deltas lit deux drapeaux de BDS (octet 5 du `Material` du bloc, octet 0x71 du
   `Block` du dessous) que mc-rs lit comme « bloc solide » ; l'essai « ni solide ni lave » donne 84,8 %.
   Le sens exact de ces deux octets reste à établir dans le binaire.
-- [ ] Vallée des âmes, piliers de basalte (`basalt_pillar_feature`, 0x49864b0) : lus dans le binaire, posés
+- [x] Vallée des âmes, piliers de basalte (`basalt_pillar_feature`, 0x49864b0) : lus dans le binaire, posés
   par la passe des biomes. L'algorithme de BDS n'est pas celui de Java (chances tirées une fois par côté, pas
-  de tirage pour les quatre blocs du pied, disque qui descend autrement). Deux mondes neufs de BDS 1.26.66.1
-  donnent les mêmes piliers, bloc pour bloc : le nombre d'essais `Math.Random(10, 20)` de la règle ne vient pas
-  d'un hasard libre. Il n'est tiré ni du générateur des positions ni de celui de la feature : avec dix essais,
-  mc-rs pose 571 blocs de basalte de plus aux places de BDS et aucun ailleurs. mc-rs s'arrête à ces dix essais
-  sûrs. Avec « 10 + nextInt(11) d'un troisième MT de la graine de la règle », il en pose 759, mais un chunk sur
-  les sept qui contraignent le nombre le contredit (pilier d'indice 15 en (−13, −45), absent chez BDS) : reste à
-  lire l'évaluation Molang des `iterations` dans le binaire. Zone de la vallée des âmes : basalte de 96,5 à
-  97,4 %, blocs de 98,60 à 98,61 %.
-- [ ] Vallée des âmes, fossiles (`nether_fossil_feature`, règle `soulsand_valley_fossil_surface_feature`, deux
-  chances sur six par chunk, gabarits `nether_fossils` déjà dans `data/structures`) : absents, la feature n'est
-  pas encore lue dans le binaire. Os 0 % ; 61 blocs dans les 100 chunks de la zone.
-- [ ] Vestiges de bastion : structure absente (briques de blackstone polie, coffres) ; 0 % de leurs blocs.
+  de tirage pour les quatre blocs du pied, disque qui descend autrement). Le nombre d'essais `Math.Random(10,
+  20)` est évalué par Molang avec le générateur du chunk que reçoit la passe (`ScatterParams::initMolangParams`,
+  lambda qui appelle son `nextFloat`), puis arrondi par `roundf`. Ce tirage décale d'un cran les débris antiques
+  posés après la passe : ceux de la zone passent de 58,5 à 87,1 %. Dans les chunks de vallée des âmes, mc-rs
+  pose 2 128 des 2 133 blocs de basalte de BDS, et 1 de trop (1 383 avec dix essais fixes, avant que les
+  structures passent avant la décoration).
+- [x] Vallée des âmes, fossiles (`NetherFossilFeature::place`, 0x49bd240) : rotation, gabarit parmi les 14 de
+  `nether_fossils`, descente jusqu'au premier niveau où les quatre coins de l'emprise ont de l'air en haut et
+  un appui en bas, refus sur la lave (document 27). La règle prend les valeurs du pack `vanilla_1.21.90` (une
+  chance sur deux, `y` de 32 à 124) et non celles de `definitions/` (deux sur six, 0 à 123) : les six fossiles
+  de la zone, 61 blocs d'os, sont posés aux mêmes places que chez BDS.
+- [ ] Vallée des âmes, ghast desséché : la feature peut en poser un sur le sol des âmes de l'emprise (tirage
+  contre 0,5 derrière des drapeaux de fonctionnalité) ; aucun des six fossiles de BDS n'en a, mc-rs n'en pose
+  pas.
+- [x] Vestiges de bastion : posés par l'agent `structures` ; briques de blackstone polie à 100 % dans la zone de la
+  vallée des âmes.
 - [x] Forteresses : pièces de BDS (`NetherBridgePieces` de Java 1.12), placement, création, pose, coffres et
   générateurs de blazes, `/locate`. 99,23 % des cases de forteresse identiques à BDS (document 27).
 - [ ] Forteresses, raccords des barrières au bord d'un chunk : le terrain au-delà du bord compte pour de l'air.
 - [ ] Forteresses, matériau « plante » de `fillColumnDown` : approché par « non solide, ni air, ni liquide, ni
   feu ».
-- [ ] Bastions, portails en ruine, fossiles : laissés à l'agent `structures`.
+- [ ] Portails en ruine : laissés à l'agent `structures`.
 
 ## Génération de l'End
 
@@ -178,6 +184,23 @@ le bot.
 
 Les mobs, les objets au sol, les orbes, les projectiles, les sons et les explosions vivent dans leur
 dimension et ne sont montrés qu'aux joueurs de celle-ci.
+
+- [x] `/summon tnt`, `/summon ender_crystal` et `/summon xp_orb` : ils ne faisaient rien (ni entité ni
+  explosion). Relevés sur BDS 1.26.66.1 et rejoués (harnais `evenements/summon-tnt`, `summon-orbe`,
+  `summon-cristal`). TNT : AddActor avec gravité et collision, mèche 55 à -1, puis le même tick un
+  SetActorData qui l'allume (drapeau 10, mèche 79) et un SetActorData par tick jusqu'à 0 ; l'explosion part au
+  80e tick, à 0,06125 au-dessus des pieds (0,98 × 0,0625), particule 2025, `LevelEventGeneric` 2026,
+  RemoveActor, puis le son. La TNT allumée par un bloc suit la même suite. Cristal : au centre du bloc donné,
+  sans socle ni rayon. Orbe : valeur 1, gravité et collision. Les coordonnées entières de `/summon` sont
+  centrées sur le bloc (4 donne 4,5), comme chez BDS.
+- [ ] `/summon` des autres entités non vivantes : flèche, œuf, boule de neige, fiole d'expérience, potion
+  jetable, fusée, éclair, charge de vent et wagonnets à TNT, à entonnoir et à bloc de commande répondent
+  encore `commands.summon.failed` (`falling_block` ne s'invoque pas non plus chez BDS). Les AddActor de BDS
+  sont relevés pour chacune. Côté vivant, 14 types sans `MobKind` (axolotl, grenouille, têtard, golem de
+  cuivre…) relèvent de l'agent `mobs`.
+- [ ] Les sélecteurs (`@e[type=tnt]`, `/kill`) ne voient ni la TNT, ni les cristaux, ni les orbes : ces
+  entités n'ont pas de liste commune lisible par les commandes. La TNT ne bascule pas non plus le drapeau
+  « en mouvement » (34) que BDS change pendant la chute.
 
 - [ ] Apparition naturelle des mobs du Nether et de l'End : relève de l'agent `mobs`, non mesurée ici.
 - [ ] Persistance des coffres (`chest_manager`) : les coffres se remplissent de nouveau au redémarrage.

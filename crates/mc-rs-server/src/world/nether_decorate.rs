@@ -10,7 +10,8 @@
 //! 4. un champignon brun puis un rouge (`0x49b9020`), chacun après un `nextInt(1)` toujours nul ;
 //! 5. les filons nommés, posés depuis le coin du chunk (le filon ajoute lui-même 8) : or ×10, quartz
 //!    ×16, lave enfermée ×16, magma ×9, gravier ×2, blackstone ×2 ;
-//! 6. le MT est réinitialisé avec la même graine pour la passe des biomes ([`super::nether_biome_features`]) ;
+//! 6. le MT est réinitialisé avec la même graine pour la passe des biomes ([`super::nether_biome_features`]),
+//!    dont les `iterations` écrites en Molang (piliers de basalte) tirent dans ce MT ;
 //! 7. après un tirage, les débris antiques (`NoSurfaceOreFeature`, `0x49bead0`) : ×2 profonds, ×2 hauts.
 //!
 //! Chaque feature d'un chunk source `S` écrit dans `[S·16, S·16 + 31]` en x et en z, et lit une case
@@ -157,10 +158,12 @@ pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, seed: u64, biome
     }
 
     let mut r = BedrockRandom::new(chunk_seed);
-    super::nether_biome_features::decorate(area, chunk_x, chunk_z, chunk_seed, biome);
+    super::nether_biome_features::decorate(area, chunk_x, chunk_z, chunk_seed, biome, &mut r);
     // Les débris suivent le MT réinitialisé après un tirage : décalage mesuré sur les 77 chunks de
     // BDS qui en contiennent (friches et forêts carmin, toutes à un tirage) ; l'appel qui le consomme
-    // dans la passe des biomes n'est pas encore localisé.
+    // dans la passe des biomes n'est pas encore localisé. La vallée des âmes en ajoute un, avant
+    // celui-ci : le `Math.Random(10, 20)` des piliers de basalte (débris de la zone de mesure de 58,5 à
+    // 87,1 %).
     r.next_u32();
 
     for _ in 0..2 {

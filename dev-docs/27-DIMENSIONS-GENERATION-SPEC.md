@@ -26,7 +26,7 @@ génération et le relevé (un premier monde tické donnait 77 à 82 % du nyliu
 |---|---|---|
 | Nether autour de l'origine (enfer, forêt carmin), x et z de −96 à 63 | 100 | 99,78 % des blocs |
 | Nether, forêt biscornue et deltas de basalte (x −816 à −657, z −768 à −609) | 100 | 99,64 % des blocs |
-| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 98,61 % des blocs |
+| Nether, vallée des âmes et deltas de basalte (x −352 à −193, z −800 à −641) | 100 | 99,92 % des blocs |
 | End, île centrale et piliers | 10 | 100 % |
 | End, îles extérieures (x 1504 à 1663) | 92 | 99,99 % ; pierre de l'End 100 %, tiges de chorus 92,9 %, fleurs 93,5 % |
 
@@ -81,19 +81,35 @@ Chaque feature d'un chunk source écrit jusqu'à 31 blocs plus loin et lit les v
 décore les 3 × 3 chunks sources autour du chunk demandé sur un carré de 5 × 5 chunks de terrain brut (relief,
 surfaces, grottes), gardé en cache.
 
-Passe des biomes (0x5163db0) : un chunk source n'a qu'un biome, celui de son coin bas, et joue les règles de
-ce biome. Graine de la règle : `s ^ (h + (s << 6) + (s >> 2) + 0x9e3779b9)`, où `s` est la graine du chunk et
+Passe des biomes (0x5163db0) : un chunk source n'a qu'un biome, celui de son centre (bloc 8, 8), et joue les
+règles de ce biome ; les six fossiles de la vallée des âmes de la zone de mesure le montrent (deux chunks où
+coin et centre diffèrent), et les racines carmin passent de 85 à 94 %. Graine de la règle : `s ^ (h + (s << 6) + (s >> 2) + 0x9e3779b9)`, où `s` est la graine du chunk et
 `h` les 32 bits faibles du FNV-1 64 de l'identifiant de la règle. Un MT donne les positions (x, z puis y,
 l'ordre `xzy` par défaut de `coordinate_eval_order`), un second de même graine sert à la feature pour toutes
-les positions. Features portées : `scatter_feature` de `single_block_feature` (champignons, racines, pousses ;
+les positions. Une `scatter_chance` se tire en premier dans le MT des positions (`nextInt(dénominateur) <
+numérateur`, 0xc81dab0). Des `iterations` écrites en Molang (`Math.Random(10, 20)` des piliers de basalte)
+sont évaluées ensuite, arrondies par `roundf`, avec le générateur du chunk que reçoit la passe
+(`ScatterParams::initMolangParams` passe cet `IRandom` à Molang) : chaque évaluation décale d'un tirage la
+suite de ce générateur, donc les débris antiques posés après la passe. Features portées : `scatter_feature` de `single_block_feature` (champignons, racines, pousses ;
 positions écrites `gaussian` et tirées comme `triangle`), `HugeFungusFeature`, amas de lianes pleureuses et
 de lianes biscornues, `DeltaFeature` (0x499d080, mare de lave bordée de magma), `BasaltColumnsFeature`
-(0x4985e50 ; dans BDS un essai s'arrête à la première colonne posée) et le filon de sable des âmes de la passe
+(0x4985e50 ; dans BDS un essai s'arrête à la première colonne posée), les piliers de basalte (0x49864b0),
+`NetherFossilFeature` (0x49bd240, voir plus bas) et le filon de sable des âmes de la passe
 souterraine (ordre `zyx`), joué avant la passe de surface. Règles de `definitions/feature_rules` par ordre
-alphabétique, puis celles des packs vanilla.
+alphabétique, puis celles des packs vanilla. Une règle redéfinie par un pack prend les valeurs du pack : celle
+des fossiles vient de `vanilla_1.21.90` (une chance sur deux, `y` dans [32, 125[), pas de `definitions/`
+(deux sur six, [0, 124[).
 
-Mesure (zone de l'origine) : tiges carmin 89 %, champignons 88 %, racines 85 %, blocs de verrues 64 %,
-lianes 67 % ; forêt biscornue : tiges 93 %, pousses 98 %, racines 94 %, verrues 80 %, lianes 70 % ;
+`NetherFossilFeature` : rotation `nextInt(4)` puis gabarit `nextInt(14)` (`nether_fossils/fossil_1` à
+`fossil_14`, dans cet ordre) dans le MT de la feature. Depuis `y - 1`, la feature descend d'un bloc à la fois
+jusqu'au premier niveau où les quatre coins de l'emprise tournée ont de l'air à `y + hauteur - 1` et un appui
+plein sur leur face du haut (ou du sable des âmes) à `y`, et pose le gabarit un bloc au-dessus, sans ses
+blocs d'air. Elle renonce au plancher, sous le plafond, ou dès qu'un coin du niveau essayé est de la lave. Le
+ghast desséché qu'elle peut ajouter n'apparaît dans aucun des six fossiles de BDS. Mesure : 61 blocs d'os sur
+61.
+
+Mesure (zone de l'origine) : tiges carmin 93,5 %, champignons 93,6 %, racines 94,4 %, blocs de
+verrues 65,3 %, lianes 68,5 % ; forêt biscornue : tiges 93 %, pousses 98 %, racines 94 %, verrues 80 %, lianes 70 % ;
 deltas de basalte : basalte 96,5 %, magma 97,5 %. Les écarts viennent de l'ordre de décoration des
 chunks : une feature qui rencontre les blocs d'un voisin déjà décoré tire autrement la suite de ses valeurs,
 et BDS décore les chunks dans l'ordre où le joueur les charge.

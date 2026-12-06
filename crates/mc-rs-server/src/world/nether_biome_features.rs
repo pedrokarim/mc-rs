@@ -27,6 +27,9 @@ use super::nether_biomes::{BASALT_DELTAS, CRIMSON_FOREST, SOULSAND_VALLEY, WARPE
 use super::nether_terrain::HEIGHT;
 use super::worldgen::bedrock_random::BedrockRandom;
 use super::worldgen::ore_features::{fnv1_64, rule_seed, triangle, OreBlob};
+use super::worldgen::structures::template::{self, Rotation, BLOCK_TABLE};
+use crate::block::facing::Facing;
+use crate::block::physics;
 
 struct Blocks {
     netherrack: u32,
@@ -186,6 +189,8 @@ enum Feature {
     BasaltColumns,
     /// `minecraft:_basalt_pillar_feature` (`0x49864b0`).
     BasaltPillar,
+    /// `minecraft:nether_fossil_feature` (`NetherFossilFeature::place`, `0x49bd240`).
+    NetherFossil,
 }
 
 /// Règle d'une passe : `iterations` positions, `x` et `z` dans le chunk, `y` dans `[y_min, y_max[`,
@@ -197,6 +202,12 @@ struct Rule {
     iterations: i32,
     y: (i32, i32),
     order: &'static [u8; 3],
+    /// `scatter_chance` : la règle ne joue que si le premier tirage du générateur des positions, modulo le
+    /// dénominateur, tombe sous le numérateur (même lecture que les filons de l'Overworld).
+    chance: Option<(u32, u32)>,
+    /// `iterations` écrit `Math.Random(lo, hi)` : évalué par Molang après la chance, avec le générateur du chunk
+    /// (`ScatterParams::initMolangParams` lui passe l'`IRandom` de la passe), arrondi par `roundf`.
+    random_iterations: Option<(f32, f32)>,
     feature: Feature,
 }
 
@@ -206,6 +217,8 @@ fn rule(id: &str, iterations: i32, y: (i32, i32), feature: Feature) -> Rule {
         iterations,
         y,
         order: b"xzy",
+        chance: None,
+        random_iterations: None,
         feature,
     }
 }
@@ -345,31 +358,48 @@ static SOULSAND: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                 },
             )
         },
-        // `iterations` vaut `Math.Random(10, 20)` dans la règle. Deux mondes neufs de BDS 1.26.66.1 donnent les
-        // mêmes piliers : le nombre ne doit rien au hasard, mais il n'est tiré ni du générateur des positions ni
-        // de celui de la feature (les positions et les piliers des dix premiers essais tombent juste). Les dix
-        // premiers sont donc sûrs.
-        // shortcut: dix piliers par chunk au lieu de 10 à 19 ; « 10 + nextInt(11) d'un troisième MT de la
-        // graine de la règle » explique six des sept chunks qui contraignent le nombre et en contredit un
-        // (document 28) ; à reprendre en lisant l'évaluation Molang des `iterations` dans le binaire
-        rule(
-            "minecraft:basalt_pillar_feature",
-            10,
-            (0, 124),
-            Feature::BasaltPillar,
-        ),
+        Rule {
+            random_iterations: Some((10.0, 20.0)),
+            ..rule(
+                "minecraft:basalt_pillar_feature",
+                10,
+                (0, 124),
+                Feature::BasaltPillar,
+            )
+        },
         rule(
             "minecraft:crimson_roots_soul_sand_valley_feature",
             1,
             (0, 120),
             scatter(64, b.crimson_roots, false),
         ),
+        // Valeurs du pack `vanilla_1.21.90` (`feature_rules`, fichier livré dans `behavior_packs/` de BDS jusqu'à
+        // 1.26.10.4) : une chance sur deux et `y` dans [32, 125[, pas les valeurs de `definitions/` (deux sur six,
+        // [0, 124[) ; les six fossiles de la zone de mesure de BDS 1.26.66.1 suivent le pack.
+        Rule {
+            chance: Some((1, 2)),
+            ..rule(
+                "minecraft:soulsand_valley_fossil_surface_feature",
+                1,
+                (32, 125),
+                Feature::NetherFossil,
+            )
+        },
     ]
 });
 
 /// Joue la passe des biomes du chunk source `(chunk_x, chunk_z)`, de graine `chunk_seed` et de biome
 /// `biome`, dans le carré de chunks `area`.
-pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, chunk_seed: u32, biome: u32) {
+/// `chunk_random` : le générateur de la passe, réinitialisé avec la graine du chunk, que les `iterations` écrites en
+/// Molang consomment.
+pub fn decorate(
+    area: &mut DimArea,
+    chunk_x: i32,
+    chunk_z: i32,
+    chunk_seed: u32,
+    biome: u32,
+    chunk_random: &mut BedrockRandom,
+) {
     let rules: &[Rule] = match biome {
         CRIMSON_FOREST => &CRIMSON,
         WARPED_FOREST => &WARPED,
@@ -378,15 +408,38 @@ pub fn decorate(area: &mut DimArea, chunk_x: i32, chunk_z: i32, chunk_seed: u32,
         _ => return,
     };
     for rule in rules {
-        place_rule(area, rule, chunk_seed, chunk_x * 16, chunk_z * 16);
+        place_rule(
+            area,
+            rule,
+            chunk_seed,
+            chunk_random,
+            chunk_x * 16,
+            chunk_z * 16,
+        );
     }
 }
 
 /// Une règle dans le chunk source de coin `(x0, z0)` (`0xc7544e0`).
-fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32) {
+fn place_rule(
+    area: &mut DimArea,
+    rule: &Rule,
+    chunk_seed: u32,
+    chunk_random: &mut BedrockRandom,
+    x0: i32,
+    z0: i32,
+) {
     let seed = rule_seed(chunk_seed, rule.hash);
     let mut scatter = BedrockRandom::new(seed);
-    let positions: Vec<(i32, i32, i32)> = (0..rule.iterations)
+    if let Some((num, den)) = rule.chance {
+        if num != den && scatter.next_u32() % den >= num {
+            return;
+        }
+    }
+    let iterations = match rule.random_iterations {
+        Some((lo, hi)) => (lo + (hi - lo) * chunk_random.next_float()).round() as i32,
+        None => rule.iterations,
+    };
+    let positions: Vec<(i32, i32, i32)> = (0..iterations)
         .map(|_| {
             let (mut x, mut y, mut z) = (0, 0, 0);
             for axis in rule.order {
@@ -424,6 +477,7 @@ fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32
             Feature::Delta => delta(area, b, &mut r, pos),
             Feature::BasaltColumns => basalt_columns(area, b, &mut r, pos),
             Feature::BasaltPillar => basalt_pillar(area, b, &mut r, pos),
+            Feature::NetherFossil => nether_fossil(area, b, &mut r, pos),
         }
     }
 }
@@ -972,4 +1026,62 @@ fn basalt_pillar(
             }
         }
     }
+}
+
+/// `NetherFossilFeature::place` (`0x49bd240` de BDS 1.26.52.3 Linux). Tirages : la rotation (`nextInt(4)`, quarts
+/// de tour horaires), puis le gabarit (`nextInt(14)` dans la table `nether_fossils/fossil_1` à `fossil_14`, dans
+/// cet ordre). La feature descend ensuite d'un bloc à la fois depuis `y - 1` et pose le gabarit, tourné autour
+/// de `pos`, un bloc au-dessus du premier niveau où les quatre coins de l'emprise ont de l'air à `y + hauteur - 1`
+/// et un appui à `y`. Elle renonce au plancher du monde, quand le gabarit dépasserait le plafond, ou dès qu'un
+/// coin du niveau essayé est de la lave (matériau 6, drapeau `+0x38` faux à l'enregistrement).
+fn nether_fossil(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+) {
+    let rot = Rotation::from_quarters(r.next_int(4) as usize);
+    let index = r.next_int(14) + 1;
+    let Some(t) = template::get(&format!("nether_fossils/fossil_{index}")) else {
+        return;
+    };
+    let (sx, sy, sz) = t.size;
+    let corners = [(0, 0), (sx - 1, 0), (0, sz - 1), (sx - 1, sz - 1)].map(|(lx, lz)| {
+        let (dx, dz) = rot.apply(lx, lz);
+        (x + dx, z + dz)
+    });
+    // Appui : BDS demande au bloc s'il porte sur sa face du haut (`0xc6cbc50`), puis accepte la liste de
+    // l'enregistrement, réduite au sable des âmes. mc-rs lit la face pleine de la table des appuis (PMMP).
+    let supports =
+        |block: u32| block == b.soul_sand || physics::support(block, Facing::Up).is_full();
+    let mut y = y;
+    loop {
+        y -= 1;
+        if y <= 0 || HEIGHT <= sy + 1 + y {
+            return;
+        }
+        if corners
+            .iter()
+            .any(|&(cx, cz)| b.is_lava(area.get(cx, y, cz)))
+        {
+            return;
+        }
+        if corners.iter().all(|&(cx, cz)| {
+            area.get(cx, y + sy - 1, cz) == BLOCKS.air && supports(area.get(cx, y, cz))
+        }) {
+            break;
+        }
+    }
+    for block in &t.blocks {
+        let id = BLOCK_TABLE.block(block.state, rot, false);
+        if id == BLOCKS.air {
+            continue;
+        }
+        let (lx, ly, lz) = block.pos;
+        let (dx, dz) = rot.apply(lx, lz);
+        area.set(x + dx, y + 1 + ly, z + dz, id);
+    }
+    // shortcut: le ghast desséché que la feature peut poser sur le sol des âmes de l'emprise (un `nextFloat`
+    // contre 0,5, derrière des drapeaux de fonctionnalité) n'est pas posé ; les sept fossiles de la zone de
+    // mesure de BDS 1.26.66.1 n'en ont aucun, à reprendre si un monde de BDS en montre un
 }

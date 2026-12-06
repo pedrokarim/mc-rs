@@ -97,8 +97,8 @@ fn build_chunk(
     }
     for sx in chunk_x - SOURCE_RADIUS..=chunk_x + SOURCE_RADIUS {
         for sz in chunk_z - SOURCE_RADIUS..=chunk_z + SOURCE_RADIUS {
-            // La passe des biomes ne prend que le biome du coin bas du chunk source.
-            let biome = noises(seed).biomes.chunk_biomes(sx, sz)[0];
+            // La passe des biomes ne prend que le biome du centre du chunk source.
+            let biome = noises(seed).biomes.chunk_biomes(sx, sz)[8 * 16 + 8];
             super::nether_decorate::decorate(&mut area, sx, sz, seed, biome);
         }
     }
