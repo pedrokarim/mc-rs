@@ -52,6 +52,36 @@
     });
   }
 
+  // Barres d'avancement et frise : remplies ou allumées quand elles entrent dans la fenêtre. Sans ce script,
+  // elles sont affichées pleines ; data-reveal-ready ne les vide qu'une fois l'observateur en place.
+  const reveals = document.querySelectorAll('[data-reveal]');
+  if (reveals.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.setAttribute('data-revealed', '');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    for (const el of reveals) {
+      el.setAttribute('data-reveal-ready', '');
+      observer.observe(el);
+    }
+  }
+
+  // Frise : l'étape du jour est amenée vers la droite de la partie visible, après les dernières étapes franchies.
+  for (const frise of document.querySelectorAll('[data-frise]')) {
+    const scroller = frise.querySelector('.frise__scroll');
+    const now = frise.querySelector('[data-now]');
+    if (scroller && now && scroller.scrollWidth > scroller.clientWidth) {
+      const left = now.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
+      scroller.scrollLeft = Math.max(0, left - scroller.clientWidth * 0.62);
+    }
+  }
+
   // Recherche : l'index (js/search-index.js) n'est chargé qu'à la première ouverture.
   const box = document.querySelector('[data-search]');
   const input = document.getElementById('search-input');

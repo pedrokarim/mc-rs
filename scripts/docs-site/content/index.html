@@ -33,8 +33,8 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
     </article>
     <article class="panel">
       <h3><!-- icon: human-run -->Une partie de survie</h3>
-      <p>Des premières bûches au Nether, un bot joue la même partie sur les deux serveurs : 98 vérifications sur 107
-      donnent le même résultat, redstone et cultures comprises.</p>
+      <p>Des premières bûches au Nether, un bot joue la même partie sur les deux serveurs : {{survival.ok}} vérifications
+      sur {{survival.total}} donnent le même résultat, redstone et cultures comprises.</p>
       <a href="pages/gameplay.html">Survie et gameplay</a>
     </article>
     <article class="panel">
@@ -62,19 +62,28 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
 </section>
 
 <section class="home-section">
+  <h2>Où en est MC-RS</h2>
+  <p class="section-intro">Mesuré contre BDS 1.26.66.1 : {{bench.ok}} harnais du banc de parité sur {{bench.total}}
+  donnent les mêmes paquets.</p>
+  <!-- progress-strip -->
+  <p class="home-section__more"><a href="pages/overview.html#avancement">Voir tous les domaines</a></p>
+</section>
+
+<section class="home-section">
   <h2>Deux étapes</h2>
   <div class="two-steps">
     <div class="panel hero__copy">
       <p class="label">En cours</p>
       <h3>Se comporter comme BDS</h3>
-      <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent les
-      la collision entre entités, la sauvegarde des mobs, le commerce des villageois et les vestiges de bastion.</p>
+      <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent
+      les villageois, les mobs volants, l'écoulement des liquides et l'essai avec le jeu 1.26.6x.</p>
     </div>
     <div class="panel hero__copy">
       <p class="label">Ensuite</p>
       <h3>Une plateforme de plugins</h3>
       <p>Des plugins qui ajoutent objets, blocs, entités et interfaces, reçus par le joueur à la connexion, sans
-      rien installer. Les plugins Lua, les packs servis par le serveur et Menu Forge en sont les premières briques.</p>
+      rien installer. Les plugins Lua (commandes, tâches, événements), les packs servis par le serveur et Menu Forge en sont
+      les premières briques.</p>
     </div>
   </div>
   <p class="home-section__more"><a href="pages/roadmap.html">Voir la feuille de route</a></p>

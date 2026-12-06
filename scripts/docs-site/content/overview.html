@@ -27,24 +27,17 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
 
 <p>La parité passe d'abord : un contenu ajouté se construit sur un jeu de base fidèle.</p>
 
-<h2>Ce qui marche aujourd'hui</h2>
+<h2 id="avancement">Où en est le projet</h2>
 
-<div class="table-wrap">
-<table class="table">
-<thead><tr><th>Domaine</th><th>État</th><th>Détail</th></tr></thead>
-<tbody>
-<tr><td>Connexion</td><td><span class="state state--ok">Fait</span></td><td>RakNet et NetherNet servis ensemble, chiffrement, authentification Xbox. Le client 1.26.6x ne parle plus que NetherNet ; un bot s'y connecte, l'essai avec le vrai client 1.26.65 reste à faire. <a href="networking.html">Connexion des joueurs</a></td></tr>
-<tr><td>Monde de l'Overworld</td><td><span class="state state--ok">Proche de BDS</span></td><td>Générateur <code>noise</code> des density functions de 1.18+ : biomes identiques à BDS sur 99,4 % des colonnes, eau sur 99,6 %. <a href="world.html">Monde et génération</a></td></tr>
-<tr><td>Nether et End</td><td><span class="state state--ok">Proche de BDS</span></td><td>Nether identique à BDS sur 99,6 à 99,9 % des blocs mesurés, île centrale de l'End à 100 %. Portails, forteresses, cités de l'End, combat du dragon.</td></tr>
-<tr><td>Structures</td><td><span class="state state--warn">En cours</span></td><td>Villages, chambres d'épreuves, cités antiques, forts, puits de mine, temples, épaves, avant-postes… Monuments océaniques, manoirs et créatures des structures ajoutés début décembre ; restent les vestiges de bastion.</td></tr>
-<tr><td>Survie</td><td><span class="state state--ok">Mesurée</span></td><td>Faim, chute, noyade, lave, feu, mort, coffres, fours, lits, pêche, armure, liquides, redstone et cultures, rejoués contre BDS. <a href="gameplay.html">Survie et gameplay</a></td></tr>
-<tr><td>Mobs</td><td><span class="state state--warn">En cours</span></td><td>Déplacement, apparition, combat et comportements des mobs courants mesurés contre BDS, montures comprises. Restent la collision entre entités, les villageois et les mobs volants.</td></tr>
-<tr><td>Commandes</td><td><span class="state state--ok">Fait</span></td><td>Les 82 commandes du catalogue de BDS 1.26.66.1, dont 76 exécutées, plus 18 commandes propres au serveur. <a href="commands.html">Commandes</a></td></tr>
-<tr><td>Règles de jeu</td><td><span class="state state--ok">Mesurées</span></td><td>Les règles courantes (<code>keepInventory</code>, <code>doMobSpawning</code>, <code>mobGriefing</code>, dégâts, butin…) s'appliquent comme chez BDS. Neuf restent sans effet, surtout celles des blocs de commande.</td></tr>
-<tr><td>Plugins</td><td><span class="state state--warn">Débuts</span></td><td>Plugins Lua : commandes, tâches planifiées, configuration. Les événements ne sont pas encore déclenchés. <a href="plugins.html">Plugins Lua</a></td></tr>
-</tbody>
-</table>
-</div>
+<p>Chaque barre est une mesure contre BDS 1.26.66.1, jamais une estimation. Les comptes du jeu viennent du banc
+de parité : un bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Les parts du monde
+viennent de cartes et de chunks relevés avec la même graine des deux côtés.</p>
+
+<!-- progress-board -->
+
+<p>Ce qui n'a pas encore de mesure : le jeu lui-même n'a pas été essayé en 1.26.6x (un bot se connecte par le
+même transport que lui), les villageois n'ont pas encore leur vie de village, et les mobs volants restent à
+faire. La <a href="roadmap.html">feuille de route</a> donne la suite dans l'ordre.</p>
 
 <h2>Le choix de Rust</h2>
 
@@ -66,7 +59,7 @@ boucles, comme le tick de 50 ms de Minecraft.</p>
 <tr><td>Code source</td><td>fermé</td><td>ouvert (LGPL)</td><td>ouvert (MIT)</td></tr>
 <tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.60 à 1.26.66 (protocole 2225)</td></tr>
 <tr><td>Comportement du jeu</td><td>la référence</td><td>réécrit à la main</td><td>mesuré contre BDS</td></tr>
-<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua, en construction</td></tr>
+<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua : commandes, tâches, événements</td></tr>
 </tbody>
 </table>
 </div>
@@ -74,8 +67,9 @@ boucles, comme le tick de 50 ms de Minecraft.</p>
 <h2>En chiffres</h2>
 
 <ul class="stats">
+  <li><strong>{{bench.ok}} / {{bench.total}}</strong><span>harnais du banc identiques à BDS</span></li>
   <li><strong>9</strong><span>crates dans le workspace</span></li>
-  <li><strong>173 000</strong><span>lignes de Rust</span></li>
+  <li><strong>195 000</strong><span>lignes de Rust</span></li>
   <li><strong>2225</strong><span>numéro du protocole servi</span></li>
   <li><strong>4 756</strong><span>recettes reprises de BDS</span></li>
 </ul>

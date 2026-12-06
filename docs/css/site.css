@@ -199,7 +199,38 @@
   height: 16px;
 }
 
-/* Les pages de doc sont longues : le texte d'un article reste lisible sur toute la largeur du panneau. */
+/* La documentation prend toute la fenêtre : menu collé au bord gauche, sommaire au bord droit, article au
+ * milieu sur toute la place qui reste. Seules les lignes de texte gardent une longueur lisible ; tableaux,
+ * schémas, barres et frise s'étalent sur toute la largeur. */
+.site-header__inner,
+.site-footer__inner {
+  width: calc(100% - 2 * var(--s5));
+}
+
+.docs {
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--s5) 0 0;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+}
+
+.docs__sidebar {
+  top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  max-height: none;
+  padding: var(--s4) var(--s3) var(--s5);
+  background: var(--sunken);
+  border-right: 2px solid var(--edge);
+}
+
+.docs__content {
+  padding: var(--s5) 0 var(--s7);
+}
+
+.docs__toc {
+  padding-top: var(--s5);
+}
+
 .docs__content > .prose {
   max-width: none;
 }
@@ -207,7 +238,49 @@
 .docs__content > .prose > p,
 .docs__content > .prose > ul,
 .docs__content > .prose > ol {
-  max-width: var(--prose);
+  max-width: 100ch;
+}
+
+/* L'accueil s'aligne sur l'en-tête, d'un bord à l'autre. */
+.home {
+  --page: calc(100% - 2 * var(--s5));
+}
+
+@media (max-width: 1180px) {
+  .docs {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .docs,
+  .docs--wide {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--s3);
+    gap: 0;
+  }
+
+  .docs__sidebar {
+    position: static;
+    height: auto;
+    margin: 0 calc(-1 * var(--s3));
+    padding: var(--s3);
+    border-right: 0;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .docs__content {
+    padding-top: var(--s4);
+  }
+
+  .site-header__inner,
+  .site-footer__inner {
+    width: calc(100% - 2 * var(--s3));
+  }
+
+  .home {
+    --page: calc(100% - 2 * var(--s3));
+  }
 }
 
 .prose ul,
@@ -339,23 +412,6 @@
 .stats span {
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-/* Barre d'avancement d'un domaine : la valeur est aussi écrite en texte. */
-.meter {
-  display: block;
-  width: 100%;
-  min-width: 80px;
-  height: 12px;
-  background: var(--sunken);
-  box-shadow: var(--bevel-sunken);
-}
-
-.meter > span {
-  display: block;
-  height: 100%;
-  background: var(--accent-btn);
-  box-shadow: var(--bevel-accent);
 }
 
 .state {
@@ -1032,4 +1088,363 @@
 .home-section__more {
   margin-top: var(--s3);
   font-weight: 700;
+}
+
+/* ── État d'avancement : barres façon barre d'expérience ──────────────── */
+
+/* La valeur est toujours écrite en texte à côté de la barre ; la barre ne fait que la montrer. */
+.meters-group + .meters-group {
+  margin-top: var(--s5);
+}
+
+.meters-group > h3 {
+  margin-bottom: var(--s3);
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--s4) var(--s5);
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.prose .meters > li + li {
+  margin-top: 0;
+}
+
+.meter {
+  min-width: 0;
+}
+
+.meter__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.meter__name {
+  min-width: 0;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.meter__value {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.meter--done .meter__value {
+  color: var(--ok);
+}
+
+/* Piste creusée de dix cases carrées ; le remplissage répète le bloc du domaine, une case par bloc, et un bloc
+ * coupé montre la part qui manque. La valeur exacte est écrite au-dessus. */
+.meter__bar {
+  position: relative;
+  display: block;
+  aspect-ratio: 10 / 1;
+  max-height: 44px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--sunken-lo) calc(10% - 2px) 10%),
+    var(--sunken);
+  box-shadow: var(--bevel-sunken);
+  overflow: hidden;
+}
+
+.meter__fill {
+  position: absolute;
+  inset: 0;
+  background-size: 10% 100%;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+  clip-path: inset(0 calc(100% - var(--v) * 1%) 0 0);
+}
+
+/* Joint sombre entre deux blocs, pour qu'on les compte. */
+.meter__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgb(0 0 0 / 0.45) calc(10% - 2px) 10%);
+}
+
+.meter__note {
+  margin-top: var(--s1) !important;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.meters--strip {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+/* Le script pose data-reveal-ready, puis data-revealed quand la liste entre dans la fenêtre : les blocs se posent
+ * un par un. Sans script, ou avec le mouvement réduit, elle est pleine d'emblée. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-ready] .meter__fill {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  [data-revealed] .meter__fill {
+    animation: meter-fill 1000ms steps(10, end) both;
+  }
+
+  [data-revealed] .meter:nth-child(2) .meter__fill { animation-delay: 90ms; }
+  [data-revealed] .meter:nth-child(3) .meter__fill { animation-delay: 180ms; }
+  [data-revealed] .meter:nth-child(4) .meter__fill { animation-delay: 270ms; }
+  [data-revealed] .meter:nth-child(5) .meter__fill { animation-delay: 360ms; }
+  [data-revealed] .meter:nth-child(6) .meter__fill { animation-delay: 450ms; }
+}
+
+@keyframes meter-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 calc(100% - var(--v) * 1%) 0 0); }
+}
+
+/* ── Frise de la feuille de route : un fil de redstone et ses lampes ──── */
+
+:root,
+[data-theme='dark'] {
+  --dust-off: #4a1410;
+  --lamp-glow: rgb(255 196 92 / 0.45);
+}
+
+[data-theme='light'] {
+  --dust-off: #8c5a55;
+  --lamp-glow: rgb(255 170 40 / 0.55);
+}
+
+.frise {
+  margin: var(--s4) 0 0;
+}
+
+.frise__scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--s4) var(--s3) var(--s3);
+  background: var(--sunken);
+  box-shadow: var(--bevel-sunken);
+  scroll-snap-type: x proximity;
+}
+
+.frise__track {
+  display: flex;
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.prose .frise__track > li + li {
+  margin-top: 0;
+}
+
+.frise__step {
+  position: relative;
+  flex: 0 0 172px;
+  display: grid;
+  grid-template-rows: 22px 48px 1.4em auto auto;
+  align-content: start;
+  gap: var(--s1);
+  padding: 0 var(--s3) 0 0;
+  scroll-snap-align: start;
+}
+
+/* Le fil part du milieu de la lampe et va jusqu'à la lampe suivante. */
+.frise__step::before {
+  content: '';
+  position: absolute;
+  top: calc(22px + 4px + 22px);
+  left: 48px;
+  right: 0;
+  height: 4px;
+  background: var(--dust-off);
+}
+
+.frise__step:last-child::before {
+  display: none;
+}
+
+.frise__step--done:not(.frise__step--now)::before {
+  background: var(--accent-btn);
+  box-shadow: 0 -2px 0 var(--accent-hi) inset;
+  transform-origin: left center;
+}
+
+.frise__phase {
+  grid-row: 1;
+  align-self: end;
+  color: var(--ink-strong);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.frise__lamp {
+  grid-row: 2;
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.frise__lamp .lamp {
+  position: absolute;
+  inset: 0;
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 0 0 2px var(--edge);
+}
+
+.frise__step--done .lamp--on {
+  box-shadow: 0 0 0 2px var(--edge), 0 0 18px 4px var(--lamp-glow);
+}
+
+.frise__step time,
+.frise__when {
+  grid-row: 3;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.frise__step strong {
+  grid-row: 4;
+  color: var(--ink-strong);
+  line-height: 1.25;
+}
+
+.frise__text {
+  grid-row: 5;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.frise__now {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.frise__step--todo strong {
+  color: var(--ink);
+}
+
+.frise figcaption {
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Allumage, une lampe après l'autre, le signal courant le long du fil. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-ready] .frise__step--done .lamp--on {
+    opacity: 0;
+  }
+
+  [data-reveal-ready] .frise__step--done:not(.frise__step--now)::before {
+    transform: scaleX(0);
+  }
+
+  [data-revealed] .frise__step--done .lamp--on {
+    animation: lamp-on 160ms steps(2, end) both;
+    animation-delay: calc(var(--i) * 170ms);
+  }
+
+  [data-revealed] .frise__step--done:not(.frise__step--now)::before {
+    animation: dust-on 170ms steps(4, end) both;
+    animation-delay: calc(var(--i) * 170ms + 80ms);
+  }
+}
+
+@keyframes lamp-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dust-on {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Sur un téléphone, la frise se lit de haut en bas : le fil descend le long des lampes. */
+@media (max-width: 700px) {
+  .frise__scroll {
+    overflow: visible;
+    padding: var(--s3);
+  }
+
+  .frise__track {
+    flex-direction: column;
+  }
+
+  .frise__step {
+    flex: none;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: none;
+    column-gap: var(--s3);
+    padding: 0 0 var(--s4);
+  }
+
+  .frise__step > * {
+    grid-column: 2;
+  }
+
+  .frise__lamp {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    width: 40px;
+    height: 40px;
+  }
+
+  .frise__lamp .lamp {
+    width: 40px;
+    height: 40px;
+  }
+
+  .frise__phase,
+  .frise__step time,
+  .frise__when,
+  .frise__step strong,
+  .frise__text {
+    grid-row: auto;
+  }
+
+  .frise__step::before {
+    top: 40px;
+    bottom: 0;
+    left: 18px;
+    right: auto;
+    width: 4px;
+    height: auto;
+  }
+
+  .frise__step--done:not(.frise__step--now)::before {
+    transform-origin: center top;
+  }
+
+  .frise__now {
+    position: static;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-ready] .frise__step--done:not(.frise__step--now)::before {
+      transform: scaleY(0);
+    }
+
+    [data-revealed] .frise__step--done:not(.frise__step--now)::before {
+      animation-name: dust-on-v;
+    }
+  }
+}
+
+@keyframes dust-on-v {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
 }

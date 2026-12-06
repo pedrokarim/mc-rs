@@ -15,6 +15,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composer, reference, schemaScript } from './config-page.mjs';
 import { commandsList, commandCounts } from './commands-page.mjs';
+import { progressBoard, progressStrip, roadmapFrise, suiteCount, BENCH, SURVIVAL } from './progress.mjs';
+import { writeBlockFiles } from './blocks.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -110,6 +112,11 @@ function includes(html) {
     .replace('<!-- config-reference -->', reference)
     .replace('<!-- commands-list -->', commandsList)
     .replace(/\{\{commands\.(\w+)\}\}/g, (_, key) => String(commandCounts[key]))
+    .replace('<!-- progress-board -->', progressBoard())
+    .replace('<!-- progress-strip -->', progressStrip())
+    .replace('<!-- roadmap-frise -->', roadmapFrise())
+    .replace(/\{\{suite\.([\w+-]+)\}\}/g, (_, names) => suiteCount(names))
+    .replace(/\{\{(bench|survival)\.(ok|total)\}\}/g, (_, set, key) => String((set === 'bench' ? BENCH : SURVIVAL)[key]))
     .replace(/<!--\s*include:\s*([\w./-]+)\s*-->/g, (_, file) => readFileSync(join(here, 'content', file), 'utf8').trim());
 }
 
@@ -410,6 +417,7 @@ writeFileSync(
     .replace('class="ore__lo"', 'fill="#8a160d"')
     .replace(' aria-hidden="true"', ''),
 );
+writeBlockFiles(join(out, 'img', 'blocks'));
 if (!existsSync(join(out, '.nojekyll'))) writeFileSync(join(out, '.nojekyll'), '');
 
 console.log(`${PAGES.length + 1} pages écrites dans docs/, ${searchIndex.length} entrées de recherche.`);

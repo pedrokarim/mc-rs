@@ -80,8 +80,8 @@
     </article>
     <article class="panel">
       <h3><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3H8v2H6v2h2V5h2v2h2v2h-2v2H8v2H6v2H4v-2H2v2h2v2h2v-2h4v2h2v2h-2v2h2v-2h2v-2h-2v-4h2v-2h2v2h2v2h2v-2h2v-2h-2v2h-2v-2h-2V9h2V5h-4v2h-2V5h-2V3z" fill="currentColor"/></svg>Une partie de survie</h3>
-      <p>Des premières bûches au Nether, un bot joue la même partie sur les deux serveurs : 98 vérifications sur 107
-      donnent le même résultat, redstone et cultures comprises.</p>
+      <p>Des premières bûches au Nether, un bot joue la même partie sur les deux serveurs : 137 vérifications
+      sur 139 donnent le même résultat, redstone et cultures comprises.</p>
       <a href="pages/gameplay.html">Survie et gameplay</a>
     </article>
     <article class="panel">
@@ -109,19 +109,49 @@
 </section>
 
 <section class="home-section">
+  <h2>Où en est MC-RS</h2>
+  <p class="section-intro">Mesuré contre BDS 1.26.66.1 : 190 harnais du banc de parité sur 221
+  donnent les mêmes paquets.</p>
+  <ul class="meters meters--strip" data-reveal>
+<li class="meter" style="--v: 98.56">
+  <div class="meter__head"><a class="meter__name" href="pages/gameplay.html">Partie de survie</a><span class="meter__value">137 sur 139</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.6" aria-label="Partie de survie : 137 sur 139, vérifications identiques, des premières bûches au Nether, redstone et cultures comprises"><span class="meter__fill" style="background-image: url(img/blocks/log.svg)"></span></div>
+  <p class="meter__note">vérifications identiques, des premières bûches au Nether, redstone et cultures comprises</p>
+</li>
+<li class="meter" style="--v: 92.68">
+  <div class="meter__head"><a class="meter__name" href="pages/commands.html">Commandes</a><span class="meter__value">76 sur 82</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="92.7" aria-label="Commandes : 76 sur 82, commandes de BDS exécutées ; les autres sont annoncées avec leur complétion"><span class="meter__fill" style="background-image: url(img/blocks/command.svg)"></span></div>
+  <p class="meter__note">commandes de BDS exécutées ; les autres sont annoncées avec leur complétion</p>
+</li>
+<li class="meter" style="--v: 99.40">
+  <div class="meter__head"><a class="meter__name" href="pages/world.html">Biomes de l'Overworld</a><span class="meter__value">99,4 %</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.4" aria-label="Biomes de l'Overworld : 99,4 %, des colonnes ont le même biome que chez BDS, même graine"><span class="meter__fill" style="background-image: url(img/blocks/grass.svg)"></span></div>
+  <p class="meter__note">des colonnes ont le même biome que chez BDS, même graine</p>
+</li>
+<li class="meter" style="--v: 99.60">
+  <div class="meter__head"><a class="meter__name" href="pages/world.html#nether">Nether</a><span class="meter__value">99,6 %</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.6" aria-label="Nether : 99,6 %, des blocs identiques dans la zone la moins fidèle des trois relevées"><span class="meter__fill" style="background-image: url(img/blocks/netherrack.svg)"></span></div>
+  <p class="meter__note">des blocs identiques dans la zone la moins fidèle des trois relevées</p>
+</li>
+</ul>
+  <p class="home-section__more"><a href="pages/overview.html#avancement">Voir tous les domaines</a></p>
+</section>
+
+<section class="home-section">
   <h2>Deux étapes</h2>
   <div class="two-steps">
     <div class="panel hero__copy">
       <p class="label">En cours</p>
       <h3>Se comporter comme BDS</h3>
-      <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent les
-      la collision entre entités, la sauvegarde des mobs, le commerce des villageois et les vestiges de bastion.</p>
+      <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent
+      les villageois, les mobs volants, l'écoulement des liquides et l'essai avec le jeu 1.26.6x.</p>
     </div>
     <div class="panel hero__copy">
       <p class="label">Ensuite</p>
       <h3>Une plateforme de plugins</h3>
       <p>Des plugins qui ajoutent objets, blocs, entités et interfaces, reçus par le joueur à la connexion, sans
-      rien installer. Les plugins Lua, les packs servis par le serveur et Menu Forge en sont les premières briques.</p>
+      rien installer. Les plugins Lua (commandes, tâches, événements), les packs servis par le serveur et Menu Forge en sont
+      les premières briques.</p>
     </div>
   </div>
   <p class="home-section__more"><a href="pages/roadmap.html">Voir la feuille de route</a></p>
