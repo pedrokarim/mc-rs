@@ -6,7 +6,7 @@
 
 ## Mission
 
-Tu travailles sur **mc-rs** (`c:\Users\karim\Desktop\programming-laboratory\mc-rs\`), une réécriture de PocketMine-MP en Rust. Le serveur cible le protocol Bedrock 944 (Minecraft 1.26.10).
+Tu travailles sur **mc-rs** (ce dépôt), une réécriture de PocketMine-MP en Rust. Le serveur cible le protocol Bedrock 944 (Minecraft 1.26.10).
 
 **Ta mission unique pour cette session : porter intégralement le système d'inventaire de PocketMine-MP en Rust.** Le système actuel ne fonctionne pas (3 bugs critiques bloquants depuis des semaines). Bricoler les paquets individuellement n'a JAMAIS fonctionné — il faut porter le système entier.
 
