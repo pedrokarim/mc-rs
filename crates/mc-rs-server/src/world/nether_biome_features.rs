@@ -184,6 +184,8 @@ enum Feature {
     Delta,
     /// `minecraft:basalt_columns_feature` (`0x4985e50`).
     BasaltColumns,
+    /// `minecraft:_basalt_pillar_feature` (`0x49864b0`).
+    BasaltPillar,
 }
 
 /// Règle d'une passe : `iterations` positions, `x` et `z` dans le chunk, `y` dans `[y_min, y_max[`,
@@ -343,8 +345,19 @@ static SOULSAND: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                 },
             )
         },
-        // shortcut: `basalt_pillar_feature` (0x49864b0) et `soulsand_valley_fossil_surface_feature`
-        // (gabarits `nether_fossils`) absents ; à porter avec la suite de la vallée des âmes (document 28).
+        // `iterations` vaut `Math.Random(10, 20)` dans la règle. Deux mondes neufs de BDS 1.26.66.1 donnent les
+        // mêmes piliers : le nombre ne doit rien au hasard, mais il n'est tiré ni du générateur des positions ni
+        // de celui de la feature (les positions et les piliers des dix premiers essais tombent juste). Les dix
+        // premiers sont donc sûrs.
+        // shortcut: dix piliers par chunk au lieu de 10 à 19 ; « 10 + nextInt(11) d'un troisième MT de la
+        // graine de la règle » explique six des sept chunks qui contraignent le nombre et en contredit un
+        // (document 28) ; à reprendre en lisant l'évaluation Molang des `iterations` dans le binaire
+        rule(
+            "minecraft:basalt_pillar_feature",
+            10,
+            (0, 124),
+            Feature::BasaltPillar,
+        ),
         rule(
             "minecraft:crimson_roots_soul_sand_valley_feature",
             1,
@@ -410,6 +423,7 @@ fn place_rule(area: &mut DimArea, rule: &Rule, chunk_seed: u32, x0: i32, z0: i32
             } => ore(area, &mut r, pos, count, block, replace),
             Feature::Delta => delta(area, b, &mut r, pos),
             Feature::BasaltColumns => basalt_columns(area, b, &mut r, pos),
+            Feature::BasaltPillar => basalt_pillar(area, b, &mut r, pos),
         }
     }
 }
@@ -877,6 +891,84 @@ fn basalt_columns(
                     py += step;
                     budget -= 1;
                 }
+            }
+        }
+    }
+}
+
+/// `BasaltPillarFeature` de BDS (`0x49864b0`), lue dans le binaire Linux 1.26.52.3, différente de celle de
+/// Java : l'essai part d'une case d'air sous un plafond de netherrack, de sable ou de sol des âmes. Quatre
+/// chances (une par côté : x - 1, x + 1, z - 1, z + 1) sont tirées, puis la colonne descend tant que la case est
+/// de l'air, en posant le basalte et, de chaque côté, un bloc accroché (case d'air sous un bloc) avec la
+/// chance `0,87 + 0,08 × tirage`. Au sol, les quatre voisins du bas de la colonne reçoivent un basalte au-dessus
+/// d'eux s'ils ne sont pas de l'air, puis un disque de 7 × 7 : une case est retenue si `nextInt(10)` n'est pas
+/// sous `|dx × dz|`, et descend d'au plus trois cases pour se poser sur un bloc. Avant chaque pas de la colonne,
+/// BDS tire un flottant qu'il compare à 100 : toujours vrai, mais le tirage compte.
+fn basalt_pillar(
+    area: &mut DimArea,
+    b: &Blocks,
+    r: &mut BedrockRandom,
+    (x, y, z): (i32, i32, i32),
+) {
+    let air = |area: &DimArea, x: i32, y: i32, z: i32| area.get(x, y, z) == BLOCKS.air;
+    if !air(area, x, y, z) {
+        return;
+    }
+    let ceiling = area.get(x, y + 1, z);
+    if ceiling != b.netherrack && ceiling != b.soul_sand && ceiling != b.soul_soil {
+        return;
+    }
+    let mut chances = [
+        r.next_float(),
+        r.next_float(),
+        r.next_float(),
+        r.next_float(),
+    ];
+    const SIDES: [(i32, i32); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+    let mut py = y;
+    r.next_float();
+    if !air(area, x, py + 1, z) {
+        for c in &mut chances {
+            *c = *c * 0.08 + 0.87;
+        }
+        area.set(x, py, z, b.basalt);
+        loop {
+            for (i, (dx, dz)) in SIDES.iter().enumerate() {
+                let f = r.next_float();
+                if chances[i] > f
+                    && air(area, x + dx, py, z + dz)
+                    && !air(area, x + dx, py + 1, z + dz)
+                {
+                    area.set(x + dx, py, z + dz, b.basalt);
+                }
+            }
+            py -= 1;
+            r.next_float();
+            if !air(area, x, py, z) || air(area, x, py + 1, z) {
+                break;
+            }
+            area.set(x, py, z, b.basalt);
+        }
+    }
+    for (dx, dz) in SIDES {
+        if !air(area, x + dx, py, z + dz) {
+            area.set(x + dx, py + 1, z + dz, b.basalt);
+        }
+    }
+    for i in -3i32..=3 {
+        for j in -3i32..=3 {
+            let d = (i * j).abs();
+            if r.next_int(10) < d {
+                continue;
+            }
+            let (px, pz) = (x + i, z + j);
+            let mut qy = py;
+            for _ in 0..3 {
+                if !air(area, px, qy - 1, pz) {
+                    area.set(px, qy, pz, b.basalt);
+                    break;
+                }
+                qy -= 1;
             }
         }
     }
