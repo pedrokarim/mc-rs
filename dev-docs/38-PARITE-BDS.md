@@ -44,7 +44,8 @@ Pour chaque suite, `run/parity/results/<suite>/` garde de quoi rejouer l'analyse
    serveur (`client-side-chunk-generation-enabled=false` chez BDS, qui envoie alors des `LevelChunk` vides et
    répond aux `SubChunkRequest` du bot).
 2. Le bot se connecte à BDS (NetherNet), joue la mise en place (`setup`) puis chaque harnais ; ensuite il se
-   connecte à mc-rs (RakNet, après un `op` à la console) et rejoue exactement la même chose.
+   connecte à mc-rs (RakNet par défaut, NetherNet avec `-mcrs-network nethernet`, après un `op` à la console)
+   et rejoue exactement la même chose.
 3. La fenêtre d'un harnais va de sa première étape à la fin de son attente (`settle`, 1 s par défaut). La
    fenêtre `login` va de la connexion à 3 s après l'apparition.
 4. Les deux serveurs sont arrêtés (mc-rs est tué après 3 s : sa sauvegarde d'arrêt prend une trentaine de
@@ -305,9 +306,12 @@ scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,su
 | `survie-cultures` | `39-survie-cultures.json` | `randomTickSpeed` fixé le temps d'un harnais : champ de blé, cultures mûres, canne à sucre, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre labourée qui sèche, feu (posé, allumé au briquet, vitesses 0, 1 et 1000), glace et neige, rythme des ticks aléatoires |
 | `survie-regles` | `40-survie-regles.json` | une règle changée depuis la console par harnais, l'action qu'elle gouverne, puis la valeur par défaut remise (tableau ci-dessous) |
 
-Le bot se connecte à mc-rs en RakNet, seul transport de mc-rs au 5 décembre 2026 ; le client 1.26.65 ne
-passe que par NetherNet. Une suite réussie ne dit donc rien de ce que verra le vrai client tant qu'un bot ne
-s'est pas connecté à mc-rs en NetherNet.
+Le client 1.26.65 ne passe que par NetherNet. Le tableau de la section « État » vient d'un lancement complet
+avec mc-rs en NetherNet, le 6 décembre 2026 : 190 harnais réussis sur 221. Un lancement précédent, quelques
+heures plus tôt sur `main` c309e50 (vingt suites), avait laissé quatre échecs (`casse-pierre-main-nue`,
+`zombie-attaque`, `piston`, `arbre`) qui passent quand on les rejoue, en NetherNet comme en RakNet, et
+`cultures-mures`, qui échouait dans les deux transports du côté de BDS (blé au stade 5 ou 6 après 15 s à
+`randomTickSpeed` 1000, contre 7 chez mc-rs) et passe sur le dernier lancement.
 
 Les étapes propres à ces suites (`fall`, `eat`, `attack`, `reconnect`, `restart`, `player2`, `chat`) sont dans
 le tableau des étapes, plus haut. Le bot suit les entités (`AddActor`, `AddPlayer`, mouvements), répond à
@@ -573,9 +577,14 @@ labourée qui sèche, feu, glace et neige, rythme des ticks aléatoires.
 
 ## État
 
+Dernier lancement complet : 6 décembre 2026, branche `agent/parity` sur `main` 665a2a8, BDS 1.26.66.1, mc-rs
+en NetherNet (`bds-capture parity -mcrs-network nethernet`), une heure environ pour les vingt et une suites.
+Les échecs hors écarts connus de ce lancement (`armure-brisee`, `plaque-bois`, `citrouille-pasteque`) sont
+ceux que la partie de survie signale déjà comme variables d'un lancement à l'autre.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**84 harnais, 62 réussis, 22 échoués.**
+**221 harnais, 190 réussis, 31 échoués.**
 
 ### Suite `connexion`
 
@@ -583,10 +592,10 @@ Séquence de connexion et paquets de départ, monde neuf en survie. Fichier : `
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `paquets-de-connexion` | réseau | **échoué** | Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData. ordre des paquets (40 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack) (26 écarts) |
+| `paquets-de-connexion` | réseau | **échoué** | Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData. ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après LevelEventGeneric) (31 écarts) |
 | `startgame` | réseau | **échoué** | Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs). StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4 (6 écarts) |
 | `item-registry` | réseau | **échoué** | Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs). ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat" (4631 écarts) |
-| `creative-content` | objets | **échoué** | Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS. CreativeContent : [0].Groups[5].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]" (103 écarts) |
+| `creative-content` | objets | **échoué** | Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS. CreativeContent : [0].Groups[92].Icon.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]" (31 écarts) |
 | `crafting-data` | objets | **échoué** | Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge. CraftingData : [0].ShapedRecipes[0].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1 (13330 écarts) |
 | `biome-definitions` | génération | réussi |  |
 | `commandes-disponibles` | commandes | **échoué** | Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf). AvailableCommands, commandes : 82 valeur(s) chez BDS, 100 chez mc-rs (19 écarts) |
@@ -626,6 +635,7 @@ Commandes courantes lancées par le joueur (opérateur) : réponse au joueur et 
 | `give` | commandes | réussi |  |
 | `give-empile` | commandes | réussi |  |
 | `clear` | commandes | **échoué** | Inventaire : après /clear, BDS vide la case du curseur (InventorySlot) puis renvoie tout l'inventaire, un InventoryContent par fenêtre (0, 119, 120, 124) ; mc-rs le renvoie aussi en entier, au format de PMMP (InventoryManager::syncAll : chaque fenêtre vidée puis renvoyée, curseur et grille de l'interface 124 par InventorySlot). synchronisation de l'inventaire : en trop chez mc-rs : InventoryContent (après (début)) (8 écarts) |
+| `clear-armure` | commandes | réussi |  |
 | `tp` | commandes | réussi |  |
 | `setblock` | commandes | réussi |  |
 | `fill` | commandes | réussi |  |
@@ -646,7 +656,7 @@ Pose et cassage de blocs par le joueur en survie, sur une plateforme de pierre e
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `pose-terre` | blocs | **échoué** | Blocs : autour de la pose, BDS renvoie le bloc cliqué, le bloc posé et leurs voisins du dessus et du dessous (7 UpdateBlock) ; mc-rs n'envoie que le bloc posé, comme PMMP. UpdateBlock : (liste) : 7 élément(s) chez BDS, 1 chez mc-rs (6 écarts) |
+| `pose-terre` | blocs | réussi |  |
 | `casse-terre-main-nue` | blocs | **échoué** | Blocs : BDS renvoie plusieurs fois l'air du bloc cassé et de ses voisins (9 UpdateBlock) ; mc-rs n'envoie que le bloc cassé, comme PMMP. UpdateBlock : (liste) : 9 élément(s) chez BDS, 1 chez mc-rs (4 écarts) |
 | `casse-pierre-pioche` | blocs | réussi |  |
 | `casse-pierre-main-nue` | blocs | réussi |  |
@@ -670,7 +680,7 @@ Apparition et déplacement des mobs : cochons invoqués dans un enclos en altitu
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `apparition-cochon` | entités | **échoué** | Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob. AddActor : [0].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs (20 écarts) |
+| `apparition-cochon` | entités | réussi |  |
 | `cochons-errants` | entités | réussi |  |
 
 ### Suite `postes`
@@ -706,7 +716,7 @@ Gestes dans l'inventaire et artisanat dans la grille 2 × 2, par demandes de pil
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `ouvrir-inventaire` | objets | **échoué** | Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv). ContainerOpen : [0].ContainerEntityUniqueID : BDS = "$entity", mc-rs = "$self" (2 écarts) |
+| `ouvrir-inventaire` | objets | réussi |  |
 | `deplacer-pile` | objets | réussi |  |
 | `partager-pile` | objets | réussi |  |
 | `planches` | artisanat | réussi |  |
@@ -728,8 +738,228 @@ Tir à l'arc en survie, sur une plateforme de pierre en y = 199 : flèche tiré
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `tir-arc` | entites | **échoué** | Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP. LevelSoundEvent : (liste) : 4 élément(s) chez BDS, 2 chez mc-rs (3 écarts) |
+| `tir-arc` | entites | réussi |  |
 | `ramasser-fleche` | entites | réussi |  |
+
+### Suite `dimensions`
+
+Changements de dimension : passage au Nether par commande sous la pluie, mort dans le Nether et réapparition dans l'Overworld, puis portail du Nether allumé au briquet. Le joueur, protégé par Résistance et Résistance au feu, arrive sur une plateforme d'obsidienne entourée d'air posée autour de (0, 100, 0) dans le Nether ; le point d'apparition (0, 200, 0) de l'Overworld est sur une dalle de pierre. Les paquets Event des commandes (statistiques, absentes de mc-rs) ne sont pas comparés. Fichier : `harnesses/12-dimensions.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `portail-vers-le-nether` | dimensions | réussi |  |
+| `pluie-puis-nether` | dimensions | réussi |  |
+| `mort-dans-le-nether` | dimensions | réussi |  |
+
+### Suite `survie-outils`
+
+Partie de survie, premier chapitre : bûches cassées à la main, planches, établi, bâtons, pioche en bois, pierre, pioche en pierre, minerais de fer et de charbon, four, cuisson, pioche en fer. Le joueur reste en (0,5 ; 200 ; 0,5) sur une plateforme de pierre en y = 199 ; les blocs à casser sont posés au-dessus de sa tête (colonne x = 0, z = 0, y = 202 à 205) : leurs objets lui tombent dessus, dans un puits de verre (y = 202 à 206) qui les empêche de s'écarter, et sont ramassés sans qu'il bouge. Les bûches, la pierre et les minerais sont mis en place par commande, cassés à la main. Fichier : `harnesses/30-survie-outils.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `buche-main-nue` | survie | réussi |  |
+| `planches` | artisanat | réussi |  |
+| `etabli-et-batons` | artisanat | réussi |  |
+| `pose-etabli` | survie | réussi |  |
+| `pioche-en-bois` | artisanat | réussi |  |
+| `pierre` | survie | réussi |  |
+| `pioche-en-pierre` | artisanat | réussi |  |
+| `minerais` | survie | **échoué** | Hasard : le minerai de charbon donne de 0 à 2 points d'XP, orbes et XP peuvent différer d'un lancement à l'autre. AddActor : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `four` | postes | **échoué** | Hasard : l'XP reprend celle du charbon de minerais, et la part fractionnaire de l'XP de fonte (0,7 par lingot) se tire au hasard chez les deux serveurs. attributs : [0].Value : BDS = 0.5714285969734192, mc-rs = 0.2857142984867096 |
+| `pioche-en-fer` | artisanat | réussi |  |
+
+### Suite `survie-vie`
+
+Partie de survie, deuxième chapitre : faim et repas, chute, régénération, noyade, lave, feu, mort, objets lâchés et ramassés, XP. Le point d'apparition (0, 200, 0) est une case entourée de verre, pour que les objets lâchés à la mort restent à portée de la réapparition ; colonne d'eau en (4, 200, 4), lave en (-4, 200, -4) et feu en (-4, 200, 4), chacun dans sa cage de verre. Chaque harnais qui blesse commence par Soin instantané. Fichier : `harnesses/31-survie-vie.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `faim-et-repas` | joueur | réussi |  |
+| `potion-et-lait` | joueur | réussi |  |
+| `chute` | joueur | réussi |  |
+| `regeneration` | joueur | réussi |  |
+| `noyade` | joueur | réussi |  |
+| `lave` | joueur | réussi |  |
+| `feu` | joueur | réussi |  |
+| `mort-et-objets` | joueur | réussi |  |
+
+### Suite `survie-blocs`
+
+Partie de survie, troisième chapitre : coffre, porte, torche, lit (nuit sautée, point de réapparition), seaux d'eau et de lave, culture du blé, pêche. Plateforme de pierre en y = 198 et 199, inventaire gardé à la mort (la mort et les objets lâchés sont dans `survie-vie`) ; sources d'eau en (-4, 199, -4) et (4, 199, 0), source de lave en (-4, 199, 4), terre à labourer en (2, 199, 0) et (3, 199, 0). Fichier : `harnesses/32-survie-blocs.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `coffre` | survie | réussi |  |
+| `porte` | survie | réussi |  |
+| `torche` | survie | réussi |  |
+| `lit-et-nuit` | survie | **échoué** | Drapeau MOVING (34) : BDS le met et l'ôte sans cesse après le réveil, en corrigeant la position du bot, qui ne retombe pas des 0,1 bloc où le pose le réveil ; mc-rs ne gère pas ce drapeau. SetActorData : [0].EntityMetadata.0 : BDS = 844476470263808, mc-rs = 844459290394624 |
+| `reapparition-au-lit` | survie | **échoué** | Position de la mort : chez BDS, le joueur posé à 0,1 bloc du sol au réveil retombe (corrections de mouvement du serveur) ; mc-rs ne simule pas le mouvement du joueur et le laisse à 0,1 bloc. Respawn : [0].Position[1] : BDS = 201.62001037597656, mc-rs = 201.72000122070312 |
+| `seau-d-eau` | survie | réussi |  |
+| `seau-de-lave` | survie | réussi |  |
+| `culture` | survie | **échoué** | Hasard : la poudre d'os fait pousser le blé de 2 à 5 stades, les stades intermédiaires diffèrent d'un lancement à l'autre. UpdateBlock : 6 valeur(s) chez BDS, 5 chez mc-rs (4 écarts) |
+| `peche` | survie | réussi |  |
+
+### Suite `survie-combat`
+
+Partie de survie, quatrième chapitre : armure de fer enfilée, épée de fer, zombie puis squelette invoqués à quelques blocs du joueur, sur une plateforme bordée de verre (chez BDS, les flèches du squelette poussaient le joueur dans le vide). Dégâts infligés et reçus, recul, mort du mob, objets et XP lâchés. L'IA des mobs (agent mobs) décide de leurs déplacements : seuls les effets des coups sont comparés. Fichier : `harnesses/33-survie-combat.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `armure` | combat | réussi |  |
+| `coups-sur-zombie` | combat | **échoué** | Mobs (chantier mobs) : des deux côtés, le zombie meurt au troisième coup d'épée (armure naturelle de 2, feu du soleil dès l'apparition) ; l'ordre des ActorEvent dépend du moment des coups du bot par rapport au feu, et le bot de mc-rs reçoit les paquets du premier zombie environ 300 ms en retard, derrière des LevelChunk. Le zombie en feu met parfois le joueur en feu chez BDS, pas chez mc-rs. mc-rs : attaque : aucune entité minecraft:zombie connue (13 écarts) |
+| `zombie-attaque` | combat | réussi |  |
+| `squelette` | combat | **échoué** | Mobs (chantier mobs) : chez BDS, les coups d'épée du bot ne touchent pas le squelette, qui survit et tire ; chez mc-rs ils le tuent. Les deux squelettes marchent vers le joueur puis tirent environ 3 s après leur apparition. ActorEvent : (liste) : 9 élément(s) chez BDS, 7 chez mc-rs (8 écarts) |
+| `usure-epee` | combat | **échoué** | Suite des harnais de combat : chez BDS l'épée ne touche pas le squelette (harnais squelette), d'où une usure plus faible ; plastron et chair putréfiée varient avec le hasard des coups et du butin. inventaire : (liste) : 2 élément(s) chez BDS, 3 chez mc-rs (4 écarts) |
+| `armure-brisee` | combat | **échoué** | LevelSoundEvent : 3 valeur(s) chez BDS, 2 chez mc-rs (2 écarts) |
+| `armure-pose` | combat | réussi |  |
+| `squelette-tir` | combat | réussi |  |
+
+### Suite `survie-nether`
+
+Partie de survie, cinquième chapitre : portail du Nether en obsidienne (cadre de 4 × 5 dans le plan z = 2, base posée à la main, le reste par /fill), allumé au briquet, traversé dans les deux sens. Le relief du Nether diffère entre les serveurs : seuls les changements de dimension et l'état du joueur sont comparés. Fichier : `harnesses/34-survie-nether.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `cadre` | dimensions | réussi |  |
+| `allumage` | dimensions | réussi |  |
+| `vers-le-nether` | dimensions | réussi |  |
+| `retour` | dimensions | **échoué** | Monde du Nether différent entre BDS et mc-rs autour du portail d'arrivée : chez BDS, le joueur sorti du portail étouffe dans un bloc (cause 4), brûle (causes 6 et 7) et perd des points. Certains lancements, BDS le repousse hors du bloc et le /tp de retour le pose à côté du portail, sans ChangeDimension. ChangeDimension : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (3 écarts) |
+
+### Suite `survie-sauvegarde`
+
+Partie de survie, sixième chapitre : état du joueur et du monde conservé à la déconnexion puis à l'arrêt du serveur. Avant de partir, le joueur a un inventaire et une armure, 7 points de dégâts, de la faim, 5 niveaux d'XP, l'effet Vitesse, un point de réapparition en (3, 200, 3), un coffre rempli et un bloc posé. Fichier : `harnesses/35-survie-sauvegarde.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `avant-depart` | sauvegarde | réussi |  |
+| `reconnexion` | sauvegarde | réussi |  |
+| `coffre-apres-reconnexion` | sauvegarde | réussi |  |
+| `redemarrage` | sauvegarde | réussi |  |
+| `coffre-apres-redemarrage` | sauvegarde | réussi |  |
+| `point-de-reapparition` | sauvegarde | réussi |  |
+
+### Suite `survie-deux-joueurs`
+
+Partie de survie, septième chapitre : un second joueur (« Survivant2 », hors ligne) rejoint la partie. Les deux joueurs se voient, discutent, se frappent et échangent un objet lâché. BDS passe par RakNet, seul transport où il accepte un joueur sans compte Xbox ; seuls les paquets reçus par le premier joueur sont comparés. La régénération naturelle est coupée : elle rend un point toutes les 4 s, à un moment différent sur chaque serveur, et faussait la santé relevée 1 s après le coup de poing. Fichier : `harnesses/36-survie-deux-joueurs.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `arrivee` | joueurs | **échoué** | Choix assumé, comme à la connexion : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde »). AddPlayer : [0].GameType : BDS = 5, mc-rs = 0 |
+| `chat` | joueurs | réussi |  |
+| `deplacement` | joueurs | réussi |  |
+| `coup-d-epee` | joueurs | réussi |  |
+| `coup-de-poing` | joueurs | réussi |  |
+| `echange` | joueurs | réussi |  |
+
+### Suite `survie-liquides`
+
+Partie de survie, liquides : eau et lave versées au seau, écoulement (forme et vitesse, à une seconde puis après stabilisation), eau reprise, source infinie, obsidienne, galet et pierre. Plateforme de pierre de y = 196 à 199 sur 33 × 33 blocs, rigoles creusées dans le sol en z = 8 et z = 12. Fichier : `harnesses/37-survie-liquides.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `eau-versee` | liquides | réussi |  |
+| `eau-etalee` | liquides | réussi |  |
+| `eau-reprise` | liquides | réussi |  |
+| `eau-sechee` | liquides | réussi |  |
+| `lave-versee` | liquides | réussi |  |
+| `lave-etalee` | liquides | réussi |  |
+| `eau-infinie` | liquides | réussi |  |
+| `obsidienne` | liquides | réussi |  |
+| `galet` | liquides | réussi |  |
+| `pierre` | liquides | réussi |  |
+| `dalle-noyee` | liquides | réussi |  |
+| `dalle-videe` | liquides | réussi |  |
+
+### Suite `survie-redstone`
+
+Redstone mesurée contre BDS : chaque rangée de la plateforme (z pair de 2 à 50) porte un montage posé par /setblock dans la mise en place, déclenché par un levier, un bouton, une plaque, un bloc posé. Les changements de blocs sont comparés avec leur tick depuis le premier ; hors du harnais fil, la région commence après le levier, dont le délai jusqu'au circuit varie de 1 à 3 ticks chez BDS. Fichier : `harnesses/38-survie-redstone.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `fil` | redstone | réussi |  |
+| `fil-eteint` | redstone | réussi |  |
+| `repeteurs` | redstone | réussi |  |
+| `repeteurs-eteints` | redstone | réussi |  |
+| `torche` | redstone | réussi |  |
+| `torche-rallumee` | redstone | réussi |  |
+| `comparateur` | redstone | réussi |  |
+| `comparateur-eteint` | redstone | réussi |  |
+| `bouton-pierre` | redstone | réussi |  |
+| `bouton-bois` | redstone | réussi |  |
+| `plaque` | redstone | réussi |  |
+| `plaque-bois` | redstone | **échoué** | changements [1 199 40] → [6 202 40] : [2].Tick : BDS = 12, mc-rs = 3 (4 écarts) |
+| `piston` | redstone | réussi |  |
+| `piston-retour` | redstone | réussi |  |
+| `piston-collant` | redstone | réussi |  |
+| `piston-collant-retour` | redstone | réussi |  |
+| `piston-douze` | redstone | réussi |  |
+| `piston-treize` | redstone | réussi |  |
+| `piston-obsidienne` | redstone | réussi |  |
+| `observateur` | redstone | réussi |  |
+| `dropper` | redstone | réussi |  |
+| `entonnoirs` | redstone | réussi |  |
+| `entonnoir-seul` | redstone | réussi |  |
+| `trappe` | redstone | réussi |  |
+| `trappe-fermee` | redstone | réussi |  |
+| `rails-propulses` | redstone | réussi |  |
+| `rails-propulses-eteints` | redstone | réussi |  |
+| `rail-detecteur` | redstone | réussi |  |
+| `porte-de-fer` | redstone | réussi |  |
+| `porte-de-fer-fermee` | redstone | réussi |  |
+| `distributeur` | redstone | réussi |  |
+| `distributeur-galet` | redstone | réussi |  |
+| `trappe-bois` | blocs | réussi |  |
+| `portillon` | blocs | réussi |  |
+
+### Suite `survie-cultures`
+
+Cultures et ticks aléatoires sur une plateforme de pierre en altitude. randomTickSpeed reste à 0 hors des harnais qui le montent ; les règles soumises au hasard sont comparées par recensement (nombre de blocs de chaque état), les états d'arrivée bloc par bloc. Fichier : `harnesses/39-survie-cultures.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `rythme-ble` | cultures | réussi |  |
+| `cultures-mures` | cultures | réussi |  |
+| `canne-cactus` | cultures | réussi |  |
+| `citrouille-pasteque` | cultures | **échoué** | blocs [0 200 15] → [2 200 20] : [10] : BDS = "1 200 19 minecraft:melon_stem[facing_direction=0,growth=4]", mc-rs = "1 200 19 minecraft:melon_stem[facing_direction=5,growth=7]" (2 écarts) |
+| `arbre` | cultures | réussi |  |
+| `poudre-d-os` | cultures | réussi |  |
+| `terre-sechee` | cultures | réussi |  |
+| `feu-pose` | feu | réussi |  |
+| `feu-ticks` | feu | réussi |  |
+| `feu-briquet` | feu | réussi |  |
+| `feu-vitesse-1` | feu | réussi |  |
+| `rythme-glace` | cultures | réussi |  |
+| `glace-neige` | cultures | réussi |  |
+
+### Suite `survie-regles`
+
+Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis la console, joue l'action qu'elle gouverne et remet la valeur par défaut. Fichier : `harnesses/40-survie-regles.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `regles-du-client` | regles | réussi |  |
+| `gamerule-joueur` | regles | réussi |  |
+| `commandes-muettes` | regles | réussi |  |
+| `jour-fige` | regles | réussi |  |
+| `sans-apparition` | regles | réussi |  |
+| `sans-chute` | regles | réussi |  |
+| `sans-regeneration` | regles | réussi |  |
+| `sans-feu` | regles | réussi |  |
+| `sans-noyade` | regles | réussi |  |
+| `gel` | regles | réussi |  |
+| `sans-gel` | regles | réussi |  |
+| `garde-inventaire` | regles | réussi |  |
+| `sans-message-de-mort` | regles | réussi |  |
+| `reapparition-immediate` | regles | réussi |  |
+| `rayon-zero` | regles | réussi |  |
+| `rayon-deux` | regles | réussi |  |
+| `sans-drops-de-blocs` | regles | réussi |  |
+| `sans-butin` | regles | réussi |  |
+| `kill-wagonnet` | regles | réussi |  |
+| `tnt-inerte` | regles | réussi |  |
+| `feu-sans-tick` | regles | réussi |  |
+| `creeper-sans-degats` | regles | réussi |  |
+| `sans-pvp` | regles | réussi |  |
 
 ### Détail des écarts
 
@@ -740,7 +970,6 @@ Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunk
 Écart connu : Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData.
 
 ```text
-ordre des paquets (40 types suivis) : absent de mc-rs : LevelEventGeneric (après ResourcePackStack)
 ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après LevelEventGeneric)
 ordre des paquets (40 types suivis) : absent de mc-rs : SetSpawnPosition (après ItemRegistry)
 ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAdventureSettings (après SetCommandsEnabled)
@@ -765,7 +994,8 @@ ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après Availabl
 ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après Respawn)
 ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAttributes (après Respawn)
 ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après ChunkRadiusUpdated)
-… 1 écart(s) de plus
+ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
+… 6 écart(s) de plus
 ```
 
 #### `connexion/startgame`
@@ -825,32 +1055,32 @@ Inventaire créatif : groupes et entrées.
 Écart connu : Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS.
 
 ```text
-CreativeContent : [0].Groups[5].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Groups[35].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wheat[growth=0]"
-CreativeContent : [0].Groups[82].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:bed[direction=0,head_piece_bit=0,occupied_bit=0]"
 CreativeContent : [0].Groups[92].Icon.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Groups[101].Icon.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:oak_hanging_sign[attached_bit=0,facing_direction=0,ground_sign_direction=0,hanging=0]"
-CreativeContent : [0].Items[170].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:wooden_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[171].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:spruce_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[172].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:birch_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[173].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:jungle_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[174].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:acacia_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[175].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:dark_oak_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[176].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:mangrove_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[177].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:poplar_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[178].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:cherry_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[179].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:pale_oak_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[180].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:bamboo_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[181].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:iron_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[182].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:crimson_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[183].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:warped_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[184].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[185].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:exposed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[186].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:weathered_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[187].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:oxidized_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[188].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:waxed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-CreativeContent : [0].Items[189].Item.BlockRuntimeID : BDS = 0, mc-rs = "minecraft:waxed_exposed_copper_door[door_hinge_bit=0,minecraft:cardinal_direction=\"south\",open_bit=0,upper_block_bit=0]"
-… 78 écart(s) de plus
+CreativeContent : [0].Items[541].Item.BlockRuntimeID : BDS = "minecraft:cyan_terracotta", mc-rs = 0
+CreativeContent : [0].Items[818].Item.BlockRuntimeID : BDS = "minecraft:pointed_dripstone[dripstone_thickness=\"tip\",hanging=1]", mc-rs = "minecraft:pointed_dripstone[dripstone_thickness=\"tip\",hanging=0]"
+CreativeContent : [0].Items[829].Item.BlockRuntimeID : BDS = "minecraft:big_dripleaf[big_dripleaf_head=1,big_dripleaf_tilt=\"none\",minecraft:cardinal_direction=\"south\"]", mc-rs = "minecraft:big_dripleaf[big_dripleaf_head=0,big_dripleaf_tilt=\"none\",minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[830].Item.BlockRuntimeID : BDS = "minecraft:small_dripleaf_block[minecraft:cardinal_direction=\"east\",upper_block_bit=1]", mc-rs = "minecraft:small_dripleaf_block[minecraft:cardinal_direction=\"south\",upper_block_bit=0]"
+CreativeContent : [0].Items[838].Item.BlockRuntimeID : BDS = "minecraft:amethyst_cluster[minecraft:block_face=\"up\"]", mc-rs = "minecraft:amethyst_cluster[minecraft:block_face=\"down\"]"
+CreativeContent : [0].Items[839].Item.BlockRuntimeID : BDS = "minecraft:large_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:large_amethyst_bud[minecraft:block_face=\"down\"]"
+CreativeContent : [0].Items[840].Item.BlockRuntimeID : BDS = "minecraft:medium_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:medium_amethyst_bud[minecraft:block_face=\"down\"]"
+CreativeContent : [0].Items[841].Item.BlockRuntimeID : BDS = "minecraft:small_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:small_amethyst_bud[minecraft:block_face=\"down\"]"
+CreativeContent : [0].Items[843].Item.BlockRuntimeID : BDS = "minecraft:sulfur_spike[dripstone_thickness=\"tip\",hanging=1]", mc-rs = "minecraft:sulfur_spike[dripstone_thickness=\"tip\",hanging=0]"
+CreativeContent : [0].Items[857].Item.BlockRuntimeID : BDS = "minecraft:brown_mushroom_block[huge_mushroom_bits=14]", mc-rs = "minecraft:brown_mushroom_block[huge_mushroom_bits=0]"
+CreativeContent : [0].Items[858].Item.BlockRuntimeID : BDS = "minecraft:red_mushroom_block[huge_mushroom_bits=14]", mc-rs = "minecraft:red_mushroom_block[huge_mushroom_bits=0]"
+CreativeContent : [0].Items[859].Item.BlockRuntimeID : BDS = "minecraft:mushroom_stem[huge_mushroom_bits=15]", mc-rs = "minecraft:mushroom_stem[huge_mushroom_bits=0]"
+CreativeContent : [0].Items[1443].Item.BlockRuntimeID : BDS = "minecraft:suspicious_sand[brushed_progress=0,hanging=1]", mc-rs = "minecraft:suspicious_sand[brushed_progress=0,hanging=0]"
+CreativeContent : [0].Items[1444].Item.BlockRuntimeID : BDS = "minecraft:suspicious_gravel[brushed_progress=0,hanging=1]", mc-rs = "minecraft:suspicious_gravel[brushed_progress=0,hanging=0]"
+CreativeContent : [0].Items[1475].Item.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1476].Item.BlockRuntimeID : BDS = "minecraft:trapped_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:trapped_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1477].Item.BlockRuntimeID : BDS = "minecraft:ender_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:ender_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1478].Item.BlockRuntimeID : BDS = "minecraft:copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1479].Item.BlockRuntimeID : BDS = "minecraft:exposed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:exposed_copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1480].Item.BlockRuntimeID : BDS = "minecraft:weathered_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:weathered_copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1481].Item.BlockRuntimeID : BDS = "minecraft:oxidized_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:oxidized_copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1482].Item.BlockRuntimeID : BDS = "minecraft:waxed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1483].Item.BlockRuntimeID : BDS = "minecraft:waxed_exposed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_exposed_copper_chest[minecraft:cardinal_direction=\"south\"]"
+CreativeContent : [0].Items[1484].Item.BlockRuntimeID : BDS = "minecraft:waxed_weathered_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_weathered_copper_chest[minecraft:cardinal_direction=\"south\"]"
+… 6 écart(s) de plus
 ```
 
 #### `connexion/crafting-data`
@@ -1104,8 +1334,8 @@ blocs [0 -64 0] → [15 -60 15] : [869] : BDS = "10 -60 13 minecraft:deepslate[p
 ```text
 SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
 SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":1}
-SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":1,"PlayerUniqueID":"$self","Tick":322}
-SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":1,"PlayerUniqueID":"$self","Tick":1382}}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":1,"PlayerUniqueID":"$self","Tick":323}
+SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":1,"PlayerUniqueID":"$self","Tick":1674}}
 UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":28159,"VerticalFlySpeed":1,"WalkSpeed":0.100000001490116… (228 car.)
 ```
@@ -1117,8 +1347,8 @@ UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissio
 ```text
 SetPlayerGameType, UpdatePlayerGameType : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
 SetPlayerGameType, UpdatePlayerGameType : [0].SetPlayerGameType : absent chez BDS, mc-rs = {"GameType":0}
-SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":0,"PlayerUniqueID":"$self","Tick":349}
-SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":0,"PlayerUniqueID":"$self","Tick":1409}}
+SetPlayerGameType, UpdatePlayerGameType : [0].UpdatePlayerGameType : absent chez mc-rs, BDS = {"GameType":0,"PlayerUniqueID":"$self","Tick":350}
+SetPlayerGameType, UpdatePlayerGameType : [1] : seulement chez mc-rs : {"UpdatePlayerGameType":{"GameType":0,"PlayerUniqueID":"$self","Tick":1701}}
 UpdateAbilities : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 UpdateAbilities : [0] : seulement chez mc-rs : {"AbilityData":{"CommandPermissions":1,"EntityUniqueID":"$self","Layers":[{"Abilities":1048575,"FlySpeed":0.05000000074505806,"Type":1,"Values":255,"VerticalFlySpeed":1,"WalkSpeed":0.10000000149011612… (226 car.)
 ```
@@ -1136,21 +1366,6 @@ synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après Inv
 synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
 synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
 synchronisation de l'inventaire : en trop chez mc-rs : InventorySlot (après InventoryContent)
-```
-
-#### `blocs/pose-terre`
-
-Terre tenue en main posée sur la face du dessus de la pierre en (2, 199, 0).
-
-Écart connu : Blocs : autour de la pose, BDS renvoie le bloc cliqué, le bloc posé et leurs voisins du dessus et du dessous (7 UpdateBlock) ; mc-rs n'envoie que le bloc posé, comme PMMP.
-
-```text
-UpdateBlock : (liste) : 7 élément(s) chez BDS, 1 chez mc-rs
-UpdateBlock : [0].NewBlockRuntimeID : BDS = "minecraft:air", mc-rs = "minecraft:dirt"
-UpdateBlock : [0].Position[1] : BDS = 198, mc-rs = 200
-UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,201,0]}
-UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:dirt","Position":[2,200,0]}
-UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:dirt","Position":[2,200,0]}
 ```
 
 #### `blocs/casse-terre-main-nue`
@@ -1177,35 +1392,6 @@ MovePlayer : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 MovePlayer : [0] : seulement chez mc-rs : {"EntityRuntimeID":"$self","HeadYaw":0,"Mode":2,"OnGround":true,"Pitch":0,"Position":[0.5,201.6199951171875,0.5],"RiddenEntityRuntimeID":0,"TeleportData":{"set":true,"val":{"TeleportCause":0,"Teleport… (230 car.)
 ```
 
-#### `mobs/apparition-cochon`
-
-Cinq cochons invoqués dans l'enclos : AddActor (type, position, attributs).
-
-Écart connu : Entités : AddActor d'un mob ne porte que la santé chez mc-rs ; BDS envoie neuf attributs (movement, underwater_movement, lava_movement, absorption, luck, friction_modifier, bounciness, air_drag_modifier), dont certaines valeurs viennent de la définition de chaque mob.
-
-```text
-AddActor : [0].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
-AddActor : [0].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
-AddActor : [0].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
-AddActor : [0].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [1].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
-AddActor : [1].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
-AddActor : [1].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
-AddActor : [1].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [2].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
-AddActor : [2].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
-AddActor : [2].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
-AddActor : [2].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [3].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
-AddActor : [3].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
-AddActor : [3].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
-AddActor : [3].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-AddActor : [4].Attributes : 9 élément(s) chez BDS, 1 chez mc-rs
-AddActor : [4].Attributes[1] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:movement","Value":0.25}
-AddActor : [4].Attributes[2] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:underwater_movement","Value":0.019999999552965164}
-AddActor : [4].Attributes[3] : seulement chez BDS : {"Max":3.4028234663852886e+38,"Min":0,"Name":"minecraft:lava_movement","Value":0.019999999552965164}
-```
-
 #### `postes/meule`
 
 La pioche enchantée passe à la meule : enchantements retirés et orbes d'expérience.
@@ -1220,27 +1406,163 @@ ItemStackResponse : [1].Responses[0].Status : BDS = 9, mc-rs = 0
 AddActor : [0] : BDS = "0 paquet(s)", mc-rs = "1 paquet(s)"
 ```
 
-#### `inventaire/ouvrir-inventaire`
+#### `survie-outils/minerais`
 
-Touche d'inventaire : Interact « ouvrir l'inventaire », réponse ContainerOpen du serveur.
+Trois minerais de fer et un de charbon minés à la pioche en pierre : fer brut et charbon ramassés, XP du charbon.
 
-Écart connu : Inventaire : BDS ouvre l'inventaire du joueur à la position de ses pieds, sans entité (-1) ; mc-rs l'ouvre en 0, 0, 0 sur l'entité du joueur, comme PMMP (ContainerOpenPacket::entityInv).
+Écart connu : Hasard : le minerai de charbon donne de 0 à 2 points d'XP, orbes et XP peuvent différer d'un lancement à l'autre.
 
 ```text
-ContainerOpen : [0].ContainerEntityUniqueID : BDS = "$entity", mc-rs = "$self"
-ContainerOpen : [0].ContainerPosition[1] : BDS = 201, mc-rs = 0
+AddActor : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs
+AddActor : [0] : seulement chez BDS : {"EntityType":"minecraft:xp_orb"}
+AddActor : [1] : seulement chez BDS : {"EntityType":"minecraft:xp_orb"}
+attributs : [0].Value : BDS = 0.2857142984867096, mc-rs = 0
 ```
 
-#### `fleches/tir-arc`
+#### `survie-outils/four`
 
-L'arc est tendu 1 s puis relâché, le regard 30° sous l'horizon vers +z : la flèche part et se plante dans la pierre.
+Four fabriqué à l'établi (8 pierres taillées données par /give), posé en (1, 200, 0), fer brut et charbon dedans, trois lingots repris après cuisson.
 
-Écart connu : Sons : BDS envoie en plus « disappeared » au départ de la flèche et « reappeared » à son impact, avec le type minecraft:arrow ; ni PMMP ni mc-rs ne les envoient. BDS place aussi le son du tir à 0,9 bloc au-dessus des pieds, mc-rs aux pieds comme PMMP.
+Écart connu : Hasard : l'XP reprend celle du charbon de minerais, et la part fractionnaire de l'XP de fonte (0,7 par lingot) se tire au hasard chez les deux serveurs.
 
 ```text
-LevelSoundEvent : (liste) : 4 élément(s) chez BDS, 2 chez mc-rs
-LevelSoundEvent : [2] : seulement chez BDS : {"EntityType":"minecraft:arrow","SoundType":"disappeared"}
-LevelSoundEvent : [3] : seulement chez BDS : {"EntityType":"minecraft:arrow","SoundType":"reappeared"}
+attributs : [0].Value : BDS = 0.5714285969734192, mc-rs = 0.2857142984867096
+```
+
+#### `survie-blocs/lit-et-nuit`
+
+Lit posé en (-2, 200, 2), nuit (/time set 13000, cycle du jour actif), joueur placé à côté du lit, en (-1, 200, 3), puis couché : nuit sautée, point de réapparition au lit.
+
+Écart connu : Drapeau MOVING (34) : BDS le met et l'ôte sans cesse après le réveil, en corrigeant la position du bot, qui ne retombe pas des 0,1 bloc où le pose le réveil ; mc-rs ne gère pas ce drapeau.
+
+```text
+SetActorData : [0].EntityMetadata.0 : BDS = 844476470263808, mc-rs = 844459290394624
+```
+
+#### `survie-blocs/reapparition-au-lit`
+
+Mort puis réapparition : le joueur revient à côté du lit.
+
+Écart connu : Position de la mort : chez BDS, le joueur posé à 0,1 bloc du sol au réveil retombe (corrections de mouvement du serveur) ; mc-rs ne simule pas le mouvement du joueur et le laisse à 0,1 bloc.
+
+```text
+Respawn : [0].Position[1] : BDS = 201.62001037597656, mc-rs = 201.72000122070312
+```
+
+#### `survie-blocs/culture`
+
+Terre labourée à la houe en (2, 199, 0), graines semées, poudre d'os donnée par /give, quatre doses de poudre d'os (blé mûr), récolte à la main.
+
+Écart connu : Hasard : la poudre d'os fait pousser le blé de 2 à 5 stades, les stades intermédiaires diffèrent d'un lancement à l'autre.
+
+```text
+UpdateBlock : 6 valeur(s) chez BDS, 5 chez mc-rs
+UpdateBlock : seulement chez BDS : {"NewBlockRuntimeID":"minecraft:wheat[growth=2]"}
+UpdateBlock : seulement chez BDS : {"NewBlockRuntimeID":"minecraft:wheat[growth=6]"}
+UpdateBlock : seulement chez mc-rs : {"NewBlockRuntimeID":"minecraft:wheat[growth=5]"}
+```
+
+#### `survie-combat/coups-sur-zombie`
+
+Zombie invoqué en (3,5 ; 200 ; 0,5), frappé six fois à l'épée de fer (7 points par coup, 20 PV, armure naturelle de 2) : dégâts, recul, mort, objets et XP lâchés.
+
+Écart connu : Mobs (chantier mobs) : des deux côtés, le zombie meurt au troisième coup d'épée (armure naturelle de 2, feu du soleil dès l'apparition) ; l'ordre des ActorEvent dépend du moment des coups du bot par rapport au feu, et le bot de mc-rs reçoit les paquets du premier zombie environ 300 ms en retard, derrière des LevelChunk. Le zombie en feu met parfois le joueur en feu chez BDS, pas chez mc-rs.
+
+```text
+mc-rs : attaque : aucune entité minecraft:zombie connue
+mc-rs : attaque : aucune entité minecraft:zombie connue
+ActorEvent : (liste) : 7 élément(s) chez BDS, 9 chez mc-rs
+ActorEvent : [2].EventType : BDS = 2, mc-rs = 4
+ActorEvent : [5].EventType : BDS = 2, mc-rs = 4
+ActorEvent : [6].EventType : BDS = 3, mc-rs = 2
+ActorEvent : [7] : seulement chez mc-rs : {"EventType":2}
+ActorEvent : [8] : seulement chez mc-rs : {"EventType":3}
+AddItemActor : 0 valeur(s) chez BDS, 1 chez mc-rs
+AddItemActor : seulement chez mc-rs : {"Item":{"Stack":{}}}
+inventaire : (liste) : 2 élément(s) chez BDS, 3 chez mc-rs
+inventaire : [1] : BDS = "fenêtre 120, slot 1 : minecraft:iron_chestplate x1 (nbt map[Damage:0])", mc-rs = "fenêtre 0, slot 1 : minecraft:rotten_flesh x1"
+inventaire : [2] : seulement chez mc-rs : "fenêtre 120, slot 1 : minecraft:iron_chestplate x1 (nbt map[Damage:2])"
+```
+
+#### `survie-combat/squelette`
+
+Squelette invoqué en (4,5 ; 200 ; 0,5), frappé quatre fois à l'épée : mort, os et flèches lâchés, XP.
+
+Écart connu : Mobs (chantier mobs) : chez BDS, les coups d'épée du bot ne touchent pas le squelette, qui survit et tire ; chez mc-rs ils le tuent. Les deux squelettes marchent vers le joueur puis tirent environ 3 s après leur apparition.
+
+```text
+ActorEvent : (liste) : 9 élément(s) chez BDS, 7 chez mc-rs
+ActorEvent : [6].EventType : BDS = 2, mc-rs = 3
+ActorEvent : [7] : seulement chez BDS : {"EventType":2}
+ActorEvent : [8] : seulement chez BDS : {"EventType":2}
+AddItemActor : 0 valeur(s) chez BDS, 1 chez mc-rs
+AddItemActor : seulement chez mc-rs : {"Item":{"Stack":{}}}
+AddActor : 2 valeur(s) chez BDS, 3 chez mc-rs
+AddActor : seulement chez mc-rs : {"EntityType":"minecraft:xp_orb"}
+```
+
+#### `survie-combat/usure-epee`
+
+Épée et plastron après les combats : usure (Damage) de chacun.
+
+Écart connu : Suite des harnais de combat : chez BDS l'épée ne touche pas le squelette (harnais squelette), d'où une usure plus faible ; plastron et chair putréfiée varient avec le hasard des coups et du butin.
+
+```text
+inventaire : (liste) : 2 élément(s) chez BDS, 3 chez mc-rs
+inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:iron_sword x1 (nbt map[Damage:3])", mc-rs = "fenêtre 0, slot 0 : minecraft:iron_sword x1 (nbt map[Damage:6])"
+inventaire : [1] : BDS = "fenêtre 120, slot 1 : minecraft:iron_chestplate x1 (nbt map[Damage:5])", mc-rs = "fenêtre 0, slot 1 : minecraft:rotten_flesh x2"
+inventaire : [2] : seulement chez mc-rs : "fenêtre 120, slot 1 : minecraft:iron_chestplate x1 (nbt map[Damage:6])"
+```
+
+#### `survie-combat/armure-brisee`
+
+Casque de fer posé par /replaceitem avec Damage 164, puis deux /damage 4 entity_attack : le premier l'use à 165 (PlayerArmourDamage), le second le brise (case vidée, son break à hauteur des yeux, pas de PlayerArmourDamage). Mobs, objets au sol et inventaire retirés, joueur remis en (0,5 ; 200 ; 0,5) par la console, dont les réponses ne dépendent pas des harnais précédents (chez BDS, le squelette du harnais squelette fait parfois tomber le joueur de la plateforme).
+
+```text
+LevelSoundEvent : 3 valeur(s) chez BDS, 2 chez mc-rs
+LevelSoundEvent : seulement chez BDS : {"SoundType":"bow.hit"}
+```
+
+#### `survie-nether/retour`
+
+Sortie du portail d’arrivée (deux blocs vers le sud, perpendiculairement à son plan, celui du portail de départ), retour dedans, 8 s : passage à l'Overworld.
+
+Écart connu : Monde du Nether différent entre BDS et mc-rs autour du portail d'arrivée : chez BDS, le joueur sorti du portail étouffe dans un bloc (cause 4), brûle (causes 6 et 7) et perd des points. Certains lancements, BDS le repousse hors du bloc et le /tp de retour le pose à côté du portail, sans ChangeDimension.
+
+```text
+ChangeDimension : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+ChangeDimension : [0] : seulement chez mc-rs : {"Dimension":0}
+attributs : [0].Value : BDS = 14, mc-rs = 20
+```
+
+#### `survie-deux-joueurs/arrivee`
+
+Le second joueur se connecte : liste des joueurs et apparition de son personnage chez le premier.
+
+Écart connu : Choix assumé, comme à la connexion : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde »).
+
+```text
+AddPlayer : [0].GameType : BDS = 5, mc-rs = 0
+```
+
+#### `survie-redstone/plaque-bois`
+
+Joueur posé sur la plaque en bois en (1, 200, 40) puis retiré à côté : trois fils et une lampe allumés, puis éteints. Le circuit répond 1 à 3 ticks après la plaque chez BDS, d'où la tolérance de 2.
+
+```text
+changements [1 199 40] → [6 202 40] : [2].Tick : BDS = 12, mc-rs = 3
+changements [1 199 40] → [6 202 40] : [4].Tick : BDS = 12, mc-rs = 3
+changements [1 199 40] → [6 202 40] : [6].Tick : BDS = 12, mc-rs = 3
+changements [1 199 40] → [6 202 40] : [8].Tick : BDS = 12, mc-rs = 3
+```
+
+#### `survie-cultures/citrouille-pasteque`
+
+Tiges de citrouille et de pastèque sur terre humide, une seule place libre sur de la terre à l'est ; randomTickSpeed 1000 pendant 15 s : le fruit pousse à cette place, la tige s'y tourne.
+
+```text
+blocs [0 200 15] → [2 200 20] : [10] : BDS = "1 200 19 minecraft:melon_stem[facing_direction=0,growth=4]", mc-rs = "1 200 19 minecraft:melon_stem[facing_direction=5,growth=7]"
+blocs [0 200 15] → [2 200 20] : [16] : BDS = "2 200 19 minecraft:air", mc-rs = "2 200 19 minecraft:melon_block"
 ```
 
 <!-- parity:fin -->

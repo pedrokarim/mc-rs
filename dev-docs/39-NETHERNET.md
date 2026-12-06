@@ -62,4 +62,12 @@ Pas de découverte LAN NetherNet : BDS 1.26.66.1 n'ouvre pas le port 7551, mêm
 - `bds-capture capture -network nethernet -addr http://127.0.0.1:<port>` rejoint mc-rs en NetherNet.
 - `bds-capture parity -mcrs-network nethernet` joue tout le banc par ce transport (voir [`38-PARITE-BDS.md`](38-PARITE-BDS.md)).
 
+Banc complet en NetherNet le 6 décembre 2026, deux fois. Sur le dernier lancement (vingt et une suites),
+190 harnais réussis sur 221 et aucune connexion manquée. Sur le premier (vingt suites, 158 sur 192), les
+cinq échecs qui ne figuraient pas parmi les écarts connus, rejoués, ont donné le même résultat en NetherNet et
+en RakNet, et la connexion du bot à mc-rs a échoué trois fois au premier essai avant de réussir au second :
+côté bot, « start DTLS: handshake error: EOF » au bout de 30 s, et côté mc-rs, une trentaine de secondes plus
+tôt, « n'a pas ouvert ses canaux de données ». La cause n'est pas trouvée ; le vrai client pourrait
+rencontrer le même échec.
+
 Avant de demander un essai avec le vrai client, un bot doit s'être connecté par ce transport (règle de `AGENTS.md`).

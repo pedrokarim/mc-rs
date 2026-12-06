@@ -38,7 +38,7 @@ l'entrée « avant » parcourt 651 blocs en 60 s, d'où les 10,85 blocs/s. À 
 chunk toutes les 1,5 s, et le serveur doit lui préparer une nouvelle rangée de 17 chunks à chaque fois.
 
 Machine : Windows, 16 processeurs logiques. Mesures du 5 décembre 2026, une seule passe par scénario.
-« Avant » est `main` au commit a24b678 ; « après » est la branche avec les corrections ci-dessous. Les
+« Avant » est `main` au commit 5ec085c ; « après » est la branche avec les corrections ci-dessous. Les
 fichiers JSON et les journaux de chaque serveur sont dans `run/load/results/` (ignoré par git).
 
 ## Résultats
