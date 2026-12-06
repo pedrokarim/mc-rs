@@ -5,8 +5,8 @@ machine que BDS 1.26.66.1, décrit ce qui bloquait la boucle principale et ce qu
 commande pour rejouer la mesure.
 
 PMMP n'est pas mesuré : son support s'arrête au protocole 1001, et les bots parlent le protocole 2225. Il
-reste la référence du comportement à reproduire (envoi des chunks, mouvement refusé hors des chunks chargés,
-fenêtre fiable de RakLib).
+reste la référence du comportement à reproduire (envoi des chunks, déchargement des chunks, fenêtre fiable de
+RakLib). Pour le mouvement vers un chunk pas encore chargé, mc-rs suit BDS (voir plus bas).
 
 ## Méthode
 
@@ -23,8 +23,12 @@ sur mc-rs) et mesure pendant 60 s :
   pire cas : il varie d'une mesure à l'autre ;
 - les chunks reçus par l'ensemble des bots, les corrections de position (`MovePlayer` ou
   `CorrectPlayerMovePrediction` adressés au bot lui-même) et la distance horizontale parcourue par bot ;
+- depuis le 6 décembre, parmi ces corrections, celles reçues alors que le bot était dans un chunk qu'il
+  n'avait pas encore reçu, le recul moyen d'une correction, et la part des `PlayerAuthInput` envoyés depuis un
+  tel chunk ;
 - pour mc-rs, le rapport `/timings` : distribution des ticks de jeu (moyenne, p50, p99, max), plus long
-  traitement des paquets reçus, et coût de chaque phase de la boucle.
+  traitement des paquets reçus, chunks chargés hors des workers (donc dans la boucle principale) et chunks
+  déchargés, et coût de chaque phase de la boucle.
 
 | Scénario | Ce que font les bots |
 |---|---|
@@ -41,7 +45,7 @@ Machine : Windows, 16 processeurs logiques. Mesures du 5 décembre 2026, une se
 « Avant » est `main` au commit 5ec085c ; « après » est la branche avec les corrections ci-dessous. Les
 fichiers JSON et les journaux de chaque serveur sont dans `run/load/results/` (ignoré par git).
 
-## Résultats
+## Résultats du 5 décembre
 
 | Scénario | Serveur | TPS | CPU moyen / pire s (%) | Mémoire fin (Mio) | Commande moy. / p99 (ms) | Sans réponse | Chunks reçus | Distance par bot | Corrections |
 |---|---|---|---|---|---|---|---|---|---|
@@ -75,19 +79,49 @@ Ticks de jeu de mc-rs (`/timings`) :
 | vol-30 | 30,9 / 62 / 20 037 (870 ticks) | 11,2 / 60 / 466 | 5 082 / 62 |
 | mobs-200 | 12,8 / 93 / 283 | 7,9 / 23 / 33 | 7,9 / 0,2 |
 
+Ce soir-là restaient derrière BDS la génération (deux fois moins de chunks livrés), les 2 497 corrections de
+`vol-30`, la mémoire (aucun chunk déchargé, 1,8 Gio après une minute à trente bots), deux gels isolés (2,3 s
+dans `block_effects`, 458 ms dans `mobs`) et le temps de réponse des commandes. Les mesures du lendemain
+reprennent ces points.
+
+## Résultats du 6 décembre
+
+Même méthode et même machine, mais d'autres serveurs de test tournaient en même temps : les deux serveurs
+reçoivent deux à trois fois moins de chunks que la veille, et les chiffres absolus varient d'une passe à
+l'autre. La comparaison vaut à l'intérieur d'une passe. « Avant » est la branche au commit ac098c6 (correctif
+NetherNet, [`39-NETHERNET.md`](39-NETHERNET.md)) ; « après » ajoute les corrections décrites plus bas. Le
+nombre entre parenthèses compte les corrections reçues alors que le bot était dans un chunk qu'il n'avait pas
+encore reçu.
+
+| Scénario | Serveur | TPS | CPU moyen / pire s (%) | Mémoire fin (Mio) | Commande moy. / p99 (ms) | Chunks reçus | Corrections | Envois hors chunks reçus | Distance par bot |
+|---|---|---|---|---|---|---|---|---|---|
+| vol-10 | avant | 19,99 | 271 / 347 | 798 | 49 / 418 | 1 688 | 3 414 (3 414) | 39,1 % | 406 |
+| vol-10 | BDS | 19,64 | 147 / 206 | 871 | 53 / 407 | 5 178 | 273 (0) | 0,0 % | 642 |
+| vol-30 | avant | 19,42 | 184 / 272 | 595 | 100 / 650 | 3 190 | 11 087 (11 087) | 55,2 % | 280 |
+| vol-30 | BDS | 19,92 | 129 / 209 | 845 | 53 / 235 | 14 884 | 841 (11) | 24,8 % | 627 |
+| vol-10 | après | 20,00 | 281 / 342 | 672 | 39 / 75 | 1 523 | 0 | 44,8 % | 651 |
+| vol-10 | BDS | 19,83 | 104 / 216 | 811 | 47 / 84 | 3 232 | 370 (0) | 7,6 % | 641 |
+| vol-30 | après | 19,99 | 279 / 355 | 652 | 65 / 666 | 3 152 | 0 | 62,6 % | 648 |
+| vol-30 | BDS | 19,66 | 170 / 279 | 936 | 59 / 723 | 19 549 | 1 349 (2) | 0,7 % | 638 |
+
+Ticks de jeu de mc-rs (moyenne, p99, max), avant puis après : `vol-10` 6,0 / 22,6 / 605 ms puis 2,9 / 17,4 /
+122 ms ; `vol-30` 29,2 / 72,6 / 1 311 ms puis 14,6 / 40,4 / 965 ms. Une seconde passe `vol-30` après
+correction donne 12,1 / 32,0 / 98 ms.
+
+BDS laisse ses bots devancer leurs chunks sans les corriger : dans la passe d'avant, ils envoient un quart de
+leurs entrées de `vol-30` depuis un chunk pas encore reçu, et BDS ne les corrige que 11 fois dans ce cas. Ses
+autres corrections sont des écarts de prédiction (recul moyen de 0,6 à 1,6 bloc). mc-rs ramenait le bot en
+arrière à chaque entrée tant que le chunk n'était pas prêt : 11 087 corrections en `vol-30`, 0,9 bloc de
+recul en moyenne, 280 blocs parcourus. Après correction, mc-rs n'en envoie plus aucune et ses bots parcourent
+la même distance que ceux de BDS.
+
 Ce qui reste derrière BDS :
 
-- La génération. Le générateur `noise` prend 150 à 200 ms par chunk ; mc-rs y met tous ses cœurs (914 % de
-  CPU en `vol-30`, contre 160 % pour BDS) et livre encore deux fois moins de chunks. Les bots attendent
-  leurs chunks : 2 497 corrections et 556 blocs par bot en `vol-30`, contre 646 sur BDS. C'est le chantier
-  du générateur, pas de la boucle.
-- La mémoire. Un chunk chargé n'est jamais déchargé (commentaire `shortcut:` de
-  `ChunkCache::save_dirty_in_background`) : 1,8 Gio après une minute à trente bots, et elle croît tant que les
-  joueurs explorent.
-- Deux gels isolés de la boucle, non reproduits sur deux autres passes : 2,3 s dans `block_effects` en
-  `vol-10`, et 458 ms dans `mobs` en `vol-30` (voir la fin du document).
-- Le temps de réponse des commandes sous charge : p99 de 363 ms à 1,5 s selon la passe, contre 71 à 630 ms
-  pour BDS.
+- Les chunks livrés. BDS en livre deux à six fois plus, et ses bots ne sont presque jamais devant leurs chunks
+  (0,7 à 7,6 % des envois), ceux de mc-rs de 45 à 63 %. Un vrai joueur verrait le terrain arriver après lui.
+  La cause est la génération (voir « À reprendre »).
+- Le temps de réponse des commandes sous charge : dans ces passes, p99 de 75 à 666 ms contre 84 à 723 ms
+  pour BDS, avec de grands écarts d'une passe à l'autre.
 
 ## Goulets trouvés et corrections
 
@@ -135,11 +169,12 @@ dans la boucle principale. Un joueur qui devance ses chunks provoquait ces lectu
 mouvement : blocs traversés (`check_block_intersections`), portail du Nether, portail de l'End. Avec dix
 bots, le traitement d'un lot de paquets reçus a duré jusqu'à 4,6 s, et le serveur tombait à 0 TPS.
 
-Comme PMMP (`Player::handleMovement`, `World::isInLoadedTerrain`), un mouvement qui mène dans un chunk pas
-encore chargé est maintenant refusé : le joueur est renvoyé à sa position (`MovePlayer`, mode reset) et les
-entrées parties avant la correction sont ignorées (`forceMoveSync` de `NetworkSession::syncMovement`). Les
-portails et les blocs traversés lisent de l'air dans un chunk absent, comme `World::getBlockAt`, et la
-recherche de chemin des mobs tient un tel chunk pour infranchissable.
+Le 5 décembre, comme PMMP (`Player::handleMovement`, `World::isInLoadedTerrain`), un mouvement qui menait
+dans un chunk pas encore chargé a été refusé : le joueur était renvoyé à sa position (`MovePlayer`, mode reset)
+et les entrées parties avant la correction ignorées (`forceMoveSync` de `NetworkSession::syncMovement`). Le 6,
+ce refus a laissé place au comportement de BDS (section suivante). Les portails et les blocs traversés lisent
+de l'air dans un chunk absent, comme `World::getBlockAt`, et la recherche de chemin des mobs tient un tel
+chunk pour infranchissable.
 
 ### Plus de workers de génération
 
@@ -164,31 +199,105 @@ bot est passée de 430 à 599 blocs et le p99 des commandes de 2,9 s à 1,4 s.
 p99, max, sur 120 000 ticks au plus) et le plus long traitement des paquets reçus. C'est ce qui a permis de
 voir des gels de plusieurs secondes derrière une moyenne de quelques millisecondes.
 
+### Mouvement vers un chunk pas encore chargé : accepté, comme BDS
+
+`connection/movement.rs`, `connection/health.rs`, `connection/block_breaking.rs`, `connection/dimension.rs`,
+`mob_water.rs`. Le refus du 5 décembre renvoyait le joueur à chaque entrée (vingt par seconde) tant que son
+chunk n'était pas prêt : 11 087 corrections en `vol-30`, et autant de retours en arrière à l'écran. BDS
+accepte ce mouvement (mesures ci-dessus) ; mc-rs l'accepte maintenant aussi.
+
+Le refus protégeait la boucle principale : une lecture de bloc dans un chunk absent le génère sur place. Les
+lectures qui suivent un mouvement ou qui reviennent à chaque tick lisent donc sans charger, et rendent de l'air
+pour un chunk absent comme `World::getBlockAt` de PMMP : blocs traversés et portails (déjà le cas), chute et
+suffocation (`block_at`), tête sous l'eau (`is_underwater`), passerelle de l'End, eau autour d'un mob
+(`mob_water::is_water`). Le compteur de chunks chargés hors des workers (plus bas) a servi à les trouver : sans
+`is_underwater`, la boucle générait 93 chunks en 60 s et tombait à 6,5 TPS.
+
+On ne sait pas si le vrai client avance au-delà des chunks qu'il a reçus ; les bots le font.
+
+### File des workers par distance au joueur
+
+`world/chunk_workers.rs`, `world/chunk_cache.rs`, `connection/chunks.rs`. Les workers prenaient les demandes
+dans l'ordre d'arrivée, tous joueurs et toutes dimensions confondus : le chunk où un joueur allait entrer
+attendait derrière les chunks lointains des 29 autres. La file est maintenant à priorité, la distance au carré
+entre le chunk et le joueur qui le demande, et à priorité égale dans l'ordre d'arrivée (le thread d'écriture
+en dépend). Un chunk déjà confié est confié une seconde fois si le joueur s'en est rapproché ; la tâche en
+double s'arrête au démarrage.
+
+Une demande que personne n'a renouvelée depuis 2 s est abandonnée si aucun worker ne l'a commencée : la file
+d'un joueur redemande à chaque envoi les chunks qu'elle attend, et un joueur parti plus loin ne redemande plus
+les anciens. PMMP rejette de même la population d'un chunk qui n'a plus de chargeur
+(`World::unregisterChunkLoader`). Mesuré seul, avant la tolérance du mouvement : en `vol-10`, la part des
+envois hors chunks reçus passe de 39,1 à 28,2 % et les corrections de 3 414 à 2 045 ; en `vol-30`,
+rien ne change (59 %), la génération ne suit pas trente joueurs.
+
+### Déchargement des chunks
+
+`world/chunk_cache.rs` (`unload_unused`), `main.rs` (`chunks_in_use`). Aucun chunk ne quittait la mémoire. Une
+fois par seconde, comme `World::unloadChunks` de PMMP, un chunk que plus rien n'utilise entre dans la file de
+déchargement, et il est déchargé au bout de 30 s, 96 au plus par passe et par dimension. Sont utilisés les
+chunks à la distance de vue + 2 d'un joueur de la dimension (la marge au-delà de laquelle `order_chunks` les
+oublie), les 3 × 3 chunks du point d'apparition (`World::isSpawnChunk`), et ceux qui portent une entité, avec
+leurs voisins.
+
+Deux conditions propres à mc-rs, pour ne rien perdre. Un chunk modifié attend que sa sauvegarde soit écrite
+dans la LevelDB : chaque sauvegarde porte un numéro, que le thread d'écriture publie une fois l'écriture
+faite. Relu trop tôt depuis la LevelDB, le chunk reviendrait sans ses modifications. Et la passe
+attend que les mises à jour de lumière en file soient faites, parce qu'elles lisent les chunks voisins. Sans
+LevelDB, rien n'est déchargé.
+
+Un chunk qui porte une entité n'est jamais déchargé (commentaire `shortcut:` de `chunks_in_use`) : PMMP écrit
+et ferme ses entités, ce que les gestionnaires d'entités de mc-rs ne savent pas encore faire chunk par chunk.
+En 60 s de mesure, 223 chunks déchargés en `vol-10`, 97 à 109 en `vol-30` ; la phase `chunk_unload` coûte
+0,02 ms par tick serveur.
+
+### Chunks chargés hors des workers, comptés
+
+`world/chunk_cache.rs`, `timings.rs`. Chaque chunk chargé ou généré sur place par un cache qui a des workers
+(donc depuis la boucle principale) est compté, et `/timings` donne le total de la fenêtre avec le nombre de
+chunks déchargés. Une ligne de débogage nomme le chunk.
+
+### Varech posé sur l'ancien fond de l'océan
+
+`world/worldgen/decoration.rs`, `world/worldgen/noise_chunk.rs`. Sur 4 096 chunks générés autour du point
+d'apparition avec la graine du banc, 7 varechs sur 7 707 n'avaient pas de support. La décoration aquatique
+posait le varech, les herbes marines et le corail sur la surface de la densité, calculée avant les canyons et
+les grottes, qui creusent parfois le fond de l'océan et s'y remplissent d'eau. Le varech flottait et se
+cassait, colonne entière, au premier changement voisin, ce qui explique selon toute vraisemblance les 104
+objets `minecraft:kelp` lâchés en 22 s le 5 décembre (journaux de cette passe non conservés). La décoration descend maintenant à travers l'eau jusqu'au fond réel, comme la carte de
+hauteur `OCEAN_FLOOR` de vanilla. Le masque de l'eau qu'un bloc posé ensuite peut garder est pris après les
+carvers, sans quoi ce varech restait sans eau. Test : `kelp_rests_on_the_carved_ocean_floor`.
+
+Le gel de 2,3 s dans `block_effects` qui suivait ces cassures n'est pas revenu en six passes ; s'il venait d'une
+génération sur place, le compteur ci-dessus la montrerait.
+
 ## À reprendre
 
-Mobs (200 mobs invoqués, mesuré avec une sonde temporaire dans `ai/`) : `update_route`, la recherche de
-chemin A\* de `ai/route.rs::find_ground_path`, fait environ 90 % du temps des mobs, soit 3,1 s sur 10 s
-(15 ms par tick de jeu), et le coût croît avec le temps. Capteurs, évaluation, exécution et contrôleurs
-restent chacun sous 0,5 ms par tick, le déplacement aussi. Chaque recherche va jusqu'à
-`DEFAULT_MAX_EXPANDED` (100 nœuds), et chaque nœud teste 8 voisins avec `walkable_y` et trois `get_block`,
-les cardinaux étant retestés pour les diagonales. Une cible inaccessible (ici derrière le verre) épuise la
-limite à chaque fois, et le chemin partiel est recalculé dès qu'il est parcouru, en plus du recalcul tous les
-`ROUTE_UPDATE_CYCLE` (20) ticks. Pistes : mémoriser `walkable` le temps d'une recherche, espacer les
-recherches après un échec, borner le nombre de nœuds par tick pour tous les mobs, rendre `get_block` moins
-cher.
+La génération. Dans le serveur, un chunk `noise` neuf prend 540 à 880 ms dans un worker (sonde temporaire
+dans `load_or_generate`, `vol-30`), alors que la lecture LevelDB, l'attente de son verrou, la lumière et
+l'écriture restent sous 15 ms. Pourtant mc-rs n'utilise que 150 à 290 % de CPU avec 14 workers et une longue
+file : les workers attendent plus qu'ils ne calculent. Hors serveur, `measure_chunk_workers` donne de 139 à 557 ms
+par chunk sur place selon la charge de la machine au moment de la mesure. La même mesure montre aussi
+le poids des calculs sur les chunks voisins (surfaces, biomes, structures), mis en cache : la seconde phase,
+sur les mêmes chunks avec des caches remplis, va jusqu'à trois fois plus vite. La cause de l'attente n'est pas
+trouvée. Pistes : les verrous des caches globaux du générateur (`SURF_CACHE`, `BIOME_CACHE`, `LAKES`,
+`LAYOUTS`), pris à chaque voisin, et l'allocateur de Windows, sollicité par quatorze threads. À mesurer sur une
+machine calme, avec un profileur et `MCRS_THREADS` (1 à 14). C'est ce qui reste entre mc-rs et BDS sur les
+chunks livrés.
+
+Mobs. `update_route` et `in_water` sont traités par l'agent mobs (fusion du 6 décembre, 69f2800) : chaque bloc
+et colonne lu une fois par recherche A\*, une recherche ratée identique relancée seulement après 20 ticks, et
+`in_water` comme `sky_exposed` ne chargent plus de chunk. Sa mesure `mobs-200`, sur machine chargée : phase
+`mobs` de 7,1 à 0,74 ms par appel, tick de jeu moyen de 36,6 à 4,2 ms, p99 de 92 à 21 ms, CPU de 24 à 7 %.
+Remesuré ici, autre agent en cours sur la machine : 0,645 ms par appel, tick moyen 3,7 ms, p99 16,3 ms, max
+25 ms, CPU 6 % (pire seconde 12 %).
 
 Restent aussi :
 
-- `mob_entities.rs`, `in_water` : lit un bloc dans un chunk absent et le génère dans la boucle. C'est la
-  seule génération synchrone relevée pendant les vols, hors apparition du joueur (quatre fois en 40 s à
-  trente bots, 458 ms de phase `mobs` au pire).
-- Le gel de 2,3 s dans `block_effects` en `vol-10` : juste avant, les journaux montrent 104 objets
-  `minecraft:kelp` lâchés en 22 s, par colonnes entières (une par bloc de hauteur), à deux positions. Des
-  colonnes de varech générées se cassent dès leur arrivée, ce que BDS ne fait pas. Le gel n'est pas revenu
-  sur deux autres passes, et aucune génération synchrone n'a été relevée dans cette phase.
-- Une demande de chunk abandonnée par le joueur (il est parti plus loin) reste dans la file des workers et
-  sera générée quand même.
-- Le coût du générateur `noise` lui-même, et le déchargement des chunks.
+- Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
+  suivante, avec capture de la pile d'appel, n'en a eu aucun. Le premier chunk du point d'apparition est
+  toujours chargé ainsi (`find_spawn_position`), au démarrage.
+- Les chunks qui portent une entité ne sont pas déchargés.
 
 ## Rejouer la mesure
 
