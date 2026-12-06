@@ -183,7 +183,7 @@ impl EffectCloud {
             (
                 meta::OWNER_EID,
                 meta::TYPE_LONG,
-                MetadataValue::Long(self.owner.map_or(-1, |o| o as i64)),
+                MetadataValue::Long(self.owner.map_or(-1, crate::player_registry::unique_id_of)),
             ),
             (meta::TARGET_EID, meta::TYPE_LONG, MetadataValue::Long(0)),
             (

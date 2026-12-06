@@ -51,7 +51,7 @@ fn should_see(viewer: &Connection, subject: &Connection) -> bool {
 fn list_entry(conn: &Connection) -> PlayerListAdd {
     PlayerListAdd {
         uuid: conn.uuid.map(|u| *u.as_bytes()).unwrap_or([0u8; 16]),
-        entity_id: conn.entity_runtime_id as i64,
+        entity_id: conn.entity_unique_id,
         username: conn.display_name.clone().unwrap_or_default(),
         xuid: conn.xuid.clone().unwrap_or_default(),
         platform_chat_id: String::new(),
@@ -157,7 +157,7 @@ pub fn on_leave(
     }
     .encode();
     let remove_actor = RemoveEntity {
-        entity_unique_id: runtime_id as i64,
+        entity_unique_id: left.entity_unique_id,
     }
     .encode();
     for (other_addr, other) in connections.iter_mut() {
@@ -224,7 +224,7 @@ pub fn sync(connections: &mut HashMap<SocketAddr, Connection>, raknet: &mut RakN
         if let Some(viewer) = connections.get_mut(&viewer_addr) {
             viewer.seen_players.ids.remove(&id);
             let remove = RemoveEntity {
-                entity_unique_id: id as i64,
+                entity_unique_id: crate::player_registry::unique_id_of(id),
             }
             .encode();
             send(

@@ -95,11 +95,7 @@ impl ExecutionContext<'_> {
         let Some(name) = &cx.command_name else {
             return;
         };
-        let Some(actor_unique_id) = self
-            .connections
-            .get(&addr)
-            .map(|c| c.entity_runtime_id as i64)
-        else {
+        let Some(actor_unique_id) = self.connections.get(&addr).map(|c| c.entity_unique_id) else {
             return;
         };
         let errors: Vec<&str> = cx
@@ -144,7 +140,7 @@ impl ExecutionContext<'_> {
                     player_unique_id: self
                         .connections
                         .get(&addr)
-                        .map(|c| c.entity_runtime_id as i64)
+                        .map(|c| c.entity_unique_id)
                         .unwrap_or(0),
                     ..CommandOrigin::player()
                 });
@@ -425,6 +421,34 @@ impl ExecutionContext<'_> {
         };
         let packet = super::catalog::build_packet(is_op, extras, &soft).encode();
         self.send_compressed(addr, packet_id::AVAILABLE_COMMANDS, &packet);
+    }
+
+    /// Fait descendre le mob `rider` de sa monture (`/ride … stop_riding`, `evict_riders`).
+    fn dismount_mob(&mut self, rider: u64) -> bool {
+        let Some(vehicle) =
+            crate::entity_interact::mob_riding::vehicle_of(self.mob_entities, rider)
+        else {
+            return false;
+        };
+        let Some(link) = crate::entity_interact::mob_riding::dismount(self.mob_entities, rider)
+        else {
+            return false;
+        };
+        let mut passive = crate::passive_entities::PassiveEntityManager::new();
+        crate::entity_interact::mob_riding::announce(
+            &mut crate::entity_interact::Ctx {
+                connections: self.connections,
+                raknet: self.raknet,
+                mobs: self.mob_entities,
+                items: self.item_entities,
+                passive: &mut passive,
+                server_state: self.server_state,
+            },
+            rider,
+            vehicle,
+            link,
+        );
+        true
     }
 }
 
@@ -1484,15 +1508,15 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let is_op = conn.is_op;
         let mut abilities = match conn.gamemode {
             1 => mc_rs_proto::packets::player::UpdateAbilities::default_creative(
-                conn.entity_runtime_id as i64,
+                conn.entity_unique_id,
                 is_op,
             ),
             3 => mc_rs_proto::packets::player::UpdateAbilities::default_spectator(
-                conn.entity_runtime_id as i64,
+                conn.entity_unique_id,
                 is_op,
             ),
             _ => mc_rs_proto::packets::player::UpdateAbilities::default_survival(
-                conn.entity_runtime_id as i64,
+                conn.entity_unique_id,
                 is_op,
             ),
         };
@@ -2157,9 +2181,28 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn start_riding(&mut self, rider: u64, ride: u64) -> bool {
-        // shortcut: seuls les joueurs montent (pas de mob sur un mob), à faire avec les liens d'entités des mobs.
         let Some(addr) = self.player_addr_by_entity(rider) else {
-            return false;
+            // Mob passager (`entity_interact::mob_riding`).
+            let Some(link) =
+                crate::entity_interact::mob_riding::mount(self.mob_entities, rider, ride)
+            else {
+                return false;
+            };
+            let mut passive = crate::passive_entities::PassiveEntityManager::new();
+            crate::entity_interact::mob_riding::announce(
+                &mut crate::entity_interact::Ctx {
+                    connections: self.connections,
+                    raknet: self.raknet,
+                    mobs: self.mob_entities,
+                    items: self.item_entities,
+                    passive: &mut passive,
+                    server_state: self.server_state,
+                },
+                rider,
+                ride,
+                link,
+            );
+            return true;
         };
         if self
             .connections
@@ -2196,7 +2239,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
     fn stop_riding(&mut self, rider: u64) -> bool {
         let Some(addr) = self.player_addr_by_entity(rider) else {
-            return false;
+            return self.dismount_mob(rider);
         };
         if self
             .connections
@@ -2221,6 +2264,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn evict_riders(&mut self, ride: u64) -> bool {
+        let mob_riders = crate::entity_interact::mob_riding::mob_riders(self.mob_entities, ride);
+        // Tous descendent (pas de `any`, qui s'arrêterait au premier).
+        let evicted_mobs = mob_riders
+            .into_iter()
+            .map(|rider| self.dismount_mob(rider))
+            .filter(|done| *done)
+            .count()
+            > 0;
         let riders: Vec<SocketAddr> = self
             .connections
             .iter()
@@ -2241,7 +2292,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 *addr,
             );
         }
-        !riders.is_empty()
+        !riders.is_empty() || evicted_mobs
     }
 
     fn drop_items(&mut self, position: [f64; 3], dimension: i32, items: Vec<ItemStack>) {

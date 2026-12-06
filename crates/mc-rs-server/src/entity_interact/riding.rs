@@ -75,12 +75,19 @@ fn seat_metadata(
     riders: usize,
     riding: bool,
 ) -> Vec<(u32, u32, MetadataValue)> {
-    let (offset, lock, lock_degrees, has_rotation, rotation_degrees) = if !riding {
-        ([0.0; 3], 0, 0.0, 0, 0.0)
-    } else if is_boat(kind) {
-        (player_seat(kind, seat, riders), 1, 90.0, 1, -90.0)
-    } else {
-        (player_seat(kind, seat, riders), 0, 181.0, 0, 0.0)
+    seat_entries(kind, riding.then(|| player_seat(kind, seat, riders)))
+}
+
+/// Métadonnées de siège (clés 56 à 60) d'un passager assis à `offset` de la monture `kind`, ou à pied
+/// (`None`). BDS 1.26.66.1 : mêmes valeurs pour un joueur et pour un mob passager.
+pub(super) fn seat_entries(
+    kind: MobKind,
+    offset: Option<[f32; 3]>,
+) -> Vec<(u32, u32, MetadataValue)> {
+    let (offset, lock, lock_degrees, has_rotation, rotation_degrees) = match offset {
+        None => ([0.0; 3], 0, 0.0, 0, 0.0),
+        Some(offset) if is_boat(kind) => (offset, 1, 90.0, 1, -90.0),
+        Some(offset) => (offset, 0, 181.0, 0, 0.0),
     };
     vec![
         (keys::SEAT_OFFSET, types::VEC3, MetadataValue::Vec3(offset)),
@@ -117,7 +124,7 @@ fn steerable(kind: MobKind, saddled: bool, tamed: bool) -> bool {
     }
 }
 
-fn send_link(ctx: &mut Ctx, dimension: i32, link: EntityLink) {
+pub(super) fn send_link(ctx: &mut Ctx, dimension: i32, link: EntityLink) {
     let bytes = SetActorLink { link }.encode();
     ctx.send_dimension(dimension, packet_id::SET_ACTOR_LINK, &bytes);
 }
@@ -130,7 +137,7 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     if conn.entity_link.vehicle.is_some() {
         return;
     }
-    let unique = conn.entity_runtime_id as i64;
+    let unique = conn.entity_unique_id;
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
@@ -203,7 +210,7 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
     let Some(vehicle) = conn.entity_link.vehicle.take() else {
         return;
     };
-    let unique = conn.entity_runtime_id as i64;
+    let unique = conn.entity_unique_id;
     let Some(mob) = ctx.mobs.get_mut(vehicle) else {
         ctx.player_metadata(addr, seat_metadata(MobKind::Pig, 0, 0, false));
         return;
@@ -286,12 +293,7 @@ pub fn tick(ctx: &mut Ctx) {
         .iter_mut()
         .filter_map(|(a, c)| {
             let v = c.entity_link.vehicle?;
-            Some((
-                *a,
-                v,
-                c.entity_link.rider_input.take(),
-                c.entity_runtime_id as i64,
-            ))
+            Some((*a, v, c.entity_link.rider_input.take(), c.entity_unique_id))
         })
         .collect();
     for (addr, vehicle, input, unique) in riders {

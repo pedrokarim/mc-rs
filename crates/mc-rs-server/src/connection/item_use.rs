@@ -440,7 +440,7 @@ impl Connection {
             LevelSoundEvent::THROW,
             drop_point,
             "minecraft:player",
-            self.entity_runtime_id as i64,
+            self.entity_unique_id,
             false,
         ));
         *item = popped(item);

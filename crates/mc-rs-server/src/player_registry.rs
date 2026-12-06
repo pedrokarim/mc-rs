@@ -1,12 +1,44 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{LazyLock, RwLock};
 
 /// Global runtime entity ID counter. Each player gets a unique ID.
 static NEXT_ENTITY_ID: AtomicI64 = AtomicI64::new(1);
 
 pub fn next_entity_id() -> i64 {
     NEXT_ENTITY_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Identifiant unique d'entité des joueurs, par identifiant d'exécution. Comme BDS, un joueur garde le sien
+/// d'une session à l'autre (il est dans sa sauvegarde) : c'est lui qui lie un animal à son propriétaire et une
+/// laisse à son porteur après un redémarrage. Les autres entités de mc-rs ont un identifiant unique égal à
+/// leur identifiant d'exécution. Une entrée reste après le départ du joueur : les identifiants d'exécution ne
+/// reviennent pas pendant une session.
+static PLAYER_UNIQUE_IDS: LazyLock<RwLock<HashMap<u64, i64>>> = LazyLock::new(Default::default);
+
+/// Enregistre l'identifiant unique du joueur d'identifiant d'exécution `runtime`.
+pub fn set_player_unique_id(runtime: u64, unique: i64) {
+    if let Ok(mut ids) = PLAYER_UNIQUE_IDS.write() {
+        ids.insert(runtime, unique);
+    }
+}
+
+/// `unique` est-il l'identifiant unique d'un joueur de la session ?
+pub fn is_player_unique(unique: i64) -> bool {
+    PLAYER_UNIQUE_IDS
+        .read()
+        .is_ok_and(|ids| ids.values().any(|u| *u == unique))
+}
+
+/// Identifiant unique de l'entité `runtime`, celui des paquets qui désignent une entité par son identifiant
+/// unique (propriétaire, cible, laisse, liens de monture).
+pub fn unique_id_of(runtime: u64) -> i64 {
+    PLAYER_UNIQUE_IDS
+        .read()
+        .ok()
+        .and_then(|ids| ids.get(&runtime).copied())
+        .unwrap_or(runtime as i64)
 }
 
 /// Info about a connected player, shared across the server.

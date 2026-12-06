@@ -274,6 +274,42 @@ pub fn states_nbt(runtime_id: u32) -> mc_rs_nbt::NbtCompound {
     out
 }
 
+/// Bloc décrit par `{name, states, version}` (palette d'une structure, bloc qui tombe d'une sauvegarde) ; `None`
+/// si le nom ou les états sont inconnus.
+pub fn from_description(entry: &mc_rs_nbt::NbtCompound) -> Option<u32> {
+    let Some(NbtTag::String(name)) = entry.get("name") else {
+        return None;
+    };
+    let states: Vec<(String, String)> = match entry.get("states") {
+        Some(NbtTag::Compound(states)) => states
+            .iter()
+            .filter_map(|(key, value)| {
+                let text = match value {
+                    NbtTag::Byte(v) => v.to_string(),
+                    NbtTag::Int(v) => v.to_string(),
+                    NbtTag::String(v) => v.clone(),
+                    _ => return None,
+                };
+                Some((key.clone(), text))
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    resolve_states(name, &states).ok()
+}
+
+/// Description `{name, states, version}` d'un bloc de la palette.
+pub fn description(runtime_id: u32) -> mc_rs_nbt::NbtCompound {
+    let mut out = mc_rs_nbt::NbtCompound::new();
+    let name = crate::world::block_registry::BLOCKS
+        .name_for(runtime_id)
+        .unwrap_or("minecraft:air");
+    out.insert("name".into(), NbtTag::String(name.to_string()));
+    out.insert("states".into(), NbtTag::Compound(states_nbt(runtime_id)));
+    out.insert("version".into(), NbtTag::Int(block_version()));
+    out
+}
+
 /// Version des états de bloc de la palette (champ `version` des descriptions de bloc).
 pub fn block_version() -> i32 {
     PALETTE.version

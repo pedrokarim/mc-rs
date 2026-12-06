@@ -624,9 +624,13 @@ async fn main() {
             worlds.save_all_dirty();
             crate::entity_storage::save_all(
                 &worlds,
-                &mob_entities,
-                &item_entities,
-                &passive_entities,
+                &crate::entity_storage::Entities {
+                    mobs: &mut mob_entities,
+                    items: &mut item_entities,
+                    passive: &mut passive_entities,
+                    projectiles: &mut projectiles,
+                    blocks: &mut block_entities,
+                },
                 true,
             );
             // level.dat snapshot
@@ -1065,7 +1069,22 @@ async fn main() {
                     for dim in active_dimensions(&connections) {
                         if let Ok(mut cache) = worlds.get(dim).lock() {
                             crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty);
-                            crate::entity_storage::spawn_loaded(&mut cache, &mut mob_entities, &mut item_entities, &mut passive_entities);
+                            let loaded = crate::entity_storage::spawn_loaded(
+                                &mut cache,
+                                &mut crate::entity_storage::Entities {
+                                    mobs: &mut mob_entities,
+                                    items: &mut item_entities,
+                                    passive: &mut passive_entities,
+                                    projectiles: &mut projectiles,
+                                    blocks: &mut block_entities,
+                                },
+                            );
+                            for orb in loaded.orbs {
+                                broadcast_xp_orb(&mut connections, &mut raknet, &mut passive_entities, orb);
+                            }
+                            for b in loaded.broadcasts {
+                                send_to_dimension(&mut connections, &mut raknet, b.dimension, &b.packets);
+                            }
                         }
                     }
 
@@ -1709,7 +1728,17 @@ async fn main() {
                 if server_state.auto_save_enabled && auto_save_counter >= 1500 {
                     auto_save_counter = 0;
                     worlds.save_all_dirty_in_background();
-                    crate::entity_storage::save_all(&worlds, &mob_entities, &item_entities, &passive_entities, false);
+                    crate::entity_storage::save_all(
+                        &worlds,
+                        &crate::entity_storage::Entities {
+                            mobs: &mut mob_entities,
+                            items: &mut item_entities,
+                            passive: &mut passive_entities,
+                            projectiles: &mut projectiles,
+                            blocks: &mut block_entities,
+                        },
+                        false,
+                    );
                 }
 
                 drop(phase);
@@ -1880,6 +1909,17 @@ fn spawn_xp_orb_as(
 ) {
     let mut orb = crate::passive_entities::ExperienceOrbEntity::new(uid, uid as u64, position, xp);
     orb.dimension = dimension;
+    broadcast_xp_orb(connections, raknet, passive_entities, orb);
+}
+
+/// Ajoute une orbe d'XP et diffuse son `AddActor` aux joueurs de sa dimension à portée de vue.
+fn broadcast_xp_orb(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    passive_entities: &mut crate::passive_entities::PassiveEntityManager,
+    orb: crate::passive_entities::ExperienceOrbEntity,
+) {
+    let (uid, dimension, position) = (orb.entity_unique_id, orb.dimension, orb.position);
     let add_bytes = orb.add_actor_packet();
     passive_entities.spawn_xp_orb(orb);
     for (addr, conn) in connections.iter_mut() {

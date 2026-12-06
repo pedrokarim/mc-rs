@@ -150,7 +150,7 @@ fn eat_data(item_id: i32) -> i32 {
 fn player_unique(ctx: &Ctx, addr: SocketAddr) -> i64 {
     ctx.connections
         .get(&addr)
-        .map(|c| c.entity_runtime_id as i64)
+        .map(|c| c.entity_unique_id)
         .unwrap_or(-1)
 }
 
@@ -485,11 +485,15 @@ pub fn tick(ctx: &mut Ctx, server_tick: u64) {
         })
         .collect();
     for (id, holder, pos, dim) in leashed {
-        let holder_pos = ctx
+        // Porteur parti : BDS 1.26.66.1 garde la laisse (relevé après déconnexion, sauvegarde et reconnexion),
+        // le mob attend sans être tiré.
+        let Some(holder_conn) = ctx
             .player_addr(holder)
             .and_then(|a| ctx.connections.get(&a))
-            .filter(|c| c.current_dimension == dim)
-            .map(|c| c.position);
+        else {
+            continue;
+        };
+        let holder_pos = (holder_conn.current_dimension == dim).then_some(holder_conn.position);
         let Some(hp) = holder_pos else {
             unleash(ctx, id, true);
             continue;

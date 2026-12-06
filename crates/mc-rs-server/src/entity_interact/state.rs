@@ -154,6 +154,8 @@ pub struct MobState {
     pub color: u8,
     /// Passagers (identifiants uniques), dans l'ordre des sièges ; le premier dirige.
     pub riders: Vec<i64>,
+    /// Monture (identifiant d'exécution) d'un mob passager (`mob_riding`).
+    pub vehicle: Option<u64>,
     /// Le premier passager est un joueur qui dirige la monture : position venue du client
     /// (bateau, cheval, cochon) ou de la logique des rails (wagonnet).
     pub player_controlled: bool,

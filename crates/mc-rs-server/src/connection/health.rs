@@ -740,7 +740,7 @@ impl Connection {
             })
             .unwrap_or(crate::actor_types::UNDEFINED);
         mc_rs_proto::packets::telemetry::PlayerDiedEvent {
-            actor_unique_id: self.entity_runtime_id as i64,
+            actor_unique_id: self.entity_unique_id,
             instigator_actor_type: instigator,
             instigator_variant: if instigator == crate::actor_types::UNDEFINED {
                 -1
@@ -884,7 +884,7 @@ impl Connection {
             .to_viewers
             .push((packet_id::SET_ACTOR_DATA, data));
         self.player.metadata_dirty = false;
-        let rid = self.entity_runtime_id as i64;
+        let rid = self.entity_unique_id;
         let abilities = match self.gamemode {
             1 => UpdateAbilities::default_creative(rid, self.is_op),
             3 => UpdateAbilities::default_spectator(rid, self.is_op),
@@ -1002,7 +1002,7 @@ impl Connection {
             yaw: self.yaw,
             head_yaw: self.head_yaw,
             gamemode: super::protocol_game_type(self.gamemode),
-            entity_unique_id: self.entity_runtime_id as i64,
+            entity_unique_id: self.entity_unique_id,
             permission_level: if self.is_op { 2 } else { 1 },
             command_permission: if self.is_op { 1 } else { 0 },
         }
@@ -1034,6 +1034,7 @@ impl Connection {
         .with_tags(&self.tags)
         .with_survival(self.saved_survival_state())
         .with_seen_credits(self.seen_credits)
+        .with_unique_id(self.entity_unique_id)
     }
 
     /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
@@ -1713,7 +1714,7 @@ impl Connection {
                     "fall.big",
                     self.feet_position(),
                     "minecraft:player",
-                    self.entity_runtime_id as i64,
+                    self.entity_unique_id,
                     false,
                 )
             } else {
@@ -1865,7 +1866,7 @@ impl Connection {
                 ),
                 [feet[0], feet[1] + HEIGHTS[slot], feet[2]],
                 "minecraft:player",
-                self.entity_runtime_id as i64,
+                self.entity_unique_id,
                 false,
             );
             self.broadcast_sound_all(sound);

@@ -600,6 +600,10 @@ fn explode(
     })
 }
 
+/// Sauvegarde avec le monde (`entity_storage`).
+#[path = "entities_storage.rs"]
+mod storage;
+
 #[cfg(test)]
 mod tests {
     use super::*;

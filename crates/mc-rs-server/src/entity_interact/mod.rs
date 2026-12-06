@@ -14,6 +14,7 @@ pub mod armor_stand;
 pub mod eggs;
 pub mod entity_inventory;
 pub mod golems;
+pub mod mob_riding;
 pub mod objects;
 pub mod paintings;
 pub mod plan;
@@ -249,7 +250,7 @@ impl Ctx<'_> {
     pub fn player_addr(&self, unique_id: i64) -> Option<SocketAddr> {
         self.connections
             .iter()
-            .find(|(_, c)| c.is_in_game() && c.entity_runtime_id as i64 == unique_id)
+            .find(|(_, c)| c.is_in_game() && c.entity_unique_id == unique_id)
             .map(|(a, _)| *a)
     }
 
@@ -454,7 +455,7 @@ fn action_for(ctx: &Ctx, addr: SocketAddr, target: u64) -> Option<plan::Action> 
     plan::plan(
         mob,
         &plan::Clicker {
-            unique_id: conn.entity_runtime_id as i64,
+            unique_id: conn.entity_unique_id,
             held: &held,
             riding: conn.entity_link.vehicle.is_some(),
         },
@@ -535,26 +536,15 @@ pub fn tick(ctx: &mut Ctx) {
     trading::tick(ctx, server_tick);
 }
 
-/// Un joueur quitte le serveur, meurt ou change de dimension : il descend de sa monture,
-/// lâche sa laisse, ferme son commerce et les mobs cessent de le viser.
+/// Un joueur quitte le serveur : il descend de sa monture, ferme son commerce et les mobs cessent de le
+/// viser.
 pub fn on_player_leave(ctx: &mut Ctx, addr: SocketAddr) {
     riding::dismount(ctx, addr);
-    let Some(unique) = ctx
-        .connections
-        .get(&addr)
-        .map(|c| c.entity_runtime_id as i64)
-    else {
+    let Some(runtime) = ctx.connections.get(&addr).map(|c| c.entity_runtime_id) else {
         return;
     };
-    ctx.mobs.forget_player(unique as u64);
-    let leashed: Vec<u64> = ctx
-        .mobs
-        .all()
-        .filter(|m| m.state.leash_holder == Some(unique))
-        .map(|m| m.base.entity_runtime_id)
-        .collect();
-    for id in leashed {
-        animals::unleash(ctx, id, true);
-    }
+    ctx.mobs.forget_player(runtime);
+    // BDS 1.26.66.1 garde la laisse d'un joueur parti : le mob reste attaché à son identifiant (sauvegarde
+    // et reconnexion relevées), sans être tiré.
     trading::close_for(ctx, addr);
 }

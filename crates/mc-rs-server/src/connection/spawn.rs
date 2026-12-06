@@ -170,8 +170,8 @@ impl Connection {
         }
 
         // StartGame
-        let mut start_game =
-            StartGame::default_with_id(self.entity_runtime_id as i64, self.position);
+        let mut start_game = StartGame::default_with_id(self.entity_unique_id, self.position);
+        start_game.actor_runtime_id = self.entity_runtime_id;
         // Valeurs protocole (PMMP PreSpawnPacketHandler : coreGameModeToProtocol).
         start_game.player_gamemode = super::protocol_game_type(self.gamemode);
         start_game.world_gamemode = super::protocol_game_type(self.world_gamemode);
@@ -251,9 +251,9 @@ impl Connection {
         // 7. UpdateAbilities
         let is_op = self.is_op;
         let abilities = match self.gamemode {
-            1 => UpdateAbilities::default_creative(self.entity_runtime_id as i64, is_op),
-            3 => UpdateAbilities::default_spectator(self.entity_runtime_id as i64, is_op),
-            _ => UpdateAbilities::default_survival(self.entity_runtime_id as i64, is_op),
+            1 => UpdateAbilities::default_creative(self.entity_unique_id, is_op),
+            3 => UpdateAbilities::default_spectator(self.entity_unique_id, is_op),
+            _ => UpdateAbilities::default_survival(self.entity_unique_id, is_op),
         };
         responses
             .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
@@ -348,7 +348,7 @@ impl Connection {
             .unwrap_or_default();
         let self_entry = PlayerListAdd {
             uuid: uuid_bytes,
-            entity_id: self.entity_runtime_id as i64,
+            entity_id: self.entity_unique_id,
             username: self.display_name.clone().unwrap_or_default(),
             xuid: self_xuid,
             platform_chat_id: String::new(),

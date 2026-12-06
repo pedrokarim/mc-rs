@@ -369,7 +369,7 @@ impl Connection {
                         self.addr, ax, ay, az
                     );
                     let built = mc_rs_proto::packets::telemetry::PortalBuiltEvent {
-                        actor_unique_id: self.entity_runtime_id as i64,
+                        actor_unique_id: self.entity_unique_id,
                         dimension: self.current_dimension,
                     };
                     responses.push(self.encode_compressed_packet(

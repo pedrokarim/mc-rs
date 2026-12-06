@@ -1515,6 +1515,9 @@ pub struct MobEntity {
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
     pub natural: Option<crate::mob_spawner::SpawnPlace>,
+    /// Mob naturel rendu persistant sans nom ni propriétaire : `Persistent` à côté de `NaturalSpawn` dans
+    /// une sauvegarde de BDS (relevé pour un zombie qui a ramassé un objet).
+    pub persistence_required: bool,
     /// État de la marche (`mob_physics`).
     motion: crate::mob_physics::MotionState,
     /// Dernier état envoyé aux joueurs (`mob_network`).
@@ -1592,6 +1595,7 @@ impl MobEntity {
             last_damage: 0.0,
             last_hit_cancelled: false,
             natural: None,
+            persistence_required: false,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
             fire_tick: 0,
@@ -1673,6 +1677,15 @@ impl MobEntity {
     /// Son « spawn » joué par BDS 1.26.66.1 juste après l'AddActor d'un mob invoqué ou sorti d'un œuf
     /// (`mobs_summon.json`, `egg.json`), à 0,85 fois sa hauteur.
     // shortcut: BDS place le son des quadrupèdes à la tête, jusqu'à 0,76 bloc devant le centre (vache), non reproduit ; à reprendre si un écart de son est relevé.
+    /// Passager d'une monture : à son siège, pieds en `feet`, regard de la monture, sans chute.
+    pub(crate) fn ride_at(&mut self, feet: [f32; 3], yaw: f32) {
+        self.base.position = feet;
+        self.base.velocity = [0.0; 3];
+        self.base.yaw = yaw;
+        self.base.on_ground = false;
+        self.fall_distance = 0.0;
+    }
+
     pub fn spawn_sound_packet(&self) -> Vec<u8> {
         mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
             mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
@@ -2022,7 +2035,7 @@ const TARGET_KEY: u32 = 6;
 /// Pour un joueur de mc-rs, l'identifiant unique est son runtime id.
 fn sync_target(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Option<Vec<u8>> {
     use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
-    let wanted = MetadataValue::Long(target.map_or(0, |t| t as i64));
+    let wanted = MetadataValue::Long(target.map_or(0, crate::player_registry::unique_id_of));
     let held = base
         .metadata
         .iter()
@@ -2660,6 +2673,7 @@ impl MobEntityManager {
             if entity.natural.is_some()
                 && entity.kind.can_despawn()
                 && !entity.state.persistent()
+                && !entity.persistence_required
                 && !players.is_empty()
             {
                 let nearest_sq = players
@@ -2745,7 +2759,7 @@ impl MobEntityManager {
             // `self.entities` sont des champs disjoints → emprunts mut OK.
             // Monture dirigée par un joueur : sa position vient du joueur
             // (`entity_interact::riding`), ni IA ni physique ici.
-            if entity.state.player_controlled {
+            if entity.state.player_controlled || entity.state.vehicle.is_some() {
                 continue;
             }
             // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA.
@@ -3012,6 +3026,9 @@ impl MobEntityManager {
                 }
             }
         }
+
+        // Mobs passagers : à leur siège (`entity_interact::mob_riding`).
+        crate::entity_interact::mob_riding::follow(self);
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
         // que `main.rs` broadcast leur RemoveEntity.

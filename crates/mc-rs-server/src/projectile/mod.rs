@@ -9,6 +9,7 @@ pub mod eye_of_ender;
 pub mod firework;
 pub mod fishing;
 pub mod ray;
+mod storage;
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{entity_flags, ItemStack, MetadataValue, TakeItemActor};
@@ -505,7 +506,7 @@ impl Projectile {
             (
                 meta::OWNER_EID,
                 meta::TYPE_LONG,
-                MetadataValue::Long(self.owner.map_or(-1, |o| o as i64)),
+                MetadataValue::Long(self.owner.map_or(-1, crate::player_registry::unique_id_of)),
             ),
             (meta::TARGET_EID, meta::TYPE_LONG, MetadataValue::Long(0)),
             (

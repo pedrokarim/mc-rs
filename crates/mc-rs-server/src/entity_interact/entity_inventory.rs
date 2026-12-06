@@ -255,7 +255,7 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(conn) = ctx.connections.get(&addr) else {
         return;
     };
-    let player = conn.entity_runtime_id as i64;
+    let player = conn.entity_unique_id;
     let Some(mob) = ctx.mobs.get(target) else {
         return;
     };

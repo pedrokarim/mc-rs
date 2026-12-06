@@ -125,6 +125,9 @@ impl Connection {
                         self.restore_saved_health(save.health, save.hunger);
                         self.tags = save.tags.into_iter().collect();
                         self.seen_credits = save.seen_credits;
+                        if let Some(unique) = save.unique_id {
+                            self.entity_unique_id = unique;
+                        }
                         // Restaure la dimension : on bascule le cache de chunks vers le
                         // bon monde pour que StartGame + le chargement initial s'y fassent.
                         self.current_dimension = save.dimension;
@@ -141,6 +144,21 @@ impl Connection {
                     }
                 }
 
+                // BDS : à sa première venue, le joueur reçoit un identifiant unique de la session (démarrage du
+                // monde, compteur), puis il garde celui de sa sauvegarde.
+                if self.entity_unique_id == self.entity_runtime_id as i64 {
+                    let start = self
+                        .chunk_cache
+                        .lock()
+                        .map(|c| c.actor_world_start())
+                        .unwrap_or(0);
+                    self.entity_unique_id =
+                        crate::entity_storage::keys::qualified_id(start, self.entity_unique_id);
+                }
+                crate::player_registry::set_player_unique_id(
+                    self.entity_runtime_id,
+                    self.entity_unique_id,
+                );
                 info!(
                     "[{}] Player: {} (xuid={}, auth={})",
                     self.addr,

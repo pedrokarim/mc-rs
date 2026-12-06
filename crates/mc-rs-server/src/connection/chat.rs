@@ -148,9 +148,9 @@ impl Connection {
         // (PMMP NetworkSession::syncAbilities lit hasPermission(ROOT_OPERATOR)).
         let is_op = self.is_op;
         let abilities = match mode {
-            1 => UpdateAbilities::default_creative(self.entity_runtime_id as i64, is_op),
-            3 => UpdateAbilities::default_spectator(self.entity_runtime_id as i64, is_op),
-            _ => UpdateAbilities::default_survival(self.entity_runtime_id as i64, is_op),
+            1 => UpdateAbilities::default_creative(self.entity_unique_id, is_op),
+            3 => UpdateAbilities::default_spectator(self.entity_unique_id, is_op),
+            _ => UpdateAbilities::default_survival(self.entity_unique_id, is_op),
         };
         responses
             .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));

@@ -4,11 +4,12 @@
 //! Champs communs : `identifier`, `UniqueID`, `Pos` (position réseau : pieds + 0,375 pour un bateau, + 0,35
 //! pour un wagonnet), `Rotation` (lacet, tangage), `Motion`, `OnGround`, `Tags`, `CustomName`. Mobs et
 //! porte-armure : `Attributes`, `Air`, `Armor` (tête, torse, jambes, pieds, corps), `Mainhand`, `Offhand`,
-//! `ActiveEffects`, `Persistent` (mob invoqué, né, posé par une structure) ou `NaturalSpawn` et `Surface`
-//! (mob du spawner naturel, qui peut disparaître), `OwnerNew`, `LeasherID`, `Sitting`, `IsTamed`, `IsBaby` et
-//! `Age`, `InLove`, `BreedCooldown`, `LoveCause`, `Saddled`, `Chested`, `ChestItems`, `Color`, `Sheared`,
-//! `Variant` et `MarkVariant` (omis à 0, comme BDS), `Size` du slime, `Temper` du cheval sauvage,
-//! `properties`, et pour le villageois `PreferredProfession`, `TradeTier`, `TradeExperience`, `Offers`.
+//! `ActiveEffects`, `NaturalSpawn` et `Surface` (mob du spawner naturel), `Persistent` (mob invoqué, né, posé
+//! par une structure, ou mob naturel qui ne disparaîtra plus), `OwnerNew`, `LeasherID`, `Sitting`, `IsTamed`,
+//! `IsBaby` et `Age`, `InLove`, `BreedCooldown`, `LoveCause`, `Saddled`, `Chested`, `ChestItems`, `Color`,
+//! `Sheared`, `Variant` et `MarkVariant` (omis à 0, comme BDS), `Size` du slime, `Temper` du cheval sauvage,
+//! `properties`, `LinksTag` (passagers), et pour le villageois `PreferredProfession`, `TradeTier`,
+//! `TradeExperience`, `Offers`.
 //!
 //! Module enfant de `mob_entities` pour lire l'état interne du mob.
 
@@ -81,6 +82,7 @@ impl MobEntity {
             NbtTag::Byte(i8::from(self.state.sitting)),
         );
         self.save_variants(&mut c);
+        self.save_links(&mut c, start);
         if is_vehicle(self.kind) {
             if crate::entity_interact::entity_inventory::is_chest_entity(self.kind) {
                 self.save_chest(&mut c);
@@ -89,6 +91,27 @@ impl MobEntity {
         }
         self.save_living(&mut c, start);
         c
+    }
+
+    /// `LinksTag` de BDS : un mob passager par siège, `entityID` (son identifiant unique) et `linkID` (le siège).
+    /// Les joueurs passagers ne sont pas gardés avec la monture.
+    fn save_links(&self, c: &mut NbtCompound, start: u32) {
+        let links: Vec<NbtTag> = self
+            .state
+            .riders
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| !crate::player_registry::is_player_unique(**u))
+            .map(|(seat, u)| {
+                let mut link = NbtCompound::new();
+                put(&mut link, "entityID", NbtTag::Long(qualified_id(start, *u)));
+                put(&mut link, "linkID", NbtTag::Int(seat as i32));
+                NbtTag::Compound(link)
+            })
+            .collect();
+        if !links.is_empty() {
+            put(c, "LinksTag", NbtTag::List(links));
+        }
     }
 
     /// Nom posé par `/summon` ou une étiquette (clé 4).
@@ -120,15 +143,17 @@ impl MobEntity {
     }
 
     fn save_living(&self, c: &mut NbtCompound, start: u32) {
-        match self.natural {
-            Some(place) => {
-                put(c, "NaturalSpawn", NbtTag::Byte(1));
-                // shortcut: `Surface` à 0 pour un mob des grottes n'a pas été relevé (seuls des mobs de
-                // surface l'ont été), à vérifier sur une sauvegarde de BDS qui en contient.
-                let surface = place == crate::mob_spawner::SpawnPlace::Surface;
-                put(c, "Surface", NbtTag::Byte(i8::from(surface)));
+        // BDS 1.26.66.1 : `NaturalSpawn` pour un mob du spawner naturel, `Surface` 1 s'il vient du passage de
+        // surface (absent sinon, relevé sous un plafond de pierre), `Persistent` 1 pour tout mob qui ne doit
+        // pas disparaître, naturel compris une fois nommé ou après avoir ramassé un objet.
+        if let Some(place) = self.natural {
+            put(c, "NaturalSpawn", NbtTag::Byte(1));
+            if place == crate::mob_spawner::SpawnPlace::Surface {
+                put(c, "Surface", NbtTag::Byte(1));
             }
-            None => put(c, "Persistent", NbtTag::Byte(1)),
+        }
+        if self.natural.is_none() || self.state.persistent() || self.persistence_required {
+            put(c, "Persistent", NbtTag::Byte(1));
         }
         let attributes = self
             .base
@@ -346,6 +371,7 @@ impl MobEntity {
                 crate::mob_spawner::SpawnPlace::Cave
             }
         });
+        self.persistence_required = self.natural.is_some() && n::flag(c, "Persistent");
         for tag in n::list(c, "Attributes") {
             let NbtTag::Compound(t) = tag else {
                 continue;
@@ -477,9 +503,8 @@ impl MobEntity {
     /// Drapeaux et métadonnées qui suivent l'état relu : apprivoisé, assis, selle, coffre, laine, laisse,
     /// couleur.
     fn apply_loaded_flags(&mut self, c: &NbtCompound) {
-        // shortcut: le propriétaire relu ne retrouve pas son joueur, dont l'identifiant de mc-rs change à chaque
-        // démarrage (BDS garde celui du joueur dans sa sauvegarde) ; à reprendre quand l'identifiant du joueur
-        // sera sauvegardé avec ses données. La laisse a la même limite (lâchée faute de porteur).
+        // Propriétaire et porteur de laisse : identifiant unique du joueur, gardé dans sa sauvegarde comme chez
+        // BDS (`player_registry::set_player_unique_id`), donc le même après un redémarrage.
         // Animal apprivoisé sans propriétaire (`/summon … minecraft:on_tame` chez BDS : `IsTamed` 1 et
         // `OwnerNew` −1) : propriétaire −1, qui ne désigne aucun joueur.
         let owner = n::long(c, "OwnerNew")

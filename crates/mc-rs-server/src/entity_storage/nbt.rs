@@ -85,6 +85,37 @@ pub fn put(c: &mut NbtCompound, name: &str, tag: NbtTag) {
     c.insert(name.to_string(), tag);
 }
 
+/// Champs que BDS écrit pour tout acteur : `identifier`, `UniqueID`, `Pos`, `Rotation` (nulle), `Tags` et
+/// `OwnerNew` (−1).
+pub fn actor(identifier: &str, unique: i64, pos: [f32; 3]) -> NbtCompound {
+    let mut c = NbtCompound::new();
+    put(&mut c, "identifier", NbtTag::String(identifier.to_string()));
+    put(&mut c, "UniqueID", NbtTag::Long(unique));
+    put(&mut c, "Pos", float_list(&pos));
+    put(&mut c, "Rotation", float_list(&[0.0, 0.0]));
+    put(&mut c, "Tags", NbtTag::List(Vec::new()));
+    put(&mut c, "OwnerNew", NbtTag::Long(-1));
+    c
+}
+
+/// Mouvement, sol et définitions d'une entité qui n'est pas un mob (orbe, flèche, TNT, bloc qui tombe), comme
+/// BDS les écrit.
+pub fn motion(c: &mut NbtCompound, motion: [f32; 3], on_ground: bool, definitions: &[&str]) {
+    put(c, "Motion", float_list(&motion));
+    put(c, "OnGround", NbtTag::Byte(i8::from(on_ground)));
+    put(c, "Sitting", NbtTag::Byte(0));
+    put(
+        c,
+        "definitions",
+        NbtTag::List(
+            definitions
+                .iter()
+                .map(|d| NbtTag::String(d.to_string()))
+                .collect(),
+        ),
+    );
+}
+
 /// Objet au format de BDS : `Count`, `Damage`, `Name`, `WasPickedUp`, `tag` pour les données en plus et
 /// `Block` (nom, états, version) pour un bloc. `None` pour une case vide, que BDS écrit `{}` dans `Armor`,
 /// `Mainhand` et `Offhand`.

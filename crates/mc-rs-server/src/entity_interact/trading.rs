@@ -557,11 +557,7 @@ fn send_update_trade(ctx: &mut Ctx, addr: SocketAddr, villager: u64, window_id: 
 }
 
 pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
-    let Some(unique) = ctx
-        .connections
-        .get(&addr)
-        .map(|c| c.entity_runtime_id as i64)
-    else {
+    let Some(unique) = ctx.connections.get(&addr).map(|c| c.entity_unique_id) else {
         return;
     };
     let Some(mob) = ctx.mobs.get_mut(target) else {

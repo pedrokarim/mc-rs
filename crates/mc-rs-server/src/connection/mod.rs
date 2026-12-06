@@ -178,6 +178,9 @@ pub struct Connection {
     pub yaw: f32,
     pub head_yaw: f32,
     pub entity_runtime_id: u64,
+    /// Identifiant unique d'entité du joueur, gardé dans sa sauvegarde (voir
+    /// [`player_registry::set_player_unique_id`]).
+    pub entity_unique_id: i64,
     pub tick: u64,
     pub gamemode: i32, // 0=survival, 1=creative, 2=adventure, 3=spectator
     pub(super) world_gamemode: i32,
@@ -323,6 +326,7 @@ impl Connection {
         let spawn_position = world_spawn_override
             .unwrap_or_else(|| spawn::find_spawn_position(&chunk_cache, config.world_seed));
         let inventory = PlayerInventory::new();
+        let entity_runtime_id = player_registry::next_entity_id() as u64;
 
         Self {
             addr,
@@ -351,7 +355,8 @@ impl Connection {
             pitch: 0.0,
             yaw: 0.0,
             head_yaw: 0.0,
-            entity_runtime_id: player_registry::next_entity_id() as u64,
+            entity_runtime_id,
+            entity_unique_id: entity_runtime_id as i64,
             tick: 0,
             gamemode: config.default_gamemode,
             world_gamemode,

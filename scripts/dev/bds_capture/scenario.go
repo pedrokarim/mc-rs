@@ -353,6 +353,14 @@ func scenario(args []string) {
 						st.window[byte(i)] = it.StackNetworkID
 					}
 				}
+			case *packet.InventoryTransaction:
+				// BDS annonce les objets de /give et ceux ramassés par une transaction, pas par InventorySlot.
+				for _, a := range p.Actions {
+					if window, ok := a.WindowID.Value(); ok && window == 0 && a.SourceType == protocol.InventoryActionSourceContainer {
+						st.inventory[a.InventorySlot] = a.NewItem
+						st.noteInventoryStack(a.InventorySlot, a.NewItem.StackNetworkID)
+					}
+				}
 			case *packet.InventorySlot:
 				if p.WindowID == protocol.WindowIDInventory {
 					st.inventory[p.Slot] = p.NewItem

@@ -11,11 +11,12 @@
 //! L'`ActorIndex` de la base suit les clés que la session a écrites ou reprises ; celles qu'elle ne connaît
 //! pas (type d'acteur absent de mc-rs, chunk pas encore relu) restent telles quelles dans la liste du chunk.
 //!
-//! shortcut: les orbes d'XP, flèches, TNT et blocs qui tombent ne sont pas écrits par mc-rs (une sauvegarde
-//! de BDS les garde intacts sur le disque) ; à faire quand une orbe relue pourra être montrée aux joueurs qui
-//! arrivent (pas de balayage de visibilité pour elles).
-//! shortcut: passagers et montures ne sont pas liés après relecture (`LinksTag` de BDS), à faire avec les
-//! jockeys.
+//! Orbes d'XP, flèches, TNT amorcée et blocs qui tombent sont écrits et relus aussi (`objects.rs`,
+//! `projectile/storage.rs`, `block/entities_storage.rs`).
+//! shortcut: une orbe, une TNT ou un bloc qui tombe relu n'est montré qu'aux joueurs déjà là (ces entités n'ont
+//! pas de balayage de visibilité) ; à reprendre avec leur visibilité par joueur.
+//! Un passager relu remonte sur sa monture (`LinksTag`, `entity_interact::mob_riding`) dès que les deux sont
+//! chargés.
 //! shortcut: les entités d'un monde d'avant 1.18.30 (clé `2` du chunk, NBT bout à bout) ne sont pas lues ;
 //! mc-rs ne lit pas non plus le terrain de ces mondes.
 
@@ -30,9 +31,11 @@ use tracing::{debug, info, warn};
 
 use keys::{ActorKey, ChunkPos};
 
+use crate::block::entities::{BlockEntities, Broadcast};
 use crate::item_entities::ItemEntityManager;
 use crate::mob_entities::{MobEntity, MobEntityManager};
-use crate::passive_entities::PassiveEntityManager;
+use crate::passive_entities::{ExperienceOrbEntity, PassiveEntityManager};
+use crate::projectile::{Projectile, ProjectileManager};
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::storage::WorldStorage;
 use crate::world::worlds::Worlds;
@@ -57,6 +60,11 @@ pub struct ActorIndex {
     taken: HashMap<ActorKey, ChunkPos>,
     /// Dernière liste `digp` connue de chaque chunk lu ou écrit.
     digests: HashMap<ChunkPos, Vec<ActorKey>>,
+    /// Mobs relus : identifiant unique de la sauvegarde → identifiant de la session, pour les liens.
+    loaded: HashMap<i64, u64>,
+    /// `LinksTag` relus dont la monture ou le passager n'est pas encore là : (monture, passager, siège), en
+    /// identifiants de la sauvegarde.
+    pending_links: Vec<(i64, i64, i32)>,
 }
 
 impl ActorIndex {
@@ -119,23 +127,37 @@ pub fn read_actors(
     Some((list, actors))
 }
 
+/// Les entités du monde que la sauvegarde écrit et remplit.
+pub struct Entities<'a> {
+    pub mobs: &'a mut MobEntityManager,
+    pub items: &'a mut ItemEntityManager,
+    pub passive: &'a mut PassiveEntityManager,
+    pub projectiles: &'a mut ProjectileManager,
+    pub blocks: &'a mut BlockEntities,
+}
+
+/// Entités relues que la boucle doit encore montrer aux joueurs : orbes d'XP (à ajouter et diffuser) et
+/// AddActor des TNT et blocs qui tombent. Mobs, objets, peintures et flèches passent par leur propre
+/// visibilité.
+#[derive(Default)]
+pub struct Spawned {
+    pub orbs: Vec<ExperienceOrbEntity>,
+    pub broadcasts: Vec<Broadcast>,
+}
+
 /// Remet dans le monde les acteurs des chunks que le cache `cache` vient de charger. Une clé que la session a
 /// écrite appartient à une entité déjà en mémoire (ou morte depuis) : elle n'est pas relue.
-pub fn spawn_loaded(
-    cache: &mut ChunkCache,
-    mobs: &mut MobEntityManager,
-    items: &mut ItemEntityManager,
-    passive: &mut PassiveEntityManager,
-) {
+pub fn spawn_loaded(cache: &mut ChunkCache, e: &mut Entities) -> Spawned {
+    let mut out = Spawned::default();
     let actors = cache.take_stored_actors();
     if actors.is_empty() {
-        return;
+        return out;
     }
     let Some(storage) = cache.storage() else {
-        return;
+        return out;
     };
     let Ok(mut storage) = storage.lock() else {
-        return;
+        return out;
     };
     let index = &mut storage.actors;
     let mut spawned = 0;
@@ -146,17 +168,53 @@ pub fn spawn_loaded(
         let dimension = actor.chunk.0;
         let identifier = nbt::string(&actor.nbt, "identifier").unwrap_or_default();
         let done = match identifier {
-            "minecraft:item" => objects::load_item(&actor.nbt, dimension, items),
+            "minecraft:item" => objects::load_item(&actor.nbt, dimension, e.items),
             "minecraft:painting" => match objects::load_painting(&actor.nbt, dimension) {
                 Some(p) => {
-                    passive.paintings.by_id.insert(p.runtime_id, p);
+                    e.passive.paintings.by_id.insert(p.runtime_id, p);
                     true
                 }
                 None => false,
             },
+            "minecraft:xp_orb" => match objects::load_orb(&actor.nbt, dimension) {
+                Some(orb) => {
+                    out.orbs.push(orb);
+                    true
+                }
+                None => false,
+            },
+            "minecraft:arrow" => match Projectile::load_arrow(&actor.nbt, dimension) {
+                Some(arrow) => {
+                    e.projectiles.launch(arrow);
+                    true
+                }
+                None => false,
+            },
+            "minecraft:tnt" => e
+                .blocks
+                .load_tnt(&actor.nbt, dimension)
+                .map(|b| out.broadcasts.push(b))
+                .is_some(),
+            "minecraft:falling_block" => e
+                .blocks
+                .load_falling_block(&actor.nbt, dimension)
+                .map(|b| out.broadcasts.push(b))
+                .is_some(),
             _ => match MobEntity::load_nbt(&actor.nbt, dimension) {
                 Some(mob) => {
-                    mobs.insert(mob);
+                    if let Some(saved) = nbt::long(&actor.nbt, "UniqueID") {
+                        index.loaded.insert(saved, mob.base.entity_runtime_id);
+                        for link in nbt::list(&actor.nbt, "LinksTag") {
+                            let mc_rs_nbt::NbtTag::Compound(l) = link else {
+                                continue;
+                            };
+                            if let Some(rider) = nbt::long(l, "entityID") {
+                                let seat = nbt::int(l, "linkID").unwrap_or(0);
+                                index.pending_links.push((saved, rider, seat));
+                            }
+                        }
+                    }
+                    e.mobs.insert(mob);
                     true
                 }
                 None => false,
@@ -169,24 +227,35 @@ pub fn spawn_loaded(
             debug!("acteur {identifier} gardé sur le disque sans être relu");
         }
     }
+    relink(index, e.mobs);
     if spawned > 0 {
         debug!(
             "{spawned} entités relues dans la dimension {}",
             cache.dimension()
         );
     }
+    out
+}
+
+/// Remet les passagers relus sur leur monture dès que les deux sont dans le monde, dans l'ordre des sièges.
+fn relink(index: &mut ActorIndex, mobs: &mut MobEntityManager) {
+    index.pending_links.sort_by_key(|(_, _, seat)| *seat);
+    let loaded = &index.loaded;
+    index.pending_links.retain(|(vehicle, rider, _)| {
+        let (Some(v), Some(r)) = (loaded.get(vehicle), loaded.get(rider)) else {
+            return true;
+        };
+        if crate::entity_interact::mob_riding::mount(mobs, *r, *v).is_none() {
+            debug!("passager {rider} refusé par sa monture {vehicle} à la relecture");
+        }
+        false
+    });
 }
 
 /// Sauvegarde les entités de toutes les dimensions (sauvegarde automatique et arrêt du serveur). Le NBT est
 /// fait ici ; l'écriture passe par le thread d'écriture des chunks, après les chunks déjà en file, et n'est
 /// attendue que si `wait`.
-pub fn save_all(
-    worlds: &Worlds,
-    mobs: &MobEntityManager,
-    items: &ItemEntityManager,
-    passive: &PassiveEntityManager,
-    wait: bool,
-) {
+pub fn save_all(worlds: &Worlds, e: &Entities, wait: bool) {
     let Some((storage, start)) = worlds
         .overworld()
         .lock()
@@ -196,21 +265,38 @@ pub fn save_all(
         return;
     };
     let mut live: Vec<(ChunkPos, ActorKey, NbtCompound)> = Vec::new();
-    for mob in mobs.all().filter(|m| m.saved_with_world()) {
+    for mob in e.mobs.all().filter(|m| m.saved_with_world()) {
         let chunk = chunk_of(mob.base.dimension, mob.base.position);
         let key = keys::storage_key(start, mob.base.entity_unique_id);
         live.push((chunk, key, mob.save_nbt(start)));
     }
-    for item in items.all() {
+    for item in e.items.all() {
         if let Some(c) = objects::item_nbt(item, start) {
             let key = keys::storage_key(start, item.entity_unique_id);
             live.push((chunk_of(item.dimension, item.position), key, c));
         }
     }
-    for painting in passive.paintings.by_id.values() {
+    for painting in e.passive.paintings.by_id.values() {
         let chunk = chunk_of(painting.dimension, painting.block.map(|v| v as f32));
         let key = keys::storage_key(start, painting.unique_id);
         live.push((chunk, key, objects::painting_nbt(painting, start)));
+    }
+    for orb in e.passive.xp_orbs.values() {
+        let key = keys::storage_key(start, orb.entity_unique_id);
+        let chunk = chunk_of(orb.dimension, orb.position);
+        live.push((chunk, key, objects::orb_nbt(orb, start)));
+    }
+    let others = e
+        .projectiles
+        .saved_arrows(start)
+        .into_iter()
+        .chain(e.blocks.saved(start));
+    for (dimension, feet, unique, c) in others {
+        live.push((
+            chunk_of(dimension, feet),
+            keys::storage_key(start, unique),
+            c,
+        ));
     }
     let job = Box::new(move || {
         let Ok(mut storage) = storage.lock() else {
@@ -237,6 +323,8 @@ fn write(storage: &mut WorldStorage, live: Vec<(ChunkPos, ActorKey, NbtCompound)
         written: old_written,
         taken,
         mut digests,
+        loaded,
+        pending_links,
     } = index;
     let mut written = HashMap::with_capacity(live.len());
     let mut by_chunk: HashMap<ChunkPos, Vec<ActorKey>> = HashMap::new();
@@ -301,6 +389,8 @@ fn write(storage: &mut WorldStorage, live: Vec<(ChunkPos, ActorKey, NbtCompound)
         written,
         taken: HashMap::new(),
         digests,
+        loaded,
+        pending_links,
     };
     storage.flush();
     rewritten

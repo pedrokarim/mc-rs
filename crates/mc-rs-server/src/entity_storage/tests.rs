@@ -168,9 +168,118 @@ fn bds_actors_come_back_in_mc_rs() {
     assert_eq!(painting.facing, crate::painting::WEST);
     assert_eq!(painting.position(), [502.96875, -58.0, 1.0]);
 
-    // Orbe d'XP et flèche : sans type côté mc-rs, laissées sur le disque.
-    assert!(MobEntity::load_nbt(&actors[21], 0).is_none());
-    assert!(MobEntity::load_nbt(&actors[22], 0).is_none());
+    // Orbe d'XP et flèche plantée.
+    let orb = objects::load_orb(&actors[21], 0).unwrap();
+    assert!(orb.xp_value > 0);
+    let arrow = Projectile::load_arrow(&actors[22], 0).unwrap();
+    assert_eq!(arrow.position, [12.5, -60.0, 5.5]);
+}
+
+/// Propriétaire, laisse, passagers, orbe, flèche, TNT amorcée et bloc qui tombe passent un redémarrage.
+#[test]
+fn links_and_short_lived_entities_survive_a_restart() {
+    let dir = temp_world("links");
+    // Le joueur garde son identifiant unique d'une session à l'autre (démarrage 1, compteur 1, comme BDS).
+    let player = crate::entity_storage::keys::qualified_id(1, 1);
+    {
+        let storage = Arc::new(Mutex::new(WorldStorage::open(&dir).unwrap()));
+        let worlds = Worlds::from_shared_storage(Some(storage.clone()), 1, "flat");
+        let mut mobs = MobEntityManager::new();
+        let wolf = mobs
+            .spawn(MobKind::Wolf, [1.5, -60.0, 1.5])
+            .base
+            .entity_runtime_id;
+        crate::entity_interact::animals::set_tamed(mobs.get_mut(wolf).unwrap(), player);
+        let cow = mobs
+            .spawn(MobKind::Cow, [2.5, -60.0, 3.5])
+            .base
+            .entity_runtime_id;
+        mobs.get_mut(cow).unwrap().state.leash_holder = Some(player);
+        let pig = mobs
+            .spawn(MobKind::Pig, [3.5, -60.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let husk = mobs
+            .spawn_baby(MobKind::Husk, [3.5, -60.0, 2.5])
+            .base
+            .entity_runtime_id;
+        assert!(crate::entity_interact::mob_riding::mount(&mut mobs, husk, pig).is_some());
+        let mut items = ItemEntityManager::new();
+        let mut passive = PassiveEntityManager::new();
+        let mut orb = ExperienceOrbEntity::new(900, 900, [9.5, -60.0, 2.5], 3);
+        orb.age_ticks = 57;
+        passive.spawn_xp_orb(orb);
+        let mut projectiles = ProjectileManager::new();
+        projectiles.launch(Projectile::from_dispenser(
+            [12.5, -59.0, 5.5],
+            [0.0, -0.5, 0.0],
+            0,
+        ));
+        let mut blocks = BlockEntities::new();
+        blocks.spawn(
+            0,
+            crate::block::world::EntityRequest::PrimedTnt {
+                position: [12.5, -60.0, 0.5],
+                fuse: 56,
+                works_underwater: false,
+            },
+        );
+        blocks.spawn(
+            0,
+            crate::block::world::EntityRequest::FallingBlock {
+                position: [15, -25, 0],
+                block: crate::world::block_registry::BLOCKS.get("minecraft:sand"),
+            },
+        );
+        worlds.overworld().lock().unwrap().get_chunk(0, 0);
+        let e = Entities {
+            mobs: &mut mobs,
+            items: &mut items,
+            passive: &mut passive,
+            projectiles: &mut projectiles,
+            blocks: &mut blocks,
+        };
+        save_all(&worlds, &e, true);
+        assert_eq!(actor_keys(&storage).len(), 8);
+    }
+
+    let storage = Arc::new(Mutex::new(WorldStorage::open(&dir).unwrap()));
+    let worlds = Worlds::from_shared_storage(Some(storage.clone()), 1, "flat");
+    let (mut mobs, mut items, mut passive) = (
+        MobEntityManager::new(),
+        ItemEntityManager::new(),
+        PassiveEntityManager::new(),
+    );
+    let (mut projectiles, mut blocks) = (ProjectileManager::new(), BlockEntities::new());
+    let loaded = {
+        let mut cache = worlds.overworld().lock().unwrap();
+        cache.get_chunk(0, 0);
+        spawn_loaded(
+            &mut cache,
+            &mut Entities {
+                mobs: &mut mobs,
+                items: &mut items,
+                passive: &mut passive,
+                projectiles: &mut projectiles,
+                blocks: &mut blocks,
+            },
+        )
+    };
+    let find = |kind| mobs.all().find(|m| m.kind == kind).unwrap();
+    assert_eq!(find(MobKind::Wolf).state.owner, Some(player));
+    assert_eq!(find(MobKind::Cow).state.leash_holder, Some(player));
+    let (pig, husk) = (find(MobKind::Pig), find(MobKind::Husk));
+    assert_eq!(husk.state.vehicle, Some(pig.base.entity_runtime_id));
+    assert_eq!(pig.state.riders, [husk.base.entity_unique_id]);
+    assert!((husk.base.position[1] - -59.3).abs() < 1e-4);
+    assert_eq!(loaded.orbs.len(), 1);
+    assert_eq!((loaded.orbs[0].xp_value, loaded.orbs[0].age_ticks), (3, 57));
+    assert_eq!(projectiles.saved_arrows(2).len(), 1);
+    assert_eq!(blocks.saved(2).len(), 2);
+    assert_eq!(loaded.broadcasts.len(), 2);
+    drop(worlds);
+    drop(storage);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Ce que mc-rs écrit, il le relit à l'identique (aux identifiants près).
@@ -257,6 +366,19 @@ fn temp_world(name: &str) -> std::path::PathBuf {
     dir
 }
 
+/// `Entities` des gestionnaires donnés, projectiles et entités de blocs vides.
+macro_rules! entities {
+    ($mobs:ident, $items:ident, $passive:ident) => {
+        Entities {
+            mobs: &mut $mobs,
+            items: &mut $items,
+            passive: &mut $passive,
+            projectiles: &mut ProjectileManager::new(),
+            blocks: &mut BlockEntities::new(),
+        }
+    };
+}
+
 fn actor_keys(storage: &Arc<Mutex<WorldStorage>>) -> Vec<Vec<u8>> {
     let mut guard = storage.lock().unwrap();
     let mut it = guard.db_mut().new_iter().unwrap();
@@ -274,7 +396,13 @@ fn actor_keys(storage: &Arc<Mutex<WorldStorage>>) -> Vec<Vec<u8>> {
 #[test]
 fn world_saved_by_mc_rs_reloads_its_entities() {
     let dir = temp_world("reload");
-    let arrow = bds_actors().remove(22);
+    // Une flèche de BDS déguisée en acteur que mc-rs ne connaît pas.
+    let mut arrow = bds_actors().remove(22);
+    nbt::put(
+        &mut arrow,
+        "identifier",
+        mc_rs_nbt::NbtTag::String("minecraft:lightning_bolt".into()),
+    );
     // Démarrage 9 : aucune clé de mc-rs (démarrages 1 et 2) ne peut la recouvrir.
     let arrow_key: ActorKey = [0, 0, 0, 9, 0, 0, 0, 0x24];
     {
@@ -318,7 +446,7 @@ fn world_saved_by_mc_rs_reloads_its_entities() {
             .by_id
             .insert(painting.runtime_id, painting);
         worlds.overworld().lock().unwrap().get_chunk(0, 0);
-        save_all(&worlds, &mobs, &items, &passive, true);
+        save_all(&worlds, &entities!(mobs, items, passive), true);
         assert_eq!(actor_keys(&storage).len(), 6);
         // Rien n'a bougé : la sauvegarde suivante ne réécrit rien.
         let start = storage.lock().unwrap().actors.world_start;
@@ -359,7 +487,7 @@ fn world_saved_by_mc_rs_reloads_its_entities() {
     for (dim, cx, cz) in [(0, 0, 0), (0, 1, -1), (1, -1, 0)] {
         let mut cache = worlds.get(dim).lock().unwrap();
         cache.get_chunk(cx, cz);
-        spawn_loaded(&mut cache, &mut mobs, &mut items, &mut passive);
+        spawn_loaded(&mut cache, &mut entities!(mobs, items, passive));
     }
     let mut kinds: Vec<_> = mobs
         .all()
@@ -382,7 +510,7 @@ fn world_saved_by_mc_rs_reloads_its_entities() {
 
     // Sauvegarde : les entités relues prennent une clé du démarrage 2, les anciennes disparaissent, la
     // flèche de BDS reste.
-    save_all(&worlds, &mobs, &items, &passive, true);
+    save_all(&worlds, &entities!(mobs, items, passive), true);
     let keys_now = actor_keys(&storage);
     assert_eq!(keys_now.len(), 6);
     assert!(keys_now.contains(&keys::actor_key(&arrow_key)));
@@ -436,6 +564,12 @@ fn bds_world_entities() {
             let ok = match identifier.as_str() {
                 "minecraft:item" => objects::load_item(&actor.nbt, chunk.0, &mut items),
                 "minecraft:painting" => objects::load_painting(&actor.nbt, chunk.0).is_some(),
+                "minecraft:xp_orb" => objects::load_orb(&actor.nbt, chunk.0).is_some(),
+                "minecraft:arrow" => Projectile::load_arrow(&actor.nbt, chunk.0).is_some(),
+                "minecraft:tnt" => BlockEntities::new().load_tnt(&actor.nbt, chunk.0).is_some(),
+                "minecraft:falling_block" => BlockEntities::new()
+                    .load_falling_block(&actor.nbt, chunk.0)
+                    .is_some(),
                 _ => MobEntity::load_nbt(&actor.nbt, chunk.0).is_some(),
             };
             if ok {

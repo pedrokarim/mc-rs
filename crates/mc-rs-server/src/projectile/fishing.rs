@@ -483,12 +483,15 @@ impl FishingHook {
             (
                 meta::OWNER_EID,
                 meta::TYPE_LONG,
-                MetadataValue::Long(self.owner as i64),
+                MetadataValue::Long(crate::player_registry::unique_id_of(self.owner)),
             ),
             (
                 meta::TARGET_EID,
                 meta::TYPE_LONG,
-                MetadataValue::Long(self.hooked.map_or(-1, |(id, _)| id as i64)),
+                MetadataValue::Long(
+                    self.hooked
+                        .map_or(-1, |(id, _)| crate::player_registry::unique_id_of(id)),
+                ),
             ),
             (
                 meta::BOUNDING_BOX_WIDTH,

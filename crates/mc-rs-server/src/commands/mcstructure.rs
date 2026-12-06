@@ -184,28 +184,9 @@ fn compound(tag: &NbtTag) -> Option<&NbtCompound> {
 
 /// Runtime ID d'une entrée de palette `{name, states}`.
 fn palette_entry(tag: &NbtTag) -> u32 {
-    let Some(entry) = compound(tag) else {
-        return BLOCKS.air;
-    };
-    let Some(NbtTag::String(name)) = entry.get("name") else {
-        return BLOCKS.air;
-    };
-    let states: Vec<(String, String)> = match entry.get("states") {
-        Some(NbtTag::Compound(states)) => states
-            .iter()
-            .filter_map(|(key, value)| {
-                let text = match value {
-                    NbtTag::Byte(v) => v.to_string(),
-                    NbtTag::Int(v) => v.to_string(),
-                    NbtTag::String(v) => v.clone(),
-                    _ => return None,
-                };
-                Some((key.clone(), text))
-            })
-            .collect(),
-        _ => Vec::new(),
-    };
-    block_state_lookup::resolve_states(name, &states).unwrap_or(BLOCKS.air)
+    compound(tag)
+        .and_then(block_state_lookup::from_description)
+        .unwrap_or(BLOCKS.air)
 }
 
 #[cfg(test)]

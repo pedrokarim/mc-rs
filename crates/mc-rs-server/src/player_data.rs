@@ -76,6 +76,10 @@ pub struct PlayerSaveData {
     /// antérieures : le joueur garde alors les valeurs d'un nouveau joueur.
     #[serde(default)]
     pub survival: Option<SavedSurvivalState>,
+    /// Identifiant unique d'entité du joueur (`UniqueID` de la sauvegarde de BDS, gardé d'une session à
+    /// l'autre). Absent des sauvegardes antérieures : le joueur en reçoit un nouveau.
+    #[serde(default)]
+    pub unique_id: Option<i64>,
 }
 
 /// XP, nourriture, effets, feu et air d'un joueur sauvegardé.
@@ -120,6 +124,7 @@ impl Default for PlayerSaveData {
             seen_credits: false,
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
+            unique_id: None,
         }
     }
 }
@@ -300,6 +305,7 @@ impl PlayerSaveData {
             seen_credits: false,
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
+            unique_id: None,
         }
     }
 
@@ -318,6 +324,11 @@ impl PlayerSaveData {
 
     pub fn with_seen_credits(mut self, seen: bool) -> Self {
         self.seen_credits = seen;
+        self
+    }
+
+    pub fn with_unique_id(mut self, unique: i64) -> Self {
+        self.unique_id = Some(unique);
         self
     }
 

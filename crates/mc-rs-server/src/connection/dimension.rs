@@ -206,7 +206,7 @@ impl Connection {
         }
         if portal {
             let event = PortalUsedEvent {
-                actor_unique_id: self.entity_runtime_id as i64,
+                actor_unique_id: self.entity_unique_id,
                 from_dimension: self.current_dimension,
                 to_dimension: target_dim,
             };
