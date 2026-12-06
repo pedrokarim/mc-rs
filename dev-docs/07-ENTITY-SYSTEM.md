@@ -1,6 +1,6 @@
 # 07 – Entités
 
-État des entités de mc-rs au 2026-12-04 et de leurs interactions avec les joueurs. L'ancien plan
+État des entités de mc-rs au 2026-12-06 et de leurs interactions avec les joueurs. L'ancien plan
 d'un crate `mc-rs-entity` calqué sur la hiérarchie de classes de PocketMine-MP n'a jamais été
 écrit et ne sert plus de référence. L'IA des mobs a sa propre documentation :
 [`18-MOB-AI.md`](18-MOB-AI.md) et [`18-MOB-AI-PROGRESS.md`](18-MOB-AI-PROGRESS.md).
@@ -48,7 +48,7 @@ Les paquets arrivent dans `connection/` et sont mis en attente dans `PlayerLink`
 
 `main.rs` appelle ensuite `process_player` avec un `Ctx`, qui donne accès aux connexions, aux mobs,
 aux objets au sol et aux règles de jeu ; `tick` fait vivre ce qui dure (cœurs, laisses,
-montures, réapprovisionnement, secousse des bateaux). Les formats des paquets ajoutés
+montures, vie des villageois, secousse des bateaux). Les formats des paquets ajoutés
 (`SetActorLink`, `UpdateTrade`, actions d'Interact) sont dans `mc-rs-proto/src/packets/entity.rs`.
 
 | Fichier | Contenu |
@@ -57,7 +57,8 @@ montures, réapprovisionnement, secousse des bateaux). Les formats des paquets a
 | `state.rs` | état d'un mob lié aux joueurs (propriétaire, selle, passagers, laisse, commerce), index des métadonnées, métadonnées initiales par espèce |
 | `animals.rs` | nourrir, soigner, faire grandir, apprivoiser, assis et debout, tondre, traire, teindre, nommer, laisse, selle et coffre, naissances |
 | `riding.rs` | monter, descendre, position de la monture, wagonnet sur rails, cheval qui se cabre |
-| `trading.rs` | métier pris auprès d'un poste de travail, offres, écran, échange, expérience et niveaux, réapprovisionnement, marchand ambulant |
+| `trading.rs` | offres, écran, échange, expérience et niveaux, marchand ambulant |
+| `villager_life.rs` | vie des villageois : lits, cloches et postes de travail, métier, emploi du temps, sommeil, réapprovisionnement, Régénération de la montée de niveau |
 | `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures, véhicules détruits par des dégâts |
 | `armor_stand.rs` | habillage du porte-armure, coup et casse |
 | `paintings.rs` | pose, chute et casse des peintures, apparition selon la distance |
@@ -122,8 +123,37 @@ celles des niveaux suivants, et mc-rs refuse de les échanger.
 
 Échange accepté (réponse de statut 0) : `Place` des ingrédients vers 47/4, puis `CraftRecipe(netId)`,
 `Consume` des ingrédients et `Take` ou `Place` depuis la sortie créée (60/50). Ensuite orbes
-d'expérience, son `haggle.yes` et index 103 du villageois (expérience). L'écran n'est renvoyé qu'à la
-montée de niveau. Les identifiants de demande du client sont impairs et négatifs.
+d'expérience, son `haggle.yes` et index 103 du villageois (expérience). À la montée de niveau, index
+101 et 103 au tick de l'échange, sans nouvel UpdateTrade (le client a déjà toutes les offres), puis
+Régénération I de 10 s (index 131) environ 450 ms après la fermeture de l'écran, qu'il soit fermé 1 s
+ou 30 s après l'échange. Les identifiants de demande du client sont impairs et négatifs.
+
+### Vie des villageois
+
+Relevée sur BDS 1.26.66.1 (`vill1` à `vill5` : villageois invoqués sur un monde plat avec lits,
+cloche, composteur ou haut fourneau), puis rejouée sur mc-rs avec les mêmes scénarios
+(`villager_life.rs`).
+
+- Recherche des points d'intérêt 3 à 5 s après l'apparition, puis toutes les 3 à 5 s
+  (`minecraft:dweller`) ; après une prise, le point suivant vient en moins de 2 s. Le lit (pris par sa
+  tête) d'abord ; cloche et poste de travail seulement avec un lit, dans un rayon de 32 blocs et 4 de
+  hauteur, le plus proche d'abord.
+- Prise : cinq particules « villageois content » (LevelEvent 2009, donnée 41) autour du villageois et
+  cinq sur le bloc. Un sans-métier qui prend un poste reçoit le métier : index 2, 102 (à 4) et 68 ;
+  quand il le reprend après l'avoir perdu, seul l'index 2 change.
+- Poste cassé : cinq particules « villageois fâché » (donnée 40) et index 2 à 0, au même tick.
+- Emploi du temps de `villager_v2.json` (travail, rassemblement, maison, lit ; petit et simplet à part),
+  avec le délai de `minecraft:scheduler` (0 à 10 s). Le villageois marche vers son poste, sa cloche ou
+  son lit.
+- Coucher à moins de 1,6 bloc du lit : position au centre de la tête reculée de 0,625 vers le pied,
+  0,6 au-dessus du bloc, lacet `direction × 90 + 180`, index 53 à 1, 54 à 0,3 et drapeau 76. Réveil
+  au tick où l'emploi du temps quitte le lit : 0,5 au-dessus d'une case libre sur le côté de la tête,
+  index 53 et 54 rendus.
+- Réapprovisionnement à l'arrivée au poste au début d'une période de travail
+  (`minecraft:behavior.work`, `on_arrival`) : huit échanges faits restent faits tant que le villageois
+  reste au poste, ils sont rendus après un rassemblement puis un retour au travail.
+- `/summon villager` sans événement tire l'apparence, un petit une fois sur vingt et le métier parmi
+  quatorze ; `minecraft:become_<métier>` donne le métier.
 
 ### Golems
 
@@ -280,7 +310,14 @@ Chacun porte un commentaire `shortcut:` dans le code :
 - pas de table d'offres pour le bibliothécaire, et les offres qui demandent enchantements, potions
   ou cartes d'exploration sont retirées ;
 - les anciens seaux remplis (`bucket:N`) des tables de commerce ne sont pas traduits ;
-- le réapprovisionnement a lieu à intervalle fixe, sans emploi du temps ni poste à toucher ;
+- un villageois cherche seul ses lits, cloches et postes, au plus près : BDS les distribue par
+  village (quatre villageois et quatre lits ne se répartissent pas de la même façon), et les prises à
+  plusieurs ne suivent pas sa cadence (une toutes les 5 à 13 s pour huit villageois) ;
+- délai entre deux prises tiré entre 1 et 30 ticks d'après trois relevés ;
+- le villageois qui perd son poste après avoir commercé garde son métier (cas non relevé) ;
+- rayon de recherche : un lit à 32 blocs est pris, un lit 5 blocs plus haut ne l'est pas, les bornes
+  exactes ne sont pas relevées ;
+- lits, cloches et postes ne sont pas sauvegardés : un villageois relu les cherche de nouveau ;
 - seuls les animaux passifs cherchent leur partenaire, pas le loup ni le lama.
 
 ## Absent

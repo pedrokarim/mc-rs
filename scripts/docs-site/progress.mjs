@@ -141,7 +141,7 @@ export const MILESTONES = [
   { date: '2026-12-05', title: 'NetherNet', text: 'Le transport du jeu 1.26.6x, servi à côté de RakNet.' },
   { date: '2026-12-06', title: 'Monde vivant', text: 'Mobs sauvegardés, bastions, événements des plugins.', now: true },
   { phase: 'Étape 1', title: 'Essai du vrai jeu', text: 'Minecraft 1.26.6x en NetherNet sur MC-RS.' },
-  { phase: 'Étape 1', title: 'Villageois et commerce', text: 'Métiers, lits, horaires et échanges de BDS.' },
+  { phase: 'Étape 1', title: 'Villages', text: 'Lits, cloches et postes répartis entre villageois, comme BDS.' },
   { phase: 'Étape 1', title: 'Liquides et décor', text: 'Écoulement, arbres et fleurs aux places de BDS.' },
   { phase: 'Étape 1', title: 'Paquets de BDS', text: 'Ordre de connexion, registre d\'objets, inventaire créatif.' },
   { phase: 'Étape 2', title: 'Plugins dans le monde', text: 'Lire et poser des blocs, créer des entités sans commande.' },
