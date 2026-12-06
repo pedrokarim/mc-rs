@@ -2436,8 +2436,9 @@ fn apply_mob_damage_broadcast(
                     .with_dimension(dimension),
             );
         }
-        // XP : uniquement si tué par un joueur (pas feu/chute), comme vanilla.
-        if attacker_runtime_id.is_some() {
+        // XP : uniquement si tué par un joueur (pas feu/chute), comme vanilla, et pas avec doMobLoot à faux (BDS
+        // 1.26.66.1 ne lâche alors aucun orbe : harnais `survie-combat/squelette`).
+        if attacker_runtime_id.is_some() && mob_entities.mob_loot {
             if let Some((stype, _)) = info {
                 use rand::Rng as _;
                 let (min, max) = crate::mob_xp::mob_xp_drop(stype);
@@ -3373,7 +3374,7 @@ fn process_peer_events(
                             connections.get(&addr).map(|c| Arc::clone(&c.chunk_cache))
                         else {
                             break;
-                        }
+                        };
                         dispatch_command_line(
                             CommandSource::Player(addr),
                             &command.line,
