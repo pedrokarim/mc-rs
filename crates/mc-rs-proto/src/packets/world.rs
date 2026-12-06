@@ -1401,6 +1401,9 @@ impl LevelSoundEvent {
     pub const FUSE: &'static str = "fuse";
     /// Apparition d'un mob (`/summon`, œuf d'apparition), relevé sur BDS 1.26.66.1.
     pub const SPAWN: &'static str = "spawn";
+    /// Mob qui prend une cible, au tick suivant (relevé sur BDS 1.26.66.1 ; gophertunnel
+    /// `SoundEventMobWarning`).
+    pub const MOB_WARNING: &'static str = "mob.warning";
     pub const SHOOT: &'static str = "shoot";
     /// Feu éteint (gophertunnel `SoundEventExtinguishFire`).
     pub const EXTINGUISH_FIRE: &'static str = "extinguish.fire";

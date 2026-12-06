@@ -1556,6 +1556,8 @@ pub struct MobEntity {
     pub equipment: crate::mob_equipment::Equipment,
     /// Sorts de l'évocateur et minuterie des vex invoqués (`mob_spells.rs`).
     pub spell: crate::mob_spells::Caster,
+    /// Cible prise au tick précédent : son `mob.warning` à envoyer à ce tick.
+    pub(crate) warning_due: bool,
 }
 
 impl MobEntity {
@@ -1616,6 +1618,7 @@ impl MobEntity {
             state,
             equipment: Default::default(),
             spell: Default::default(),
+            warning_due: false,
         };
         if kind.is_slime() {
             // `minecraft:entity_spawned` : petite, moyenne ou grande, une chance sur trois chacune.
@@ -2059,7 +2062,31 @@ fn sync_target(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Opt
         .then(|| base.metadata_delta_packet(&[0]))
 }
 
-/// Recopie la cible dans la clé 6 seule (évocateur, vex) : SetActorData au changement.
+/// Valeur de la clé 6 (cible) du mob, 0 sans cible.
+fn target_key(base: &crate::entity::EntityBase) -> i64 {
+    base.metadata
+        .iter()
+        .find_map(|(k, _, v)| match (k, v) {
+            (&TARGET_KEY, mc_rs_proto::packets::player::MetadataValue::Long(id)) => Some(*id),
+            _ => None,
+        })
+        .unwrap_or(0)
+}
+
+/// Cible que le client voit en clé 6, `None` pour un mob qui ne l'envoie pas. Relevé sur BDS 1.26.66.1 : les
+/// hostiles (zombie, creeper, squelette, slime, pillard, sorcière, évocateur, vex…) l'envoient à la prise de
+/// cible ; un animal frappé ne l'envoie pas ; le golem de fer l'envoie pour l'araignée qu'il attaque. Un mob
+/// neutre de mc-rs n'attaque que son agresseur, envoyé ici. Le capteur du joueur le plus proche sert aussi aux
+/// animaux (regard), d'où le tri par profil.
+fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
+    match kind.ai_profile() {
+        AiProfile::Passive | AiProfile::Inert | AiProfile::Dragon => None,
+        AiProfile::Neutral => Some(memory.aggro_target),
+        _ => Some(memory.target()),
+    }
+}
+
+/// Recopie la cible dans la clé 6 seule : SetActorData au changement.
 fn sync_target_key(base: &mut crate::entity::EntityBase, target: Option<u64>) -> Option<Vec<u8>> {
     use mc_rs_proto::packets::player::MetadataValue;
     let wanted = MetadataValue::Long(target.map_or(0, crate::player_registry::unique_id_of));
@@ -2825,16 +2852,34 @@ impl MobEntityManager {
                         entity.base.metadata_delta_packet(&[0]),
                     ));
                 }
+                // Son `mob.warning` un tick après la prise de cible (BDS 1.26.66.1 : 265 cas sur 274
+                // relevés, aucun quand la cible est perdue).
+                if std::mem::take(&mut entity.warning_due) {
+                    sounds.push((
+                        entity.base.dimension,
+                        mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                            mc_rs_proto::packets::world::LevelSoundEvent::MOB_WARNING,
+                            entity.kind.sound_position(entity.base.position),
+                            entity.kind.actor_type(),
+                            entity.base.entity_unique_id,
+                            entity.baby,
+                        )
+                        .encode(),
+                    ));
+                }
+                let before = target_key(&entity.base);
                 if entity.kind.hostile_below_brightness().is_some() {
                     if let Some(update) = sync_target(&mut entity.base, ai.memory.target()) {
                         metadata_updates.push((entity.base.entity_unique_id, update));
                     }
-                } else if matches!(entity.kind, MobKind::Evoker | MobKind::Vex) {
-                    // Clé 6 à la prise de cible, sans drapeau ANGRY (BDS 1.26.66.1).
-                    if let Some(update) = sync_target_key(&mut entity.base, ai.memory.target()) {
+                } else if let Some(target) = shown_target(entity.kind, &ai.memory) {
+                    // Clé 6 à la prise et à la perte de la cible, sans drapeau ANGRY (BDS 1.26.66.1).
+                    if let Some(update) = sync_target_key(&mut entity.base, target) {
                         metadata_updates.push((entity.base.entity_unique_id, update));
                     }
                 }
+                let after = target_key(&entity.base);
+                entity.warning_due = after != before && after != 0;
                 // Son de la mèche, deux ticks après l'amorçage comme chez BDS.
                 if ai.memory.fuse == Some(FUSE_SOUND_AT) {
                     sounds.push((
@@ -3978,6 +4023,66 @@ mod tests {
         }
         assert!(far > before + 0.3, "recul : {before} -> {far}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Son `mob.warning` au tick qui suit la prise de cible, une seule fois (BDS 1.26.66.1).
+    #[test]
+    fn zombie_warns_one_tick_after_taking_its_target() {
+        let (mut cache, dir) = temp_cache("mob-warning");
+        for x in -6..=6 {
+            for z in -6..=6 {
+                cache.set_block(x, 63, z, BLOCKS.stone);
+            }
+        }
+        let mut mobs = MobEntityManager::new();
+        let id = mobs
+            .spawn(MobKind::Zombie, [4.5, 64.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let players = vec![crate::ai::PlayerSnapshot {
+            runtime_id: 77,
+            position: [0.5, 64.0, 0.5],
+            gamemode: 0,
+            alive: true,
+            held_item: 0,
+            look_dir: [1.0, 0.0, 0.0],
+        }];
+        let warning = |bytes: &[u8]| {
+            bytes
+                .windows(b"mob.warning".len())
+                .any(|w| w == b"mob.warning")
+        };
+        let mut target_tick = None;
+        let mut warnings = Vec::new();
+        for tick in 0..60 {
+            let result = mobs.tick(&mut cache, &players, true);
+            warnings.extend(
+                result
+                    .sounds
+                    .iter()
+                    .filter(|(_, bytes)| warning(bytes))
+                    .map(|_| tick),
+            );
+            if target_tick.is_none()
+                && mobs
+                    .get(id)
+                    .is_some_and(|e| super::target_key(&e.base) != 0)
+            {
+                target_tick = Some(tick);
+            }
+        }
+        let target_tick = target_tick.expect("cible prise");
+        assert_eq!(warnings, vec![target_tick + 1]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn passive_mobs_do_not_show_a_target() {
+        let mut memory = crate::ai::memory::Memory::new(0.25);
+        memory.nearest_player = Some(5);
+        assert_eq!(super::shown_target(MobKind::Cow, &memory), None);
+        assert_eq!(super::shown_target(MobKind::Zombie, &memory), Some(Some(5)));
+        assert_eq!(super::shown_target(MobKind::IronGolem, &memory), Some(None));
     }
 
     #[test]
