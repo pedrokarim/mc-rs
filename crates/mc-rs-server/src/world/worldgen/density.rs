@@ -5,9 +5,16 @@
 //! + `fromHashOf`), et l'évalue en chaque point. Densité > 0 = solide.
 //!
 //! Le blending inter-chunks est simplifié (monde neuf) : `blend_alpha`→1,
-//! `blend_offset`→0, `blend_density`→identité. Les caches/`interpolated` sont
+//! `blend_offset`→0, `blend_density`→identité. `interpolated` et `cache_all_in_cell` sont
 //! transparents ici ; l'interpolation par cellules est gérée à l'échantillonnage
 //! (phase A4).
+//!
+//! `flat_cache` et `cache_2d` gardent, par thread, la dernière valeur calculée en une colonne `(x, z)`, et
+//! `cache_once` la dernière en un point, comme `Cache2D` et `CacheOnce` de vanilla : les bruits 2D du terrain
+//! (continents, érosion, crêtes, splines de hauteur) ne sont plus recalculés pour chacune des 49 hauteurs d'une
+//! colonne de coins.
+//! Vanilla calcule `flat_cache` à y = 0 sur la grille des quarts ; ici, il est calculé à la première hauteur
+//! demandée, ce qui revient au même pour ses arguments, qui ne dépendent pas de y.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -19,6 +26,33 @@ use super::data;
 use super::perlin::NormalNoise;
 use super::rng::{PositionalRandomFactory, XoroshiroRandom};
 use super::spline::{Spline, SplinePoint, SplineValue};
+
+/// Prochaine case libre des caches de `Df::Cache` (une par nœud, tous routeurs confondus).
+static NEXT_CACHE_SLOT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Position et valeur gardées par case ; `None` tant que la case n'a rien calculé sur ce thread.
+type CacheEntry = Option<((i32, i32, i32), f64)>;
+
+thread_local! {
+    static CACHE_SLOTS: std::cell::RefCell<Vec<CacheEntry>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn cache_get(slot: usize, key: (i32, i32, i32)) -> Option<f64> {
+    CACHE_SLOTS.with(|c| match c.borrow().get(slot) {
+        Some(Some((k, v))) if *k == key => Some(*v),
+        _ => None,
+    })
+}
+
+fn cache_put(slot: usize, key: (i32, i32, i32), value: f64) {
+    CACHE_SLOTS.with(|c| {
+        let mut slots = c.borrow_mut();
+        if slots.len() <= slot {
+            slots.resize(slot + 1, None);
+        }
+        slots[slot] = Some((key, value));
+    });
+}
 
 #[derive(Clone, Copy)]
 pub enum UnaryOp {
@@ -119,8 +153,14 @@ pub enum Df {
         when_out_of_range: Arc<Df>,
     },
     Spline(Arc<Spline>),
-    /// Cache/interpolated : transparent (l'argument est évalué directement).
+    /// `interpolated`, `cache_all_in_cell` : transparent (l'argument est évalué directement).
     Marker(Arc<Df>),
+    /// `flat_cache`, `cache_2d` (`column`) et `cache_once` : dernière valeur par thread, dans la case `slot`.
+    Cache {
+        input: Arc<Df>,
+        slot: usize,
+        column: bool,
+    },
     /// Plus haute cellule de `density` positive sous `upper_bound` (`preliminary_surface_level`).
     FindTopSurface {
         density: Arc<Df>,
@@ -135,6 +175,19 @@ impl Df {
         match self {
             Df::Const(c) => *c,
             Df::Ref(d) | Df::Marker(d) => d.compute(x, y, z),
+            Df::Cache {
+                input,
+                slot,
+                column,
+            } => {
+                let key = (x, if *column { 0 } else { y }, z);
+                if let Some(v) = cache_get(*slot, key) {
+                    return v;
+                }
+                let v = input.compute(x, y, z);
+                cache_put(*slot, key, v);
+                v
+            }
             Df::Noise {
                 noise,
                 xz_scale,
@@ -335,11 +388,14 @@ impl Builder {
             "minecraft:blend_alpha" => Df::Const(1.0),
             "minecraft:blend_offset" => Df::Const(0.0),
             "minecraft:blend_density" => Df::Ref(self.arg(map, "argument")),
-            "minecraft:flat_cache"
-            | "minecraft:cache_2d"
-            | "minecraft:cache_once"
-            | "minecraft:cache_all_in_cell"
-            | "minecraft:interpolated" => Df::Marker(self.arg(map, "argument")),
+            "minecraft:flat_cache" | "minecraft:cache_2d" | "minecraft:cache_once" => Df::Cache {
+                input: self.arg(map, "argument"),
+                slot: NEXT_CACHE_SLOT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                column: t != "minecraft:cache_once",
+            },
+            "minecraft:cache_all_in_cell" | "minecraft:interpolated" => {
+                Df::Marker(self.arg(map, "argument"))
+            }
             "minecraft:noise" => {
                 let noise = self.noise(map["noise"].as_str().unwrap());
                 Df::Noise {

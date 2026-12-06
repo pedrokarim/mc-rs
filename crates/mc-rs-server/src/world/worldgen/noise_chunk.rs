@@ -270,13 +270,14 @@ fn chunk_biomes(
     base_z: i32,
 ) -> super::ore_features::ChunkBiomes {
     let mut biomes = [[[0u16; 4]; 4]; SUB_CHUNK_COUNT];
-    for (sub_idx, sec) in biomes.iter_mut().enumerate() {
-        let cy = MIN_Y + sub_idx as i32 * 16 + 8;
-        for (cx, col) in sec.iter_mut().enumerate() {
-            for (cz, b) in col.iter_mut().enumerate() {
-                let wx = base_x + cx as i32 * 4 + 2;
-                let wz = base_z + cz as i32 * 4 + 2;
-                *b = BIOMES
+    // Colonne par colonne, pour que les caches 2D du climat servent à toutes les hauteurs.
+    for cx in 0..4 {
+        let wx = base_x + cx as i32 * 4 + 2;
+        for cz in 0..4 {
+            let wz = base_z + cz as i32 * 4 + 2;
+            for (sub_idx, sec) in biomes.iter_mut().enumerate() {
+                let cy = MIN_Y + sub_idx as i32 * 16 + 8;
+                sec[cx][cz] = BIOMES
                     .params
                     .find(&climate.sample(wx >> 2, cy >> 2, wz >> 2));
             }
@@ -290,13 +291,14 @@ fn chunk_biomes(
 fn sample_corners(base_x: i32, base_z: i32, router: &NoiseRouter) -> Box<[[[f64; NX]; NY]; NX]> {
     let mut corners = Box::new([[[0.0f64; NX]; NY]; NX]);
     let fd = &router.final_density;
+    // Colonne par colonne, pour que les caches 2D de `fd` (`density.rs`) servent aux 49 hauteurs.
     for (cx, plane) in corners.iter_mut().enumerate() {
         let wx = base_x + cx as i32 * CELL_W;
-        for (cy, row) in plane.iter_mut().enumerate() {
-            let wy = MIN_Y + cy as i32 * CELL_H;
-            for (cz, slot) in row.iter_mut().enumerate() {
-                let wz = base_z + cz as i32 * CELL_W;
-                *slot = fd.compute(wx, wy, wz);
+        for cz in 0..NX {
+            let wz = base_z + cz as i32 * CELL_W;
+            for (cy, row) in plane.iter_mut().enumerate() {
+                let wy = MIN_Y + cy as i32 * CELL_H;
+                row[cz] = fd.compute(wx, wy, wz);
             }
         }
     }
