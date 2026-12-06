@@ -342,10 +342,10 @@ fn item_nbt(item: &ItemStack, want: bool) -> NbtCompound {
     c
 }
 
-/// Offres au format de l'UpdateTrade (NBT réseau).
-pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
-    let recipes = data
-        .offers
+/// Offres au format des recettes (`Recipes`) de l'UpdateTrade. La sauvegarde de BDS 1.26.66.1 range les
+/// mêmes champs dans `Offers`, sans `netId`.
+pub fn recipe_tags(data: &VillagerData, with_net_id: bool) -> Vec<NbtTag> {
+    data.offers
         .iter()
         .map(|o| {
             let mut r = NbtCompound::new();
@@ -360,7 +360,9 @@ pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
             }
             r.insert("demand".into(), NbtTag::Int(0));
             r.insert("maxUses".into(), NbtTag::Int(o.max_uses));
-            r.insert("netId".into(), NbtTag::Int(o.net_id));
+            if with_net_id {
+                r.insert("netId".into(), NbtTag::Int(o.net_id));
+            }
             r.insert("priceMultiplierA".into(), NbtTag::Float(o.price_multiplier));
             r.insert("priceMultiplierB".into(), NbtTag::Float(0.0));
             r.insert("rewardExp".into(), NbtTag::Byte(i8::from(o.reward_exp)));
@@ -370,7 +372,57 @@ pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
             r.insert("uses".into(), NbtTag::Int(o.uses));
             NbtTag::Compound(r)
         })
-        .collect();
+        .collect()
+}
+
+/// Offre relue d'une recette sauvegardée (`Offers.Recipes`), avec un nouvel identifiant d'écran. `None` si
+/// un objet est inconnu.
+pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
+    let int = |name: &str| match r.get(name) {
+        Some(NbtTag::Int(v)) => Some(*v),
+        _ => None,
+    };
+    // 32767 : « toute valeur auxiliaire » pour un objet demandé.
+    let item = |name: &str| -> Option<ItemStack> {
+        let Some(NbtTag::Compound(c)) = r.get(name) else {
+            return None;
+        };
+        let mut stack = crate::entity_storage::nbt::read_item(c)?;
+        if stack.meta == 32767 {
+            stack.meta = 0;
+        }
+        Some(stack)
+    };
+    let mut want_a = item("buyA")?;
+    if let Some(count) = int("buyCountA").filter(|c| *c > 0) {
+        want_a.count = count as u16;
+    }
+    let want_b = item("buyB").map(|mut b| {
+        if let Some(count) = int("buyCountB").filter(|c| *c > 0) {
+            b.count = count as u16;
+        }
+        b
+    });
+    Some(Offer {
+        net_id: NEXT_NET_ID.fetch_add(1, Ordering::Relaxed),
+        want_a,
+        want_b,
+        gives: item("sell")?,
+        max_uses: int("maxUses").unwrap_or(12),
+        uses: int("uses").unwrap_or(0),
+        trader_exp: int("traderExp").unwrap_or(1),
+        reward_exp: !matches!(r.get("rewardExp"), Some(NbtTag::Byte(0))),
+        price_multiplier: match r.get("priceMultiplierA") {
+            Some(NbtTag::Float(v)) => *v,
+            _ => 0.05,
+        },
+        tier: int("tier").unwrap_or(0).clamp(0, 4) as u8,
+    })
+}
+
+/// Offres au format de l'UpdateTrade (NBT réseau).
+pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
+    let recipes = recipe_tags(data, true);
     let tiers = TIER_EXP
         .iter()
         .enumerate()

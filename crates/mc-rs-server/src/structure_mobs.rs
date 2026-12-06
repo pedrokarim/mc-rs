@@ -5,7 +5,8 @@
 //! La génération (`world::worldgen::structures`, `StructureMob`) dit quelle créature et où, d'après les
 //! `postProcessMobsAt` des pièces de BDS ; le cache des chunks les garde jusqu'à ce que la boucle principale
 //! les crée ici, une seule fois, dans la dimension du cache. Elles sont persistantes, comme chez BDS
-//! (`Persistent` dans la sauvegarde de BDS 1.26.66 pour toutes celles relevées).
+//! (`Persistent` dans la sauvegarde de BDS 1.26.66 pour toutes celles relevées). Le chunk généré est écrit à
+//! la sauvegarde suivante avec ses créatures (`entity_storage`) : relu du disque, il les rend sans les reposer.
 
 use rand::Rng;
 use tracing::debug;

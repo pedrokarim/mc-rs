@@ -20,6 +20,54 @@ mod chunk_tag {
 pub struct WorldStorage {
     db: rusty_leveldb::DB,
     path: PathBuf,
+    /// Clés des entités sauvegardées que cette session gère (`entity_storage`).
+    pub actors: crate::entity_storage::ActorIndex,
+}
+
+/// Compression zlib des tables de la LevelDB de Mojang : brute (identifiant 4, celle de BDS 1.26.66.1) ou
+/// avec en-tête (2). mc-rs écrit sans compression ; ces deux-là servent à relire une base écrite par BDS.
+struct Zlib {
+    raw: bool,
+}
+
+impl rusty_leveldb::Compressor for Zlib {
+    fn encode(&self, block: Vec<u8>) -> rusty_leveldb::Result<Vec<u8>> {
+        use std::io::Write;
+        let level = flate2::Compression::default();
+        let out = if self.raw {
+            let mut e = flate2::write::DeflateEncoder::new(Vec::new(), level);
+            e.write_all(&block).and_then(|_| e.finish())
+        } else {
+            let mut e = flate2::write::ZlibEncoder::new(Vec::new(), level);
+            e.write_all(&block).and_then(|_| e.finish())
+        };
+        out.map_err(|e| {
+            rusty_leveldb::Status::new(rusty_leveldb::StatusCode::CompressionError, &e.to_string())
+        })
+    }
+
+    fn decode(&self, block: Vec<u8>) -> rusty_leveldb::Result<Vec<u8>> {
+        use std::io::Read;
+        let mut out = Vec::new();
+        let read = if self.raw {
+            flate2::read::DeflateDecoder::new(&block[..]).read_to_end(&mut out)
+        } else {
+            flate2::read::ZlibDecoder::new(&block[..]).read_to_end(&mut out)
+        };
+        read.map(|_| out).map_err(|e| {
+            rusty_leveldb::Status::new(rusty_leveldb::StatusCode::CompressionError, &e.to_string())
+        })
+    }
+}
+
+/// Options d'ouverture : celles par défaut, plus les compressions zlib de Mojang en lecture.
+pub fn leveldb_options() -> rusty_leveldb::Options {
+    let mut opts = rusty_leveldb::Options::default();
+    let mut list = rusty_leveldb::CompressorList::default();
+    list.set_with_id(2, Zlib { raw: false });
+    list.set_with_id(4, Zlib { raw: true });
+    opts.compressor_list = std::rc::Rc::new(list);
+    opts
 }
 
 impl WorldStorage {
@@ -28,17 +76,23 @@ impl WorldStorage {
         let db_path = world_dir.join("db");
         std::fs::create_dir_all(&db_path).map_err(|e| format!("Failed to create db dir: {}", e))?;
 
-        let opts = rusty_leveldb::Options::default();
-        let db = rusty_leveldb::DB::open(&db_path, opts)
+        let mut db = rusty_leveldb::DB::open(&db_path, leveldb_options())
             .map_err(|e| format!("Failed to open LevelDB: {:?}", e))?;
 
         info!("World storage opened at {:?}", db_path);
+        let start = crate::entity_storage::keys::next_world_start(&mut db);
         let mut storage = Self {
             db,
             path: world_dir.to_path_buf(),
+            actors: crate::entity_storage::ActorIndex::new(start),
         };
         storage.ensure_current_palette();
         Ok(storage)
+    }
+
+    /// La base elle-même, pour les clés qui ne sont pas des chunks (entités).
+    pub(crate) fn db_mut(&mut self) -> &mut rusty_leveldb::DB {
+        &mut self.db
     }
 
     /// Garantit que les sous-chunks sauvegardés utilisent la palette courante :

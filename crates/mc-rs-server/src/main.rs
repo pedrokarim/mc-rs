@@ -50,6 +50,7 @@ pub mod entity_culling;
 mod entity_interact;
 pub mod entity_moves;
 pub mod entity_properties;
+mod entity_storage;
 #[allow(dead_code)]
 pub mod event;
 #[allow(dead_code)]
@@ -619,6 +620,13 @@ async fn main() {
             // Save all dirty chunks across every dimension
             crate::watchdog::checkpoint(13); // shutdown_save
             worlds.save_all_dirty();
+            crate::entity_storage::save_all(
+                &worlds,
+                &mob_entities,
+                &item_entities,
+                &passive_entities,
+                true,
+            );
             // level.dat snapshot
             let level = crate::level_dat::LevelData {
                 seed: world_seed,
@@ -1055,6 +1063,7 @@ async fn main() {
                     for dim in active_dimensions(&connections) {
                         if let Ok(mut cache) = worlds.get(dim).lock() {
                             crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty);
+                            crate::entity_storage::spawn_loaded(&mut cache, &mut mob_entities, &mut item_entities, &mut passive_entities);
                         }
                     }
 
@@ -1690,6 +1699,7 @@ async fn main() {
                 if server_state.auto_save_enabled && auto_save_counter >= 1500 {
                     auto_save_counter = 0;
                     worlds.save_all_dirty_in_background();
+                    crate::entity_storage::save_all(&worlds, &mob_entities, &item_entities, &passive_entities, false);
                 }
 
                 drop(phase);

@@ -43,6 +43,8 @@ pub struct ChunkColumn {
     /// Créatures des structures d'un chunk qui vient d'être généré, à créer une fois
     /// ([`ChunkCache::take_structure_mobs`]) ; vide pour un chunk lu sur le disque.
     pub structure_mobs: Vec<super::worldgen::structures::StructureMob>,
+    /// Entités sauvegardées dans ce chunk, lues à son chargement (`entity_storage`).
+    pub stored_actors: Vec<crate::entity_storage::StoredActor>,
 }
 
 impl ChunkColumn {
@@ -100,6 +102,10 @@ fn load_or_generate(
     };
     // PMMP `LightPopulationTask` : la lumière n'est pas sauvegardée, elle est recalculée à chaque arrivée.
     column.light = super::light::populate(&column.sub_chunks, cx, cz, dim);
+    // Entités du chunk, même généré : une entité a pu être sauvegardée dans un chunk jamais écrit.
+    if let Some(Ok(mut s)) = storage.map(|s| s.lock()) {
+        column.stored_actors = crate::entity_storage::read_chunk(&mut s, dim, cx, cz);
+    }
     (column, generated)
 }
 
@@ -159,6 +165,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         block_entities,
         light: super::light::ChunkLight::dark(0, 0),
         structure_mobs: Vec::new(),
+        stored_actors: Vec::new(),
     })
 }
 
@@ -203,6 +210,7 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         block_entities,
         light: super::light::ChunkLight::dark(0, 0),
         structure_mobs,
+        stored_actors: Vec::new(),
     }
 }
 
@@ -351,10 +359,14 @@ pub struct ChunkCache {
     pending: HashSet<(i32, i32)>,
     /// Créatures des structures des chunks générés depuis le dernier [`Self::take_structure_mobs`].
     structure_mobs: Vec<super::worldgen::structures::StructureMob>,
+    /// Entités sauvegardées des chunks chargés depuis le dernier [`Self::take_stored_actors`].
+    stored_actors: Vec<crate::entity_storage::StoredActor>,
     /// Workers de chargement et de génération ; sans eux, `request_chunk` charge sur place.
     workers: Option<WorkerLink>,
     /// Thread d'écriture des sauvegardes, commun aux trois dimensions ; sans lui, elles s'écrivent sur place.
     pub(super) saver: Option<ChunkWorkers>,
+    /// Démarrage du monde pour les clés des entités (`entity_storage`), lu une fois à l'ouverture.
+    actor_world_start: u32,
     /// Mises à jour programmées, file des voisins, règles et effets des blocs de cette dimension
     /// (`crate::block::updater`).
     pub block_updates: crate::block::updater::BlockUpdates,
@@ -472,6 +484,10 @@ impl ChunkCache {
         generator: &str,
         dimension: i32,
     ) -> Self {
+        let actor_world_start = storage
+            .as_ref()
+            .and_then(|s| s.lock().ok().map(|s| s.actors.world_start()))
+            .unwrap_or(0);
         Self {
             chunks: HashMap::new(),
             dirty: HashSet::new(),
@@ -482,8 +498,10 @@ impl ChunkCache {
             dimension,
             pending: HashSet::new(),
             structure_mobs: Vec::new(),
+            stored_actors: Vec::new(),
             workers: None,
             saver: None,
+            actor_world_start,
             block_updates: Default::default(),
             sky_light_update: LightUpdate::new(LightKind::Sky),
             block_light_update: LightUpdate::new(LightKind::Block),
@@ -570,6 +588,7 @@ impl ChunkCache {
             return;
         }
         self.structure_mobs.append(&mut column.structure_mobs);
+        self.stored_actors.append(&mut column.stored_actors);
         self.chunks.insert((cx, cz), column);
         if unsaved && self.storage.is_some() {
             self.dirty.insert((cx, cz));
@@ -580,6 +599,46 @@ impl ChunkCache {
     /// relu sur le disque n'en rend plus.
     pub fn take_structure_mobs(&mut self) -> Vec<super::worldgen::structures::StructureMob> {
         std::mem::take(&mut self.structure_mobs)
+    }
+
+    /// Entités sauvegardées des chunks chargés depuis le dernier appel, à remettre dans le monde
+    /// (`entity_storage::spawn_loaded`).
+    pub fn take_stored_actors(&mut self) -> Vec<crate::entity_storage::StoredActor> {
+        std::mem::take(&mut self.stored_actors)
+    }
+
+    /// La base LevelDB partagée par les dimensions, s'il y en a une.
+    pub fn storage(&self) -> Option<SharedStorage> {
+        self.storage.clone()
+    }
+
+    /// Démarrage du monde, partie haute des clés d'entités écrites par cette session.
+    pub fn actor_world_start(&self) -> u32 {
+        self.actor_world_start
+    }
+
+    /// Exécute `job` sur le thread d'écriture, après les sauvegardes de chunks déjà en file (sur place sans
+    /// lui), et attend sa fin si `wait` (arrêt du serveur).
+    pub fn run_on_saver(&self, job: super::chunk_workers::Job, wait: bool) {
+        let Some(saver) = &self.saver else {
+            job();
+            return;
+        };
+        if !wait {
+            if !saver.submit(job) {
+                error!("Thread d'écriture arrêté : sauvegarde perdue");
+            }
+            return;
+        }
+        let (done, finished) = mpsc::channel();
+        if saver.submit(Box::new(move || {
+            job();
+            let _ = done.send(());
+        })) {
+            let _ = finished.recv();
+        } else {
+            error!("Thread d'écriture arrêté : sauvegarde perdue");
+        }
     }
 
     /// Set the dimension this cache belongs to (builder style).

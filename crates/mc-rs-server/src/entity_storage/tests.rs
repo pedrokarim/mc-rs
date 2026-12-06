@@ -1,0 +1,450 @@
+use std::sync::{Arc, Mutex};
+
+use mc_rs_nbt::NbtTag;
+use mc_rs_proto::packets::player::ItemStack;
+
+use super::*;
+use crate::effects::{EffectInstance, EffectKind};
+use crate::entity_interact::state::{keys as meta, meta_int, Profession};
+use crate::item_entities::PendingItemEntitySpawn;
+use crate::mob_entities::MobKind;
+use crate::mob_spawner::SpawnPlace;
+
+/// Acteurs d'une sauvegarde de BDS 1.26.66.1 (monde plat), NBT little-endian bout à bout, dans cet ordre.
+const BDS_ACTORS: &[u8] = include_bytes!("testdata/bds_1_26_66_actors.nbt");
+
+fn bds_actors() -> Vec<NbtCompound> {
+    let mut buf = BDS_ACTORS;
+    let mut out = Vec::new();
+    while !buf.is_empty() {
+        out.push(mc_rs_nbt::read_nbt_le(&mut buf).unwrap().compound);
+    }
+    out
+}
+
+fn item_id(name: &str) -> i32 {
+    crate::item_registry::network_id(name).expect(name)
+}
+
+fn stack(name: &str, count: u16) -> ItemStack {
+    let id = item_id(name);
+    let block = crate::inventory::item_to_block(id).unwrap_or(0) as i32;
+    ItemStack::new(id, count, block)
+}
+
+fn named(item: &Option<ItemStack>) -> Option<&'static str> {
+    item.as_ref()
+        .and_then(|i| crate::item_registry::item_name_by_id(i.id))
+}
+
+fn mob(c: &NbtCompound) -> MobEntity {
+    MobEntity::load_nbt(c, 0).unwrap_or_else(|| panic!("{:?}", c.get("identifier")))
+}
+
+#[test]
+fn bds_actors_come_back_in_mc_rs() {
+    let actors = bds_actors();
+    assert_eq!(actors.len(), 23);
+
+    let zombie = mob(&actors[0]);
+    assert_eq!(zombie.kind, MobKind::Zombie);
+    assert_eq!(zombie.base.position, [6.636756, -60.0, 9.331787]);
+    assert_eq!(
+        named(&zombie.equipment.armor[0]),
+        Some("minecraft:iron_helmet")
+    );
+    assert_eq!(
+        named(&zombie.equipment.mainhand),
+        Some("minecraft:iron_sword")
+    );
+    let speed = zombie.effects.get(EffectKind::Speed).unwrap();
+    assert_eq!((speed.amplifier, speed.duration_ticks), (1, 11883));
+    assert!(zombie.natural.is_none());
+
+    let wild = mob(&actors[1]);
+    assert_eq!(wild.natural, Some(SpawnPlace::Surface));
+    assert_eq!(wild.health(), 19.0);
+
+    let cow = mob(&actors[2]);
+    assert_eq!(cow.base.tags, ["savetag"]);
+    let calf = mob(&actors[3]);
+    assert!(calf.baby);
+    assert_eq!(calf.baby_age, 24_000 - 23_623);
+
+    assert_eq!(mob(&actors[4]).state.custom_name.as_deref(), Some("Bob"));
+    assert_eq!(mob(&actors[5]).state.color, 14);
+    assert!(mob(&actors[6]).sheared);
+
+    let horse = mob(&actors[7]);
+    assert!(horse.state.saddled && horse.state.owner.is_some());
+    assert_eq!(
+        named(&horse.equipment.body),
+        Some("minecraft:iron_horse_armor")
+    );
+    let foal = mob(&actors[8]);
+    assert!(foal.baby);
+    assert_eq!(meta_int(&foal.base, meta::VARIANT), Some(4));
+    assert_eq!(meta_int(&foal.base, meta::MARK_VARIANT), Some(3));
+
+    let donkey = mob(&actors[9]);
+    assert!(donkey.state.chested && donkey.state.saddled);
+    assert_eq!(donkey.state.chest_items.len(), 15);
+    let llama = mob(&actors[10]);
+    assert_eq!(named(&llama.equipment.body), Some("minecraft:red_carpet"));
+
+    let wolf = mob(&actors[11]);
+    assert_eq!(wolf.state.owner, Some(-4_294_967_295));
+    assert!(wolf.state.sitting);
+    assert_eq!(wolf.state.color, 14);
+    assert_eq!(mob(&actors[12]).state.leash_holder, Some(-4_294_967_295));
+
+    let villager = mob(&actors[13]);
+    let data = villager.state.villager.as_ref().unwrap();
+    assert_eq!(data.profession, Profession::Shepherd);
+    assert_eq!(meta_int(&villager.base, meta::VARIANT), Some(3));
+    let first = &data.offers[0];
+    assert_eq!(
+        crate::item_registry::item_name_by_id(first.want_a.id),
+        Some("minecraft:black_wool")
+    );
+    assert_eq!((first.want_a.count, first.want_a.meta), (18, 0));
+    assert_eq!(
+        crate::item_registry::item_name_by_id(first.gives.id),
+        Some("minecraft:emerald")
+    );
+
+    let slime = mob(&actors[14]);
+    assert_eq!(meta_int(&slime.base, meta::VARIANT), Some(2));
+    assert_eq!(slime.natural, Some(SpawnPlace::Surface));
+
+    let boat = mob(&actors[15]);
+    assert_eq!(boat.kind, MobKind::Boat);
+    assert_eq!(meta_int(&boat.base, meta::VARIANT), Some(1));
+    assert_eq!(
+        boat.base.network_position()[1],
+        actors[15].get("Pos").map_or(0.0, |p| match p {
+            NbtTag::List(l) => match l[1] {
+                NbtTag::Float(y) => y,
+                _ => 0.0,
+            },
+            _ => 0.0,
+        })
+    );
+    let chest_boat = mob(&actors[16]);
+    assert_eq!(
+        named(&Some(chest_boat.state.chest_items[0].clone())),
+        Some("minecraft:diamond")
+    );
+    assert_eq!(chest_boat.state.chest_items[0].count, 3);
+    let cart = mob(&actors[17]);
+    assert_eq!(cart.kind, MobKind::ChestMinecart);
+    assert_eq!(cart.state.chest_items[2].count, 4);
+    let stand = mob(&actors[18]);
+    assert_eq!(
+        named(&stand.equipment.armor[0]),
+        Some("minecraft:diamond_helmet")
+    );
+
+    let mut items = ItemEntityManager::new();
+    assert!(objects::load_item(&actors[19], 0, &mut items));
+    let wool = items.all().next().unwrap();
+    assert_eq!(
+        crate::item_registry::item_name_by_id(wool.item.id),
+        Some("minecraft:red_wool")
+    );
+    assert_eq!(
+        wool.position[1],
+        actors[19].get("Pos").map_or(0.0, |p| match p {
+            NbtTag::List(l) => match l[1] {
+                NbtTag::Float(y) => y - 0.125,
+                _ => 0.0,
+            },
+            _ => 0.0,
+        })
+    );
+
+    let painting = objects::load_painting(&actors[20], 0).unwrap();
+    assert_eq!(painting.motive.name, "unpacked");
+    assert_eq!(painting.facing, crate::painting::WEST);
+    assert_eq!(painting.position(), [502.96875, -58.0, 1.0]);
+
+    // Orbe d'XP et flèche : sans type côté mc-rs, laissées sur le disque.
+    assert!(MobEntity::load_nbt(&actors[21], 0).is_none());
+    assert!(MobEntity::load_nbt(&actors[22], 0).is_none());
+}
+
+/// Ce que mc-rs écrit, il le relit à l'identique (aux identifiants près).
+#[test]
+fn saved_mobs_read_back_the_same() {
+    let mut horse = MobEntity::spawn(MobKind::Horse, [1.5, -60.0, 2.5]);
+    crate::entity_interact::animals::set_tamed(&mut horse, 7);
+    horse.state.saddled = true;
+    horse.equipment.body = Some(stack("minecraft:golden_horse_armor", 1));
+    horse.base.yaw = 45.0;
+    let mut donkey = MobEntity::spawn(MobKind::Donkey, [3.5, -60.0, 2.5]);
+    donkey.state.chested = true;
+    donkey.state.chest_items = vec![ItemStack::AIR; 15];
+    donkey.state.chest_items[4] = stack("minecraft:apple", 5);
+    let mut sheep = MobEntity::spawn_baby(MobKind::Sheep, [5.5, -60.0, 2.5]);
+    sheep.state.color = 5;
+    crate::entity_interact::state::set_meta(
+        &mut sheep.base,
+        meta::COLOR,
+        crate::entity_interact::state::types::BYTE,
+        mc_rs_proto::packets::player::MetadataValue::Byte(5),
+    );
+    sheep.baby_age = 1200;
+    let mut zombie = MobEntity::spawn(MobKind::Zombie, [7.5, -60.0, 2.5]);
+    zombie.equipment.armor[1] = Some(stack("minecraft:chainmail_chestplate", 1));
+    zombie.natural = Some(SpawnPlace::Cave);
+    let _ = crate::mob_effects::add(
+        &mut zombie,
+        EffectInstance::new(EffectKind::Strength, 400, 2),
+    );
+    let mut cart = MobEntity::spawn(MobKind::ChestMinecart, [9.5, -60.0, 2.5]);
+    cart.state.chest_items = vec![ItemStack::AIR; 27];
+    cart.state.chest_items[26] = stack("minecraft:stone", 64);
+
+    for original in [horse, donkey, sheep, zombie, cart] {
+        let c = original.save_nbt(3);
+        let back = MobEntity::load_nbt(&c, 0).unwrap();
+        assert_eq!(back.kind, original.kind);
+        assert_eq!(
+            back.base.position, original.base.position,
+            "{:?}",
+            original.kind
+        );
+        assert_eq!(back.base.yaw, original.base.yaw);
+        assert_eq!(back.health(), original.health());
+        // Le propriétaire de la session est écrit avec son démarrage (`qualified_id`), comme BDS.
+        let owner = original.state.owner.map(|o| keys::qualified_id(3, o));
+        assert_eq!(back.state.owner, owner);
+        assert_eq!(back.state.saddled, original.state.saddled);
+        assert_eq!(back.state.chested, original.state.chested);
+        assert_eq!(back.state.color, original.state.color);
+        assert_eq!(back.baby, original.baby);
+        assert_eq!(back.baby_age, original.baby_age);
+        assert_eq!(back.natural, original.natural);
+        assert_eq!(back.effects.all(), original.effects.all());
+        let ids = |items: &[ItemStack]| items.iter().map(|i| (i.id, i.count)).collect::<Vec<_>>();
+        assert_eq!(
+            ids(&back.state.chest_items),
+            ids(&original.state.chest_items)
+        );
+        let body = |m: &MobEntity| m.equipment.body.as_ref().map(|i| i.id);
+        assert_eq!(body(&back), body(&original));
+        let torso = |m: &MobEntity| m.equipment.armor[1].as_ref().map(|i| i.id);
+        assert_eq!(torso(&back), torso(&original));
+        for key in [meta::VARIANT, meta::MARK_VARIANT, meta::COLOR] {
+            assert_eq!(meta_int(&back.base, key), meta_int(&original.base, key));
+        }
+        let movement = |m: &MobEntity| {
+            m.base
+                .attributes
+                .iter()
+                .find(|a| a.name == "minecraft:movement")
+                .map(|a| a.current)
+        };
+        if original.kind == MobKind::Horse {
+            assert_eq!(movement(&back), movement(&original));
+        }
+    }
+}
+
+fn temp_world(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("mc-rs-entities-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+fn actor_keys(storage: &Arc<Mutex<WorldStorage>>) -> Vec<Vec<u8>> {
+    let mut guard = storage.lock().unwrap();
+    let mut it = guard.db_mut().new_iter().unwrap();
+    let mut out = Vec::new();
+    while let Some((k, _)) = rusty_leveldb::LdbIterator::next(&mut it) {
+        if k.starts_with(keys::ACTOR_PREFIX) {
+            out.push(k);
+        }
+    }
+    out
+}
+
+/// Un monde sauvé par mc-rs puis rouvert rend les mêmes entités, sous de nouvelles clés ; l'acteur qu'il ne
+/// connaît pas reste sur le disque.
+#[test]
+fn world_saved_by_mc_rs_reloads_its_entities() {
+    let dir = temp_world("reload");
+    let arrow = bds_actors().remove(22);
+    // Démarrage 9 : aucune clé de mc-rs (démarrages 1 et 2) ne peut la recouvrir.
+    let arrow_key: ActorKey = [0, 0, 0, 9, 0, 0, 0, 0x24];
+    {
+        let storage = Arc::new(Mutex::new(WorldStorage::open(&dir).unwrap()));
+        {
+            // Une flèche écrite par BDS dans le chunk (0, 0).
+            let mut s = storage.lock().unwrap();
+            let mut bytes = Vec::new();
+            mc_rs_nbt::write_nbt_le(&mut bytes, &NbtRoot::new("", arrow));
+            s.db_mut()
+                .put(&keys::actor_key(&arrow_key), &bytes)
+                .unwrap();
+            s.db_mut()
+                .put(&keys::digest_key((0, 0, 0)), &arrow_key)
+                .unwrap();
+        }
+        let worlds = Worlds::from_shared_storage(Some(storage.clone()), 1, "flat");
+        let mut mobs = MobEntityManager::new();
+        let mut horse = MobEntity::spawn(MobKind::Horse, [3.5, -60.0, 4.5]);
+        crate::entity_interact::animals::set_tamed(&mut horse, 1);
+        horse.state.saddled = true;
+        mobs.insert(horse);
+        mobs.insert(MobEntity::spawn(MobKind::Cow, [20.5, -60.0, -3.5]));
+        let mut boat = MobEntity::spawn(MobKind::Boat, [-5.5, 70.0, 7.5]);
+        boat.base.dimension = 1;
+        mobs.insert(boat);
+        let mut items = ItemEntityManager::new();
+        items.spawn(PendingItemEntitySpawn::stationary(
+            stack("minecraft:diamond", 2),
+            [4.5, -60.0, 4.5],
+        ));
+        let mut passive = PassiveEntityManager::new();
+        let motive = crate::painting::MOTIVES
+            .iter()
+            .find(|m| m.name == "Kebab")
+            .unwrap();
+        let painting =
+            crate::painting::Painting::new(0, [6, -59, 6], crate::painting::NORTH, motive);
+        passive
+            .paintings
+            .by_id
+            .insert(painting.runtime_id, painting);
+        worlds.overworld().lock().unwrap().get_chunk(0, 0);
+        save_all(&worlds, &mobs, &items, &passive, true);
+        assert_eq!(actor_keys(&storage).len(), 6);
+        // Rien n'a bougé : la sauvegarde suivante ne réécrit rien.
+        let start = storage.lock().unwrap().actors.world_start;
+        let live: Vec<_> = mobs
+            .all()
+            .map(|m| {
+                let chunk = chunk_of(m.base.dimension, m.base.position);
+                (
+                    chunk,
+                    keys::storage_key(start, m.base.entity_unique_id),
+                    m.save_nbt(start),
+                )
+            })
+            .chain(items.all().map(|i| {
+                let key = keys::storage_key(start, i.entity_unique_id);
+                (
+                    chunk_of(0, i.position),
+                    key,
+                    objects::item_nbt(i, start).unwrap(),
+                )
+            }))
+            .chain(passive.paintings.by_id.values().map(|p| {
+                let key = keys::storage_key(start, p.unique_id);
+                let chunk = chunk_of(0, p.block.map(|v| v as f32));
+                (chunk, key, objects::painting_nbt(p, start))
+            }))
+            .collect();
+        assert_eq!(write(&mut storage.lock().unwrap(), live), 0);
+    }
+
+    // Deuxième lancement.
+    let storage = Arc::new(Mutex::new(WorldStorage::open(&dir).unwrap()));
+    assert_eq!(storage.lock().unwrap().actors.world_start, 2);
+    let worlds = Worlds::from_shared_storage(Some(storage.clone()), 1, "flat");
+    let mut mobs = MobEntityManager::new();
+    let mut items = ItemEntityManager::new();
+    let mut passive = PassiveEntityManager::new();
+    for (dim, cx, cz) in [(0, 0, 0), (0, 1, -1), (1, -1, 0)] {
+        let mut cache = worlds.get(dim).lock().unwrap();
+        cache.get_chunk(cx, cz);
+        spawn_loaded(&mut cache, &mut mobs, &mut items, &mut passive);
+    }
+    let mut kinds: Vec<_> = mobs
+        .all()
+        .map(|m| (m.kind, m.base.dimension, m.base.position))
+        .collect();
+    kinds.sort_by_key(|k| format!("{k:?}"));
+    assert_eq!(
+        kinds,
+        [
+            (MobKind::Boat, 1, [-5.5, 70.0, 7.5]),
+            (MobKind::Cow, 0, [20.5, -60.0, -3.5]),
+            (MobKind::Horse, 0, [3.5, -60.0, 4.5]),
+        ]
+    );
+    let horse = mobs.all().find(|m| m.kind == MobKind::Horse).unwrap();
+    assert!(horse.state.saddled);
+    assert_eq!(horse.state.owner, Some(1 - (1i64 << 32)));
+    assert_eq!(items.all().count(), 1);
+    assert_eq!(passive.paintings.by_id.len(), 1);
+
+    // Sauvegarde : les entités relues prennent une clé du démarrage 2, les anciennes disparaissent, la
+    // flèche de BDS reste.
+    save_all(&worlds, &mobs, &items, &passive, true);
+    let keys_now = actor_keys(&storage);
+    assert_eq!(keys_now.len(), 6);
+    assert!(keys_now.contains(&keys::actor_key(&arrow_key)));
+    assert!(keys_now
+        .iter()
+        .filter(|k| **k != keys::actor_key(&arrow_key))
+        .all(|k| k[keys::ACTOR_PREFIX.len()..][..4] == [0, 0, 0, 2]));
+    let digest = storage
+        .lock()
+        .unwrap()
+        .db_mut()
+        .get(&keys::digest_key((0, 0, 0)))
+        .unwrap();
+    assert!(keys::parse_digest(&digest).contains(&arrow_key));
+    drop(worlds);
+    drop(storage);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Mesure (ignorée) : relit les entités de toute une base écrite par BDS, sur une copie
+/// (`MCRS_BDS_DB=<copie>/db cargo test -p mc-rs-server -- --ignored bds_world_entities --nocapture`).
+#[test]
+#[ignore]
+fn bds_world_entities() {
+    let path = std::env::var("MCRS_BDS_DB").expect("MCRS_BDS_DB");
+    let mut db = rusty_leveldb::DB::open(&path, crate::world::storage::leveldb_options()).unwrap();
+    let mut chunks = Vec::new();
+    {
+        let mut it = db.new_iter().unwrap();
+        while let Some((k, _)) = rusty_leveldb::LdbIterator::next(&mut it) {
+            if let Some(rest) = k.strip_prefix(keys::DIGEST_PREFIX) {
+                let x = i32::from_le_bytes(rest[0..4].try_into().unwrap());
+                let z = i32::from_le_bytes(rest[4..8].try_into().unwrap());
+                let dim = rest
+                    .get(8..12)
+                    .map_or(0, |d| i32::from_le_bytes(d.try_into().unwrap()));
+                chunks.push((dim, x, z));
+            }
+        }
+    }
+    let (mut total, mut loaded) = (0, 0);
+    let mut unknown = std::collections::BTreeMap::new();
+    let mut items = ItemEntityManager::new();
+    for chunk in chunks {
+        let (_, actors) = read_actors(&mut db, chunk).unwrap();
+        for actor in actors {
+            total += 1;
+            let identifier = nbt::string(&actor.nbt, "identifier")
+                .unwrap_or_default()
+                .to_string();
+            let ok = match identifier.as_str() {
+                "minecraft:item" => objects::load_item(&actor.nbt, chunk.0, &mut items),
+                "minecraft:painting" => objects::load_painting(&actor.nbt, chunk.0).is_some(),
+                _ => MobEntity::load_nbt(&actor.nbt, chunk.0).is_some(),
+            };
+            if ok {
+                loaded += 1;
+            } else {
+                *unknown.entry(identifier).or_insert(0) += 1;
+            }
+        }
+    }
+    println!("{loaded} acteurs relus sur {total} ; non relus : {unknown:?}");
+    assert!(total > 0);
+}

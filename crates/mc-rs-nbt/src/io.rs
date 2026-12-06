@@ -145,7 +145,11 @@ fn read_string<V: NbtVariant>(buf: &mut impl Buf) -> Result<String, NbtError> {
     let len = V::read_string_len(buf)?;
     ensure_remaining(buf, len)?;
     let data = buf.copy_to_bytes(len);
-    String::from_utf8(data.to_vec()).map_err(|_| NbtError::InvalidUtf8)
+    // Les chaînes NBT de Mojang sont des octets bruts : BDS 1.26.66.1 range par exemple les 8 octets de la clé
+    // d'un acteur dans `StorageKey`, qui ne sont pas toujours de l'UTF-8 valide. Un octet invalide devient
+    // U+FFFD au lieu de faire échouer toute la lecture.
+    Ok(String::from_utf8(data.to_vec())
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
 }
 
 fn ensure_remaining(buf: &impl Buf, needed: usize) -> Result<(), NbtError> {

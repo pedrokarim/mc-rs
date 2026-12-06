@@ -394,8 +394,7 @@ fn metadata() -> Vec<(u32, u32, MetadataValue)> {
     out
 }
 
-/// Peintures du serveur, par identifiant d'exécution.
-// shortcut: les peintures ne sont pas sauvegardées (comme les mobs), à faire avec la persistance des entités.
+/// Peintures du serveur, par identifiant d'exécution ; sauvegardées avec le monde par `entity_storage`.
 #[derive(Debug, Default)]
 pub struct Paintings {
     pub by_id: HashMap<u64, Painting>,
