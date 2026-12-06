@@ -26,6 +26,7 @@ ne disent rien de la parité avec BDS.
 
 - Mobs : collision entre entités, villageois et commerce, mobs volants, slimes et phantoms naturels :
   [`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
+- Sauvegarde des mobs avec le monde : ils disparaissent au redémarrage, créatures des structures comprises.
 - Écarts restants du banc de parité : `/clear` et la case du curseur, ouverture de l'inventaire, sons des flèches,
   attributs d'un mob à son apparition.
 
