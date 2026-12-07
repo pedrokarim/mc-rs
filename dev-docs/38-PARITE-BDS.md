@@ -605,11 +605,6 @@ Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantie
   le blé, les tiges et le cactus poussaient deux fois moins vite chez BDS et faisaient échouer `cultures-mures`,
   `canne-cactus` et `citrouille-pasteque`, joués maintenant à 300 pendant 30 ou 40 s. Les autres harnais à
   1000 (`arbre`, `terre-sechee`, `feu-ticks`, `glace-neige`) n'attendent qu'un premier changement.
-- Pousse des cultures : à vitesse égale et sans retard de BDS (300 et moins), le blé pousse chez BDS de 13 à
-  24 % moins vite que chez mc-rs, sur terre humide comme sur terre sèche (64 plants isolés par terrain,
-  sondes du 6 décembre 2026). Le rapport entre terre sèche et terre humide est celui de PMMP et d'Allay ;
-  la vitesse des ticks aléatoires, mesurée sur 200 blocs de glace qui fondent au premier tick, est celle de
-  mc-rs (2,9 tirages par sous-chunk et par unité, 3 chez mc-rs). L'écart reste sans cause trouvée.
 - Liquides : l'eau qui sèche ne passe pas par les mêmes déclins aux mêmes ticks : chez BDS, un bloc et son voisin plus
   loin de la source peuvent changer dans le même tick, chez mc-rs le second attend le tick suivant (ordre des
   mises à jour programmées d'un même tick, non trouvé). `dalle-videe` ne compare que la seconde couche et l'état
@@ -619,6 +614,77 @@ Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantie
 - Wagonnet frappé : BDS retire 8 points d'intégrité par coup et ne les rend qu'après le troisième coup, un point
   par tick ; mc-rs retire 10 et rend un point par tick dès le premier. Le wagonnet ne casse jamais sous les cinq
   coups du bot chez BDS (non comparé, `kill-wagonnet` le tue par `/kill`).
+
+### Ticks aléatoires et pousse des cultures
+
+Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
+un bloc ou un liquide. Il tire `floor(2,5 × hauteur en sous-chunks) × randomTickSpeed` positions par
+chunk et par tick de jeu. Le tirage peut tomber dans un sous-chunk vide sous cette limite. L’ancien mc-rs
+tirait `3 × randomTickSpeed` positions dans chacun des sous-chunks actifs, comme PocketMine-MP.
+
+Dans le serveur Linux 1.26.52.3, `LevelChunk::tick` (image Ghidra `0x0cae2940`) calcule le budget à
+`0x0cae5041` et le multiplie par la règle à `0x0cae519d`. Le tirage à `0x0cae56ff` lit X dans les bits
+2 à 5, Z dans les bits 10 à 13 et Y dans les 14 bits de poids fort, modulo la hauteur en blocs. Le serveur
+Linux 1.26.66.1 conserve la multiplication par 2,5 à `0x0d098291` et le modulo vertical à `0x0d09890c`.
+mc-rs garde son générateur aléatoire et reproduit le budget et la distribution des coordonnées.
+
+La sonde sur BDS 1.26.66.1 (Windows) a placé 376 blocs de glace par hauteur de colonne. Chaque bloc
+reposait sur de la pierre lumineuse, assez près pour fondre au premier tick aléatoire. Deux répétitions par
+vitesse donnent les cadences suivantes par sous-chunk, tick de jeu et unité de `randomTickSpeed`.
+L’exposition est calculée avec `/time query daytime` avant et après le tirage. Le nombre de blocs restés
+intacts donne l’estimation de la cadence.
+
+| Sous-chunks dans la colonne | Attendu à la hauteur de la glace | Vitesse 4 | Vitesse 40 | Vitesse 160 |
+|---|---:|---:|---:|---:|
+| 1 (glace en y = −56) | 2,00 | 1,87 | 2,11 | 1,96 |
+| 17 (glace en y = 200) | 2,46 | 2,37 | 2,45 | 2,38 |
+| 18 (glace en y = 200, pierre en y = 223) | 2,46 | 2,40 | 2,61 | 2,44 |
+
+Un plant immature gagne un stade sur un tirage nul parmi `floor(25 / F) + 1` valeurs. La luminosité
+effective, après la baisse de la lumière du ciel, doit atteindre 9. Le facteur `F` commence à 1. La
+terre labourée du dessous ajoute 1 si elle est sèche et 3 si son humidité est supérieure à zéro. Chacune
+des huit cases de terre labourée autour d’elle apporte le quart de cette contribution. Un plant de même
+type en diagonale, ou des voisins de même type sur les deux axes, divise le total par deux une seule fois.
+Le support du plant voisin n’entre pas dans le calcul du malus.
+
+- BDS Linux 1.26.52.3, `CropBlock::randomTick` à `0x0c69e950`, voisinage à `0x0c69eae0`. La configuration
+  du blé fixe 25, 9 et le stade maximal 7 (`0x05b32633`). Les constructeurs de la carotte, de la betterave
+  et de la pomme de terre chargent les mêmes valeurs (`0x0c6a6919`, `0x0c83bbd9`, `0x0d0570b9`).
+  Le tirage entier a une borne supérieure exclusive (`Random::nextInt`, `0x08b5a9c0`).
+- `StemBlock::randomTick` emploie la même chance pour les tiges de pastèque et de citrouille
+  (`0x0d008d60`, division à `0x0d009222`). La torche-fleur hérite du gestionnaire de `CropBlock`
+  (`0x0cf9bda9`). La plante urne a son propre gestionnaire et appelle le même calcul de voisinage
+  (`0x0d051d70`). mc-rs ne simule pas encore les stades de ces deux plantes.
+- La fonction de luminosité à `0x0c9d5ba0` retient le maximum de la lumière émise par les blocs et de la
+  lumière du ciel réduite. Dans BDS Windows 1.26.66.1, deux essais à minuit avec 376 plants par humidité
+  et 188 plants par autre culture n’ont donné aucune pousse à ciel ouvert pendant environ 167 ticks de
+  jeu à vitesse 160. Les mêmes rangées ont poussé à midi.
+
+La sonde du blé a joué le même scénario avant et après le correctif. Chaque série comprend dix essais
+à midi, à `randomTickSpeed` 160, avec 376 plants par humidité et par essai en y = 200. Les rangées
+contiennent une seule culture et les bouts de rangée sont exclus. En terre humide, `F` vaut 5,5 et la
+chance par tick aléatoire vaut 1 sur 5. En terre sèche, `F` vaut 2,5 et la chance vaut 1 sur 11. Le taux
+mesuré compte les changements de stade par tick de jeu et par plant encore immature. Une fois ce taux
+rapporté au budget de tirage de BDS à cette hauteur, la chance estimée chez BDS est de 19,7 % sur terre
+humide et 9,0 % sur terre sèche.
+
+| Sol du blé | BDS, pousses avant / après | mc-rs, pousses avant / après | Écart avant | Écart après |
+|---|---:|---:|---:|---:|
+| Humide | 11 857 / 11 688 | 14 355 / 12 011 | +21,7 % | +3,0 % |
+| Sec | 5 344 / 5 526 | 6 718 / 5 406 | +24,7 % | −2,1 % |
+
+En réunissant les deux séries de BDS, le témoin compte 7 520 plants par humidité. mc-rs compte 3 760
+plants par humidité et par version. L’écart passe de +23,1 % à +1,8 % sur terre humide, avec un
+intervalle à 95 % de −0,7 % à +4,5 %, et de +23,2 % à −0,9 % sur terre sèche, avec un intervalle de
+−3,5 % à +1,8 %. Les intervalles de Welch sont calculés sur les logarithmes des taux par essai.
+Avec la seule série BDS du lancement après correction, l’intervalle humide est de +0,3 % à +5,8 %.
+Les carottes, pommes de terre, betteraves et les deux tiges comptent chacune 1 880 plants par série.
+Après correction, leurs écarts face aux deux séries BDS sont compris entre −0,3 % et +1,3 %.
+
+Avec un bot sur un monde plat de mc-rs en release, `/timings` relève 900 appels de `random_ticks`
+pour 300 ticks de jeu dans chacune des trois fenêtres de 15 s par vitesse. À `randomTickSpeed` 1,
+les moyennes vont de 0,046 à 0,076 ms par appel, avec un maximum de 1,88 ms. À 300, elles vont de
+4,111 à 4,767 ms par appel, avec un maximum de 32,20 ms.
 
 ### Résultats
 
@@ -642,10 +708,14 @@ gelé une dizaine de secondes pendant la construction du portail d'arrivée dans
 phase `game_tick` : le `/fill` suivant reste sans réponse), `redemarrage` (santé 16,1 contre 17,1, moment de la
 régénération), `cultures-mures`, `canne-cactus` et `citrouille-pasteque` (BDS ralenti à `randomTickSpeed` 1000,
 voir « Écarts de survie restants »). Après les corrections de cette vague (observateur, terre sèche sous le blé,
-harnais de cultures à 300, zombie désarmé), relancées le même soir : `survie-combat`, `survie-cultures`,
-`observateur` et `equipement-des-mobs` passent (25 sur 25) ; `survie-blocs` 8 sur 9, `culture` échouant encore
-sur le nombre de paquets d'un stade (BDS les envoie trois fois), que le harnais ne compare plus (non relancé
-depuis). Le tableau donne le dernier résultat de chaque harnais.
+harnais de cultures à 300, zombie désarmé), les relances du même soir donnent 25 sur 25 pour
+`survie-combat`, `survie-cultures`, `observateur` et `equipement-des-mobs`. Sur les neuf harnais de
+`survie-blocs`, huit passent. `culture` échoue alors sur le nombre de paquets d’un stade.
+
+Le 7 décembre 2026, sur `agent/survival` rebasée sur `main` `919d68f`, le correctif des ticks aléatoires
+passe les 53 harnais de `survie-vie`, `survie-blocs`, `survie-cultures` et `survie-regles` contre BDS
+1.26.66.1. `culture` passe dans la suite entière. Il vérifie la présence des stades 0 et 7 et de la
+récolte. BDS envoie toujours les paquets de ces changements plusieurs fois.
 
 Le 6 décembre 2026, `retour` rejoué seul sur `agent/dimensions` (base `main` f064ad1, BDS 1.26.66.1)
 passe, puis `survie-nether` passe en entier. `/timings` remis à zéro avant l'aller, le binaire release
@@ -659,7 +729,7 @@ Zéro chunk sur la boucle et zéro `FREEZE` sur l'aller et le retour des deux re
 |---|---|---|
 | `survie-outils` | 10 / 10 | |
 | `survie-vie` | 8 / 8 | |
-| `survie-blocs` | 8 / 9 | `culture` (nombre de paquets par stade, plus comparé depuis) |
+| `survie-blocs` | 9 / 9 | |
 | `survie-combat` | 8 / 8 | |
 | `survie-nether` | 4 / 4 | |
 | `survie-sauvegarde` | 5 / 6 | `redemarrage` (un point de santé, moment de la régénération) |

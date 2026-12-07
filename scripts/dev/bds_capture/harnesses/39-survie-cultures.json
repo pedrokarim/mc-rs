@@ -240,7 +240,7 @@
     {
       "name": "rythme-glace",
       "domain": "cultures",
-      "description": "Damier de glace et de pierre lumineuse de 9 × 5 (23 blocs de glace, chacun entouré de pierre lumineuse : lumière 14, et l'eau de la glace fondue ne coule pas) ; randomTickSpeed 3 pendant 20 s. La glace fond au premier tick aléatoire qu'elle reçoit : le nombre de blocs fondus donne le nombre de ticks aléatoires par sous-chunk (3 par unité de vitesse : 13 blocs fondus en moyenne, 6 pour 1 par unité).",
+      "description": "Damier de 9 × 5 avec 23 blocs de glace entourés de pierre lumineuse. À la lumière 14, la glace fond dès son premier tick aléatoire et l'eau reste dans sa case. À randomTickSpeed 3 pendant 20 s, le budget de BDS donne environ 12 blocs fondus en moyenne.",
       "steps": [
         {"command": "/setblock 14 200 4 ice"},
         {"command": "/setblock 14 200 5 glowstone"},

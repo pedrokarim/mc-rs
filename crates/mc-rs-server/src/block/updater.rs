@@ -3,7 +3,7 @@
 //! 1. mises à jour programmées échues (`scheduledBlockUpdateQueue`, `Block::onScheduledUpdate`) ;
 //! 2. mises à jour des voisins (`neighbourBlockUpdateQueue`, `Block::onNearbyBlockChange`) : chaque bloc modifié
 //!    et ses six voisins, file vidée dans le même tick (cascade) ;
-//! 3. ticks aléatoires (`World::tickChunks` / `tickChunk`) des chunks proches des joueurs.
+//! 3. ticks aléatoires des chunks proches des joueurs, selon le tirage de BDS.
 //!
 //! Les liquides (`liquid_flow.rs`) passent par les deux premières étapes comme les autres blocs.
 
@@ -15,11 +15,7 @@ use rand::Rng;
 use super::behavior;
 use super::world::{BlockWorld, Effects, Rules};
 use crate::world::chunk_cache::ChunkCache;
-
-/// Blocs tirés par sous-chunk et par tick quand `randomTickSpeed` vaut 1. La règle de Bedrock n'est qu'une
-/// vitesse relative (1 par défaut) ; PMMP et dragonfly, serveurs Bedrock, tirent 3 blocs par sous-chunk
-/// (`World::DEFAULT_TICKED_BLOCKS_PER_SUBCHUNK_PER_TICK`).
-pub const BLOCKS_PER_SUBCHUNK: i32 = 3;
+use crate::world::{block_registry::BLOCKS, chunk_serializer::SubChunk};
 
 /// Garde-fou : mises à jour de voisins traitées au plus par tick (le reste attend le tick suivant).
 const MAX_NEIGHBOUR_UPDATES_PER_TICK: usize = 65_536;
@@ -38,9 +34,8 @@ pub struct BlockUpdates {
     scheduled: u64,
     due: HashMap<[i32; 3], u64>,
     neighbours: VecDeque<[i32; 3]>,
-    /// Par chunk et par sous-chunk : contient-il un bloc à ticks aléatoires (0 inconnu, 1 non, 2 oui) ? Évite
-    /// de tirer des blocs dans les sous-chunks qui n'en ont aucun (PMMP saute de même les sous-chunks vides).
-    tickable: HashMap<(i32, i32), Vec<u8>>,
+    /// État des sous-chunks. Les sous-chunks vides au sommet bornent le tirage.
+    tickable: HashMap<(i32, i32), Vec<SectionTicks>>,
     /// Blocs dont l'état a changé (position, ancien état), relevés par `ChunkCache::set_block` : observateurs,
     /// fil de redstone retiré, sources éteintes (`crate::block::redstone::on_state_change`).
     pub state_changes: Vec<([i32; 3], u32)>,
@@ -92,12 +87,11 @@ impl BlockUpdates {
         self.due.len()
     }
 
-    /// Le sous-chunk de `pos` (indice `sub`) a changé : il faudra revoir s'il contient des blocs à ticks
-    /// aléatoires. Appelé par `ChunkCache::set_block` à chaque écriture.
+    /// Le sous-chunk de `pos` peut avoir changé de hauteur utile ou de blocs à ticks aléatoires.
     pub fn forget_tickable(&mut self, pos: [i32; 3], sub: usize) {
         let chunk = (pos[0].div_euclid(16), pos[2].div_euclid(16));
         if let Some(flag) = self.tickable.get_mut(&chunk).and_then(|f| f.get_mut(sub)) {
-            *flag = UNKNOWN;
+            *flag = SectionTicks::Unknown;
         }
     }
 
@@ -130,7 +124,10 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     neighbour_updates(cache);
     crate::block::redstone::tick(cache, players);
     neighbour_updates(cache);
-    random_ticks(cache, players);
+    {
+        let _phase = crate::timings::phase("random_ticks");
+        random_ticks(cache, players);
+    }
     // Fours, alambics, balises (PMMP `World::tick` : `Tile::onUpdate` après les blocs).
     crate::station::tick(cache, players);
     neighbour_updates(cache);
@@ -239,19 +236,49 @@ const NEIGHBOURHOOD: [[i32; 3]; 7] = [
     [1, 0, 0],
 ];
 
-const UNKNOWN: u8 = 0;
-const NONE: u8 = 1;
-const SOME: u8 = 2;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SectionTicks {
+    Unknown,
+    Empty,
+    Idle,
+    Active,
+}
 
-/// PMMP `World::tickChunks` : chunks à moins de `tick_radius` d'un joueur, dont les huit voisins sont chargés
-/// (`isChunkTickable`), puis `tickChunk` : `3 × randomTickSpeed` blocs tirés par sous-chunk qui contient au moins
-/// un bloc à ticks aléatoires.
+impl SectionTicks {
+    fn classify(section: &SubChunk) -> Self {
+        let mut occupied = false;
+        for &id in &section.blocks {
+            if id != BLOCKS.air {
+                if behavior::ticks_randomly(id) {
+                    return Self::Active;
+                }
+                occupied = true;
+            }
+        }
+        if occupied
+            || section
+                .liquid
+                .as_deref()
+                .is_some_and(|layer| layer.iter().any(|&id| id != BLOCKS.air))
+        {
+            Self::Idle
+        } else {
+            Self::Empty
+        }
+    }
+
+    fn may_tick(self) -> bool {
+        matches!(self, Self::Unknown | Self::Active)
+    }
+}
+
+/// Chunks à moins de `tick_radius` d'un joueur, dont les huit voisins sont chargés
+/// (PMMP `World::isChunkTickable`). Le budget de tirage se calcule ensuite par chunk, comme BDS.
 fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     let speed = cache.block_updates.rules.random_tick_speed;
     if speed <= 0 || players.is_empty() {
         return;
     }
-    let per_subchunk = BLOCKS_PER_SUBCHUNK.saturating_mul(speed);
     let radius = cache.block_updates.rules.tick_radius;
     let mut chunks: Vec<(i32, i32)> = Vec::new();
     let mut seen = HashSet::new();
@@ -265,56 +292,118 @@ fn random_ticks(cache: &mut ChunkCache, players: &[(i32, i32)]) {
         }
     }
     let mut rng = rand::thread_rng();
-    let mut targets: Vec<[i32; 3]> = Vec::new();
     for (cx, cz) in chunks {
         let tickable =
             (-1..=1).all(|dx| (-1..=1).all(|dz| cache.is_loaded((cx + dx) * 16, (cz + dz) * 16)));
         if !tickable {
             continue;
         }
-        let Some(count) = cache.sub_chunk_count(cx, cz) else {
-            continue;
-        };
-        let mut flags = cache
+        random_tick_chunk(cache, (cx, cz), speed, &mut rng);
+    }
+}
+
+fn random_tick_chunk(cache: &mut ChunkCache, chunk: (i32, i32), speed: i32, rng: &mut impl Rng) {
+    let mut flags = cache
+        .block_updates
+        .tickable
+        .remove(&chunk)
+        .unwrap_or_default();
+    let Some(sections) = cache.chunk_sections(chunk) else {
+        return;
+    };
+    flags.resize(sections.len(), SectionTicks::Unknown);
+    for (flag, section) in flags.iter_mut().zip(sections) {
+        if *flag == SectionTicks::Unknown {
+            *flag = SectionTicks::classify(section);
+        }
+    }
+    let occupied_height = flags
+        .iter()
+        .rposition(|&flag| flag != SectionTicks::Empty)
+        .map_or(0, |index| index as i32 + 1);
+    let active = flags.contains(&SectionTicks::Active);
+    cache.block_updates.tickable.insert(chunk, flags);
+    if !active {
+        return;
+    }
+
+    let (min_y, _) = cache.y_bounds();
+    for _ in 0..random_tick_budget(occupied_height, speed) {
+        let [x, y, z] = random_tick_position(rng.gen(), occupied_height * 16);
+        let may_tick = cache
             .block_updates
             .tickable
-            .remove(&(cx, cz))
-            .unwrap_or_default();
-        flags.resize(count, UNKNOWN);
-        for (index, flag) in flags.iter_mut().enumerate() {
-            if *flag == UNKNOWN {
-                *flag = if cache.sub_chunk_any(cx, cz, index, behavior::ticks_randomly) {
-                    SOME
-                } else {
-                    NONE
-                };
-            }
-            if *flag == SOME {
-                cache.sample_sub_chunk(cx, cz, index, per_subchunk, &mut rng, |pos, _| {
-                    targets.push(pos);
-                });
-            }
+            .get(&chunk)
+            .and_then(|flags| flags.get(y as usize / 16))
+            .is_none_or(|flag| flag.may_tick());
+        if !may_tick {
+            continue;
         }
-        cache.block_updates.tickable.insert((cx, cz), flags);
-    }
-    // Le bloc est lu au moment de son tick, comme PMMP `tickChunk` : un bloc né d'un tick précédent du même tour
-    // (cactus qui pousse) peut vieillir aussitôt. BDS 1.26.66.1 envoie ainsi des cactus nés à l'âge 1 (banc de
-    // parité, `survie-cultures/canne-cactus`).
-    for pos in targets {
-        let mut world = BlockWorld::new(cache);
-        let id = world.get(pos);
+        let pos = [chunk.0 * 16 + x, min_y + y, chunk.1 * 16 + z];
+        let id = cache
+            .peek_block(pos[0], pos[1], pos[2])
+            .unwrap_or(BLOCKS.air);
         if behavior::ticks_randomly(id) {
-            behavior::on_random_tick(&mut world, pos, id);
+            behavior::on_random_tick(&mut BlockWorld::new(cache), pos, id);
         }
     }
 }
 
-/// Tirage d'une position locale (x, y, z) de sous-chunk, PMMP `tickChunk` (12 bits par bloc).
-pub fn random_local(rng: &mut impl Rng) -> (usize, usize, usize) {
-    let k: u16 = rng.gen();
-    (
-        (k & 15) as usize,
-        ((k >> 4) & 15) as usize,
-        ((k >> 8) & 15) as usize,
-    )
+/// BDS 1.26.52.3 Linux (`0x0cae5041`) et 1.26.66.1 (`0x0d098291`, adresses image).
+/// Le facteur 2,5 est tronqué après multiplication par la hauteur en sous-chunks, puis le budget
+/// est multiplié par la règle.
+fn random_tick_budget(occupied_sections: i32, speed: i32) -> i32 {
+    (occupied_sections * 5 / 2).saturating_mul(speed)
+}
+
+/// BDS (`0x0cae56ff`). Y part du bas de la dimension, avec le même reste de division
+/// quand les 14 bits de hauteur ne couvrent pas un multiple entier de la colonne.
+fn random_tick_position(draw: u32, height: i32) -> [i32; 3] {
+    [
+        ((draw >> 2) & 15) as i32,
+        ((draw >> 18) as i32) % height,
+        ((draw >> 10) & 15) as i32,
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::rngs::mock::StepRng;
+
+    #[test]
+    fn random_tick_budget_rounds_before_applying_the_rule() {
+        assert_eq!(random_tick_budget(0, 3), 0);
+        assert_eq!(random_tick_budget(1, 3), 6);
+        assert_eq!(random_tick_budget(2, 3), 15);
+        assert_eq!(random_tick_budget(17, 160), 6720);
+    }
+
+    #[test]
+    fn random_tick_y_spans_the_column_from_the_dimension_floor() {
+        let draw = (264 << 18) | (7 << 10) | (12 << 2);
+        assert_eq!(random_tick_position(draw, 272), [12, 264, 7]);
+        assert_eq!(random_tick_position(draw, 256), [12, 8, 7]);
+    }
+
+    #[test]
+    fn random_ticks_ignore_empty_sections_above_the_last_block_or_liquid() {
+        let mut cache = crate::block::testing::flat_cache("random-tick-height");
+        cache.set_block(0, -56, 0, BLOCKS.get("minecraft:farmland"));
+
+        let draws = |cache: &mut ChunkCache| {
+            let mut rng = StepRng::new(0, 1);
+            random_tick_chunk(cache, (0, 0), 1, &mut rng);
+            rng.gen::<u32>()
+        };
+        assert_eq!(draws(&mut cache), 2);
+        cache.set_block(0, 223, 0, BLOCKS.get("minecraft:stone"));
+        assert_eq!(draws(&mut cache), 45);
+        cache.set_block(0, 223, 0, BLOCKS.air);
+        assert_eq!(draws(&mut cache), 2);
+        cache.set_liquid(0, 223, 0, BLOCKS.water);
+        assert_eq!(draws(&mut cache), 45);
+        cache.set_liquid(0, 223, 0, BLOCKS.air);
+        assert_eq!(draws(&mut cache), 2);
+    }
 }

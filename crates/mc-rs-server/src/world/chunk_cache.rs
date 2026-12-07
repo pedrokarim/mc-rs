@@ -871,7 +871,7 @@ impl ChunkCache {
 
     /// Bornes Y (min_y, hauteur) de la dimension de ce cache. Les sub-chunks sont
     /// indexés depuis `min_y` : overworld -64 (24 sections), nether 0 (8), end 0 (16).
-    fn y_bounds(&self) -> (i32, i32) {
+    pub(crate) fn y_bounds(&self) -> (i32, i32) {
         crate::dimensions::DimensionId::from_id(self.dimension)
             .map(|d| (d.min_y(), d.max_y() - d.min_y()))
             .unwrap_or((-64, 384))
@@ -1101,6 +1101,8 @@ impl ChunkCache {
             chunk.sub_chunk_count = sub_idx as u32 + 1;
         }
         chunk.sub_chunks[sub_idx].set_liquid(lx, ly, lz, runtime_id);
+        self.block_updates
+            .forget_tickable([world_x, world_y, world_z], sub_idx);
         self.changes.push([world_x, world_y, world_z]);
         chunk.payload_dirty = true;
         chunk.cached_zlib_batch = None;
@@ -1192,57 +1194,10 @@ impl ChunkCache {
         min_y + count * 16 - 1
     }
 
-    /// Nombre de sous-chunks d'un chunk chargé.
-    pub fn sub_chunk_count(&self, cx: i32, cz: i32) -> Option<usize> {
+    pub(crate) fn chunk_sections(&self, chunk: (i32, i32)) -> Option<&[SubChunk]> {
         self.chunks
-            .get(&(cx, cz))
-            .map(|chunk| chunk.sub_chunks.len())
-    }
-
-    /// Un bloc du sous-chunk vérifie `pred` (parcours des 4 096 cases).
-    pub fn sub_chunk_any(
-        &self,
-        cx: i32,
-        cz: i32,
-        index: usize,
-        pred: impl Fn(u32) -> bool,
-    ) -> bool {
-        self.chunks
-            .get(&(cx, cz))
-            .and_then(|chunk| chunk.sub_chunks.get(index))
-            .is_some_and(|sub| sub.blocks.iter().any(|&id| pred(id)))
-    }
-
-    /// Tire `count` positions au hasard dans un sous-chunk (PMMP `World::tickChunk`) et passe chacune, avec son
-    /// bloc, à `visit`.
-    pub fn sample_sub_chunk(
-        &self,
-        cx: i32,
-        cz: i32,
-        index: usize,
-        count: i32,
-        rng: &mut impl rand::Rng,
-        mut visit: impl FnMut([i32; 3], u32),
-    ) {
-        let Some(sub) = self
-            .chunks
-            .get(&(cx, cz))
-            .and_then(|chunk| chunk.sub_chunks.get(index))
-        else {
-            return;
-        };
-        let (min_y, _) = self.y_bounds();
-        for _ in 0..count {
-            let (x, y, z) = crate::block::updater::random_local(rng);
-            visit(
-                [
-                    cx * 16 + x as i32,
-                    min_y + index as i32 * 16 + y as i32,
-                    cz * 16 + z as i32,
-                ],
-                sub.get_block(x, y, z),
-            );
-        }
+            .get(&chunk)
+            .map(|chunk| chunk.sub_chunks.as_slice())
     }
 
     /// Indice du sous-chunk qui contient la hauteur `world_y`.

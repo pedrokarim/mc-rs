@@ -64,7 +64,8 @@ fn below(w: &BlockWorld, pos: [i32; 3]) -> u32 {
 
 // ------------------------------------------------------------------------------------------ CropGrowthHelper
 
-/// PMMP `CropGrowthHelper::calculateMultiplier`.
+/// `CropBlock` dans BDS 1.26.52.3 Linux (`0x0c69eae0`, image Ghidra).
+/// Le malus dépend de la culture voisine, même si sa case du dessous n'est pas labourée.
 fn growth_multiplier(w: &BlockWorld, pos: [i32; 3], id: u32) -> f32 {
     let wet = |farmland: u32| state::get_int(farmland, "moisturized_amount").unwrap_or(0) > 0;
     let is_farmland = |b: u32| state::short_name(b) == "farmland";
@@ -80,10 +81,9 @@ fn growth_multiplier(w: &BlockWorld, pos: [i32; 3], id: u32) -> f32 {
                 continue;
             }
             let next = w.get([pos[0] + x, pos[1] - 1, pos[2] + z]);
-            if !is_farmland(next) {
-                continue;
+            if is_farmland(next) {
+                result += if wet(next) { 0.75 } else { 0.25 };
             }
-            result += if wet(next) { 0.75 } else { 0.25 };
             if !improper && state::same_type(w.get([pos[0] + x, pos[1], pos[2] + z]), id) {
                 if x == 0 {
                     if x_row {
@@ -109,10 +109,14 @@ fn growth_multiplier(w: &BlockWorld, pos: [i32; 3], id: u32) -> f32 {
     result
 }
 
-/// PMMP `CropGrowthHelper::canGrow` : `mt_rand(0, (int) (25 / multiplicateur)) === 0` et lumière ≥ 9.
+/// BDS `CropBlock` et `StemBlock` tirent dans `[0, floor(25 / multiplicateur) + 1[`.
+fn growth_roll_max(multiplier: f32) -> i32 {
+    (25.0 / multiplier) as i32
+}
+
 fn can_grow(w: &BlockWorld, pos: [i32; 3], id: u32) -> bool {
-    let max = (25.0 / growth_multiplier(w, pos, id)) as i32;
-    w.rand_range(0, max) == 0 && w.potential_light_at_least(pos, 9)
+    // BDS 1.26.52.3 (`0x0c9d5ba0`) applique la baisse de lumière du ciel avant la comparaison.
+    w.light_at_least(pos, 9) && w.rand_range(0, growth_roll_max(growth_multiplier(w, pos, id))) == 0
 }
 
 // ------------------------------------------------------------------------------------------------- Crops
@@ -486,6 +490,88 @@ impl Behavior for Cocoa {
 mod tests {
     use super::*;
     use crate::block::testing::{block, flat_cache, ground, run, use_item};
+
+    #[test]
+    fn crop_growth_uses_hydration_and_quarter_weight_for_nearby_soil() {
+        let mut cache = flat_cache("crop-growth-soil");
+        let y = ground(&mut cache);
+        let pos = [0, y, 0];
+        let wheat = BLOCKS.get("minecraft:wheat");
+        let farmland = BLOCKS.get("minecraft:farmland");
+        let dry = state::with_int(farmland, "moisturized_amount", 0).unwrap();
+        let wet = state::with_int(farmland, "moisturized_amount", 1).unwrap();
+        cache.set_block(0, y - 1, 0, dry);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            2.0
+        );
+        cache.set_block(0, y - 1, 0, wet);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            4.0
+        );
+        cache.set_block(-1, y - 1, 0, dry);
+        cache.set_block(1, y - 1, 1, wet);
+        let multiplier = growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat);
+        assert_eq!(multiplier, 5.0);
+        assert_eq!(growth_roll_max(multiplier), 5);
+        assert_eq!(growth_roll_max(5.5), 4);
+        assert_eq!(growth_roll_max(2.5), 10);
+    }
+
+    #[test]
+    fn crop_growth_penalizes_crossing_rows_and_diagonals_of_the_same_crop() {
+        let mut cache = flat_cache("crop-growth-neighbours");
+        let y = ground(&mut cache);
+        let pos = [0, y, 0];
+        let wheat = BLOCKS.get("minecraft:wheat");
+        let carrots = BLOCKS.get("minecraft:carrots");
+        let farmland = BLOCKS.get("minecraft:farmland");
+        cache.set_block(
+            0,
+            y - 1,
+            0,
+            state::with_int(farmland, "moisturized_amount", 7).unwrap(),
+        );
+        cache.set_block(-1, y, 0, wheat);
+        cache.set_block(1, y, 0, wheat);
+        cache.set_block(0, y, 1, carrots);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            4.0
+        );
+        cache.set_block(0, y, 1, wheat);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            2.0
+        );
+        cache.set_block(1, y, 1, wheat);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            2.0
+        );
+        cache.set_block(0, y, 1, BLOCKS.air);
+        assert_eq!(
+            growth_multiplier(&BlockWorld::new(&mut cache), pos, wheat),
+            2.0
+        );
+    }
+
+    #[test]
+    fn wheat_stops_growing_when_sky_light_drops_below_nine() {
+        let mut cache = flat_cache("crop-growth-light");
+        let y = ground(&mut cache);
+        let pos = [0, y, 0];
+        let wheat = BLOCKS.get("minecraft:wheat");
+        cache.set_block(0, y - 1, 0, BLOCKS.get("minecraft:farmland"));
+        cache.set_block(0, y, 0, wheat);
+        cache.block_updates.rules.sky_light_reduction = 7;
+        let mut world = BlockWorld::new(&mut cache);
+        for _ in 0..1000 {
+            Crop.on_random_tick(&mut world, pos, wheat);
+        }
+        assert_eq!(world.get(pos), wheat);
+    }
 
     #[test]
     fn wheat_needs_farmland_and_grows_with_bone_meal() {

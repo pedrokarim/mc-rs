@@ -529,12 +529,6 @@ impl<'a> BlockWorld<'a> {
         self.block_light(pos) >= min
     }
 
-    /// PMMP `World::getPotentialLightAt($pos) >= $min` : lumière du ciel sans la baisse due à l'heure, ou lumière
-    /// des blocs (croissance des cultures).
-    pub fn potential_light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
-        self.potential_sky_light(pos).max(self.block_light(pos)) >= min
-    }
-
     /// PMMP `World::getFullLightAt($pos) >= $min`.
     pub fn light_at_least(&self, pos: [i32; 3], min: u8) -> bool {
         self.cache
