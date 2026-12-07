@@ -19,17 +19,19 @@
 //!   coordonnées).
 //!
 //! Lumière : la lumière du ciel est baissée par l'heure (sur BDS, de nuit, les animaux n'apparaissent
-//! que près des lumières d'un village). Les monstres de l'Overworld veulent en plus une lumière de bloc
-//! nulle et un ciel sous 7.
+//! que près des lumières d'un village). Hormis les slimes, les monstres de l'Overworld veulent en plus
+//! une lumière de bloc nulle et un ciel sous 7.
 
 use rand::Rng;
 
-use crate::mob_entities::{MobEntityManager, MobKind};
+use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
 use crate::player_registry::PlayerRegistry;
 use crate::projectile::ray::collision_boxes;
 use crate::spawn_rules_vanilla::{self as rules, Condition, Population};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
+
+mod slime;
 
 /// Chance d'une tentative par chunk simulé et par tick de jeu.
 const ATTEMPT_CHANCE: (u32, u32) = (11, 2000);
@@ -92,15 +94,6 @@ impl Category {
     }
 }
 
-/// Espèces sans apparition naturelle dans mc-rs.
-fn excluded(kind: MobKind) -> bool {
-    // shortcut: la chauve-souris mise à part, deux règles de Bedrock sont codées en dur hors de
-    // `spawn_rules` : le phantom vient de l'insomnie du joueur, le slime des « slime chunks » sous
-    // y = 40 (formule non publiée) et des marais ; tous deux sont exclus, à reprendre avec l'insomnie
-    // et la formule des slime chunks relevée sur BDS.
-    matches!(kind, MobKind::Phantom | MobKind::Slime)
-}
-
 /// Les feuilles ne sont pas un sol d'apparition et ne comptent pas dans la colonne : le sol sous un
 /// arbre reste un point de surface. Relevé sur BDS 1.26.66.1 (monde plat, nuit, 5 min, une couche de
 /// feuilles de chêne à 4 blocs au-dessus de l'herbe sur la moitié de l'anneau) : 0 mob sur les
@@ -137,6 +130,7 @@ struct Pass<'a> {
     counted: Vec<Counted>,
     difficulty: i32,
     sky_reduction: u8,
+    world_time: i32,
     dimension: i32,
 }
 
@@ -147,6 +141,7 @@ pub fn tick<R: Rng>(
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
     difficulty: i32,
+    world_time: i32,
 ) {
     let dimension = cache.dimension();
     let players: Vec<[f32; 3]> = registry
@@ -207,6 +202,7 @@ pub fn tick<R: Rng>(
         counted,
         difficulty,
         sky_reduction,
+        world_time,
         dimension,
     };
     for (cx, cz) in chunks {
@@ -265,7 +261,8 @@ impl Pass<'_> {
             return;
         }
         let [x, y, z] = pos;
-        let liquid = crate::block_attachment::is_water(BLOCKS.name_for(at).unwrap_or(""));
+        let at_name = BLOCKS.name_for(at).unwrap_or("");
+        let liquid = crate::block_attachment::is_water(at_name);
         // shortcut: la baisse de lumière due à la pluie (`adjust_for_weather`) n'est pas appliquée, à
         // ajouter quand la météo de mc-rs baissera la lumière du ciel.
         let light = self.cache.full_light_at(x, y, z, self.sky_reduction);
@@ -294,11 +291,18 @@ impl Pass<'_> {
             let Some(kind) = MobKind::parse(id) else {
                 continue;
             };
-            if excluded(kind) {
+            // shortcut: le phantom est exclu du tirage ordinaire, le reprendre avec l'insomnie du joueur.
+            if kind == MobKind::Phantom {
                 continue;
             }
+            let is_slime = kind == MobKind::Slime;
             for c in &rule.conditions {
-                if c.event_driven || c.weight == 0 || !category.admits(rule.population, c) {
+                let category_ok = if is_slime {
+                    !liquid && !matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava")
+                } else {
+                    category.admits(rule.population, c)
+                };
+                if c.event_driven || c.weight == 0 || !category_ok {
                     continue;
                 }
                 let place_ok = match place {
@@ -316,21 +320,24 @@ impl Pass<'_> {
                         .is_some_and(|(lo, hi)| self.difficulty < lo || self.difficulty > hi)
                     || c.height.is_some_and(|(lo, hi)| y < lo || y > hi)
                     || !c.block_allows(ground_name)
+                    || !c.biome_allows(biome_tags)
                 {
                     continue;
                 }
                 if c.brightness.is_some_and(|b| light < b.min || light > b.max) {
                     continue;
                 }
-                // Monstres de l'Overworld : aucune lumière de bloc et un ciel (baissé par l'heure)
-                // sous 7.
-                if rule.population == Population::Monster
+                if is_slime {
+                    if self.dimension != 0
+                        || !slime::allows(rng, pos, biome_tags, light, self.world_time)
+                    {
+                        continue;
+                    }
+                // Les autres monstres de l'Overworld exigent une lumière de bloc nulle et un ciel sous 7.
+                } else if rule.population == Population::Monster
                     && self.dimension == 0
                     && (block_light > 0 || sky_light >= 7)
                 {
-                    continue;
-                }
-                if !c.biome_allows(biome_tags) {
                     continue;
                 }
                 candidates.push((kind, rule.population, c));
@@ -397,7 +404,11 @@ impl Pass<'_> {
                 }
             }
             let member = permuted(rng, kind, &condition.permute);
-            let (width, height) = member.size();
+            // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
+            let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
+            let (width, height) = slime
+                .as_ref()
+                .map_or_else(|| member.size(), MobEntity::box_size);
             if !crate::mob_physics::fits(
                 self.cache,
                 feet.map(f64::from),
@@ -408,12 +419,15 @@ impl Pass<'_> {
             }
             // shortcut: 5 % de bébés pour tous les animaux, poids de `minecraft:entity_spawned` de la
             // vache, du cochon et du mouton ; à lire dans la définition de chaque espèce.
-            let entity = if population == Population::Animal && rng.gen_range(0..100) < 5 {
-                self.mobs.spawn_baby(member, feet)
-            } else {
-                self.mobs.spawn(member, feet)
-            };
+            let entity = slime.unwrap_or_else(|| {
+                if population == Population::Animal && rng.gen_range(0..100) < 5 {
+                    MobEntity::spawn_baby(member, feet)
+                } else {
+                    MobEntity::spawn(member, feet)
+                }
+            });
             let rid = entity.base.entity_runtime_id;
+            self.mobs.insert(entity);
             if let Some(mob) = self.mobs.get_mut(rid) {
                 mob.spawned_in_world(biome_tags, self.difficulty);
             }
@@ -631,6 +645,7 @@ mod tests {
             counted,
             difficulty: 2,
             sky_reduction: 11,
+            world_time: 18_000,
             dimension: 0,
         };
         let mut rng = rand::thread_rng();
@@ -645,6 +660,47 @@ mod tests {
         }
         assert_eq!(pass.counted.len(), 8);
         assert_eq!(mobs.all().count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn natural_slime_spawns_in_daylight() {
+        let dir = std::env::temp_dir().join(format!("mc-rs-spawner-slime-{}", std::process::id()));
+        let mut cache = ChunkCache::new(&dir, 7, "flat");
+        cache.set_block(8, -61, -24, BLOCKS.stone);
+        cache.execute_light_updates();
+        let mut mobs = MobEntityManager::new();
+        let mut pass = Pass {
+            cache: &mut cache,
+            mobs: &mut mobs,
+            players: vec![[8.5, -60.0, 8.5]],
+            counted: Vec::new(),
+            difficulty: 2,
+            sky_reduction: 0,
+            world_time: 6_000,
+            dimension: 0,
+        };
+        assert_eq!(pass.cache.full_light_at(8, -60, -24, 0), 15);
+        let mut rng = rand::thread_rng();
+        for _ in 0..200 {
+            pass.attempt_at(
+                &mut rng,
+                [8, -60, -24],
+                BLOCKS.stone,
+                BLOCKS.air,
+                SpawnPlace::Surface,
+            );
+        }
+        assert!(pass
+            .counted
+            .iter()
+            .any(|entry| entry.kind == MobKind::Slime));
+        assert!(mobs.all().all(|mob| {
+            mob.kind == MobKind::Slime
+                && mob.natural == Some(SpawnPlace::Surface)
+                && mob.size_attack().is_some()
+        }));
+        drop(cache);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -677,7 +733,7 @@ mod tests {
         let mut mobs = MobEntityManager::new();
         let mut rng = rand::thread_rng();
         for _ in 0..2000 {
-            tick(&mut rng, &registry, &mut cache, &mut mobs, 2);
+            tick(&mut rng, &registry, &mut cache, &mut mobs, 2, 18_000);
         }
         let spawned: Vec<_> = mobs.all().collect();
         assert!(!spawned.is_empty(), "aucun mob");

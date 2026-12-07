@@ -72,6 +72,7 @@ pub mod biome_id {
     pub const MESA_PLATEAU_STONE_MUTATED: u32 = 166;
     pub const MESA_PLATEAU_MUTATED: u32 = 167;
     pub const BAMBOO_JUNGLE_HILLS: u32 = 169;
+    pub const MANGROVE_SWAMP: u32 = 191;
 }
 
 /// Biome definition with elevation range and ground cover.
@@ -157,6 +158,7 @@ pub fn biome_identifier(id: u32) -> Option<&'static str> {
         biome_id::MESA_PLATEAU_STONE_MUTATED => "minecraft:mesa_plateau_stone_mutated",
         biome_id::MESA_PLATEAU_MUTATED => "minecraft:mesa_plateau_mutated",
         biome_id::BAMBOO_JUNGLE_HILLS => "minecraft:bamboo_jungle_hills",
+        biome_id::MANGROVE_SWAMP => "minecraft:mangrove_swamp",
         _ => return None,
     })
 }

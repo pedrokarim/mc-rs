@@ -1128,6 +1128,7 @@ async fn main() {
                                 &mut cache,
                                 &mut mob_entities,
                                 server_state.effective_difficulty(config.gameplay.difficulty_id()),
+                                world_state.time,
                             );
                             // Spawners (block entities) : forteresse → blazes.
                             crate::mob_spawner::tick_spawners(

@@ -112,6 +112,49 @@ les particules de colère. Tous prennent ensemble la deuxième cloche 1,44 s apr
 et 0,92 s sur mc-rs. Avant le correctif, seul le propriétaire du lit prenait un poste et une cloche
 sur mc-rs.
 
+## Apparition naturelle des slimes
+
+Le pack `vanilla_1.19.0` de BDS 1.26.66.1 donne une condition de surface ou de grotte et un poids
+de 100. Il ne déclare aucun troupeau, donc le tirage fait apparaître un slime. La règle s’applique
+de facile à difficile, dans les biomes portant
+au moins un des tags `monster`, `swamp`, `mangrove_swamp` ou `frozen`.
+
+La condition native de BDS (Windows, `0x1402cc440`) utilise le premier tirage 32 bits de MT19937.
+La graine du tirage est `(cx × 0x1f1f1f1f) XOR cz` sur 32 bits, avec `cx` et `cz` arrondis vers
+le bas par chunk. Un reste nul modulo 10 autorise l’apparition sous y = 40, quelle que soit la lumière.
+La graine du monde n’entre pas dans le calcul.
+
+Entre y = 51 et y = 69 inclus, le biome doit porter `spawns_slimes_on_surface`. La lumière effective
+doit être inférieure ou égale à 7. Le premier tirage uniforme (0 à 7) doit atteindre ce niveau de
+lumière. Un second tirage uniforme dans [0, 1[ doit rester sous la luminosité de la lune. Sur huit jours,
+le seuil vaut 1, 0,75, 0,5, 0,25, 0, 0,25, 0,5 puis 0,75. La variante 1, 2 ou 4 vient de
+`minecraft:entity_spawned`, à poids égaux. Le spawner vérifie la boîte de collision de la taille tirée.
+
+Sur le monde plat du scénario `cx-slime-flat.json`, le bot reste 65 s à chacun des quatre points,
+à midi et par temps clair. Les slimes sont tous apparus seuls, à y = −60. Tous les chunks observés
+passent le test MT19937. Six des sept chunks de BDS sont aussi observés dans le rejeu final.
+
+| Capture | Slimes | Slimes/min | Chunks distincts | Effectifs par taille 1 / 2 / 4 |
+|---|---:|---:|---:|---:|
+| BDS `cx-slime-bds` | 9 | 2,08 | 7 | 1 / 3 / 5 |
+| mc-rs `cx-slime-mcrs`, avant réglage | 51 | 11,77 | 14 | 8 / 22 / 21 |
+| mc-rs `cx-slime-final-mcrs` | 11 | 2,54 | 9 | 5 / 3 / 3 |
+
+Le facteur de 1/6 sous y = 40 vient du premier rejeu. Avec ce facteur, le rejeu final donne
+22 % de plus que BDS sur 260 s. Le facteur reste à reprendre quand le tirage des espèces de BDS
+sera reproduit.
+
+Dans `cx-slime-height-bds`, BDS fait apparaître deux slimes à y = 39 en 50 s. Une couche de
+7 921 blocs de pierre relève le sol d’un bloc dans tout l’anneau d’apparition. À y = 40, aucun
+slime n’apparaît pendant les 50 s suivantes.
+
+Dans le marais plat `cx-slime-swamp-roof-bds`, BDS fait apparaître un petit slime à y = 63 sous
+le toit à la pleine lune, dans le chunk (−1, −2), hors des chunks à slimes. Aucun slime observé
+pendant les 70 s de nouvelle lune ni les 65 s à découvert à la pleine lune. Les seuils de lumière
+et les coefficients intermédiaires de la lune viennent du binaire. Les tests de mc-rs couvrent les
+bornes de hauteur et de lumière, le tag du biome et les deux extrêmes de la lune. Son générateur plat
+fixe le biome aux plaines.
+
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
@@ -163,7 +206,7 @@ sur mc-rs.
 
 ## Absent
 
-- Slimes et phantoms naturels (chunks à slime et insomnie non portés), baisse de la lumière par la pluie,
+- Phantoms naturels (insomnie), baisse de la lumière par la pluie,
   huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
 - Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
   des mobs.

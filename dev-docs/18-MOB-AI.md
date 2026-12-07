@@ -236,8 +236,9 @@ spawner naturel. Les
 grottes donnent un tiers de groupes de moins que sur BDS. Les animaux de BDS apparus la nuit sont tous dans la
 même petite zone, sans doute éclairée (non vérifié) ; mc-rs n'en fait apparaître aucun la nuit.
 
-Raccourcis (commentaires `shortcut:` dans le code) : slimes et phantoms exclus (chunks à slime de Bedrock et
-insomnie non portés) ; pas de baisse de lumière par la pluie ; `is_snow_covered` toujours faux ; 5 % de bébés
+Les [slimes](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#apparition-naturelle-des-slimes) ont leurs propres
+règles de lumière. Raccourcis du spawner : phantoms exclus (insomnie), lumière inchangée par la pluie,
+`is_snow_covered` toujours faux, 5 % de bébés
 pour tous les animaux ; huit règles sans `MobKind` (axolotl, chameau momifié, grenouille, nautile, parched,
 patrouille de pillards, cube de soufre, cheval zombie) ne font rien apparaître.
 
