@@ -535,7 +535,7 @@ pub fn tick(ctx: &mut Ctx) {
         paintings::tick(ctx);
     }
     if server_tick.is_multiple_of(5) {
-        villager_life::tick(ctx);
+        villager_life::tick(ctx, server_tick / 5);
     }
 }
 

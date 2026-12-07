@@ -2,17 +2,14 @@
 //! réapprovisionnement au poste.
 //!
 //! Relevés sur BDS 1.26.66.1 (villageois invoqués sur un monde plat, avec et sans lit, poste et cloche) :
-//! - recherche des points d'intérêt toutes les 3 à 5 s (`minecraft:dweller`, `update_interval_base` 60 et
-//!   `update_interval_variant` 40 ticks) : le premier lit est pris 4,4 s après l'invocation ;
-//! - sans lit réservé, ni poste ni cloche : un armurier invoqué près d'un haut fourneau ne le prend pas en
-//!   100 s, il le prend 0,14 s après son lit quand un lit est posé ;
+//! - recherche locale toutes les 3 à 5 s (`minecraft:dweller`), puis partage des points découverts
+//!   dans le village (`poi`) ; un village a besoin d'un lit pour se former ;
 //! - prise d'un point : cinq particules « villageois content » (`ParticleIds::VILLAGER_HAPPY`) autour du
 //!   villageois et cinq sur le bloc ; prise d'un poste par un sans-métier : SetActorData {2 métier,
 //!   102 niveau maximal 4, 68 partenaire de commerce 0} ; poste détruit : cinq particules « villageois
 //!   fâché » autour du villageois, au même tick, et SetActorData {2: 0} si le villageois n'a jamais
 //!   commercé ; celui qui a commercé garde son métier et reprend un poste du même métier ;
-//! - lit pris par la tête (bloc visé par `/setblock bed`), le plus proche d'abord, dans une boîte de 15
-//!   blocs à l'horizontale, 3 vers le haut et 4 vers le bas ; un lit cassé donne les mêmes particules
+//! - lit pris par la tête (bloc visé par `/setblock bed`) ; un lit cassé donne les mêmes particules
 //!   « fâché » qu'un poste ;
 //! - coucher à moins de 1,6 bloc du centre d'une moitié du lit : téléporté (ForceMove) au centre de la tête
 //!   reculé de 0,625 vers le pied, 0,6 au-dessus du bloc, lacet `direction × 90 + 180`, puis SetActorData
@@ -29,6 +26,10 @@
 //! Rejoué sur mc-rs avec les mêmes scénarios (`vill1`, `vill2`, `vill3`, `vill5`) : mêmes paquets, mêmes
 //! positions de sommeil et de réveil, mêmes délais à une seconde près (tirages au hasard des deux côtés).
 
+mod poi;
+
+use std::collections::BTreeMap;
+
 use rand::seq::SliceRandom;
 use rand::Rng;
 
@@ -39,28 +40,12 @@ use mc_rs_proto::packets::world::LevelEvent;
 use super::state::{keys, set_meta, types, Profession};
 use super::Ctx;
 use crate::mob_entities::{MobEntity, MobKind};
-use crate::world::block_registry::BLOCKS;
 
 /// `ParticleIds::VILLAGER_ANGRY` et `VILLAGER_HAPPY` (BedrockProtocol), envoyés en LevelEvent 2009.
 const VILLAGER_ANGRY: i32 = 40;
 const VILLAGER_HAPPY: i32 = 41;
 /// Particules de chaque nuage (BDS : cinq).
 const PARTICLES: usize = 5;
-
-/// Intervalle de recherche des points d'intérêt, en ticks de jeu : base et part aléatoire.
-const SEARCH_BASE: u32 = 60;
-const SEARCH_VARIANT: u32 = 40;
-/// Après une prise, le point suivant vient vite : 3, 5 et 30 ticks de jeu entre deux prises relevés sur
-/// BDS (lit puis haut fourneau, lit puis cloche, cloche puis composteur).
-// shortcut: délai tiré uniformément entre 1 et 30 ticks d'après trois relevés, loi exacte inconnue ; à reprendre avec les villages de BDS, qui distribuent les points d'intérêt.
-const AFTER_CLAIM_MAX: u32 = 30;
-/// Boîte de recherche autour du bloc des pieds, relevée sur BDS avec un villageois enfermé seul
-/// (`vill8` à `vill11`) : lit pris à 15 blocs en x, à (15, 15) en diagonale, pas à 16 ; pris 3 blocs plus
-/// haut, pas 4 ; pris 4 blocs plus bas.
-// shortcut: plus bas que 4 blocs non relevé (fond du monde plat), la boîte s'arrête à 4.
-const SEARCH_RADIUS: i32 = 15;
-const SEARCH_UP: i32 = 3;
-const SEARCH_DOWN: i32 = 4;
 
 /// Délai maximal de l'emploi du temps (`minecraft:scheduler`, `max_delay_secs` 10), en ticks de jeu.
 const SCHEDULE_MAX_DELAY: u32 = 200;
@@ -103,10 +88,7 @@ pub struct Life {
     pub activity: Activity,
     /// Activité suivante et ticks de jeu avant qu'elle commence (délai de l'emploi du temps).
     pending: Option<(Activity, u32)>,
-    /// Ticks de jeu avant la prochaine recherche des points d'intérêt.
-    search: u32,
-    /// Première recherche programmée (3 à 5 s après l'apparition : 4,5 s et 3,7 s relevés sur BDS).
-    started: bool,
+    dweller: poi::Dweller,
     /// Tête du lit où le villageois dort.
     pub sleeping: Option<[i32; 3]>,
     /// Arrivé au poste pendant la période de travail en cours.
@@ -345,14 +327,6 @@ fn on_block(ctx: &mut Ctx, dimension: i32, block: [i32; 3]) {
     particles(ctx, dimension, center, 0.6, 1.0, VILLAGER_HAPPY);
 }
 
-/// Point d'intérêt trouvé autour d'un villageois.
-#[derive(Default)]
-struct Found {
-    bed: Option<[i32; 3]>,
-    bell: Option<[i32; 3]>,
-    workstation: Option<([i32; 3], Profession)>,
-}
-
 /// Direction de la tête depuis le pied, valeur `direction` du lit (0 sud, 1 ouest, 2 nord, 3 est).
 fn bed_direction(direction: i32) -> [i32; 2] {
     match direction.rem_euclid(4) {
@@ -369,51 +343,6 @@ fn bed_head(id: u32) -> Option<i32> {
     (bed::is_bed(id) && bed::is_head(id))
         .then(|| state::get_int(id, "direction"))
         .flatten()
-}
-
-/// Cherche les points d'intérêt manquants, chacun au plus près (distance au carré entre blocs).
-fn scan(
-    cache: &crate::world::chunk_cache::ChunkCache,
-    feet: [f32; 3],
-    want: [bool; 3],
-    taken: &[[i32; 3]],
-    profession: Profession,
-) -> Found {
-    let c = feet.map(|v| v.floor() as i32);
-    let mut found = Found::default();
-    let mut best = [i32::MAX; 3];
-    for dy in -SEARCH_DOWN..=SEARCH_UP {
-        for dx in -SEARCH_RADIUS..=SEARCH_RADIUS {
-            for dz in -SEARCH_RADIUS..=SEARCH_RADIUS {
-                let p = [c[0] + dx, c[1] + dy, c[2] + dz];
-                let Some(id) = cache.peek_block(p[0], p[1], p[2]) else {
-                    continue;
-                };
-                let d = dx * dx + dy * dy + dz * dz;
-                if want[0] && d < best[0] && bed_head(id).is_some() && !taken.contains(&p) {
-                    best[0] = d;
-                    found.bed = Some(p);
-                    continue;
-                }
-                let Some(name) = BLOCKS.name_for(id) else {
-                    continue;
-                };
-                if want[1] && d < best[1] && name == "minecraft:bell" {
-                    best[1] = d;
-                    found.bell = Some(p);
-                } else if want[2] && d < best[2] && !taken.contains(&p) {
-                    let Some(job) = super::trading::profession_for_block(name) else {
-                        continue;
-                    };
-                    if profession == Profession::Unskilled || job == profession {
-                        best[2] = d;
-                        found.workstation = Some((p, job));
-                    }
-                }
-            }
-        }
-    }
-    found
 }
 
 /// Case libre (sol solide, pieds et tête libres) voisine de `block` la plus proche de `from`, centre et
@@ -553,31 +482,23 @@ fn resupply(mob: &mut MobEntity) {
 #[derive(Default)]
 struct Outcome {
     keys: Vec<u32>,
-    happy_at: Vec<[i32; 3]>,
-    happy: bool,
+    claimed: Option<[i32; 3]>,
     angry: bool,
 }
 
 /// Un tick de jeu de la vie des villageois.
-pub fn tick(ctx: &mut Ctx) {
+pub fn tick(ctx: &mut Ctx, game_tick: u64) {
     let time = crate::world_clock::current_time();
-    let ids: Vec<(u64, i32)> = ctx
-        .mobs
-        .all()
-        .filter(|m| m.kind == MobKind::Villager && m.state.villager.is_some())
-        .map(|m| (m.base.entity_runtime_id, m.base.dimension))
-        .collect();
-    if ids.is_empty() {
-        return;
+    let mut dimensions = BTreeMap::<i32, Vec<(u64, Outcome)>>::new();
+    for mob in ctx.mobs.all() {
+        if mob.kind == MobKind::Villager && mob.state.villager.is_some() && mob.health() > 0.0 {
+            dimensions
+                .entry(mob.base.dimension)
+                .or_default()
+                .push((mob.base.entity_runtime_id, Outcome::default()));
+        }
     }
-    let taken: Vec<[i32; 3]> = ctx
-        .mobs
-        .all()
-        .filter_map(|m| m.state.villager.as_ref())
-        .flat_map(|d| [d.bed, d.workstation].into_iter().flatten())
-        .collect();
-    let mut taken = taken;
-    for (id, dimension) in ids {
+    for (dimension, mut residents) in dimensions {
         let Some(cache) = ctx
             .connections
             .values()
@@ -586,32 +507,36 @@ pub fn tick(ctx: &mut Ctx) {
         else {
             continue;
         };
-        let Ok(cache) = cache.lock() else {
+        let Ok(cache_guard) = cache.lock() else {
             continue;
         };
-        let Some(mob) = ctx.mobs.get_mut(id) else {
-            continue;
-        };
-        let outcome = step(mob, &cache, time, &mut taken);
-        let routine = routine(mob, &cache);
-        drop(cache);
-        ctx.mobs.set_routine(id, routine);
-        level_up_regen(ctx, id);
-        let Some(mob) = ctx.mobs.get(id) else {
-            continue;
-        };
-        let at = (dimension, mob.base.position);
-        if outcome.happy {
-            around_villager(ctx, at, VILLAGER_HAPPY);
+        residents.sort_unstable_by_key(|(id, _)| *id);
+        poi::update(ctx.mobs, &cache_guard, &mut residents, game_tick);
+        for (id, outcome) in &mut residents {
+            let Some(mob) = ctx.mobs.get_mut(*id) else {
+                continue;
+            };
+            update_schedule(mob, &cache_guard, time, outcome);
+            let routine = routine(mob, &cache_guard);
+            ctx.mobs.set_routine(*id, routine);
         }
-        for block in &outcome.happy_at {
-            on_block(ctx, dimension, *block);
-        }
-        if outcome.angry {
-            around_villager(ctx, at, VILLAGER_ANGRY);
-        }
-        if !outcome.keys.is_empty() {
-            ctx.sync_mob(id, &outcome.keys);
+        drop(cache_guard);
+        for (id, outcome) in residents {
+            level_up_regen(ctx, id);
+            let Some(mob) = ctx.mobs.get(id) else {
+                continue;
+            };
+            let at = (dimension, mob.base.position);
+            if outcome.angry {
+                around_villager(ctx, at, VILLAGER_ANGRY);
+            }
+            if let Some(block) = outcome.claimed {
+                around_villager(ctx, at, VILLAGER_HAPPY);
+                on_block(ctx, dimension, block);
+            }
+            if !outcome.keys.is_empty() {
+                ctx.sync_mob(id, &outcome.keys);
+            }
         }
     }
 }
@@ -650,117 +575,17 @@ fn level_up_regen(ctx: &mut Ctx, id: u64) {
     }
 }
 
-/// Points d'intérêt, emploi du temps et sommeil d'un villageois pour un tick de jeu.
-fn step(
+/// Emploi du temps et sommeil d'un villageois pour un tick de jeu.
+fn update_schedule(
     mob: &mut MobEntity,
     cache: &crate::world::chunk_cache::ChunkCache,
     time: i32,
-    taken: &mut Vec<[i32; 3]>,
-) -> Outcome {
-    let mut out = Outcome::default();
+    out: &mut Outcome,
+) {
     let baby = mob.baby;
     let feet = mob.base.position;
     let Some(data) = mob.state.villager.as_mut() else {
-        return out;
-    };
-    if data.wandering {
-        return out;
-    }
-    // Points d'intérêt détruits.
-    if let Some(bed) = data.bed {
-        if cache
-            .peek_block(bed[0], bed[1], bed[2])
-            .is_some_and(|id| bed_head(id).is_none())
-        {
-            // Lit cassé : mêmes particules « fâché » que pour le poste (`vill8.json`).
-            data.bed = None;
-            taken.retain(|p| *p != bed);
-            out.angry = true;
-        }
-    }
-    if let Some(bell) = data.bell {
-        if cache
-            .peek_block(bell[0], bell[1], bell[2])
-            .is_some_and(|id| BLOCKS.name_for(id) != Some("minecraft:bell"))
-        {
-            data.bell = None;
-        }
-    }
-    if let Some(ws) = data.workstation {
-        let still = cache.peek_block(ws[0], ws[1], ws[2]).is_none_or(|id| {
-            BLOCKS
-                .name_for(id)
-                .and_then(super::trading::profession_for_block)
-                .is_some()
-        });
-        if !still {
-            data.workstation = None;
-            taken.retain(|p| *p != ws);
-            // Particules « fâché » dans tous les cas ; le villageois qui n'a jamais commercé perd son
-            // métier, celui qui a commercé le garde et reprend un poste du même métier (relevés : fermier
-            // invoqué sans métier, `vill1.json` ; armurier après un échange, `vill6.json`).
-            out.angry = true;
-            if data.experience == 0 {
-                data.profession = Profession::Unskilled;
-                data.offers.clear();
-                data.generated_tiers = 0;
-                set_meta(
-                    &mut mob.base,
-                    keys::VARIANT,
-                    types::INT,
-                    MetadataValue::Int(0),
-                );
-                out.keys.push(keys::VARIANT);
-            }
-        }
-    }
-    let Some(data) = mob.state.villager.as_mut() else {
-        return out;
-    };
-    // Recherche des points d'intérêt manquants.
-    // shortcut: BDS rattache lits, cloches et postes à un village ; ici le village se réduit au lit du villageois (sans lit, ni poste ni cloche), à reprendre avec les villages.
-    // Premier passage, et perte d'un lit ou d'un poste : l'intervalle repart de zéro. BDS reprend un lit
-    // 3,7 à 7,4 s après la casse du précédent (16 relevés, `vill8` à `vill11`), jamais avant.
-    // shortcut: intervalle de 3 à 5 s après une perte, BDS tarde parfois jusqu'à 7,4 s sans cause trouvée ; à reprendre avec les villages.
-    if !data.life.started || out.angry {
-        data.life.started = true;
-        data.life.search = SEARCH_BASE + rand::thread_rng().gen_range(0..=SEARCH_VARIANT);
-    }
-    data.life.search = data.life.search.saturating_sub(1);
-    let needs_job =
-        !baby && data.workstation.is_none() && !matches!(data.profession, Profession::Nitwit);
-    let want = [data.bed.is_none(), data.bell.is_none(), needs_job];
-    if data.life.search == 0 && want.iter().any(|w| *w) {
-        let mut rng = rand::thread_rng();
-        data.life.search = SEARCH_BASE + rng.gen_range(0..=SEARCH_VARIANT);
-        let has_bed = data.bed.is_some();
-        let want = [want[0], want[1] && has_bed, want[2] && has_bed];
-        let found = scan(cache, feet, want, taken, data.profession);
-        if found.bed.is_some() || found.bell.is_some() || found.workstation.is_some() {
-            data.life.search = rng.gen_range(1..=AFTER_CLAIM_MAX);
-        }
-        if let Some(bed) = found.bed {
-            data.bed = Some(bed);
-            taken.push(bed);
-            out.happy = true;
-            out.happy_at.push(bed);
-        } else if let Some(bell) = found.bell {
-            data.bell = Some(bell);
-            out.happy = true;
-            out.happy_at.push(bell);
-        } else if let Some((ws, job)) = found.workstation {
-            data.workstation = Some(ws);
-            taken.push(ws);
-            out.happy = true;
-            out.happy_at.push(ws);
-            if data.profession != job {
-                let changed = set_profession(mob, job);
-                out.keys.extend(changed);
-            }
-        }
-    }
-    let Some(data) = mob.state.villager.as_mut() else {
-        return out;
+        return;
     };
     // Emploi du temps : changement après le délai du `minecraft:scheduler`, réveil immédiat.
     let wanted = activity_at(time, baby, data.profession, data.workstation.is_some());
@@ -790,7 +615,7 @@ fn step(
             wake_up(mob, cache);
             out.keys.extend([53, 54, keys::FLAGS_TWO]);
         }
-        return out;
+        return;
     }
     let (bed, workstation, at_work) = (data.bed, data.workstation, data.life.at_work);
     match activity {
@@ -823,7 +648,6 @@ fn step(
         }
         _ => {}
     }
-    out
 }
 
 /// Cible de marche de l'emploi du temps : case libre voisine du poste, de la cloche ou du lit, et vitesse.
@@ -943,7 +767,7 @@ mod tests {
             set_profession(&mut mob, Profession::Farmer),
             vec![keys::VARIANT, keys::MAX_TRADE_TIER, keys::TRADE_TARGET]
         );
-        // Perte du poste (`step`) : métier et variante seuls.
+        // Perte du poste : métier et variante seuls.
         mob.state.villager.as_mut().unwrap().profession = Profession::Unskilled;
         set_meta(
             &mut mob.base,
@@ -955,45 +779,6 @@ mod tests {
             set_profession(&mut mob, Profession::Farmer),
             vec![keys::VARIANT]
         );
-    }
-
-    /// Boîte de recherche relevée sur BDS (`vill8` à `vill11`), villageois au bloc (0, -60, 0).
-    #[test]
-    fn bed_search_box_matches_bds() {
-        use crate::block::state;
-        use crate::world::chunk_cache::ChunkCache;
-        let dir = std::env::temp_dir().join(format!("mc-rs-villager-scan-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let mut cache = ChunkCache::new(&dir, 1, "flat");
-        let head = state::default_state("minecraft:bed")
-            .and_then(|id| state::with_bool(id, "head_piece_bit", true))
-            .and_then(|id| state::with_int(id, "direction", 3))
-            .expect("tête de lit");
-        let feet = [0.5, -60.0, 0.5];
-        let found = |cache: &mut ChunkCache, p: [i32; 3]| {
-            cache.set_block(p[0], p[1], p[2], head);
-            let bed = scan(
-                cache,
-                feet,
-                [true, false, false],
-                &[],
-                Profession::Unskilled,
-            )
-            .bed;
-            cache.set_block(p[0], p[1], p[2], BLOCKS.air);
-            bed == Some(p)
-        };
-        for (p, taken) in [
-            ([15, -60, 0], true),
-            ([16, -60, 0], false),
-            ([15, -60, 15], true),
-            ([4, -57, 0], true),
-            ([5, -56, 0], false),
-            ([4, -64, 0], true),
-        ] {
-            assert_eq!(found(&mut cache, p), taken, "{p:?}");
-        }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// BDS (`vill3.json`, `vill5.json`) : Régénération 9 ticks après la fermeture de l'écran, seulement si

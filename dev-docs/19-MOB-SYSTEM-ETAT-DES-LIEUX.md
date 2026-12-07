@@ -1,6 +1,6 @@
 # 19 – Système de mobs : état des lieux
 
-État au 2026-12-06, après l'audit de l'IA des mobs contre BDS 1.26.66.1, l'ajout de l'évocateur, de la poussée entre mobs et de la vie des villageois. Ce document classe chaque partie du
+État au 2026-12-07, après les relevés sur les points d’intérêt des villages dans BDS 1.26.66.1. Ce document classe chaque partie du
 système en trois groupes : ce qui a été mesuré contre BDS, ce qui existe dans le code sans mesure, ce qui manque.
 L'ancien rapport (juillet 2026, établi par lecture du code) est remplacé : la plupart de ses constats ne
 s'appliquent plus au code actuel.
@@ -65,15 +65,59 @@ bedrock-samples.
 | Poussée entre mobs | formule de BDS : deux vaches à 0,2 bloc s'écartent de 0,045, 0,078, 0,109, 0,142 puis 0,173 bloc par tick, premier écart des cochons (0,1 bloc) et des moutons (0,8 bloc) identique ; rejouée sur mc-rs, un écart au deuxième tick (ci-dessous) | `mob_push.rs` |
 | Poussée par le joueur | le mob reçoit la poussée du joueur qui le chevauche (boîte 0,6 × 1,8, spectateur exclu) : vache à 0,2 bloc écartée de 0,045, 0,074, 0,096 puis 0,118 bloc par tick, comme chez BDS ; le serveur ne pousse pas le joueur, BDS non plus | `mob_push.rs` |
 | Son d'alerte | `mob.warning` au tick de jeu qui suit la prise de cible (métadonnée 6), à 0,85 fois la hauteur du mob, pour tous les mobs qui attaquent | `mob_entities.rs` |
-| Vie des villageois | lit, cloche puis poste de travail pris 3 à 5 s après l'apparition avec les particules de BDS ; métier pris au poste, perdu quand il est cassé si le villageois n'a jamais commercé ; emploi du temps de `villager_v2.json` ; coucher et réveil à la position de BDS ; réapprovisionnement au retour au poste ; Régénération après une montée de niveau ; portée de la recherche (15 blocs, 3 au-dessus, 4 en dessous) ; scénarios `vill1` à `vill11` rejoués (07-ENTITY-SYSTEM) | `entity_interact/villager_life.rs` |
+| Vie des villageois | les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
+
+## Prise des points d’intérêt des villages
+
+Dans `vill4`, le lit à x = 20 est pris à 8,99 s du repère sur BDS, à 19,24 s sur mc-rs avant le
+correctif, puis à 9,36 s. Le premier lit arrive encore plus tôt sur BDS (0,99 s contre 3,31 s).
+Les trajectoires diffèrent, d’où le relevé complémentaire avec les villageois en cage.
+
+Dans `cx-range-separated`, le lit à 16 blocs reste libre avec un seul villageois en cage. Deux
+villageois placés à la même abscisse ne prennent ni le lit ni la cloche à 19 blocs. Dès qu’un troisième
+villageois, placé à x = 5, découvre ces blocs, le village attribue le lit à un habitant resté à x = 0.
+Un quatrième, à x = 17, découvre le lit à x = 31. Le suivant, placé à x = 0, le prend.
+La boîte locale reste celle de `vill8` à `vill11` (15 blocs à l’horizontale, 3 au-dessus et au moins 4
+au-dessous des pieds).
+
+Avant le correctif, mc-rs donne le lit à x = 19 au villageois qui l’a découvert et le nouveau venu à
+x = 0 reste sans lit en fin de capture. Avec le correctif, un villageois à x = 0 prend le premier
+lit à 19 blocs, comme sur BDS (1,34 s après le repère du scénario, contre 0,75 s). Le nouveau venu
+prend celui à 31 blocs (0,33 s, contre 0,05 s).
+
+Dans `cx-membership`, deux habitants déjà liés à la cloche restent éligibles après une téléportation
+à x = −28 et x = −48. Un nouvel habitant découvre les lits à x = 27, 31 et 32. BDS distribue les trois
+au même tick, dont celui à x = 31 à l’habitant resté à x = −48 (79 blocs). mc-rs reproduit l’ordre et
+les trois propriétaires. La vague arrive 0,10 s après le repère du scénario, contre 1,33 s sur BDS.
+
+Dans les deux captures BDS de `cx-allocation`, le serveur attribue les lits aux positions (2, 1),
+(2, 6), (8, 2) et (8, 7) dans cet ordre. Le premier lit revient à un villageois différent
+d’une capture à l’autre. Celui-ci apparaît sans métier, prend un lit après 3,2 à 3,8 s et rejoint la
+cloche choisie par le village 0,75 à 1 s après cette prise. Les habitants prennent ensuite leurs postes
+par vagues espacées de 30 ticks. Un villageois peut prendre un lit ou un poste plus loin que le bloc
+libre le plus proche.
+
+En numérotant les villageois de V0 à V3 dans l’ordre d’apparition, les propriétaires des lits sur BDS
+sont V0, V1, V2, V3 dans la première capture et V1, V0, V2, V3 dans la seconde. V0 prend le métier
+à tisser dans les deux cas, V1 le haut fourneau. V2 et V3 échangent le composteur
+et la table de forge entre les captures. Avant le correctif, mc-rs prend le lit à (8, 7) en premier
+et répartit les habitants entre les deux cloches. Avec le correctif, l’ordre des lits et la cloche
+commune correspondent aux relevés BDS. Les quatre postes sont pris en deux vagues espacées de 30
+ticks, contre quatre prises séparées avant le correctif.
+
+Dans `cx-scarce`, un seul des quatre villageois a un lit. Les quatre prennent la même cloche et trois
+prennent un poste, dont deux villageois sans lit. Quand la cloche est cassée, l’un des villageois émet
+les particules de colère. Tous prennent ensemble la deuxième cloche 1,44 s après la commande sur BDS
+et 0,92 s sur mc-rs. Avant le correctif, seul le propriétaire du lit prenait un poste et une cloche
+sur mc-rs.
 
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
-- Villageois : BDS distribue lits, cloches et postes par village (un villageois prend un lit à 19 blocs en x
-  et 16 en z quand d'autres l'entourent, alors que seul il ne cherche qu'à 15), mc-rs laisse chaque villageois
-  chercher le plus proche dans sa boîte de 15 blocs.
+- Villages : le choix exact des propriétaires des postes varie selon la capture. mc-rs les parcourt
+  dans un ordre spatial fixe. Le premier lit et la reprise après une casse peuvent avoir des délais
+  différents. Les frontières entre villages et leur fusion restent à mesurer.
 - Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de
