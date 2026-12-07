@@ -1,22 +1,32 @@
 //! Champignons géants du `surface_pass` de BDS. La règle des champignonnières lance une tentative
-//! par chunk. En forêt sombre, le sélecteur pondéré réserve 75 tickets sur 1 000 au champignon,
-//! sur les 16 tentatives de la règle des arbres. Dans un marais, `LegacySwampFoliageFeature`
-//! appelle le champignon après l'arbre et peut faire descendre sa tige sous l'eau.
+//! par chunk.
 //!
 //! Forme et tirages de `HugeMushroomFeature` (BDS 1.26.52.3 Linux, ELF 0xd2e7e20 et 0xd2e8090).
+//!
+//! shortcut: les règles de forêt sombre et de marais reviendront avec le port des arbres de BDS
+//! de ces biomes, dont elles partagent les tirages et les collisions.
+//! - `roofed_forest_surface_roofed_tree_feature_rules` appelle `ScatterFeature` (ELF 0xd2fd4e0)
+//!   sur 16 positions (x et z par `nextInt(16)`, y par `query.heightmap`). `WeightedRandomFeature`
+//!   (0xd325480) tire `nextInt(1000)` avec les poids 75 champignon, 630 chêne sombre, 70 bouleau,
+//!   30 grand chêne et 195 chêne. Une pose réussie déclenche 96 positions de litière (`zxy`), puis
+//!   la règle tire 20 positions d'herbe (`zyx`) dans tous les cas, à deux tirages par axe.
+//! - `swamp_surface_swamp_foliage_feature` appelle `LegacySwampFoliageFeature` (ELF 0x51d39d0), qui
+//!   tire `int(2 * nextFloat())` essais si `nextInt(10) == 0`, sinon `max(7, nextInt(10)) - 5`.
+//!   Dix positions de zostères en x puis z (`nextInt(16)`), avec les tirages de `SeagrassFeature`
+//!   (0x49c2550 : quatre tirages de décalage par itération, `nextFloat()` sur un support valide).
+//!   Pour chaque essai (0x51d3d30), le sélecteur tire le chêne rare une fois sur 20
+//!   (0x51ea2f0), puis z et x valent `1 + nextInt(14)`. L'arbre passe avant le champignon de secours.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
 
 use super::bedrock_random::{BedrockRandom, ChunkSeeds};
-use super::noise_chunk::{grid_index, terrain_grid, MAX_Y, MIN_Y, SEA_LEVEL};
+use super::noise_chunk::{grid_index, terrain_grid, MAX_Y, MIN_Y};
 use super::ore_features::{fnv1_64, rule_seed, ChunkBiomes, SUB_CHUNKS};
 use crate::block::{physics, state};
 use crate::world::block_registry::BLOCKS;
 
 const ISLAND_RULE: &str = "minecraft:mushroom_island_surface_huge_mushroom_feature";
-const FOREST_RULE: &str = "minecraft:roofed_forest_surface_roofed_tree_feature_rules";
-const SWAMP_RULE: &str = "minecraft:swamp_surface_swamp_foliage_feature";
 const MAX_RADIUS: i32 = 3;
 
 #[derive(Clone, Copy)]
@@ -105,43 +115,19 @@ fn has_room(id: u32) -> bool {
     id == BLOCKS.air || state::name(id).ends_with("_leaves")
 }
 
-#[derive(Clone, Copy)]
-enum Rule {
-    Island,
-    Forest,
-    Swamp,
-}
-
-impl Rule {
-    const ALL: [Self; 3] = [Self::Island, Self::Forest, Self::Swamp];
-
-    fn hash(self) -> u32 {
-        fnv1_64(match self {
-            Self::Island => ISLAND_RULE,
-            Self::Forest => FOREST_RULE,
-            Self::Swamp => SWAMP_RULE,
-        }) as u32
-    }
-
-    fn biome(self) -> &'static str {
-        match self {
-            Self::Island => "minecraft:mushroom_fields",
-            Self::Forest => "minecraft:dark_forest",
-            Self::Swamp => "minecraft:swamp",
-        }
-    }
-}
-
-fn rule_biomes(names: &[String]) -> &[u16; 3] {
-    static RULE_BIOMES: OnceLock<[u16; 3]> = OnceLock::new();
-    RULE_BIOMES.get_or_init(|| {
-        Rule::ALL.map(|rule| names.iter().position(|name| name == rule.biome()).unwrap() as u16)
+fn mushroom_fields_biome(names: &[String]) -> u16 {
+    static MUSHROOM_FIELDS: OnceLock<u16> = OnceLock::new();
+    *MUSHROOM_FIELDS.get_or_init(|| {
+        names
+            .iter()
+            .position(|name| name == "minecraft:mushroom_fields")
+            .expect("biome de champignonnière dans les données") as u16
     })
 }
 
-pub(super) fn uses_terrain_view(surface: &[[u16; 16]; 16], names: &[String]) -> bool {
-    let rule_biomes = rule_biomes(names);
-    surface.iter().flatten().any(|id| rule_biomes.contains(id))
+pub(super) fn has_mushroom_fields(surface: &[[u16; 16]; 16], names: &[String]) -> bool {
+    let biome = mushroom_fields_biome(names);
+    surface.iter().flatten().any(|&id| id == biome)
 }
 
 /// Les champignons empruntent la boucle de population des arbres. Les lectures des chunks voisins
@@ -186,29 +172,23 @@ impl MushroomPass {
         y + 1
     }
 
-    fn place(&mut self, [x, y, z]: [i32; 3], mut shape: Shape, water_depth: i32) -> bool {
-        let stem_y = y - water_depth;
-        if stem_y <= MIN_Y
-            || y + shape.height + 1 >= MAX_Y
-            || !is_soil(self.get([x, stem_y - 1, z]))
-        {
-            return false;
+    fn place(&mut self, [x, y, z]: [i32; 3], shape: Shape) {
+        if y <= MIN_Y || y + shape.height + 1 >= MAX_Y || !is_soil(self.get([x, y - 1, z])) {
+            return;
         }
         for dy in 0..=shape.height + 1 {
             let radius = if dy > 3 { MAX_RADIUS } else { 0 };
             for dx in -radius..=radius {
                 for dz in -radius..=radius {
                     if !has_room(self.get([x + dx, y + dy, z + dz])) {
-                        return false;
+                        return;
                     }
                 }
             }
         }
-        shape.height += water_depth;
-        shape.blocks([x, stem_y, z], |pos, block| {
+        shape.blocks([x, y, z], |pos, block| {
             self.placed.insert(pos, block);
         });
-        true
     }
 
     pub(super) fn populate(
@@ -218,85 +198,31 @@ impl MushroomPass {
         biomes: &ChunkBiomes,
         names: &[String],
     ) {
-        for (rule, &biome) in Rule::ALL.into_iter().zip(rule_biomes(names)) {
-            if !biomes.iter().flatten().flatten().any(|&id| id == biome) {
-                continue;
-            }
-            let seeds = self.seeds.get_or_insert_with(|| ChunkSeeds::new(self.seed));
-            let seed = rule_seed(seeds.at(cx, cz), rule.hash());
-            let mut feature = BedrockRandom::new(seed);
-            if matches!(rule, Rule::Swamp) {
-                if biome_at(biomes, surfaces[0][0] + 1, 0, 0) == biome {
-                    self.swamp((cx, cz), &mut feature);
-                }
-                continue;
-            }
-            let mut scatter = BedrockRandom::new(seed);
-            let attempts = match rule {
-                Rule::Island => 1,
-                Rule::Forest => 16,
-                Rule::Swamp => unreachable!(),
-            };
-            for _ in 0..attempts {
-                let lx = scatter.next_int(16) as usize;
-                let lz = scatter.next_int(16) as usize;
-                let ground = surfaces[lx][lz];
-                let x = cx * 16 + lx as i32;
-                let z = cz * 16 + lz as i32;
-                if biome_at(biomes, ground + 1, lx, lz) != biome {
-                    continue;
-                }
-                let mushroom = matches!(rule, Rule::Island) || feature.next_int(1_000) < 75;
-                let placed = if mushroom {
-                    let shape = Shape::draw(&mut feature);
-                    let y = self.top(x, z, ground);
-                    self.place([x, y, z], shape, 0)
-                } else {
-                    false
-                };
-                if matches!(rule, Rule::Forest) {
-                    // shortcut: les tirages des arbres du sélecteur ne sont pas rejoués, à reprendre
-                    // avec le port des arbres de forêt sombre de BDS.
-                    // La litière suit une pose réussie, l'herbe est tirée dans tous les cas.
-                    feature.skip(6 * (20 + if placed { 96 } else { 0 }));
-                }
-            }
+        let biome = mushroom_fields_biome(names);
+        if !biomes.iter().flatten().flatten().any(|&id| id == biome) {
+            return;
         }
-    }
-
-    fn swamp(&mut self, (cx, cz): (i32, i32), rng: &mut BedrockRandom) {
-        let attempts = if rng.next_int(10) == 0 {
-            (2.0 * rng.next_float()) as i32
-        } else {
-            7.max(rng.next_int(10)) - 5
-        };
-        // `LegacySwampFoliageFeature` tire d'abord 10 positions de zostères, puis un arbre
-        // et un champignon de secours par essai (ELF 0x51d39d0 et 0x51d3d30).
-        // shortcut: seuls les tirages de coordonnées des zostères sont rejoués. Reprendre
-        // le flux aléatoire avec le port des zostères et des arbres de marais de BDS.
-        rng.skip(2 * 10);
-        for _ in 0..attempts {
-            // Le sélecteur tire le chêne rare une fois sur 20 (ELF 0x51ea2f0).
-            rng.skip(1);
-            let z = cz * 16 + 1 + rng.next_int(14);
-            let x = cx * 16 + 1 + rng.next_int(14);
-            let shape = Shape::draw(rng);
-            // Le sol noyé d'un ou deux blocs porte le champignon. La tige descend jusqu'au
-            // sol, la hauteur du chapeau reste celle qui a été tirée au-dessus de l'eau.
-            let depth = (1..=2)
-                .take_while(|&dy| self.get([x, SEA_LEVEL - dy, z]) == BLOCKS.water)
-                .count() as i32;
-            if depth != 0 {
-                self.place([x, SEA_LEVEL, z], shape, depth);
-            }
+        let seeds = self.seeds.get_or_insert_with(|| ChunkSeeds::new(self.seed));
+        let seed = rule_seed(seeds.at(cx, cz), fnv1_64(ISLAND_RULE) as u32);
+        let mut scatter = BedrockRandom::new(seed);
+        let lx = scatter.next_int(16) as usize;
+        let lz = scatter.next_int(16) as usize;
+        let ground = surfaces[lx][lz];
+        if biome_at(biomes, ground + 1, lx, lz) != biome {
+            return;
         }
+        let x = cx * 16 + lx as i32;
+        let z = cz * 16 + lz as i32;
+        let shape = Shape::draw(&mut BedrockRandom::new(seed));
+        let y = self.top(x, z, ground);
+        self.place([x, y, z], shape);
     }
 
     pub(super) fn apply(self, grid: &mut [u32]) {
         for ([x, y, z], block) in self.placed {
             if (x >> 4, z >> 4) == self.target {
                 let i = grid_index((x & 15) as usize, y, (z & 15) as usize);
-                if has_room(grid[i]) || (grid[i] == BLOCKS.water && block == *STEM) {
+                if has_room(grid[i]) {
                     grid[i] = block;
                 }
             }

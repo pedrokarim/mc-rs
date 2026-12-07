@@ -638,7 +638,7 @@ fn take_base_terrain(
 ) -> BaseTerrain {
     let cached = BASES.lock().unwrap().take(seed, cx, cz);
     let base = cached.unwrap_or_else(|| base_terrain(seed, cx, cz, router, climate));
-    if super::mushrooms::uses_terrain_view(&base.biome_idx, &BIOMES.names) {
+    if super::mushrooms::has_mushroom_fields(&base.biome_idx, &BIOMES.names) {
         // Les chapeaux peuvent relire ce terrain depuis chacun des chunks adjacents.
         BASES.lock().unwrap().insert(seed, cx, cz, base.clone());
     }

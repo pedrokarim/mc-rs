@@ -712,52 +712,50 @@ le magma sous-marin et les fossiles.
 
 ### Champignons géants
 
-Les règles de `surface_pass` viennent de `definitions/feature_rules` et de `definitions/features` de BDS.
-Les archives des packs vanilla complètent ces fichiers. Dans `bedrock-samples/behavior_pack/biomes`, les tags
-`mooshroom_island`, `roofed` + `forest` et `swamp_water_huge_mushroom` indiquent les biomes concernés.
-
-- En champignonnière, `mushroom_island_surface_huge_mushroom_feature` tire une position X/Z par chunk, au-dessus
-  du dernier bloc solide. Deux MT19937 de même graine tirent la position et la forme.
-- En forêt sombre, `roofed_forest_surface_roofed_tree_feature_rules` tire 16 positions. Le sélecteur pondéré
-  attribue 75 tickets sur 1 000 au champignon. Le pack 1.21.70 ajoute la litière après une pose réussie, puis
-  l’herbe est tirée dans tous les cas.
-- En marais, `LegacySwampFoliageFeature` tente le champignon après l’arbre. Sur un sol recouvert d’un ou deux blocs
-  d’eau, la tige descend jusqu’au fond et le chapeau garde sa hauteur au-dessus de l’eau.
+La règle `mushroom_island_surface_huge_mushroom_feature`, dans `definitions/feature_rules` de BDS, passe
+à `surface_pass` dans les biomes qui ont le tag `mooshroom_island`. Elle tire une position X/Z par chunk,
+au-dessus du dernier bloc solide. Deux MT19937 de même graine tirent la position et la forme.
 
 Les features `huge_red_mushroom_feature` et `huge_brown_mushroom_feature` fixent l’espèce. Dans la variante
 `huge_mushroom_feature`, `HugeMushroomFeature` (BDS 1.26.52.3 Linux, ELF `0xd2e7e20` et `0xd2e8090`) tire
 d’abord l’espèce, puis une hauteur de 4 à 6 blocs, doublée une fois sur 12. BDS 1.26.66.1 pose une tige à l’état
 `huge_mushroom_bits=10`, un chapeau brun de 7 × 7 sans les coins ou un rouge creux de quatre étages. Les cases
-qui bordent les coins coupés portent les états diagonaux. `mushrooms.rs` rejoue ces poses dans la boucle des arbres,
-sur le voisinage de 3 × 3 chunks avant la petite végétation. L’examen du sol et le dégagement utilisent le terrain avant
-décoration. Les arbres du sélecteur de forêt sombre et les zostères et arbres du marais consomment encore des
-tirages que mc-rs ne rejoue pas.
+qui bordent les coins coupés portent les états diagonaux. `mushrooms.rs` rejoue ces poses dans la boucle des
+arbres, sur le voisinage de 3 × 3 chunks avant la petite végétation. L’examen du sol et le dégagement utilisent
+le terrain avant décoration. Le cache conserve le terrain après sa génération si le chunk contient une
+champignonnière en surface, pour que les chapeaux des voisins puissent le relire.
+
+Les poses en forêt sombre et en marais attendent le port des arbres de BDS de ces biomes. Le commentaire
+`shortcut:` de `mushrooms.rs` garde les tirages et les adresses ELF. Dans le rectangle de forêt sombre,
+la règle de `00a3bb9` posait 1 052 blocs de champignon, dont 35 des 183 relevés chez BDS. Dans le rectangle
+de marais, elle en posait 102 alors que BDS n’en avait posé aucun.
 
 Les trois rectangles ont été générés avec la graine `4230451894214757421` sur BDS 1.26.66.1 et mc-rs.
 
 | Rectangle de chunks | Tiges BDS | Tiges mc-rs | Blocs BDS à la même position et dans le même état |
 |---|---:|---:|---:|
 | Champignonnière `(-24, 25)` à `(-16, 33)` | 73 | 73 | 3 397 / 3 712 (91,5 %) |
-| Forêt sombre et abords `(-158, -118)` à `(-150, -110)` | 4 | 21 | 35 / 183 (19,1 %) |
-| Marais et abords `(-138, -134)` à `(-130, -126)` | 0 | 2 | Aucun bloc BDS dans le rectangle |
+| Forêt sombre et abords `(-158, -118)` à `(-150, -110)` | 4 | 0 | 0 / 183 |
+| Marais et abords `(-138, -134)` à `(-130, -126)` | 0 | 0 | Aucun bloc BDS dans le rectangle |
 
 En champignonnière, 72 tiges ont le même X/Z et 63 ont aussi la même hauteur de base. Le terrain est décalé d’un
 bloc sous les neuf autres tiges communes. Les deux tiges restantes viennent de tentatives voisines dont les
 chapeaux se toucheraient si les deux poses réussissaient. La carte vue du dessus compte 2 164 positions de
 champignons identiques sur 2 470 chez BDS, avec le nom du bloc et sa hauteur. Dans le rectangle de forêt sombre,
-la carte classe trois tiges BDS et quinze tiges mc-rs dans ce biome. Une tige est commune aux deux serveurs.
-Sur la vue du dessus, aucun des 98 blocs de champignon visibles chez BDS ne correspond au même bloc à la
-même hauteur chez mc-rs.
+la carte BDS classe trois tiges dans la forêt et une en marais.
 
 Les mesures utilisent `bds_load_area.py`, puis `render_surface_map.py bds` et `dump_surface_map`. Pour obtenir
 les états de chaque bloc, lire les sous-chunks BDS avec `dimension_blocks.py --states` et produire la grille de
 mc-rs avec `dump_chunk_states` (`MCRS_DUMP_Y0=20`). Le premier passage de `bds_load_area.py` n’a sauvegardé que
 quatre chunks de la champignonnière. Un second chargement a marqué les 81 chunks du rectangle avec du verre à
 y = 319, retiré avant l’enregistrement de la copie mesurée. La même méthode a servi aux deux autres rectangles.
+Après retrait des deux règles, trois relevés de `dump_chunk_states` couvrent toute la hauteur des rectangles
+de forêt sombre et de marais (`MCRS_DUMP_Y0` à −64, 64 et 192). Les nouveaux relevés de surface et des états
+de la champignonnière sont identiques octet pour octet à ceux de `00a3bb9`.
 
 ## Coût
 
-Les mesures des champignons géants du 7 décembre sont les médianes de trois passages en release, en alternant
+Les mesures des champignons géants à `00a3bb9` sont les médianes de trois passages en release, en alternant
 les binaires. Sur les 81 chunks de la champignonnière, `dump_surface_map` prend 25,19 ms par chunk à `f064ad1`,
 40,74 ms avec les champignons avant la réutilisation du cache, puis 27,90 ms avec le cache. Ce temps comprend la
 sérialisation et le relevé de surface. Sur les 64 chunks du test `time_chunk_generation`, les temps sont de
