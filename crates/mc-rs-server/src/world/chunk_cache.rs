@@ -931,6 +931,11 @@ impl ChunkCache {
         self.seed
     }
 
+    /// La dimension utilise le générateur plat.
+    pub fn is_flat(&self) -> bool {
+        self.generator == "flat"
+    }
+
     /// Set a block's runtime ID at world coordinates.
     /// Marks the chunk as dirty and invalidates the network payload cache.
     pub fn set_block(&mut self, world_x: i32, world_y: i32, world_z: i32, runtime_id: u32) {

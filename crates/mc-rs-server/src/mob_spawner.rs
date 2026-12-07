@@ -8,10 +8,10 @@
 //!   11 sur 2 000 par tick de jeu ;
 //! - la tentative tire une colonne au hasard dans le chunk et la descend : le premier bloc au dessus plein
 //!   surmonté d'un bloc traversable est un point de surface, chaque suivant plus bas un point de grotte ;
-//! - un point à moins de 24 ou à plus de 44 blocs de tout joueur est écarté ;
-//! - la catégorie dépend du point : liquide → mob aquatique ; lumière d'au moins 7, ciel visible et
-//!   herbe → animal ; sinon monstre (les chauves-souris, population « ambient », en font partie) ;
-//! - l'espèce est tirée au sort, selon le poids, parmi les conditions de `spawn_rules` qui passent ;
+//! - les conditions admises par le biome, le milieu, la hauteur, la difficulté et la lumière
+//!   forment une seule liste pondérée. À midi, les animaux et le slime peuvent y figurer ensemble ;
+//! - après le tirage, la règle retenue doit accepter le sol et la distance au joueur (24 à 44 blocs
+//!   par défaut). Un refus termine l'essai ;
 //! - plafonds par population sur les 9 × 9 chunks autour du chunk tenté, séparés entre surface et
 //!   grotte (monstres 8 et 16, animaux 4 et 0, aquatiques 36 et 0, ambiants 0 et 2), plafond global
 //!   de 200 ; la limite de densité d'une espèce passe avec une chance (limite − nombre) / limite ;
@@ -70,27 +70,6 @@ fn population_cap(population: Population, dimension: i32, place: SpawnPlace) -> 
         (2, Population::Pillager) => 8,
         (2, Population::WaterAnimal) => [36, 0][usize::from(!surface)],
         _ => 0,
-    }
-}
-
-/// Catégorie d'un point d'apparition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Category {
-    Water,
-    Animal,
-    Monster,
-}
-
-impl Category {
-    fn admits(self, population: Population, condition: &Condition) -> bool {
-        match self {
-            Self::Water => condition.underwater,
-            Self::Animal => !condition.underwater && population == Population::Animal,
-            Self::Monster => {
-                !condition.underwater
-                    && matches!(population, Population::Monster | Population::Ambient)
-            }
-        }
     }
 }
 
@@ -255,26 +234,12 @@ impl Pass<'_> {
             .iter()
             .map(|p| (0..3).map(|i| (p[i] - feet[i]).powi(2)).sum::<f32>().sqrt())
             .fold(f32::MAX, f32::min);
-        // Le filtre de distance d'une espèce (morue : 12 à 32) peut admettre plus près que la plage par
-        // défaut : on écarte ici seulement ce qu'aucune règle n'accepte.
-        if distance > MAX_PLAYER_DISTANCE {
-            return;
-        }
         let [x, y, z] = pos;
         let at_name = BLOCKS.name_for(at).unwrap_or("");
-        let liquid = crate::block_attachment::is_water(at_name);
+        let underwater = crate::block_attachment::is_water(at_name);
         // shortcut: la baisse de lumière due à la pluie (`adjust_for_weather`) n'est pas appliquée, à
         // ajouter quand la météo de mc-rs baissera la lumière du ciel.
         let light = self.cache.full_light_at(x, y, z, self.sky_reduction);
-        let sky_visible = self.cache.potential_sky_light_at(x, y, z) == 15;
-        let category = if liquid {
-            Category::Water
-        } else if light >= 7 && sky_visible && ground == BLOCKS.grass_block {
-            Category::Animal
-        } else {
-            Category::Monster
-        };
-        let ground_name = BLOCKS.name_for(ground).unwrap_or("");
         let biome_tags: &[String] =
             crate::biomes_vanilla::for_biome(self.cache.biome_identifier_at(x, y, z))
                 .map(|d| d.tags.as_slice())
@@ -285,7 +250,8 @@ impl Pass<'_> {
             .potential_sky_light_at(x, y, z)
             .saturating_sub(self.sky_reduction);
 
-        // Conditions qui passent à ce point, avec leur poids.
+        // BDS 1.26.66.1, 0x14175e270 : la liste du biome passe par le validateur avant le tirage.
+        // Les populations partagent cette liste et n'interviennent que dans le calcul des plafonds.
         let mut candidates: Vec<(MobKind, Population, &'static Condition)> = Vec::new();
         for (id, rule) in rules::all() {
             let Some(kind) = MobKind::parse(id) else {
@@ -295,31 +261,19 @@ impl Pass<'_> {
             if kind == MobKind::Phantom {
                 continue;
             }
-            let is_slime = kind == MobKind::Slime;
             for c in &rule.conditions {
-                let category_ok = if is_slime {
-                    !liquid && !matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava")
-                } else {
-                    category.admits(rule.population, c)
-                };
-                if c.event_driven || c.weight == 0 || !category_ok {
+                if c.event_driven || c.weight == 0 || c.underwater != underwater {
                     continue;
                 }
                 let place_ok = match place {
                     SpawnPlace::Surface => c.surface || c.underwater,
                     SpawnPlace::Cave => c.underground || c.underwater,
                 };
-                let (dmin, dmax) = c
-                    .distance
-                    .unwrap_or((MIN_PLAYER_DISTANCE, MAX_PLAYER_DISTANCE));
                 if !place_ok
                     || c.lava
-                    || distance < dmin
-                    || distance > dmax
                     || c.difficulty
                         .is_some_and(|(lo, hi)| self.difficulty < lo || self.difficulty > hi)
                     || c.height.is_some_and(|(lo, hi)| y < lo || y > hi)
-                    || !c.block_allows(ground_name)
                     || !c.biome_allows(biome_tags)
                 {
                     continue;
@@ -327,8 +281,9 @@ impl Pass<'_> {
                 if c.brightness.is_some_and(|b| light < b.min || light > b.max) {
                     continue;
                 }
-                if is_slime {
+                if kind == MobKind::Slime {
                     if self.dimension != 0
+                        || matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava")
                         || !slime::allows(rng, pos, biome_tags, light, self.world_time)
                     {
                         continue;
@@ -358,6 +313,25 @@ impl Pass<'_> {
         }) else {
             return;
         };
+
+        // BDS revalide la règle retenue à 0x141da13e2. Ici, seul le test du slime de marais
+        // comporte un tirage qui peut changer le résultat au même point.
+        if kind == MobKind::Slime
+            && y >= 40
+            && !slime::allows(rng, pos, biome_tags, light, self.world_time)
+        {
+            return;
+        }
+        // BDS vérifie le bloc et la distance à 0x141da149e. Un échec ne relance pas le tirage.
+        let (min_distance, max_distance) = condition
+            .distance
+            .unwrap_or((MIN_PLAYER_DISTANCE, MAX_PLAYER_DISTANCE));
+        if distance < min_distance
+            || distance > max_distance
+            || !condition.block_allows(BLOCKS.name_for(ground).unwrap_or(""))
+        {
+            return;
+        }
 
         // Plafond global au niveau du groupe ; plafond de la population (9 × 9 chunks, surface et grotte
         // séparées) et densité de l'espèce à chaque membre (minecraft.wiki, « Mob spawning », Bedrock :
@@ -406,6 +380,9 @@ impl Pass<'_> {
             let member = permuted(rng, kind, &condition.permute);
             // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
             let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
+            if slime.is_some() && !slime::allows_creation(rng, self.cache.is_flat()) {
+                break;
+            }
             let (width, height) = slime
                 .as_ref()
                 .map_or_else(|| member.size(), MobEntity::box_size);
@@ -446,7 +423,7 @@ impl Pass<'_> {
             kind,
             spawned,
             place,
-            category
+            population
         );
     }
 }
@@ -681,6 +658,18 @@ mod tests {
             dimension: 0,
         };
         assert_eq!(pass.cache.full_light_at(8, -60, -24, 0), 15);
+        // À midi, le premier poids est celui de la poule. Le sol de pierre la refuse, même
+        // si le slime aurait pu apparaître à ce point.
+        let mut first_roll = rand::rngs::mock::StepRng::new(0, 0);
+        pass.attempt_at(
+            &mut first_roll,
+            [8, -60, -24],
+            BLOCKS.stone,
+            BLOCKS.air,
+            SpawnPlace::Surface,
+        );
+        assert!(pass.counted.is_empty());
+
         let mut rng = rand::thread_rng();
         for _ in 0..200 {
             pass.attempt_at(

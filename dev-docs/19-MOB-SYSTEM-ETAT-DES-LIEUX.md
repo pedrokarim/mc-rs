@@ -127,22 +127,44 @@ La graine du monde n’entre pas dans le calcul.
 Entre y = 51 et y = 69 inclus, le biome doit porter `spawns_slimes_on_surface`. La lumière effective
 doit être inférieure ou égale à 7. Le premier tirage uniforme (0 à 7) doit atteindre ce niveau de
 lumière. Un second tirage uniforme dans [0, 1[ doit rester sous la luminosité de la lune. Sur huit jours,
-le seuil vaut 1, 0,75, 0,5, 0,25, 0, 0,25, 0,5 puis 0,75. La variante 1, 2 ou 4 vient de
-`minecraft:entity_spawned`, à poids égaux. Le spawner vérifie la boîte de collision de la taille tirée.
+le seuil vaut 1, 0,75, 0,5, 0,25, 0, 0,25, 0,5 puis 0,75. La règle retenue repasse
+ces tests. La variante 1, 2 ou 4 vient de `minecraft:entity_spawned`, à poids égaux. Le spawner
+vérifie la boîte de collision de la taille tirée.
+
+Dans BDS Windows 1.26.66.1, le sélectionneur `0x14175e270` valide les conditions du biome
+à `0x14175e396`, callback du slime compris. Il somme les poids des règles admises à
+`0x14175e313` et lance le tirage à `0x14175e336`. La règle retenue est vérifiée de nouveau
+à `0x141da13e2`. Le bloc et la distance sont vérifiés après le choix à `0x141da149e`.
+Un échec termine l’essai.
+
+Sur les plaines du relevé `cx-spawn-profile-bds`, à lumière 15, les six règles animales
+totalisent 45. Un chunk à slimes porte le total à 145, soit 100 chances sur 145 pour sa
+règle. À lumière 4, les règles nocturnes totalisent 500 et le slime porte le total à 600.
+mc-rs utilise désormais une liste commune aux populations. Sous y = 40, la condition
+du slime dépend uniquement de son chunk.
+
+Après le placement et les plafonds, la fabrique `0x143ab9a80` construit un slime puis appelle son contrôle
+virtuel `0x1402cdd60`. En monde plat (`Generator = 2` dans `level.dat`), `0x1402cdde4` tire un entier
+entre 0 et 3. La branche ne garde que 1, avant le contrôle commun des mobs. Dans
+`cx-spawn-factory-branches-bds`, le constructeur fournit un acteur pour chacun des 23 appels suivis.
+Le contrôle en refuse 17 et la fabrique libère ces acteurs avant leur ajout au monde. Les six autres
+entrent dans la liste du spawner. Cinq ont un `AddActor` aux mêmes coordonnées dans la capture.
 
 Sur le monde plat du scénario `cx-slime-flat.json`, le bot reste 65 s à chacun des quatre points,
 à midi et par temps clair. Les slimes sont tous apparus seuls, à y = −60. Tous les chunks observés
-passent le test MT19937. Six des sept chunks de BDS sont aussi observés dans le rejeu final.
+passent le test MT19937. Le rejeu corrigé retrouve cinq des sept chunks de BDS.
 
 | Capture | Slimes | Slimes/min | Chunks distincts | Effectifs par taille 1 / 2 / 4 |
 |---|---:|---:|---:|---:|
 | BDS `cx-slime-bds` | 9 | 2,08 | 7 | 1 / 3 / 5 |
 | mc-rs `cx-slime-mcrs`, avant réglage | 51 | 11,77 | 14 | 8 / 22 / 21 |
-| mc-rs `cx-slime-final-mcrs` | 11 | 2,54 | 9 | 5 / 3 / 3 |
+| mc-rs `74d4905`, `cx-slime-final-mcrs` | 11 | 2,54 | 9 | 5 / 3 / 3 |
+| mc-rs corrigé, `cx-spawn-order-after-slime-mcrs` | 13 | 3,00 | 8 | 9 / 2 / 2 |
 
-Le facteur de 1/6 sous y = 40 vient du premier rejeu. Avec ce facteur, le rejeu final donne
-22 % de plus que BDS sur 260 s. Le facteur reste à reprendre quand le tirage des espèces de BDS
-sera reproduit.
+Les 65 s de nuit de `cx-spawn-profile.json` donnent huit nouveaux monstres sur BDS (quatre zombies,
+deux squelettes et deux araignées), deux sur mc-rs à `74d4905` (un zombie et un creeper), et cinq
+après correction (trois araignées, un zombie et un creeper). Aucun slime dans ces fenêtres. Les
+rejeux mc-rs sont conservés sous `cx-spawn-order-before-night-mcrs` et `cx-spawn-order-after-night-mcrs`.
 
 Dans `cx-slime-height-bds`, BDS fait apparaître deux slimes à y = 39 en 50 s. Une couche de
 7 921 blocs de pierre relève le sol d’un bloc dans tout l’anneau d’apparition. À y = 40, aucun

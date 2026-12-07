@@ -12,9 +12,7 @@ pub(super) fn allows<R: Rng>(
     world_time: i32,
 ) -> bool {
     if y < 40 {
-        // shortcut: le tirage commun renouvelle trop vite les slimes sous y = 40 (51 contre 9 en
-        // 260 s sur un monde plat). Revoir ce facteur mesuré avec le tirage des espèces de BDS.
-        return is_slime_chunk(x >> 4, z >> 4) && rng.gen_ratio(1, 6);
+        return is_slime_chunk(x >> 4, z >> 4);
     }
 
     // Indice zéro à la pleine lune, indice quatre à la nouvelle lune.
@@ -29,6 +27,12 @@ pub(super) fn allows<R: Rng>(
         && rng.r#gen::<f32>() < MOON_BRIGHTNESS[phase]
 }
 
+/// BDS 1.26.66.1, 0x1402cddba–0x1402cdded : en monde plat (`Generator = 2`),
+/// la fabrique ne garde le slime que si le tirage borné à quatre donne 1.
+pub(super) fn allows_creation<R: Rng>(rng: &mut R, flat_world: bool) -> bool {
+    !flat_world || rng.gen_range(0..4) == 1
+}
+
 fn is_slime_chunk(cx: i32, cz: i32) -> bool {
     let seed = (cx as u32).wrapping_mul(0x1f1f_1f1f) ^ cz as u32;
     BedrockRandom::first_outputs::<1>(seed)[0].is_multiple_of(10)
@@ -41,8 +45,18 @@ mod tests {
     use rand::rngs::mock::StepRng;
 
     #[test]
-    fn slime_chunk_coordinates_wrap_and_are_independent_of_light() {
+    fn flat_world_factory_accepts_only_roll_one() {
+        for roll in 0..4 {
+            let mut rng = StepRng::new(roll << 30, 0);
+            assert_eq!(allows_creation(&mut rng, true), roll == 1);
+        }
         let mut rng = StepRng::new(0, 0);
+        assert!(allows_creation(&mut rng, false));
+    }
+
+    #[test]
+    fn slime_chunk_coordinates_wrap_and_are_independent_of_light() {
+        let mut rng = StepRng::new(u64::MAX, 0);
         for (x, z) in [(0, -17), (31, -32), (-128, 79), (127, -143)] {
             assert!(allows(&mut rng, [x, 39, z], &[], 15, 6_000));
             assert!(!allows(&mut rng, [x, 40, z], &[], 0, 18_000));

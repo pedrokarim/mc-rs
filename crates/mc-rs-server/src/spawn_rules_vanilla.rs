@@ -4,7 +4,8 @@
 //! Chaque entité a une population (`population_control`) et une liste de conditions. Chaque condition
 //! est un jeu de filtres indépendant, avec son poids, sa taille de groupe et sa limite de densité : le
 //! zombie de surface et celui des grottes peuvent avoir des poids différents. Le spawner naturel
-//! (`mob_spawner`) teste chaque condition au point d'apparition et tire au sort parmi celles qui passent.
+//! (`mob_spawner`) filtre les conditions, tire une règle au poids, puis vérifie son sol et sa distance
+//! au joueur.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;

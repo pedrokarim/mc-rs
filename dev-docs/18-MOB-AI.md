@@ -185,19 +185,19 @@ Algorithme de Bedrock, à chaque tick de jeu :
 1. Chaque chunk simulé (disque de rayon `simulation-distance`, 4 chunks, autour de chaque joueur) tente une
    apparition avec une chance de 11 sur 2 000.
 2. Une colonne au hasard dans le chunk, lue de haut en bas : le premier sol plein sous un bloc sans collision
-   est le point de surface, chaque sol suivant un point de grotte. Un point à moins de 24 blocs ou à plus de
-   44 du joueur le plus proche est écarté (`minecraft:distance_filter` de la règle s'il y en a un).
-3. Catégorie au point : aquatique dans un liquide ; animal si la lumière (corrigée de l'heure) atteint 7, que
-   le ciel est visible et que le sol est de l'herbe ; monstre ou ambiant ailleurs.
-4. Plafond de la catégorie, compté sur 9 × 9 chunks autour du point, séparément en surface et en grotte :
+   est le point de surface, chaque sol suivant un point de grotte.
+3. Tirage au poids parmi les conditions admises pour ce biome, ce milieu, cette hauteur, la difficulté
+   et la lumière. Une seule liste peut contenir plusieurs populations, comme les animaux et les slimes
+   à midi. Le bloc et la distance au joueur sont vérifiés sur la règle retenue (24 à 44 blocs par
+   défaut). Un échec termine l’essai. [Adresses et relevé du tirage](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#apparition-naturelle-des-slimes)
+4. Plafond de la population, compté sur 9 × 9 chunks autour du point, séparément en surface et en grotte :
    monstres 8 / 16, animaux 4 / 0, aquatiques 36 / 0, ambiants 0 / 2 ; 200 mobs en tout. Le plafond et
    `density_limit` sont vérifiés avant chaque membre du troupeau, le plafond global une fois par troupeau.
-5. Choix d'une condition parmi celles des règles de bedrock-samples qui acceptent le point (biome, bloc,
-   hauteur, luminosité, difficulté, surface ou souterrain, sous l'eau), au poids ; `density_limit` passe avec
-   la probabilité `(limite − n) / limite`.
-6. Tout le troupeau (`minecraft:herd`) apparaît au même point, jusqu'au premier membre qui n'y tient pas
-   (`mob_physics::fits`) ou qui dépasserait le plafond ;
-   `permute_type` change certains membres (un zombie devient zombie villageois à 5 %, 9 % dans les grottes de soufre).
+   La probabilité appliquée par mc-rs à `density_limit` vaut `(limite − n) / limite`.
+5. Tout le troupeau (`minecraft:herd`) apparaît au même point, jusqu'au premier membre qui n'y tient pas
+   (`mob_physics::fits`) ou qui dépasserait le plafond. `permute_type` change certains membres (un zombie
+   devient zombie villageois à 5 %, 9 % dans les grottes de soufre). En monde plat, le contrôle du slime
+   construit exige un tirage égal à 1 parmi les entiers de 0 à 3. Un refus le retire avant son ajout au monde.
 
 Les monstres de l'Overworld demandent une lumière de bloc nulle et une lumière du ciel corrigée de l'heure
 sous 7 ; les animaux, une lumière d'au moins 7 corrigée de l'heure (de nuit, BDS n'en a fait
