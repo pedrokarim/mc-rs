@@ -592,7 +592,7 @@ pub(super) fn terrain_grid(seed: u64, cx: i32, cz: i32) -> Box<[u32]> {
     grid
 }
 
-/// Terrains avant features calculés pour un chunk voisin et pas encore repris par la génération de leur chunk.
+/// Terrains avant features calculés pour les chunks voisins, dont ceux que relisent les champignons géants.
 #[derive(Default)]
 struct BaseCache {
     entries: HashMap<(u64, i32, i32), BaseTerrain>,
@@ -637,7 +637,12 @@ fn take_base_terrain(
     climate: &super::climate::ClimateSampler,
 ) -> BaseTerrain {
     let cached = BASES.lock().unwrap().take(seed, cx, cz);
-    cached.unwrap_or_else(|| base_terrain(seed, cx, cz, router, climate))
+    let base = cached.unwrap_or_else(|| base_terrain(seed, cx, cz, router, climate));
+    if super::mushrooms::uses_terrain_view(&base.biome_idx, &BIOMES.names) {
+        // Les chapeaux peuvent relire ce terrain depuis chacun des chunks adjacents.
+        BASES.lock().unwrap().insert(seed, cx, cz, base.clone());
+    }
+    base
 }
 
 fn base_terrain(
@@ -796,14 +801,15 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // venus de ce chunk et des voisins dont les filons débordent ici (`ore_features`).
     static UNDERGROUND: LazyLock<super::ore_features::UndergroundPass> =
         LazyLock::new(|| super::ore_features::UndergroundPass::load(&BIOMES.names));
-    UNDERGROUND.place(&mut grid, seed, chunk_x, chunk_z, &|ox, oz| {
+    let biomes_of = |ox, oz| {
         if (ox, oz) == (chunk_x, chunk_z) {
             return own_biomes.clone();
         }
         super::ore_features::cached_biomes(seed, ox, oz, || {
             chunk_biomes(&climate, ox * 16, oz * 16)
         })
-    });
+    };
+    UNDERGROUND.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of);
 
     // 4b) Arbres — population CROSS-CHUNK. On parcourt le voisinage 3×3 et, pour
     // CHAQUE chunk d'origine (le courant + ses 8 voisins), on rejoue son placement
@@ -827,11 +833,13 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                 .or_insert_with(|| chunk_surfaces(seed, &router, ccx, ccz));
             s[(wx & 15) as usize][(wz & 15) as usize]
         };
+        let mut mushrooms = super::mushrooms::MushroomPass::new(seed, chunk_x, chunk_z);
         for dcz in -1..=1i32 {
             for dcx in -1..=1i32 {
                 let ocx = chunk_x + dcx;
                 let ocz = chunk_z + dcz;
                 let osurf = chunk_surfaces(seed, &router, ocx, ocz);
+                mushrooms.populate((ocx, ocz), &osurf, &biomes_of(ocx, ocz), &BIOMES.names);
                 let ob_x = ocx * 16;
                 let ob_z = ocz * 16;
                 let mut trng = super::super::random::Random::new(tree_chunk_seed(ocx, ocz, seed));
@@ -902,6 +910,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                 }
             }
         }
+        mushrooms.apply(&mut grid);
     }
 
     // 5) Décoration riche par biome (lianes, herbe/fleurs, aquatique :
@@ -932,14 +941,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
             .map(|i| i as u16)
     });
     if let Some(deep_dark) = *DEEP_DARK {
-        super::deep_dark::place(&mut grid, seed, chunk_x, chunk_z, deep_dark, &|ox, oz| {
-            if (ox, oz) == (chunk_x, chunk_z) {
-                return own_biomes.clone();
-            }
-            super::ore_features::cached_biomes(seed, ox, oz, || {
-                chunk_biomes(&climate, ox * 16, oz * 16)
-            })
-        });
+        super::deep_dark::place(&mut grid, seed, chunk_x, chunk_z, deep_dark, &biomes_of);
     }
     let mut block_entities: Vec<_> = structures
         .into_iter()

@@ -20,6 +20,7 @@ pub mod disks;
 pub mod dungeons;
 pub mod features;
 pub mod lakes;
+mod mushrooms;
 pub mod noise_chunk;
 pub mod ore_features;
 pub mod perlin;
