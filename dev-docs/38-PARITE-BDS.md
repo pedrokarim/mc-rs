@@ -647,13 +647,21 @@ harnais de cultures à 300, zombie désarmé), relancées le même soir : `surv
 sur le nombre de paquets d'un stade (BDS les envoie trois fois), que le harnais ne compare plus (non relancé
 depuis). Le tableau donne le dernier résultat de chaque harnais.
 
+Le 6 décembre 2026, `retour` rejoué seul sur `agent/dimensions` (base `main` f064ad1, BDS 1.26.66.1)
+passe, puis `survie-nether` passe en entier. `/timings` remis à zéro avant l'aller, le binaire release
+présent à l'ouverture a chargé 12 chunks du Nether sur la boucle. Le chien de garde a signalé un
+`FREEZE` en phase `game_tick` et le plus long appel a duré 15 618,01 ms (`players`). Un lancement
+du binaire recompilé depuis f064ad1 a trouvé les chunks prêts, avec un maximum de 80,47 ms (`blocks`).
+Avec le correctif, le maximum de la boucle est de 14,86 ms (`blocks`) et celui de `players` de 5,51 ms.
+Zéro chunk sur la boucle et zéro `FREEZE` sur l'aller et le retour des deux relances corrigées.
+
 | Suite | Réussis | Échecs |
 |---|---|---|
 | `survie-outils` | 10 / 10 | |
 | `survie-vie` | 8 / 8 | |
 | `survie-blocs` | 8 / 9 | `culture` (nombre de paquets par stade, plus comparé depuis) |
 | `survie-combat` | 8 / 8 | |
-| `survie-nether` | 3 / 4 | `retour` (gel de mc-rs au portail d'arrivée du Nether) |
+| `survie-nether` | 4 / 4 | |
 | `survie-sauvegarde` | 5 / 6 | `redemarrage` (un point de santé, moment de la régénération) |
 | `survie-deux-joueurs` | 6 / 6 | |
 | `survie-liquides` | 12 / 12 | |

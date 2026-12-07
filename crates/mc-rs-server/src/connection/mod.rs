@@ -304,8 +304,8 @@ pub struct Connection {
     pub(super) portal_state: crate::nether_portal::PortalState,
     /// Écrans de chargement déjà annoncés par ChangeDimension (`LoadingScreenID`, 0 au premier changement).
     pub(super) loading_screens: u32,
-    /// Arrivée par un portail du Nether qui reste à construire (`dimension::PendingPortalArrival`).
-    pub(super) pending_portal_arrival: Option<dimension::PendingPortalArrival>,
+    /// Bloc des pieds visé pour un portail du Nether qui reste à construire.
+    pub(super) pending_portal_arrival: Option<[i32; 3]>,
     /// Générique de fin déjà vu, et générique ouvert en attente de la réponse du client.
     pub(super) seen_credits: bool,
     pub(super) credits_pending: bool,

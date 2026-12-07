@@ -537,10 +537,15 @@ impl Connection {
     pub fn tick_game_state(&mut self) -> Vec<Vec<u8>> {
         use mc_rs_proto::packets::packet_id;
 
+        if self.pending_portal_arrival.is_some() {
+            if self.is_alive() {
+                return self.tick_portal_arrival();
+            }
+            self.pending_portal_arrival = None;
+        }
         self.tick_health();
 
         let mut out = Vec::new();
-        out.extend(self.tick_portal_arrival());
         // Cassage en cours (PMMP `Player::onUpdate` → `SurvivalBlockBreakHandler::update`).
         if self.is_alive() {
             out.extend(self.tick_block_break());

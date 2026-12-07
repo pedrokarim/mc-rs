@@ -12,6 +12,10 @@ use super::Connection;
 
 impl Connection {
     pub(super) fn handle_player_auth_input(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
+        // Le point annoncé par ChangeDimension est provisoire jusqu'à l'arrivée dans le portail.
+        if self.pending_portal_arrival.is_some() {
+            return Vec::new();
+        }
         // PlayerAuthInput arrive à chaque tick : la première erreur de décodage
         // du processus est journalisée en warn (diagnostic de format face à un
         // client réel), les suivantes en debug.

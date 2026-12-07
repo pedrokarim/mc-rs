@@ -55,7 +55,6 @@
     {
       "name": "vers-le-nether",
       "domain": "dimensions",
-      "known": "Dimensions (chantier dimensions) : mc-rs envoie PlayStatus 3 après ChangeDimension, BDS non.",
       "description": "Joueur placé dans le portail pendant 8 s : passage au Nether (ChangeDimension), santé et inventaire intacts.",
       "steps": [
         {"command": "/tp @s 0.5 201 2.5"},

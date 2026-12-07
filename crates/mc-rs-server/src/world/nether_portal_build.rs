@@ -174,6 +174,20 @@ fn detect_axis(
 /// Rayon de la recherche d'un emplacement autour du point visé (dragonfly `CreateNetherPortal`).
 const CREATE_RADIUS: i32 = 16;
 
+/// Demande aux workers les chunks que la recherche et la pose peuvent toucher. Au-delà du carré de
+/// recherche, la place large déborde de deux blocs au plus sur chaque axe, comme le cadre.
+/// L'appelant garde le verrou du cache entre le dernier appel et la construction.
+pub fn request_portal_site(cache: &mut ChunkCache, [x, z]: [i32; 2]) -> bool {
+    let radius = CREATE_RADIUS + 2;
+    let mut ready = true;
+    for cx in (x - radius).div_euclid(16)..=(x + radius).div_euclid(16) {
+        for cz in (z - radius).div_euclid(16)..=(z + radius).div_euclid(16) {
+            ready &= cache.request_chunk(cx, cz, 0);
+        }
+    }
+    ready
+}
+
 /// Bloc d'air exigé au-dessus d'un sol plein, pour la place d'un portail.
 fn clear_at(cache: &mut ChunkCache, pos: [i32; 3], height: i32) -> bool {
     let id = cache.get_block(pos[0], pos[1], pos[2]);
@@ -396,5 +410,64 @@ mod tests {
         assert_eq!(cache.get_block(38, ground, 39), obsidian());
         let id = cache.get_block(39, ground, 39);
         assert_eq!(crate::block::state::get_str(id, "portal_axis"), Some("x"));
+    }
+
+    #[test]
+    fn portal_site_workers_preserve_position_and_frame_across_chunks() {
+        use crate::world::chunk_workers::ChunkWorkers;
+        use std::sync::{mpsc, Arc, Mutex};
+        use std::time::{Duration, Instant};
+
+        let mut reference = ChunkCache::with_shared_storage(None, 1, "flat", 0);
+        let ground = flat_ground(&mut reference, 15, -1);
+        let target = [15, ground, -1];
+        let expected = create_portal(&mut reference, 0, target, 1);
+        assert_eq!(expected, [14, ground, -2]);
+
+        let cache = Arc::new(Mutex::new(ChunkCache::with_shared_storage(
+            None, 1, "flat", 0,
+        )));
+        let workers = ChunkWorkers::start(1);
+        let (release, gate) = mpsc::channel::<()>();
+        assert!(workers.submit(Box::new(move || {
+            let _ = gate.recv();
+        })));
+        ChunkCache::attach_workers(&cache, workers);
+        {
+            let mut cache = cache.lock().unwrap();
+            assert!(!request_portal_site(&mut cache, [15, -1]));
+            assert_eq!(cache.pending_requests(), 16);
+            assert!(!cache.is_loaded(15, -1));
+        }
+        release.send(()).unwrap();
+        // Le worker est en basse priorité face aux tests de génération du workspace.
+        let deadline = Instant::now() + Duration::from_secs(90);
+        let mut cache = loop {
+            let mut cache = cache.lock().unwrap();
+            if request_portal_site(&mut cache, [15, -1]) {
+                break cache;
+            }
+            drop(cache);
+            assert!(
+                Instant::now() < deadline,
+                "les chunks attendus sont absents"
+            );
+            std::thread::sleep(Duration::from_millis(2));
+        };
+        let actual = create_portal(&mut cache, 0, target, 1);
+        assert_eq!(actual, expected);
+        // Le bord du cadre est dans le chunk voisin, en x = 16. Comparer aussi l'air qui entoure le cadre.
+        for x in 12..=17 {
+            for z in -3..=-1 {
+                for y in ground - 2..=ground + 4 {
+                    assert_eq!(
+                        cache.peek_block(x, y, z),
+                        Some(reference.get_block(x, y, z)),
+                        "bloc ({x}, {y}, {z})"
+                    );
+                }
+            }
+        }
+        assert_eq!(cache.get_block(16, ground, -2), obsidian());
     }
 }

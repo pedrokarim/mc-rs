@@ -21,22 +21,14 @@ use tracing::info;
 
 use super::Connection;
 use crate::combat_packets::{self, respawn_state};
+use crate::world::portal_records::PortalRecord;
 
 /// Position d'attente d'une réapparition dans une autre dimension (ChangeDimension et premier Respawn de BDS).
 const RESPAWN_PENDING_POSITION: [f32; 3] = [0.0, 32767.0, 0.0];
 
-/// Ticks de jeu entre le ChangeDimension d'un portail du Nether sans portail d'arrivée et le MovePlayer qui pose
-/// le joueur dans le portail construit : 3,3 s chez BDS 1.26.66.1 (portail de l'Overworld en (1176, 120, 24)).
-// shortcut: un seul relevé complet, à remesurer sur d'autres terrains si l'attente de BDS dépend du chargement
-const NEW_PORTAL_ARRIVAL_TICKS: u32 = 66;
-
-/// Passage par un portail du Nether sans portail connu à l'arrivée : BDS envoie le ChangeDimension au point
-/// visé, construit le portail, puis pose le joueur dedans [`NEW_PORTAL_ARRIVAL_TICKS`] plus tard.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct PendingPortalArrival {
-    ticks_left: u32,
-    /// Point visé (position des yeux traduite dans la dimension d'arrivée).
-    target: [f32; 3],
+fn portal_arrival_feet(record: PortalRecord, target: [i32; 2]) -> [f32; 3] {
+    let [x, _, z] = record.arrival(target);
+    [x, record.tp_y as f32, z]
 }
 
 impl Connection {
@@ -80,26 +72,24 @@ impl Connection {
             target[2].floor(),
         ];
         let responses = self.change_dimension_inner(target_dim, point, false, false, true, false);
-        self.pending_portal_arrival = Some(PendingPortalArrival {
-            ticks_left: NEW_PORTAL_ARRIVAL_TICKS,
-            target,
-        });
+        self.pending_portal_arrival = Some([
+            target[0].floor() as i32,
+            (target[1] - super::PLAYER_EYE_HEIGHT).floor() as i32,
+            target[2].floor() as i32,
+        ]);
         responses
     }
 
-    /// Fin de [`Self::change_dimension_to_new_portal`] : au bout de l'attente, le portail d'arrivée est construit
-    /// et le joueur y est posé (MovePlayer « reset » suivi de l'ack, comme BDS).
+    /// Les workers préparent la zone pendant le chargement. Quand elle est en mémoire, le portail est posé,
+    /// puis le joueur y arrive (MovePlayer « reset » suivi de l'ack, comme BDS).
     pub(super) fn tick_portal_arrival(&mut self) -> Vec<Vec<u8>> {
-        let Some(pending) = self.pending_portal_arrival.as_mut() else {
+        let Some(feet) = self
+            .pending_portal_arrival
+            .and_then(|target| self.poll_arrival_portal(target))
+        else {
             return Vec::new();
         };
-        pending.ticks_left = pending.ticks_left.saturating_sub(1);
-        if pending.ticks_left > 0 {
-            return Vec::new();
-        }
-        let target = pending.target;
         self.pending_portal_arrival = None;
-        let feet = self.build_arrival_portal(self.current_dimension, target);
         let eye = [feet[0], feet[1] + super::PLAYER_EYE_HEIGHT, feet[2]];
         self.position = eye;
         self.player.teleport_pending = Some(eye);
@@ -132,7 +122,7 @@ impl Connection {
         let ack = PlayerAction::dimension_change_ack(self.entity_runtime_id);
         responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
         info!(
-            "[{}] portail d'arrivée construit, joueur en {:?}",
+            "[{}] portail d'arrivée prêt, joueur en {:?}",
             self.addr, eye
         );
         responses
@@ -194,6 +184,7 @@ impl Connection {
         if target_dim == self.current_dimension {
             return Vec::new();
         }
+        self.pending_portal_arrival = None;
         let mut responses = Vec::new();
         // La fenêtre d'un bloc de l'ancienne dimension se ferme.
         self.close_current_window(&mut responses);
@@ -474,44 +465,46 @@ impl Connection {
         }
         // Portail connu le plus proche du point visé : le joueur y passe tout de suite. Sinon le portail est
         // construit après le changement de dimension, comme chez BDS.
-        let known = portals.find(target_dim, [fx, fz]).map(|record| {
-            let [x, _, z] = record.arrival([fx, fz]);
-            [x, record.tp_y as f32, z]
-        });
+        let known = portals.find(target_dim, [fx, fz]);
         drop(portals);
 
         match known {
-            Some(feet) => {
-                let eye = [feet[0], feet[1] + 1.62, feet[2]];
+            Some(record) => {
+                let [x, y, z] = portal_arrival_feet(record, [fx, fz]);
+                let eye = [x, y + 1.62, z];
                 self.change_dimension_through_portal(target_dim, eye)
             }
             None => self.change_dimension_to_new_portal(target_dim, translated),
         }
     }
 
-    /// Construit le portail d'arrivée près de `target` (position des yeux traduite) dans `dimension` et le
-    /// retient ; renvoie la position des pieds dans le portail.
-    fn build_arrival_portal(&mut self, dimension: i32, target: [f32; 3]) -> [f32; 3] {
-        use crate::world::nether_portal_build::create_portal;
+    /// Construit le portail d'arrivée une fois la zone prête et renvoie la position des pieds.
+    fn poll_arrival_portal(&self, target: [i32; 3]) -> Option<[f32; 3]> {
+        use crate::world::nether_portal_build::{create_portal, request_portal_site};
         use crate::world::portal_records::record_at;
 
-        let fx = target[0].floor() as i32;
-        let fz = target[2].floor() as i32;
-        let target_arc = self.worlds.arc(dimension);
-        let mut cache = target_arc.lock().unwrap();
-        // Bloc des pieds au point visé ; la hauteur est ramenée dans la dimension par `create_portal`.
-        let feet_y = (target[1] - super::PLAYER_EYE_HEIGHT).floor() as i32;
+        let dimension = self.current_dimension;
+        let [fx, _, fz] = target;
+        let mut cache = self.chunk_cache.lock().unwrap();
+        if !request_portal_site(&mut cache, [fx, fz]) {
+            return None;
+        }
+        // Deux joueurs peuvent attendre la même zone. Le second reprend le portail posé par le premier.
+        let mut portals = self.worlds.portals().lock().unwrap();
+        if let Some(record) = portals.find(dimension, [fx, fz]) {
+            return Some(portal_arrival_feet(record, [fx, fz]));
+        }
         let start = rand::random::<u32>() % 4;
-        let base = create_portal(&mut cache, dimension, [fx, feet_y, fz], start);
-        match record_at(&mut cache, dimension, base[0], base[1], base[2]) {
+        let base = create_portal(&mut cache, dimension, target, start);
+        let record = record_at(&mut cache, dimension, base[0], base[1], base[2]);
+        drop(cache);
+        Some(match record {
             Some(record) => {
-                let [x, _, z] = record.arrival([fx, fz]);
-                let feet = [x, record.tp_y as f32, z];
-                self.worlds.portals().lock().unwrap().add(record);
-                feet
+                portals.add(record);
+                portal_arrival_feet(record, [fx, fz])
             }
             None => [base[0] as f32 + 0.5, base[1] as f32, base[2] as f32 + 0.5],
-        }
+        })
     }
 
     /// Sortie de l'End par le portail : retour au point de réapparition de l'overworld.

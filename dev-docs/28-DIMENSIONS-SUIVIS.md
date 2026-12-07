@@ -136,11 +136,16 @@ le bot.
   portails de BDS posés à 14 et 16 blocs de la cible, mais pas relevé : BDS et mc-rs n'ont pas le même Nether,
   et la direction de départ dépend du générateur aléatoire de BDS. Comme BDS, mc-rs envoie pour un portail
   neuf le ChangeDimension au bloc visé (x et z arrondis vers le bas, hauteur des yeux du joueur prise comme celle
-  des pieds : (147, 121,62, 3) depuis (1176,5, 121,62, 24,5)), les chunks autour, puis construit le portail et
-  y pose le joueur 66 ticks plus tard (MovePlayer « reset » et PlayerAction 14). Le délai (3,3 s) vient d'un
-  seul relevé complet ; deux autres essais ont confirmé le point visé ((−3996, 101,62, −3996) depuis le Nether)
-  sans aller jusqu'au MovePlayer. Les autres joueurs qui voient les chunks du portail ne reçoivent pas ses
-  blocs.
+  des pieds : (147, 121,62, 3) depuis (1176,5, 121,62, 24,5)). Les autres joueurs qui voient les chunks du
+  portail ne reçoivent pas ses blocs.
+- [x] Chargement du portail neuf. Après `ChangeDimension`, les workers lisent ou génèrent les chunks du
+  carré de recherche et de sa marge de deux blocs. Le joueur reçoit les chunks pendant l'attente, puis
+  `MovePlayer` en mode « reset » et `PlayerAction` 14 après la pose. BDS 1.26.66.1 a envoyé ces deux
+  derniers paquets entre 1,15 et 1,76 s après `ChangeDimension` sur trois passages du harnais, sans `PlayStatus`.
+  Le passage à (1176,5, 121,62, 24,5) avait donné 3,3 s. Chez mc-rs, la pose attend que la zone soit
+  prête. Le test `portal_site_workers_preserve_position_and_frame_across_chunks` compare le site et
+  chaque bloc du cadre avec la construction directe. Les mesures de la boucle et le résultat du
+  harnais `retour` sont dans le [rapport de parité](38-PARITE-BDS.md#résultats).
 - [x] Portail de l'End : arrivée en (100, 50, 0), plateforme d'obsidienne 5 × 5 en y = 49, air sur trois
   blocs au-dessus, comme BDS.
 - [x] Sortie de l'End : générique (ShowCredits) la première fois seulement, puis retour au point de
