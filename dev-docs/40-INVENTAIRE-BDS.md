@@ -30,7 +30,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
 | Règles d'apparition | 60 | 0 | 53 | 0 | 0 | 7 | 88 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
-| Effets | 38 | 0 | 28 | 9 | 0 | 1 | 74 % |
+| Effets | 38 | 0 | 29 | 8 | 0 | 1 | 76 % |
 | Enchantements | 42 | 0 | 24 | 17 | 0 | 1 | 57 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 18 | 12 | 0 | 5 | 1 | 0 | 67 % |
@@ -194,7 +194,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:infested` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:oozing` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:raid_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:slow_falling` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:trial_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:village_hero` (absent) : inconnu du serveur
 - `minecraft:weaving` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique

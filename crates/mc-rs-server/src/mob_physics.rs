@@ -23,6 +23,7 @@ use crate::world::chunk_cache::ChunkCache;
 
 pub const GRAVITY: f32 = 0.08;
 pub const VERTICAL_DRAG: f32 = 0.98;
+const SLOW_FALLING_GRAVITY: f32 = 0.01;
 /// Frottement de l'air, et facteur appliqué au frottement du bloc au sol.
 pub const AIR_FRICTION: f32 = 0.91;
 pub const DEFAULT_BLOCK_FRICTION: f32 = 0.6;
@@ -297,6 +298,7 @@ pub fn travel(
     height: f32,
     intent: Option<WalkIntent>,
     jump: bool,
+    slow_falling: bool,
 ) -> MoveOutcome {
     let was_on_ground = *on_ground;
     let below = cache.get_block(
@@ -359,10 +361,20 @@ pub fn travel(
     } else {
         AIR_FRICTION
     };
-    velocity[1] = (velocity[1] - GRAVITY) * VERTICAL_DRAG;
+    velocity[1] = vertical_velocity(velocity[1], slow_falling);
     velocity[0] *= friction;
     velocity[2] *= friction;
     outcome
+}
+
+/// BDS applique la gravité réduite dès que la vitesse devient négative.
+fn vertical_velocity(velocity: f32, slow_falling: bool) -> f32 {
+    let gravity = if slow_falling && velocity < 0.0 {
+        SLOW_FALLING_GRAVITY
+    } else {
+        GRAVITY
+    };
+    (velocity - gravity) * VERTICAL_DRAG
 }
 
 /// Un mob de cette taille tient-il en `feet` sans toucher une boîte de collision ?
@@ -442,6 +454,20 @@ mod tests {
         assert!(s < 0.35);
         s = ramp_speed(s, 0.35);
         assert!((s - 0.35).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn slow_falling_vertical_velocity_matches_bds() {
+        let mut velocity = 0.0;
+        for expected in [-0.0784, -0.086632, -0.09469936] {
+            velocity = vertical_velocity(velocity, true);
+            assert!((velocity - expected).abs() < 1e-6);
+        }
+        assert_eq!(
+            vertical_velocity(0.42, true),
+            vertical_velocity(0.42, false)
+        );
+        assert_eq!(vertical_velocity(-0.49, true), -0.49);
     }
 
     #[test]

@@ -3211,6 +3211,7 @@ impl MobEntityManager {
                 entity.fall_distance = 0.0;
             } else {
                 let was_on_ground = entity.base.on_ground;
+                let slow_falling = entity.effects.has(crate::effects::EffectKind::SlowFalling);
                 crate::mob_physics::travel(
                     chunk_cache,
                     &mut entity.base.position,
@@ -3221,6 +3222,7 @@ impl MobEntityManager {
                     height,
                     walk,
                     jump,
+                    slow_falling,
                 );
                 // Araignée contre un mur : elle monte de 0,2 bloc par tick tant que le mur l'arrête, drapeau
                 // WALLCLIMBING levé (BDS 1.26.66.1, `spider.json` : mur de 6 blocs gravi en 30 ticks).
@@ -3248,7 +3250,9 @@ impl MobEntityManager {
                     entity.base.velocity[1] *= 0.6;
                 }
                 // --- Dégâts de chute : accumule la descente, applique à l'atterrissage ---
-                if entity.base.on_ground {
+                if slow_falling {
+                    entity.fall_distance = 0.0;
+                } else if entity.base.on_ground {
                     if !was_on_ground && entity.fall_distance > FALL_DAMAGE_THRESHOLD {
                         let dmg = (entity.fall_distance - FALL_DAMAGE_THRESHOLD).ceil();
                         // Wagonnet à TNT : il explose à l'arrivée (`tnt_minecart.rs`) au lieu de se casser.
@@ -3754,6 +3758,7 @@ mod tests {
                     speed: MobKind::Zombie.movement_speed(),
                 }),
                 jump_now,
+                false,
             );
         }
     }

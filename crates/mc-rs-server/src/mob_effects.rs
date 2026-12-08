@@ -3,10 +3,10 @@
 //!
 //! - tout effet actif apparaît dans la métadonnée 131 (`VISIBLE_MOB_EFFECTS`), effets instantanés compris
 //!   pendant le tick où ils agissent ; Invisibilité lève en plus le drapeau INVISIBLE ;
-//! - seuls Vitesse et Lenteur donnent un paquet MobEffect (ajout, retrait) et un UpdateAttributes de
+//! - Vitesse et Lenteur donnent un paquet MobEffect (ajout, retrait) et un UpdateAttributes de
 //!   `minecraft:movement` qui porte le modificateur de Java (« MovementSpeed » +0,2 par niveau,
 //!   « MovementSlowdown » −0,15 par niveau, multiplication du total) ; Poison, Régénération, Invisibilité
-//!   et Wither n'en donnent aucun ;
+//!   et Wither n'en donnent aucun. Chute lente envoie MobEffect, relevé dans `cx-chute-bds`.
 //! - Poison, Wither et Régénération agissent au rythme de PMMP (`EffectManager::tick`) : poison I toutes les
 //!   25 ticks dès le 20e, 1 point avec l'ActorEvent HURT de cause 14 ; Wither de cause 15, armure ignorée ;
 //!   Régénération II dès le premier tick puis toutes les 25 ticks, sans ActorEvent ;
@@ -216,7 +216,8 @@ fn modifiers(mob: &MobEntity) -> Vec<AttributeModifier> {
 fn changed(mob: &mut MobEntity, effect: &EffectInstance, event: Option<u8>, steps: &mut Vec<Step>) {
     let runtime_id = mob.base.entity_runtime_id;
     let speed = matches!(effect.kind, EffectKind::Speed | EffectKind::Slowness);
-    if let (true, Some(event_id)) = (speed, event) {
+    let send_effect = speed || effect.kind == EffectKind::SlowFalling;
+    if let (true, Some(event_id)) = (send_effect, event) {
         let packet = MobEffect {
             actor_runtime_id: runtime_id,
             event_id,

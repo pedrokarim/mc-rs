@@ -82,8 +82,8 @@
   },
   "Effets": {
    "vérifié": 0,
-   "fait": 28,
-   "partiel": 9,
+   "fait": 29,
+   "partiel": 8,
    "à évaluer": 0,
    "absent": 1
   },
@@ -34217,8 +34217,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:slow_falling",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans connection/health.rs, mob_entities.rs",
    "evidence": ""
   },
   {

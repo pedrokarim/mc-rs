@@ -1678,6 +1678,11 @@ impl Connection {
         if self.player.gliding && dy >= -0.5 {
             self.player.fall_distance = 1.0;
         }
+        // Le client ralentit sa descente à la réception de MobEffect. Le serveur efface la
+        // distance accumulée, y compris si l'effet expire avant l'atterrissage.
+        if self.player.effects.has(EffectKind::SlowFalling) {
+            self.player.fall_distance = 0.0;
+        }
         if self.on_ground && self.player.fall_distance > 0.0 {
             self.on_hit_ground();
             self.player.fall_distance = 0.0;

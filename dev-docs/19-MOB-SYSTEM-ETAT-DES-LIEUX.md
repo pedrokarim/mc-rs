@@ -70,6 +70,20 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Vie des villageois | les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
+## Chute lente
+
+Sur BDS 1.26.66.1, le cochon téléporté huit blocs au-dessus du sol descend d’abord de
+0,0784 bloc. Avec l’effet, dès que sa vitesse verticale est négative, le tick suivant la
+calcule par `(vy - 0,01) × 0,98`. Les trois premiers déplacements mesurés sont 0,0784,
+0,0866 et 0,0947 bloc sur les deux serveurs. Le cochon perd 5 PV sans effet et garde
+ses 10 PV avec l’effet.
+
+Pour un joueur qui tombe de dix blocs, les deux serveurs retirent 7 PV sans effet et
+0 PV avec l’effet. mc-rs efface la hauteur de chute accumulée et utilise les positions
+envoyées par le client. BDS simule aussi la chute et corrige la position et la vitesse
+du joueur avec `CorrectPlayerMovePrediction`. Les dégâts directs de `/damage … 2 fall`
+retirent 2 PV au joueur et au cochon sur les deux serveurs, même avec l’effet.
+
 ## Prise des points d’intérêt des villages
 
 Dans `vill4`, le lit à x = 20 est pris à 8,99 s du repère sur BDS, à 19,24 s sur mc-rs avant le
