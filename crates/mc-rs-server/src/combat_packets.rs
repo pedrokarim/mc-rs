@@ -25,6 +25,7 @@ pub mod actor_event {
     pub const CONSUME_TOTEM: u32 = 65;
     pub const CHARGED_ITEM: u32 = 74;
     pub const DRINK_MILK: u32 = 78;
+    pub const KINETIC_DAMAGE_DEALT: u32 = 80;
 }
 
 /// `ActorEventPacket` encoding : VarU64 actorRuntimeId, u8 eventId, VarI32 data,

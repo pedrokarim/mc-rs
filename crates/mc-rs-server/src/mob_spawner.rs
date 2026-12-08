@@ -402,7 +402,8 @@ impl Pass<'_> {
             member = permuted(rng, member, &condition.permute);
             // vanilla_1.26.0/__brarchive/spawn_rules.brarchive, zombie_horse.json.
             let with_rider = member == MobKind::ZombieHorse
-                && condition.herd_event.as_deref() == Some("minecraft:spawn_adult_with_rider");
+                && condition.herd_event.as_deref()
+                    == Some(crate::entity_interact::mob_riding::SPAWN_WITH_RIDER);
             let feet = if member == MobKind::Phantom {
                 let Some(position) = phantom::position(self, rng, feet) else {
                     continue;
@@ -451,7 +452,12 @@ impl Pass<'_> {
                 self.counted.push(entry);
             }
             if with_rider {
-                self.spawn_zombie_horse_rider(rng, rid, feet);
+                crate::entity_interact::mob_riding::spawn_zombie_rider(
+                    self.mobs,
+                    rid,
+                    self.difficulty,
+                    rng,
+                );
             }
             spawned += 1;
         }
@@ -462,35 +468,6 @@ impl Pass<'_> {
             place,
             population
         );
-    }
-
-    fn spawn_zombie_horse_rider<R: Rng>(&mut self, rng: &mut R, horse: u64, feet: [f32; 3]) {
-        use mc_rs_proto::packets::player::entity_flags;
-
-        // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json, addrider.
-        // vanilla_1.26.50/__brarchive/entities.brarchive, zombie.json, spawn_as_rider.
-        let mut rider = MobEntity::spawn(MobKind::Zombie, feet);
-        rider.zombie_rider = true;
-        // vanilla_1.26.0/__brarchive/loot_tables/entities.brarchive, zombie_rider_equipment.json.
-        rider.equipment = crate::mob_equipment::roll_equipment_table(
-            "minecraft:zombie_rider_equipment",
-            self.difficulty,
-            rng,
-        );
-        let rider_id = rider.base.entity_runtime_id;
-        self.mobs.insert(rider);
-        self.mobs.set_dimension(rider_id, self.dimension);
-        if crate::entity_interact::mob_riding::mount(self.mobs, rider_id, horse).is_none() {
-            self.mobs.remove(rider_id);
-            return;
-        }
-        // Paires naturelles de cx-rythme-nuit-base-bds-01, avant le premier déplacement.
-        let horse = self.mobs.get_mut(horse).expect("monture créée");
-        horse.base.set_entity_flag(entity_flags::NO_AI, false);
-        horse.base.set_entity_flag(entity_flags::BREATHING, true);
-        horse.base.velocity[1] = -0.0784;
-        let rider = self.mobs.get_mut(rider_id).expect("cavalier créé");
-        rider.base.set_entity_flag(entity_flags::NO_AI, false);
     }
 }
 

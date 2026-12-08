@@ -1557,25 +1557,32 @@ async fn main() {
                                 attacker_position,
                                 target_runtime_id,
                                 damage,
+                                kinetic,
                             } => {
                                 // Coup de mêlée : ActorEvent 4 (`ARM_SWING`), comme BDS 1.26.66.1
                                 // (suite survie-combat), et pas un Animate.
-                                let swing = crate::combat_packets::encode_actor_event(
-                                    attacker_runtime_id,
-                                    crate::combat_packets::actor_event::ARM_SWING,
-                                    0,
-                                );
-                                broadcast_packet_dim(
-                                    &mut connections,
-                                    &mut raknet,
-                                    tick_dim,
-                                    packet_id::ACTOR_EVENT,
-                                    &swing,
-                                );
-                                let fire = mob_entities
-                                    .fire_spread_seconds(attacker_runtime_id, difficulty);
-                                let effect =
-                                    mob_entities.attack_effect(attacker_runtime_id, difficulty);
+                                if kinetic.is_none() {
+                                    let swing = crate::combat_packets::encode_actor_event(
+                                        attacker_runtime_id,
+                                        crate::combat_packets::actor_event::ARM_SWING,
+                                        0,
+                                    );
+                                    broadcast_packet_dim(
+                                        &mut connections,
+                                        &mut raknet,
+                                        tick_dim,
+                                        packet_id::ACTOR_EVENT,
+                                        &swing,
+                                    );
+                                }
+                                let (fire, effect) = if kinetic.is_none() {
+                                    (
+                                        mob_entities.fire_spread_seconds(attacker_runtime_id, difficulty),
+                                        mob_entities.attack_effect(attacker_runtime_id, difficulty),
+                                    )
+                                } else {
+                                    (None, None)
+                                };
                                 let landed = apply_mob_attack_to_player(
                                     &mut connections,
                                     &mut raknet,
@@ -1588,6 +1595,7 @@ async fn main() {
                                     crate::event::entity::DamageCause::EntityAttack,
                                     damage * dmg_mult,
                                     None,
+                                    kinetic,
                                 );
                                 if let Some(conn) = connections
                                     .values_mut()
@@ -1657,6 +1665,7 @@ async fn main() {
                             crate::event::entity::DamageCause::Magic,
                             crate::mob_spells::FANG_DAMAGE,
                             None,
+                            None,
                         );
                     }
                     // Corps des mobs morts, au bout de l'animation de mort : RemoveActor, puis XP.
@@ -1676,6 +1685,15 @@ async fn main() {
                             corpse.unique,
                             &corpse.remove,
                         );
+                        if let Some(link) = corpse.dismount {
+                            broadcast_entity_packet_culled(
+                                &mut connections,
+                                &mut raknet,
+                                link.ridden_unique_id,
+                                packet_id::SET_ACTOR_LINK,
+                                &mc_rs_proto::packets::entity::SetActorLink { link }.encode(),
+                            );
+                        }
                         if let Some((position, xp)) = corpse.xp {
                             spawn_and_broadcast_xp_orb(
                                 &mut connections,
@@ -2483,6 +2501,7 @@ fn apply_mob_attack_to_player(
     cause: crate::event::entity::DamageCause,
     damage: f32,
     projectile_motion: Option<[f32; 3]>,
+    kinetic: Option<crate::ai::kinetic::Hit>,
 ) -> bool {
     crate::player::world::World {
         connections,
@@ -2498,6 +2517,7 @@ fn apply_mob_attack_to_player(
         cause,
         damage,
         projectile_motion,
+        kinetic,
     )
 }
 
@@ -2651,6 +2671,7 @@ fn apply_explosion(
             rid,
             crate::event::entity::DamageCause::EntityExplosion,
             dmg,
+            None,
             None,
         );
     }

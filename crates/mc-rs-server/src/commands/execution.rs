@@ -442,8 +442,11 @@ impl ExecutionContext<'_> {
         else {
             return false;
         };
-        let Some(link) = crate::entity_interact::mob_riding::dismount(self.mob_entities, rider)
-        else {
+        let Some(link) = crate::entity_interact::mob_riding::dismount(
+            self.mob_entities,
+            rider,
+            self.chunk_cache.lock().ok().as_deref_mut(),
+        ) else {
             return false;
         };
         let mut passive = crate::passive_entities::PassiveEntityManager::new();
@@ -2039,6 +2042,25 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             stored.equipment = entity.equipment.clone();
             stored.state = entity.state.clone();
         }
+        use crate::entity_interact::mob_riding;
+        let mounted = if kind == MobKind::ZombieHorse && event == Some(mob_riding::SPAWN_WITH_RIDER)
+        {
+            mob_riding::spawn_zombie_rider(
+                self.mob_entities,
+                runtime_id,
+                self.current_difficulty(),
+                &mut rng,
+            )
+        } else {
+            None
+        };
+        if mounted.is_some() {
+            entity = self
+                .mob_entities
+                .get(runtime_id)
+                .expect("monture créée")
+                .clone();
+        }
         let (targets, packets) = crate::mob_network::announce_spawn(self.connections, &entity);
         if let Some(addr) = self.source_addr() {
             let player = self.connections.get(&addr).map(|c| c.entity_runtime_id);
@@ -2052,6 +2074,19 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         for addr in targets {
             for (id, bytes) in &packets {
                 self.send_compressed(addr, *id, bytes);
+            }
+        }
+        if let Some((rider_id, link)) = mounted {
+            if let Some(rider) = self.mob_entities.get(rider_id) {
+                let (targets, packets) =
+                    crate::mob_network::announce_spawn(self.connections, rider);
+                let link_packet = mc_rs_proto::packets::entity::SetActorLink { link }.encode();
+                for addr in targets {
+                    for (id, bytes) in &packets {
+                        self.send_compressed(addr, *id, bytes);
+                    }
+                    self.send_compressed(addr, packet_id::SET_ACTOR_LINK, &link_packet);
+                }
             }
         }
         Ok(runtime_id)

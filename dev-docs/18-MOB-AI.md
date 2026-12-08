@@ -462,6 +462,7 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `IdleLookExecutor` | `look_at_player`, `random_look_around` | tous les mobs qui les déclarent | tête qui tourne au repos, voir « Regard au repos » |
 | `FlatRandomRoamExecutor` | `random_stroll` (intervalle 120 ticks, 10 blocs) | tous les mobs au sol | vitesse oui ; durée des pauses non |
 | `MeleeAttackExecutor` | `melee_attack`, `melee_box_attack` | Melee, Neutral | zombie : poursuite, portée en boîte et cadence (voir « Combat ») ; autres espèces non |
+| `KineticExecutor` | `use_kinetic_weapon`, `mount_pathing` | zombie à la lance de fer et sa monture | [Charge du cheval zombie](#charge-du-cheval-zombie) |
 | `CreeperSwellExecutor` | `swell` | CreeperSwell | vitesse de poursuite, mèche et distances (voir « Combat ») |
 | `BowAttackExecutor` | `ranged_attack` | Bow | squelette (voir « Combat ») ; autres espèces non |
 | `PanicExecutor` | `panic` | Passive | oui, voir « Fuite, nourriture et reproduction » |
@@ -473,8 +474,65 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `GuardianLaserExecutor` | `guardian_attack` | GuardianLaser | non |
 
 Composants vanilla courants sans équivalent : `nearest_attackable_target` hors joueurs, `avoid_mob_type`,
-`follow_parent`, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`, `mount_pathing`. `float` est
-lu par la physique de l'eau (voir « Eau »), `leap_at_target` par `MeleeAttackExecutor` (voir « Araignée »).
+`follow_parent`, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`. `mount_pathing` sert
+au cheval zombie. `float` est lu par la physique de l’eau et `leap_at_target` par `MeleeAttackExecutor`
+(voir « Araignée »).
+
+## Charge du cheval zombie
+
+Les scénarios `cx-mounted-zombie` et `cx-mounted-zombie-ranges` invoquent la paire avec
+`minecraft:spawn_adult_with_rider` dans une salle fermée au sol de pierre. Le joueur est en
+survie, en difficulté normale. Le premier scénario téléporte le joueur, force la descente,
+puis tue un second cavalier. Le contrôle fait partir la paire à 15 blocs puis à 1 bloc
+et relève aussi la mort du cheval.
+
+Le pack `vanilla_1.26.50` de BDS 1.26.66.1 alterne `on_zombie_horse` et `not_on_zombie_horse`
+selon la propriété serveur `minecraft:is_riding_zombie_horse`. Le premier groupe fait
+marcher le cheval à 1,4 fois son attribut de mouvement. Le second fait marcher le zombie à
+sa vitesse habituelle. Le cheval suit la route par les contrôleurs de marche et de regard.
+Le zombie suit le siège à 0,6 bloc au-dessus des pieds du cheval et regarde le joueur.
+
+| Paramètre de la charge | En selle | À pied |
+|---|---:|---:|
+| Début d’utilisation de la lance | 12 blocs | 10 blocs |
+| Distance de repositionnement en plus du milieu de la portée | 8 à 9 blocs | 6 à 7 blocs |
+| Distance de retrait après expiration de la charge, en plus du milieu de la portée | 11 à 13 blocs | 9 à 11 blocs |
+
+La lance de fer du pack `vanilla_1.26.0` s’arme en 12 ticks. Le comportement divise
+sa portée par deux (segment de 1 à 2,25 blocs, marge de boîte de 0,25) et ramène
+à 20 % ses seuils de vitesse. Le coup suit la visée du zombie entre les deux
+extrémités, avec les collisions des blocs. Le serveur calcule les dégâts à partir
+de la vitesse relative projetée sur la visée et annonce le coup de lance par
+`ActorEvent` 80. La mort du cavalier rend la conduite au cheval. Le lien disparaît
+avec le corps du zombie. [Paramètres du comportement](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_use_kinetic_weapon?view=minecraft-bedrock-stable) · [Paramètres de l’arme](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_kinetic_weapon?view=minecraft-bedrock-stable)
+
+| Mesure dans `cx-mounted-zombie` | BDS 1.26.66.1 | mc-rs, rejeu 02 | mc-rs, rejeu final 03 |
+|---|---:|---:|---:|
+| `MoveActorDelta` de la première poursuite, cheval / cavalier | 140 / 140 | 143 / 136 | 136 / 137 |
+| Vitesse en ligne droite, deux chevaux (blocs/s) | 5,172 / 4,434 | 5,689 / 4,862 | 4,015 / 6,172 |
+| Distance horizontale du cavalier au premier coup (blocs) | 2,46 / 2,47 | 2,34 / 2,26 | 2,44 / 2,29 |
+| Points de vie perdus au premier coup | 7 / 6 | 8 / 6 | 6 / 8 |
+| Recul initial, horizontal et vertical (bloc/tick) | 0,40 / 0,40 | 0,40 / 0,40 | 0,40 / 0,40 |
+| Coups pendant la première poursuite (8 s) | 6 | 2 | 2 |
+| Coups après le déplacement du joueur, avant la descente | 2 | 1 | 1 |
+| Coups du zombie descendu | 5 | 2 | 1 |
+| Retrait du lien après la mort du cavalier | 1 058 ms | 990 ms | 960 ms |
+
+Le cheval tire son attribut de mouvement entre 0,205 et 0,275. Les vitesses
+de poursuite suivent la formule de marche avec le multiplicateur 1,4. Les deux
+acteurs annoncent un `Ticks` nul pendant la première poursuite et le cheval
+poursuit la nouvelle position du joueur après la téléportation. Le contrôle
+`cx-mounted-zombie-ranges` retrouve l’approche à 15 blocs, l’activation de la lance
+en chemin et les coups à pied après la mort de la monture. Le contrôle final donne
+deux coups à pied à 599 ms d’intervalle. Le lien du cheval est retiré au tick de
+sa mort sur mc-rs, 93 ms après sur BDS.
+
+Les reculs BDS peuvent se succéder à 11 ticks d’intervalle. Un coup cinétique
+sur mc-rs ouvre une fenêtre de 11 ticks côté cible. La vitesse relative change
+quand le bot est repoussé. BDS déplace le bot côté serveur dans ce scénario,
+et les entrées immobiles du bot de mc-rs gardent ses pieds au point de départ.
+Le nombre de coups et la trajectoire après le premier contact diffèrent.
+L’angle exact du repositionnement reste à mesurer.
 
 ## Araignée
 

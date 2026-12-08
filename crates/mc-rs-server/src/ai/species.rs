@@ -210,6 +210,16 @@ fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
     )
 }
 
+fn kinetic_behavior() -> Behavior {
+    use super::kinetic::KineticExecutor;
+    Behavior::new(
+        Box::new(FnEvaluator(KineticExecutor::ready)),
+        Box::new(KineticExecutor::default()),
+        PRIO_COMBAT + 1,
+        1,
+    )
+}
+
 /// Distances d'amorçage et d'extinction de la mèche, de centre à centre. Celles de `swell` (2,5 et 6
 /// pour le creeper) se comptent entre les bords des deux boîtes : sur BDS 1.26.66.1
 /// (`creeper_dist.json`, creeper immobilisé, joueur téléporté par paliers de 5 cm), l'amorçage part à
@@ -232,7 +242,13 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
         return super::bat::behavior_group();
     }
     let speed = kind.movement_speed();
-    let mut sensor = NearestPlayerSensor::new(kind.sight_range(), 0.0, scan_interval(kind));
+    let target_kind = if kind == MobKind::ZombieHorse {
+        MobKind::Zombie
+    } else {
+        kind
+    };
+    let mut sensor =
+        NearestPlayerSensor::new(target_kind.sight_range(), 0.0, scan_interval(target_kind));
     if let Some(limit) = kind.hostile_below_brightness() {
         sensor = sensor.with_brightness_limit(limit);
     }
@@ -252,9 +268,13 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     match kind.ai_profile() {
         AiProfile::Melee => {
             let combat = combat_behavior(Box::new(melee(kind)));
+            let mut normal = vec![combat, roam()];
+            if kind == MobKind::Zombie {
+                normal.push(kinetic_behavior());
+            }
             BehaviorGroup::new(
                 idle_look(kind),
-                vec![combat, roam()],
+                normal,
                 sensors,
                 standard_controllers(),
                 true,
@@ -404,6 +424,9 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
                 PRIO_PANIC,
                 1,
             )];
+            if kind == MobKind::ZombieHorse {
+                normal.push(kinetic_behavior());
+            }
             // shortcut: seul le profil passif cherche son partenaire ; le loup et le lama (profil
             // neutre) doivent être côte à côte, à ajouter au profil neutre avec l'apprivoisement.
             normal.push(Behavior::new(

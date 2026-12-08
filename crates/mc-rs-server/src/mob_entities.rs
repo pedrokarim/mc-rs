@@ -2186,6 +2186,7 @@ pub struct Corpse {
     pub dimension: i32,
     /// RemoveActor à envoyer.
     pub remove: Vec<u8>,
+    pub dismount: Option<mc_rs_proto::packets::entity::EntityLink>,
     ticks: u32,
     /// Orbe d'XP à faire apparaître au retrait : position et quantité.
     pub xp: Option<([f32; 3], u32)>,
@@ -2584,6 +2585,8 @@ impl MobEntityManager {
         let mut equipment_left = None;
         let death_dimension = entity.base.dimension;
         let vehicle = crate::entity_interact::objects::is_vehicle(entity.kind);
+        let mut rider_dismount = None;
+        let mut horse_dismount = None;
         let (remove_packet, death_position, drops) = if new_health <= 0.0 && vehicle {
             // Un véhicule détruit disparaît sans animation de mort (BDS 1.26.66.1, `killveh.json`).
             self.ai.remove(&runtime_entity_id);
@@ -2606,6 +2609,9 @@ impl MobEntityManager {
         } else if new_health <= 0.0 {
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
+            use crate::entity_interact::mob_riding;
+            rider_dismount = mob_riding::rider_death_link(self, &entity);
+            horse_dismount = mob_riding::horse_death_link(self, &entity);
             // Division du slime au retrait du corps (`split_slime`).
             if entity.kind.is_slime() && entity.slime_size > 1 {
                 slime_split = Some((entity.kind, entity.base.position, entity.slime_size / 2));
@@ -2667,6 +2673,7 @@ impl MobEntityManager {
                 unique: runtime_entity_id as i64,
                 dimension: death_dimension,
                 remove,
+                dismount: rider_dismount,
                 ticks: if vehicle { 1 } else { CORPSE_TICKS },
                 xp: None,
                 split: slime_split,
@@ -2703,6 +2710,12 @@ impl MobEntityManager {
                 mc_rs_proto::packets::packet_id::ACTOR_EVENT,
                 crate::combat_packets::death_animation(runtime_entity_id),
             )];
+            if let Some(link) = horse_dismount {
+                packets.push((
+                    mc_rs_proto::packets::packet_id::SET_ACTOR_LINK,
+                    mc_rs_proto::packets::entity::SetActorLink { link }.encode(),
+                ));
+            }
             packets.extend(
                 equipment_left
                     .unwrap_or_default()
@@ -2749,6 +2762,10 @@ impl MobEntityManager {
         players: &[PlayerSnapshot],
         is_day: bool,
     ) -> TickResult {
+        use crate::ai::kinetic::{self, Wielder};
+        use crate::entity_interact::mob_riding;
+        use mc_rs_proto::packets::player::entity_flags;
+
         let mut despawned = Vec::new();
         if self.difficulty == 0 {
             let ids: Vec<_> = self
@@ -2795,6 +2812,31 @@ impl MobEntityManager {
             .values()
             .filter(|e| e.in_love > 0 && !e.baby && e.breed_cooldown == 0)
             .map(|e| (e.base.entity_runtime_id, e.kind, e.base.position))
+            .collect();
+
+        let drivers: HashMap<u64, Wielder> = self
+            .all()
+            .filter(|m| {
+                m.kind == MobKind::ZombieHorse && m.base.dimension == chunk_cache.dimension()
+            })
+            .filter_map(|horse| {
+                let rider = mob_riding::kinetic_driver(self, horse)?;
+                let speed = horse
+                    .base
+                    .attributes
+                    .iter()
+                    .find(|attribute| attribute.name == "minecraft:movement")?
+                    .current;
+                Some((
+                    horse.base.entity_runtime_id,
+                    Wielder {
+                        runtime_id: rider.base.entity_runtime_id,
+                        position: rider.base.position,
+                        speed,
+                        mounted: true,
+                    },
+                ))
+            })
             .collect();
 
         for entity_id in ids {
@@ -2936,6 +2978,16 @@ impl MobEntityManager {
             // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA. Pendant un sort, l'évocateur
             // reste sur place (`mob_spells`).
             let ai_enabled = !entity.state.frozen();
+            if let Some(ai) = self.ai.get_mut(&entity_id) {
+                ai.memory.kinetic_wielder = drivers.get(&entity_id).copied().or_else(|| {
+                    kinetic::has_spear(entity).then(|| Wielder {
+                        runtime_id: entity_id,
+                        position: entity.base.position,
+                        speed: entity.kind.movement_speed(),
+                        mounted: false,
+                    })
+                });
+            }
             if let (true, true, Some(ai)) = (
                 ai_enabled,
                 entity.spell.casting(),
@@ -2972,16 +3024,28 @@ impl MobEntityManager {
                 if let Some(update) = fuse {
                     metadata_updates.push((entity.base.entity_unique_id, update));
                 }
-                let crossbow = crate::mob_crossbow::sync(
-                    &mut entity.base,
-                    &mut entity.equipment,
-                    ai.memory.crossbow,
-                );
-                for (id, bytes) in crossbow.packets {
-                    viewer_packets.push((entity.base.entity_unique_id, id, bytes));
-                }
-                if let Some(sound) = crossbow.sound {
-                    sounds.push((entity.base.dimension, sound));
+                if entity.zombie_rider {
+                    if entity
+                        .base
+                        .set_entity_flag(entity_flags::USING_ITEM, ai.memory.kinetic_using)
+                    {
+                        metadata_updates.push((
+                            entity.base.entity_unique_id,
+                            entity.base.metadata_delta_packet(&[0]),
+                        ));
+                    }
+                } else {
+                    let crossbow = crate::mob_crossbow::sync(
+                        &mut entity.base,
+                        &mut entity.equipment,
+                        ai.memory.crossbow,
+                    );
+                    for (id, bytes) in crossbow.packets {
+                        viewer_packets.push((entity.base.entity_unique_id, id, bytes));
+                    }
+                    if let Some(sound) = crossbow.sound {
+                        sounds.push((entity.base.dimension, sound));
+                    }
                 }
                 if entity.base.set_entity_flag(
                     mc_rs_proto::packets::player::entity_flags::TEMPTED,
@@ -3201,6 +3265,17 @@ impl MobEntityManager {
                 }
             }
 
+            if entity.kind == MobKind::ZombieHorse || entity.zombie_rider {
+                let [x, _, z] = entity.base.position;
+                let moving = (x - old_position[0]).hypot(z - old_position[2]) > 0.02;
+                if entity.base.set_entity_flag(entity_flags::MOVING, moving) {
+                    metadata_updates.push((
+                        entity.base.entity_unique_id,
+                        entity.base.metadata_delta_packet(&[0]),
+                    ));
+                }
+            }
+
             // --- Sun-burning : morts-vivants brûlant en plein jour à découvert ---
             if entity.kind.burns_in_daylight() {
                 let burning = is_day
@@ -3256,7 +3331,30 @@ impl MobEntityManager {
         }
 
         // Mobs passagers : à leur siège (`entity_interact::mob_riding`).
-        crate::entity_interact::mob_riding::follow(self);
+        mob_riding::follow(self);
+        for (horse, driver) in drivers {
+            let Some(ai) = self.ai.get(&horse) else {
+                continue;
+            };
+            let Some(rider) = self.entities.get_mut(&driver.runtime_id) else {
+                continue;
+            };
+            if let Some(aim) = ai.memory.kinetic_look {
+                mob_riding::aim_zombie_rider(rider, aim);
+            }
+            let breathing = rider.base.set_entity_flag(entity_flags::BREATHING, true);
+            let using = rider
+                .base
+                .set_entity_flag(entity_flags::USING_ITEM, ai.memory.kinetic_using);
+            let target = sync_target_key(&mut rider.base, ai.memory.target());
+            let moving = rider.base.set_entity_flag(entity_flags::MOVING, false);
+            if breathing || using || moving || target.is_some() {
+                metadata_updates.push((
+                    rider.base.entity_unique_id,
+                    rider.base.metadata_delta_packet(&[0, 6]),
+                ));
+            }
+        }
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
         // que `main.rs` broadcast leur RemoveEntity.
@@ -3303,6 +3401,7 @@ impl MobEntityManager {
             AiEffect::Attack {
                 attacker_runtime_id,
                 damage,
+                kinetic,
                 ..
             } => {
                 if let Some(d) = self
@@ -3312,7 +3411,7 @@ impl MobEntityManager {
                 {
                     *damage = d;
                 }
-                *damage > 0.0
+                *damage > 0.0 && kinetic.is_none_or(|hit| hit.clear(chunk_cache))
             }
             _ => true,
         });

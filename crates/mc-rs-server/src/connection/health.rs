@@ -356,7 +356,7 @@ impl Connection {
                 )),
                 _ => None,
             };
-            if let Some((dx, dz)) = direction {
+            if let Some((dx, dz)) = direction.filter(|_| source.knockback != 0.0) {
                 self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
             }
             if self.is_alive() {

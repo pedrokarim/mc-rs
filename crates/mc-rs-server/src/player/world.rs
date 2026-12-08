@@ -220,6 +220,7 @@ impl World<'_> {
 
     /// Coup d'un mob sur un joueur : mêlée (`ENTITY_ATTACK`), flèche (`PROJECTILE`, avec le
     /// mouvement du projectile pour le recul) ou explosion (`ENTITY_EXPLOSION`). Vrai si le coup a porté.
+    #[allow(clippy::too_many_arguments)]
     pub fn mob_hits_player(
         &mut self,
         attacker_runtime_id: u64,
@@ -228,6 +229,7 @@ impl World<'_> {
         cause: DamageCause,
         damage: f32,
         projectile_motion: Option<[f32; 3]>,
+        kinetic: Option<crate::ai::kinetic::Hit>,
     ) -> bool {
         let attacker = self.mob_attacker(attacker_runtime_id, attacker_position);
         let mut source = match projectile_motion {
@@ -242,6 +244,13 @@ impl World<'_> {
             // Les mobs de mc-rs n'ont pas d'effets : ni Force ni Faiblesse.
             None => DamageSource::by_entity(attacker, cause, damage, 0, 0),
         };
+        if let Some(hit) = kinetic {
+            // cx-mounted-zombie-bds-01 : les reculs successifs portent aux ticks 119, 130, 141 et 152.
+            source.attack_cooldown = 11;
+            if !hit.knockback {
+                source.knockback = 0.0;
+            }
+        }
         let Some(conn) = self
             .player_by_runtime_id(target_runtime_id)
             .and_then(|addr| self.connections.get_mut(&addr))
@@ -249,6 +258,16 @@ impl World<'_> {
             return false;
         };
         conn.attack(&mut source);
+        if !source.cancelled && kinetic.is_some() {
+            let event = crate::combat_packets::encode_actor_event(
+                attacker_runtime_id,
+                crate::combat_packets::actor_event::KINETIC_DAMAGE_DEALT,
+                1,
+            );
+            conn.player
+                .out
+                .to_all(mc_rs_proto::packets::packet_id::ACTOR_EVENT, event);
+        }
         !source.cancelled
     }
 

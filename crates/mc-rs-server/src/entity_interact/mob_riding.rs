@@ -6,13 +6,14 @@
 //! propre au joueur, et la monture joue le son `mount`. Relu, chacun garde son acteur et BDS renvoie le lien
 //! (SetActorLink) après les deux AddActor.
 //!
-//! shortcut: un mob passager n'a ni IA ni physique (il suit son siège), à reprendre avec les jockeys qui
-//! attaquent depuis leur monture (squelette sur araignée, bébé zombie sur poulet).
+//! shortcut: les passagers autres que le zombie du cheval zombie suivent seulement le siège, à
+//! reprendre avec le squelette sur araignée et le bébé zombie sur poulet.
 
 use mc_rs_proto::packets::entity::{link_type, EntityLink};
 
 use super::state::{keys, set_meta};
 use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
+use mc_rs_proto::packets::player::entity_flags;
 
 /// Composant `minecraft:rideable` actif d'une monture, pour un mob passager (bedrock-samples 1.26.60) : sièges
 /// et familles admises (`None` : toutes).
@@ -164,6 +165,71 @@ fn link(vehicle: i64, rider: i64, kind: u8) -> EntityLink {
     }
 }
 
+pub(crate) const SPAWN_WITH_RIDER: &str = "minecraft:spawn_adult_with_rider";
+
+/// Groupe addrider partagé entre le spawner naturel et l'événement de `/summon`.
+pub(crate) fn spawn_zombie_rider(
+    mobs: &mut MobEntityManager,
+    horse: u64,
+    difficulty: i32,
+    rng: &mut impl rand::Rng,
+) -> Option<(u64, EntityLink)> {
+    let vehicle = mobs.get(horse)?;
+    let mut rider = MobEntity::spawn(MobKind::Zombie, vehicle.base.position);
+    rider.zombie_rider = true;
+    rider.base.dimension = vehicle.base.dimension;
+    rider.base.yaw = vehicle.base.yaw;
+    rider.base.body_yaw = vehicle.base.yaw;
+    rider.base.head_yaw = vehicle.base.yaw;
+    // vanilla_1.26.0/__brarchive/loot_tables/entities.brarchive.
+    rider.equipment = crate::mob_equipment::roll_equipment_table(
+        "minecraft:zombie_rider_equipment",
+        difficulty,
+        rng,
+    );
+    rider.base.set_entity_flag(entity_flags::NO_AI, false);
+    let rider_id = rider.base.entity_runtime_id;
+    mobs.insert(rider);
+    let Some(added) = mount(mobs, rider_id, horse) else {
+        mobs.remove(rider_id);
+        return None;
+    };
+    let vehicle = mobs.get_mut(horse)?;
+    vehicle.base.set_entity_flag(entity_flags::NO_AI, false);
+    vehicle.base.set_entity_flag(entity_flags::BREATHING, true);
+    vehicle.base.velocity[1] = if vehicle.natural.is_some() {
+        -0.0784
+    } else {
+        -0.00001
+    };
+    mobs.get_mut(rider_id)?.base.velocity[1] = -0.00001;
+    Some((rider_id, added))
+}
+
+/// Le passager du premier siège dirige le cheval avec son comportement de lance.
+pub(crate) fn kinetic_driver<'a>(
+    mobs: &'a MobEntityManager,
+    horse: &MobEntity,
+) -> Option<&'a MobEntity> {
+    let id = u64::try_from(*horse.state.riders.first()?).ok()?;
+    let rider = mobs.get(id)?;
+    (rider.state.vehicle == Some(horse.base.entity_runtime_id)
+        && rider.base.dimension == horse.base.dimension
+        && !rider.state.frozen()
+        && crate::ai::kinetic::has_spear(rider))
+    .then_some(rider)
+}
+
+pub(crate) fn aim_zombie_rider(rider: &mut MobEntity, aim: [f64; 3]) {
+    use crate::ai::controller::{eye_height, pitch_from_vector, yaw_from_vector};
+    let [x, y, z] = rider.base.position.map(f64::from);
+    let dx = aim[0] - x;
+    let dy = aim[1] - y - f64::from(eye_height(MobKind::Zombie));
+    let dz = aim[2] - z;
+    rider.base.head_yaw = yaw_from_vector(dx, dz) as f32;
+    rider.base.pitch = pitch_from_vector(dx, dy, dz) as f32;
+}
+
 /// Fait monter le mob `rider` sur le mob `vehicle` ; renvoie le lien à envoyer aux joueurs, `None` si la
 /// monture refuse (familles, places). Le lien est aussi gardé dans les deux acteurs, pour l'AddActor de ceux
 /// qui les verront plus tard.
@@ -202,22 +268,96 @@ pub fn mount(mobs: &mut MobEntityManager, rider: u64, vehicle: u64) -> Option<En
 }
 
 /// Fait descendre le mob `rider` de sa monture ; renvoie le lien de retrait à envoyer aux joueurs.
-pub fn dismount(mobs: &mut MobEntityManager, rider: u64) -> Option<EntityLink> {
+pub fn dismount(
+    mobs: &mut MobEntityManager,
+    rider: u64,
+    cache: Option<&mut crate::world::chunk_cache::ChunkCache>,
+) -> Option<EntityLink> {
     let r = mobs.get_mut(rider)?;
     let vehicle = r.state.vehicle.take()?;
     let rider_unique = r.base.entity_unique_id;
-    r.base.links.clear();
-    for (key, ty, value) in super::riding::seat_entries(MobKind::Pig, None) {
-        set_meta(&mut r.base, key, ty, value);
-    }
+    clear_seat(r);
     let v = mobs.get_mut(vehicle)?;
     v.state.riders.retain(|u| *u != rider_unique);
     v.base.links.retain(|l| l.rider_unique_id != rider_unique);
-    Some(link(
-        v.base.entity_unique_id,
-        rider_unique,
-        link_type::REMOVE,
-    ))
+    let removed = link(v.base.entity_unique_id, rider_unique, link_type::REMOVE);
+    if v.kind == MobKind::ZombieHorse && v.base.on_ground {
+        let floor = v.base.position[1];
+        let r = mobs.get_mut(rider)?;
+        if let Some(cache) = cache.filter(|c| c.dimension() == r.base.dimension && r.zombie_rider) {
+            land_zombie_dismount(r, floor, cache);
+        }
+    }
+    Some(removed)
+}
+
+fn land_zombie_dismount(
+    rider: &mut MobEntity,
+    floor: f32,
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+) {
+    let [x, _, z] = rider.base.position;
+    let (width, height) = rider.box_size();
+    let (width, height) = (f64::from(width), f64::from(height));
+    // cx-mounted-zombie-bds-01 : la commande déplace le cavalier d'un bloc vers +Z.
+    // shortcut: pour un côté obstrué, essayer les autres cardinaux, à comparer avec BDS sur une pente.
+    for (dx, dz) in [(0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)] {
+        let feet = [x + dx, floor + 0.001, z + dz];
+        let below = [feet[0], floor - 0.01, feet[2]];
+        if crate::mob_physics::fits(cache, feet.map(f64::from), width, height)
+            && !crate::mob_physics::fits(cache, below.map(f64::from), width, height)
+        {
+            rider.base.position = feet;
+            rider.base.on_ground = true;
+            break;
+        }
+    }
+}
+
+fn clear_seat(rider: &mut MobEntity) {
+    rider.base.links.clear();
+    for (key, ty, value) in super::riding::seat_entries(MobKind::Pig, None) {
+        set_meta(&mut rider.base, key, ty, value);
+    }
+}
+
+/// À la mort du cavalier, le client reçoit le retrait du lien avec celui du corps.
+pub(crate) fn rider_death_link(mobs: &MobEntityManager, rider: &MobEntity) -> Option<EntityLink> {
+    let horse = mobs.get(rider.state.vehicle?)?;
+    (horse.kind == MobKind::ZombieHorse && rider.zombie_rider).then(|| EntityLink {
+        immediate: true,
+        ..link(
+            horse.base.entity_unique_id,
+            rider.base.entity_unique_id,
+            link_type::REMOVE,
+        )
+    })
+}
+
+/// Le cheval mort libère son cavalier dès la mort, avant le retrait de son corps.
+pub(crate) fn horse_death_link(
+    mobs: &mut MobEntityManager,
+    horse: &MobEntity,
+) -> Option<EntityLink> {
+    if horse.kind != MobKind::ZombieHorse {
+        return None;
+    }
+    let id = u64::try_from(*horse.state.riders.first()?).ok()?;
+    let rider = mobs.get_mut(id)?;
+    if !rider.zombie_rider || rider.state.vehicle != Some(horse.base.entity_runtime_id) {
+        return None;
+    }
+    rider.state.vehicle = None;
+    clear_seat(rider);
+    Some(EntityLink {
+        immediate: true,
+        rider_initiated: false,
+        ..link(
+            horse.base.entity_unique_id,
+            rider.base.entity_unique_id,
+            link_type::REMOVE,
+        )
+    })
 }
 
 /// Clés de siège du passager.
@@ -283,8 +423,13 @@ pub fn follow(mobs: &mut MobEntityManager) {
         let offset = seat_offset(v, r.kind, seat, v.state.riders.len());
         let feet = seat_position(v, offset);
         let yaw = v.base.yaw;
+        let mounted_zombie = v.kind == MobKind::ZombieHorse && r.zombie_rider;
+        let on_ground = v.base.on_ground;
         if let Some(r) = mobs.get_mut(rider) {
             r.ride_at(feet, yaw);
+            if mounted_zombie {
+                r.base.on_ground = on_ground;
+            }
         }
     }
     // Passager mob disparu (mort, retiré) : sa place se libère. Les joueurs passagers restent.
@@ -355,7 +500,65 @@ mod tests {
         mobs.get_mut(boat).unwrap().base.position[0] += 2.0;
         follow(&mut mobs);
         assert!((mobs.get(cow).unwrap().base.position[0] - 8.7).abs() < 1e-4);
-        assert!(dismount(&mut mobs, cow).is_some());
+        assert!(dismount(&mut mobs, cow, None).is_some());
         assert!(mobs.get(boat).unwrap().state.riders.is_empty());
+    }
+
+    #[test]
+    fn zombie_horse_charges_for_its_rider_and_survives_him() {
+        use crate::ai::{AiEffect, PlayerSnapshot};
+        use crate::event::entity::DamageCause;
+        use crate::world::chunk_cache::ChunkCache;
+
+        let mut cache = ChunkCache::with_shared_storage(None, 7, "flat", 0);
+        for x in [-16, 0, 16] {
+            for z in [-16, 0, 16] {
+                cache.get_block(x, -61, z);
+            }
+        }
+        let mut mobs = MobEntityManager::new();
+        let horse = spawn(&mut mobs, MobKind::ZombieHorse, [8.5, -60.0, 2.5]);
+        let (rider, _) = spawn_zombie_rider(&mut mobs, horse, 2, &mut rand::thread_rng()).unwrap();
+        let player = PlayerSnapshot {
+            runtime_id: 1,
+            position: [8.5, -60.0, 12.5],
+            gamemode: 0,
+            alive: true,
+            held_item: 0,
+            look_dir: [0.0, 0.0, 1.0],
+        };
+        let hit = (0..100).find_map(|_| {
+            mobs.tick(&mut cache, &[player], false)
+                .attack_requests
+                .into_iter()
+                .find(|effect| matches!(effect, AiEffect::Attack { .. }))
+        });
+        assert!(matches!(hit, Some(AiEffect::Attack {
+            attacker_runtime_id, target_runtime_id: 1, damage, kinetic: Some(_), ..
+        }) if attacker_runtime_id == rider && (5.0..=9.0).contains(&damage)));
+        let horse_pos = mobs.get(horse).unwrap().base.position;
+        let rider_pos = mobs.get(rider).unwrap().base.position;
+        assert!(horse_pos[2] > 9.0);
+        assert!((rider_pos[1] - horse_pos[1] - 0.6).abs() < 1e-4);
+
+        assert!(
+            mobs.apply_attack(rider, 100.0, None, DamageCause::Suicide)
+                .unwrap()
+                .died
+        );
+        let mut removal = None;
+        for _ in 0..20 {
+            let tick = mobs.tick(&mut cache, &[player], false);
+            assert!(tick.attack_requests.is_empty());
+            removal = tick
+                .corpses_removed
+                .into_iter()
+                .find_map(|corpse| corpse.dismount)
+                .or(removal);
+        }
+        let removal = removal.unwrap();
+        assert_eq!(removal.link_type, link_type::REMOVE);
+        assert!(removal.immediate && removal.rider_initiated);
+        assert!(mobs.get(horse).unwrap().state.riders.is_empty());
     }
 }

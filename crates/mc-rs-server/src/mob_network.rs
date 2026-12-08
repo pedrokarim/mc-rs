@@ -312,9 +312,14 @@ pub fn broadcast(
         }
         // shortcut: un seul intervalle par mob, celui du joueur le plus proche ; les joueurs plus loin
         // reçoivent donc plus de paquets que chez BDS, à séparer par joueur si un serveur peuplé le montre.
-        let Some(delta) = next_delta(&mob.base, &mut mob.net, update_interval(nearest)) else {
+        let Some(mut delta) = next_delta(&mob.base, &mut mob.net, update_interval(nearest)) else {
             continue;
         };
+        // cx-mounted-zombie-ranges-bds-01 : champ Ticks nul près du joueur, sans saut de paquet.
+        // shortcut: seuil pris entre 10,39 et 10,62 blocs observés, à affiner par paliers.
+        if (mob.kind == MobKind::ZombieHorse || mob.zombie_rider) && nearest < 10.5 {
+            delta.ticks = 0;
+        }
         let bytes = delta.encode();
         for addr in viewers {
             outboxes

@@ -289,7 +289,13 @@ métadonnées du cheval et les 69 du cavalier concordent entre `cx-rythme-nuit-c
 et la première paire de `cx-rythme-nuit-base-bds-01`. Le lien embarqué et celui qui
 suit les deux AddActor ont le type 1, `Immediate = false`, `RiderInitiated = true`
 et une vitesse angulaire nulle. BDS envoie aussi un lien autonome juste avant les
-AddActor. La charge à la lance depuis la selle reste à porter.
+AddActor. Le spawner naturel et l’événement d’invocation utilisent la même création
+de paire. Le zombie dirige le cheval pendant la poursuite et le repositionnement,
+puis emploie la lance à pied si le siège se libère. Un cheval dont le cavalier meurt
+perd sa conduite et reste dans le monde. Dans la salle d’essai, mc-rs porte deux
+coups dans les huit premières secondes de poursuite. BDS en porte six et déplace
+le joueur côté serveur lors du recul. [Mesures en salle et paramètres de
+la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
 ## Écarts mesurés qui restent
 

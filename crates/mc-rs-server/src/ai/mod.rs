@@ -19,6 +19,7 @@ mod bat;
 pub mod behavior;
 pub mod controller;
 pub mod executor;
+pub(crate) mod kinetic;
 pub mod memory;
 pub mod route;
 pub mod sensor;
@@ -68,6 +69,7 @@ pub enum AiEffect {
         attacker_position: [f32; 3],
         target_runtime_id: u64,
         damage: f32,
+        kinetic: Option<kinetic::Hit>,
     },
     /// Le mob `attacker_runtime_id` explose en `center` (creeper). `main.rs`
     /// calcule la destruction de blocs + les dégâts radiaux et retire le mob.

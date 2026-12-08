@@ -229,7 +229,7 @@ fn approach_angle(from: f64, to: f64, step: f64) -> f64 {
 }
 
 /// Hauteur des yeux approximative d'un mob (≈ 0.9 × hauteur de hitbox).
-fn eye_height(kind: crate::mob_entities::MobKind) -> f32 {
+pub(crate) fn eye_height(kind: crate::mob_entities::MobKind) -> f32 {
     let (_w, h) = kind.size();
     h * 0.9
 }

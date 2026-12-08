@@ -171,6 +171,7 @@ impl Executor for MeleeAttackExecutor {
                     attacker_position: ctx.base.position,
                     target_runtime_id: target_id,
                     damage,
+                    kinetic: None,
                 });
             }
             self.attack_tick = 0;
@@ -1248,6 +1249,7 @@ impl Executor for FlyAttackExecutor {
                 attacker_position: ctx.base.position,
                 target_runtime_id: target_id,
                 damage: self.damage,
+                kinetic: None,
             });
         }
         true
@@ -1355,6 +1357,7 @@ impl Executor for CreakingExecutor {
                 attacker_position: ctx.base.position,
                 target_runtime_id: target_id,
                 damage: self.damage,
+                kinetic: None,
             });
         }
         true
@@ -1559,6 +1562,7 @@ impl Executor for GuardianLaserExecutor {
                     attacker_position: ctx.base.position,
                     target_runtime_id: target_id,
                     damage: self.damage,
+                    kinetic: None,
                 });
             }
         }

@@ -77,6 +77,10 @@ pub struct Memory {
     /// Arbalète du pillard : étape du chargement et du tir, recopiée par `mob_entities`
     /// (`mob_crossbow::sync`).
     pub crossbow: Option<crate::mob_crossbow::Stage>,
+    /// La lance agit depuis le zombie et fait marcher l'acteur qui le porte.
+    pub(crate) kinetic_wielder: Option<super::kinetic::Wielder>,
+    pub(crate) kinetic_using: bool,
+    pub(crate) kinetic_look: Option<[f64; 3]>,
     /// Marche de l'emploi du temps d'un villageois (poste, cloche, lit), posée par
     /// `entity_interact::villager_life`.
     pub routine: Option<Routine>,
