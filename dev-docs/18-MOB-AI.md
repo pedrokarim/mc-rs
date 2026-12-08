@@ -252,11 +252,11 @@ Algorithme de Bedrock, à chaque tick de jeu :
 La plupart des monstres de l’Overworld demandent une lumière de bloc nulle et une lumière du ciel
 sous 7 après correction de l’heure ou de l’orage. Les animaux demandent une lumière d’au moins 7
 après correction de l’heure. De nuit, BDS en a fait apparaître dans une seule zone de 9 × 17 blocs.
-Seuls les mobs posés par ce spawner disparaissent, et seulement si leur
-définition porte `minecraft:despawn` (monstres et animaux ; pas le villageois, le golem de fer, le warden ni
-les boss) : à plus de 44 blocs du joueur le plus proche aussitôt, à plus de 32 avec une chance sur 800 par
-tick quand ils sont là depuis 30 s sans avoir été blessés, jamais s'ils sont nommés, apprivoisés, tenus en
-laisse ou montés.
+Les mobs posés par ce spawner et les cavaliers des chevaux zombies peuvent disparaître si leur
+définition porte `minecraft:despawn`. Ils disparaissent aussitôt à plus de 44 blocs du joueur le plus
+proche. Au-delà de 32 blocs, la chance vaut 1 sur 800 par
+tick après 30 s sans blessure. Un nom, l’apprivoisement, une laisse ou un joueur en selle empêche
+la disparition. Le cheval zombie garde cette règle avec son cavalier zombie.
 
 Mesure (`mobs_spawn.json`, joueur immobile en surface au point d'apparition, groupes apparus à moins de
 47 blocs ; un groupe est un tirage du spawner) :
@@ -282,8 +282,7 @@ joueur immobile, apparition naturelle) : au-delà de 30 s passées à plus de 3
 monstre par 74 s d'exposition (10 retraits), mc-rs un par 62 s (8 retraits). L'écart de `mobs_spawn.json`
 (un par 697 s chez BDS, un par 152 s chez mc-rs) reposait sur 2 et 6 retraits : la règle est la même des deux
 côtés. Les mobs invoqués ne disparaissent pas : sur BDS, aucun des 32 zombies et creepers invoqués à 38
-blocs n'a disparu en 6 min, à découvert comme sous un toit ; mc-rs ne fait disparaître que les mobs du
-spawner naturel. Les
+blocs n'a disparu en 6 min, à découvert comme sous un toit. Les
 grottes donnent un tiers de groupes de moins que sur BDS. Les animaux de BDS apparus la nuit sont tous dans la
 même petite zone, sans doute éclairée (non vérifié) ; mc-rs n'en fait apparaître aucun la nuit.
 
@@ -298,8 +297,14 @@ sur mc-rs, contre 5 au passage précédent et 8 sur BDS. Aucun phantom ni slime 
 dans ces trois fenêtres.
 
 Le filtre `is_snow_covered` vaut toujours faux. Le spawner tire 5 % de bébés
-pour tous les animaux ; huit règles sans `MobKind` (axolotl, chameau momifié, grenouille, nautile, parched,
-patrouille de pillards, cube de soufre, cheval zombie) ne font rien apparaître.
+pour tous les animaux. Sept règles attendent un `MobKind` (axolotl, chameau momifié, grenouille, nautile,
+parched, patrouille de pillards et cube de soufre).
+
+L’événement de troupeau `minecraft:spawn_adult_with_rider` crée un cheval zombie adulte et un
+zombie équipé via `minecraft:spawn_as_rider`. Le spawner utilise le système commun de monture.
+Le cheval ouvre la paire d’AddActor avec le lien de type 1, suivi du zombie adulte et du
+`SetActorLink` une fois les deux acteurs visibles. Les [relevés et fichiers du pack
+BDS](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#chevaux-zombies) détaillent la règle.
 
 ### Rythme de nuit en monde plat
 
@@ -342,7 +347,12 @@ Xbox Live avant la connexion.
 La population visible moyenne vaut 9,46 sur BDS et 9,92 sur mc-rs. Le bot voit 220 et 251
 retraits sans mort annoncée, dont 196 et 225 avec une dernière position à 42 blocs ou plus.
 La durée médiane avant retrait vaut 36,61 s et 28,10 s (Kaplan–Meier). BDS publie deux
-chevaux zombies et leurs cavaliers. Les chevaux zombies restent absents de mc-rs.
+chevaux zombies et leurs cavaliers. Le binaire mc-rs de cette série en publie zéro.
+
+Après l’ajout de la règle du cheval zombie, les deux fenêtres de contrôle donnent 39 et 40
+autres monstres sur BDS, puis 52 et 42 sur mc-rs. Les six rejeux mc-rs totalisent
+282 autres monstres en 30 minutes (9,40/min). L’ensemble des quinze fenêtres BDS en
+donne 695 en 75 minutes (9,27/min).
 
 ## Coût
 

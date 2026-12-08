@@ -245,6 +245,52 @@ sont visibles ensemble après qu’une des premières a volé à cinq chunks
 du nouveau point d’apparition. Les 47 `AddActor` placent les pieds
 sur le sol et les coordonnées x et z à 0,49 bloc dans la colonne tirée.
 
+## Chevaux zombies
+
+La règle `zombie_horse.json` de `vanilla_1.26.0/__brarchive/spawn_rules.brarchive` (BDS Windows
+1.26.66.1) ajoute un poids de 5 à la population `monster`. Elle demande une surface d’herbe,
+une lumière effective de 0 à 7 avec correction de météo, et la difficulté facile à difficile.
+Les biomes doivent porter `plains`, `ice_plains` ou `savanna`. Le troupeau est d’un cheval
+adulte avec l’événement `minecraft:spawn_adult_with_rider`.
+Le filtre `minecraft:grass` du pack correspond au `minecraft:grass_block` du monde plat.
+
+Le composant `addrider` du cheval (`zombie_horse.json` dans les entités de `vanilla_1.26.30`)
+déclenche `minecraft:spawn_as_rider` sur un zombie (`zombie.json` dans les entités de
+`vanilla_1.26.50`). Le zombie porte une lance de fer selon `zombie_rider_equipment.json`
+dans les tables d’entités de `vanilla_1.26.0`. Sur le monde plat, les AddActor donnent les
+pieds du cheval à y = −60 et ceux du zombie à y = −59,4, avec un décalage initial de −0,2
+sur z. BDS envoie le lien de type 1 avant les deux acteurs, dans l’AddActor du cheval, puis
+après les deux acteurs. Le paquet AddActor du cavalier a une liste de liens vide.
+
+Le scénario `cx-chevaux-definitions-bds` déclenche le même événement par commande. Le cheval
+garde le siège 0 dans `LinksTag`, et le zombie garde son groupe `minecraft:zombie_rider`
+dans `definitions`. Le passage en paisible retire le zombie. Le cheval reste dans le monde.
+Dans la sauvegarde naturelle de `cx-rythme-nuit-base-bds-05`, le cheval porte `NaturalSpawn`
+et `Surface`. Les deux acteurs peuvent disparaître sans avoir pris de coup.
+
+Le scénario `cx-rythme-nuit` joue cinq minutes à minuit en monde plat, sur un monde neuf
+par fenêtre. La référence BDS rassemble les douze fenêtres des séries de rythme et
+les trois nouvelles fenêtres `cx-rythme-nuit-chevaux-bds`. Les chevaux et leurs cavaliers
+sont comptés à leur premier AddActor.
+
+| Série | Durée | Chevaux | Cavaliers | Autres monstres |
+|---|---:|---:|---:|---:|
+| BDS 1.26.66.1 | 75 min | 9 | 9 | 695 |
+| mc-rs avant le correctif | 60 min | 0 | 0 | 580 |
+| mc-rs après le correctif | 30 min | 1 | 1 | 282 |
+
+Le taux de chevaux vaut 0,120/min sur BDS et 0,033/min sur mc-rs après correction.
+Le rapport mc-rs / BDS vaut 0,278 (IC à 95 % de 0,006 à 2,005 par un modèle de
+Poisson conditionnel). Avec un seul couple sur mc-rs, la mesure laisse une large
+incertitude sur le taux.
+
+Les dix couples observés ont chacun un zombie adulte à la lance de fer. Les 72
+métadonnées du cheval et les 69 du cavalier concordent entre `cx-rythme-nuit-chevaux-mcrs-01`
+et la première paire de `cx-rythme-nuit-base-bds-01`. Le lien embarqué et celui qui
+suit les deux AddActor ont le type 1, `Immediate = false`, `RiderInitiated = true`
+et une vitesse angulaire nulle. BDS envoie aussi un lien autonome juste avant les
+AddActor. La charge à la lance depuis la selle reste à porter.
+
 ## Écarts mesurés qui restent
 
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
@@ -296,7 +342,7 @@ sur le sol et les coordonnées x et z à 0,49 bloc dans la colonne tirée.
 
 ## Absent
 
-- Huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
+- Sept règles d’apparition sans `MobKind` (voir 18-MOB-AI).
 - Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
   des mobs.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et

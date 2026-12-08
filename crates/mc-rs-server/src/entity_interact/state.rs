@@ -323,9 +323,16 @@ impl MobState {
         // autres montures (lama, chameau, cochon, arpenteur) vient de leur définition vanilla
         // (`entity::mob_attributes`).
         match kind {
-            MobKind::Horse | MobKind::Donkey | MobKind::Mule => {
-                let movement = 0.1125 + rng.gen::<f32>() * 0.225;
-                let jump = 0.4 + rng.gen::<f32>() * 0.6;
+            MobKind::Horse | MobKind::Donkey | MobKind::Mule | MobKind::ZombieHorse => {
+                let (movement, jump) = if kind == MobKind::ZombieHorse {
+                    // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json.
+                    (rng.gen_range(0.205..0.275), rng.gen_range(0.5..0.7))
+                } else {
+                    (
+                        0.1125 + rng.gen::<f32>() * 0.225,
+                        0.4 + rng.gen::<f32>() * 0.6,
+                    )
+                };
                 // Vitesse tirée pour chaque cheval : remplace celle de la définition (milieu de l'intervalle).
                 if let Some(a) = base
                     .attributes
@@ -337,8 +344,14 @@ impl MobState {
                     base.attributes
                         .push(attribute("minecraft:movement", movement));
                 }
-                base.attributes
-                    .push(attribute("minecraft:horse.jump_strength", jump));
+                let jump = attribute("minecraft:horse.jump_strength", jump);
+                if kind == MobKind::ZombieHorse {
+                    // AddActor de BDS 1.26.66.1, cx-rythme-nuit-base-bds-01 :
+                    // le saut précède les trois attributs de frottement, rebond et traînée.
+                    base.attributes.insert(base.attributes.len() - 3, jump);
+                } else {
+                    base.attributes.push(jump);
+                }
                 if kind == MobKind::Horse {
                     set_meta(
                         base,
@@ -384,11 +397,14 @@ impl MobState {
     }
 
     /// Mob qui ne doit pas disparaître : nommé, apprivoisé, en laisse ou monté.
-    pub fn persistent(&self) -> bool {
+    pub fn persistent(&self, kind: MobKind) -> bool {
         self.owner.is_some()
             || self.custom_name.is_some()
             || self.leash_holder.is_some()
-            || !self.riders.is_empty()
+            // cx-rythme-nuit-base-bds-05 : le cheval naturel garde son LinksTag sans Persistent.
+            || self.riders.iter().any(|id| {
+                kind != MobKind::ZombieHorse || crate::player_registry::is_player_unique(*id)
+            })
     }
 }
 

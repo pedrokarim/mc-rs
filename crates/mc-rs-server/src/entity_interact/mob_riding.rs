@@ -59,6 +59,11 @@ fn rideable(vehicle: &MobEntity, rider: MobKind) -> Option<Rideable> {
         MobKind::Panda => r(&[[0.0, 1.025, 0.0]], Some(BABY_UNDEAD)),
         MobKind::Horse if wild => r(&[[0.0, 1.1, -0.2]], Some(&["player", "baby_undead"])),
         MobKind::Horse => r(&[[0.0, 1.1, -0.2]], Some(PLAYER)),
+        // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json, horse_wild.
+        // Le siège réseau du mob est à 0,6 selon les AddActor de cx-rythme-nuit-base-bds-01.
+        MobKind::ZombieHorse if wild && !vehicle.baby => {
+            r(&[[0.0, 0.6, -0.2]], Some(&["zombie_rider", "baby_undead"]))
+        }
         MobKind::Donkey if wild => r(&[[0.0, 0.925, -0.2]], Some(&["player", "baby_undead"])),
         MobKind::Donkey => r(&[[0.0, 0.925, -0.2]], Some(PLAYER)),
         MobKind::Mule if wild => r(&[[0.0, 0.975, -0.2]], Some(&["player", "baby_undead"])),
@@ -140,9 +145,10 @@ fn can_mount(mobs: &MobEntityManager, rider: u64, vehicle: u64) -> bool {
     let Some(rideable) = rideable(v, r.kind) else {
         return false;
     };
-    let fits = rideable
-        .families
-        .is_none_or(|wanted| families(r.kind, r.baby).iter().any(|f| wanted.contains(f)));
+    let fits = rideable.families.is_none_or(|wanted| {
+        families(r.kind, r.baby).iter().any(|f| wanted.contains(f))
+            || (r.zombie_rider && wanted.contains(&"zombie_rider"))
+    });
     fits && v.state.riders.len() < rideable.seats.len()
 }
 
@@ -183,7 +189,10 @@ pub fn mount(mobs: &mut MobEntityManager, rider: u64, vehicle: u64) -> Option<En
     let feet = seat_position(v, offset);
     let r = mobs.get_mut(rider)?;
     r.state.vehicle = Some(vehicle);
-    r.base.links.push(added.clone());
+    // Dans le relevé des chevaux zombies, seul l'AddActor de la monture porte le lien.
+    if vehicle_kind != MobKind::ZombieHorse {
+        r.base.links.push(added.clone());
+    }
     r.base.position = feet;
     r.base.velocity = [0.0; 3];
     for (key, ty, value) in super::riding::seat_entries(vehicle_kind, Some(offset)) {

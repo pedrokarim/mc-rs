@@ -2,6 +2,8 @@
 
 pub fn mob_max_hp(entity_type: &str) -> f32 {
     match entity_type {
+        // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json.
+        "minecraft:zombie_horse" => 25.0,
         // Hostile
         "minecraft:zombie" | "minecraft:husk" | "minecraft:zombie_villager" => 20.0,
         "minecraft:drowned" => 20.0,

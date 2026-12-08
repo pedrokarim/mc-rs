@@ -90,6 +90,18 @@ impl MobEntity {
         );
         self.save_variants(&mut c);
         self.save_links(&mut c, start);
+        if self.zombie_rider {
+            // cx-chevaux-definitions-bds : le groupe du cavalier survit à la descente de selle.
+            put(
+                &mut c,
+                "definitions",
+                NbtTag::List(vec![
+                    NbtTag::String("+minecraft:zombie".to_owned()),
+                    NbtTag::String("+minecraft:zombie_adult".to_owned()),
+                    NbtTag::String("+minecraft:zombie_rider".to_owned()),
+                ]),
+            );
+        }
         if is_vehicle(self.kind) {
             if self.kind == MobKind::HopperMinecart {
                 // Les 5 cases aspirées (`hopper_minecart.rs`), sous la clé des autres coffres d'entité.
@@ -180,7 +192,10 @@ impl MobEntity {
                 put(c, "Surface", NbtTag::Byte(1));
             }
         }
-        if self.natural.is_none() || self.state.persistent() || self.persistence_required {
+        if (self.natural.is_none() && !self.zombie_rider)
+            || self.state.persistent(self.kind)
+            || self.persistence_required
+        {
             put(c, "Persistent", NbtTag::Byte(1));
         }
         let attributes = self
@@ -403,6 +418,10 @@ impl MobEntity {
     }
 
     fn load_living(&mut self, c: &NbtCompound) {
+        self.zombie_rider = self.kind == MobKind::Zombie
+            && n::list(c, "definitions").iter().any(
+                |tag| matches!(tag, NbtTag::String(group) if group == "+minecraft:zombie_rider"),
+            );
         self.natural = n::flag(c, "NaturalSpawn").then(|| {
             if n::flag(c, "Surface") {
                 crate::mob_spawner::SpawnPlace::Surface
@@ -410,7 +429,8 @@ impl MobEntity {
                 crate::mob_spawner::SpawnPlace::Cave
             }
         });
-        self.persistence_required = self.natural.is_some() && n::flag(c, "Persistent");
+        self.persistence_required =
+            (self.natural.is_some() || self.zombie_rider) && n::flag(c, "Persistent");
         for tag in n::list(c, "Attributes") {
             let NbtTag::Compound(t) = tag else {
                 continue;

@@ -309,8 +309,8 @@ impl Pass<'_> {
                     {
                         continue;
                     }
-                // Le phantom utilise la plage de lumière de sa règle.
-                } else if kind != MobKind::Phantom
+                // Le phantom et le cheval zombie utilisent la plage de lumière de leur règle.
+                } else if !matches!(kind, MobKind::Phantom | MobKind::ZombieHorse)
                     && rule.population == Population::Monster
                     && self.dimension == 0
                     && (block_light > 0 || sky_light >= 7)
@@ -400,13 +400,16 @@ impl Pass<'_> {
                 break;
             }
             member = permuted(rng, member, &condition.permute);
+            // vanilla_1.26.0/__brarchive/spawn_rules.brarchive, zombie_horse.json.
+            let with_rider = member == MobKind::ZombieHorse
+                && condition.herd_event.as_deref() == Some("minecraft:spawn_adult_with_rider");
             let feet = if member == MobKind::Phantom {
                 let Some(position) = phantom::position(self, rng, feet) else {
                     continue;
                 };
                 position
-            } else if member == MobKind::Bat {
-                // Les chauves-souris naturelles de BDS arrivent à 0,49 sur les deux axes horizontaux.
+            } else if matches!(member, MobKind::Bat | MobKind::ZombieHorse) {
+                // AddActor de BDS 1.26.66.1, cx-bat-cave-bds-02 et cx-rythme-nuit-base-bds-01.
                 [pos[0] as f32 + 0.49, feet[1], pos[2] as f32 + 0.49]
             } else {
                 feet
@@ -447,6 +450,9 @@ impl Pass<'_> {
             if let Some(entry) = Counted::new(member, place, feet) {
                 self.counted.push(entry);
             }
+            if with_rider {
+                self.spawn_zombie_horse_rider(rng, rid, feet);
+            }
             spawned += 1;
         }
         tracing::debug!(
@@ -456,6 +462,35 @@ impl Pass<'_> {
             place,
             population
         );
+    }
+
+    fn spawn_zombie_horse_rider<R: Rng>(&mut self, rng: &mut R, horse: u64, feet: [f32; 3]) {
+        use mc_rs_proto::packets::player::entity_flags;
+
+        // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json, addrider.
+        // vanilla_1.26.50/__brarchive/entities.brarchive, zombie.json, spawn_as_rider.
+        let mut rider = MobEntity::spawn(MobKind::Zombie, feet);
+        rider.zombie_rider = true;
+        // vanilla_1.26.0/__brarchive/loot_tables/entities.brarchive, zombie_rider_equipment.json.
+        rider.equipment = crate::mob_equipment::roll_equipment_table(
+            "minecraft:zombie_rider_equipment",
+            self.difficulty,
+            rng,
+        );
+        let rider_id = rider.base.entity_runtime_id;
+        self.mobs.insert(rider);
+        self.mobs.set_dimension(rider_id, self.dimension);
+        if crate::entity_interact::mob_riding::mount(self.mobs, rider_id, horse).is_none() {
+            self.mobs.remove(rider_id);
+            return;
+        }
+        // Paires naturelles de cx-rythme-nuit-base-bds-01, avant le premier déplacement.
+        let horse = self.mobs.get_mut(horse).expect("monture créée");
+        horse.base.set_entity_flag(entity_flags::NO_AI, false);
+        horse.base.set_entity_flag(entity_flags::BREATHING, true);
+        horse.base.velocity[1] = -0.0784;
+        let rider = self.mobs.get_mut(rider_id).expect("cavalier créé");
+        rider.base.set_entity_flag(entity_flags::NO_AI, false);
     }
 }
 
@@ -595,7 +630,6 @@ mod tests {
                 "minecraft:parched",
                 "minecraft:pillager_patrol",
                 "minecraft:sulfur_cube",
-                "minecraft:zombie_horse",
             ]
         );
     }
@@ -640,6 +674,69 @@ mod tests {
         assert_eq!(herd_size((2, 4), 0.5), 3);
         assert_eq!(herd_size((2, 4), 0.9), 4);
         assert_eq!(herd_size((1, 1), 0.9), 1);
+    }
+
+    #[test]
+    fn zombie_horse_rule_spawns_an_adult_rider_on_grass() {
+        let mut cache = ChunkCache::with_shared_storage(None, 7, "flat", 0);
+        let point = [30, -60, 2];
+        let grass = cache.get_block(30, -61, 2);
+        assert_eq!(grass, BLOCKS.grass_block);
+        let mut mobs = MobEntityManager::new();
+        let mut pass = Pass {
+            cache: &mut cache,
+            mobs: &mut mobs,
+            players: vec![[0.5, -60.0, 0.5]],
+            phantom_players: &[],
+            counted: Vec::new(),
+            difficulty: 2,
+            sky_reduction: 11,
+            thunder: false,
+            world_time: 18_000,
+            dimension: 0,
+        };
+        // Le dernier poids de la liste des plaines est celui du cheval zombie.
+        let mut rng = rand::rngs::mock::StepRng::new(0xff00_0000, 0);
+        pass.attempt_at(
+            &mut rng,
+            point,
+            BLOCKS.stone,
+            BLOCKS.air,
+            SpawnPlace::Surface,
+        );
+        assert_eq!(pass.mobs.all().count(), 0);
+        pass.attempt_at(&mut rng, point, grass, BLOCKS.air, SpawnPlace::Surface);
+        assert_eq!(pass.mobs.all().count(), 2);
+        let horse = pass
+            .mobs
+            .all()
+            .find(|mob| mob.kind == MobKind::ZombieHorse)
+            .unwrap();
+        let rider = pass
+            .mobs
+            .all()
+            .find(|mob| mob.kind == MobKind::Zombie)
+            .unwrap();
+        assert_eq!(horse.natural, Some(SpawnPlace::Surface));
+        assert!(!horse.baby && !rider.baby);
+        assert_eq!(rider.state.vehicle, Some(horse.base.entity_runtime_id));
+        assert_eq!(
+            horse.base.links[0].rider_unique_id,
+            rider.base.entity_unique_id
+        );
+        assert!(rider.base.links.is_empty());
+        assert_eq!(rider.base.position, [30.49, -59.4, 2.49 - 0.2]);
+        assert_eq!(
+            rider.equipment.mainhand.as_ref().map(|item| item.id),
+            crate::item_registry::network_id("minecraft:iron_spear"),
+        );
+        // Sauvegarde naturelle de cx-rythme-nuit-base-bds-05.
+        let horse_nbt = horse.save_nbt(1);
+        assert!(horse_nbt.contains_key("NaturalSpawn") && horse_nbt.contains_key("LinksTag"));
+        assert!(!horse_nbt.contains_key("Persistent"));
+        let rider_nbt = rider.save_nbt(1);
+        assert!(!rider_nbt.contains_key("NaturalSpawn") && !rider_nbt.contains_key("Persistent"));
+        assert!(MobEntity::load_nbt(&rider_nbt, 0).unwrap().zombie_rider);
     }
 
     /// Le plafond de population laisse une place au groupe de zombies. La densité laisse
@@ -792,8 +889,22 @@ mod tests {
             let d =
                 ((m.base.position[0] - 0.5).powi(2) + (m.base.position[2] - 0.5).powi(2)).sqrt();
             assert!((20.0..=45.0).contains(&d), "{:?} à {d}", m.kind);
-            assert!(m.kind.is_hostile(), "{:?}", m.kind);
-            assert_eq!(m.natural, Some(SpawnPlace::Surface));
+            if m.zombie_rider {
+                assert!(m.natural.is_none());
+                assert!(m
+                    .state
+                    .vehicle
+                    .and_then(|id| mobs.get(id))
+                    .is_some_and(|horse| horse.kind == MobKind::ZombieHorse
+                        && horse.natural == Some(SpawnPlace::Surface)));
+            } else {
+                assert!(
+                    m.kind.is_hostile() || m.kind == MobKind::ZombieHorse,
+                    "{:?}",
+                    m.kind
+                );
+                assert_eq!(m.natural, Some(SpawnPlace::Surface));
+            }
         }
         // Plafond de surface des monstres : 8 dans la zone de 9 × 9 chunks autour de chaque tentative.
         let counted = spawned

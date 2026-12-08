@@ -16,6 +16,7 @@ use std::net::SocketAddr;
 
 use mc_rs_proto::batch;
 use mc_rs_proto::codec;
+use mc_rs_proto::packets::entity::{EntityLink, SetActorLink};
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{angle_byte, MoveActorDelta, RemoveEntity};
 use mc_rs_raknet::protocol::datagram::Reliability;
@@ -24,7 +25,7 @@ use mc_rs_raknet::RakNetServer;
 use crate::connection::Connection;
 use crate::entity::EntityBase;
 use crate::entity_culling::{classify_transition, VisibilityTransition};
-use crate::mob_entities::{MobEntity, MobEntityManager};
+use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
 
 /// Mob qui vient d'apparaître (`/summon`, œuf d'apparition) : joueurs de sa dimension qui l'ont à portée,
 /// qui le comptent désormais parmi leurs entités visibles, et paquets à leur envoyer dans l'ordre de BDS :
@@ -160,12 +161,55 @@ pub fn next_delta(
 #[derive(Default)]
 struct Outbox {
     packets: Vec<Vec<u8>>,
+    mounts: HashMap<i64, MountReveal>,
+}
+
+/// Acteurs de la paire qui entrent dans la vue d'un joueur à ce tick.
+struct MountReveal {
+    link: EntityLink,
+    horse: Vec<(u32, Vec<u8>)>,
+    rider: Vec<(u32, Vec<u8>)>,
 }
 
 impl Outbox {
     fn push(&mut self, id: u32, payload: &[u8]) {
         crate::connection::dump_outgoing_packet(id, payload);
         self.packets.push(codec::encode_packet(id, payload));
+    }
+
+    fn reveal_mount_actor(&mut self, mob: &MobEntity, add: Vec<u8>, link: &EntityLink) {
+        let mount = self
+            .mounts
+            .entry(link.ridden_unique_id)
+            .or_insert_with(|| MountReveal {
+                link: link.clone(),
+                horse: Vec::new(),
+                rider: Vec::new(),
+            });
+        let packets = if mob.kind == MobKind::ZombieHorse {
+            &mut mount.horse
+        } else {
+            &mut mount.rider
+        };
+        packets.push((packet_id::ADD_ACTOR, add));
+        packets.extend(mob.show_packets());
+    }
+
+    fn publish_mounts(&mut self, visible: &std::collections::HashSet<i64>) {
+        for mount in std::mem::take(&mut self.mounts).into_values() {
+            // cx-rythme-nuit-base-bds-01 : le cheval précède le zombie, puis le client reçoit le lien.
+            for (id, payload) in mount.horse.into_iter().chain(mount.rider) {
+                self.push(id, &payload);
+            }
+            if visible.contains(&mount.link.ridden_unique_id)
+                && visible.contains(&mount.link.rider_unique_id)
+            {
+                self.push(
+                    packet_id::SET_ACTOR_LINK,
+                    &SetActorLink { link: mount.link }.encode(),
+                );
+            }
+        }
     }
 }
 
@@ -178,11 +222,30 @@ pub fn broadcast(
     dimension: i32,
 ) {
     let mut outboxes: HashMap<SocketAddr, Outbox> = HashMap::new();
+    let mut mount_links = HashMap::new();
+    for horse in mobs
+        .all()
+        .filter(|mob| mob.kind == MobKind::ZombieHorse && mob.base.dimension == dimension)
+    {
+        for link in &horse.base.links {
+            let Ok(rider) = u64::try_from(link.rider_unique_id) else {
+                continue;
+            };
+            if mobs
+                .get(rider)
+                .is_some_and(|mob| mob.state.vehicle == Some(horse.base.entity_runtime_id))
+            {
+                mount_links.insert(link.ridden_unique_id, link.clone());
+                mount_links.insert(link.rider_unique_id, link.clone());
+            }
+        }
+    }
     for mob in mobs.all_mut() {
         if mob.base.dimension != dimension {
             continue;
         }
         let id = mob.base.entity_unique_id;
+        let mount_link = mount_links.get(&id);
         let mut add: Option<Vec<u8>> = None;
         let mut nearest = f32::MAX;
         let mut viewers: Vec<SocketAddr> = Vec::new();
@@ -225,6 +288,10 @@ pub fn broadcast(
                 VisibilityTransition::JustEntered => {
                     let bytes = add.get_or_insert_with(|| mob.add_actor_packet());
                     let outbox = outboxes.entry(*addr).or_default();
+                    if let Some(link) = mount_link {
+                        outbox.reveal_mount_actor(mob, bytes.clone(), link);
+                        continue;
+                    }
                     outbox.push(packet_id::ADD_ACTOR, bytes);
                     for (id, payload) in mob.show_packets() {
                         outbox.push(id, &payload);
@@ -256,10 +323,11 @@ pub fn broadcast(
                 .push(packet_id::MOVE_ACTOR_DELTA, &bytes);
         }
     }
-    for (addr, outbox) in outboxes {
+    for (addr, mut outbox) in outboxes {
         let Some(conn) = connections.get_mut(&addr) else {
             continue;
         };
+        outbox.publish_mounts(&conn.visible_entities);
         let payload = batch::encode_batch(&outbox.packets, conn.compression_algo(), 1);
         let mut raw = Vec::with_capacity(1 + payload.len());
         raw.push(0xFE);

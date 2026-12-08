@@ -142,6 +142,7 @@ pub enum MobKind {
     Chicken,
     Rabbit,
     Horse,
+    ZombieHorse,
     Donkey,
     Mule,
     Cat,
@@ -234,6 +235,7 @@ impl MobKind {
         Self::Chicken,
         Self::Rabbit,
         Self::Horse,
+        Self::ZombieHorse,
         Self::Donkey,
         Self::Mule,
         Self::Cat,
@@ -930,6 +932,18 @@ impl MobKind {
                 0.3,
                 &["minecraft:golden_apple", "minecraft:golden_carrot"]
             ),
+            // vanilla_1.26.30/__brarchive/entities.brarchive, zombie_horse.json.
+            Self::ZombieHorse => d!(
+                "minecraft:zombie_horse",
+                "Cheval zombie",
+                1.4,
+                1.6,
+                Passive,
+                Passive,
+                0.0,
+                0.24,
+                &["minecraft:red_mushroom"]
+            ),
             Self::Donkey => d!(
                 "minecraft:donkey",
                 "Donkey",
@@ -1391,6 +1405,7 @@ impl MobKind {
                 | Self::Skeleton
                 | Self::Stray
                 | Self::Bogged
+                | Self::ZombieHorse
         )
     }
 
@@ -1486,7 +1501,10 @@ impl MobKind {
         // Exceptions vanilla : stériles malgré une nourriture (utilisée pour la
         // séduction/l'apprivoisement, pas la reproduction). Le mulet est un
         // hybride stérile ; le tatou et le perroquet ne se reproduisent pas.
-        if matches!(self, Self::Mule | Self::Armadillo | Self::Parrot) {
+        if matches!(
+            self,
+            Self::Mule | Self::Armadillo | Self::Parrot | Self::ZombieHorse
+        ) {
             return false;
         }
         // Le loup et le lama sont neutres et se reproduisent (le loup une fois apprivoisé).
@@ -1606,6 +1624,8 @@ pub struct MobEntity {
     pub state: crate::entity_interact::state::MobState,
     /// Objets en main et armure (`mob_equipment.rs`).
     pub equipment: crate::mob_equipment::Equipment,
+    /// Groupe minecraft:zombie_rider de l'événement minecraft:spawn_as_rider.
+    pub zombie_rider: bool,
     /// Sorts de l'évocateur et minuterie des vex invoqués (`mob_spells.rs`).
     pub spell: crate::mob_spells::Caster,
     /// Cible prise au tick précédent : son `mob.warning` à envoyer à ce tick.
@@ -1670,6 +1690,7 @@ impl MobEntity {
             teleport_delay: crate::mob_teleport::random_delay(),
             state,
             equipment: Default::default(),
+            zombie_rider: false,
             spell: Default::default(),
             warning_due: false,
         };
@@ -2264,7 +2285,10 @@ impl MobEntityManager {
     pub fn mark_natural(&mut self, entity_runtime_id: u64, place: crate::mob_spawner::SpawnPlace) {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.natural = Some(place);
-            e.defer_initial_tick = matches!(e.kind, MobKind::Phantom | MobKind::Bat);
+            e.defer_initial_tick = matches!(
+                e.kind,
+                MobKind::Phantom | MobKind::Bat | MobKind::ZombieHorse
+            );
         }
     }
 
@@ -2593,6 +2617,8 @@ impl MobEntityManager {
             // hardcodé pour rester rétro-compatible.
             let loot_table = match size_loot {
                 Some(table) => table,
+                // vanilla_1.26.50/__brarchive/entities.brarchive, zombie.json, zombie_rider.
+                None if entity.zombie_rider => Some("minecraft:zombie_rider"),
                 None => Some(actor_type),
             };
             let mut drops = if !self.mob_loot {
@@ -2807,11 +2833,13 @@ impl MobEntityManager {
 
             entity.attack_time = entity.attack_time.saturating_sub(1);
 
-            // --- Disparition loin des joueurs (mobs du spawner naturel seulement) ---
+            // --- Disparition loin des joueurs ---
             entity.no_action_ticks = entity.no_action_ticks.saturating_add(1);
-            if entity.natural.is_some()
+            // Le cavalier créé par addrider disparaît aussi. BDS n'écrit ni NaturalSpawn ni
+            // Persistent dans sa sauvegarde (cx-rythme-nuit-base-bds-05).
+            if (entity.natural.is_some() || entity.zombie_rider)
                 && entity.kind.can_despawn()
-                && !entity.state.persistent()
+                && !entity.state.persistent(entity.kind)
                 && !entity.persistence_required
                 && !players.is_empty()
             {

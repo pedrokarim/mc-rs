@@ -370,11 +370,16 @@ fn roll_table<R: Rng>(key: &str, difficulty: i32, rng: &mut R, out: &mut Vec<Str
 
 /// Équipement d'un mob `identifier` qui apparaît, à la difficulté `difficulty` (0 à 3).
 pub fn roll<R: Rng>(identifier: &str, difficulty: i32, rng: &mut R) -> Equipment {
-    let mut equipment = Equipment::default();
     let Some(table) = crate::mob_definitions::get(identifier).and_then(|d| d.equipment.as_deref())
     else {
-        return equipment;
+        return Equipment::default();
     };
+    roll_equipment_table(table, difficulty, rng)
+}
+
+/// Tire l'équipement d'un groupe de composants qui fournit sa propre table.
+pub fn roll_equipment_table<R: Rng>(table: &str, difficulty: i32, rng: &mut R) -> Equipment {
+    let mut equipment = Equipment::default();
     let mut names = Vec::new();
     roll_table(table, difficulty, rng, &mut names);
     for name in names {

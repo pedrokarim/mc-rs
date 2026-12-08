@@ -62,6 +62,7 @@ pub struct Condition {
     pub difficulty: Option<(i32, i32)>,
     pub weight: u32,
     pub herd: (u32, u32),
+    pub herd_event: Option<String>,
     /// Blocs sur lesquels l'entité peut apparaître (`spawns_on_block_filter`) ; tous si absent.
     pub on_blocks: Option<Vec<String>>,
     /// Blocs sur lesquels elle ne peut pas (`spawns_on_block_prevented_filter`).
@@ -116,7 +117,7 @@ fn int(v: &Value, key: &str) -> Option<i64> {
     v.get(key).and_then(Value::as_i64)
 }
 
-fn parse_condition(c: &serde_json::Map<String, Value>) -> Condition {
+fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
     let get = |k: &str| c.get(&format!("minecraft:{k}"));
     let brightness = get("brightness_filter").map(|b| Brightness {
         min: int(b, "min").unwrap_or(0) as u8,
@@ -152,7 +153,23 @@ fn parse_condition(c: &serde_json::Map<String, Value>) -> Condition {
             .unwrap_or(0)
             .max(0) as u32,
         herd,
-        on_blocks: get("spawns_on_block_filter").map(block_list),
+        herd_event: get("herd")
+            .and_then(|h| h.get("event"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        on_blocks: get("spawns_on_block_filter").map(|value| {
+            let mut blocks = block_list(value);
+            if id == "minecraft:zombie_horse" {
+                for block in &mut blocks {
+                    // BDS 1.26.66.1, vanilla_1.26.0/spawn_rules/zombie_horse.json :
+                    // "grass" désigne le bloc d'herbe où naissent les chevaux en monde plat.
+                    if block == "minecraft:grass" {
+                        *block = "minecraft:grass_block".to_owned();
+                    }
+                }
+            }
+            blocks
+        }),
         not_on_blocks: get("spawns_on_block_prevented_filter")
             .map(block_list)
             .unwrap_or_default(),
@@ -205,11 +222,16 @@ static SPAWN_RULES: LazyLock<Vec<(String, Rule)>> = LazyLock::new(|| {
     let mut rules: Vec<(String, Rule)> = raw
         .into_iter()
         .filter_map(|(id, r)| {
+            let conditions = r
+                .conditions
+                .iter()
+                .map(|c| parse_condition(&id, c))
+                .collect();
             Some((
                 id,
                 Rule {
                     population: Population::parse(&r.population_control)?,
-                    conditions: r.conditions.iter().map(parse_condition).collect(),
+                    conditions,
                 },
             ))
         })
