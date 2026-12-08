@@ -82,8 +82,8 @@
   },
   "Effets": {
    "vérifié": 0,
-   "fait": 26,
-   "partiel": 11,
+   "fait": 28,
+   "partiel": 9,
    "à évaluer": 0,
    "absent": 1
   },
@@ -34091,8 +34091,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:haste",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans connection/block_breaking.rs",
    "evidence": ""
   },
   {
@@ -34154,8 +34154,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:mining_fatigue",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans connection/block_breaking.rs",
    "evidence": ""
   },
   {

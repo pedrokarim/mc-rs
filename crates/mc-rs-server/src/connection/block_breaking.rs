@@ -11,6 +11,7 @@ use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent, UpdateBlock};
 
 use crate::block_break::{self, BreakProfile, HeldTool, MinerState};
+use crate::effects::EffectKind;
 use crate::enchantments::EnchantmentKind;
 use crate::item_entities::PendingItemEntitySpawn;
 use crate::world::block_registry::BLOCKS;
@@ -164,10 +165,8 @@ impl Connection {
             // cassage progressif n'a lieu.
             flying: false,
             underwater_without_aqua_affinity: helmet == 0 && self.is_underwater(),
-            // mc-rs ne tient pas encore d'effets par joueur : Célérité et Fatigue de minage restent
-            // sans effet ici (dev-docs/36-CASSAGE-DE-BLOCS.md).
-            haste: 0,
-            mining_fatigue: 0,
+            haste: self.player.effects.level(EffectKind::Haste),
+            mining_fatigue: self.player.effects.level(EffectKind::MiningFatigue),
         }
     }
 

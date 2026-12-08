@@ -353,8 +353,8 @@ pub struct MinerState {
     /// Yeux sous l'eau sans Affinité aquatique sur le casque.
     pub underwater_without_aqua_affinity: bool,
     /// Niveaux d'effet (amplificateur + 1), 0 sans l'effet.
-    pub haste: u8,
-    pub mining_fatigue: u8,
+    pub haste: u32,
+    pub mining_fatigue: u32,
 }
 
 /// Progression par tick de jeu, 1 = bloc cassé (PMMP
@@ -375,11 +375,11 @@ pub fn break_progress_per_tick(profile: &BreakProfile, tool: &HeldTool, miner: &
     }
     let mut progress = 1.0 / break_time_ticks;
     if miner.haste > 0 {
-        let level = f32::from(miner.haste);
+        let level = miner.haste as f32;
         progress *= (1.0 + 0.2 * level) * 1.2f32.powf(level);
     }
     if miner.mining_fatigue > 0 {
-        progress *= 0.21f32.powf(f32::from(miner.mining_fatigue));
+        progress *= 0.21f32.powf(miner.mining_fatigue as f32);
     }
     progress
 }
@@ -591,7 +591,7 @@ mod tests {
     }
 
     #[test]
-    fn progress_applies_air_water_and_effects() {
+    fn airborne_mining_progress_is_divided_by_five() {
         let dirt = first_state("minecraft:dirt");
         let hand = HeldTool::hand();
         let ground = MinerState {
@@ -601,9 +601,38 @@ mod tests {
         let base = break_progress_per_tick(dirt, &hand, &ground);
         let airborne = break_progress_per_tick(dirt, &hand, &MinerState::default());
         assert!((base / airborne - 5.0).abs() < 1e-4);
-        let haste = MinerState { haste: 2, ..ground };
-        let expected = base * 1.4 * 1.44;
-        assert!((break_progress_per_tick(dirt, &hand, &haste) - expected).abs() < 1e-6);
+    }
+
+    #[test]
+    fn haste_increases_mining_progress() {
+        let dirt = first_state("minecraft:dirt");
+        let hand = HeldTool::hand();
+        let mut miner = MinerState {
+            on_ground: true,
+            ..MinerState::default()
+        };
+        let base = break_progress_per_tick(dirt, &hand, &miner);
+        for (level, multiplier) in [(1, 1.44), (2, 2.016)] {
+            miner.haste = level;
+            let progress = break_progress_per_tick(dirt, &hand, &miner);
+            assert!((progress / base - multiplier).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn mining_fatigue_reduces_mining_progress() {
+        let stone = first_state("minecraft:stone");
+        let pickaxe = tool("minecraft:wooden_pickaxe");
+        let mut miner = MinerState {
+            on_ground: true,
+            ..MinerState::default()
+        };
+        let base = break_progress_per_tick(stone, &pickaxe, &miner);
+        for (level, multiplier) in [(1, 0.21), (2, 0.0441), (3, 0.009_261)] {
+            miner.mining_fatigue = level;
+            let progress = break_progress_per_tick(stone, &pickaxe, &miner);
+            assert!((progress / base - multiplier).abs() < 1e-6);
+        }
     }
 
     #[test]

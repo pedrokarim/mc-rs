@@ -24,9 +24,33 @@ Commencé le 2026-10-25.
 
 Vitesse par tick : `1 / (temps × 20)`, ×1/5 en l'air (hors vol), ×1/5 les yeux sous l'eau sans Affinité
 aquatique, ×(1 + 0,2 L) × 1,2^L avec Célérité, ×0,21^L avec Fatigue de minage.
+`MinerState` lit les niveaux dans les effets actifs du joueur. Le niveau I correspond à un
+amplificateur de 0. Le cassage en cours recalcule sa vitesse à chaque tick de jeu.
 
 Comme PMMP, le serveur ne contrôle pas la durée du cassage : `PREDICT_DESTROY_BLOCK` est accepté dès que
 la cible est à portée et cassable dans le mode de jeu du joueur.
+
+### Vitesses de minage relevées sur BDS
+
+Le bot a joué les mêmes 24 cas au sol sur BDS 1.26.66.1 et mc-rs. Les deux serveurs
+ont envoyé le même `EventData` au démarrage (`LevelEvent` 3600). Chaque nombre représente
+une progression par tick sur 65 535. La durée continue estimée en secondes vaut
+`65 535 / EventData / 20`. Pour les valeurs faibles, la troncature du paquet rend cette estimation
+moins précise.
+
+| Effet | Pierre, main | Pierre, pioche en bois | Terre, main | Terre, pioche en bois |
+|---|---:|---:|---:|---:|
+| Aucun | 436 | 2 912 | 4 369 | 4 369 |
+| Célérité I | 629 | 4 194 | 6 291 | 6 291 |
+| Célérité II | 880 | 5 871 | 8 807 | 8 807 |
+| Fatigue I | 91 | 611 | 917 | 917 |
+| Fatigue II | 19 | 128 | 192 | 192 |
+| Fatigue III | 4 | 26 | 40 | 40 |
+
+Avec la pioche en bois sur la pierre, le bot a envoyé une prédiction après 13 ticks
+de maintien. Chez BDS, le premier paquet d’air arrive à 543 ms sous Célérité II et à
+1 089 ms sans effet, depuis le début du cassage. Dans le cas sans effet, BDS renvoie
+d’abord la pierre à 698 ms. mc-rs accepte les deux prédictions à 710 ms.
 
 ## 2. Données : `data/block_break.json`
 
@@ -172,8 +196,7 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 ## 4. Ce qui manque encore
 
-- **Effets par joueur** : `EffectManager` n'est branché sur aucun joueur ; Célérité, Fatigue de minage et
-  Puissance du conduit valent 0 dans le calcul (`MinerState`).
+- Puissance du conduit reste à brancher dans la vitesse de minage.
 - **Drops aléatoires** : tirés selon les fréquences observées sur BDS (§ 2 bis), pas selon la formule de BDS.
   Les probabilités rares (pomme des feuilles de chêne, 0,5 %) sont mal estimées avec 256 tirages ; la
   formule exacte serait à lire dans le binaire.
