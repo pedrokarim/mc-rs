@@ -25,12 +25,9 @@ pub struct PersistentServerState {
     #[serde(default, rename = "world_spawn", skip_serializing)]
     pub legacy_world_spawn: Option<[f32; 3]>,
     pub default_gamemode: Option<i32>,
-    /// Ancienne difficulté globale, reprise uniquement pour les mondes qui existaient déjà.
-    #[serde(
-        default,
-        rename = "difficulty",
-        skip_serializing_if = "Option::is_none"
-    )]
+    /// Ancienne difficulté globale : ignorée et retirée à la prochaine sauvegarde. Comme BDS avec
+    /// `server.properties`, `server.toml` fixe la difficulté à chaque démarrage.
+    #[serde(default, rename = "difficulty", skip_serializing)]
     pub legacy_difficulty: Option<i32>,
 }
 
@@ -78,12 +75,7 @@ impl PersistentServerState {
 }
 
 impl ServerState {
-    pub fn load(
-        config: &ServerConfig,
-        world_seed: u64,
-        level: Option<&LevelData>,
-        existing_world: bool,
-    ) -> Self {
+    pub fn load(config: &ServerConfig, world_seed: u64, level: Option<&LevelData>) -> Self {
         let persistent = PersistentServerState::load();
         if let Some(spawn) = persistent.legacy_world_spawn {
             warn!(
@@ -95,10 +87,9 @@ impl ServerState {
 
         let world_dir = config.world_dir();
         let max_players = config.server.max_players;
-        let difficulty = level
-            .and_then(|data| data.difficulty)
-            .or(persistent.legacy_difficulty.filter(|_| existing_world))
-            .unwrap_or_else(|| config.gameplay.difficulty_id());
+        // BDS 1.26.66.1 écrit la difficulté dans level.dat mais repart de server.properties à chaque
+        // démarrage (relevé : `Difficulty=0` à l'arrêt, `2` au démarrage suivant avec `normal`).
+        let difficulty = config.gameplay.difficulty_id();
         Self {
             persistent,
             auto_save_enabled: true,

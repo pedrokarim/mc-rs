@@ -216,11 +216,10 @@ async fn main() {
     crate::scheduling::opt_out_of_power_throttling();
     bootstrap_notes.flush();
     let world_dir = config.world_dir();
-    let existing_world = world_dir.is_dir();
     let level = crate::level_dat::LevelData::load(&world_dir);
     crate::player_data::warn_legacy_players_dir();
     let world_seed = config.resolve_world_seed(&world_dir);
-    let mut server_state = ServerState::load(&config, world_seed, level.as_ref(), existing_world);
+    let mut server_state = ServerState::load(&config, world_seed, level.as_ref());
     let conn_config = config.connection_config(world_seed, server_state.slots.clone());
     // Règles de départ lues dans server.toml : BDS n'a que la règle de jeu, PocketMine-MP que la clé
     // `pvp` ; mc-rs applique la règle, que la clé fixe à chaque démarrage.

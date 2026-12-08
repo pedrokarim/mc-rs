@@ -229,10 +229,9 @@ sont retirés sans mort ni butin. Sur BDS, le piglin zombifié et le wither disp
 hoglin restent en jeu (comme le shulker et le dragon de l’End).
 
 BDS écrit le `TAG_Int Difficulty` à `0` dans `level.dat` à l’arrêt. Avec `difficulty=normal` dans
-`server.properties`, il repart à `2` et réécrit `2` à l’arrêt suivant. Chez mc-rs, `server.toml` initialise
-la difficulté d’un monde neuf. Le changement est écrit dans son `level.dat.json`, qui prime au prochain
-démarrage (`StartGame` et `SetDifficulty` portent alors `0`). Pour un monde existant sans ce champ,
-mc-rs peut reprendre l’ancienne valeur de `server-state.json`.
+`server.properties`, il repart à `2` et réécrit `2` à l’arrêt suivant. mc-rs fait de même : le changement est écrit
+dans `level.dat.json`, et `server.toml` fixe la difficulté à chaque démarrage. L’ancienne valeur de
+`server-state.json` est ignorée.
 
 ### Horloge du monde
 
