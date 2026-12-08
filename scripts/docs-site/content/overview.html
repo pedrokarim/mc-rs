@@ -29,9 +29,14 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
 
 <h2 id="avancement">Où en est le projet</h2>
 
-<p>Chaque barre est une mesure contre BDS 1.26.66.1, jamais une estimation. Les comptes du jeu viennent du banc
+<p>Les deux premiers groupes sont des mesures contre BDS 1.26.66.1, jamais des estimations. Les comptes du jeu viennent du banc
 de parité : un bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Les parts du monde
-viennent de cartes et de chunks relevés avec la même graine des deux côtés.</p>
+viennent de cartes et de chunks relevés avec la même graine des deux côtés. Le dernier groupe part des listes
+de Mojang (packs vanilla, paquets du protocole, commandes de BDS) et regarde dans le code ce que MC-RS fait de
+chaque élément : une barre compte ceux qui sont vérifiés contre BDS ou codés. Un élément « pas encore trié » est
+un élément que le script ne sait pas encore juger, comme un bloc sans comportement propre : ces barres-là sont
+un minimum. Le détail est dans
+<a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">l'inventaire</a>.</p>
 
 <!-- progress-board -->
 

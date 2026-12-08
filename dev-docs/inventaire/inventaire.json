@@ -132,7 +132,7 @@
   "Mécaniques : Mobs": {
    "vérifié": 1,
    "fait": 4,
-   "partiel": 2,
+   "partiel": 3,
    "à évaluer": 5,
    "absent": 1
   },
@@ -35039,6 +35039,13 @@
    "status": "partiel",
    "detail": "zombie et tir du squelette vérifiés ; squelette échoué au dernier lancement",
    "evidence": "banc : survie-combat/zombie-attaque"
+  },
+  {
+   "domain": "Mécaniques : Mobs",
+   "id": "Montures et cavaliers",
+   "status": "partiel",
+   "detail": "cavalier zombie sur cheval zombie mesuré contre BDS : portée du premier coup et recul comme BDS ; cadence des coups en poursuite et vitesse des chevaux encore différentes",
+   "evidence": "dev-docs/18-MOB-AI.md ; commit 98974df"
   },
   {
    "domain": "Mécaniques : Mobs",

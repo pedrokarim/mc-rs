@@ -89,27 +89,22 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
 
 <h2 id="avancement">Où en est le projet</h2>
 
-<p>Chaque barre est une mesure contre BDS 1.26.66.1, jamais une estimation. Les comptes du jeu viennent du banc
+<p>Les deux premiers groupes sont des mesures contre BDS 1.26.66.1, jamais des estimations. Les comptes du jeu viennent du banc
 de parité : un bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Les parts du monde
-viennent de cartes et de chunks relevés avec la même graine des deux côtés.</p>
+viennent de cartes et de chunks relevés avec la même graine des deux côtés. Le dernier groupe part des listes
+de Mojang (packs vanilla, paquets du protocole, commandes de BDS) et regarde dans le code ce que MC-RS fait de
+chaque élément : une barre compte ceux qui sont vérifiés contre BDS ou codés. Un élément « pas encore trié » est
+un élément que le script ne sait pas encore juger, comme un bloc sans comportement propre : ces barres-là sont
+un minimum. Le détail est dans
+<a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">l'inventaire</a>.</p>
 
 <section class="meters-group">
 <h3 id="le-jeu-rejoue-contre-bds">Le jeu, rejoué contre BDS</h3>
 <ul class="meters" data-reveal>
-<li class="meter" style="--v: 97.84">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html">Partie de survie</a><span class="meter__value">136 sur 139</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="97.8" aria-label="Partie de survie : 136 sur 139, vérifications identiques, des premières bûches au Nether, redstone et cultures comprises"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
+<li class="meter" style="--v: 99.28">
+  <div class="meter__head"><a class="meter__name" href="gameplay.html">Partie de survie</a><span class="meter__value">138 sur 139</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.3" aria-label="Partie de survie : 138 sur 139, vérifications identiques, des premières bûches au Nether, redstone et cultures comprises"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
   <p class="meter__note">vérifications identiques, des premières bûches au Nether, redstone et cultures comprises</p>
-</li>
-<li class="meter" style="--v: 92.68">
-  <div class="meter__head"><a class="meter__name" href="commands.html">Commandes</a><span class="meter__value">76 sur 82</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="92.7" aria-label="Commandes : 76 sur 82, commandes de BDS exécutées ; les autres sont annoncées avec leur complétion"><span class="meter__fill" style="background-image: url(../img/blocks/command.svg)"></span></div>
-  <p class="meter__note">commandes de BDS exécutées ; les autres sont annoncées avec leur complétion</p>
-</li>
-<li class="meter" style="--v: 76.92">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#manque">Règles de jeu</a><span class="meter__value">30 sur 39</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="76.9" aria-label="Règles de jeu : 30 sur 39, règles appliquées comme chez BDS ; restent surtout celles des blocs de commande"><span class="meter__fill" style="background-image: url(../img/blocks/bookshelf.svg)"></span></div>
-  <p class="meter__note">règles appliquées comme chez BDS ; restent surtout celles des blocs de commande</p>
 </li>
 <li class="meter" style="--v: 95.00">
   <div class="meter__head"><a class="meter__name" href="parity.html">Postes de travail et conteneurs</a><span class="meter__value">19 sur 20</span></div>
@@ -155,6 +150,81 @@ viennent de cartes et de chunks relevés avec la même graine des deux côtés.<
   <div class="meter__head"><a class="meter__name" href="world.html#structures">Structures</a><span class="meter__value">8 sur 12</span></div>
   <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66.7" aria-label="Structures : 8 sur 12, familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
   <p class="meter__note">familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches</p>
+</li>
+</ul>
+</section>
+<section class="meters-group">
+<h3 id="tout-ce-que-contient-bds-au-8-decembre-2026">Tout ce que contient BDS, au 8 décembre 2026</h3>
+<ul class="meters" data-reveal>
+<li class="meter" style="--v: 96.19">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Recettes</a><span class="meter__value">1 820 sur 1 892</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="96.2" aria-label="Recettes : 1 820 sur 1 892, 1 820 codés, 72 pas encore triés"><span class="meter__fill" style="background-image: url(../img/blocks/crafting.svg)"></span></div>
+  <p class="meter__note">1 820 codés, 72 pas encore triés</p>
+</li>
+<li class="meter" style="--v: 92.68">
+  <div class="meter__head"><a class="meter__name" href="commands.html">Commandes</a><span class="meter__value">76 sur 82</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="92.7" aria-label="Commandes : 76 sur 82, 17 vérifiés contre BDS, 59 codés, 6 absents"><span class="meter__fill" style="background-image: url(../img/blocks/command.svg)"></span></div>
+  <p class="meter__note">17 vérifiés contre BDS, 59 codés, 6 absents</p>
+</li>
+<li class="meter" style="--v: 88.33">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Règles d'apparition</a><span class="meter__value">53 sur 60</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="88.3" aria-label="Règles d'apparition : 53 sur 60, 53 codés, 7 absents"><span class="meter__fill" style="background-image: url(../img/blocks/grass.svg)"></span></div>
+  <p class="meter__note">53 codés, 7 absents</p>
+</li>
+<li class="meter" style="--v: 81.48">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Échanges</a><span class="meter__value">22 sur 27</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="81.5" aria-label="Échanges : 22 sur 27, 22 codés, 5 absents"><span class="meter__fill" style="background-image: url(../img/blocks/emerald.svg)"></span></div>
+  <p class="meter__note">22 codés, 5 absents</p>
+</li>
+<li class="meter" style="--v: 79.61">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Tables de butin</a><span class="meter__value">246 sur 309</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="79.6" aria-label="Tables de butin : 246 sur 309, 246 codés, 32 pas encore triés, 31 absents"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
+  <p class="meter__note">246 codés, 32 pas encore triés, 31 absents</p>
+</li>
+<li class="meter" style="--v: 76.92">
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#manque">Règles de jeu</a><span class="meter__value">30 sur 39</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="76.9" aria-label="Règles de jeu : 30 sur 39, 1 vérifié contre BDS, 29 codés, 9 absents"><span class="meter__fill" style="background-image: url(../img/blocks/bookshelf.svg)"></span></div>
+  <p class="meter__note">1 vérifié contre BDS, 29 codés, 9 absents</p>
+</li>
+<li class="meter" style="--v: 74.05">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Entités</a><span class="meter__value">97 sur 131</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="74.0" aria-label="Entités : 97 sur 131, 6 vérifiés contre BDS, 91 codés, 20 partiels, 14 absents"><span class="meter__fill" style="background-image: url(../img/blocks/spawner.svg)"></span></div>
+  <p class="meter__note">6 vérifiés contre BDS, 91 codés, 20 partiels, 14 absents</p>
+</li>
+<li class="meter" style="--v: 68.42">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Effets</a><span class="meter__value">26 sur 38</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="68.4" aria-label="Effets : 26 sur 38, 26 codés, 11 partiels, 1 absent"><span class="meter__fill" style="background-image: url(../img/blocks/water.svg)"></span></div>
+  <p class="meter__note">26 codés, 11 partiels, 1 absent</p>
+</li>
+<li class="meter" style="--v: 58.59">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Blocs</a><span class="meter__value">859 sur 1 466</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58.6" aria-label="Blocs : 859 sur 1 466, 859 codés, 607 pas encore triés"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
+  <p class="meter__note">859 codés, 607 pas encore triés</p>
+</li>
+<li class="meter" style="--v: 57.14">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Enchantements</a><span class="meter__value">24 sur 42</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="57.1" aria-label="Enchantements : 24 sur 42, 24 codés, 17 partiels, 1 absent"><span class="meter__fill" style="background-image: url(../img/blocks/lapis.svg)"></span></div>
+  <p class="meter__note">24 codés, 17 partiels, 1 absent</p>
+</li>
+<li class="meter" style="--v: 55.06">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Mécaniques du moteur</a><span class="meter__value">49 sur 89</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55.1" aria-label="Mécaniques du moteur : 49 sur 89, 36 vérifiés contre BDS, 13 codés, 22 partiels, 17 pas encore triés, 1 absent"><span class="meter__fill" style="background-image: url(../img/blocks/piston.svg)"></span></div>
+  <p class="meter__note">36 vérifiés contre BDS, 13 codés, 22 partiels, 17 pas encore triés, 1 absent</p>
+</li>
+<li class="meter" style="--v: 55.05">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Paquets</a><span class="meter__value">120 sur 218</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55.0" aria-label="Paquets : 120 sur 218, 36 vérifiés contre BDS, 84 codés, 94 pas encore triés, 4 absents"><span class="meter__fill" style="background-image: url(../img/blocks/redstone.svg)"></span></div>
+  <p class="meter__note">36 vérifiés contre BDS, 84 codés, 94 pas encore triés, 4 absents</p>
+</li>
+<li class="meter" style="--v: 48.89">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Biomes</a><span class="meter__value">44 sur 90</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48.9" aria-label="Biomes : 44 sur 90, 44 codés, 43 pas encore triés, 3 absents"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
+  <p class="meter__note">44 codés, 43 pas encore triés, 3 absents</p>
+</li>
+<li class="meter" style="--v: 13.74">
+  <div class="meter__head"><a class="meter__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Objets</a><span class="meter__value">72 sur 524</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="13.7" aria-label="Objets : 72 sur 524, 72 codés, 435 pas encore triés, 17 absents"><span class="meter__fill" style="background-image: url(../img/blocks/diamond.svg)"></span></div>
+  <p class="meter__note">72 codés, 435 pas encore triés, 17 absents</p>
 </li>
 </ul>
 </section>
@@ -204,7 +274,7 @@ boucles, comme le tick de 50 ms de Minecraft.</p>
   <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/overview.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
   <nav class="page-nav" aria-label="Pages voisines"><span></span><a href="../pages/install.html"><small>Page suivante</small>Installer et lancer</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#deux-etapes">Deux étapes</a></li><li class="toc-2"><a href="#avancement">Où en est le projet</a></li><li class="toc-3"><a href="#le-jeu-rejoue-contre-bds">Le jeu, rejoué contre BDS</a></li><li class="toc-3"><a href="#le-monde-compare-bloc-a-bloc">Le monde, comparé bloc à bloc</a></li><li class="toc-2"><a href="#le-choix-de-rust">Le choix de Rust</a></li><li class="toc-2"><a href="#comparaison">Comparaison</a></li><li class="toc-2"><a href="#en-chiffres">En chiffres</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#deux-etapes">Deux étapes</a></li><li class="toc-2"><a href="#avancement">Où en est le projet</a></li><li class="toc-3"><a href="#le-jeu-rejoue-contre-bds">Le jeu, rejoué contre BDS</a></li><li class="toc-3"><a href="#le-monde-compare-bloc-a-bloc">Le monde, comparé bloc à bloc</a></li><li class="toc-3"><a href="#tout-ce-que-contient-bds-au-8-decembre-2026">Tout ce que contient BDS, au 8 décembre 2026</a></li><li class="toc-2"><a href="#le-choix-de-rust">Le choix de Rust</a></li><li class="toc-2"><a href="#comparaison">Comparaison</a></li><li class="toc-2"><a href="#en-chiffres">En chiffres</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">

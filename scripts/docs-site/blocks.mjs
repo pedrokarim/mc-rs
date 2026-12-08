@@ -61,6 +61,36 @@ export const BLOCKS = {
     palette: { L: '#a2a2a2', S: '#8a8a8a', D: '#5e5e5e' },
     rows: ['LLLLLLLD', 'LSSSSSSD', 'LSSSSSSD', 'DDDDDDDD', 'LLLDLLLL', 'SSSDSSSS', 'SSSDSSSS', 'DDDDDDDD'],
   },
+  crafting: {
+    title: 'Dessus d\'établi',
+    palette: { P: '#a7834e', p: '#7a5c33', G: '#4e3920' },
+    rows: ['PPPPPPPP', 'PGGGGGGP', 'PGpPGpGP', 'PGGGGGGP', 'PGpGPpGP', 'PGGGGGGP', 'PppppppP', 'PPPPPPPP'],
+  },
+  emerald: {
+    title: 'Bloc d\'émeraude',
+    palette: { E: '#2fbf62', e: '#1f8f45', h: '#8ff0b0' },
+    rows: ['EEEEEEEE', 'EhhEEeeE', 'EhEEEEeE', 'EEEhEEEE', 'EEEEeEEE', 'EeEEEEhE', 'EeeEEhhE', 'EEEEEEEE'],
+  },
+  diamond: {
+    title: 'Bloc de diamant',
+    palette: { D: '#5fd8d0', d: '#3aa9a1', h: '#c8fff9' },
+    rows: ['DDDDDDDD', 'DhhDDddD', 'DhDDDDdD', 'DDDhDDDD', 'DDDDdDDD', 'DdDDDDhD', 'DddDDhhD', 'DDDDDDDD'],
+  },
+  lapis: {
+    title: 'Bloc de lapis-lazuli',
+    palette: { L: '#2a4fb0', l: '#1d3780', h: '#6f8fe0' },
+    rows: ['LLlLLLlL', 'LhLLLhLL', 'lLLlLLLl', 'LLhLLlLL', 'LlLLhLLh', 'hLLlLLlL', 'LLlLLhLL', 'LhLLlLLl'],
+  },
+  spawner: {
+    title: 'Générateur de monstres',
+    palette: { K: '#2a2f3a', k: '#4a5262', F: '#ff9a3c' },
+    rows: ['kKkKkKkK', 'KkKKKKkK', 'kKFKKFKk', 'KKKFFKKK', 'KKKFFKKK', 'kKFKKFKk', 'KkKKKKkK', 'kKkKkKkK'],
+  },
+  piston: {
+    title: 'Dessus de piston',
+    palette: { W: '#a7834e', w: '#7a5c33', S: '#8a8a8a', I: '#c9c9c9' },
+    rows: ['WWWWWWWW', 'WwwwwwwW', 'WwSSSSwW', 'WwSIISwW', 'WwSIISwW', 'WwSSSSwW', 'WwwwwwwW', 'WWWWWWWW'],
+  },
   'lamp-on': {
     title: 'Lampe de redstone allumée',
     palette: { F: '#7a4a1f', M: '#ffc95c', H: '#fff2c4', O: '#e08a2c' },

@@ -37,7 +37,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Combat | 8 | 4 | 0 | 2 | 2 | 0 | 50 % |
 | Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
 | Mécaniques : Postes de travail | 10 | 6 | 0 | 2 | 2 | 0 | 60 % |
-| Mécaniques : Mobs | 13 | 1 | 4 | 2 | 5 | 1 | 38 % |
+| Mécaniques : Mobs | 14 | 1 | 4 | 3 | 5 | 1 | 36 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 1 | 3 | 0 | 0 % |
 | Mécaniques : Dimensions | 3 | 1 | 0 | 1 | 1 | 0 | 33 % |
 | Mécaniques : Réseau et serveur | 7 | 0 | 3 | 2 | 2 | 0 | 43 % |
@@ -256,6 +256,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Mobs
 
 - `Combat des monstres` (partiel) : zombie et tir du squelette vérifiés ; squelette échoué au dernier lancement
+- `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie mesuré contre BDS : portée du premier coup et recul comme BDS ; cadence des coups en poursuite et vitesse des chevaux encore différentes
 - `Collision entre entités` (absent)
 - `Mobs volants` (partiel) : chauve-souris comme BDS ; abeilles, perroquets et autres volants approchés
 

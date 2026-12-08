@@ -447,6 +447,13 @@ evidence = "banc : survie-combat/zombie-attaque"
 
 [[mechanic]]
 group = "Mobs"
+name = "Montures et cavaliers"
+status = "partiel"
+detail = "cavalier zombie sur cheval zombie mesuré contre BDS : portée du premier coup et recul comme BDS ; cadence des coups en poursuite et vitesse des chevaux encore différentes"
+evidence = "dev-docs/18-MOB-AI.md ; commit 98974df"
+
+[[mechanic]]
+group = "Mobs"
 name = "Collision entre entités"
 status = "absent"
 evidence = "AGENTS.md, État actuel"

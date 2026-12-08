@@ -36,6 +36,10 @@ plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur in
 Ce qui manque encore (réglages lus mais pas appliqués, collision entre entités, villageois, bastions) :
 [feuille de route](https://pedrokarim.github.io/mc-rs/pages/roadmap.html).
 
+L'avancement domaine par domaine, compté sur tout ce que contient BDS (blocs, objets, entités, paquets,
+commandes…) : [inventaire](dev-docs/40-INVENTAIRE-BDS.md), et ses barres sur la
+[page Présentation](https://pedrokarim.github.io/mc-rs/pages/overview.html#avancement).
+
 ## Démarrer
 
 ```sh

@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blockSvg } from './blocks.mjs';
-import { commandCounts } from './commands-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const parityDoc = readFileSync(join(here, '..', '..', 'dev-docs', '38-PARITE-BDS.md'), 'utf8');
+// Inventaire de tout ce que contient BDS, écrit par scripts/dev/inventory/build_inventory.py.
+const inventory = JSON.parse(readFileSync(join(here, '..', '..', 'dev-docs', 'inventaire', 'inventaire.json'), 'utf8'));
 
 // ── Lecture du banc ────────────────────────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,73 @@ const sum = (...names) =>
     return { ok: acc.ok + suites[n].ok, total: acc.total + suites[n].total };
   }, { ok: 0, total: 0 });
 
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const longDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d === 1 ? '1er' : d} ${MONTHS[m - 1]} ${y}`;
+};
+
+// ── Lecture de l'inventaire ────────────────────────────────────────────────────────────────────────────
+
+const INVENTORY_DOC = 'https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md';
+
+/** Bloc de la barre de chaque domaine de l'inventaire. */
+const INVENTORY_BLOCKS = {
+  Paquets: 'redstone',
+  Commandes: 'command',
+  'Règles de jeu': 'bookshelf',
+  Entités: 'spawner',
+  Blocs: 'stonebricks',
+  Objets: 'diamond',
+  Recettes: 'crafting',
+  'Tables de butin': 'chest',
+  Échanges: 'emerald',
+  "Règles d'apparition": 'grass',
+  Biomes: 'log',
+  Effets: 'water',
+  Enchantements: 'lapis',
+  'Mécaniques du moteur': 'piston',
+};
+
+/** Domaines de l'inventaire qui ont leur page sur le site ; les autres mènent au document 40. */
+const INVENTORY_PAGES = { Commandes: 'commands.html', 'Règles de jeu': 'gameplay.html#manque' };
+
+/** Les états de l'inventaire, dans l'ordre de la note de chaque barre. */
+const INVENTORY_STATES = [
+  ['vérifié', 'vérifié contre BDS', 'vérifiés contre BDS'],
+  ['fait', 'codé', 'codés'],
+  ['partiel', 'partiel', 'partiels'],
+  ['à évaluer', 'pas encore trié', 'pas encore triés'],
+  ['absent', 'absent', 'absents'],
+];
+
+const fmtCount = (n) => n.toLocaleString('fr-FR');
+
+function inventoryRow(name, counts) {
+  const block = INVENTORY_BLOCKS[name];
+  if (!block) throw new Error(`inventaire.json : domaine « ${name} » sans bloc dans progress.mjs`);
+  const total = INVENTORY_STATES.reduce((acc, [key]) => acc + (counts[key] ?? 0), 0);
+  const note = INVENTORY_STATES.filter(([key]) => counts[key])
+    .map(([key, one, many]) => `${fmtCount(counts[key])} ${counts[key] > 1 ? many : one}`)
+    .join(', ');
+  return { name, block, href: INVENTORY_PAGES[name] ?? INVENTORY_DOC, ok: counts['vérifié'] + counts['fait'], total, note };
+}
+
+/** Les sous-domaines « Mécaniques : … » de l'inventaire tiennent en une seule barre. */
+function inventoryDomains() {
+  const merged = {};
+  for (const [name, counts] of Object.entries(inventory.domains)) {
+    const key = name.startsWith('Mécaniques') ? 'Mécaniques du moteur' : name;
+    merged[key] ??= {};
+    for (const [state, n] of Object.entries(counts)) merged[key][state] = (merged[key][state] ?? 0) + n;
+  }
+  return Object.entries(merged);
+}
+
+const inventoryRows = inventoryDomains()
+  .map(([name, counts]) => inventoryRow(name, counts))
+  .sort((a, b) => b.ok / b.total - a.ok / a.total);
+
 const survival = survivalRun();
 const bench = Object.values(suites).reduce((a, s) => ({ ok: a.ok + s.ok, total: a.total + s.total }), { ok: 0, total: 0 });
 
@@ -57,8 +125,6 @@ export const DOMAINS = [
     group: 'Le jeu, rejoué contre BDS',
     rows: [
       { name: 'Partie de survie', block: 'log', href: 'gameplay.html', ...survival, note: 'vérifications identiques, des premières bûches au Nether, redstone et cultures comprises' },
-      { name: 'Commandes', block: 'command', href: 'commands.html', ok: commandCounts.handled, total: commandCounts.vanilla, note: 'commandes de BDS exécutées ; les autres sont annoncées avec leur complétion' },
-      { name: 'Règles de jeu', block: 'bookshelf', href: 'gameplay.html#manque', ok: 30, total: 39, note: 'règles appliquées comme chez BDS ; restent surtout celles des blocs de commande' },
       { name: 'Postes de travail et conteneurs', block: 'furnace', href: 'parity.html', ...sum('postes'), note: 'harnais identiques : établi, fours, enclume, coffres, entonnoirs' },
       { name: 'Inventaire, objets, flèches, mobs', block: 'chest', href: 'parity.html', ...sum('inventaire', 'objets-au-sol', 'fleches', 'mobs'), note: 'harnais identiques' },
       { name: 'Connexion et paquets de départ', block: 'redstone', href: 'networking.html', ...sum('connexion'), note: 'harnais identiques ; ordre des paquets, objets et recettes encore repris de dragonfly' },
@@ -73,6 +139,10 @@ export const DOMAINS = [
       { name: 'Île centrale de l\'End', block: 'endstone', href: 'world.html#end', percent: 100, note: 'des blocs identiques' },
       { name: 'Structures', block: 'stonebricks', href: 'world.html#structures', ok: 8, total: 12, note: 'familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches' },
     ],
+  },
+  {
+    group: `Tout ce que contient BDS, au ${longDate(inventory.date)}`,
+    rows: inventoryRows,
   },
 ];
 
@@ -92,11 +162,12 @@ const fr = (n, digits = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits:
 
 function meter(row, root, imgRoot) {
   const value = pct(row);
-  const shown = row.percent !== undefined ? `${fr(row.percent)} %` : `${row.ok} sur ${row.total}`;
+  const shown = row.percent !== undefined ? `${fr(row.percent)} %` : `${fmtCount(row.ok)} sur ${fmtCount(row.total)}`;
+  const href = /^https?:/.test(row.href) ? row.href : `${root}${row.href}`;
   const done = value >= 100;
   const label = `${row.name} : ${shown}, ${row.note}`;
   return `<li class="meter${done ? ' meter--done' : ''}" style="--v: ${value.toFixed(2)}">
-  <div class="meter__head"><a class="meter__name" href="${root}${row.href}">${row.name}</a><span class="meter__value">${shown}</span></div>
+  <div class="meter__head"><a class="meter__name" href="${href}">${row.name}</a><span class="meter__value">${shown}</span></div>
   <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value.toFixed(1)}" aria-label="${label.replace(/"/g, '&quot;')}"><span class="meter__fill" style="background-image: url(${imgRoot}img/blocks/${row.block}.svg)"></span></div>
   <p class="meter__note">${row.note}</p>
 </li>`;
@@ -148,12 +219,6 @@ export const MILESTONES = [
   { phase: 'Étape 2', title: 'Contenu ajouté', text: 'Objets, blocs et entités envoyés au jeu à la connexion.' },
   { phase: 'Étape 2', title: 'Interfaces et mécaniques', text: 'Menus, dégâts, faim, apparitions changés par un plugin.' },
 ];
-
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const longDate = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${d === 1 ? '1er' : d} ${MONTHS[m - 1]} ${y}`;
-};
 
 export function roadmapFrise() {
   let lastPhase = null;
