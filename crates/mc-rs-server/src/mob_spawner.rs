@@ -403,6 +403,9 @@ impl Pass<'_> {
                     continue;
                 };
                 position
+            } else if member == MobKind::Bat {
+                // Les chauves-souris naturelles de BDS arrivent à 0,49 sur les deux axes horizontaux.
+                [pos[0] as f32 + 0.49, feet[1], pos[2] as f32 + 0.49]
             } else {
                 feet
             };

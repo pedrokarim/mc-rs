@@ -224,13 +224,35 @@ pub fn move_with_collisions(
     on_ground: bool,
     wanted: [f64; 3],
 ) -> MoveOutcome {
+    resolve_movement(cache, feet, width, height, on_ground, wanted, STEP_HEIGHT)
+}
+
+pub fn fly_with_collisions(
+    cache: &mut ChunkCache,
+    feet: [f64; 3],
+    width: f64,
+    height: f64,
+    wanted: [f64; 3],
+) -> MoveOutcome {
+    resolve_movement(cache, feet, width, height, false, wanted, 0.0)
+}
+
+fn resolve_movement(
+    cache: &mut ChunkCache,
+    feet: [f64; 3],
+    width: f64,
+    height: f64,
+    on_ground: bool,
+    wanted: [f64; 3],
+    step_height: f64,
+) -> MoveOutcome {
     let start = Aabb::of_entity(feet, width, height);
     let boxes = block_boxes(cache, &start.add_coord(wanted));
     let (mut bb, mut d) = clip(start, &boxes, wanted);
     let falling_flag = on_ground || (d[1] != wanted[1] && wanted[1] < 0.0);
 
-    if STEP_HEIGHT > 0.0 && falling_flag && (d[0] != wanted[0] || d[2] != wanted[2]) {
-        let step_wanted = [wanted[0], STEP_HEIGHT, wanted[2]];
+    if step_height > 0.0 && falling_flag && (d[0] != wanted[0] || d[2] != wanted[2]) {
+        let step_wanted = [wanted[0], step_height, wanted[2]];
         let step_boxes = block_boxes(cache, &start.add_coord(step_wanted));
         let (step_bb, mut sd) = clip(start, &step_boxes, step_wanted);
         let mut down = -sd[1];

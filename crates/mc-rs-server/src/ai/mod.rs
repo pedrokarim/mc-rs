@@ -15,6 +15,7 @@
 //!   appliquées dans le tick : elles sont émises comme [`AiEffect`] et drainées
 //!   par `main.rs` (équivalent des `syncedActions` d'Allay).
 
+mod bat;
 pub mod behavior;
 pub mod controller;
 pub mod executor;
@@ -111,6 +112,7 @@ pub struct ControlCtx<'a> {
     pub base: &'a mut EntityBase,
     pub kind: MobKind,
     pub memory: &'a mut Memory,
+    pub players: &'a [PlayerSnapshot],
     pub chunk_cache: &'a mut ChunkCache,
 }
 
@@ -215,7 +217,7 @@ impl BehaviorGroup {
         self.evaluate_normal(memory, base, players);
         self.execute_running(base, kind, memory, players, effects);
         self.update_route(memory, base, kind, chunk_cache);
-        self.apply_controllers(base, kind, memory, chunk_cache);
+        self.apply_controllers(base, kind, memory, players, chunk_cache);
     }
 
     fn collect_sensors(
@@ -456,6 +458,7 @@ impl BehaviorGroup {
         base: &mut EntityBase,
         kind: MobKind,
         memory: &mut Memory,
+        players: &[PlayerSnapshot],
         chunk_cache: &mut ChunkCache,
     ) {
         for controller in self.controllers.iter_mut() {
@@ -463,6 +466,7 @@ impl BehaviorGroup {
                 base,
                 kind,
                 memory,
+                players,
                 chunk_cache,
             };
             controller.control(&mut ctx);

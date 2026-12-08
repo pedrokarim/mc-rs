@@ -1674,7 +1674,11 @@ impl MobEntity {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::BREATHING, false);
         }
-        if kind.is_flying() {
+        if kind == MobKind::Bat {
+            use mc_rs_proto::packets::player::entity_flags;
+            mob.base.set_entity_flag(entity_flags::NO_AI, false);
+            mob.base.velocity[1] = -0.00001;
+        } else if kind.is_flying() {
             // Pas de gravité côté client (le mob plane).
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
@@ -2122,6 +2126,9 @@ fn target_key(base: &crate::entity::EntityBase) -> i64 {
 /// neutre de mc-rs n'attaque que son agresseur, envoyé ici. Le capteur du joueur le plus proche sert aussi aux
 /// animaux (regard), d'où le tri par profil.
 fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
+    if kind == MobKind::Bat {
+        return None;
+    }
     match kind.ai_profile() {
         AiProfile::Passive | AiProfile::Inert | AiProfile::Dragon => None,
         AiProfile::Neutral => Some(memory.aggro_target),
@@ -2247,7 +2254,7 @@ impl MobEntityManager {
     pub fn mark_natural(&mut self, entity_runtime_id: u64, place: crate::mob_spawner::SpawnPlace) {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.natural = Some(place);
-            e.defer_initial_tick = e.kind == MobKind::Phantom;
+            e.defer_initial_tick = matches!(e.kind, MobKind::Phantom | MobKind::Bat);
         }
     }
 
@@ -2760,9 +2767,13 @@ impl MobEntityManager {
             // Ne ticke que les mobs de la dimension de ce cache (refactor entités
             // par dimension) : un mob du Nether ne doit pas être tické/déplacé
             // contre le terrain de l'overworld.
-            if entity.base.dimension != chunk_cache.dimension()
-                || std::mem::take(&mut entity.defer_initial_tick)
-            {
+            if entity.base.dimension != chunk_cache.dimension() {
+                continue;
+            }
+            if entity.kind == MobKind::Bat {
+                entity.net.initialize(&entity.base);
+            }
+            if std::mem::take(&mut entity.defer_initial_tick) {
                 continue;
             }
             // Hors de la zone simulée, comme une entité au-delà de la distance de simulation de BDS : sa
@@ -2884,6 +2895,10 @@ impl MobEntityManager {
                 ai.memory.route.clear();
                 ai.memory.clear_move_direction();
             } else if let (true, Some(ai)) = (ai_enabled, self.ai.get_mut(&entity_id)) {
+                use mc_rs_proto::packets::player::entity_flags;
+                let bat_flags = [entity_flags::RESTING, entity_flags::MOVING];
+                let before_bat = (entity.kind == MobKind::Bat)
+                    .then(|| bat_flags.map(|bit| entity.base.has_entity_flag(bit)));
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
@@ -2891,6 +2906,14 @@ impl MobEntityManager {
                     chunk_cache,
                     &mut attack_requests,
                 );
+                if before_bat.is_some_and(|before| {
+                    before != bat_flags.map(|bit| entity.base.has_entity_flag(bit))
+                }) {
+                    metadata_updates.push((
+                        entity.base.entity_unique_id,
+                        entity.base.metadata_delta_packet(&[0]),
+                    ));
+                }
                 // La mèche du wagonnet à TNT est tenue par `tnt_minecart.rs`, pas par l'IA.
                 let fuse = (entity.kind != MobKind::TntMinecart)
                     .then(|| sync_fuse(&mut entity.base, ai.memory.fuse))
@@ -3001,7 +3024,7 @@ impl MobEntityManager {
 
             // --- Vol : intégration 3D directe (vélocité posée par FlyController),
             // pas de gravité ni de collision sol. ---
-            if entity.kind.is_flying() {
+            if entity.kind.is_flying() && entity.kind != MobKind::Bat {
                 for i in 0..3 {
                     entity.base.position[i] += entity.base.velocity[i];
                     entity.base.velocity[i] *= 0.9; // légère traînée
@@ -3027,6 +3050,10 @@ impl MobEntityManager {
                     crate::mob_water::DROWNING_DAMAGE,
                     DamageCause::Drowning,
                 ));
+            }
+            // Le contrôleur de la chauve-souris a déjà déplacé sa boîte avec les collisions.
+            if entity.kind == MobKind::Bat {
+                continue;
             }
 
             let feet_in_water = in_water(chunk_cache, entity.base.position);

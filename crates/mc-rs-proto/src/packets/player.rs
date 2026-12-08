@@ -2141,6 +2141,7 @@ pub mod entity_flags {
     pub const WALLCLIMBING: i64 = 1 << 18;
     pub const CAN_CLIMB: i64 = 1 << 19;
     pub const CAN_FLY: i64 = 1 << 21;
+    pub const RESTING: i64 = 1 << 23;
     pub const MOVING: i64 = 1 << 34; // PMMP EntityMetadataFlags::MOVING
     pub const BREATHING: i64 = 1 << 35; // NOT in water
     pub const HAS_COLLISION: i64 = 1 << 48;

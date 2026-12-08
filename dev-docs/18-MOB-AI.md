@@ -87,7 +87,55 @@ Trajectoire du recul, tick par tick (décalage horizontal, décalage vertical) 
 (+0,60 ; +0,71), (+0,79 ; +0,94), (+0,97 ; +1,09), (+1,12 ; +1,15), (+1,26 ; +1,14)… ; mc-rs (+0,40 ; +0,40),
 (+0,62 ; +0,71), (+0,82 ; +0,94), (+1,00 ; +1,09), (+1,16 ; +1,15), (+1,31 ; +1,14)…
 
-Non mesuré : mobs volants (vitesse posée directement), glace et blocs collants, mobs plus larges qu'un bloc.
+Restent à mesurer le vol des autres espèces, la glace, les blocs collants et les mobs plus larges
+qu’un bloc.
+
+## Vol de la chauve-souris
+
+Sur BDS 1.26.66.1, le composant `float_wander` de `vanilla_1.20.80` fixe une durée de
+0,1 à 0,35 s, une portée horizontale de 10 et verticale de 7, et un décalage vertical
+de −2 blocs. Dans `cx-bat-room`, les trajectoires changent de cible après quelques
+ticks. En l’air, la vitesse du tick précédent est conservée à 0,91 sur les axes
+horizontaux et à 0,546 sur l’axe vertical. La cible ajoute une poussée de norme
+0,1 bloc/tick. Les collisions annulent la vitesse sur l’axe bloqué. Le lacet du
+corps et de la tête suit le déplacement horizontal, avec un tangage nul.
+
+L’`AddActor` lève les bits 21 (`CAN_FLY`), 22 (`CAN_WALK`), 23 (`RESTING`), 48
+(`HAS_COLLISION`) et 49 (`HAS_GRAVITY`). Au premier tick, `SetActorData` lève
+`BREATHING`. Le bit 34 (`MOVING`) suit le mouvement. Le bit 23 est levé sous
+le plafond et sauvegardé dans `BatFlags`. La chauve-souris peut s’accrocher une
+fois sur 100 par tick de vol, avec un bloc au-dessus des pieds. Elle se décroche
+si elle perd son appui ou si un joueur s’approche à moins de 4 blocs (lecture
+de BDS Windows à `0x14667b1e0` et `0x1415f0eb0`).
+
+Dans la salle fermée de `cx-bat-room`, BDS et mc-rs corrigé utilisent
+`MoveActorDelta` pendant les 65 s de vol. Le binaire mc-rs de départ sortait
+de la salle. Au rejeu, la boîte reste dans les mêmes limites horizontales
+que sur BDS (x et z de 3,25 à 13,75).
+
+| Mesure dans la salle | BDS | mc-rs avant | mc-rs corrigé |
+|---|---:|---:|---:|
+| Paquets de mouvement | 1 296 | 763 | 1 295 |
+| Intervalle médian entre paquets | 47 ms | 100 ms | 50 ms |
+| Déplacement médian par paquet avec position modifiée | 0,248 bloc | 0,200 bloc | 0,281 bloc |
+| Altitude des pieds | −55 à −51,74 | −52,96 à −33,95 | −55 à −52,55 |
+
+Dans la cellule, BDS et mc-rs déplacent les pieds de y = −50 à y = −49,9.
+Ils envoient un seul mouvement pendant les 35 s d’accrochage. Au retour du
+joueur, `RESTING` retombe en 43 ms sur BDS et en 58 ms sur mc-rs d’après le
+repère du scénario. Les pieds reviennent à y = −50 avant le premier pas de vol.
+Les 68 métadonnées, les attributs et la vitesse initiale de l’`AddActor` sont identiques.
+
+Dans `cx-bat-roost`, un joueur à quatre blocs laisse la chauve-souris accrochée
+sur les deux serveurs. Le retrait du bloc de pierre fait retomber `RESTING`
+en 62 ms sur BDS et en 17 ms sur mc-rs, d’après les repères du scénario.
+
+mc-rs tire uniformément la durée de chaque cible, en ticks entiers. La poussée
+reconstituée vaut 0,1 bloc/tick sur 704 des 772 pas BDS mesurables sans contact
+et sur les 683 pas mc-rs. Dans la salle,
+sa valeur d’interpolation `Ticks` alterne entre 0 et 1. mc-rs garde l’intervalle
+du diffuseur commun et envoie 1 dans cette fenêtre. BDS change aussi parfois
+l’angle de la tête au repos.
 
 ## Eau (`mob_water.rs`)
 
@@ -159,8 +207,9 @@ Aucun son de coup ni de mort ne part du serveur non plus : sur les mêmes captu
 
 Aucun son d'ambiance ne part du serveur : sur 33 captures de BDS, le client joue seul le meuglement ou le grognement, d'après les métadonnées 108 à 110 de l'AddActor (intervalle et nom du son). mc-rs en envoyait un toutes les 2,5 s environ par mob, en plus de ceux du client. BDS envoie en revanche « ambient.in.water » pour un animal dans l'eau, que mc-rs n'envoie pas.
 
-Reste le drapeau NO_AI, que mc-rs garde et que BDS n'envoie pas (seul le vrai client dirait s'il gêne). Le saut de la tête après un silence, signalé par
-l'audit, n'a pas demandé de seuil d'envoi des angles à la relecture des captures.
+mc-rs garde le drapeau NO_AI sur les autres mobs. Son effet sur le vrai client reste à vérifier.
+Le saut de la tête après un silence, signalé par l’audit, n’a pas demandé de seuil d’envoi des
+angles à la relecture des captures.
 
 ## Regard au repos (`ai/executor.rs`, `ai/controller.rs`)
 

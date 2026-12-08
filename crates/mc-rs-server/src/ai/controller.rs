@@ -2,6 +2,7 @@
 //! Port de `server/.../ai/controller/` d'Allay (`WalkController`, `LookController`).
 
 use super::{ControlCtx, Controller};
+use crate::entity::EntityBase;
 
 /// Yaw (degrés) depuis un vecteur direction horizontal — port exact
 /// `MathUtils.getYawFromVector`.
@@ -111,9 +112,7 @@ impl Controller for FlyController {
             return;
         };
         let base = &mut *ctx.base;
-        let dx = target[0] - base.position[0] as f64;
-        let dy = target[1] - base.position[1] as f64;
-        let dz = target[2] - base.position[2] as f64;
+        let [dx, dy, dz] = flight_offset(base, target);
         let dist = (dx * dx + dy * dy + dz * dz).sqrt();
         if dist < 0.3 {
             base.velocity = [0.0, 0.0, 0.0];
@@ -123,11 +122,19 @@ impl Controller for FlyController {
         let f = (ctx.memory.movement_speed as f64 / dist).min(1.0);
         base.velocity = [(dx * f) as f32, (dy * f) as f32, (dz * f) as f32];
         // Orientation vers la direction de vol.
-        base.yaw = yaw_from_vector(dx, dz) as f32;
-        base.body_yaw = base.yaw;
-        base.head_yaw = base.yaw;
+        face_flight(base, dx, dz);
         base.pitch = pitch_from_vector(dx, dy, dz) as f32;
     }
+}
+
+pub(super) fn flight_offset(base: &EntityBase, target: [f64; 3]) -> [f64; 3] {
+    std::array::from_fn(|i| target[i] - f64::from(base.position[i]))
+}
+
+pub(super) fn face_flight(base: &mut EntityBase, dx: f64, dz: f64) {
+    base.yaw = yaw_from_vector(dx, dz) as f32;
+    base.body_yaw = base.yaw;
+    base.head_yaw = base.yaw;
 }
 
 /// Oriente le mob : `look_at_route` aligne le corps sur la direction de marche,

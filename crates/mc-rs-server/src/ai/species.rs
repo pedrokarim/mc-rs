@@ -228,6 +228,9 @@ fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
 /// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
+    if kind == MobKind::Bat {
+        return super::bat::behavior_group();
+    }
     let speed = kind.movement_speed();
     let mut sensor = NearestPlayerSensor::new(kind.sight_range(), 0.0, scan_interval(kind));
     if let Some(limit) = kind.hostile_below_brightness() {

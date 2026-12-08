@@ -75,6 +75,24 @@ struct Sent {
     head_yaw: u8,
 }
 
+impl Sent {
+    fn from_base(base: &EntityBase) -> Self {
+        Self {
+            position: base.network_position(),
+            pitch: angle_byte(base.pitch),
+            yaw: angle_byte(base.yaw),
+            head_yaw: angle_byte(base.head_yaw),
+        }
+    }
+}
+
+impl NetState {
+    /// La position de départ est déjà annoncée par AddActor, même si le mob reste immobile.
+    pub fn initialize(&mut self, base: &EntityBase) {
+        self.sent.get_or_insert_with(|| Sent::from_base(base));
+    }
+}
+
 /// Intervalle d'envoi, en ticks de jeu, d'un mob à `distance` blocs du joueur le plus proche.
 pub fn update_interval(distance: f32) -> u32 {
     match distance {
@@ -97,13 +115,8 @@ pub fn next_delta(
     if state.sent.is_some() && state.since_sent < interval && !state.force_move {
         return None;
     }
-    let position = base.network_position();
-    let now = Sent {
-        position,
-        pitch: angle_byte(base.pitch),
-        yaw: angle_byte(base.yaw),
-        head_yaw: angle_byte(base.head_yaw),
-    };
+    let now = Sent::from_base(base);
+    let position = now.position;
     let changed = |i: usize| match state.sent {
         Some(s) => (s.position[i] - position[i]).abs() > POSITION_EPSILON,
         None => true,

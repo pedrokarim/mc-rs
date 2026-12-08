@@ -65,6 +65,13 @@ impl MobEntity {
         put(&mut c, "Rotation", n::float_list(&[base.yaw, base.pitch]));
         put(&mut c, "Motion", n::float_list(&base.velocity));
         put(&mut c, "OnGround", NbtTag::Byte(i8::from(base.on_ground)));
+        if self.kind == MobKind::Bat {
+            put(
+                &mut c,
+                "BatFlags",
+                NbtTag::Byte(i8::from(base.has_entity_flag(entity_flags::RESTING))),
+            );
+        }
         put(
             &mut c,
             "Tags",
@@ -333,6 +340,9 @@ impl MobEntity {
             base.velocity = motion;
         }
         base.on_ground = n::flag(c, "OnGround");
+        if kind == MobKind::Bat {
+            base.set_entity_flag(entity_flags::RESTING, n::flag(c, "BatFlags"));
+        }
         base.tags = n::list(c, "Tags")
             .iter()
             .filter_map(|t| match t {

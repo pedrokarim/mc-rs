@@ -213,9 +213,41 @@ Au milieu de la quatrième nuit, avec 90 000 ticks sans dormir au chargement,
 BDS annonce 5 phantoms en 120 s. Les deux rejeux mc-rs donnent 1 et 7. Leurs
 huit premiers `AddActor` portent les coordonnées entières tirées.
 
+## Chauve-souris
+
+La [physique du vol et l’accrochage](18-MOB-AI.md#vol-de-la-chauve-souris)
+s’appuient sur les paquets de BDS 1.26.66.1 et le composant `float_wander`.
+
+Le pack `vanilla_1.26.50` demande une grotte de l’Overworld hors
+`deep_dark`, sur pierre, granite, diorite, andésite, tuf ou ardoise des
+abîmes. La lumière effective doit être comprise entre 0 et 4. La règle
+a un poids de 10 et demande huit individus. Le spawner limite la population
+ambiante à deux en grotte dans les 9 × 9 chunks du point tiré. La règle actuelle
+n’a plus de filtre de hauteur.
+
+Le scénario `cx-bat-cave` utilise une dalle plate et un toit de 93 × 93
+blocs, en paisible à midi. Sur mc-rs, le scénario demande d’abord
+`difficulty normal`, pendant que le spawner est arrêté. Sur un monde
+neuf, `difficulty peaceful` seul peut annoncer la réussite alors que le
+spawner lit encore la difficulté normale. Le rejeu retenu reçoit
+`SetDifficulty` à 0 avant la mesure.
+
+| Fenêtre | BDS | mc-rs |
+|---|---:|---:|
+| Grotte sombre à y = −59, 95 s | 10 | 15 |
+| Toit lumineux, 32 s | 0 | 0 |
+| À découvert, 32 s | 0 | 0 |
+| Grotte sombre à y = 70, 75 s | 10 | 12 |
+
+Chaque fenêtre sombre commence par un groupe de deux. Les apparitions
+suivantes sont isolées. Dans la fenêtre basse de BDS, trois chauves-souris
+sont visibles ensemble après qu’une des premières a volé à cinq chunks
+du nouveau point d’apparition. Les 47 `AddActor` placent les pieds
+sur le sol et les coordonnées x et z à 0,49 bloc dans la colonne tirée.
+
 ## Écarts mesurés qui restent
 
-- Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
+- Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
 - Villages : le choix exact des propriétaires des postes varie selon la capture. mc-rs les parcourt
   dans un ordre spatial fixe. Le premier lit et la reprise après une casse peuvent avoir des délais
   différents. Les frontières entre villages et leur fusion restent à mesurer.
@@ -249,7 +281,7 @@ huit premiers `AddActor` portent les coordonnées entières tirées.
 
 ## Présent dans le code, non mesuré
 
-- Mobs volants, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+- Mobs volants autres que la chauve-souris, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le
