@@ -1554,6 +1554,8 @@ pub struct MobEntity {
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
     pub natural: Option<crate::mob_spawner::SpawnPlace>,
+    /// Le phantom naturel est annoncé à sa position tirée avant son premier déplacement.
+    defer_initial_tick: bool,
     /// Mob naturel rendu persistant sans nom ni propriétaire : `Persistent` à côté de `NaturalSpawn` dans
     /// une sauvegarde de BDS (relevé pour un zombie qui a ramassé un objet).
     pub persistence_required: bool,
@@ -1638,6 +1640,7 @@ impl MobEntity {
             last_damage: 0.0,
             last_hit_cancelled: false,
             natural: None,
+            defer_initial_tick: false,
             persistence_required: false,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -2244,6 +2247,7 @@ impl MobEntityManager {
     pub fn mark_natural(&mut self, entity_runtime_id: u64, place: crate::mob_spawner::SpawnPlace) {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.natural = Some(place);
+            e.defer_initial_tick = e.kind == MobKind::Phantom;
         }
     }
 
@@ -2756,7 +2760,9 @@ impl MobEntityManager {
             // Ne ticke que les mobs de la dimension de ce cache (refactor entités
             // par dimension) : un mob du Nether ne doit pas être tické/déplacé
             // contre le terrain de l'overworld.
-            if entity.base.dimension != chunk_cache.dimension() {
+            if entity.base.dimension != chunk_cache.dimension()
+                || std::mem::take(&mut entity.defer_initial_tick)
+            {
                 continue;
             }
             // Hors de la zone simulée, comme une entité au-delà de la distance de simulation de BDS : sa
@@ -3457,6 +3463,32 @@ mod tests {
         for kind in [MobKind::Villager, MobKind::IronGolem, MobKind::Wither] {
             assert!(!kind.can_despawn(), "{kind:?}");
         }
+    }
+
+    #[test]
+    fn natural_phantom_keeps_its_position_for_the_first_broadcast() {
+        let (mut cache, dir) = temp_cache("phantom-first-broadcast");
+        let position = [8.0, -32.0, 8.0];
+        for x in [-16, 0, 16] {
+            for z in [-16, 0, 16] {
+                cache.get_block(x, -32, z);
+            }
+        }
+        let mut mobs = MobEntityManager::new();
+        let phantom = MobEntity::spawn(MobKind::Phantom, position);
+        let id = phantom.base.entity_runtime_id;
+        mobs.insert(phantom);
+        mobs.mark_natural(id, crate::mob_spawner::SpawnPlace::Surface);
+
+        mobs.tick(&mut cache, &[], false);
+        let phantom = mobs.get_mut(id).unwrap();
+        assert_eq!(phantom.base.network_position(), position);
+        assert_eq!(phantom.no_action_ticks, 0);
+
+        mobs.tick(&mut cache, &[], false);
+        assert_eq!(mobs.get_mut(id).unwrap().no_action_ticks, 1);
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// AddActor d'un mob : les neuf attributs de BDS 1.26.66.1, dans son ordre, vitesses de la définition.

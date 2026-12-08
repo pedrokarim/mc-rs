@@ -10,6 +10,19 @@ use crate::block::state;
 use crate::block::world::BlockWorld;
 
 impl Connection {
+    /// BDS 1.26.66.1, `0x148a00f30` : un tick par joueur, indépendant de l'heure du monde.
+    pub(super) fn tick_time_since_rest(&mut self) {
+        if self.gamemode == 3 {
+            return;
+        }
+        self.player.time_since_rest =
+            if self.player.sleeping.is_some() || !self.game_rules.bool("doInsomnia") {
+                1
+            } else {
+                self.player.time_since_rest.saturating_add(1)
+            };
+    }
+
     /// Écrit l'état « occupé » du lit en `pos`, si c'est encore un lit (PMMP `Bed::setOccupied` puis
     /// `World::setBlock`). Le pied du lit suit au tick suivant (`Bed::onNearbyBlockChange`).
     fn set_bed_occupied(&self, pos: [i32; 3], occupied: bool) {
@@ -34,6 +47,7 @@ impl Connection {
         // shortcut: pas d'événement `PlayerBedEnterEvent` pour les plugins, à ajouter avec les événements de lit
         self.set_bed_occupied(head, true);
         self.player.sleeping = Some(head);
+        self.player.time_since_rest = 0;
         self.worlds
             .roster()
             .set_sleeping(self.entity_runtime_id, true);

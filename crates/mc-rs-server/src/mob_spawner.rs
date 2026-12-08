@@ -30,7 +30,9 @@ use crate::projectile::ray::collision_boxes;
 use crate::spawn_rules_vanilla::{self as rules, Condition, Population};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
+use crate::world::tick::WorldState;
 
+pub mod phantom;
 mod slime;
 
 /// Chance d'une tentative par chunk simulé et par tick de jeu.
@@ -106,9 +108,11 @@ struct Pass<'a> {
     cache: &'a mut ChunkCache,
     mobs: &'a mut MobEntityManager,
     players: Vec<[f32; 3]>,
+    phantom_players: &'a [phantom::PhantomPlayer],
     counted: Vec<Counted>,
     difficulty: i32,
     sky_reduction: u8,
+    thunder: bool,
     world_time: i32,
     dimension: i32,
 }
@@ -120,7 +124,8 @@ pub fn tick<R: Rng>(
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
     difficulty: i32,
-    world_time: i32,
+    world: &WorldState,
+    phantom_players: &[phantom::PhantomPlayer],
 ) {
     let dimension = cache.dimension();
     let players: Vec<[f32; 3]> = registry
@@ -178,10 +183,12 @@ pub fn tick<R: Rng>(
         cache,
         mobs,
         players,
+        phantom_players: if dimension == 0 { phantom_players } else { &[] },
         counted,
         difficulty,
         sky_reduction,
-        world_time,
+        thunder: world.rain_level * world.lightning_level > 0.9,
+        world_time: world.time,
         dimension,
     };
     for (cx, cz) in chunks {
@@ -237,18 +244,24 @@ impl Pass<'_> {
         let [x, y, z] = pos;
         let at_name = BLOCKS.name_for(at).unwrap_or("");
         let underwater = crate::block_attachment::is_water(at_name);
-        // shortcut: la baisse de lumière due à la pluie (`adjust_for_weather`) n'est pas appliquée, à
-        // ajouter quand la météo de mc-rs baissera la lumière du ciel.
-        let light = self.cache.full_light_at(x, y, z, self.sky_reduction);
         let biome_tags: &[String] =
             crate::biomes_vanilla::for_biome(self.cache.biome_identifier_at(x, y, z))
                 .map(|d| d.tags.as_slice())
                 .unwrap_or(&[]);
         let block_light = self.cache.block_light_at(x, y, z);
-        let sky_light = self
-            .cache
-            .potential_sky_light_at(x, y, z)
-            .saturating_sub(self.sky_reduction);
+        let sky_light = self.cache.potential_sky_light_at(x, y, z);
+        let light_for = |condition: &Condition| {
+            // BDS 1.26.66.1, 0x143af6b2b : en plein orage, les règles qui le demandent
+            // corrigent la lumière du ciel de 10. Les monstres partagent alors le tirage.
+            let reduction =
+                if self.thunder && condition.brightness.is_some_and(|b| b.adjust_for_weather) {
+                    10
+                } else {
+                    self.sky_reduction
+                };
+            let sky = sky_light.saturating_sub(reduction);
+            (block_light.max(sky), sky)
+        };
 
         // BDS 1.26.66.1, 0x14175e270 : la liste du biome passe par le validateur avant le tirage.
         // Les populations partagent cette liste et n'interviennent que dans le calcul des plafonds.
@@ -257,8 +270,7 @@ impl Pass<'_> {
             let Some(kind) = MobKind::parse(id) else {
                 continue;
             };
-            // shortcut: le phantom est exclu du tirage ordinaire, le reprendre avec l'insomnie du joueur.
-            if kind == MobKind::Phantom {
+            if kind == MobKind::Phantom && self.dimension != 0 {
                 continue;
             }
             for c in &rule.conditions {
@@ -278,6 +290,7 @@ impl Pass<'_> {
                 {
                     continue;
                 }
+                let (light, sky_light) = light_for(c);
                 if c.brightness.is_some_and(|b| light < b.min || light > b.max) {
                     continue;
                 }
@@ -288,8 +301,9 @@ impl Pass<'_> {
                     {
                         continue;
                     }
-                // Les autres monstres de l'Overworld exigent une lumière de bloc nulle et un ciel sous 7.
-                } else if rule.population == Population::Monster
+                // Le phantom utilise la plage de lumière de sa règle.
+                } else if kind != MobKind::Phantom
+                    && rule.population == Population::Monster
                     && self.dimension == 0
                     && (block_light > 0 || sky_light >= 7)
                 {
@@ -318,7 +332,13 @@ impl Pass<'_> {
         // comporte un tirage qui peut changer le résultat au même point.
         if kind == MobKind::Slime
             && y >= 40
-            && !slime::allows(rng, pos, biome_tags, light, self.world_time)
+            && !slime::allows(
+                rng,
+                pos,
+                biome_tags,
+                light_for(condition).0,
+                self.world_time,
+            )
         {
             return;
         }
@@ -378,6 +398,14 @@ impl Pass<'_> {
                 }
             }
             let member = permuted(rng, kind, &condition.permute);
+            let feet = if member == MobKind::Phantom {
+                let Some(position) = phantom::position(self, rng, feet) else {
+                    break;
+                };
+                position
+            } else {
+                feet
+            };
             // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
             let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
             if slime.is_some() && !slime::allows_creation(rng, self.cache.is_flat()) {
@@ -414,7 +442,7 @@ impl Pass<'_> {
                 kind: member,
                 population,
                 place,
-                chunk,
+                chunk: ((feet[0].floor() as i32) >> 4, (feet[2].floor() as i32) >> 4),
             });
             spawned += 1;
         }
@@ -619,9 +647,11 @@ mod tests {
             cache: &mut cache,
             mobs: &mut mobs,
             players: vec![[0.5, surface as f32, 0.5]],
+            phantom_players: &[],
             counted,
             difficulty: 2,
             sky_reduction: 11,
+            thunder: false,
             world_time: 18_000,
             dimension: 0,
         };
@@ -651,9 +681,11 @@ mod tests {
             cache: &mut cache,
             mobs: &mut mobs,
             players: vec![[8.5, -60.0, 8.5]],
+            phantom_players: &[],
             counted: Vec::new(),
             difficulty: 2,
             sky_reduction: 0,
+            thunder: false,
             world_time: 6_000,
             dimension: 0,
         };
@@ -721,8 +753,10 @@ mod tests {
         );
         let mut mobs = MobEntityManager::new();
         let mut rng = rand::thread_rng();
+        let mut world = WorldState::new(false, false);
+        world.time = 18_000;
         for _ in 0..2000 {
-            tick(&mut rng, &registry, &mut cache, &mut mobs, 2, 18_000);
+            tick(&mut rng, &registry, &mut cache, &mut mobs, 2, &world, &[]);
         }
         let spawned: Vec<_> = mobs.all().collect();
         assert!(!spawned.is_empty(), "aucun mob");

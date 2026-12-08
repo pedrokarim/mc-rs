@@ -199,9 +199,10 @@ Algorithme de Bedrock, à chaque tick de jeu :
    devient zombie villageois à 5 %, 9 % dans les grottes de soufre). En monde plat, le contrôle du slime
    construit exige un tirage égal à 1 parmi les entiers de 0 à 3. Un refus le retire avant son ajout au monde.
 
-Les monstres de l'Overworld demandent une lumière de bloc nulle et une lumière du ciel corrigée de l'heure
-sous 7 ; les animaux, une lumière d'au moins 7 corrigée de l'heure (de nuit, BDS n'en a fait
-apparaître que dans une zone de 9 × 17 blocs). Seuls les mobs posés par ce spawner disparaissent, et seulement si leur
+La plupart des monstres de l’Overworld demandent une lumière de bloc nulle et une lumière du ciel
+sous 7 après correction de l’heure ou de l’orage. Les animaux demandent une lumière d’au moins 7
+après correction de l’heure. De nuit, BDS en a fait apparaître dans une seule zone de 9 × 17 blocs.
+Seuls les mobs posés par ce spawner disparaissent, et seulement si leur
 définition porte `minecraft:despawn` (monstres et animaux ; pas le villageois, le golem de fer, le warden ni
 les boss) : à plus de 44 blocs du joueur le plus proche aussitôt, à plus de 32 avec une chance sur 800 par
 tick quand ils sont là depuis 30 s sans avoir été blessés, jamais s'ils sont nommés, apprivoisés, tenus en
@@ -237,8 +238,16 @@ grottes donnent un tiers de groupes de moins que sur BDS. Les animaux de BDS app
 même petite zone, sans doute éclairée (non vérifié) ; mc-rs n'en fait apparaître aucun la nuit.
 
 Les [slimes](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#apparition-naturelle-des-slimes) ont leurs propres
-règles de lumière. Raccourcis du spawner : phantoms exclus (insomnie), lumière inchangée par la pluie,
-`is_snow_covered` toujours faux, 5 % de bébés
+règles de lumière. Le [phantom](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#apparition-naturelle-des-phantoms)
+participe au tirage de surface. Si le contrôle d’insomnie réussit, le spawner déplace le mob
+au-dessus du joueur avant de l’ajouter au monde.
+
+Le plein orage réduit de 10 la lumière du ciel pour les règles avec `adjust_for_weather`.
+Au rejeu de `cx-spawn-profile.json`, les 65 s de nuit par temps clair donnent 14 monstres
+sur mc-rs, contre 5 au passage précédent et 8 sur BDS. Aucun phantom ni slime n’apparaît
+dans ces trois fenêtres.
+
+Le filtre `is_snow_covered` vaut toujours faux. Le spawner tire 5 % de bébés
 pour tous les animaux ; huit règles sans `MobKind` (axolotl, chameau momifié, grenouille, nautile, parched,
 patrouille de pillards, cube de soufre, cheval zombie) ne font rien apparaître.
 

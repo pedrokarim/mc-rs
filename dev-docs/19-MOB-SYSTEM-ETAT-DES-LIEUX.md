@@ -177,6 +177,40 @@ et les coefficients intermédiaires de la lune viennent du binaire. Les tests de
 bornes de hauteur et de lumière, le tag du biome et les deux extrêmes de la lune. Son générateur plat
 fixe le biome aux plaines.
 
+## Apparition naturelle des phantoms
+
+Sur BDS 1.26.66.1, le phantom a un poids de 100 dans le tirage ordinaire de surface, sur
+les biomes portant le tag `monster`. Sa règle demande une lumière de 0 à 7 et accepte
+les difficultés facile à difficile. La tentative suit la cadence ordinaire de
+11 chances sur 2 000 par chunk simulé et par tick. Chaque tirage crée au plus un phantom.
+
+Le joueur accumule des ticks de jeu depuis son dernier repos. La sauvegarde BDS nomme ce
+compteur `TimeSinceRest`. Il suit les ticks du joueur, y compris si l’heure du monde est
+arrêtée. Le sommeil le ramène à 1. Il continue à l’écran de mort et repart de zéro à la
+réapparition. Avec `doInsomnia false`, BDS le ramène à 1 à chaque tick.
+
+Après le choix du phantom, le contrôle natif (`0x142b302e0`) cherche un joueur à moins de
+100 blocs du point initial qui voit le ciel. Il tire un entier de 0 à `TimeSinceRest − 1`
+et exige au moins 72 000, le seuil défini par les trois jours de `minecraft:insomnia`.
+Le phantom apparaît aux coordonnées entières du bloc des yeux, décalées de −10 à +10
+en x et z et de +20 à +34 en y. Le contrôle autorise l’apparition s’il y a au plus
+quatre phantoms dans le cube de demi-côté 48 autour du point tiré. mc-rs publie
+cette position dans `AddActor` avant le premier tick de déplacement.
+
+Lorsque le produit des intensités de pluie et d’orage dépasse 0,9 (`0x143af6b2b`),
+les règles avec `adjust_for_weather` soustraient 10 à la lumière du ciel. Leur
+filtre de luminosité garde le maximum entre cette valeur et la lumière des blocs.
+
+À midi sous l’orage, sur 30 s, BDS annonce 4 phantoms et 13 autres monstres hors
+slimes. mc-rs passe de 18 phantoms et 0 autre monstre hors slimes à 2 et 14
+avec ce filtre commun. Le joueur a 360 000 ticks sans dormir au chargement.
+Sous la pierre, les deux serveurs donnent 0 phantom en 30 s. Sous le verre,
+BDS en donne 3 et mc-rs en donne 6.
+
+Au milieu de la quatrième nuit, avec 90 000 ticks sans dormir au chargement,
+BDS annonce 5 phantoms en 120 s. Les deux rejeux mc-rs donnent 1 et 7. Leurs
+huit premiers `AddActor` portent les coordonnées entières tirées.
+
 ## Écarts mesurés qui restent
 
 - Métadonnées : mc-rs garde le drapeau NO_AI que BDS n'envoie pas (vérifiable seulement avec le vrai client).
@@ -228,8 +262,7 @@ fixe le biome aux plaines.
 
 ## Absent
 
-- Phantoms naturels (insomnie), baisse de la lumière par la pluie,
-  huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
+- Huit règles d'apparition sans `MobKind` (voir 18-MOB-AI).
 - Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
   des mobs.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et

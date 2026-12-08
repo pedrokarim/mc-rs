@@ -1120,6 +1120,11 @@ async fn main() {
                     // (overworld toujours + toute dimension où se trouve un joueur).
                     let mut rng = rand::thread_rng();
                     let mob_spawning = server_state.game_rules.bool("doMobSpawning");
+                    let phantom_players = if mob_spawning && server_state.game_rules.bool("doInsomnia") {
+                        crate::mob_spawner::phantom::players(connections.values())
+                    } else {
+                        Vec::new()
+                    };
                     for dim in active_dimensions(&connections) {
                         if let (true, Ok(mut cache)) = (mob_spawning, worlds.get(dim).lock()) {
                             crate::mob_spawner::tick(
@@ -1128,7 +1133,8 @@ async fn main() {
                                 &mut cache,
                                 &mut mob_entities,
                                 server_state.effective_difficulty(config.gameplay.difficulty_id()),
-                                world_state.time,
+                                &world_state,
+                                &phantom_players,
                             );
                             // Spawners (block entities) : forteresse → blazes.
                             crate::mob_spawner::tick_spawners(

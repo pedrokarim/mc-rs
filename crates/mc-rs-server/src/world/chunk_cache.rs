@@ -1045,6 +1045,16 @@ impl ChunkCache {
         }
     }
 
+    /// Le point est au-dessus de la hauteur qui bloque la lumière directe dans sa colonne.
+    pub(crate) fn can_see_sky(&self, [x, y, z]: [i32; 3]) -> bool {
+        let bounds = Bounds::for_dimension(self.dimension);
+        y >= bounds.min_y
+            && (y >= bounds.max_y
+                || self.chunks.get(&(x >> 4, z >> 4)).is_some_and(|chunk| {
+                    y >= chunk.light.height((x & 15) as usize, (z & 15) as usize)
+                }))
+    }
+
     fn light_at(&self, kind: LightKind, x: i32, y: i32, z: i32) -> u8 {
         let bounds = Bounds::for_dimension(self.dimension);
         let Some(sub) = bounds.sub(y) else {

@@ -846,6 +846,8 @@ impl Connection {
         self.player.freeze_ticks = 0;
         self.player.fall_distance = 0.0;
         self.player.dead_ticks = 0;
+        // BDS conserve le compteur à l'écran de mort et le remet à zéro à la réapparition.
+        self.player.time_since_rest = 0;
         self.player.no_damage_ticks = 60;
         self.player.attack_time = 0;
         self.player.last_damage = None;
@@ -1075,6 +1077,11 @@ impl Connection {
             } else {
                 MAX_AIR_TICKS
             },
+            time_since_rest: if alive {
+                self.player.time_since_rest
+            } else {
+                0
+            },
         }
     }
 
@@ -1085,6 +1092,7 @@ impl Connection {
         let Some(state) = saved.survival.as_ref() else {
             return;
         };
+        self.player.time_since_rest = state.time_since_rest;
         for (id, v) in [
             (ids::EXPERIENCE_LEVEL, state.xp_level),
             (ids::EXPERIENCE, state.xp_progress),
@@ -1305,6 +1313,7 @@ impl Connection {
     /// gel (Allay), objets portés. Les paquets partent par la boîte d'envoi du joueur.
     pub(super) fn tick_health(&mut self) {
         self.player.game_tick += 1;
+        self.tick_time_since_rest();
         if !self.is_alive() {
             // Living::onDeathUpdate : le corps disparaît de la vue des autres.
             if self.player.dead_ticks < MAX_DEAD_TICKS {

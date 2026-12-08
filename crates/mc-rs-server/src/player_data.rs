@@ -96,6 +96,9 @@ pub struct SavedSurvivalState {
     /// `Fire` (ticks de feu restants) et `Air` (réserve d'air, en ticks).
     pub fire_ticks: i32,
     pub air_ticks: i32,
+    /// BDS sauvegarde le compteur d'insomnie sous `TimeSinceRest`.
+    #[serde(default)]
+    pub time_since_rest: u32,
 }
 
 /// Un effet actif (`ActiveEffects` de PMMP : `Id`, `Duration`, `Amplifier`, `ShowParticles`, `Ambient`).
