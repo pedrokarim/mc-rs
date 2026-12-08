@@ -62,6 +62,7 @@ pub mod game_rules;
 mod hopper_minecart;
 #[allow(dead_code)]
 pub mod inventory;
+mod inventory_dump;
 #[allow(dead_code)]
 pub mod inventory_manager;
 #[allow(dead_code)]

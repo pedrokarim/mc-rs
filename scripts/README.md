@@ -39,6 +39,12 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
 - `dev/udp_proxy.py` : relais UDP 19133 → 19132, pour contourner la restriction de boucle locale des
   applications UWP quand le client tourne sur la même machine.
 
+- `dev/inventory/build_inventory.py [--no-dump]` : inventaire de tout ce que contient BDS et état de chaque
+  élément dans mc-rs (`dev-docs/40-INVENTAIRE-BDS.md`, `dev-docs/inventaire/inventaire.json`, page
+  `target/inventory/inventaire.html`). Lance le test ignoré `dump_capabilities` qui interroge le code ;
+  `--no-dump` reprend l'export précédent. Les mécaniques sans liste officielle sont dans
+  `dev-docs/inventaire/mecaniques.toml`, à tenir à la main.
+
 ## Observation de BDS (`dev/`)
 
 Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIERIE.md).

@@ -1,0 +1,585 @@
+# Mécaniques du moteur de BDS, tenues à la main.
+#
+# Tout ce qui a une liste officielle (blocs, objets, entités, recettes, paquets, commandes…) est lu par
+# `scripts/dev/inventory/build_inventory.py` dans les données de BDS et de Mojang. Ce fichier ne garde que ce
+# que le moteur fait sans données : il n'existe pas de liste officielle, celle-ci croise les dossiers de
+# PocketMine-MP (`src/`), de dragonfly (`server/`), d'Allay et de Nukkit avec le wiki.
+#
+# Chaque entrée : `group`, `name`, `status` (vérifié, fait, partiel, à évaluer, absent), `detail`, et
+# `evidence` pour « vérifié » (harnais du banc) ou « fait » (document ou fichier qui le montre). Sans preuve,
+# l'état reste « à évaluer ».
+
+# Règles de jeu que mc-rs envoie au client sans les appliquer (AGENTS.md, « Bugs connus » ; doc 38).
+game_rules_without_effect = [
+  "commandBlockOutput",
+  "commandBlocksEnabled",
+  "maxCommandChainLength",
+  "doInsomnia",
+  "respawnBlocksExplode",
+  "recipesUnlock",
+  "doLimitedCrafting",
+  "projectilesCanBreakBlocks",
+  "tntExplosionDropDecay",
+]
+
+# Effets que le client seul rend à l'écran : le serveur n'a qu'à les envoyer.
+client_side_effects = ["night_vision", "darkness", "nausea"]
+
+# ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Monde"
+name = "Relief et grottes de l'Overworld"
+status = "partiel"
+detail = "98 % du sol nu à un bloc près, grottes à 98 % ; restent carvers et frontières (page Monde du site)"
+evidence = "dev-docs/14, scripts/docs-site/content/world.html"
+
+[[mechanic]]
+group = "Monde"
+name = "Biomes de l'Overworld"
+status = "fait"
+detail = "99,4 % des colonnes avec le même biome que BDS, même graine"
+evidence = "world.html ; banc : chunks/biomes"
+
+[[mechanic]]
+group = "Monde"
+name = "Aquifères et eau de génération"
+status = "fait"
+detail = "99,6 % des blocs d'eau et d'air aux mêmes places"
+evidence = "world.html"
+
+[[mechanic]]
+group = "Monde"
+name = "Génération du Nether"
+status = "fait"
+detail = "99,7 % des blocs identiques dans la zone la moins fidèle relevée"
+evidence = "world.html#nether"
+
+[[mechanic]]
+group = "Monde"
+name = "Génération de l'End"
+status = "fait"
+detail = "île centrale identique, îles extérieures à 99,99 %"
+evidence = "world.html#end"
+
+[[mechanic]]
+group = "Monde"
+name = "Structures générées"
+status = "partiel"
+detail = "8 familles sur 12 comme BDS ; villages, cités antiques et portails en ruine encore approchés"
+evidence = "world.html#structures"
+
+[[mechanic]]
+group = "Monde"
+name = "Décor : arbres, fleurs, herbes"
+status = "partiel"
+detail = "arbres et fleurs pas encore aux places de BDS (feuille de route, étape 1)"
+evidence = "scripts/docs-site/progress.mjs, MILESTONES"
+
+[[mechanic]]
+group = "Monde"
+name = "Cycle jour et nuit"
+status = "vérifié"
+evidence = "banc : commandes/time-set"
+
+[[mechanic]]
+group = "Monde"
+name = "Pluie et orage"
+status = "vérifié"
+evidence = "banc : commandes/weather-thunder"
+
+[[mechanic]]
+group = "Monde"
+name = "Éclairs"
+status = "fait"
+evidence = "crates/mc-rs-server/src/lightning.rs"
+
+[[mechanic]]
+group = "Monde"
+name = "Écoulement de l'eau et de la lave"
+status = "vérifié"
+detail = "12 harnais sur 12"
+evidence = "banc : survie-liquides/eau-etalee"
+
+[[mechanic]]
+group = "Monde"
+name = "Propagation et extinction du feu"
+status = "vérifié"
+evidence = "banc : survie-cultures/feu-ticks"
+
+[[mechanic]]
+group = "Monde"
+name = "Ticks aléatoires et croissance des cultures"
+status = "partiel"
+detail = "blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)"
+evidence = "banc : survie-cultures/rythme-ble"
+
+[[mechanic]]
+group = "Monde"
+name = "Neige et glace (formation, fonte)"
+status = "vérifié"
+evidence = "banc : survie-cultures/glace-neige"
+
+[[mechanic]]
+group = "Monde"
+name = "Explosions (TNT, creeper, cristal)"
+status = "fait"
+evidence = "crates/mc-rs-server/src/explosion.rs ; banc : survie-regles/creeper-sans-degats"
+
+[[mechanic]]
+group = "Monde"
+name = "Chargement et envoi des chunks au joueur"
+status = "partiel"
+detail = "harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs"
+evidence = "doc 38, suite chunks ; roadmap.html"
+
+[[mechanic]]
+group = "Monde"
+name = "Sauvegarde et rechargement du monde"
+status = "vérifié"
+evidence = "banc : survie-sauvegarde/redemarrage"
+
+# ── Joueur ────────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Joueur"
+name = "Faim, saturation et épuisement"
+status = "vérifié"
+evidence = "banc : survie-vie/faim-et-repas"
+
+[[mechanic]]
+group = "Joueur"
+name = "Régénération naturelle"
+status = "vérifié"
+evidence = "banc : survie-vie/regeneration"
+
+[[mechanic]]
+group = "Joueur"
+name = "Dégâts de chute"
+status = "vérifié"
+evidence = "banc : survie-vie/chute"
+
+[[mechanic]]
+group = "Joueur"
+name = "Noyade et respiration"
+status = "vérifié"
+evidence = "banc : survie-vie/noyade"
+
+[[mechanic]]
+group = "Joueur"
+name = "Feu et lave sur le joueur"
+status = "vérifié"
+evidence = "banc : survie-vie/lave"
+
+[[mechanic]]
+group = "Joueur"
+name = "Mort, objets lâchés et réapparition"
+status = "partiel"
+detail = "mort et objets vérifiés ; joueur/reapparition échoué au dernier lancement"
+evidence = "banc : survie-vie/mort-et-objets"
+
+[[mechanic]]
+group = "Joueur"
+name = "Dormir, passer la nuit, point de réapparition au lit"
+status = "partiel"
+detail = "lit-et-nuit et reapparition-au-lit échoués au dernier lancement complet (moment de la mesure), réussis seuls"
+evidence = "doc 38, survie-blocs"
+
+[[mechanic]]
+group = "Joueur"
+name = "Expérience et niveaux"
+status = "vérifié"
+evidence = "banc : commandes/xp-niveaux"
+
+[[mechanic]]
+group = "Joueur"
+name = "Modes de jeu et capacités"
+status = "partiel"
+detail = "capacités vérifiées ; gamemode-creative et gamemode-survival échoués au dernier lancement"
+evidence = "banc : connexion/capacites"
+
+[[mechanic]]
+group = "Joueur"
+name = "Cassage de blocs (temps, outil, usure)"
+status = "partiel"
+detail = "porté de PMMP, croisé avec BDS ; casse-terre-main-nue échoué au dernier lancement"
+evidence = "dev-docs/36-CASSAGE-DE-BLOCS.md"
+
+[[mechanic]]
+group = "Joueur"
+name = "Pose de blocs"
+status = "vérifié"
+evidence = "banc : blocs/pose-terre"
+
+[[mechanic]]
+group = "Joueur"
+name = "Inventaire du joueur et transactions"
+status = "partiel"
+detail = "déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire"
+evidence = "banc : inventaire/partager-pile ; doc 38, connexion/startgame"
+
+[[mechanic]]
+group = "Joueur"
+name = "Objets au sol : jeter, ramasser"
+status = "vérifié"
+evidence = "banc : objets-au-sol/ramasser-objet-jete"
+
+[[mechanic]]
+group = "Joueur"
+name = "Chat et messages"
+status = "vérifié"
+evidence = "banc : survie-deux-joueurs/chat"
+
+[[mechanic]]
+group = "Joueur"
+name = "Pêche"
+status = "vérifié"
+evidence = "banc : survie-blocs/peche"
+
+[[mechanic]]
+group = "Joueur"
+name = "Seaux (eau, lave, lait)"
+status = "vérifié"
+evidence = "banc : survie-blocs/seau-d-eau"
+
+[[mechanic]]
+group = "Joueur"
+name = "Potions bues et lait"
+status = "vérifié"
+evidence = "banc : survie-vie/potion-et-lait"
+
+[[mechanic]]
+group = "Joueur"
+name = "Succès (achievements)"
+status = "à évaluer"
+evidence = "crates/mc-rs-server/src/advancements.rs"
+
+# ── Combat ────────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Combat"
+name = "Corps à corps contre un mob"
+status = "partiel"
+detail = "coups-sur-zombie échoué au dernier lancement"
+evidence = "doc 38, survie-combat"
+
+[[mechanic]]
+group = "Combat"
+name = "Combat entre joueurs"
+status = "vérifié"
+evidence = "banc : survie-deux-joueurs/coup-d-epee"
+
+[[mechanic]]
+group = "Combat"
+name = "Armure : protection, pose"
+status = "vérifié"
+evidence = "banc : survie-combat/armure"
+
+[[mechanic]]
+group = "Combat"
+name = "Usure des armes et armures"
+status = "partiel"
+detail = "usure-epee et armure-brisee échoués au dernier lancement"
+evidence = "doc 38, survie-combat"
+
+[[mechanic]]
+group = "Combat"
+name = "Arc et flèches"
+status = "vérifié"
+evidence = "banc : fleches/tir-arc"
+
+[[mechanic]]
+group = "Combat"
+name = "Arbalète, trident, lance"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Combat"
+name = "Bouclier"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Combat"
+name = "Effets de statut appliqués"
+status = "vérifié"
+evidence = "banc : commandes/effect"
+
+# ── Redstone et blocs actifs ──────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Redstone"
+name = "Fil, répéteurs, torches, comparateurs"
+status = "vérifié"
+evidence = "banc : survie-redstone/comparateur"
+
+[[mechanic]]
+group = "Redstone"
+name = "Pistons (simples, collants, limite de 12)"
+status = "vérifié"
+evidence = "banc : survie-redstone/piston-treize"
+
+[[mechanic]]
+group = "Redstone"
+name = "Observateur"
+status = "vérifié"
+evidence = "banc : survie-redstone/observateur"
+
+[[mechanic]]
+group = "Redstone"
+name = "Boutons et plaques de pression"
+status = "partiel"
+detail = "plaque-bois échoué au dernier lancement"
+evidence = "doc 38, survie-redstone"
+
+[[mechanic]]
+group = "Redstone"
+name = "Distributeur, dropper, entonnoirs"
+status = "vérifié"
+evidence = "banc : survie-redstone/distributeur"
+
+[[mechanic]]
+group = "Redstone"
+name = "Rails et wagonnets"
+status = "vérifié"
+evidence = "banc : survie-redstone/rail-detecteur"
+
+[[mechanic]]
+group = "Redstone"
+name = "Portes, trappes, portillons"
+status = "vérifié"
+evidence = "banc : survie-redstone/porte-de-fer"
+
+[[mechanic]]
+group = "Redstone"
+name = "Capteur de lumière, cible, lutrin, sculk"
+status = "à évaluer"
+
+# ── Postes de travail ─────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Établi"
+status = "vérifié"
+evidence = "banc : postes/crafteur-case"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Fours (four, haut fourneau, fumoir)"
+status = "partiel"
+detail = "postes/four réussi, survie-outils/four échoué au dernier lancement"
+evidence = "banc : postes/four"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Enclume"
+status = "vérifié"
+evidence = "banc : postes/enclume-renomme"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Table d'enchantement"
+status = "vérifié"
+evidence = "banc : postes/enchantement"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Meule"
+status = "partiel"
+detail = "postes/meule échoué au dernier lancement"
+evidence = "doc 38, postes"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Tailleur de pierre, métier à tisser, table de forgeron"
+status = "vérifié"
+evidence = "banc : postes/forge"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Balise"
+status = "vérifié"
+evidence = "banc : postes/balise"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Alambic"
+status = "à évaluer"
+evidence = "crates/mc-rs-server/src/brewing.rs"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Coffres, tonneaux, coffre de l'Ender, shulkers"
+status = "vérifié"
+evidence = "banc : postes/shulker-ouvre"
+
+[[mechanic]]
+group = "Postes de travail"
+name = "Table de cartographie, carte et cadre"
+status = "à évaluer"
+
+# ── Mobs ──────────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Mobs"
+name = "Apparition naturelle"
+status = "fait"
+detail = "ordre du tirage, groupes et densité lus dans le binaire de BDS ; rythme de nuit dans l'intervalle de BDS"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md ; REPRISE-mobs.md, rythme de nuit"
+
+[[mechanic]]
+group = "Mobs"
+name = "Disparition des mobs loin des joueurs"
+status = "fait"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md"
+
+[[mechanic]]
+group = "Mobs"
+name = "Déplacement au sol et navigation"
+status = "vérifié"
+evidence = "banc : mobs/cochons-errants"
+
+[[mechanic]]
+group = "Mobs"
+name = "Combat des monstres"
+status = "partiel"
+detail = "zombie et tir du squelette vérifiés ; squelette échoué au dernier lancement"
+evidence = "banc : survie-combat/zombie-attaque"
+
+[[mechanic]]
+group = "Mobs"
+name = "Collision entre entités"
+status = "absent"
+evidence = "AGENTS.md, État actuel"
+
+[[mechanic]]
+group = "Mobs"
+name = "Mobs volants"
+status = "partiel"
+detail = "chauve-souris comme BDS ; abeilles, perroquets et autres volants approchés"
+evidence = "REPRISE-mobs.md, Chauve-souris"
+
+[[mechanic]]
+group = "Mobs"
+name = "Reproduction des animaux"
+status = "fait"
+evidence = "AGENTS.md, État actuel"
+
+[[mechanic]]
+group = "Mobs"
+name = "Apprivoisement (loup, chat, cheval, perroquet)"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Mobs"
+name = "Montures du joueur (cheval, cochon, arpenteur)"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Mobs"
+name = "Équipement des mobs"
+status = "fait"
+evidence = "scripts/dev/bds_capture/harnesses/45-equipement-des-mobs.json"
+
+[[mechanic]]
+group = "Mobs"
+name = "Combat du dragon de l'Ender"
+status = "à évaluer"
+evidence = "crates/mc-rs-server/src/dragon_fight_manager.rs"
+
+[[mechanic]]
+group = "Mobs"
+name = "Wither"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Mobs"
+name = "Golems (fer, neige) construits par le joueur"
+status = "à évaluer"
+
+# ── Villages ──────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Villages"
+name = "Vie des villageois (lits, postes, cloche)"
+status = "partiel"
+detail = "points d'intérêt partagés, cadence des postes ; restent mingle, priorité des postes, frontières et fusion des villages"
+evidence = "REPRISE.md, session villages"
+
+[[mechanic]]
+group = "Villages"
+name = "Commerce avec les villageois"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Villages"
+name = "Raids et patrouilles de pillards"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Villages"
+name = "Zombification et guérison des villageois"
+status = "à évaluer"
+
+# ── Dimensions ────────────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Dimensions"
+name = "Portail du Nether : cadre, allumage, aller"
+status = "vérifié"
+evidence = "banc : survie-nether/vers-le-nether"
+
+[[mechanic]]
+group = "Dimensions"
+name = "Retour du Nether"
+status = "partiel"
+detail = "survie-nether/retour échoué au dernier lancement complet, réussi seul après correction"
+evidence = "doc 38, Résultats"
+
+[[mechanic]]
+group = "Dimensions"
+name = "Portail de l'End et retour"
+status = "à évaluer"
+
+# ── Réseau et serveur ─────────────────────────────────────────────────────────────────────────────
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Transport RakNet"
+status = "fait"
+evidence = "crates/mc-rs-raknet"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Transport NetherNet (client 1.26.6x)"
+status = "partiel"
+detail = "un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65"
+evidence = "dev-docs/39-NETHERNET.md"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Séquence de connexion et paquets de départ"
+status = "partiel"
+detail = "9 harnais sur 13 échouent : ordre des paquets, registre d'objets, inventaire créatif repris de dragonfly"
+evidence = "doc 38, suite connexion"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Refus de connexion (version, serveur plein, hors ligne)"
+status = "fait"
+evidence = "scripts/dev/bds_capture/harnesses/41-refus-version.json"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Packs de ressources servis par le serveur"
+status = "fait"
+evidence = "dev-docs/16-RESOURCE-PACK-PIPELINE.md"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Liste d'autorisation, bannissements, opérateurs"
+status = "à évaluer"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Réglages de server.properties"
+status = "à évaluer"

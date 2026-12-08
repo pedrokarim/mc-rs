@@ -1,0 +1,744 @@
+"""Inventaire de ce que mc-rs doit reproduire de BDS, et de ce qu'il en fait déjà.
+
+Les listes viennent de BDS et de Mojang, jamais d'une liste écrite à la main quand une liste officielle
+existe :
+
+- `.reference/bedrock-samples` (packs vanilla de Mojang, tag de la release) : blocs, objets, entités,
+  biomes, effets, enchantements (`metadata/vanilladata_modules`), recettes, tables de butin, échanges,
+  règles d'apparition (`behavior_pack`) ;
+- `.reference/bedrock-protocol-docs` au tag de `MINECRAFT_VERSION` : tous les paquets du protocole ;
+- `crates/mc-rs-server/data/bds_available_commands.json` (via `scripts/docs-site/commands.json`) : les
+  commandes que BDS annonce ;
+- `crates/mc-rs-server/src/game_rules.rs` : les 39 règles de jeu que BDS envoie.
+
+Ce que le moteur de BDS fait sans données (redstone, liquides, faim, raids…) n'a pas de liste officielle :
+`dev-docs/inventaire/mecaniques.toml` le tient à la main, chaque entrée avec sa preuve.
+
+L'état de chaque élément vient du code de mc-rs, interrogé par le test ignoré `inventory_dump`
+(comportement enregistré par état de bloc, types de mobs et d'entités), de ses données, et du dernier
+lancement complet du banc de parité (bloc « parity » de `dev-docs/38-PARITE-BDS.md`) pour « vérifié ».
+
+Sorties : `dev-docs/inventaire/inventaire.json` (tous les éléments), `dev-docs/40-INVENTAIRE-BDS.md`
+(synthèse) et `target/inventory/inventaire.html` (vue filtrable, hors dépôt).
+
+usage : python scripts/dev/inventory/build_inventory.py [--no-dump]
+  --no-dump : réutilise target/inventory/mcrs.json au lieu de relancer le test Rust.
+"""
+import argparse
+import datetime
+import glob
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+SAMPLES = os.path.join(ROOT, ".reference", "bedrock-samples")
+PROTOCOL_DOCS = os.path.join(ROOT, ".reference", "bedrock-protocol-docs")
+SERVER = os.path.join(ROOT, "crates", "mc-rs-server")
+DATA = os.path.join(SERVER, "data")
+SRC = os.path.join(SERVER, "src")
+TARGET = os.path.join(ROOT, "target", "inventory")
+DUMP = os.path.join(TARGET, "mcrs.json")
+MECHANICS = os.path.join(ROOT, "dev-docs", "inventaire", "mecaniques.toml")
+OUT_JSON = os.path.join(ROOT, "dev-docs", "inventaire", "inventaire.json")
+OUT_MD = os.path.join(ROOT, "dev-docs", "40-INVENTAIRE-BDS.md")
+OUT_HTML = os.path.join(TARGET, "inventaire.html")
+
+# États, du plus avancé au moins avancé. « fait » et « vérifié » comptent comme faits.
+STATUSES = ["vérifié", "fait", "partiel", "à évaluer", "absent"]
+DONE = {"vérifié", "fait"}
+
+
+# ── Lecture ───────────────────────────────────────────────────────────────────────────────────────
+
+
+def read_lenient_json(path):
+    """JSON des packs de Mojang : commentaires « // », virgules finales et caractères de contrôle."""
+    text = open(path, encoding="utf-8-sig").read()
+    # Retire les commentaires hors des chaînes : un motif de recette peut valoir "///".
+    out, in_string, i = [], False, 0
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if c == "\\":
+                out.append(text[i + 1])
+                i += 1
+            elif c == '"':
+                in_string = False
+        elif c == '"':
+            in_string = True
+            out.append(c)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        elif text.startswith("/*", i):
+            i = text.index("*/", i) + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    text = re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+    return json.loads(text, strict=False)
+
+
+def read_json(path):
+    return json.load(open(path, encoding="utf-8"))
+
+
+def vanilla_data(name):
+    path = os.path.join(SAMPLES, "metadata", "vanilladata_modules", f"mojang-{name}.json")
+    return read_json(path)["data_items"]
+
+
+def samples_version():
+    return read_json(os.path.join(SAMPLES, "version.json"))["latest"]["version"]
+
+
+def minecraft_version():
+    text = open(os.path.join(ROOT, "crates", "mc-rs-proto", "src", "lib.rs"), encoding="utf-8").read()
+    return re.search(r'MINECRAFT_VERSION: &str = "([^"]+)"', text).group(1)
+
+
+def git_show(repo, ref, path):
+    return subprocess.run(
+        ["git", "-C", repo, "show", f"{ref}:{path}"], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
+
+
+def rust_sources():
+    """Texte de chaque fichier Rust du serveur, hors tests (`tests.rs`, `test_*.rs`, modules de test en fin de
+    fichier)."""
+    sources = {}
+    for path in glob.glob(os.path.join(SRC, "**", "*.rs"), recursive=True):
+        name = os.path.basename(path)
+        if name == "tests.rs" or name.startswith("test_") or name == "inventory_dump.rs":
+            continue
+        text = open(path, encoding="utf-8").read()
+        cut = re.search(r"^#\[cfg\(test\)\]\s*\nmod tests", text, re.M)
+        sources[os.path.relpath(path, ROOT).replace(os.sep, "/")] = text[: cut.start()] if cut else text
+    return sources
+
+
+def run_dump():
+    os.makedirs(TARGET, exist_ok=True)
+    env = dict(os.environ, MCRS_INVENTORY_OUT=DUMP)
+    subprocess.run(
+        ["cargo", "test", "-p", "mc-rs-server", "--bin", "mc-rs-server", "dump_capabilities", "--", "--ignored"],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+# ── Banc de parité ────────────────────────────────────────────────────────────────────────────────
+
+
+def bench():
+    """Harnais réussis au dernier lancement écrit dans la doc 38, avec ce qu'ils exercent."""
+    doc = open(os.path.join(ROOT, "dev-docs", "38-PARITE-BDS.md"), encoding="utf-8").read()
+    block = doc[doc.index("<!-- parity:début") : doc.index("<!-- parity:fin")]
+    results = {}
+    for suite, body in re.findall(r"### Suite `([^`]+)`([\s\S]*?)(?=### Suite|$)", block):
+        for name, state in re.findall(r"^\| `([^`]+)` \| [^|]+ \| ([^|]+) \|", body, re.M):
+            results[(suite, name)] = "réussi" in state
+    harnesses = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "dev", "bds_capture", "harnesses", "*.json"))):
+        spec = read_json(path)
+        for h in spec.get("harnesses", []):
+            passed = results.get((spec["suite"], h["name"]))
+            commands = [s["command"] for s in h.get("steps", []) if isinstance(s, dict) and "command" in s]
+            packets = {p for c in h.get("compare", []) for p in c.get("packets", [])}
+            harnesses.append(
+                {"suite": spec["suite"], "name": h["name"], "passed": passed, "commands": commands, "packets": packets}
+            )
+    return harnesses
+
+
+def passing(harnesses):
+    return [h for h in harnesses if h["passed"]]
+
+
+def proof(h):
+    return f"banc : {h['suite']}/{h['name']}"
+
+
+# ── Domaines ──────────────────────────────────────────────────────────────────────────────────────
+
+
+def item(domain, ident, status, detail="", evidence=""):
+    assert status in STATUSES, status
+    return {"domain": domain, "id": ident, "status": status, "detail": detail, "evidence": evidence}
+
+
+BDS_REFERENCE = os.path.join(ROOT, ".reference", "bds")
+# Bornes de l'énumération de Mojang, pas des paquets.
+PACKET_MARKERS = {"TitleSpecificPacketsStart", "TitleSpecificPacketsEnd"}
+
+
+def bds_observed_packets():
+    """Paquets que BDS a envoyés ou reçus dans une capture ou ses statistiques réseau (`.reference/bds`)."""
+    seen = set()
+    for path in glob.glob(os.path.join(BDS_REFERENCE, "**", "packet-statistics.txt"), recursive=True):
+        seen |= set(re.findall(r"^\d+\s+([A-Za-z]+)Packet\b", open(path, encoding="utf-8", errors="replace").read(), re.M))
+    for path in glob.glob(os.path.join(BDS_REFERENCE, "captures", "**", "*.jsonl"), recursive=True):
+        # Le même dossier garde les captures de mc-rs, faites pour comparer (`mcrs_…`, `mc-rs-…`).
+        rel = os.path.relpath(path, BDS_REFERENCE).lower()
+        if path.endswith(".typed.jsonl") or "mcrs" in rel or "mc-rs" in rel:
+            continue
+        for line in open(path, encoding="utf-8", errors="replace"):
+            m = re.search(r'"name":"([A-Za-z]+)"', line)
+            if m:
+                seen.add(m.group(1))
+    return seen
+
+
+def packets(sources, harnesses):
+    version = minecraft_version()
+    tag = f"v{version}"
+    ids = json.loads(git_show(PROTOCOL_DOCS, tag, "json/MinecraftPacketIds.json"))
+    proto = open(os.path.join(ROOT, "crates", "mc-rs-proto", "src", "packets", "mod.rs"), encoding="utf-8").read()
+    module = proto[proto.index("pub mod packet_id") :]
+    constants = {int(v, 0): n for n, v in re.findall(r"pub const ([A-Z0-9_]+): u32 = (0x[0-9a-fA-F]+|\d+);", module)}
+    server_text = "\n".join(sources.values())
+    compared = {}
+    for h in passing(harnesses):
+        for p in h["packets"]:
+            compared.setdefault(p, h)
+    observed = bds_observed_packets()
+    out = []
+    for name, value in zip(ids["enum"], ids["x-enum-binary-value"]):
+        if name in PACKET_MARKERS:
+            continue
+        try:
+            schema = json.loads(git_show(PROTOCOL_DOCS, tag, f"json/{name}Packet.json"))
+            description = schema.get("description", "")
+        except subprocess.CalledProcessError:
+            description = ""
+        lower = description.lower()
+        if "server to client" in lower or "from the server" in lower or "server sends" in lower:
+            direction = "envoyé par le serveur"
+        elif "client to server" in lower or "from the client" in lower or "client sends" in lower:
+            direction = "envoyé par le client"
+        else:
+            direction = ""
+        constant = constants.get(value)
+        used = constant is not None and re.search(rf"packet_id::{constant}\b", server_text)
+        if constant is None:
+            status, detail = "absent", " ; ".join(filter(None, [direction, "aucun identifiant dans mc-rs-proto"]))
+        elif not used:
+            status, detail = "absent", " ; ".join(filter(None, [direction, "décrit dans mc-rs-proto, jamais utilisé par le serveur"]))
+        else:
+            status, detail = "fait", " ; ".join(filter(None, [direction, f"utilisé par le serveur ({constant})"]))
+        evidence = ""
+        if status == "fait" and name in compared:
+            status, evidence = "vérifié", proof(compared[name])
+        if status == "absent":
+            if name in observed:
+                detail += " ; BDS l'utilise (captures)"
+            else:
+                status = "à évaluer"
+                detail += " ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)"
+        out.append(item("Paquets", f"{name} ({value})", status, detail, evidence))
+    return out, tag
+
+
+def commands(harnesses):
+    data = read_json(os.path.join(ROOT, "scripts", "docs-site", "commands.json"))
+    used = {}
+    for h in passing(harnesses):
+        for c in h["commands"]:
+            used.setdefault(c.lstrip("/").split()[0], h)
+    out = []
+    for c in data:
+        if c["origin"] != "vanilla":
+            continue
+        if not c["handled"]:
+            out.append(item("Commandes", c["name"], "absent", "annoncée avec sa complétion, pas exécutée"))
+            continue
+        h = used.get(c["name"])
+        out.append(
+            item("Commandes", c["name"], "vérifié" if h else "fait", f"{c['forms']} forme(s)", proof(h) if h else "")
+        )
+    return out
+
+
+def game_rules(mechanics, harnesses):
+    text = open(os.path.join(SRC, "game_rules.rs"), encoding="utf-8").read()
+    table = text[text.index("const VANILLA_RULES") :]
+    table = table[: table.index("\n];")]
+    names = re.findall(r'\(\s*"([A-Za-z]+)",\s*GameRuleValue::', table)
+    without_effect = set(mechanics.get("game_rules_without_effect", []))
+    rule_suite = [h for h in passing(harnesses) if h["suite"] == "survie-regles"]
+    out = []
+    for name in names:
+        if name in without_effect:
+            out.append(item("Règles de jeu", name, "absent", "envoyée au client, sans effet sur le serveur"))
+            continue
+        h = next((h for h in rule_suite if any(name.lower() in c.lower() for c in h["commands"])), None)
+        out.append(item("Règles de jeu", name, "vérifié" if h else "fait", "appliquée", proof(h) if h else ""))
+    return out
+
+
+def entities(dump, sources, harnesses):
+    server_text = "\n".join(sources.values())
+    # Projectiles qui ont un type propre. Les charges tirées par les mobs (`Charge`) restent « citées » : leur
+    # trajet n'a pas de référence BDS (raccourci noté dans projectile/mod.rs).
+    body = function_bodies(sources["crates/mc-rs-server/src/projectile/mod.rs"], ["actor_type"])
+    projectiles = set(re.findall(r'Self::[A-Za-z]+ => "(minecraft:[a-z_]+)"', body))
+    summoned = {}
+    for h in passing(harnesses):
+        for c in h["commands"]:
+            parts = c.lstrip("/").split()
+            if len(parts) > 1 and parts[0] == "summon":
+                ident = parts[1] if ":" in parts[1] else f"minecraft:{parts[1]}"
+                summoned.setdefault(ident, h)
+    out = []
+    for e in vanilla_data("entities"):
+        ident = e["name"]
+        mob = dump["mobs"].get(ident)
+        if mob is not None:
+            if mob["ai_profile"] == "Inert":
+                status, detail = "fait", "entité sans IA (objet), créée et sauvegardée"
+            else:
+                status, detail = "fait", f"mob, IA « {mob['ai_profile']} »"
+        elif ident in dump["summon_kinds"]:
+            status, detail = "fait", "entité non vivante que /summon crée"
+        elif ident in projectiles:
+            status, detail = "fait", "projectile lancé par le joueur (projectile/mod.rs)"
+        elif f'"{ident}"' in server_text:
+            status, detail = "partiel", "citée dans le code, sans type d'entité propre"
+        else:
+            status, detail = "absent", ""
+        evidence = ""
+        if status == "fait" and ident in summoned:
+            status, evidence = "vérifié", proof(summoned[ident])
+        out.append(item("Entités", ident, status, detail, evidence))
+    return out
+
+
+def blocks(dump):
+    out = []
+    for b in vanilla_data("blocks"):
+        name = b["name"]
+        info = dump["blocks"].get(name)
+        if info is None:
+            out.append(item("Blocs", name, "absent", "absent de la palette de mc-rs"))
+            continue
+        if info["bds_drops"] == info["states"]:
+            drops_note = "drops relevés sur BDS"
+        elif info["bds_drops"]:
+            drops_note = f"drops relevés sur BDS pour {info['bds_drops']}/{info['states']} états"
+        else:
+            drops_note = "drops repris de PMMP"
+        if info["with_behavior"]:
+            share = "" if info["with_behavior"] == info["states"] else f", {info['with_behavior']}/{info['states']} états"
+            out.append(item("Blocs", name, "fait", f"comportement codé{share} ; {drops_note}"))
+        else:
+            # Citer le nom ne prouve rien : la génération et les tables citent presque tous les blocs.
+            where = "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant"
+            out.append(item("Blocs", name, "à évaluer", f"{where} ; {drops_note}"))
+    return out
+
+
+def items(dump):
+    """Objets qui ne sont pas des blocs. Les œufs d'apparition suivent leur mob ; pour les autres, aucune requête
+    au code ne dit encore si leur usage est fait (citer le nom ne prouve rien) : ils restent à évaluer."""
+    block_names = {b["name"] for b in vanilla_data("blocks")}
+    out = []
+    for i in vanilla_data("items"):
+        name = i["name"]
+        if name in block_names:
+            continue
+        if name.endswith("_spawn_egg"):
+            mob = name.removesuffix("_spawn_egg")
+            status = "fait" if mob in dump["mobs"] else "absent"
+            out.append(item("Objets", name, status, "œuf d'apparition"))
+            continue
+        out.append(item("Objets", name, "à évaluer", "usage à vérifier (matériau sans usage, ou usage propre)"))
+    return out
+
+
+def recipes():
+    known = set()
+    data = read_json(os.path.join(DATA, "recipes", "bds.json"))
+    for key, rows in data.items():
+        if isinstance(rows, list):
+            known |= {r["id"] for r in rows if isinstance(r, dict) and "id" in r}
+    out = []
+    for path in sorted(glob.glob(os.path.join(SAMPLES, "behavior_pack", "recipes", "*.json"))):
+        j = read_lenient_json(path)
+        kind = next(k for k in j if k.startswith("minecraft:recipe"))
+        ident = j[kind]["description"]["identifier"]
+        label = kind.removeprefix("minecraft:recipe_")
+        if kind.startswith("minecraft:recipe_brewing"):
+            out.append(item("Recettes", ident, "à évaluer", f"{label} ; alchimie relevée sur BDS sans identifiant"))
+        elif ident in known:
+            out.append(item("Recettes", ident, "fait", f"{label} ; dans les recettes relevées sur BDS"))
+        else:
+            out.append(item("Recettes", ident, "absent", label))
+    return out
+
+
+def loot_tables(dump):
+    keys = set()
+    for path in glob.glob(os.path.join(DATA, "loot_tables", "*.json")):
+        keys |= set(read_json(path))
+    base = os.path.join(SAMPLES, "behavior_pack", "loot_tables")
+    out = []
+    for path in sorted(glob.glob(os.path.join(base, "**", "*.json"), recursive=True)):
+        rel = os.path.relpath(path, base).replace(os.sep, "/").removesuffix(".json")
+        stem = rel.split("/")[-1]
+        if rel.startswith("blocks/"):
+            info = dump["blocks"].get(f"minecraft:{stem}")
+            if info is None:
+                out.append(item("Tables de butin", rel, "absent", "bloc absent de la palette"))
+            elif info["bds_drops"]:
+                out.append(item("Tables de butin", rel, "fait", "drops du bloc relevés sur BDS"))
+            else:
+                out.append(item("Tables de butin", rel, "à évaluer", "drops du bloc repris de PMMP, pas relevés sur BDS"))
+            continue
+        tail = rel.split("/", 1)[1] if "/" in rel else rel
+        candidates = {f"minecraft:{stem}", f"minecraft:{rel}", f"minecraft:{tail}", rel}
+        out.append(item("Tables de butin", rel, "fait" if candidates & keys else "absent"))
+    return out
+
+
+def trading():
+    have = set(read_json(os.path.join(DATA, "trading.json")))
+    base = os.path.join(SAMPLES, "behavior_pack", "trading")
+    out = []
+    for path in sorted(glob.glob(os.path.join(base, "**", "*.json"), recursive=True)):
+        rel = os.path.relpath(path, base).replace(os.sep, "/").removesuffix(".json")
+        stem = rel.split("/")[-1]
+        out.append(item("Échanges", rel, "fait" if stem in have else "absent"))
+    return out
+
+
+def spawn_rules(dump):
+    have = set(read_json(os.path.join(DATA, "spawn_rules.json")))
+    out = []
+    for path in sorted(glob.glob(os.path.join(SAMPLES, "behavior_pack", "spawn_rules", "*.json"))):
+        j = read_lenient_json(path)
+        ident = j["minecraft:spawn_rules"]["description"]["identifier"]
+        if ident not in have:
+            out.append(item("Règles d'apparition", ident, "absent", "règle absente des données"))
+        elif ident not in dump["mobs"]:
+            out.append(item("Règles d'apparition", ident, "absent", "règle lue, entité inconnue du serveur"))
+        else:
+            out.append(item("Règles d'apparition", ident, "fait", "appliquée par le spawner"))
+    return out
+
+
+def biomes(dump):
+    """Biomes attendus : vus dans le relevé de BDS sur une graine fixe (comparaison des biomes, doc 14), ou
+    produits par un générateur de mc-rs. Les autres sont d'anciens biomes que ni BDS ni mc-rs ne génèrent, ou des
+    biomes manquants : à trier."""
+    vanilla = vanilla_data("biomes")
+    by_id = {b["id"]: b["name"] for b in vanilla}
+    sample = os.path.join(BDS_REFERENCE, "comparisons", "biomes-seed-4817747595384169343", "bds-biomes.json")
+    seen = set()
+    if os.path.exists(sample):
+        for column in read_json(sample).values():
+            seen |= {by_id[i] for i in column if i in by_id}
+    generated = set(dump["generated_biomes"])
+    defined = set(read_json(os.path.join(DATA, "biomes.json")))
+    out = []
+    for b in vanilla:
+        name = b["name"]
+        note = "vu chez BDS" if name in seen else "pas vu dans le relevé de BDS"
+        if name in generated:
+            out.append(item("Biomes", name, "fait", f"généré par mc-rs ; {note}"))
+        elif name in seen:
+            out.append(item("Biomes", name, "absent", "BDS le génère, mc-rs non"))
+        elif name in defined:
+            out.append(item("Biomes", name, "à évaluer", "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)"))
+        else:
+            out.append(item("Biomes", name, "absent", "inconnu de mc-rs ; pas vu dans le relevé de BDS"))
+    return out
+
+
+def function_bodies(text, names):
+    """Corps des fonctions `names` d'un fichier Rust (jusqu'à l'accolade fermante de même retrait)."""
+    bodies = []
+    for name in names:
+        m = re.search(rf"^(\s*)(?:pub )?fn {name}\b", text, re.M)
+        if m:
+            close = re.search(rf"^{m.group(1)}\}}", text[m.end() :], re.M)
+            bodies.append(text[m.start() : m.end() + (close.end() if close else len(text))])
+    return "\n".join(bodies)
+
+
+def kinds(domain, names, mapping, enum, sources, spec, client_side):
+    """Effets et enchantements : connus du serveur, et appliqués par le code. Un type est appliqué si le code
+    le lit dans l'état d'une entité (`has`, `level`, `get` sur ses effets ou ses enchantements), s'il a un bras
+    de `match` hors des tables de définition, ou s'il apparaît dans une fonction d'application du fichier de
+    définition. Donner l'effet (potion, nourriture, commande) ne compte pas."""
+    defining = spec["defining"]
+    logic = function_bodies(sources[defining], spec["logic_functions"])
+    others = {f: t for f, t in sources.items() if f != defining and f not in spec["excluded"]}
+    out = []
+    for name in names:
+        short = name.removeprefix("minecraft:")
+        variant = mapping.get(short)
+        if variant is None:
+            out.append(item(domain, name, "absent", "inconnu du serveur"))
+            continue
+        path = rf"(?:[\w:]*::)?(?:{enum}|E|Self)::{variant}\b"
+        reading = re.compile(rf"\b(?:has|level|get|amplifier|enchantment_level|level_of)\(\s*[^()]*?{path}|{path}\s*(?:\||=>)")
+        files = sorted(f for f, t in others.items() if reading.search(t))
+        if re.search(rf"\b{variant}\b", logic):
+            files.insert(0, defining)
+        if files:
+            out.append(item(domain, name, "fait", "appliqué dans " + ", ".join(f.split("/src/")[-1] for f in files)))
+        elif short in client_side:
+            out.append(item(domain, name, "fait", "connu du serveur ; son effet est rendu par le client"))
+        else:
+            out.append(item(domain, name, "partiel", "connu du serveur (commande, potion, table), aucun code ne l'applique"))
+    return out
+
+
+EFFECTS_SPEC = {
+    "defining": "crates/mc-rs-server/src/effects.rs",
+    "logic_functions": ["apply_effect", "apply_interval", "tick"],
+    "excluded": {"crates/mc-rs-server/src/brewing.rs"},
+}
+ENCHANTMENTS_SPEC = {
+    "defining": "crates/mc-rs-server/src/enchantments.rs",
+    "logic_functions": [],
+    "excluded": {"crates/mc-rs-server/src/station/enchanting.rs"},
+}
+
+
+def mechanics_items(mechanics):
+    out = []
+    for m in mechanics.get("mechanic", []):
+        out.append(item(f"Mécaniques : {m['group']}", m["name"], m["status"], m.get("detail", ""), m.get("evidence", "")))
+    return out
+
+
+# ── Sorties ───────────────────────────────────────────────────────────────────────────────────────
+
+
+def summarize(entries):
+    domains = {}
+    for e in entries:
+        d = domains.setdefault(e["domain"], {s: 0 for s in STATUSES})
+        d[e["status"]] += 1
+    return domains
+
+
+def percent(counts):
+    total = sum(counts.values())
+    return 100 * sum(counts[s] for s in DONE) / total if total else 0
+
+
+def fr(n, digits=0):
+    return f"{n:,.{digits}f}".replace(",", "\u202f").replace(".", ",")
+
+
+def french_spacing(line):
+    """Espaces insécables de la typographie française, hors du code entre accents graves."""
+    parts = line.split("`")
+    for i in range(0, len(parts), 2):
+        part = re.sub(r" ([:;!?%»])", "\u00a0\\1", parts[i])
+        parts[i] = part.replace("« ", "«\u00a0")
+    return "`".join(parts)
+
+
+def write_markdown(domains, meta):
+    lines = [
+        "# Inventaire de BDS et état de mc-rs",
+        "",
+        f"Produit par `python scripts/dev/inventory/build_inventory.py` le {meta['date']}, ne pas modifier à la",
+        "main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` "
+        f"{meta['samples']}, protocole au tag `{meta['protocol']}`, commandes annoncées par BDS 1.26.66.1. Les "
+        "mécaniques du moteur, sans liste officielle, sont tenues dans "
+        "[`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : "
+        "[`inventaire/inventaire.json`](inventaire/inventaire.json).",
+        "",
+        "## États",
+        "",
+        "- vérifié : fait, et un harnais du banc de parité qui l'exerce a réussi au dernier lancement complet ;",
+        "- fait : le code le traite (requête au code ou aux données du serveur, voir le détail) ;",
+        "- partiel : une partie seulement, dite dans le détail ;",
+        "- à évaluer : le script ne sait pas trancher (bloc sans comportement codé, objet, paquet jamais vu chez",
+        "  BDS, biome que ni BDS ni mc-rs ne génèrent) ;",
+        "- absent : rien dans mc-rs.",
+        "",
+        "Le pourcentage compte « vérifié » et « fait » sur le total du domaine. Un domaine riche en « à évaluer »",
+        "n'est pas mesuré : son pourcentage est un plancher.",
+        "",
+        "## Par domaine",
+        "",
+        "| Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, c in domains.items():
+        total = sum(c.values())
+        lines.append(
+            f"| {name} | {total} | {c['vérifié']} | {c['fait']} | {c['partiel']} | {c['à évaluer']} | "
+            f"{c['absent']} | {fr(percent(c))} % |"
+        )
+    lines += ["", "## Éléments absents ou partiels", ""]
+    for name in domains:
+        missing = [e for e in meta["entries"] if e["domain"] == name and e["status"] in ("absent", "partiel")]
+        if not missing:
+            continue
+        lines.append(f"### {name}")
+        lines.append("")
+        for e in missing[:400]:
+            detail = f" : {e['detail']}" if e["detail"] else ""
+            lines.append(f"- `{e['id']}` ({e['status']}){detail}")
+        if len(missing) > 400:
+            lines.append(f"- … et {len(missing) - 400} de plus dans `inventaire.json`")
+        lines.append("")
+    open(OUT_MD, "w", encoding="utf-8", newline="\n").write("\n".join(french_spacing(line) for line in lines))
+
+
+def write_html(domains, entries, meta):
+    rows = "\n".join(
+        f'<tr data-domain="{html.escape(e["domain"])}" data-status="{e["status"]}">'
+        f"<td>{html.escape(e['domain'])}</td><td><code>{html.escape(e['id'])}</code></td>"
+        f'<td><span class="s s-{["vérifié", "fait", "partiel", "à évaluer", "absent"].index(e["status"])}">'
+        f"{e['status']}</span></td><td>{html.escape(e['detail'])}</td><td>{html.escape(e['evidence'])}</td></tr>"
+        for e in entries
+    )
+    summary = "\n".join(
+        f"<tr><td>{html.escape(n)}</td><td>{sum(c.values())}</td>"
+        + "".join(f"<td>{c[s]}</td>" for s in STATUSES)
+        + f'<td><div class="bar">'
+        + "".join(
+            f'<span class="s-{i}" style="width:{100 * c[s] / sum(c.values()):.2f}%"></span>' for i, s in enumerate(STATUSES)
+        )
+        + f"</div></td><td>{fr(percent(c))} %</td></tr>"
+        for n, c in domains.items()
+    )
+    options = "".join(f"<option>{html.escape(n)}</option>" for n in domains)
+    page = f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventaire BDS de mc-rs</title>
+<style>
+:root {{ color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a66; --line: #dedbd3;
+  --c0: #2f7d4f; --c1: #7bb36a; --c2: #d99a2b; --c3: #b9b6ad; --c4: #c2473a; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #171716; --fg: #ecebe6; --muted: #9c9a93; --line: #33322f;
+  --c3: #5d5b55; }} }}
+body {{ margin: 0 auto; max-width: 1200px; padding: 24px; font: 15px/1.45 system-ui, sans-serif; background: var(--bg);
+  color: var(--fg); }}
+h1 {{ font-size: 24px; margin: 0 0 4px; }} p {{ color: var(--muted); margin: 0 0 16px; }}
+table {{ border-collapse: collapse; width: 100%; }} td, th {{ padding: 4px 8px; border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: top; }} th {{ font-weight: 600; }}
+td:nth-child(n+2):not(:nth-child(2)) {{ font-variant-numeric: tabular-nums; }}
+.bar {{ display: flex; height: 10px; width: 220px; max-width: 100%; border-radius: 2px; overflow: hidden; }}
+.s-0 {{ background: var(--c0); }} .s-1 {{ background: var(--c1); }} .s-2 {{ background: var(--c2); }}
+.s-3 {{ background: var(--c3); }} .s-4 {{ background: var(--c4); }}
+span.s {{ display: inline-block; padding: 0 6px; border-radius: 3px; color: #fff; white-space: nowrap; }}
+span.s-3 {{ color: var(--fg); }}
+.filters {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 8px; }}
+.filters select, .filters input {{ font: inherit; padding: 4px 6px; min-width: 0; }}
+.detail td {{ word-break: break-word; }} code {{ word-break: break-all; }}
+.wrap {{ overflow-x: auto; overflow-y: hidden; }}
+</style></head><body>
+<h1>Inventaire de BDS et état de mc-rs</h1>
+<p>{meta['date']} ; bedrock-samples {meta['samples']}, protocole {meta['protocol']} ; {len(entries)} éléments.</p>
+<div class="wrap"><table>
+<tr><th>Domaine</th><th>Total</th>{''.join(f'<th>{s.capitalize()}</th>' for s in STATUSES)}<th>Répartition</th><th>Fait ou vérifié</th></tr>
+{summary}
+</table></div>
+<div class="filters">
+<select id="d"><option value="">Tous les domaines</option>{options}</select>
+<select id="s"><option value="">Tous les états</option>{''.join(f'<option>{s}</option>' for s in STATUSES)}</select>
+<input id="q" type="search" placeholder="Chercher un identifiant ou un détail">
+<span id="n"></span>
+</div>
+<div class="wrap"><table class="detail"><thead><tr><th>Domaine</th><th>Élément</th><th>État</th><th>Détail</th><th>Preuve</th></tr></thead>
+<tbody id="t">{rows}</tbody></table></div>
+<script>
+const rows = [...document.querySelectorAll('#t tr')];
+const d = document.getElementById('d'), s = document.getElementById('s'), q = document.getElementById('q');
+function apply() {{
+  const text = q.value.toLowerCase(); let shown = 0;
+  for (const r of rows) {{
+    const ok = (!d.value || r.dataset.domain === d.value) && (!s.value || r.dataset.status === s.value)
+      && (!text || r.textContent.toLowerCase().includes(text));
+    r.hidden = !ok; shown += ok;
+  }}
+  document.getElementById('n').textContent = shown + ' ligne(s)';
+}}
+for (const el of [d, s, q]) el.addEventListener('input', apply);
+apply();
+</script></body></html>"""
+    open(OUT_HTML, "w", encoding="utf-8", newline="\n").write(page)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-dump", action="store_true")
+    args = parser.parse_args()
+    if not args.no_dump:
+        run_dump()
+    dump = read_json(DUMP)
+    mechanics = tomllib.load(open(MECHANICS, "rb"))
+    sources = rust_sources()
+    harnesses = bench()
+
+    packet_entries, protocol_tag = packets(sources, harnesses)
+    entries = (
+        packet_entries
+        + commands(harnesses)
+        + game_rules(mechanics, harnesses)
+        + entities(dump, sources, harnesses)
+        + blocks(dump)
+        + items(dump)
+        + recipes()
+        + loot_tables(dump)
+        + trading()
+        + spawn_rules(dump)
+        + biomes(dump)
+        + kinds(
+            "Effets",
+            [e["name"] for e in vanilla_data("effects")],
+            dump["effects"],
+            "EffectKind",
+            sources,
+            EFFECTS_SPEC,
+            set(mechanics.get("client_side_effects", [])),
+        )
+        + kinds(
+            "Enchantements",
+            [e["name"] for e in vanilla_data("enchantments")],
+            dump["enchantments"],
+            "EnchantmentKind",
+            sources,
+            ENCHANTMENTS_SPEC,
+            set(),
+        )
+        + mechanics_items(mechanics)
+    )
+    domains = summarize(entries)
+    meta = {
+        "date": datetime.date.today().isoformat(),
+        "samples": samples_version(),
+        "protocol": protocol_tag,
+        "entries": entries,
+    }
+    os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+    json.dump(
+        {"date": meta["date"], "samples": meta["samples"], "protocol": protocol_tag, "domains": domains, "entries": entries},
+        open(OUT_JSON, "w", encoding="utf-8", newline="\n"),
+        ensure_ascii=False,
+        indent=1,
+    )
+    write_markdown(domains, meta)
+    write_html(domains, entries, meta)
+    for name, c in domains.items():
+        print(f"{name:40} {sum(c.values()):5}  {fr(percent(c), 1):>6} %  " + "  ".join(f"{s} {c[s]}" for s in STATUSES))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

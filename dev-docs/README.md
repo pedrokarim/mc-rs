@@ -33,6 +33,9 @@ son suivi.
   PMMP et croisées avec BDS, écarts tranchés et manques
 - [`38-PARITE-BDS.md`](38-PARITE-BDS.md) : tests différentiels contre BDS (`bds-capture parity`), écriture
   d'un harnais, tableau des harnais réussis et des écarts restants
+- [`40-INVENTAIRE-BDS.md`](40-INVENTAIRE-BDS.md) : tout ce que BDS contient (paquets, commandes, blocs, objets,
+  entités, recettes, butin, biomes, effets, mécaniques) et l'état de chaque élément dans mc-rs ; produit par
+  `scripts/dev/inventory/build_inventory.py`
 
 ## Cœur du serveur
 
