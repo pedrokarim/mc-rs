@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use tracing::{info, warn};
 
+use crate::{config::ServerConfig, level_dat::LevelData};
+
 pub const STATE_FILE: &str = "server-state.json";
 const SERVER_STATE_FILE: &str = STATE_FILE;
 
@@ -23,7 +25,13 @@ pub struct PersistentServerState {
     #[serde(default, rename = "world_spawn", skip_serializing)]
     pub legacy_world_spawn: Option<[f32; 3]>,
     pub default_gamemode: Option<i32>,
-    pub difficulty: Option<i32>,
+    /// Ancienne difficulté globale, reprise uniquement pour les mondes qui existaient déjà.
+    #[serde(
+        default,
+        rename = "difficulty",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub legacy_difficulty: Option<i32>,
 }
 
 #[derive(Debug, Clone)]
@@ -35,6 +43,7 @@ pub struct ServerState {
     pub world_seed: u64,
     /// Spawn du monde chargé (`level.dat.json`), fixé par `/setworldspawn`.
     pub world_spawn: Option<[f32; 3]>,
+    difficulty: i32,
     pub max_players: u32,
     /// Places du serveur (`max_players` et joueurs placés), partagées avec les connexions.
     pub slots: std::sync::Arc<crate::player_slots::PlayerSlots>,
@@ -47,15 +56,10 @@ pub struct ServerState {
     pub game_rules: crate::game_rules::GameRules,
 }
 
-impl ServerState {
-    pub fn load(
-        server_motd: String,
-        world_name: String,
-        world_seed: u64,
-        max_players: u32,
-    ) -> Self {
-        let persistent = match fs::read_to_string(SERVER_STATE_FILE) {
-            Ok(contents) => match serde_json::from_str::<PersistentServerState>(&contents) {
+impl PersistentServerState {
+    pub fn load() -> Self {
+        match fs::read_to_string(SERVER_STATE_FILE) {
+            Ok(contents) => match serde_json::from_str(&contents) {
                 Ok(state) => {
                     info!("Loaded persistent server state from {}", SERVER_STATE_FILE);
                     state
@@ -65,11 +69,22 @@ impl ServerState {
                         "Failed to parse {}: {}. Using defaults.",
                         SERVER_STATE_FILE, error
                     );
-                    PersistentServerState::default()
+                    Self::default()
                 }
             },
-            Err(_) => PersistentServerState::default(),
-        };
+            Err(_) => Self::default(),
+        }
+    }
+}
+
+impl ServerState {
+    pub fn load(
+        config: &ServerConfig,
+        world_seed: u64,
+        level: Option<&LevelData>,
+        existing_world: bool,
+    ) -> Self {
+        let persistent = PersistentServerState::load();
         if let Some(spawn) = persistent.legacy_world_spawn {
             warn!(
                 "world_spawn {:?} de {} ignoré : le spawn est désormais propre à chaque monde \
@@ -78,19 +93,24 @@ impl ServerState {
             );
         }
 
+        let world_dir = config.world_dir();
+        let max_players = config.server.max_players;
+        let difficulty = level
+            .and_then(|data| data.difficulty)
+            .or(persistent.legacy_difficulty.filter(|_| existing_world))
+            .unwrap_or_else(|| config.gameplay.difficulty_id());
         Self {
             persistent,
             auto_save_enabled: true,
-            server_motd,
-            world_name: world_name.clone(),
+            server_motd: config.server.motd.clone(),
+            world_name: config.world.name.clone(),
             world_seed,
-            world_spawn: None,
+            world_spawn: level.and_then(|data| data.world_spawn),
+            difficulty,
             max_players,
             slots: std::sync::Arc::new(crate::player_slots::PlayerSlots::new(max_players)),
-            scoreboard: crate::scoreboard::Scoreboard::load(&crate::config::world_dir(&world_name)),
-            command_state: crate::commands::CommandState::load(&crate::config::world_dir(
-                &world_name,
-            )),
+            scoreboard: crate::scoreboard::Scoreboard::load(&world_dir),
+            command_state: crate::commands::CommandState::load(&world_dir),
             game_rules: crate::game_rules::GameRules::vanilla_defaults(),
         }
     }
@@ -105,8 +125,19 @@ impl ServerState {
         self.persistent.default_gamemode.unwrap_or(fallback)
     }
 
-    pub fn effective_difficulty(&self, fallback: i32) -> i32 {
-        self.persistent.difficulty.unwrap_or(fallback)
+    pub fn effective_difficulty(&self) -> i32 {
+        self.difficulty
+    }
+
+    pub fn set_difficulty(&mut self, difficulty: i32) {
+        self.difficulty = difficulty;
+        let world_dir = crate::config::world_dir(&self.world_name);
+        if let Err(error) = LevelData::save_difficulty(&world_dir, difficulty) {
+            warn!(
+                "Difficulté du monde non enregistrée dans {} : {error}",
+                world_dir.display()
+            );
+        }
     }
 
     pub fn is_op(&self, name: &str) -> bool {

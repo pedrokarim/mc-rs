@@ -215,6 +215,25 @@ commandes passent maintenant par le moteur typé de `crates/mc-rs-server/src/com
 Corrigés en même temps : `/effect @s` (le sélecteur n'était pas lu), `/xp` (syntaxe de PMMP et de vanilla,
 `/xp 10` et `/xp 3L`), le filtre `type=!player` des sélecteurs.
 
+### Difficulté paisible
+
+Le harnais `difficulte/normal-vers-paisible` part d’un monde neuf en difficulté normale. Avec BDS 1.26.66.1
+et mc-rs corrigé, le client reçoit `SetDifficulty(2)` à la connexion, puis `SetDifficulty(0)` et un
+`RemoveActor` après `/difficulty peaceful`. L’identifiant du retrait correspond au zombie invoqué.
+`/testfor` confirme que le zombie a disparu et que le cochon est encore présent. Avant le correctif, mc-rs
+annonçait le succès sans envoyer ces deux paquets et le zombie restait en jeu. La commande prenait `0`
+comme valeur de secours et croyait que le monde était déjà en paisible.
+
+Le serveur résout désormais la difficulté au chargement du monde. Au tick de jeu, les monstres concernés
+sont retirés sans mort ni butin. Sur BDS, le piglin zombifié et le wither disparaissent. Le piglin et le
+hoglin restent en jeu (comme le shulker et le dragon de l’End).
+
+BDS écrit le `TAG_Int Difficulty` à `0` dans `level.dat` à l’arrêt. Avec `difficulty=normal` dans
+`server.properties`, il repart à `2` et réécrit `2` à l’arrêt suivant. Chez mc-rs, `server.toml` initialise
+la difficulté d’un monde neuf. Le changement est écrit dans son `level.dat.json`, qui prime au prochain
+démarrage (`StartGame` et `SetDifficulty` portent alors `0`). Pour un monde existant sans ce champ,
+mc-rs peut reprendre l’ancienne valeur de `server-state.json`.
+
 ### Horloge du monde
 
 BDS n'envoie plus aucun `SetTime`. L'heure passe par `SyncWorldClocks` (identifiant 344) : l'état de

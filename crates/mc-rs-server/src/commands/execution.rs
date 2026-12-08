@@ -1178,7 +1178,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn set_difficulty(&mut self, difficulty: i32) {
-        self.server_state.persistent.difficulty = Some(difficulty);
+        self.server_state.set_difficulty(difficulty);
         for connection in self.connections.values_mut() {
             connection.current_difficulty = difficulty;
         }
@@ -1187,11 +1187,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
         .encode();
         self.broadcast_compressed(packet_id::SET_DIFFICULTY, &packet);
-        let _ = self.server_state.save();
     }
 
     fn current_difficulty(&self) -> i32 {
-        self.server_state.effective_difficulty(0)
+        self.server_state.effective_difficulty()
     }
 
     fn set_default_gamemode(&mut self, gamemode: i32) {
@@ -1598,13 +1597,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         // Recharge uniquement la partie persistante (ops/whitelist/bans) depuis
         // server-state.json. On garde les champs ephemeral en l'état (motd,
         // world_name, seed, max_players, scoreboards, game_rules).
-        let new_state = crate::server_state::ServerState::load(
-            self.server_state.server_motd.clone(),
-            self.server_state.world_name.clone(),
-            self.server_state.world_seed,
-            self.server_state.max_players,
-        );
-        self.server_state.persistent = new_state.persistent;
+        self.server_state.persistent = crate::server_state::PersistentServerState::load();
         // Resync permissions des connexions selon le nouvel état des ops.
         let addrs: Vec<SocketAddr> = self.connections.keys().copied().collect();
         for addr in addrs {

@@ -276,7 +276,9 @@ impl Pass<'_> {
             let Some(kind) = MobKind::parse(id) else {
                 continue;
             };
-            if kind == MobKind::Phantom && self.dimension != 0 {
+            if (kind == MobKind::Phantom && self.dimension != 0)
+                || (self.difficulty == 0 && kind.despawns_in_peaceful())
+            {
                 continue;
             }
             for c in &rule.conditions {
@@ -500,7 +502,12 @@ pub fn tick_spawners<R: Rng>(
     registry: &PlayerRegistry,
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
+    difficulty: i32,
 ) {
+    // Seules les cages à blazes sont prises en charge.
+    if difficulty == 0 {
+        return;
+    }
     let dim = cache.dimension();
     let players: Vec<[f32; 3]> = registry
         .players

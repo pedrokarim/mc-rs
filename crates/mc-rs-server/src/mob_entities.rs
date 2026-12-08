@@ -1284,6 +1284,16 @@ impl MobKind {
         self.desc().category == MobCategory::Hostile
     }
 
+    /// Espèces retirées en paisible. BDS 1.26.66.1 retire le piglin zombifié et laisse vivre
+    /// le piglin, le hoglin, le shulker et le dragon de l’End.
+    pub fn despawns_in_peaceful(self) -> bool {
+        match self {
+            Self::Hoglin | Self::Shulker | Self::EnderDragon => false,
+            Self::ZombifiedPiglin => true,
+            _ => self.is_hostile(),
+        }
+    }
+
     /// Slime / magma cube (taille variable + split à la mort).
     pub fn is_slime(self) -> bool {
         matches!(self, Self::Slime | Self::MagmaCube)
@@ -2058,7 +2068,7 @@ pub struct MobEntityManager {
     corpses: Vec<Corpse>,
     /// Crocs d'évocateur (`mob_spells.rs`).
     pub(crate) fangs: Vec<crate::mob_spells::Fang>,
-    /// Difficulté du serveur, pour l'équipement des mobs invoqués par un sort.
+    /// Difficulté du monde, pour le retrait des monstres et l'équipement des mobs invoqués par un sort.
     pub difficulty: i32,
 }
 
@@ -2713,6 +2723,19 @@ impl MobEntityManager {
         players: &[PlayerSnapshot],
         is_day: bool,
     ) -> TickResult {
+        let mut despawned = Vec::new();
+        if self.difficulty == 0 {
+            let ids: Vec<_> = self
+                .entities
+                .iter()
+                .filter(|(_, entity)| {
+                    entity.base.dimension == chunk_cache.dimension()
+                        && entity.kind.despawns_in_peaceful()
+                })
+                .map(|(&id, _)| id)
+                .collect();
+            despawned.extend(ids.into_iter().filter_map(|id| self.remove(id)));
+        }
         self.births.append(&mut self.pending_births);
         let mut attack_requests = Vec::new();
         let mut sounds = Vec::new();
@@ -3209,10 +3232,8 @@ impl MobEntityManager {
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
         // que `main.rs` broadcast leur RemoveEntity.
-        let mut despawned = Vec::new();
         for id in to_despawn {
-            self.ai.remove(&id);
-            if let Some(e) = self.entities.remove(&id) {
+            if let Some(e) = self.remove(id) {
                 despawned.push(e);
             }
         }
@@ -3490,6 +3511,36 @@ mod tests {
         for kind in [MobKind::Villager, MobKind::IronGolem, MobKind::Wither] {
             assert!(!kind.can_despawn(), "{kind:?}");
         }
+    }
+
+    #[test]
+    fn peaceful_despawns_monsters_without_a_death() {
+        let (mut cache, dir) = temp_cache("peaceful-despawn");
+        let mut mobs = MobEntityManager::new();
+        let position = [8.0, 64.0, 8.0];
+        for kind in [
+            MobKind::Zombie,
+            MobKind::ZombifiedPiglin,
+            MobKind::Wither,
+            MobKind::Pig,
+            MobKind::Hoglin,
+            MobKind::Shulker,
+            MobKind::EnderDragon,
+        ] {
+            mobs.spawn(kind, position);
+        }
+        assert!(mobs.tick(&mut cache, &[], false).despawned.is_empty());
+
+        mobs.difficulty = 0;
+        let tick = mobs.tick(&mut cache, &[], false);
+        assert_eq!(tick.despawned.len(), 3);
+        assert_eq!(mobs.all().count(), 4);
+        for kind in [MobKind::Zombie, MobKind::ZombifiedPiglin, MobKind::Wither] {
+            assert!(tick.despawned.iter().any(|mob| mob.kind == kind));
+        }
+        assert!(mobs.corpses.is_empty());
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

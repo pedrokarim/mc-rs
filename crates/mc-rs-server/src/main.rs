@@ -216,14 +216,11 @@ async fn main() {
     crate::scheduling::opt_out_of_power_throttling();
     bootstrap_notes.flush();
     let world_dir = config.world_dir();
+    let existing_world = world_dir.is_dir();
+    let level = crate::level_dat::LevelData::load(&world_dir);
     crate::player_data::warn_legacy_players_dir();
     let world_seed = config.resolve_world_seed(&world_dir);
-    let mut server_state = ServerState::load(
-        config.server.motd.clone(),
-        config.world.name.clone(),
-        world_seed,
-        config.server.max_players,
-    );
+    let mut server_state = ServerState::load(&config, world_seed, level.as_ref(), existing_world);
     let conn_config = config.connection_config(world_seed, server_state.slots.clone());
     // Règles de départ lues dans server.toml : BDS n'a que la règle de jeu, PocketMine-MP que la clé
     // `pvp` ; mc-rs applique la règle, que la clé fixe à chaque démarrage.
@@ -434,8 +431,7 @@ async fn main() {
     let mut sleep_clock = crate::sleep::SleepClock::default();
 
     // Restore level.dat metadata si présent (sinon reste sur défauts).
-    if let Some(level) = crate::level_dat::LevelData::load(&world_dir) {
-        server_state.world_spawn = level.world_spawn;
+    if let Some(level) = level {
         world_state.time = level.time;
         world_state.is_raining = level.is_raining;
         world_state.is_thundering = level.is_thundering;
@@ -537,7 +533,7 @@ async fn main() {
             world_name: config.world.name.clone(),
             max_players: config.server.max_players,
             gamemode: config.gameplay.gamemode_id(),
-            difficulty: config.gameplay.difficulty_id(),
+            difficulty: server_state.effective_difficulty(),
             boot_instant: Some(std::time::Instant::now()),
             uptime_start_unix: chrono::Utc::now().timestamp(),
             ..Default::default()
@@ -659,6 +655,7 @@ async fn main() {
                 generator: config.world.generator.clone(),
                 time: world_state.time,
                 world_spawn: server_state.world_spawn,
+                difficulty: Some(server_state.effective_difficulty()),
                 do_daylight_cycle: world_state.do_daylight_cycle,
                 do_weather_cycle: world_state.do_weather_cycle,
                 is_raining: world_state.is_raining,
@@ -700,7 +697,7 @@ async fn main() {
                 Arc::clone(&conn_config),
                 server_state.world_spawn,
                 server_state.effective_default_gamemode(conn_config.default_gamemode),
-                server_state.effective_difficulty(conn_config.difficulty),
+                server_state.effective_difficulty(),
                 server_state.game_rules.clone(),
                 false,
                 Arc::clone(&event_manager),
@@ -803,10 +800,7 @@ async fn main() {
                         as u32;
                     let sessions = raknet.session_count() as u32;
                     // Live values (peuvent changer via commandes /difficulty, /gamemode, etc.)
-                    let live_difficulty = server_state
-                        .persistent
-                        .difficulty
-                        .unwrap_or_else(|| config.gameplay.difficulty_id());
+                    let live_difficulty = server_state.effective_difficulty();
                     let live_gamemode = server_state
                         .persistent
                         .default_gamemode
@@ -975,7 +969,7 @@ async fn main() {
                         &server_state.game_rules,
                         world_state.time,
                         world_state.is_raining,
-                        server_state.effective_difficulty(config.gameplay.difficulty_id()),
+                        server_state.effective_difficulty(),
                         config.server.view_distance,
                     );
                     let players: Vec<(i32, i32, i32)> = connections
@@ -1120,6 +1114,7 @@ async fn main() {
                     // (overworld toujours + toute dimension où se trouve un joueur).
                     let mut rng = rand::thread_rng();
                     let mob_spawning = server_state.game_rules.bool("doMobSpawning");
+                    let difficulty = server_state.effective_difficulty();
                     let phantom_players = if mob_spawning && server_state.game_rules.bool("doInsomnia") {
                         crate::mob_spawner::phantom::players(connections.values())
                     } else {
@@ -1132,7 +1127,7 @@ async fn main() {
                                 &registry,
                                 &mut cache,
                                 &mut mob_entities,
-                                server_state.effective_difficulty(config.gameplay.difficulty_id()),
+                                difficulty,
                                 &world_state,
                                 &phantom_players,
                             );
@@ -1142,13 +1137,11 @@ async fn main() {
                                 &registry,
                                 &mut cache,
                                 &mut mob_entities,
+                                difficulty,
                             );
                         }
                     }
                     // Créatures des structures des chunks générés (`structure_mobs.rs`).
-                    let difficulty =
-                        server_state.effective_difficulty(config.gameplay.difficulty_id());
-                    let mob_spawning = server_state.game_rules.bool("doMobSpawning");
                     for dim in active_dimensions(&connections) {
                         if let Ok(mut cache) = worlds.get(dim).lock() {
                             crate::structure_mobs::spawn_pending(&mut cache, &mut mob_entities, difficulty, mob_spawning);
@@ -1499,8 +1492,7 @@ async fn main() {
                 // réseau potentiellement bloquant est une cause de gel.
                 // Snapshot des joueurs en jeu pour l'IA des mobs (sensors).
                 // Dégâts mêlée/flèche des mobs mis à l'échelle selon la difficulté.
-                let difficulty =
-                    server_state.effective_difficulty(config.gameplay.difficulty_id());
+                let difficulty = server_state.effective_difficulty();
                 let dmg_mult = difficulty_damage_multiplier(difficulty);
                 mob_entities.difficulty = difficulty;
                 // Jour (sun-burning des zombies/skeletons) : hors plage de nuit Bedrock.
@@ -1695,7 +1687,7 @@ async fn main() {
                             );
                         }
                     }
-                    // Mobs despawnés (trop loin) → RemoveEntity.
+                    // Retrait des mobs trop éloignés ou incompatibles avec la difficulté paisible.
                     for mob in tick_result.despawned {
                         let remove_bytes = mob.remove_packet();
                         broadcast_entity_remove_culled(

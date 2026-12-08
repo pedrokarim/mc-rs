@@ -1,6 +1,6 @@
 //! Persistance des métadonnées du monde dans `worlds/<name>/level.dat.json`.
 //!
-//! Stocke : seed, generator, time, weather state, spawn du monde (`/setworldspawn`).
+//! Conserve la graine, le générateur, l’heure, la météo, le spawn et la difficulté du monde.
 //! Format JSON simple (pas de NBT comme Bedrock vanilla, pour simplicité).
 //!
 //! Chargé au boot du monde (si présent) → restaure le state.
@@ -19,6 +19,8 @@ pub struct LevelData {
     /// `spawn_x`/`spawn_y`/`spawn_z` (toujours 0,5 / 64 / 0,5, jamais relus) sont ignorés à la lecture.
     #[serde(default)]
     pub world_spawn: Option<[f32; 3]>,
+    #[serde(default)]
+    pub difficulty: Option<i32>,
     #[serde(default)]
     pub do_daylight_cycle: bool,
     #[serde(default)]
@@ -46,8 +48,16 @@ impl LevelData {
 
     /// Fixe le spawn du monde dans le fichier existant (ou dans un nouveau), sans toucher au reste.
     pub fn save_world_spawn(world_dir: &Path, spawn: Option<[f32; 3]>) -> std::io::Result<()> {
+        Self::update(world_dir, |data| data.world_spawn = spawn)
+    }
+
+    pub fn save_difficulty(world_dir: &Path, difficulty: i32) -> std::io::Result<()> {
+        Self::update(world_dir, |data| data.difficulty = Some(difficulty))
+    }
+
+    fn update(world_dir: &Path, update: impl FnOnce(&mut Self)) -> std::io::Result<()> {
         let mut data = Self::load(world_dir).unwrap_or_default();
-        data.world_spawn = spawn;
+        update(&mut data);
         data.save(world_dir)
     }
 
@@ -57,7 +67,9 @@ impl LevelData {
             std::fs::create_dir_all(parent)?;
         }
         let json = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
-        std::fs::write(path, json)
+        let temporary = path.with_extension("json.tmp");
+        std::fs::write(&temporary, json)?;
+        std::fs::rename(temporary, path)
     }
 }
 
@@ -76,6 +88,7 @@ mod tests {
             generator: "normal".into(),
             time: 6000,
             world_spawn: Some([0.5, 65.0, 0.5]),
+            difficulty: Some(2),
             do_daylight_cycle: true,
             do_weather_cycle: false,
             is_raining: false,
@@ -89,6 +102,7 @@ mod tests {
         assert_eq!(loaded.time, 6000);
         assert_eq!(loaded.world_name, "world");
         assert_eq!(loaded.world_spawn, Some([0.5, 65.0, 0.5]));
+        assert_eq!(loaded.difficulty, Some(2));
 
         // Les anciens fichiers portent spawn_x/y/z et pas de world_spawn : spawn calculé sur le terrain.
         std::fs::write(
@@ -96,10 +110,14 @@ mod tests {
             r#"{"seed":1,"generator":"noise","time":0,"spawn_x":0.5,"spawn_y":64.0,"spawn_z":0.5}"#,
         )
         .unwrap();
-        assert_eq!(LevelData::load(&tmp).unwrap().world_spawn, None);
+        let legacy = LevelData::load(&tmp).unwrap();
+        assert_eq!(legacy.world_spawn, None);
+        assert_eq!(legacy.difficulty, None);
         LevelData::save_world_spawn(&tmp, Some([1.0, 2.0, 3.0])).unwrap();
+        LevelData::save_difficulty(&tmp, 0).unwrap();
         let loaded = LevelData::load(&tmp).unwrap();
         assert_eq!(loaded.world_spawn, Some([1.0, 2.0, 3.0]));
+        assert_eq!(loaded.difficulty, Some(0));
         assert_eq!(loaded.generator, "noise");
         let _ = std::fs::remove_dir_all(&tmp);
     }

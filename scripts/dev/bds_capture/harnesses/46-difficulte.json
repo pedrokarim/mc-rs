@@ -1,0 +1,37 @@
+{
+  "suite": "difficulte",
+  "description": "Passage direct de normal à paisible sur un monde neuf.",
+  "world": {"generator": "flat", "gamemode": "creative", "difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "time set midnight"},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 1}
+  ],
+  "harnesses": [
+    {
+      "name": "normal-vers-paisible",
+      "domain": "commandes",
+      "description": "Un zombie et un cochon apparaissent en normal. Le client reçoit la difficulté paisible et le retrait du zombie.",
+      "steps": [
+        {"command": "/summon zombie 3 200 0"},
+        {"command": "/summon pig -3 200 0"},
+        {"wait": "1s"},
+        {"command": "/difficulty peaceful"},
+        {"wait": "500ms"},
+        {"command": "/testfor @e[type=zombie]"},
+        {"command": "/testfor @e[type=pig]"}
+      ],
+      "compare": [
+        {"packets": ["SetDifficulty"], "window": "login"},
+        {"packets": ["SetDifficulty"]},
+        {"packets": ["CommandOutput"], "fields": ["SuccessCount"]},
+        {"packets": ["AddActor"], "where": {"EntityType": "minecraft:zombie"}, "fields": ["EntityType"]},
+        {"packets": ["AddActor"], "where": {"EntityType": "minecraft:pig"}, "fields": ["EntityType"]},
+        {"packets": ["RemoveActor"], "order": "count"}
+      ]
+    }
+  ]
+}

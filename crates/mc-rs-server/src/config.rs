@@ -465,7 +465,6 @@ pub struct GameplaySection {
 #[derive(Debug, Clone)]
 pub struct ConnectionConfig {
     pub default_gamemode: i32,
-    pub difficulty: i32,
     pub world_name: String,
     pub max_view_distance: i32,
     pub generator_id: i32, // 1=infinite, 2=flat for StartGame
@@ -765,7 +764,6 @@ impl ServerConfig {
     ) -> Arc<ConnectionConfig> {
         Arc::new(ConnectionConfig {
             default_gamemode: self.gameplay.gamemode_id(),
-            difficulty: self.gameplay.difficulty_id(),
             world_name: self.world.name.clone(),
             max_view_distance: self.server.view_distance,
             generator_id: match self.world.generator.to_lowercase().as_str() {

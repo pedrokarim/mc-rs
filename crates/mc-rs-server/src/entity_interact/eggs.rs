@@ -72,7 +72,7 @@ pub fn spawn(ctx: &mut Ctx, addr: SocketAddr, kind: MobKind, position: [f32; 3],
     if let Ok(cache) = cache.lock() {
         let [x, y, z] = position.map(|v| v.floor() as i32);
         let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
-        mob.spawned_in_world(tags, ctx.server_state.effective_difficulty(0));
+        mob.spawned_in_world(tags, ctx.server_state.effective_difficulty());
     }
     mob.roll_health();
     let yaw = rand::thread_rng().gen_range(0.0..360.0);
