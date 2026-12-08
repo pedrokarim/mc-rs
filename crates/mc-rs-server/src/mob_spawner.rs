@@ -14,9 +14,9 @@
 //!   par défaut). Un refus termine l'essai ;
 //! - plafonds par population sur les 9 × 9 chunks autour du chunk tenté, séparés entre surface et
 //!   grotte (monstres 8 et 16, animaux 4 et 0, aquatiques 36 et 0, ambiants 0 et 2), plafond global
-//!   de 200 ; la limite de densité d'une espèce passe avec une chance (limite − nombre) / limite ;
-//! - tout le groupe (`herd`) apparaît au même point (BDS : jusqu'à quatre zombies aux mêmes
-//!   coordonnées).
+//!   de 200. La limite de densité réduit la taille du groupe selon le nombre de places de l'espèce ;
+//! - le tirage de taille favorise les petits groupes. Les membres apparaissent au même point
+//!   (BDS : jusqu'à quatre zombies aux mêmes coordonnées).
 //!
 //! Lumière : la lumière du ciel est baissée par l'heure (sur BDS, de nuit, les animaux n'apparaissent
 //! que près des lumières d'un village). Hormis les slimes, les monstres de l'Overworld veulent en plus
@@ -103,6 +103,17 @@ struct Counted {
     chunk: (i32, i32),
 }
 
+impl Counted {
+    fn new(kind: MobKind, place: SpawnPlace, feet: [f32; 3]) -> Option<Self> {
+        Some(Self {
+            kind,
+            population: rules::for_entity(kind.actor_type())?.population,
+            place,
+            chunk: ((feet[0].floor() as i32) >> 4, (feet[2].floor() as i32) >> 4),
+        })
+    }
+}
+
 /// État d'un tick du spawner pour une dimension.
 struct Pass<'a> {
     cache: &'a mut ChunkCache,
@@ -147,17 +158,12 @@ pub fn tick<R: Rng>(
         .all()
         .filter(|m| m.base.dimension == dimension)
         .filter_map(|m| {
-            let rule = rules::for_entity(m.kind.actor_type())?;
-            Some(Counted {
-                kind: m.kind,
-                population: rule.population,
+            Counted::new(
+                m.kind,
                 // Un mob qui n'est pas né du spawner (invoqué, élevé) compte en surface.
-                place: m.natural.unwrap_or(SpawnPlace::Surface),
-                chunk: (
-                    (m.base.position[0].floor() as i32) >> 4,
-                    (m.base.position[2].floor() as i32) >> 4,
-                ),
-            })
+                m.natural.unwrap_or(SpawnPlace::Surface),
+                m.base.position,
+            )
         })
         .collect();
     if counted.len() >= GLOBAL_CAP {
@@ -353,30 +359,35 @@ impl Pass<'_> {
             return;
         }
 
-        // Plafond global au niveau du groupe ; plafond de la population (9 × 9 chunks, surface et grotte
-        // séparées) et densité de l'espèce à chaque membre (minecraft.wiki, « Mob spawning », Bedrock :
-        // « For each mob to spawn, check that spawning it would not exceed the population control cap or
-        // mob density cap »). Relevé sur BDS : un groupe de huit chauves-souris n'en fait apparaître que
-        // deux ou trois.
-        if self.counted.len() >= GLOBAL_CAP {
-            return;
-        }
         let chunk = (x >> 4, z >> 4);
+        let in_region = |m: &&Counted| {
+            (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
+                && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
+                && m.place == place
+        };
         let cap = population_cap(population, self.dimension, place);
         let density = match place {
             SpawnPlace::Surface => condition.density_surface,
             SpawnPlace::Cave => condition.density_underground,
         };
 
-        // Le groupe, au même point. Chaque membre doit tenir à cet endroit.
-        let size = rng.gen_range(condition.herd.0..=condition.herd.1);
+        // BDS 1.26.66.1, 0x141da1552 et 0x141da15c6 : les places du plafond global et de la
+        // densité réduisent la taille demandée. Le plafond de population est vérifié à 0x141da186b.
+        let mut size = herd_size(condition.herd, rng.gen()) as usize;
+        size = size.min(GLOBAL_CAP.saturating_sub(self.counted.len()));
+        if let Some(limit) = density {
+            let same = self
+                .counted
+                .iter()
+                .filter(in_region)
+                .filter(|m| m.kind == kind)
+                .count();
+            size = size.min((limit as usize).saturating_sub(same));
+        }
+
+        let mut member = kind;
         let mut spawned = 0;
         for _ in 0..size {
-            let in_region = |m: &&Counted| {
-                (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
-                    && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
-                    && m.place == place
-            };
             let present = self
                 .counted
                 .iter()
@@ -386,21 +397,10 @@ impl Pass<'_> {
             if present >= cap {
                 break;
             }
-            if let Some(limit) = density {
-                let same = self
-                    .counted
-                    .iter()
-                    .filter(in_region)
-                    .filter(|m| m.kind == kind)
-                    .count() as u32;
-                if same >= limit || rng.gen_range(0..limit) < same {
-                    break;
-                }
-            }
-            let member = permuted(rng, kind, &condition.permute);
+            member = permuted(rng, member, &condition.permute);
             let feet = if member == MobKind::Phantom {
                 let Some(position) = phantom::position(self, rng, feet) else {
-                    break;
+                    continue;
                 };
                 position
             } else {
@@ -409,7 +409,7 @@ impl Pass<'_> {
             // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
             let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
             if slime.is_some() && !slime::allows_creation(rng, self.cache.is_flat()) {
-                break;
+                continue;
             }
             let (width, height) = slime
                 .as_ref()
@@ -420,7 +420,7 @@ impl Pass<'_> {
                 f64::from(width),
                 f64::from(height),
             ) {
-                break;
+                continue;
             }
             // shortcut: 5 % de bébés pour tous les animaux, poids de `minecraft:entity_spawned` de la
             // vache, du cochon et du mouton ; à lire dans la définition de chaque espèce.
@@ -438,12 +438,10 @@ impl Pass<'_> {
             }
             self.mobs.set_dimension(rid, self.dimension);
             self.mobs.mark_natural(rid, place);
-            self.counted.push(Counted {
-                kind: member,
-                population,
-                place,
-                chunk: ((feet[0].floor() as i32) >> 4, (feet[2].floor() as i32) >> 4),
-            });
+            // BDS 1.26.66.1, 0x141da1e18 : le compteur de population utilise la variante créée.
+            if let Some(entry) = Counted::new(member, place, feet) {
+                self.counted.push(entry);
+            }
             spawned += 1;
         }
         tracing::debug!(
@@ -456,12 +454,16 @@ impl Pass<'_> {
     }
 }
 
-/// `permute_type` : l'entité de la règle, ou une autre selon les poids (zombie → 5 % de zombies
-/// villageois).
-fn permuted<R: Rng>(rng: &mut R, kind: MobKind, permute: &[(u32, Option<String>)]) -> MobKind {
+/// BDS 1.26.66.1, 0x141da1429–0x141da1454 : arrondit le carré du tirage étalé sur les bornes.
+fn herd_size((min, max): (u32, u32), roll: f32) -> u32 {
+    min + (roll * roll * (max - min) as f32).round() as u32
+}
+
+/// BDS 1.26.66.1, 0x141da1915 : un choix sans identifiant conserve la variante du groupe.
+fn permuted<R: Rng>(rng: &mut R, current: MobKind, permute: &[(u32, Option<String>)]) -> MobKind {
     let total: u32 = permute.iter().map(|(w, _)| *w).sum();
     if total == 0 {
-        return kind;
+        return current;
     }
     let mut roll = rng.gen_range(0..total);
     for (weight, other) in permute {
@@ -470,11 +472,11 @@ fn permuted<R: Rng>(rng: &mut R, kind: MobKind, permute: &[(u32, Option<String>)
                 .as_deref()
                 .map(|id| id.split('<').next().unwrap_or(id))
                 .and_then(MobKind::parse)
-                .unwrap_or(kind);
+                .unwrap_or(current);
         }
         roll -= weight;
     }
-    kind
+    current
 }
 
 /// Délai moyen (game ticks) entre deux salves d'un spawner actif. Vanilla : aléatoire
@@ -613,12 +615,27 @@ mod tests {
             .count();
         // 5 % attendus.
         assert!((120..=280).contains(&villagers), "{villagers}");
+
+        let mut default_roll = rand::rngs::mock::StepRng::new(0, 0);
+        assert_eq!(
+            permuted(&mut default_roll, MobKind::ZombieVillager, permute),
+            MobKind::ZombieVillager
+        );
+        assert!(Counted::new(MobKind::ZombieVillager, SpawnPlace::Surface, [0.0; 3]).is_none());
     }
 
-    /// Le plafond se vérifie à chaque membre du groupe : avec sept monstres déjà dans la zone, un seul de
-    /// plus apparaît, quelle que soit la taille du groupe tiré.
     #[test]
-    fn population_cap_is_checked_for_each_herd_member() {
+    fn herd_size_squares_the_roll_before_rounding() {
+        assert_eq!(herd_size((2, 4), 0.49), 2);
+        assert_eq!(herd_size((2, 4), 0.5), 3);
+        assert_eq!(herd_size((2, 4), 0.9), 4);
+        assert_eq!(herd_size((1, 1), 0.9), 1);
+    }
+
+    /// Le plafond de population laisse une place au groupe de zombies. La densité laisse
+    /// apparaître le cinquième creeper même si le tirage aléatoire vaut zéro.
+    #[test]
+    fn population_and_density_caps_limit_herds() {
         let dir = std::env::temp_dir().join(format!("mc-rs-spawner-cap-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cache = ChunkCache::new(&dir, 7, "flat");
@@ -635,28 +652,28 @@ mod tests {
             + 1;
         let ground = cache.get_block(30, surface - 1, 2);
         let mut mobs = MobEntityManager::new();
-        let counted = (0..7)
-            .map(|_| Counted {
-                kind: MobKind::Zombie,
-                population: Population::Monster,
-                place: SpawnPlace::Surface,
-                chunk: (2, 0),
-            })
-            .collect();
         let mut pass = Pass {
             cache: &mut cache,
             mobs: &mut mobs,
             players: vec![[0.5, surface as f32, 0.5]],
             phantom_players: &[],
-            counted,
+            counted: Vec::new(),
             difficulty: 2,
             sky_reduction: 11,
             thunder: false,
             world_time: 18_000,
             dimension: 0,
         };
-        let mut rng = rand::thread_rng();
-        for _ in 0..200 {
+        for (kind, present, roll) in [(MobKind::Zombie, 7, 0xe000_0000), (MobKind::Creeper, 4, 0)] {
+            pass.counted = (0..present)
+                .map(|_| Counted {
+                    kind,
+                    population: Population::Monster,
+                    place: SpawnPlace::Surface,
+                    chunk: (2, 0),
+                })
+                .collect();
+            let mut rng = rand::rngs::mock::StepRng::new(roll, 0);
             pass.attempt_at(
                 &mut rng,
                 [30, surface, 2],
@@ -664,9 +681,10 @@ mod tests {
                 BLOCKS.air,
                 SpawnPlace::Surface,
             );
+            assert_eq!(pass.counted.len(), present + 1);
+            assert_eq!(pass.mobs.all().filter(|mob| mob.kind == kind).count(), 1);
         }
-        assert_eq!(pass.counted.len(), 8);
-        assert_eq!(mobs.all().count(), 1);
+        drop(cache);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -768,7 +786,11 @@ mod tests {
             assert_eq!(m.natural, Some(SpawnPlace::Surface));
         }
         // Plafond de surface des monstres : 8 dans la zone de 9 × 9 chunks autour de chaque tentative.
-        assert!(spawned.len() <= 8 * 4, "{}", spawned.len());
+        let counted = spawned
+            .iter()
+            .filter(|m| rules::for_entity(m.kind.actor_type()).is_some())
+            .count();
+        assert!(counted <= 8 * 4, "{counted}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

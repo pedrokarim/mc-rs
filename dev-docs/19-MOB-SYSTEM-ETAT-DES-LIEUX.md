@@ -1,7 +1,8 @@
 # 19 – Système de mobs : état des lieux
 
-État au 2026-12-07, après les relevés sur les points d’intérêt des villages dans BDS 1.26.66.1. Ce document classe chaque partie du
-système en trois groupes : ce qui a été mesuré contre BDS, ce qui existe dans le code sans mesure, ce qui manque.
+État après les relevés sur les points d’intérêt des villages et sur les apparitions nocturnes dans
+BDS 1.26.66.1. Ce document classe chaque partie du système en trois groupes : ce qui a été mesuré
+contre BDS, ce qui existe dans le code sans mesure, ce qui manque.
 L'ancien rapport (juillet 2026, établi par lecture du code) est remplacé : la plupart de ses constats ne
 s'appliquent plus au code actuel.
 
@@ -13,9 +14,10 @@ dans [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md).
 
 Une valeur est mesurée quand elle vient d'une capture de BDS 1.26.66.1 faite par `bds-capture scenario` et
 comparée à la capture du même scénario joué sur mc-rs (mêmes commandes, même graine), avec
-`scripts/dev/mob_capture_report.py`. Un test unitaire qui vérifie mc-rs contre des octets ou des valeurs relevés
-sur BDS compte aussi. Tout le reste est « non mesuré », même quand le code suit une définition de
-bedrock-samples.
+`scripts/dev/mob_capture_report.py`. Le banc de rythme nocturne compte les `AddActor` par identifiant
+unique dans chaque fenêtre et calcule les intervalles sur les taux par paire. Un test unitaire qui
+vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. Tout le reste est
+« non mesuré », même quand le code suit une définition de bedrock-samples.
 
 ## Mesuré contre BDS
 
@@ -57,7 +59,7 @@ bedrock-samples.
 | Araignée des cavernes | Poison I à chaque coup, 140 ticks en normal, 300 en difficile (`attack_effect` des définitions) | `mob_entities.rs`, `main.rs` |
 | Slime | taille tirée, VARIANT, boîte, vie, vitesse et dégâts de la taille ; 2 à 4 enfants au retrait du corps, au centre du bloc ; boules de slime du petit seulement | `mob_entities.rs` |
 | Enderman | neutre, téléportations seules (au soleil et au hasard) avec les deux LevelEvent 1018 | `mob_teleport.rs` |
-| Apparition naturelle | population présente proche de BDS (25 à 29 mobs la nuit contre 28 à 32), mêmes espèces ; renouvellement et répartition différents, voir ci-dessous | `mob_spawner.rs` |
+| Apparition naturelle | après correction, rapport nocturne mc-rs / BDS de 1,140 sur cinq minutes, IC à 95 % de 0,823 à 1,595. Après la première minute, 1,084 (0,647 à 1,787). [Banc de six paires en monde plat](18-MOB-AI.md#rythme-de-nuit-en-monde-plat) | `mob_spawner.rs` |
 | Sauvegarde avec le monde | format de BDS 1.26.66.1, orbes d'XP, flèches plantées, TNT amorcée et blocs qui tombent compris ; quatre bases de BDS relues entières (37 acteurs) ; propriétaire, porteur de laisse et passagers retrouvés après redémarrage ; un mob naturel garde `NaturalSpawn` et peut disparaître une fois relu (07-ENTITY-SYSTEM) | `entity_storage/`, `mob_storage.rs` |
 | Évocateur | sort lancé dès qu'il prend une cible : drapeau CASTING (bit 42), couleur du sort en métadonnée 77, cible en métadonnée 6, sons `cast.spell` et `prepare.*` ; à moins de 3 blocs, cercles de 5 puis 8 crocs à 1,5 et 2,5 blocs, au bloc près ; au-delà, ligne de 16 crocs vers la cible, un par tick ; trois vex à un bloc ; sort de 2 s (5 s pour les vex), puis 5 s d'attente (17 s après les vex) ; sans cible, mouton bleu à moins de 16 blocs rendu rouge 2 s après le début du sort ; fuite du joueur à moins de 8 blocs ; totem au butin | `mob_spells.rs`, `ai/executor.rs` |
 | Croc d'évocateur | AddActor avec le propriétaire (métadonnée 5) et la durée de vie (métadonnée 78), ActorEvent 4 et coup au tick 1, sons au tick 2, retrait au tick 11 ; 6 points de dégâts magiques en normal, recul depuis l'évocateur | `mob_spells.rs`, `main.rs` |

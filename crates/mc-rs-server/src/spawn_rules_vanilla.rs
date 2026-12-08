@@ -72,7 +72,7 @@ pub struct Condition {
     /// Distance au joueur (`distance_filter`), à la place de la plage par défaut.
     pub distance: Option<(f32, f32)>,
     pub biome_filter: Option<Value>,
-    /// `permute_type` : (poids, autre entité) ; `None` garde l'entité de la règle.
+    /// `permute_type` : poids et variante. `None` garde l'entité du membre précédent du groupe.
     pub permute: Vec<(u32, Option<String>)>,
     /// Condition déclenchée par un événement (patrouille de pillards : `mob_event_filter`,
     /// `delay_filter`, `world_age_filter`, `player_in_village_filter`), hors du cycle normal.

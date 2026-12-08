@@ -191,13 +191,14 @@ Algorithme de Bedrock, à chaque tick de jeu :
    à midi. Le bloc et la distance au joueur sont vérifiés sur la règle retenue (24 à 44 blocs par
    défaut). Un échec termine l’essai. [Adresses et relevé du tirage](19-MOB-SYSTEM-ETAT-DES-LIEUX.md#apparition-naturelle-des-slimes)
 4. Plafond de la population, compté sur 9 × 9 chunks autour du point, séparément en surface et en grotte :
-   monstres 8 / 16, animaux 4 / 0, aquatiques 36 / 0, ambiants 0 / 2 ; 200 mobs en tout. Le plafond et
-   `density_limit` sont vérifiés avant chaque membre du troupeau, le plafond global une fois par troupeau.
-   La probabilité appliquée par mc-rs à `density_limit` vaut `(limite − n) / limite`.
-5. Tout le troupeau (`minecraft:herd`) apparaît au même point, jusqu'au premier membre qui n'y tient pas
-   (`mob_physics::fits`) ou qui dépasserait le plafond. `permute_type` change certains membres (un zombie
-   devient zombie villageois à 5 %, 9 % dans les grottes de soufre). En monde plat, le contrôle du slime
-   construit exige un tirage égal à 1 parmi les entiers de 0 à 3. Un refus le retire avant son ajout au monde.
+   monstres 8 / 16, animaux 4 / 0, aquatiques 36 / 0, ambiants 0 / 2. Le plafond global de 200 et le
+   nombre de places sous `density_limit` réduisent la taille du groupe. BDS vérifie pour chaque
+   membre si sa population peut encore grandir.
+5. Pour `minecraft:herd`, BDS tire `U` entre 0 et 1 et calcule `min + roundf(U² × (max − min))`.
+   Chaque membre est tenté au même point. Après un refus de placement, le spawner tente le membre suivant.
+   `permute_type` change l’espèce en cours de groupe. Une entrée sans espèce conserve le dernier
+   identifiant choisi. BDS compte la variante créée sous son identifiant. En monde plat, le contrôle
+   du slime construit exige un tirage égal à 1 parmi les entiers de 0 à 3.
 
 La plupart des monstres de l’Overworld demandent une lumière de bloc nulle et une lumière du ciel
 sous 7 après correction de l’heure ou de l’orage. Les animaux demandent une lumière d’au moins 7
@@ -250,6 +251,49 @@ dans ces trois fenêtres.
 Le filtre `is_snow_covered` vaut toujours faux. Le spawner tire 5 % de bébés
 pour tous les animaux ; huit règles sans `MobKind` (axolotl, chameau momifié, grenouille, nautile, parched,
 patrouille de pillards, cube de soufre, cheval zombie) ne font rien apparaître.
+
+### Rythme de nuit en monde plat
+
+Le scénario `cx-rythme-nuit` repart d’un monde neuf par fenêtre de cinq minutes. Le joueur reste
+en créatif à (8,5 / −60 / 8,5), en difficulté normale, à l’heure 18 000, par temps clair. Les cycles
+du jour et de la météo sont arrêtés, `doInsomnia` vaut `false` et la distance de simulation vaut
+4 chunks. Le banc alterne l’ordre des serveurs sur six paires et déduplique les `AddActor` par
+identifiant. Les intervalles à 95 % de Fieller sont calculés sur les taux par paire.
+
+Sur `e4991d2`, BDS 1.26.66.1 donne 316 apparitions en 30 minutes (10,53/min) et mc-rs en donne
+270 (9,00/min). Le rapport mc-rs / BDS vaut 0,854, avec un intervalle de 0,698 à 1,006. La première
+minute de chaque passage comptabilise 107 apparitions BDS et 128 mc-rs. Après cette minute,
+BDS en donne 209 et mc-rs 142 en 24 minutes par serveur, soit un rapport de 0,679 et un intervalle
+de 0,488 à 0,852. L’intervalle à 97,5 % de 0,436 à 0,893 tient compte des deux comparaisons,
+sur la fenêtre entière et après remplissage.
+
+Les apparitions sont toutes en surface. La distance médiane de la première position publiée vaut
+41,00 blocs sur BDS et 41,03 sur mc-rs. La population moyenne vaut 9,87 et 9,33, avec des maxima
+de 17 et 13. Le bot voit 251 et 214 retraits, dont 220 et 185 avec une dernière position à 42 blocs
+ou davantage. La médiane avant retrait, calculée avec les mobs encore visibles à la fin, vaut
+33,21 s sur BDS et 32,00 s sur mc-rs.
+
+La sonde sur BDS lit le tirage de groupe à `0x141da1429–0x141da1454` et le calcul des places de
+densité à `0x141da15c6–0x141da15d0`. Sur 99 groupes tirés entre 2 et 4, BDS en demande 50
+de taille 2, 37 de taille 3 et 12 de taille 4. Dans la capture de référence, un même groupe
+peut contenir jusqu’à quatre zombies villageois. Le changement de variante se fait à `0x141da192b`
+et un tirage sans identifiant conserve la variante précédente à `0x141da1915`.
+
+Après correction, six nouvelles paires donnent 272 apparitions sur BDS et 310 sur mc-rs en
+30 minutes par serveur (9,07/min et 10,33/min). Le rapport mc-rs / BDS vaut 1,140, avec un
+intervalle de Fieller à 95 % de 0,823 à 1,595. Après la première minute de chaque passage, le
+total sur 24 minutes par serveur vaut 166 sur BDS et 180 sur mc-rs (6,92/min et 7,50/min).
+Le rapport vaut 1,084, avec un intervalle de 0,647 à 1,787. Les deux intervalles incluent 1.
+
+Chaque fenêtre retenue dure 300,000 à 300,001 s. Le compteur de jeu gagne entre 5 998 et 6 000
+ticks, et le bot reste à moins de 0,000011 bloc de sa position. Le passage BDS 02 a été rejoué
+après une capture à 4 251 ticks. Le passage BDS 03 a été relancé après un délai d’autorisation
+Xbox Live avant la connexion.
+
+La population visible moyenne vaut 9,46 sur BDS et 9,92 sur mc-rs. Le bot voit 220 et 251
+retraits sans mort annoncée, dont 196 et 225 avec une dernière position à 42 blocs ou plus.
+La durée médiane avant retrait vaut 36,61 s et 28,10 s (Kaplan–Meier). BDS publie deux
+chevaux zombies et leurs cavaliers. Les chevaux zombies restent absents de mc-rs.
 
 ## Coût
 
