@@ -1,0 +1,18 @@
+{
+  "suite": "graine-plate",
+  "description": "Graine et générateur du monde plat dans StartGame, à la création puis après redémarrage.",
+  "world": {"seed": "4817747595384169343", "generator": "flat"},
+  "harnesses": [
+    {
+      "name": "creation",
+      "domain": "réseau",
+      "compare": [{"window": "login", "packets": ["StartGame"], "order": "set", "fields": ["WorldSeed", "Generator", "SpawnBiomeType", "UserDefinedBiomeName"]}]
+    },
+    {
+      "name": "redemarrage",
+      "domain": "réseau",
+      "steps": [{"restart": true}],
+      "compare": [{"packets": ["StartGame"], "order": "set", "fields": ["WorldSeed", "Generator", "SpawnBiomeType", "UserDefinedBiomeName"]}]
+    }
+  ]
+}

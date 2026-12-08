@@ -91,6 +91,7 @@ impl Connection {
         start_game.world_gamemode = super::protocol_game_type(self.world_gamemode);
         start_game.difficulty = self.current_difficulty;
         start_game.world_name = self.config.world_name.clone();
+        start_game.seed = self.config.world_seed;
         start_game.generator = self.config.generator_id;
         // Spawn dans la dimension restaurée (ex. reconnexion dans le Nether/End).
         start_game.dimension = self.current_dimension;

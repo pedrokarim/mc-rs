@@ -233,6 +233,32 @@ BDS écrit le `TAG_Int Difficulty` à `0` dans `level.dat` à l’arrêt. Avec `
 dans `level.dat.json`, et `server.toml` fixe la difficulté à chaque démarrage. L’ancienne valeur de
 `server-state.json` est ignorée.
 
+### Graine du monde dans StartGame
+
+Avec `level-seed=4817747595384169343`, BDS 1.26.66.1 annonce cette graine à la création et après
+redémarrage. Le champ `Generator` vaut `2` en monde plat et `1` en monde normal. Dans les deux cas,
+`SpawnBiomeType` vaut `0` et `UserDefinedBiomeName` vaut `minecraft:plains`. BDS conserve aussi la graine
+dans le `TAG_Long RandomSeed` de `level.dat`. Les deux mondes ont la même graine et des valeurs
+d’`EnchantmentSeed` différentes.
+
+Chez mc-rs, `resolve_world_seed` lit la graine dans `level_seed.txt`. À la création, il y écrit la graine
+de `server.toml`, ou une valeur aléatoire si la configuration vaut `0`. À l’arrêt, le serveur recopie
+cette graine dans `level.dat.json`. Avant le correctif, les deux fichiers contenaient la bonne valeur
+et `StartGame` gardait le `0` de son constructeur. Le paquet utilise désormais la graine résolue,
+déjà disponible dans la configuration de la connexion.
+
+Le schéma Mojang `LevelSettings.json` du tag `v1.26.66` place `Seed` en premier dans les réglages du
+monde. C’est un `uint64` de minimum `0`, écrit sur huit octets en ordre petit-boutiste. Les suites
+`graine-plate` et `graine-normale` comparent la graine, le générateur et les deux champs de biome à la
+connexion puis après redémarrage. La comparaison par ensemble conserve tous les bits de la graine.
+
+En NetherNet, les quatre harnais de ces suites échouaient sur la graine avant le correctif et passent après.
+Le rejeu de `connexion/startgame` relève encore quatre écarts, sur `PlatformBroadcastMode`,
+`XBLBroadcastMode`, `PlayerPermissions` et `ServerAuthoritativeInventory`.
+
+Dans un essai séparé avec une graine initiale de `-4817747595384169343`, les deux serveurs annoncent encore
+cette valeur après avoir réglé la graine à `42` dans leurs fichiers de configuration et redémarré.
+
 ### Horloge du monde
 
 BDS n'envoie plus aucun `SetTime`. L'heure passe par `SyncWorldClocks` (identifiant 344) : l'état de
@@ -777,6 +803,9 @@ Relancées seules le 6 décembre 2026 (branche `agent/parity` sur `main` 1a98149
 `bds-capture parity -only inventaire,fleches,mobs` donne 9 harnais réussis sur 9, comme le tableau ci-dessous. Les
 écarts que la feuille de route gardait sur ces suites (ouverture de l'inventaire, sons des flèches, attributs d'un
 mob à son apparition) sont corrigés depuis les commits 5c45d33, 2df6d9f, 001bf04 et 098f89d.
+
+Le tableau conserve la mesure du 6 décembre pour `connexion/startgame`. Le rejeu du 8 décembre est
+consigné dans [Graine du monde dans StartGame](#graine-du-monde-dans-startgame).
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
