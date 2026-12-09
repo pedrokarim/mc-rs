@@ -2,7 +2,8 @@
 
 use super::*;
 
-pub const SERVER_VERSION: &str = "mc-rs 0.1.0";
+/// Nom et version du serveur, lus dans `[workspace.package]` du `Cargo.toml` racine (dev-docs/43-VERSIONS.md).
+pub const SERVER_VERSION: &str = concat!("mc-rs ", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone)]
 pub enum TitlePacketAction {

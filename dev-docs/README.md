@@ -11,6 +11,8 @@ son suivi.
 - [`00-PROJECT-OVERVIEW.md`](00-PROJECT-OVERVIEW.md) : présentation du projet
 - [`98-RUST-ARCHITECTURE.md`](98-RUST-ARCHITECTURE.md) : architecture Rust actuelle
 - [`99-ROADMAP.md`](99-ROADMAP.md) : feuille de route, phase par phase
+- [`43-VERSIONS.md`](43-VERSIONS.md) : numérotation des versions (bêta 0.x), procédure de release et journal
+  des versions
 
 ## Réseau et protocole
 

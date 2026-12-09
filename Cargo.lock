@@ -424,7 +424,7 @@ dependencies = [
 
 [[package]]
 name = "benchmark"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -2366,7 +2366,7 @@ checksum = "0e7465ac9959cc2b1404e8e2367b43684a6d13790fe23056cc8c6c5a6b7bcb94"
 
 [[package]]
 name = "mc-rs-command"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2375,7 +2375,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-console"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "chrono",
  "crossterm",
@@ -2386,7 +2386,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-crypto"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2400,7 +2400,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-nbt"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "bytes",
  "thiserror 2.0.18",
@@ -2408,7 +2408,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-nethernet"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2427,7 +2427,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-proto"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -2441,7 +2441,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-raknet"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "bytes",
  "rand 0.8.5",
@@ -2453,7 +2453,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-server"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-sim"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -2515,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "mc-rs-webui"
-version = "0.1.0"
+version = "0.13.0"
 dependencies = [
  "argon2",
  "askama",

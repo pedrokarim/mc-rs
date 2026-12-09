@@ -1,6 +1,6 @@
 [package]
 name = "mc-rs-sim"
-version = "0.1.0"
+version.workspace = true
 edition = "2021"
 description = "Simulation de population de joueurs pour un serveur Minecraft Bedrock (mc-rs)"
 

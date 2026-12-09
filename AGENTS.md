@@ -125,6 +125,13 @@ canonique : PocketMine-MP dans `.reference/PocketMine-MP/`. Ce qu'ils contenaien
 dans [`dev-docs/archive/ARCHIVE-legacy-code.md`](dev-docs/archive/ARCHIVE-legacy-code.md) ; le code reste récupérable
 dans l'historique git (commit `788b429`) si jamais besoin de consulter.
 
+## Versions et releases
+
+MC-RS est en bêta (0.x) : une release avec une nouveauté, une montée de protocole ou un changement cassant
+monte le mineur, une release de corrections seules monte le correctif, et seul Karim décide du passage à 1.0.
+Version unique dans `[workspace.package]` du `Cargo.toml` racine. Règles, procédure (numéro, journal, tag
+`vX.Y.Z`) et journal des versions : [`dev-docs/43-VERSIONS.md`](dev-docs/43-VERSIONS.md).
+
 ## Builds et tests
 
 ```bash
