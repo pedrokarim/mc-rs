@@ -44,9 +44,13 @@ pub enum WorldRequest {
         direction: [f32; 3],
     },
     /// `World::dropExperience`.
-    DropXp { position: [f32; 3], amount: u32 },
+    DropXp {
+        position: [f32; 3],
+        amount: u32,
+    },
     /// Message à tous les joueurs (`Server::broadcastMessage`), payload de TextPacket.
     BroadcastText(Vec<u8>),
+    EffectReaction(crate::effect_reactions::Reaction),
     /// Dégâts infligés à une autre entité (épines, joueur ou mob).
     DamageEntity {
         runtime_id: u64,

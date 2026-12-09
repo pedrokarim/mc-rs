@@ -6,7 +6,8 @@
 //! - Vitesse et Lenteur donnent un paquet MobEffect (ajout, retrait) et un UpdateAttributes de
 //!   `minecraft:movement` qui porte le modificateur de Java (« MovementSpeed » +0,2 par niveau,
 //!   « MovementSlowdown » −0,15 par niveau, multiplication du total) ; Poison, Régénération, Invisibilité
-//!   et Wither n'en donnent aucun. Chute lente envoie MobEffect, relevé dans `cx-chute-bds`.
+//!   et Wither n'en donnent aucun. Les sondes `cx-chute-bds` et `cx-reactions-bds` relèvent aussi
+//!   MobEffect pour Chute lente et Tissage.
 //! - Poison, Wither et Régénération agissent au rythme de PMMP (`EffectManager::tick`) : poison I toutes les
 //!   25 ticks dès le 20e, 1 point avec l'ActorEvent HURT de cause 14 ; Wither de cause 15, armure ignorée ;
 //!   Régénération II dès le premier tick puis toutes les 25 ticks, sans ActorEvent ;
@@ -21,7 +22,7 @@ use mc_rs_proto::packets::world::MobEffect;
 
 use crate::effects::{EffectAction, EffectInstance, EffectKind};
 use crate::event::entity::DamageCause;
-use crate::mob_entities::MobEntity;
+use crate::mob_entities::{MobEntity, MobKind};
 
 /// Métadonnée des effets visibles.
 pub const VISIBLE_EFFECTS_KEY: u32 = 131;
@@ -46,7 +47,11 @@ pub enum Step {
 
 /// Effet refusé par l'espèce.
 fn immune(mob: &MobEntity, kind: EffectKind) -> bool {
-    mob.kind.is_undead() && matches!(kind, EffectKind::Poison | EffectKind::Regeneration)
+    match (mob.kind, kind) {
+        (MobKind::Slime, EffectKind::Oozing) | (MobKind::Silverfish, EffectKind::Infested) => true,
+        (kind, EffectKind::Poison | EffectKind::Regeneration) => kind.is_undead(),
+        _ => false,
+    }
 }
 
 /// `/effect` sur un mob. `None` si l'effet est refusé (espèce insensible, effet plus fort déjà actif).
@@ -216,7 +221,7 @@ fn modifiers(mob: &MobEntity) -> Vec<AttributeModifier> {
 fn changed(mob: &mut MobEntity, effect: &EffectInstance, event: Option<u8>, steps: &mut Vec<Step>) {
     let runtime_id = mob.base.entity_runtime_id;
     let speed = matches!(effect.kind, EffectKind::Speed | EffectKind::Slowness);
-    let send_effect = speed || effect.kind == EffectKind::SlowFalling;
+    let send_effect = speed || matches!(effect.kind, EffectKind::SlowFalling | EffectKind::Weaving);
     if let (true, Some(event_id)) = (send_effect, event) {
         let packet = MobEffect {
             actor_runtime_id: runtime_id,

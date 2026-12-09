@@ -2082,6 +2082,7 @@ pub struct MobEntityManager {
     pub entity_drops: bool,
     /// Règle `mobGriefing` : le mouton mange l'herbe, le creeper casse les blocs.
     pub mob_griefing: bool,
+    pub(crate) effect_reactions: Vec<crate::effect_reactions::Reaction>,
     /// Composant IA par mob (runtime id) — stocké en parallèle pour garder
     /// `MobEntity` `Clone` (les behaviors sont des trait objects non-clonables).
     ai: HashMap<u64, AiComponent>,
@@ -2209,6 +2210,7 @@ impl MobEntityManager {
             mob_loot: true,
             entity_drops: true,
             mob_griefing: true,
+            effect_reactions: Vec::new(),
             ai: HashMap::new(),
             corpses: Vec::new(),
             fangs: Vec::new(),
@@ -2550,6 +2552,27 @@ impl MobEntityManager {
             .map(|attribute| attribute.current)
             .unwrap_or(max_health);
         let new_health = (current - damage).max(0.0);
+        if damage > 0.0 && cause != DamageCause::Suicide {
+            let mut center = entity.base.position;
+            center[1] += entity.box_size().1 * 0.5;
+            self.effect_reactions
+                .extend(crate::effect_reactions::on_hurt(
+                    &entity.effects,
+                    center,
+                    entity.base.dimension,
+                    entity.base.yaw,
+                    entity.base.pitch,
+                ));
+        }
+        if new_health <= 0.0 {
+            self.effect_reactions
+                .extend(crate::effect_reactions::on_death(
+                    &entity.effects,
+                    entity.base.position,
+                    entity.base.dimension,
+                    entity.box_size().1 * 0.5,
+                ));
+        }
 
         if let Some(attribute) = entity
             .base

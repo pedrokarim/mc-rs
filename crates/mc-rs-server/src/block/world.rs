@@ -468,11 +468,16 @@ impl<'a> BlockWorld<'a> {
         let Some(nbt) = self.block_entity(pos).map(|be| be.network_nbt()) else {
             return;
         };
+        self.send_block_entity_nbt(pos, &nbt);
+    }
+
+    /// Envoie les données client d'une animation sans les sauvegarder avec le bloc.
+    pub fn send_block_entity_nbt(&mut self, pos: [i32; 3], nbt: &[u8]) {
         let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
         writer.write_var_i32(pos[0]);
         writer.write_var_i32(pos[1]);
         writer.write_var_i32(pos[2]);
-        writer.write_raw(&nbt);
+        writer.write_raw(nbt);
         self.packet(packet_id::BLOCK_ACTOR_DATA, writer.into_bytes());
     }
 

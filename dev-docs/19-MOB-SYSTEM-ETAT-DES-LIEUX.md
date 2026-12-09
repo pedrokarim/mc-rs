@@ -84,6 +84,48 @@ envoyées par le client. BDS simule aussi la chute et corrige la position et la 
 du joueur avec `CorrectPlayerMovePrediction`. Les dégâts directs de `/damage … 2 fall`
 retirent 2 PV au joueur et au cochon sur les deux serveurs, même avec l’effet.
 
+## Réactions aux coups et à la mort
+
+Tissage tente de poser deux ou trois toiles à la mort d’un joueur ou d’un mob lorsque
+`mobGriefing` est actif. Les emplacements sont tirés dans le cube de côté 3 centré
+sur le bloc de la mort. Une toile exige un emplacement libre et un appui dessous.
+Sur douze morts de cochons sur des plateformes à étages, BDS a posé entre une et
+trois toiles. Le nombre d’essais repris d’Allay est de quinze. Sur la plateforme
+plate, BDS donne 3, 3, 2 et 2 toiles et mc-rs 3, 2, 2 et 3. Le déplacement des
+mobs pris dans les toiles reste à mesurer et à porter.
+
+Suintement fait apparaître deux slimes au centre du bloc de la mort. Sur quatre
+morts de cochons, les deux serveurs donnent huit slimes. Les tailles 1, 2 et 4
+apparaissent dans les captures des deux serveurs. BDS en ajoute également deux
+après avoir téléporté 23 slimes au point de mort, puis deux dans un essai
+au-dessus de 24.
+
+Infestation tire une chance de 10 % après un coup porté. Elle projette un ou deux
+poissons d’argent depuis le centre de la boîte de collision, dans la direction de
+l’entité avec une dispersion horizontale. Dans deux séries de 100 coups, BDS a
+produit 7 poissons en 4 déclenchements et mc-rs 13 en 10 déclenchements. Le seuil
+et le nombre de poissons suivent les valeurs des notes de version Bedrock 1.21.
+[Notes de version Bedrock 1.21](https://feedback.minecraft.net/hc/en-us/articles/27451789924237-Minecraft-Bedrock-Edition-1-21-Tricky-Trials)
+
+Chargé de vent émet une rafale à mi-hauteur du mob mort, ou 0,1 bloc au-dessus
+des yeux du joueur mort. Sur 30 morts de cochons en terrain plat, BDS transmet un
+rayon de 3,048 à 4,928 dans `LevelEventGeneric` 2026, la partie entière dans
+`LevelEvent` 3614, puis le son `wind_charge.burst`. Le recul vise les yeux du joueur
+et atteint 8 blocs dans cette série. mc-rs applique le recul selon la distance et
+l’exposition, avec la formule d’explosion de PocketMine-MP. L’intensité exacte du
+recul sur BDS reste à reproduire.
+
+Sur 30 rafales, le joueur reçoit du recul 21 fois chez BDS et 22 fois dans
+`cx-sol-vent-mcrs`. À un bloc, la vitesse horizontale va de 0,534 à 0,588
+bloc par tick chez BDS et de 0,530 à 0,575 sur mc-rs. À sept blocs, les plages
+sont de 0,106 à 0,243 chez BDS et de 0,103 à 0,217 sur mc-rs.
+
+Les sept blocs visés dans `cx-vent-blocs-bds` réagissent aussi dans
+`cx-reprise-vent-blocs-mcrs`. La rafale ouvre une porte et une trappe en bois
+ainsi qu’un portillon. Elle actionne un commutateur, presse un bouton, fait
+sonner la cloche et éteint une bougie. Le joueur derrière le mur garde sa
+vitesse. La rafale actionne `minecraft:lever` même si `mobGriefing` est désactivé.
+
 ## Prise des points d’intérêt des villages
 
 Dans `vill4`, le lit à x = 20 est pris à 8,99 s du repère sur BDS, à 19,24 s sur mc-rs avant le

@@ -1269,6 +1269,8 @@ impl LevelEvent {
     pub const PARTICLE_PUNCH_BLOCK: i32 = 2014;
     /// Particules d'explosion (BedrockProtocol `LevelEvent::PARTICLE_EXPLODE`).
     pub const PARTICLE_EXPLODE: i32 = 2025;
+    /// Particule de rafale (`ParticlesWindExplosion`).
+    pub const PARTICLE_WIND_EXPLOSION: i32 = 3614;
     /// Start block breaking crack animation (data = break speed * 65535).
     pub const BLOCK_START_BREAK: i32 = 3600;
     /// Stop/remove block breaking crack animation.

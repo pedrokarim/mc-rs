@@ -38,6 +38,7 @@ pub mod dragon_fight_manager;
 pub mod durability;
 #[allow(dead_code)]
 pub mod dyes;
+mod effect_reactions;
 #[allow(dead_code)]
 pub mod effects;
 #[allow(dead_code)]
@@ -1989,6 +1990,9 @@ async fn main() {
                 };
                 projectiles.tick(&worlds, &mut world, world_state.is_raining);
                 world.flush();
+                if game_tick {
+                    crate::effect_reactions::apply_pending(&mut world, &worlds);
+                }
                 // Entités non vivantes : demandes des commandes, puis la liste que leurs sélecteurs liront
                 // (`object_entities.rs`).
                 let mut objects = crate::object_entities::Stores {

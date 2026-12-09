@@ -142,6 +142,9 @@ impl World<'_> {
                     &payload,
                 );
             }
+            WorldRequest::EffectReaction(reaction) => {
+                self.mob_entities.effect_reactions.push(reaction);
+            }
             WorldRequest::DamageEntity { runtime_id, source } => {
                 let mut source = *source;
                 self.damage_entity(runtime_id, &mut source);

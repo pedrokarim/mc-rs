@@ -342,6 +342,22 @@ impl Connection {
             return;
         }
         self.player.last_damage = Some(source.clone());
+        if source.final_damage() > 0.0 && source.cause != DamageCause::Suicide {
+            let mut center = self.feet_position();
+            center[1] += 0.9;
+            if let Some(reaction) = crate::effect_reactions::on_hurt(
+                &self.player.effects,
+                center,
+                self.current_dimension,
+                self.yaw,
+                self.pitch,
+            ) {
+                self.player
+                    .out
+                    .requests
+                    .push(WorldRequest::EffectReaction(reaction));
+            }
+        }
         self.set_health(self.player.health - source.final_damage());
 
         if self.player.attack_time <= 0 {
@@ -632,6 +648,16 @@ impl Connection {
         self.player.out.to_self.extend(out);
 
         let feet = self.feet_position();
+        self.player.out.requests.extend(
+            crate::effect_reactions::on_death(
+                &self.player.effects,
+                feet,
+                self.current_dimension,
+                // BDS 1.26.66.1, cx-vent-mort-du-joueur : 0,1 bloc au-dessus des yeux.
+                super::PLAYER_EYE_HEIGHT + 0.1,
+            )
+            .map(WorldRequest::EffectReaction),
+        );
         self.player.death_position = Some((
             [
                 feet[0].floor() as i32,
