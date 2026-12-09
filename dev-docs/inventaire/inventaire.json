@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 0,
-   "fait": 33,
-   "partiel": 9,
+   "fait": 35,
+   "partiel": 7,
    "à évaluer": 0,
    "absent": 0
   },
@@ -34336,8 +34336,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:channeling",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans projectile/trident.rs",
    "evidence": ""
   },
   {
@@ -34406,8 +34406,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:impaling",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans player/world.rs, projectile/mod.rs",
    "evidence": ""
   },
   {

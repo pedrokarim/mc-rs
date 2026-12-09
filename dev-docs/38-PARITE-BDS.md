@@ -803,6 +803,18 @@ observé. Au début de l’orage, mc-rs a déjà déclenché l’éclair après 
 deux secondes. Un tir BDS à ce délai était resté sans éclair. Le seuil
 de Canalisation de BDS pendant la transition reste à mesurer.
 
+### Enchantements en attente
+
+| Enchantement | Travail restant |
+| --- | --- |
+| Brèche (`breach`) | Mesurer sur BDS les dégâts par niveau contre une cible équipée et brancher le bonus sur le calcul d’armure. Comparer les coups ordinaires et les coups d’écrasement. |
+| Densité (`density`) | Ajouter le coup d’écrasement du joueur à la masse. Mesurer le bonus par niveau et selon la hauteur de chute. |
+| Rafale de vent (`wind_burst`) | Faire partir la propulsion d’un coup d’écrasement réussi. Relever l’impulsion par niveau et les conditions du déclenchement sur BDS. |
+| Ruée (`lunge`) | La lance est dans le registre et les mobs ont une attaque cinétique. Il manque l’usage et la charge de la lance du joueur, puis la mesure de l’impulsion, de ses conditions et du coût par niveau. |
+| Agilité aquatique (`depth_strider`) | Mesurer la vitesse du joueur dans l’eau à chaque niveau, puis appliquer le bonus des bottes au déplacement et à sa validation serveur. |
+| Rapidité des âmes (`soul_speed`) | Mesurer la vitesse et l’usure des bottes sur le sable et la terre des âmes, puis appliquer ces effets quand le joueur marche sur les blocs concernés. |
+| Furtivité rapide (`swift_sneak`) | Mesurer la vitesse accroupie par niveau, puis appliquer le bonus des jambières au déplacement et à sa validation serveur. |
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
