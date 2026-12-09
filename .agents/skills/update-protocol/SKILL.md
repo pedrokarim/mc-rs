@@ -6,7 +6,7 @@ description: Vérifier si le protocole Minecraft Bedrock de mc-rs doit monter de
 # Monter de protocole
 
 Procédure complète et leçons déjà payées : `dev-docs/31-PROTOCOL-2169.md` et la dernière montée,
-`dev-docs/33-PROTOCOL-2193.md`. Les lire toutes les deux avant de commencer.
+`dev-docs/42-PROTOCOL-2259.md`. Les lire toutes les deux avant de commencer.
 
 1. Version actuelle : `CURRENT_PROTOCOL` et `MINECRAFT_VERSION` dans `crates/mc-rs-proto/src/lib.rs`,
    source unique pour le serveur, le MOTD, le query, StartGame, la pile de packs et le simulateur.
@@ -37,13 +37,16 @@ Procédure complète et leçons déjà payées : `dev-docs/31-PROTOCOL-2169.md`
 
 6. Données de jeu : vérifier si la palette de blocs ou la table d'items a changé (dragonfly
    `server/world/block_states.nbt`, `vanilla_items.nbt`, `server/item/creative/creative_items.nbt`).
+   Si dragonfly n'a pas encore publié la version : `scripts/dev/import_bds_game_data.py` reprend la palette
+   et les blocs data-driven de CloudburstData, les items et le créatif d'une capture de BDS
+   (`dev-docs/42-PROTOCOL-2259.md` § 3) ; l'essayer d'abord sur la version précédente.
    - Palette changée : l'importer, lancer `generate_block_registry`, puis relancer
      `generate_data_migrations` avec toutes les palettes héritées (`--palette <libellé>=<fichier>`,
      chaque migration vise directement la palette actuelle), le schéma de mise à niveau des blocs de la
      nouvelle version (`--block-schema`, df-mc/worldupgrader `blockupgrader/schemas/`, seuls les
      `addedProperties` sont gérés) et une table d'items par version de sauvegarde joueur
      (`--items <version>,<libellé>,<premier schéma d'items>=<fichier>`) ; monter
-     `CURRENT_PLAYER_DATA_VERSION`. Commande exacte : `dev-docs/33-PROTOCOL-2193.md` § 3.2.
+     `CURRENT_PLAYER_DATA_VERSION`. Commande exacte : `dev-docs/42-PROTOCOL-2259.md` § 3.2.
    - Vérifier aussi dragonfly `server/world/data_driven_blocks.nbt` (blocs vanilla data-driven envoyés
      dans StartGame).
    - Réexporter les données de cassage (une entrée par état de la palette) avec le PHP de PMMP :

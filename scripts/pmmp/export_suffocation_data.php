@@ -5,7 +5,7 @@
  * dedans (`Entity::isInsideOfSolid` : `isSolid() && !isTransparent()` et une boîte de collision).
  *
  * Chaque état de `canonical_block_states.nbt` (indice = runtime ID) est désérialisé par PMMP lui-même. Pour
- * les blocs inconnus de PMMP (ajoutés après le protocole 1001), le dump de BDS d'Allay décide : solide,
+ * les blocs inconnus de PMMP (ajoutés après le protocole 1001), le relevé de BDS (`bds_dump.php`) décide : solide,
  * collision d'un cube entier et opaque à la lumière (`lightDampening` 15). Sur les blocs que PMMP connaît,
  * ce critère donne le même résultat que PMMP sauf pour la pierre lumineuse (transparente chez PMMP), les
  * boîtes de Shulker, le sable des âmes et la boue (cube entier chez PMMP, forme réduite chez BDS).
@@ -15,9 +15,9 @@
  *       [palette_du_dump_bds.nbt]
  *
  * `palette_du_dump_bds.nbt` : palette dans l'ordre de laquelle est rangé le dump de BDS d'Allay, quand ce dump
- * date d'une version antérieure à la palette de mc-rs (défaut : la palette de mc-rs). Les états sont appariés
- * par nom et propriétés, sans les propriétés de voisinage, comme `export_block_break_data.php`. Le dossier des
- * références se change avec la variable d'environnement `MCRS_REFERENCE`.
+ * date d'une version antérieure à la palette de mc-rs (défaut : la palette de mc-rs). Appariement et second
+ * recours (CloudburstData `blocks.json`) : `bds_dump.php`. Le dossier des références se change avec la variable
+ * d'environnement `MCRS_REFERENCE`.
  *
  * Sortie : crates/mc-rs-server/data/block_suffocates.json, intervalles `[premier, dernier]` de runtime IDs.
  * À relancer après tout changement de palette, comme `export_block_break_data.php`.
@@ -28,36 +28,12 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 2);
 $references = getenv('MCRS_REFERENCE') ?: $root . '/.reference';
 require $references . '/PocketMine-MP/vendor/autoload.php';
+require __DIR__ . '/bds_dump.php';
 
 use pocketmine\block\Block;
 use pocketmine\data\bedrock\block\BlockStateData;
 use pocketmine\network\mcpe\protocol\serializer\NetworkNbtSerializer;
 use pocketmine\world\format\io\GlobalBlockStateHandlers;
-
-/** Propriétés de voisinage de 1.26.50 et 1.26.60 inconnues de PMMP (voir `export_block_break_data.php`). */
-const IGNORED_PROPERTIES = [
-	'minecraft:corner' => 'none',
-	'minecraft:connection_north' => 0,
-	'minecraft:connection_east' => 0,
-	'minecraft:connection_south' => 0,
-	'minecraft:connection_west' => 0,
-	'minecraft:connection_up' => 0,
-	'minecraft:connection_down' => 0,
-	'redstone_north' => 'none',
-	'redstone_east' => 'none',
-	'redstone_south' => 'none',
-	'redstone_west' => 'none',
-];
-
-/** Clé d'appariement avec le dump de BDS : nom et propriétés, sans celles de IGNORED_PROPERTIES. */
-function dumpKey(BlockStateData $data) : string{
-	$states = [];
-	foreach(array_diff_key($data->getStates(), IGNORED_PROPERTIES) as $k => $tag){
-		$states[$k] = $tag->getValue();
-	}
-	ksort($states);
-	return $data->getName() . json_encode($states);
-}
 
 $palettePath = $root . '/crates/mc-rs-server/data/canonical_block_states.nbt';
 $outputPath = $root . '/crates/mc-rs-server/data/block_suffocates.json';
@@ -72,43 +48,33 @@ function hasCollision(Block $block) : bool{
 	return count($boxes) > 0;
 }
 
-$bdsStates = json_decode(file_get_contents($references . '/Allay/data/resources/block_states.json'), true, flags: JSON_THROW_ON_ERROR);
-
 /** Critère de BDS pour un bloc que PMMP ne connaît pas. */
 function bdsSuffocates(array $state) : bool{
 	return $state['isSolid'] && $state['collisionShape'] === [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]] && $state['lightDampening'] === 15;
 }
 
-// Palette dans l'ordre du dump : clé d'appariement → indice dans le dump.
-$dumpPalettePath = $argv[1] ?? $palettePath;
-$dumpIndexByKey = [];
-$dumpPaletteCount = 0;
-foreach((new NetworkNbtSerializer())->readMultiple(file_get_contents($dumpPalettePath)) as $i => $tag){
-	$dumpIndexByKey[dumpKey(BlockStateData::fromNbt($tag->mustGetCompoundTag()))] ??= $i;
-	$dumpPaletteCount++;
+$palette = [];
+foreach((new NetworkNbtSerializer())->readMultiple(file_get_contents($palettePath)) as $runtimeId => $tag){
+	$palette[$runtimeId] = BlockStateData::fromNbt($tag->mustGetCompoundTag());
 }
-if(count($bdsStates) !== $dumpPaletteCount){
-	fwrite(STDERR, "dump de BDS : " . count($bdsStates) . " états, palette du dump : $dumpPaletteCount\n");
-	exit(1);
-}
+$bdsDump = loadBdsDump($references, $palette, $argv[1] ?? $palettePath);
+$bdsStates = $bdsDump['states'];
 
 $deserializer = GlobalBlockStateHandlers::getDeserializer();
 $suffocates = [];
 $unknown = [];
 $absent = [];
 $count = 0;
-foreach((new NetworkNbtSerializer())->readMultiple(file_get_contents($palettePath)) as $runtimeId => $tag){
+foreach($palette as $runtimeId => $data){
 	$count++;
-	$data = BlockStateData::fromNbt($tag->mustGetCompoundTag());
 	$known = array_diff_key($data->getStates(), IGNORED_PROPERTIES);
 	try{
 		$block = $deserializer->deserializeBlock(BlockStateData::current($data->getName(), $known));
 	}catch(\Throwable){
 		$unknown[$data->getName()] = true;
-		$dumpIndex = $dumpIndexByKey[dumpKey($data)] ?? null;
+		$dumpIndex = $bdsDump['index'][$runtimeId];
 		if($dumpIndex === null){
-			// shortcut: bloc absent de PMMP et du dump de BDS d'Allay (1.26.60 : blocs expérimentaux), compté non
-			// étouffant, à refaire quand Allay publiera un dump de BDS de la version de la palette.
+			// Bloc absent de PMMP et des deux relevés de BDS (aucun en 1.26.70) : compté non étouffant.
 			$absent[$data->getName()] = true;
 			continue;
 		}
@@ -133,7 +99,7 @@ foreach($suffocates as $id){
 }
 
 file_put_contents($outputPath, json_encode([
-	'source' => 'PocketMine-MP ' . \pocketmine\VersionInfo::VERSION()->getFullVersion() . ", blocs inconnus de PMMP : dump de BDS d'Allay",
+	'source' => 'PocketMine-MP ' . \pocketmine\VersionInfo::VERSION()->getFullVersion() . ", blocs inconnus de PMMP : dump de BDS d'Allay complété par CloudburstData blocks.json",
 	'palette_states' => $count,
 	'suffocating_ranges' => $ranges,
 ]) . "\n");

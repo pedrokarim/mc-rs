@@ -1,7 +1,9 @@
-//! CreativeContent — inventaire créatif vanilla Bedrock 1.26.60 (inchangé
-//! jusqu'à 1.26.66), chargé depuis `data/creative_items.nbt` : dragonfly v0.11.6
-//! `server/item/creative/creative_items.nbt`. PMMP/BedrockData s'arrête à
-//! 1.26.30 (fin de support de PocketMine-MP).
+//! CreativeContent — inventaire créatif vanilla Bedrock 1.26.70, chargé depuis
+//! `data/creative_items.nbt` : CreativeContent envoyé par BDS 1.26.70.3, au format
+//! de dragonfly `server/item/creative/creative_items.nbt` (la même conversion de
+//! BDS 1.26.66.1 redonne le fichier de dragonfly v0.11.6, à une icône de
+//! terre cuite cyan près : BDS envoie un état de bloc vide, dragonfly l'omet).
+//! PMMP/BedrockData s'arrête à 1.26.30 (fin de support de PocketMine-MP).
 //!
 //! NBT réseau (VarInt), compound racine :
 //! ```text
@@ -284,7 +286,7 @@ mod tests {
         let data = &*CREATIVE_DATA;
         assert_eq!(data.groups.len(), 124);
         assert_eq!(data.skipped, 0, "items inconnus du registre");
-        assert_eq!(data.items.len(), 1980);
+        assert_eq!(data.items.len(), 2015);
         assert!(data.groups.iter().all(|g| (1..=4).contains(&g.category_id)));
         for (index, item) in data.items.iter().enumerate() {
             assert_eq!(item.entry_id as usize, index + 1);

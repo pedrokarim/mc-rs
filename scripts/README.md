@@ -6,7 +6,14 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
 
 À relancer à chaque changement de version du jeu (voir
 [`../dev-docs/31-PROTOCOL-2169.md`](../dev-docs/31-PROTOCOL-2169.md), procédure, et
-[`../dev-docs/33-PROTOCOL-2193.md`](../dev-docs/33-PROTOCOL-2193.md)).
+[`../dev-docs/42-PROTOCOL-2259.md`](../dev-docs/42-PROTOCOL-2259.md), dernière montée). Les scripts qui lisent le
+dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` pour les états qu'il ne connaît pas
+(`dev/bds_palette.py`, `pmmp/bds_dump.php`).
+
+- `dev/import_bds_game_data.py palette|data-driven|items|creative <source>` : palette et blocs data-driven
+  depuis CloudburstData, items et créatif depuis une capture typée de BDS, au format de dragonfly, quand
+  dragonfly n'a pas encore publié la version. Sur le module NBT `dev/nbt_codec.py` (réseau, little-endian,
+  big-endian).
 
 - `import_bds_recipes.py <capture> --version <bds>` : régénère `crates/mc-rs-server/data/recipes/bds.json`
   depuis une capture de BDS décodée en mode typé (`bds-capture decode -typed`) ; `--check` compare au fichier
@@ -22,7 +29,8 @@ Scripts annexes (Python, et un script PHP qui exécute PMMP). Aucun n’est néc
   (`data/entity_events.json`, pour `/event` et `/summon`) et identifiants des brouillards
   (`data/fog_ids.json`, pour `/fog`), lus dans `.reference/bedrock-samples`.
 - `pmmp/export_block_break_data.php` : exécute PMMP (avec son PHP, `.reference/PocketMine-MP/bin/php/php.exe`)
-  pour exporter dureté, outil, drops et XP de chaque état de la palette, croisés avec le dump de BDS d'Allay →
+  pour exporter dureté, outil, drops et XP de chaque état de la palette, croisés avec le relevé de BDS
+  (`pmmp/bds_dump.php`, partagé avec `pmmp/export_suffocation_data.php`), écrits dans
   `crates/mc-rs-server/data/block_break.json`. À relancer à chaque changement de palette (voir
   [`../dev-docs/36-CASSAGE-DE-BLOCS.md`](../dev-docs/36-CASSAGE-DE-BLOCS.md)).
 - `import_item_upgrade_schema.py [dossier]` : consolide les schémas de `BedrockItemUpgradeSchema` dans

@@ -3,7 +3,7 @@
 ## Projet
 
 Réécriture complète de PocketMine-MP (serveur Minecraft Bedrock PHP) en Rust.
-Protocol version 2225 (Minecraft Bedrock 1.26.60 à 1.26.66). Source unique : `CURRENT_PROTOCOL` /
+Protocol version 2259 (Minecraft Bedrock 1.26.70). Source unique : `CURRENT_PROTOCOL` /
 `MINECRAFT_VERSION` dans `crates/mc-rs-proto/src/lib.rs` (ne jamais recopier la valeur ailleurs).
 
 But du projet, en deux temps :
@@ -31,9 +31,9 @@ serveur (handlers, inventaires, gameplay).
 (1.26.30). Pour les formats au-delà, les références sont, croisées entre elles : changelogs et schémas JSON
 Mojang (`.reference/bedrock-protocol-docs`, tag de la release), gophertunnel (`git diff` entre tags ;
 le dépôt local a des modifications personnelles, ne pas y faire de pull) et CloudburstProtocol
-(`bedrock-codec/.../codec/vNNNN/`). Données de jeu : dragonfly. Détails et procédure :
-[`dev-docs/31-PROTOCOL-2169.md`](dev-docs/31-PROTOCOL-2169.md), dernière montée :
-[`dev-docs/37-PROTOCOL-2225.md`](dev-docs/37-PROTOCOL-2225.md). BDS de référence : 1.26.66.1 (`.reference/bds/`).
+(`bedrock-codec/.../codec/vNNNN/`). Données de jeu : captures de BDS et CloudburstData (dragonfly jusqu'à
+1.26.60). Détails et procédure : [`dev-docs/31-PROTOCOL-2169.md`](dev-docs/31-PROTOCOL-2169.md), dernière montée :
+[`dev-docs/42-PROTOCOL-2259.md`](dev-docs/42-PROTOCOL-2259.md). BDS de référence : 1.26.70.3 (`.reference/bds/`).
 
 **RÈGLE ABSOLUE** : Toujours vérifier le format des paquets dans les références avant d'implémenter (PMMP
 jusqu'à 1001, puis Mojang + gophertunnel + CloudburstProtocol). Ne jamais deviner un format binaire.
@@ -152,9 +152,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 ### Ce qui marche
 - Connexion complète (chiffrement Xbox Live, login) par deux transports servis ensemble : RakNet (bots, clients
   jusqu'à 1.26.5x) et NetherNet (client 1.26.6x), [`dev-docs/39-NETHERNET.md`](dev-docs/39-NETHERNET.md). Un
-  bot rejoint mc-rs en NetherNet et le banc donne les mêmes résultats par les deux ; **pas encore confirmé avec
-  le vrai client 1.26.65**
-- MOTD dans la liste de serveurs, ping RakNet au format de BDS 1.26.66.1
+  bot rejoint mc-rs en NetherNet et le banc donne les mêmes résultats par les deux. Le vrai client 1.26.70 a
+  joint mc-rs en NetherNet jusqu'au contrôle de version le 2026-12-09 (avant la montée à 2259) ; **partie
+  complète pas encore confirmée**
+- MOTD dans la liste de serveurs, ping RakNet au format de BDS 1.26.66.1 (BDS 1.26.70.3 ne répond plus en RakNet)
 - Terrain généré (Simplex 3D, 11 biomes, arbres, minerais, eau)
 - Chat + 16 commandes avec tab-complete (/tp, /time, /weather, /gamemode, /stop, etc.)
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)
@@ -163,7 +164,7 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Player data persistence (position sauvegardée en JSON)
 - World persistence (ChunkCache + LevelDB)
 - Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
-  20 946 états sur 22 091 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), PMMP pour
+  23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), PMMP pour
   le reste ; restent les drops lus dans la tuile et les effets : [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
@@ -182,10 +183,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - **Fly en survival** : probablement résolu par le fix `UPDATE_ABILITIES =
   0xBB` (l'ancien 0x12B était un ID fantôme). Le 2026-10-25, l'UpdateAbilities envoyé à un joueur en survie
   est identique à celui de BDS 1.26.52.3 (hors identifiant d'entité). À reconfirmer si réapparition.
-- **Règles de jeu** : envoyées au client (39, comme BDS). Celles que le serveur applique sont mesurées contre
+- **Règles de jeu** : envoyées au client (40, comme BDS 1.26.70.3). Celles que le serveur applique sont mesurées contre
   BDS par la suite `survie-regles` ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
   `maxCommandChainLength`, `doInsomnia`, `respawnBlocksExplode`, `recipesUnlock`, `doLimitedCrafting`,
-  `projectilesCanBreakBlocks` et `tntExplosionDropDecay`
+  `projectilesCanBreakBlocks`, `tntExplosionDropDecay` et `invisibleArmor` (1.26.70, effet non relevé sur BDS)
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Règles de jeu »).
 - Écarts restants avec BDS et méthode de comparaison : [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md)
 
@@ -199,8 +200,8 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - UpdateAbilities : bit 19 (VERTICAL_FLY_SPEED) DOIT être dans abilities_set
 - BiomeDefinitionList protocol 924 : custom format (2x VarUInt32), PAS du NBT
 - Le serveur tourne à 100 TPS (10ms/tick), le game tick à 20 TPS (1 game tick = 5 server ticks)
-- Données 1.26.60 (palette, items, créatif, blocs data-driven) : dragonfly v0.11.6, dans
-  `crates/mc-rs-server/data/`. Les sous-chunks sont sauvegardés avec des runtime IDs bruts : tout changement
+- Données 1.26.70 (palette, items, créatif, blocs data-driven) : CloudburstData et paquets de BDS 1.26.70.3,
+  au format de dragonfly, dans `crates/mc-rs-server/data/` ([`dev-docs/42-PROTOCOL-2259.md`](dev-docs/42-PROTOCOL-2259.md) § 3). Les sous-chunks sont sauvegardés avec des runtime IDs bruts : tout changement
   de palette exige de relancer `generate_block_registry` puis `generate_data_migrations` avec **toutes** les
   palettes héritées (migration appliquée à l'ouverture du monde, marqueur LevelDB `mcrs:palette_fingerprint`)
 - Données de cassage (`data/block_break.json`, une entrée par état de la palette) : exportées de PMMP et

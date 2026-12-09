@@ -1,7 +1,7 @@
 {
  "source": {
-  "bds_version": "1.26.66.1",
-  "capture": "bds/captures/1.26.66.1/2026-12-04_bot-nethernet-20s/s2c.typed.jsonl",
+  "bds_version": "1.26.70.3",
+  "capture": "bds/captures/1.26.70.3/2026-12-09_bot-nethernet-20s/s2c.typed.jsonl",
   "generated_by": "scripts/import_bds_trim_data.py"
  },
  "patterns": [

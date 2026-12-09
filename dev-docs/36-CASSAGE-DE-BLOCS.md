@@ -73,31 +73,32 @@ Pour chaque état de `canonical_block_states.nbt` (indice = runtime ID), le scri
 3. classe chaque résultat : liste fixe, `"random"` (deux tirages diffèrent ; 400 tirages pour les classes
    dont le code appelle l'aléatoire) ou `"world"` (drops lus dans la tuile) ;
 4. relève l'XP : constante, ou bornes de `mt_rand(min, max)` ;
-5. croise avec le dump de BDS 1.26.50 d'Allay (`data/resources/block_states.json` et
-   `block_types.json`). Depuis la palette 1.26.60 (23 960 états), ce dump ne suit plus la palette : le script
-   reçoit en argument la palette dans l'ordre du dump (dragonfly v0.11.5) et apparie chaque état par nom et
-   propriétés, sans les propriétés de voisinage. Les 30 états des trois blocs expérimentaux absents du dump
-   (`disc_press`, `ice_crystal`, `icicle`) reçoivent un profil incassable (`source: absent`) ; voir
-   [`37-PROTOCOL-2225.md`](37-PROTOCOL-2225.md) § 3.3.
+5. croise avec le relevé de BDS (`scripts/pmmp/bds_dump.php`) : le dump de BDS 1.26.60 d'Allay
+   (`data/resources/block_states.json` et `block_types.json`), puis, pour les états qu'il ne connaît pas,
+   `blocks.json` de CloudburstData (BDS 1.26.70). Le dump d'Allay ne suit plus la palette : le script reçoit
+   en argument la palette dans l'ordre du dump (palette 1.26.60) et apparie chaque état par nom et
+   propriétés, sans les propriétés de voisinage. En 1.26.70, 1 043 états viennent de CloudburstData et aucun
+   ne manque ; voir [`42-PROTOCOL-2259.md`](42-PROTOCOL-2259.md) § 3.3.
 
-Les profils identiques sont fusionnés (1 342 profils). La table `tools` donne, pour les 36 outils de PMMP,
+Les profils identiques sont fusionnés (1 347 profils). La table `tools` donne, pour les 36 outils de PMMP,
 type, niveau de récolte, efficacité adaptée et non adaptée, durabilité.
 
 **À relancer à chaque changement de palette**, comme `generate_block_registry` : le test
 `every_palette_state_has_a_profile` et une assertion au chargement signalent un fichier périmé.
 
-### Propriétés 1.26.50 et 1.26.60 inconnues de PMMP
+### Propriétés 1.26.50 à 1.26.70 inconnues de PMMP
 
 `minecraft:corner` (escaliers) et `minecraft:connection_*` (clôtures, vitres, barreaux) sont apparues en
 1.26.50 (worldupgrader v1.0.22, `0351_1.26.40_to_1.26.50.27.json`) ; `minecraft:connection_up/down` (feu,
-plante de chorus) et `redstone_north/east/south/west` (poudre de redstone) en 1.26.60, sans schéma. Ce sont
+plante de chorus) et `redstone_north/east/south/west` (poudre de redstone) en 1.26.60, `locked` (répéteurs) et
+`bottom` (échafaudage) en 1.26.70, sans schéma. Ce sont
 des états de voisinage, sans effet sur la dureté ni les drops : le script les retire avant de désérialiser,
 et remet les valeurs par défaut (`none`, 0) sur les items blocs rendus.
 
 ## 2 bis. Drops observés sur BDS : `data/block_drops_bds.json`
 
 Depuis le 2026-10-26, les drops viennent d'abord de BDS **en fonctionnement** (1.26.52.3, puis 1.26.66.1
-depuis le 2026-12-04) : chaque état est posé
+depuis le 2026-12-04 et 1.26.70.3 depuis le 2026-12-09) : chaque état est posé
 par commande, puis BDS calcule lui-même ses drops avec chaque outil (`loot spawn … mine <bloc> mainhand`, sa
 logique de drops sans casse ni durée). PMMP ne sert plus qu'aux états absents de ce relevé. L'XP n'est pas
 relevée (`/loot` ne la produit pas) : elle reste celle de PMMP.
@@ -106,17 +107,18 @@ Chaîne (scripts dans `scripts/dev/`, relevés dans `.reference/bds/drops/`, hor
 
 ```bash
 python scripts/dev/bds_palette.py          # vérifie les hashes réseau de la palette contre BDS
-python scripts/dev/plan_bds_drops.py --out .reference/bds/drops/plan-states-1.26.66.json
-cp .reference/bds/drops/states-v2.jsonl.rejected.json .reference/bds/drops/states-1.26.66b.jsonl.rejected.json
-./scripts/dev/bds_capture/bds-capture.exe drops -bds "$(pwd)/.reference/bds/bedrock-server-1.26.66.1-win/bedrock_server.exe" \
-    -addr http://127.0.0.1:19160 -plan .reference/bds/drops/plan-states-1.26.66.json \
-    -out .reference/bds/drops/states-1.26.66b.jsonl
-python scripts/dev/plan_bds_drops.py --out .reference/bds/drops/plan-random-1.26.66.json --samples 256 \
-    --only .reference/bds/drops/states-1.26.66b.jsonl
-./scripts/dev/bds_capture/bds-capture.exe drops … -plan .reference/bds/drops/plan-random-1.26.66.json \
-    -out .reference/bds/drops/random-1.26.66.jsonl
-python scripts/dev/build_bds_drops.py --groups .reference/bds/drops/plan-states-1.26.66.groups.json \
-    .reference/bds/drops/states-1.26.66b.jsonl .reference/bds/drops/random-1.26.66.jsonl
+python scripts/dev/plan_bds_drops.py --out .reference/bds/drops/plan-states-1.26.70.json
+cp .reference/bds/drops/states-1.26.66b.jsonl.rejected.json .reference/bds/drops/states-1.26.70b.jsonl.rejected.json
+./scripts/dev/bds_capture/bds-capture.exe drops -bds "$(pwd)/.reference/bds/bedrock-server-1.26.70.3-win/bedrock_server.exe" \
+    -addr http://127.0.0.1:19160 -plan .reference/bds/drops/plan-states-1.26.70.json \
+    -out .reference/bds/drops/states-1.26.70b.jsonl
+python scripts/dev/plan_bds_drops.py --out .reference/bds/drops/plan-random-1.26.70.json --samples 256 \
+    --only .reference/bds/drops/states-1.26.70b.jsonl
+cp .reference/bds/drops/states-1.26.70b.jsonl.rejected.json .reference/bds/drops/random-1.26.70.jsonl.rejected.json
+./scripts/dev/bds_capture/bds-capture.exe drops … -plan .reference/bds/drops/plan-random-1.26.70.json \
+    -out .reference/bds/drops/random-1.26.70.jsonl
+python scripts/dev/build_bds_drops.py --groups .reference/bds/drops/plan-states-1.26.70c.groups.json \
+    .reference/bds/drops/states-1.26.70b.jsonl .reference/bds/drops/random-1.26.70.jsonl
 ```
 
 La liste des noms refusés du relevé précédent se copie d'abord : sans elle, le premier lot de chaque outil
@@ -129,6 +131,18 @@ table (1 297 tables, dont 111 aléatoires). Comparé au relevé de 1.26.52.3, é
 voisinage retirées) : 21 809 tables identiques ; les écarts sont des tables de main nue qui manquaient en
 1.26.52.3 (boutons, répéteur, lampe de redstone, poudre de béton, tapis…) et des issues rares des blocs aléatoires. Perdent
 leur table : `lava` et `piston_arm_collision` (blocs techniques, repli sur PMMP).
+
+Relevé du 2026-12-09 (BDS 1.26.70.3, palette 1.26.70) : 2 086 états représentants (1 491 blocs), 534 016
+tirages, puis 256 tirages par outil pour 148 états de 59 blocs aléatoires. Les propriétés `locked` (répéteurs) et
+`bottom` (échafaudage), nouvelles en 1.26.70, sont recalculées par BDS à la pose : le représentant `true` n'était
+jamais en place. Elles ont rejoint `IGNORED` après le relevé ; la table est construite sur le plan regroupé
+(`plan-states-1.26.70c`, 2 083 représentants, tous présents dans le relevé). 23 348 états sur 25 047 ont une
+table (1 316 tables, dont 111 aléatoires). Comparé au relevé de 1.26.66.1 sur les 23 908 états communs :
+22 668 tables identiques. Les autres ne diffèrent que par l'échantillonnage : 24 blocs déterministes, tirés 272 fois
+en 1.26.66.1, ne l'ont été que 16 fois, 41 blocs aléatoires ont les mêmes issues à d'autres fréquences, et 18 (feuilles,
+cultures, tiges) gagnent ou perdent une issue rare, vue au plus 5 fois sur 272. Aucun état ne perd sa table.
+Des 1 043 états des 28 blocs nouveaux, 1 033 en ont une ; les 10 autres sont les doubles dalles des familles
+calcite, glace compactée et neige, que `setblock` refuse comme les autres doubles dalles data-driven.
 
 1. **Plan** (`plan_bds_drops.py`) : les états de la palette sont regroupés par nom et par propriétés qui peuvent
    changer les drops ; orientation, connexions, alimentation en redstone, phases d'animation sont ignorées

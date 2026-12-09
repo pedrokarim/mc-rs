@@ -1,12 +1,12 @@
 {
- "bds_version": "1.26.66.1",
- "capture": "bds/captures/1.26.66.1/2026-12-04_bot-nethernet-20s/s2c.bin",
+ "bds_version": "1.26.70.3",
+ "capture": "bds/captures/1.26.70.3/2026-12-09_bot-nethernet-20s/s2c.bin",
  "generated_by": "scripts/import_bds_packets.py",
  "packets": {
   "biome_definition_list": {
    "id": 122,
-   "size": 7667,
-   "sha256": "6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69"
+   "size": 7834,
+   "sha256": "ac25d3551c48fc5efe651b30a7d10cd980dee3c23e16791882a9206c0098c027"
   },
   "jigsaw_structure_data": {
    "id": 313,

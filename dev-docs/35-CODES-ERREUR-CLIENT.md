@@ -1,17 +1,17 @@
 # 35 – Codes des écrans d'erreur du client
 
-Quand le client Bedrock se déconnecte, il affiche un mot-code (« Block », « Boat »…) et un détail
+Quand le client Bedrock se déconnecte, il affiche un mot-code (« Block », « Boat »…) et un détail
 `InitialConnection-NNN`, où NNN est l'indice de la cause dans l'énumération Mojang `DisconnectFailReason`
 (`.reference/bedrock-protocol-docs/json/DisconnectFailReason.json`).
 
 La table ci-dessous associe chaque cause à son mot-code. Elle est extraite de BDS 1.26.52.3
-(`definitions/disconnection_errors/disconnection_error_messaging.json`, thèmes et surcharges aplatis ; repli :
-« Terracotta ») et indexée sur l'énumération de la release 1.26.51. Les causes absentes du fichier affichent
+(`definitions/disconnection_errors/disconnection_error_messaging.json`, thèmes et surcharges aplatis ; repli :
+« Terracotta ») et indexée sur l'énumération de la release 1.26.51. Les causes absentes du fichier affichent
 le repli.
 
-Causes déjà rencontrées sur mc-rs : `UnsupportedTransport` (149, « Terracotta », client 1.26.65 : voir sous
-la table), `BadPacket` (90, « Block », montée 2169 :
-[`31-PROTOCOL-2169.md`](31-PROTOCOL-2169.md) § 5) et `MissingStructureData` (148, « Boat », montée 2193 :
+Causes déjà rencontrées sur mc-rs : `UnsupportedTransport` (149, « Terracotta », client 1.26.65 : voir sous
+la table), `BadPacket` (90, « Block », montée 2169 :
+[`31-PROTOCOL-2169.md`](31-PROTOCOL-2169.md) § 5) et `MissingStructureData` (148, « Boat », montée 2193 :
 [`34-BDS-RETRO-INGENIERIE.md`](34-BDS-RETRO-INGENIERIE.md) § 7).
 
 | Indice | `DisconnectFailReason` | Mot-code |
@@ -156,10 +156,23 @@ la table), `BadPacket` (90, « Block », montée 2169 :
 | 148 | `MissingStructureData` | Boat |
 | 149 | `UnsupportedTransport` | Terracotta (repli) |
 | 150 | `SubClientLoginNotBound` | Terracotta (repli) |
+| 151 | `SessionRuntimeError` | Goat |
+| 152 | `SessionInvalidResponse` | Goat |
+| 153 | `SessionNetworkError` | Goat |
+| 154 | `SessionServiceError` | Goat |
+| 155 | `SessionServiceUnavailable` | Goat |
+| 156 | `SessionThrottled` | Goat |
+| 157 | `SessionRequestRejected` | Goat |
+| 158 | `SessionUnknownError` | Goat |
+| 159 | `BrokenData` | Block |
 
 Les indices 149 et 150 viennent de l'énumération de la release 1.26.65, absente du fichier de BDS 1.26.52.3.
-`UnsupportedTransport` (149) a été rencontrée le 2026-12-05 avec le client 1.26.65 : depuis 1.26.6x, le
+Les indices 151 à 159 viennent de la release 1.26.70 ; leurs mots-codes, du même fichier de BDS 1.26.70.3 :
+les huit causes `Session…` (échec de la session de jeu en ligne) sont dans le thème `SessionJoin` (« Goat »),
+et `BrokenData` (159, données reçues malformées ou lot qui dépasse la limite de décompression) rejoint
+`BadPacket` dans le thème `Packet` (« Block »).
+`UnsupportedTransport` (149) a été rencontrée le 2026-12-05 avec le client 1.26.65 : depuis 1.26.6x, le
 client ne se connecte plus qu'en NetherNet (signalisation HTTP `GET /v1/join` sur le port TCP du serveur,
 puis WebRTC). Un serveur qui ne parle que RakNet ne reçoit alors aucun paquet, même pas le ping de la liste
-de serveurs, et le client affiche « Terracotta » avec `NetworkType: 2`. BDS 1.26.66.1 lancé en
-`transport=raknet` l'écrit au démarrage : « NetherNet is the only supported transport type ».
+de serveurs, et le client affiche « Terracotta » avec `NetworkType: 2`. BDS 1.26.66.1 lancé en
+`transport=raknet` l'écrit au démarrage : « NetherNet is the only supported transport type ».

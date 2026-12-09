@@ -478,12 +478,12 @@ mod tests {
     fn every_bds_recipe_loads() {
         let (mgr, summary) = loaded();
         assert!(summary.skipped.is_empty(), "omises : {:?}", summary.skipped);
-        assert_eq!(mgr.shaped.len(), 1219);
-        assert_eq!(mgr.shapeless.len(), 2068);
+        assert_eq!(mgr.shaped.len(), 1240);
+        assert_eq!(mgr.shapeless.len(), 2099);
         assert_eq!(mgr.user_data_shapeless.len(), 1456);
         assert_eq!(mgr.multi.len(), 14);
         assert_eq!(mgr.smithing_transform.len() + mgr.smithing_trim.len(), 13);
-        assert_eq!(mgr.potion_mixes.len(), 210);
+        assert_eq!(mgr.potion_mixes.len(), 216);
         assert_eq!(mgr.container_mixes.len(), 2);
         assert!(!mgr.furnace.is_empty() && !mgr.blast_furnace.is_empty() && !mgr.smoker.is_empty());
     }
@@ -496,7 +496,7 @@ mod tests {
             .iter()
             .find(|r| r.info.id == "minecraft:barrel")
             .unwrap();
-        assert_eq!(barrel.info.net_id, 3998);
+        assert_eq!(barrel.info.net_id, 4050);
         assert_eq!(barrel.info.block, "deprecated");
         assert_eq!(barrel.info.priority, -1);
         // Toutes les recettes portent un identifiant réseau unique et non nul.

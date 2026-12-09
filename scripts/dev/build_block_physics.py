@@ -1,8 +1,8 @@
 """Construit `crates/mc-rs-server/data/block_physics.json` : propriétés physiques de BDS, par état de la palette.
 
 Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), rattaché à chaque état de
-la palette de mc-rs par son hash réseau (`bds_palette.dump_entries`). Un bloc absent du dump (bloc plus récent)
-n'a ni appui, ni collision, ni inflammabilité, ni lumière.
+la palette de mc-rs par son hash réseau, et complété par `.reference/CloudburstData/blocks.json` pour les états
+qu'il ne connaît pas (`bds_palette.dump_entries`). Un état absent des deux arrête le script.
 
 - `support` : appui offert par chaque face, déduit des boîtes de collision (`collisionShape`), comme PMMP
   `Block::getSupportType` (`SupportType`) le code bloc par bloc. Pour chaque face, les boîtes qui touchent le
@@ -123,9 +123,7 @@ def main() -> None:
     entries = dump_entries(palette)
     missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
     if missing:
-        # shortcut: blocs absents du dump d'Allay laissés sans propriétés physiques, à refaire quand Allay publiera
-        # un dump de BDS de la version de la palette
-        print(f"absents du dump d'Allay, sans propriétés : {missing}")
+        sys.exit(f"absents du dump d'Allay et de CloudburstData blocks.json : {missing}")
     empty = {"collisionShape": [], "burnOdds": 0, "flameOdds": 0, "lightDampening": 0, "lightEmission": 0,
              "isSolid": False}
     allay = [a or empty for a in entries]
@@ -153,7 +151,7 @@ def main() -> None:
             emission.setdefault(str(a["lightEmission"]), []).append(i)
 
     data = {
-        "source": "BDS, dump d'Allay (data/resources/block_states.json), scripts/dev/build_block_physics.py",
+        "source": "BDS, dump d'Allay (data/resources/block_states.json) complété par CloudburstData blocks.json, scripts/dev/build_block_physics.py",
         "state_count": len(palette),
         "support": {k: ranges(v) for k, v in sorted(support.items())},
         "fire": {k: ranges(v) for k, v in sorted(fire.items())},

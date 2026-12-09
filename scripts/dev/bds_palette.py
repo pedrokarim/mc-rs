@@ -6,10 +6,14 @@ VarInt32 zigzag, composés racine concaténés ; indice = runtime ID de mc-rs) e
 little-endian `{name, states}` aux clés triées, d'après dragonfly `server/world/network_block_hash.go`).
 `check()` compare ces hashes à ceux du dump de BDS d'Allay (`blockStateHash`).
 
-Le dump d'Allay peut dater d'une version antérieure à la palette (1.26.50 pour une palette 1.26.60) :
+Le dump d'Allay peut dater d'une version antérieure à la palette (1.26.60 pour une palette 1.26.70) :
 `dump_entries()` rattache alors chaque état à l'entrée du dump de même hash, ou, à défaut, à celle de l'état
-privé des propriétés de voisinage ajoutées depuis (`ADDED_NEIGHBOUR_PROPERTIES`), et rend `None` pour un bloc
-que le dump ne connaît pas. Le dossier des références se change avec la variable d'environnement
+privé des propriétés de voisinage ajoutées depuis (`ADDED_NEIGHBOUR_PROPERTIES`). Un état que le dump d'Allay
+ne connaît toujours pas prend l'entrée de même indice du relevé de BDS de CloudburstData (`blocks.json`, rangé
+dans l'ordre de `block_palette.nbt`, donc de notre palette), convertie au format d'Allay ; `None` si aucun des
+deux ne l'a. Allay reste la source première : sur les 23 908 états communs (1.26.60), les deux relevés ne
+diffèrent que par les formes mesurées en contexte chez Cloudburst (portes, bambou, stalactites) et la lumière
+filtrée de la glace (3 chez Allay, 1 chez Cloudburst). Le dossier des références se change avec la variable d'environnement
 `MCRS_REFERENCE` (défaut : `.reference/` du dépôt).
 
 Usage en module : `from bds_palette import load_palette`. En script : `python scripts/dev/bds_palette.py`
@@ -18,14 +22,17 @@ vérifie la palette contre le dump d'Allay.
 
 import json
 import os
-import struct
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nbt_codec import encode_little_endian, read_network_roots  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PALETTE = ROOT / "crates" / "mc-rs-server" / "data" / "canonical_block_states.nbt"
 REFERENCE = Path(os.environ.get("MCRS_REFERENCE", ROOT / ".reference"))
 ALLAY_STATES = REFERENCE / "Allay" / "data" / "resources" / "block_states.json"
+CLOUDBURST_STATES = REFERENCE / "CloudburstData" / "blocks.json"
 
 # Propriétés de voisinage ajoutées en 1.26.60 sans schéma d'upgrade (developer_notes r26u5/us_1636001,
 # r26u6/us_1614728) : connexions du feu et de la plante de chorus, branches de la poudre de redstone. Sans
@@ -36,99 +43,15 @@ ADDED_NEIGHBOUR_PROPERTIES = {
     "redstone_north", "redstone_east", "redstone_south", "redstone_west",
 }
 
-TAG_END, TAG_BYTE, TAG_SHORT, TAG_INT, TAG_LONG, TAG_FLOAT, TAG_DOUBLE = 0, 1, 2, 3, 4, 5, 6
-TAG_BYTE_ARRAY, TAG_STRING, TAG_LIST, TAG_COMPOUND, TAG_INT_ARRAY, TAG_LONG_ARRAY = 7, 8, 9, 10, 11, 12
-
-
-class _Reader:
-    def __init__(self, data: bytes):
-        self.data = data
-        self.pos = 0
-
-    def byte(self) -> int:
-        b = self.data[self.pos]
-        self.pos += 1
-        return b
-
-    def varuint(self) -> int:
-        shift = result = 0
-        while True:
-            b = self.byte()
-            result |= (b & 0x7F) << shift
-            if not b & 0x80:
-                return result
-            shift += 7
-
-    def varint(self) -> int:
-        n = self.varuint()
-        return (n >> 1) ^ -(n & 1)
-
-    def string(self) -> str:
-        n = self.varuint()
-        s = self.data[self.pos : self.pos + n].decode("utf-8")
-        self.pos += n
-        return s
-
-    def payload(self, tag: int):
-        if tag == TAG_BYTE:
-            return ("byte", struct.unpack("<b", bytes([self.byte()]))[0])
-        if tag == TAG_SHORT:
-            v = struct.unpack_from("<h", self.data, self.pos)[0]
-            self.pos += 2
-            return ("short", v)
-        if tag == TAG_INT:
-            return ("int", self.varint())
-        if tag == TAG_LONG:
-            return ("long", self.varint())
-        if tag == TAG_FLOAT:
-            v = struct.unpack_from("<f", self.data, self.pos)[0]
-            self.pos += 4
-            return ("float", v)
-        if tag == TAG_DOUBLE:
-            v = struct.unpack_from("<d", self.data, self.pos)[0]
-            self.pos += 8
-            return ("double", v)
-        if tag == TAG_STRING:
-            return ("string", self.string())
-        if tag == TAG_COMPOUND:
-            out = {}
-            while True:
-                t = self.byte()
-                if t == TAG_END:
-                    return ("compound", out)
-                name = self.string()
-                out[name] = self.payload(t)
-        if tag == TAG_LIST:
-            t = self.byte()
-            return ("list", [self.payload(t) for _ in range(self.varint())])
-        raise ValueError(f"tag NBT {tag} non géré")
-
-
 def _hash_state(name: str, states: dict) -> int:
     """FNV-1a 32 bits du NBT little-endian {name, states}, clés triées (dragonfly `networkBlockHash`)."""
     if name == "minecraft:unknown":
         return 0xFFFFFFFE
 
-    def s(text: str) -> bytes:
-        raw = text.encode("utf-8")
-        return struct.pack("<H", len(raw)) + raw
-
-    data = bytearray(b"\x0a\x00\x00")
-    data += b"\x08" + s("name") + s(name)
-    data += b"\x0a" + s("states")
-    for key in sorted(states):
-        kind, value = states[key]
-        if kind == "string":
-            data += b"\x08" + s(key) + s(value)
-        elif kind == "byte":
-            data += b"\x01" + s(key) + struct.pack("<B", value & 0xFF)
-        elif kind == "short":
-            data += b"\x02" + s(key) + struct.pack("<H", value & 0xFFFF)
-        elif kind == "int":
-            data += b"\x03" + s(key) + struct.pack("<I", value & 0xFFFFFFFF)
-        else:
-            raise ValueError(f"{name} : état {key} de type {kind} non géré")
-    data += b"\x00\x00"
+    data = encode_little_endian(("compound", {
+        "name": ("string", name),
+        "states": ("compound", {key: states[key] for key in sorted(states)}),
+    }))
     h = 0x811C9DC5
     for b in data:
         h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
@@ -153,12 +76,8 @@ def command_block(name: str, states: dict) -> str:
 def load_palette() -> list[dict]:
     """États de la palette dans l'ordre des runtime IDs : `name`, `states` ({clé: (type, valeur)}),
     `hash` (network block hash de BDS), `command` (syntaxe de commande)."""
-    reader = _Reader(PALETTE.read_bytes())
     palette = []
-    while reader.pos < len(reader.data):
-        tag = reader.byte()
-        reader.string()
-        _, root = reader.payload(tag)
+    for _, root in read_network_roots(PALETTE.read_bytes()):
         name = root["name"][1]
         states = root["states"][1]
         palette.append({
@@ -170,12 +89,23 @@ def load_palette() -> list[dict]:
     return palette
 
 
+def _cloudburst_entry(entry: dict) -> dict:
+    """Entrée de `blocks.json` de CloudburstData au format du dump d'Allay (`collisionShape`, `shape`)."""
+    entry = dict(entry)
+    geometry = entry.pop("geometry")
+    entry["collisionShape"] = geometry["collision"]["boxes"]
+    entry["shape"] = geometry["outline"]["box"]
+    entry["source"] = "cloudburst"
+    return entry
+
+
 def dump_entries(palette: list[dict]) -> list[dict | None]:
-    """Entrée du dump de BDS d'Allay de chaque état de la palette (voir l'en-tête), `None` si absente."""
+    """Entrée du relevé de BDS de chaque état de la palette (voir l'en-tête), `None` si absente."""
     allay = json.loads(ALLAY_STATES.read_text(encoding="utf-8"))
     by_hash = {a["blockStateHash"]: a for a in allay}
+    cloudburst = json.loads(CLOUDBURST_STATES.read_text(encoding="utf-8")) if CLOUDBURST_STATES.exists() else []
     out = []
-    for p in palette:
+    for i, p in enumerate(palette):
         entry = by_hash.get(p["hash"])
         if entry is None:
             reduced = {k: v for k, v in p["states"].items() if k not in ADDED_NEIGHBOUR_PROPERTIES}
@@ -183,6 +113,10 @@ def dump_entries(palette: list[dict]) -> list[dict | None]:
                 entry = by_hash.get(_hash_state(p["name"], reduced))
         if entry is not None and entry["name"] != p["name"]:
             sys.exit(f"hash {p['hash']} : {p['command']} ≠ {entry['name']} dans le dump d'Allay")
+        if entry is None and i < len(cloudburst):
+            if cloudburst[i]["blockStateHash"] != p["hash"]:
+                sys.exit(f"runtime ID {i} : {p['command']} absent de CloudburstData blocks.json à cet indice")
+            entry = _cloudburst_entry(cloudburst[i])
         out.append(entry)
     return out
 
@@ -190,12 +124,13 @@ def dump_entries(palette: list[dict]) -> list[dict | None]:
 def check() -> None:
     palette = load_palette()
     entries = dump_entries(palette)
-    exact = sum(1 for p, a in zip(palette, entries) if a is not None and a["blockStateHash"] == p["hash"])
+    cloudburst = sum(1 for a in entries if a is not None and a.get("source") == "cloudburst")
+    exact = sum(1 for p, a in zip(palette, entries)
+                if a is not None and a.get("source") != "cloudburst" and a["blockStateHash"] == p["hash"])
+    reduced = len(palette) - exact - cloudburst - sum(1 for a in entries if a is None)
     missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
-    print(f"{len(palette)} états : {exact} au hash identique dans le dump d'Allay, "
-          f"{len(palette) - exact - sum(1 for a in entries if a is None)} rattachés sans les propriétés de voisinage "
-          f"récentes, absents : {missing or 'aucun'}")
-
+    print(f"{len(palette)} états : {exact} au hash identique dans le dump d'Allay, {reduced} rattachés sans les "
+          f"propriétés de voisinage récentes, {cloudburst} pris dans CloudburstData, absents : {missing or 'aucun'}")
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

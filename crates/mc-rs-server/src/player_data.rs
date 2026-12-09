@@ -35,8 +35,9 @@ pub fn warn_legacy_players_dir() {
 /// - 0 (champ absent) : table d'items 1.26.0 + palette de blocs 1.26.20 ;
 /// - 1 : table d'items et palette 1.26.40 (dragonfly v0.11.4) ;
 /// - 2 : table d'items et palette 1.26.50 (dragonfly v0.11.5) ;
-/// - 3 : table d'items et palette 1.26.60 (dragonfly v0.11.6).
-pub const CURRENT_PLAYER_DATA_VERSION: u32 = 3;
+/// - 3 : table d'items et palette 1.26.60 (dragonfly v0.11.6) ;
+/// - 4 : table d'items et palette 1.26.70 (relevées sur BDS 1.26.70.3 et CloudburstData).
+pub const CURRENT_PLAYER_DATA_VERSION: u32 = 4;
 
 /// Libellé de la palette de blocs (`PaletteMigration::label`) de chaque
 /// version de sauvegarde antérieure.
@@ -45,6 +46,7 @@ fn legacy_palette_label(data_version: u32) -> Option<&'static str> {
         0 => Some(crate::world::palette_migration::UNMARKED_WORLD_LABEL),
         1 => Some("1.26.40"),
         2 => Some("1.26.50"),
+        3 => Some("1.26.60"),
         _ => None,
     }
 }

@@ -5,13 +5,14 @@
 //! ne les ajoute à sa palette que si le serveur lui envoie leurs définitions
 //! dans la liste `Block Properties` de StartGame (schéma Mojang
 //! `ServerBlockProperty.json` : nom puis définition NBT). Sans elles, la palette
-//! du client compte 98 blocs de moins que la nôtre et tous les runtime IDs
+//! du client compte 125 blocs de moins (1.26.70) que la nôtre et tous les runtime IDs
 //! séquentiels qui suivent le premier de ces blocs sont décalés.
 //!
-//! Source : dragonfly v0.11.5 `server/world/data_driven_blocks.nbt` (NBT
-//! little-endian `{blocks: [{name, components}]}`), envoyé tel quel par
-//! `Server.makeBlockEntries` dans le même ordre ; gophertunnel `BlockEntry`
-//! (`String` + NBT réseau).
+//! Source : CloudburstData `data_driven_blocks.nbt` (1.26.70, 125 blocs),
+//! identique, ordre compris, à la liste `Block Properties` du StartGame de
+//! BDS 1.26.70.3 ; réécrit au format de dragonfly `server/world/data_driven_blocks.nbt`
+//! (NBT little-endian `{blocks: [{name, components}]}`), envoyé tel quel dans
+//! le même ordre ; gophertunnel `BlockEntry` (`String` + NBT réseau).
 
 use std::sync::LazyLock;
 
@@ -70,7 +71,7 @@ mod tests {
     fn block_properties_list_every_data_driven_block() {
         let mut r = ProtoReader::new(block_properties());
         let count = r.read_var_u32().unwrap();
-        assert_eq!(count, 98);
+        assert_eq!(count, 125);
         for _ in 0..count {
             let name = r.read_string().unwrap();
             // Chaque bloc data-driven fait partie de la palette courante.
@@ -84,7 +85,9 @@ mod tests {
             let mut nbt = r.remaining_bytes();
             let before = nbt.len();
             let root = mc_rs_nbt::read_nbt_network(&mut nbt).unwrap();
-            assert!(root.compound.contains_key("components"), "{name}");
+            // Toujours `vanilla_block_data` ; `components` peut manquer : BDS 1.26.70.3 envoie
+            // `packed_ice_brick_wall` sans composants.
+            assert!(root.compound.contains_key("vanilla_block_data"), "{name}");
             r.read_raw(before - nbt.len()).unwrap();
         }
         assert_eq!(r.remaining(), 0);

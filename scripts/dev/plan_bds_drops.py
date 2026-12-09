@@ -30,7 +30,7 @@ IGNORED = {
     "orientation", "attachment", "vine_direction_bits", "minecraft:vertical_half", "upside_down_bit",
     "minecraft:corner", "minecraft:connection_north", "minecraft:connection_east", "minecraft:connection_south",
     "minecraft:connection_west", "minecraft:connection_up", "minecraft:connection_down", "redstone_north",
-    "redstone_east", "redstone_south", "redstone_west", "wall_connection_type_north", "wall_connection_type_east",
+    "redstone_east", "redstone_south", "redstone_west", "locked", "bottom", "wall_connection_type_north", "wall_connection_type_east",
     "wall_connection_type_south", "wall_connection_type_west", "wall_post_bit", "pale_moss_carpet_side_north",
     "pale_moss_carpet_side_east", "pale_moss_carpet_side_south", "pale_moss_carpet_side_west", "attached_bit",
     "open_bit", "in_wall_bit", "door_hinge_bit", "powered_bit", "powered_shelf_type", "redstone_signal",

@@ -29,7 +29,7 @@ from bds_palette import load_palette  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 BREAK_DATA = ROOT / "crates" / "mc-rs-server" / "data" / "block_break.json"
 OUT = ROOT / "crates" / "mc-rs-server" / "data" / "block_drops_bds.json"
-BDS_VERSION = "1.26.66.1"
+BDS_VERSION = "1.26.70.3"
 
 
 def tool_key(tool: dict) -> str:

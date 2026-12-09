@@ -4,7 +4,7 @@
 
 <p align="center">
   Serveur Minecraft Bedrock écrit en Rust, comparé en continu au serveur officiel de Mojang.<br>
-  Bedrock 1.26.60 à 1.26.66, protocole 2225. Licence MIT.
+  Bedrock 1.26.70, protocole 2259. Licence MIT.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur in
 - Génération du monde comme BDS : biomes identiques sur 99,4 % des colonnes, aquifères à 99,6 %, Nether à 98,6 %
   et plus, île centrale de l'End à 100 %. Villages, forts, mines, temples, monuments aux places de BDS.
 - Partie de survie des premières bûches au Nether : 98 vérifications sur 107 identiques à BDS.
-- Cassage de blocs, objets lâchés relevés sur BDS pour 20 946 états, recettes de BDS, postes de travail, redstone,
+- Cassage de blocs, objets lâchés relevés sur BDS pour 23 348 états, recettes de BDS, postes de travail, redstone,
   cultures, combat des mobs les plus courants.
 - Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, plus 18 commandes propres à MC-RS.
 - Plugins Lua 5.4, packs de ressources servis par le serveur, menus Menu Forge.

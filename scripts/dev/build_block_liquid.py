@@ -1,8 +1,8 @@
 """Construit `crates/mc-rs-server/data/block_liquid.json` : propriétés liquides de BDS, par état de la palette.
 
 Source : le dump de BDS d'Allay (`.reference/Allay/data/resources/block_states.json`), rattaché à chaque état de
-la palette de mc-rs par son hash réseau (`bds_palette.dump_entries`). Un bloc absent du dump (bloc plus récent)
-garde les valeurs par défaut : pas d'eau, non solide, `BLOCKING`.
+la palette de mc-rs par son hash réseau, et complété par `.reference/CloudburstData/blocks.json` pour les états
+qu'il ne connaît pas (`bds_palette.dump_entries`). Un état absent des deux arrête le script.
 - `canContainLiquidSource` : l'état peut contenir une source d'eau (waterlogging), rangée par Bedrock dans la
   seconde couche du sous-chunk ;
 - `liquidReactionOnTouch` : ce que fait un liquide qui coule sur l'état (`BLOCKING` arrêté, `POPPED` bloc cassé
@@ -42,9 +42,7 @@ def main() -> None:
     entries = dump_entries(palette)
     missing = sorted({p["name"] for p, a in zip(palette, entries) if a is None})
     if missing:
-        # shortcut: blocs absents du dump d'Allay (1.26.60 : disc_press, ice_crystal, icicle, expérimentaux) laissés
-        # aux valeurs par défaut, à refaire quand Allay publiera un dump de BDS de la version de la palette.
-        print(f"absents du dump d'Allay, valeurs par défaut : {missing}")
+        sys.exit(f"absents du dump d'Allay et de CloudburstData blocks.json : {missing}")
     allay = [a or {"canContainLiquidSource": False, "isSolid": False, "liquidReactionOnTouch": "BLOCKING"} for a in entries]
 
     reactions: dict[str, list[int]] = {}
@@ -52,7 +50,7 @@ def main() -> None:
         if a["liquidReactionOnTouch"] != "BLOCKING":
             reactions.setdefault(a["liquidReactionOnTouch"], []).append(i)
     data = {
-        "source": "BDS, dump d'Allay (data/resources/block_states.json), scripts/dev/build_block_liquid.py",
+        "source": "BDS, dump d'Allay (data/resources/block_states.json) complété par CloudburstData blocks.json, scripts/dev/build_block_liquid.py",
         "state_count": len(palette),
         "can_contain_liquid_source": ranges([i for i, a in enumerate(allay) if a["canContainLiquidSource"]]),
         "solid": ranges([i for i, a in enumerate(allay) if a["isSolid"]]),
