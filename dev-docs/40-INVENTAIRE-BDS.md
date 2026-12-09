@@ -31,7 +31,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Règles d'apparition | 60 | 0 | 53 | 0 | 0 | 7 | 88 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
-| Enchantements | 42 | 0 | 26 | 15 | 0 | 1 | 62 % |
+| Enchantements | 42 | 0 | 27 | 14 | 0 | 1 | 64 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 18 | 12 | 0 | 5 | 1 | 0 | 67 % |
 | Mécaniques : Combat | 8 | 4 | 0 | 2 | 2 | 0 | 50 % |
@@ -203,7 +203,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:density` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:depth_strider` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:impaling` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:looting` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:luck_of_the_sea` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:lunge` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:lure` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique

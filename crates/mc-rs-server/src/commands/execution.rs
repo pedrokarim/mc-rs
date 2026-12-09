@@ -304,9 +304,10 @@ impl ExecutionContext<'_> {
         else {
             return;
         };
+        let looting = crate::player_looting_level(self.connections, attacker);
         let Some(result) = self
             .mob_entities
-            .apply_attack(runtime_id, damage, attacker, cause)
+            .apply_attack(runtime_id, damage, attacker, cause, looting)
         else {
             return;
         };

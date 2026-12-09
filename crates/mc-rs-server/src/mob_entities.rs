@@ -2526,6 +2526,7 @@ impl MobEntityManager {
         damage: f32,
         attacker_runtime_id: Option<u64>,
         cause: DamageCause,
+        player_looting: Option<u32>,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
         let damage = if cause.reduced_by_armor() {
@@ -2659,8 +2660,8 @@ impl MobEntityManager {
             } else if let Some(table) = loot_table.filter(|t| crate::loot_table::has_loot_table(t))
             {
                 let ctx = crate::loot_table::LootContext {
-                    killed_by_player: true,
-                    looting_level: 0,
+                    killed_by_player: player_looting.is_some(),
+                    looting_level: player_looting.unwrap_or_default(),
                     ..Default::default()
                 };
                 let rolled = crate::loot_table::roll_entity_loot(table, ctx);
@@ -3872,6 +3873,7 @@ mod tests {
             1.0,
             Some(attacker_rid),
             DamageCause::EntityAttack,
+            None,
         );
 
         // Il doit désormais riposter : au moins une attaque visant l'agresseur.
@@ -4042,7 +4044,7 @@ mod tests {
         assert_eq!(big.size_attack(), Some(4.0));
         let id = big.base.entity_runtime_id;
         let death = mobs
-            .apply_attack(id, 100.0, None, DamageCause::EntityAttack)
+            .apply_attack(id, 100.0, None, DamageCause::EntityAttack, None)
             .unwrap();
         assert!(
             death.drops.is_empty(),
@@ -4070,6 +4072,7 @@ mod tests {
             100.0,
             None,
             DamageCause::EntityAttack,
+            None,
         );
         for _ in 0..super::CORPSE_TICKS {
             mobs.tick(&mut cache, &[], true);
@@ -4106,7 +4109,7 @@ mod tests {
         let mut teleported = false;
         'hits: for _ in 0..8 {
             mobs.end_attack_cooldown(id);
-            let _ = mobs.apply_attack(id, 1.0, None, DamageCause::EntityAttack); // PV 40 → survit
+            let _ = mobs.apply_attack(id, 1.0, None, DamageCause::EntityAttack, None); // PV 40 → survit
             for _ in 0..5 {
                 let _ = mobs.tick(&mut cache, &[], false);
                 let p = mobs
@@ -4368,6 +4371,7 @@ mod tests {
                 4.0,
                 None,
                 DamageCause::EntityAttack,
+                None,
             )
             .expect("mob should exist");
         assert!(first_hit.update_attributes_packet.is_some());
@@ -4381,6 +4385,7 @@ mod tests {
                 4.0,
                 None,
                 DamageCause::EntityAttack,
+                None,
             );
         }
 
@@ -4415,7 +4420,7 @@ mod tests {
         }
         let x = |m: &MobEntityManager| m.get(id).map(|e| e.base.position[0]).expect("zombie");
         let before = x(&mobs);
-        mobs.apply_attack(id, 6.0, Some(77), DamageCause::EntityAttack);
+        mobs.apply_attack(id, 6.0, Some(77), DamageCause::EntityAttack, Some(0));
         mobs.apply_knockback(id, [0.5, 64.0, 0.5], 0.4);
         let mut far = before;
         for _ in 0..10 {
@@ -4604,7 +4609,7 @@ mod tests {
                 .expect("zombie")
         };
         assert!(mobs
-            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .apply_attack(id, 7.0, None, DamageCause::Magic, None)
             .is_some());
         assert_eq!(health(&mobs), 13.0);
         // Un tick plus tard, même coup pendant le délai : annulé, pas de recul.
@@ -4612,20 +4617,20 @@ mod tests {
             m.attack_time -= 1;
         }
         assert!(mobs
-            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .apply_attack(id, 7.0, None, DamageCause::Magic, None)
             .is_none());
         let before = mobs.get(id).map(|m| m.base.velocity).expect("zombie");
         mobs.apply_knockback(id, [3.0, 70.0, 0.5], 0.4);
         assert_eq!(mobs.get(id).map(|m| m.base.velocity), Some(before));
         // Coup plus fort : seule la différence passe.
         assert!(mobs
-            .apply_attack(id, 9.0, None, DamageCause::Magic)
+            .apply_attack(id, 9.0, None, DamageCause::Magic, None)
             .is_some());
         assert_eq!(health(&mobs), 11.0);
         // Délai écoulé : le coup porte en entier.
         mobs.end_attack_cooldown(id);
         assert!(mobs
-            .apply_attack(id, 7.0, None, DamageCause::Magic)
+            .apply_attack(id, 7.0, None, DamageCause::Magic, None)
             .is_some());
         assert_eq!(health(&mobs), 4.0);
     }
@@ -4650,6 +4655,7 @@ mod tests {
                     4.0,
                     None,
                     DamageCause::EntityAttack,
+                    None,
                 );
             }
             let result = last_result.expect("expected kill result");

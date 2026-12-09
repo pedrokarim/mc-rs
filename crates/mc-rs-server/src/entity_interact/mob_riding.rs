@@ -542,7 +542,7 @@ mod tests {
         assert!((rider_pos[1] - horse_pos[1] - 0.6).abs() < 1e-4);
 
         assert!(
-            mobs.apply_attack(rider, 100.0, None, DamageCause::Suicide)
+            mobs.apply_attack(rider, 100.0, None, DamageCause::Suicide, None)
                 .unwrap()
                 .died
         );

@@ -56,6 +56,18 @@ impl IntOrRange {
             }
         }
     }
+
+    /// Butin arrondit après multiplication par le niveau. Un tirage entier suivi d'une multiplication
+    /// produirait seulement des multiples du niveau pour une plage de 0 à 1.
+    fn roll_looting_bonus<R: Rng>(&self, level: u32, rng: &mut R) -> i32 {
+        let value = match *self {
+            IntOrRange::Int(value) => value as f32,
+            IntOrRange::Float(value) => value,
+            IntOrRange::Range { min, max } if max > min => rng.gen_range(min..max),
+            IntOrRange::Range { min, .. } => min,
+        };
+        (value * level as f32).round() as i32
+    }
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -64,6 +76,8 @@ struct RawFunction {
     function: String,
     #[serde(default)]
     count: Option<IntOrRange>,
+    #[serde(default)]
+    limit: Option<u32>,
     #[serde(default)]
     levels: Option<IntOrRange>,
     #[serde(default)]
@@ -198,10 +212,13 @@ fn apply_functions<R: Rng>(
                     count = v.max(0) as u32;
                 }
             }
-            "looting_enchant" => {
+            "looting_enchant" if count > 0 && ctx.looting_level > 0 => {
                 if let Some(c) = &f.count {
-                    let bonus = c.roll(rng) * ctx.looting_level as i32;
-                    count = ((count as i32) + bonus).max(0) as u32;
+                    let bonus = c.roll_looting_bonus(ctx.looting_level, rng);
+                    count = count.saturating_add_signed(bonus);
+                    if let Some(limit) = f.limit {
+                        count = count.min(limit);
+                    }
                 }
             }
             // Enchantements : `apply_item_function` (butin en objets complets). Non-supportées :
@@ -570,6 +587,49 @@ pub fn total_table_count() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn looting_enchant_increases_existing_stack_and_respects_limit() {
+        use rand::SeedableRng;
+
+        let ctx = LootContext {
+            killed_by_player: true,
+            looting_level: 3,
+            ..Default::default()
+        };
+        let mut rng = rand::rngs::StdRng::seed_from_u64(42);
+        let mut function: RawFunction =
+            serde_json::from_str(r#"{"function":"looting_enchant","count":{"min":0,"max":1}}"#)
+                .unwrap();
+        let item = "minecraft:arrow";
+        let rolls: std::collections::BTreeSet<_> = (0..100)
+            .map(|_| apply_functions(std::slice::from_ref(&function), item, 1, &ctx, &mut rng))
+            .collect();
+        assert_eq!(rolls.into_iter().collect::<Vec<_>>(), vec![1, 2, 3, 4]);
+        assert_eq!(
+            apply_functions(std::slice::from_ref(&function), item, 0, &ctx, &mut rng),
+            0
+        );
+        function.limit = Some(1);
+        assert_eq!(apply_functions(&[function], item, 1, &ctx, &mut rng), 1);
+    }
+
+    #[test]
+    fn rare_loot_chance_increases_with_looting_level() {
+        let condition: RawCondition = serde_json::from_str(
+            r#"{"condition":"random_chance_with_looting","chance":0.025,"looting_multiplier":0.01}"#,
+        )
+        .unwrap();
+        let mut rng = rand::rngs::mock::StepRng::new(0x0a3d_70a4, 0);
+        for (looting_level, expected) in [(0, false), (1, false), (3, true)] {
+            let ctx = LootContext {
+                killed_by_player: true,
+                looting_level,
+                ..Default::default()
+            };
+            assert_eq!(check_condition(&condition, &ctx, &mut rng), expected);
+        }
+    }
 
     #[test]
     fn chest_books_get_enchanted() {

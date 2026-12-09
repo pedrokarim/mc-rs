@@ -2413,6 +2413,22 @@ fn broadcast_entity_packet_culled(
     }
 }
 
+/// Niveau de Butin de l'objet tenu au moment de la mort. `None` sans tueur joueur.
+fn player_looting_level(
+    connections: &HashMap<SocketAddr, Connection>,
+    attacker: Option<u64>,
+) -> Option<u32> {
+    let attacker = attacker?;
+    let player = connections
+        .values()
+        .find(|conn| conn.entity_runtime_id == attacker && conn.is_in_game())?;
+    let held = &player.inventory.held_item().item;
+    Some(u32::from(crate::item_extra_data::enchantment_level(
+        held,
+        crate::enchantments::EnchantmentKind::Looting,
+    )))
+}
+
 /// Applique des dégâts à un mob (joueur, feu, …) et diffuse les conséquences :
 /// son hurt/death, UpdateAttributes (cullé), RemoveEntity + drops à la mort.
 /// Factorise le chemin PvE et le sun-burning.
@@ -2433,7 +2449,9 @@ fn apply_mob_damage_broadcast(
         .all()
         .find(|e| e.base.entity_runtime_id == runtime_id)
         .map(|e| (e.kind.actor_type(), e.base.dimension));
-    let Some(result) = mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id, cause)
+    let looting = player_looting_level(connections, attacker_runtime_id);
+    let Some(result) =
+        mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id, cause, looting)
     else {
         return false;
     };

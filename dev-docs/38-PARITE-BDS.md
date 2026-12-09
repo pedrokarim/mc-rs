@@ -687,6 +687,34 @@ de la matrice BDS, avec un écart inférieur à 0,00001 PV. Le joueur retire 2,2
 sans enchantement et 3,52272 à 9,82032 PV avec Châtiment I à V. Sur l’araignée, ces valeurs
 sont de 2,3 PV sans enchantement et de 3,58 à 9,98 PV avec Fléau I à V (Lenteur I sur 30 coups).
 
+### Butin
+
+La mort passe à la table le niveau de Butin de l’objet tenu par le joueur qui porte le dernier coup.
+`looting_enchant` multiplie un tirage réel par le niveau, puis arrondit le bonus. Une pile à zéro
+après `set_count` reste à zéro. Un `limit` dans la table borne la taille de la pile. Pour les objets
+rares du zombie, `random_chance_with_looting` ajoute un point de pourcentage par niveau aux 2,5 %
+de base (table `zombie.json` des packs vanilla).
+
+Les captures `cx-enchant-looting-bds` (BDS 1.26.66.1) et `cx-enchant-looting-mcrs` comptent les
+objets dans les paquets `AddItemActor`. La sonde attribue chaque mort à Steve avec
+`/damage … entity_attack entity Steve`. Par espèce et par serveur, elle compte 320 morts sans
+enchantement et 768 morts pour chacun des niveaux I et III. Le tableau donne les moyennes par
+mort dans l’ordre BDS puis mc-rs.
+
+| Objet | Sans Butin | Butin I | Butin III |
+|---|---:|---:|---:|
+| Chair putréfiée du zombie | 0,975 / 0,984 | 1,354 / 1,309 | 1,908 / 2,099 |
+| Objet rare du zombie | 0,019 / 0,022 | 0,044 / 0,036 | 0,049 / 0,056 |
+| Os du squelette | 0,988 / 1,031 | 1,309 / 1,279 | 1,973 / 1,902 |
+| Flèche du squelette | 0,959 / 0,919 | 1,311 / 1,365 | 1,997 / 1,978 |
+| Ficelle de l’araignée | 0,984 / 1,031 | 1,368 / 1,353 | 2,013 / 2,198 |
+| Œil d’araignée | 0,447 / 0,491 | 0,742 / 0,789 | 1,236 / 1,326 |
+
+Les intervalles à 95 % non corrigés de l’écart mc-rs moins BDS couvrent zéro pour 16 des 18
+moyennes du tableau. Les deux écarts observés à Butin III sont de +0,191 chair et +0,185 ficelle
+par mort. Avec Butin III, les deux serveurs produisent des piles de 1 à 5 pour la chair, les os,
+les flèches et la ficelle.
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
