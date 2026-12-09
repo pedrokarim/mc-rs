@@ -736,6 +736,17 @@ Le rejeu avec huit orbes répartit 16 points de réparation entre la hache et le
 La pioche inactive reste au même degré d’usure. BDS annonce la réparation de l’objet tenu par
 `InventoryTransaction`. mc-rs utilise `InventorySlot` pour la même mise à jour.
 
+La sonde `cx-mending-choice-v2` donne 48 orbes de 1 XP à chacun de cinq
+joueurs. Avec des usures hache/casque de 400/200, 180/300 et 200/200,
+BDS choisit la hache 23, 20 et 27 fois. mc-rs la choisit 28, 22 et 25 fois.
+Le total est de 70 sur 144 pour BDS et de 75 sur 144 pour mc-rs. Cet écart
+de 3,5 points de pourcentage a un intervalle à 95 % d’environ −8 à +15 points.
+Quand une seule des deux pièces est usée, elle reçoit les 48 réparations
+sur chaque serveur, quelle que soit la pièce. Les observations concordent
+avec le tirage uniforme entre pièces équipées et usées, déjà appliqué par mc-rs.
+Le retrait du casque après huit orbes dans `cx-mending-choice-readout-bds`
+confirme la répartition des 16 points dans les cinq configurations.
+
 ### Infinité et Perforation
 
 L’enchantement NBT 22 (`bow_infinity` dans les données Mojang) conserve l’alias `infinity`.
