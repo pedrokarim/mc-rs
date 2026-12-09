@@ -2528,13 +2528,34 @@ impl MobEntityManager {
         cause: DamageCause,
         player_looting: Option<u32>,
     ) -> Option<DamageResult> {
+        self.apply_attack_with_breach(
+            entity_runtime_id,
+            damage,
+            attacker_runtime_id,
+            cause,
+            player_looting,
+            0.0,
+        )
+    }
+
+    /// [`Self::apply_attack`] d'une arme qui porte Brèche (`armor_breach`, voir `mace::breach`).
+    pub fn apply_attack_with_breach(
+        &mut self,
+        entity_runtime_id: u64,
+        damage: f32,
+        attacker_runtime_id: Option<u64>,
+        cause: DamageCause,
+        player_looting: Option<u32>,
+        armor_breach: f32,
+    ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
         let damage = if cause.reduced_by_armor() {
             let (points, toughness) = entity.equipment.armor_defense();
-            crate::armor::armor_reduction(
+            crate::armor::armor_reduction_with_breach(
                 damage,
                 (natural_armor(entity.kind, entity.slime_size) + points) as f32,
                 toughness as f32,
+                armor_breach,
             )
         } else {
             damage

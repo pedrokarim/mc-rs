@@ -2367,7 +2367,11 @@ impl Connection {
             Some((tick, motion)) if tick == self.player.game_tick => motion,
             _ => [0.0; 3],
         };
-        let motion = [base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]];
+        self.set_motion([base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]]);
+    }
+
+    /// Mouvement imposé au joueur (`Entity::setMotion`), envoyé à lui et à ceux qui le voient.
+    pub(crate) fn set_motion(&mut self, motion: [f32; 3]) {
         self.player.tick_motion = Some((self.player.game_tick, motion));
         let payload = combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
         self.player.out.to_all(packet_id::SET_ACTOR_MOTION, payload);

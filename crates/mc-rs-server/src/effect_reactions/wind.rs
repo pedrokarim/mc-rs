@@ -28,67 +28,7 @@ pub(super) fn burst(
     let radius = random.gen_range(3.0..5.0);
     if let Ok(mut cache) = worlds.get(dimension).lock() {
         let mut blocks = BlockWorld::new(&mut cache);
-        for conn in world.connections.values_mut().filter(|conn| {
-            conn.is_in_game()
-                && conn.current_dimension == dimension
-                && conn.gamemode != 3
-                && conn.player.health > 0.0
-        }) {
-            let feet = conn.feet_position();
-            let bounds = Aabb::of_entity(feet.map(f64::from), 0.6, 1.8);
-            let resistance = conn
-                .attributes
-                .must_get(ids::KNOCKBACK_RESISTANCE)
-                .current_value;
-            if let Some(mut impulse) = impulse(
-                &blocks,
-                center,
-                radius,
-                feet,
-                conn.position,
-                bounds,
-                resistance,
-            ) {
-                if conn.on_ground
-                    && !conn.player.flying
-                    && conn
-                        .player
-                        .tick_motion
-                        .is_none_or(|(tick, _)| tick != conn.player.game_tick)
-                {
-                    // Vitesse verticale au repos dans les paquets SetActorMotion de cx-vent-bds.
-                    impulse[1] -= 0.078415;
-                }
-                conn.add_motion(impulse);
-            }
-        }
-        for mob in world
-            .mob_entities
-            .all_mut()
-            .filter(|mob| mob.base.dimension == dimension)
-        {
-            let feet = mob.base.position;
-            let (width, height) = mob.box_size();
-            let bounds = Aabb::of_entity(feet.map(f64::from), f64::from(width), f64::from(height));
-            let resistance = crate::mob_definitions::get(mob.kind.actor_type())
-                .and_then(|d| d.knockback_resistance)
-                .unwrap_or(0.0);
-            let mut center_of_mob = feet;
-            center_of_mob[1] += height * 0.5;
-            if let Some(impulse) = impulse(
-                &blocks,
-                center,
-                radius,
-                feet,
-                center_of_mob,
-                bounds,
-                resistance,
-            ) {
-                for (speed, delta) in mob.base.velocity.iter_mut().zip(impulse) {
-                    *speed += delta;
-                }
-            }
-        }
+        push_entities(world, &blocks, dimension, center, radius, 1.0, None);
         blocks.world_sound("wind_charge.burst", center);
         activate_blocks(&mut blocks, center, radius);
     }
@@ -107,6 +47,78 @@ pub(super) fn burst(
         ),
     ] {
         crate::broadcast_packet_dim(world.connections, world.raknet, dimension, id, &payload);
+    }
+}
+
+/// Pousse joueurs et mobs de la dimension autour d'une rafale, `strength` fois la poussée d'une charge
+/// de vent (la Charge venteuse de la masse est plus forte). `skip_player` : le joueur qui la déclenche.
+pub(crate) fn push_entities(
+    world: &mut World<'_>,
+    blocks: &BlockWorld<'_>,
+    dimension: i32,
+    center: [f32; 3],
+    radius: f32,
+    strength: f32,
+    skip_player: Option<u64>,
+) {
+    for conn in world.connections.values_mut().filter(|conn| {
+        Some(conn.entity_runtime_id) != skip_player
+            && conn.is_in_game()
+            && conn.current_dimension == dimension
+            && conn.gamemode != 3
+            && conn.player.health > 0.0
+    }) {
+        let feet = conn.feet_position();
+        let bounds = Aabb::of_entity(feet.map(f64::from), 0.6, 1.8);
+        let resistance = conn
+            .attributes
+            .must_get(ids::KNOCKBACK_RESISTANCE)
+            .current_value;
+        if let Some(mut impulse) = impulse(
+            blocks,
+            center,
+            radius,
+            feet,
+            conn.position,
+            bounds,
+            resistance,
+        ) {
+            for delta in &mut impulse {
+                *delta *= strength;
+            }
+            if conn.on_ground
+                && !conn.player.flying
+                && conn
+                    .player
+                    .tick_motion
+                    .is_none_or(|(tick, _)| tick != conn.player.game_tick)
+            {
+                // Vitesse verticale au repos dans les paquets SetActorMotion de cx-vent-bds.
+                impulse[1] -= 0.078415;
+            }
+            conn.add_motion(impulse);
+        }
+    }
+    for mob in world
+        .mob_entities
+        .all_mut()
+        .filter(|mob| mob.base.dimension == dimension)
+    {
+        let feet = mob.base.position;
+        let (width, height) = mob.box_size();
+        let bounds = Aabb::of_entity(feet.map(f64::from), f64::from(width), f64::from(height));
+        let resistance = crate::mob_definitions::get(mob.kind.actor_type())
+            .and_then(|d| d.knockback_resistance)
+            .unwrap_or(0.0);
+        // Poussée dirigée vers les yeux, comme Java `ServerExplosion::hurtEntities` : sur la Charge venteuse
+        // de la masse (`cx-mace-wind4`), viser le milieu du corps écarte le recul horizontal de BDS de 20 %.
+        let mut eyes = feet;
+        eyes[1] += crate::ai::controller::eye_height(mob.kind);
+        if let Some(impulse) = impulse(blocks, center, radius, feet, eyes, bounds, resistance) {
+            for (speed, delta) in mob.base.velocity.iter_mut().zip(impulse) {
+                *speed += delta * strength;
+            }
+        }
     }
 }
 

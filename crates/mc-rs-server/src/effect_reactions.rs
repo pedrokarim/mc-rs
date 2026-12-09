@@ -1,7 +1,7 @@
 //! Effets déclenchés par une blessure ou une mort. Les réactions sont jouées
 //! après le traitement du dégât, dans la dimension où il a eu lieu.
 
-mod wind;
+pub(crate) mod wind;
 
 use mc_rs_proto::packets::{packet_id, world::LevelSoundEvent};
 use rand::Rng;

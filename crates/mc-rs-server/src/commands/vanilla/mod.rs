@@ -338,9 +338,8 @@ pub fn damage_cause(cause: &str) -> crate::event::entity::DamageCause {
     use crate::event::entity::DamageCause as C;
     match cause {
         "contact" => C::Contact,
-        "entity_attack" | "entity_explosion_attack" | "ram_attack" | "mace_smash" => {
-            C::EntityAttack
-        }
+        "entity_attack" | "entity_explosion_attack" | "ram_attack" => C::EntityAttack,
+        "mace_smash" => C::MaceSmash,
         "projectile" => C::Projectile,
         "suffocation" => C::Suffocation,
         "fall" | "fly_into_wall" | "stalactite" | "stalagmite" => C::Fall,

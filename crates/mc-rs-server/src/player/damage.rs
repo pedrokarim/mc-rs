@@ -34,6 +34,8 @@ pub enum DamageModifier {
     WeaponEnchantments,
     PreviousDamageCooldown,
     ArmorHelmet,
+    /// Bonus du coup écrasant de la masse, Densité comprise (`mace::smash_bonus`).
+    Smash,
 }
 
 /// Qui frappe : un joueur ou un mob (PMMP : le `damager` d'un `EntityDamageByEntityEvent`).
@@ -115,6 +117,8 @@ pub struct DamageSource {
     pub disables_shield: bool,
     /// Coup paré par un bouclier (annulé aussi) : ni feu ni recul de Frappe.
     pub blocked_by_shield: bool,
+    /// Part de la réduction d'armure retirée par Brèche (`mace::breach`).
+    pub armor_breach: f32,
     pub cancelled: bool,
 }
 
@@ -134,6 +138,7 @@ impl DamageSource {
             falling_anvil: false,
             disables_shield: false,
             blocked_by_shield: false,
+            armor_breach: 0.0,
             cancelled: false,
         }
     }
@@ -152,7 +157,9 @@ impl DamageSource {
             if strength_level > 0 {
                 s.set_modifier(DamageModifier::Strength, base * 0.3 * strength_level as f32);
             }
-            if weakness_level > 0 && cause == DamageCause::EntityAttack {
+            if weakness_level > 0
+                && matches!(cause, DamageCause::EntityAttack | DamageCause::MaceSmash)
+            {
                 // BDS 1.26.66.1 (`cx-enchant-weakness-bds`) : chaque niveau applique
                 // dégâts × 0,8 − 0,5. Le plancher à zéro intervient après les bonus.
                 s.set_modifier(
@@ -318,10 +325,11 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
         // fer (2 points d'armure) en perdent 0,112, 3 points de zombie avec un plastron de fer (6) en perdent 0,54
         // (santé relevée dans `survie-sauvegarde` et `survie-combat`). PMMP retire 4 % par point d'armure.
         let damage = source.final_damage();
-        let reduced = crate::armor::armor_reduction(
+        let reduced = crate::armor::armor_reduction_with_breach(
             damage,
             target.armor_points as f32,
             target.armor_toughness as f32,
+            source.armor_breach,
         );
         source.set_modifier(DamageModifier::Armor, reduced - damage);
     }
@@ -351,13 +359,14 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
     }
 }
 
-/// Dégâts d'une chute (`Living::calculateFallDamage` : `ceil(chute - 3 - saut amélioré)`). La chute
-/// s'additionne tick après tick à partir des positions du client, en `f32` : une chute de 10 blocs pile vaut
-/// 10,000 001 et `ceil` donnait 8 points, quand BDS 1.26.66.1 en retire 7 (harnais `survie-vie/chute` de
-/// dev-docs/38-PARITE-BDS.md). La distance est donc arrondie au millième avant `ceil`.
+/// Dégâts d'une chute : partie entière de `chute - 3 - saut amélioré`. BDS 1.26.66.1 tronque là où PMMP
+/// (`Living::calculateFallDamage`) arrondit au-dessus : envols de Charge venteuse de 12,36, 17,93 et 20,04
+/// blocs, 9, 14 et 17 points (`cx-mace-windpig`). La chute s'additionne tick après tick à partir des
+/// positions du client, en `f32` : une chute de 10 blocs pile vaut 9,999 999 ou 10,000 001, d'où l'arrondi
+/// au millième (7 points, harnais `survie-vie/chute` de dev-docs/38-PARITE-BDS.md).
 pub fn fall_damage(fall_distance: f32, jump_boost: f32) -> f32 {
     let blocks = (f64::from(fall_distance) * 1000.0).round() / 1000.0;
-    (blocks - 3.0 - f64::from(jump_boost)).ceil().max(0.0) as f32
+    (blocks - 3.0 - f64::from(jump_boost)).floor().max(0.0) as f32
 }
 
 /// `Living::knockBack` pour un joueur dont le serveur ne suit pas le mouvement (mouvement
@@ -401,7 +410,9 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
     let one = |key: &str| (key.to_string(), vec![name.to_string()]);
     let two = |key: &str, other: String| (key.to_string(), vec![name.to_string(), other]);
     match source.cause {
-        DamageCause::EntityAttack => match &source.attacker {
+        // shortcut: coup écrasant annoncé comme un coup ordinaire, message de BDS jamais relevé ; à mesurer
+        // avec deux joueurs
+        DamageCause::EntityAttack | DamageCause::MaceSmash => match &source.attacker {
             Some(a) if matches!(a.kind, AttackerKind::Player { .. }) => {
                 two("death.attack.player", a.display_name())
             }
@@ -654,7 +665,11 @@ mod tests {
         fall -= 201.62 - y;
         assert!((fall - 10.0).abs() < 1e-3);
         assert_eq!(fall_damage(fall, 0.0), 7.0);
-        assert_eq!(fall_damage(10.002, 0.0), 8.0);
+        assert_eq!(fall_damage(9.9996, 0.0), 7.0);
+        // Chutes après un envol de Charge venteuse, sur BDS.
+        assert_eq!(fall_damage(12.3637, 0.0), 9.0);
+        assert_eq!(fall_damage(17.9327, 0.0), 14.0);
+        assert_eq!(fall_damage(20.04, 0.0), 17.0);
         assert_eq!(fall_damage(3.0, 0.0), 0.0);
         assert_eq!(fall_damage(10.0, 1.0), 6.0);
     }

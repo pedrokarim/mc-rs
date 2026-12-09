@@ -5,10 +5,10 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 
-use mc_rs_proto::packets::combat::{animate, animate_action};
+use mc_rs_proto::packets::combat::{animate, animate_action, animate_with_data};
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::ItemStack;
-use mc_rs_proto::packets::world::LevelSoundEvent;
+use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 use mc_rs_raknet::{RakNetServer, Reliability};
 use rand::Rng;
 use tracing::info;
@@ -23,6 +23,7 @@ use crate::effects::{EffectInstance, EffectKind};
 use crate::enchantments::EnchantmentKind;
 use crate::item_entities::{ItemEntityManager, PendingItemEntitySpawn};
 use crate::item_extra_data::enchantment_level;
+use crate::mace;
 use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::passive_entities::PassiveEntityManager;
 use crate::projectile::ray::Aabb;
@@ -198,15 +199,18 @@ impl World<'_> {
         let attacker = source.attacker.as_ref().map(|a| a.runtime_id);
         // Coup annulé par le délai d'invulnérabilité du mob : `source.cancelled`, comme chez PMMP (ni
         // recul ni usure de l'arme).
-        source.cancelled = !crate::apply_mob_damage_broadcast(
+        source.cancelled = !crate::apply_mob_hit_broadcast(
             self.mob_entities,
             self.connections,
             self.raknet,
             self.item_entities,
-            runtime_id,
-            source.final_damage(),
-            attacker,
-            source.cause,
+            crate::MobHit {
+                runtime_id,
+                damage: source.final_damage(),
+                attacker_runtime_id: attacker,
+                cause: source.cause,
+                armor_breach: source.armor_breach,
+            },
         );
     }
 
@@ -294,16 +298,29 @@ impl World<'_> {
         let target_player = self
             .player_by_runtime_id(target_runtime_id)
             .filter(|a| *a != attacker_addr);
-        let (target_feet, target_height, target_alive, target_kind) = match target_player {
-            Some(addr) => {
-                let t = &self.connections[&addr];
-                (t.feet_position(), PLAYER_HEIGHT, t.is_alive(), None)
-            }
-            None => match self.mob_entities.get(target_runtime_id) {
-                Some(mob) => (mob.base.position, mob.kind.size().1, true, Some(mob.kind)),
-                None => return false,
-            },
-        };
+        let (target_feet, target_height, target_alive, target_kind, target_on_ground) =
+            match target_player {
+                Some(addr) => {
+                    let t = &self.connections[&addr];
+                    (
+                        t.feet_position(),
+                        PLAYER_HEIGHT,
+                        t.is_alive(),
+                        None,
+                        t.on_ground,
+                    )
+                }
+                None => match self.mob_entities.get(target_runtime_id) {
+                    Some(mob) => (
+                        mob.base.position,
+                        mob.kind.size().1,
+                        true,
+                        Some(mob.kind),
+                        mob.base.on_ground,
+                    ),
+                    None => return false,
+                },
+            };
         if !target_alive {
             return false;
         }
@@ -311,19 +328,36 @@ impl World<'_> {
         let held = attacker.inventory.held_item().item.clone();
         let durable = crate::durability::durable_info(held.id);
         let is_trident = super::items::item_name(&held) == Some("minecraft:trident");
+        let is_mace = mace::is_mace(super::items::item_name(&held));
         let attack_points = if is_trident {
             trident::MELEE_DAMAGE
+        } else if is_mace {
+            mace::ATTACK_POINTS
         } else {
             durable.map_or(1, |d| d.attack_points()) as f32
         };
+        // Java `MaceItem::canSmashAttack` : chute de plus d'un bloc et demi, ni en vol ni en vol plané.
+        let fall = attacker.player.fall_distance;
+        let smash =
+            is_mace && !attacker.player.flying && !attacker.player.gliding && mace::can_smash(fall);
         let (strength, weakness) = attacker.attacker_effect_levels();
         let mut source = DamageSource::by_entity(
             attacker.as_attacker(),
-            DamageCause::EntityAttack,
+            if smash {
+                DamageCause::MaceSmash
+            } else {
+                DamageCause::EntityAttack
+            },
             attack_points,
             strength,
             weakness,
         );
+        source.armor_breach = mace::breach(enchantment_level(&held, EnchantmentKind::Breach));
+        let wind_burst = if smash {
+            enchantment_level(&held, EnchantmentKind::WindBurst)
+        } else {
+            0
+        };
         source.disables_shield =
             durable.is_some_and(|d| d.tool_type == crate::durability::ToolType::Axe);
         if !can_interact(attacker, target_feet, MAX_REACH_ENTITY)
@@ -367,6 +401,13 @@ impl World<'_> {
                 + impaling_bonus)
                 * weakness_damage_multiplier(weakness),
         );
+        if smash {
+            let density = enchantment_level(&held, EnchantmentKind::Density);
+            source.set_modifier(
+                DamageModifier::Smash,
+                mace::smash_bonus(fall) + mace::density_bonus(density, fall),
+            );
+        }
         if !attacker.is_sprinting
             && !attacker.player.flying
             && attacker.player.fall_distance > 0.0
@@ -378,6 +419,9 @@ impl World<'_> {
         }
         let attacker_rid = attacker.entity_runtime_id;
         let attacker_feet = attacker.feet_position();
+        let attacker_eyes = attacker.position;
+        let dimension = attacker.current_dimension;
+        let chunk_cache = attacker.chunk_cache.clone();
 
         match target_player {
             Some(addr) => {
@@ -432,18 +476,34 @@ impl World<'_> {
                 .to_all(packet_id::LEVEL_SOUND_EVENT, sound.encode());
             return false;
         }
+        // BDS 1.26.66.1 ne renvoie pas ce son à l'attaquant, dont le client le joue déjà (coups d'épée et de
+        // masse de `cx-mace-sword` et `cx-mace-enchant`).
         let sound = LevelSoundEvent::player_sound(LevelSoundEvent::ATTACK_STRONG, sound_pos);
         attacker
             .player
             .out
-            .to_all(packet_id::LEVEL_SOUND_EVENT, sound.encode());
+            .to_viewers
+            .push((packet_id::LEVEL_SOUND_EVENT, sound.encode()));
         if source.modifier(DamageModifier::Critical) > 0.0 {
-            let anim = animate(animate_action::CRITICAL_HIT, target_runtime_id);
+            let anim = animate_with_data(
+                animate_action::CRITICAL_HIT,
+                target_runtime_id,
+                CRITICAL_HIT_DATA,
+            );
             attacker.player.out.to_all(packet_id::ANIMATE, anim);
         }
         if source.modifier(DamageModifier::WeaponEnchantments) > 0.0 {
             let anim = animate(animate_action::MAGIC_CRITICAL_HIT, target_runtime_id);
             attacker.player.out.to_all(packet_id::ANIMATE, anim);
+        }
+        if smash {
+            smash_attacker(
+                attacker,
+                target_feet,
+                attacker_eyes,
+                mace::smash_sound(target_on_ground, fall),
+                wind_burst,
+            );
         }
 
         // MeleeWeaponEnchantment::onPostAttack
@@ -474,11 +534,33 @@ impl World<'_> {
             }
         }
 
+        if smash {
+            self.smash_neighbours(target_runtime_id, target_feet, dimension);
+            if wind_burst > 0 {
+                // shortcut: la rafale n'actionne ni porte ni bouton, jamais relevé sur BDS ; à mesurer avec une
+                // porte près de la cible
+                if let Ok(mut cache) = chunk_cache.lock() {
+                    let blocks = crate::block::world::BlockWorld::new(&mut cache);
+                    crate::effect_reactions::wind::push_entities(
+                        self,
+                        &blocks,
+                        dimension,
+                        attacker_feet,
+                        mace::WIND_BURST_RADIUS,
+                        mace::wind_burst_launch(wind_burst),
+                        Some(attacker_rid),
+                    );
+                }
+            }
+        }
+
         // Usure de l'arme et épuisement, si l'attaquant a survécu (épines).
         if let Some(attacker) = self.connections.get_mut(&attacker_addr) {
             if attacker.is_alive() {
                 if let Some(durable) = durable {
                     attacker.damage_held_item(durable.attack_wear());
+                } else if is_mace {
+                    attacker.damage_held_item(mace::ATTACK_WEAR);
                 }
                 attacker.hunger.exhaust(&mut attacker.attributes, 0.1);
             }
@@ -490,6 +572,78 @@ impl World<'_> {
             source.final_damage()
         );
         true
+    }
+
+    /// Recul des entités proches de la cible d'un coup écrasant (Java `MaceItem::knockback`), avec la
+    /// poussée de BDS (`mace::neighbour_knockback`). Cible et attaquant ne bougent pas.
+    fn smash_neighbours(&mut self, target_runtime_id: u64, target_feet: [f32; 3], dimension: i32) {
+        // shortcut: les joueurs proches ne sont pas repoussés, jamais mesuré sur BDS ; à relever avec deux bots
+        for mob in self.mob_entities.all_mut().filter(|mob| {
+            mob.base.dimension == dimension && mob.base.entity_runtime_id != target_runtime_id
+        }) {
+            let offset = std::array::from_fn(|axis| mob.base.position[axis] - target_feet[axis]);
+            let resistance = crate::mob_definitions::get(mob.kind.actor_type())
+                .and_then(|d| d.knockback_resistance)
+                .unwrap_or(0.0);
+            if let Some(push) = mace::neighbour_knockback(offset, resistance) {
+                let velocity = &mut mob.base.velocity;
+                velocity[0] += push[0];
+                velocity[2] += push[2];
+                // Comme le recul d'un coup, BDS ignore la vitesse verticale au repos (-0,078).
+                velocity[1] = velocity[1].max(0.0) + push[1];
+            }
+        }
+    }
+}
+
+/// Effets du coup écrasant sur l'attaquant, dans l'ordre des paquets de BDS : vitesse annulée, poussière
+/// aux pieds de la cible, envol de Charge venteuse, puis les sons. La chute repart de zéro : le reste de la
+/// Donnée de l'Animate du coup critique sur BDS 1.26.66.1.
+const CRITICAL_HIT_DATA: f32 = 55.0;
+
+/// descente (ou celle qui suit l'envol) fait ses dégâts habituels à l'atterrissage.
+fn smash_attacker(
+    attacker: &mut Connection,
+    target_feet: [f32; 3],
+    attacker_eyes: [f32; 3],
+    sound: &'static str,
+    wind_burst: u8,
+) {
+    attacker.player.fall_distance = 0.0;
+    attacker.set_motion([0.0; 3]);
+    let dust = LevelEvent {
+        event_id: LevelEvent::PARTICLE_SMASH_ATTACK_GROUND_DUST,
+        position: target_feet,
+        event_data: 0,
+    };
+    attacker
+        .player
+        .out
+        .to_all(packet_id::LEVEL_EVENT, dust.encode());
+    let feet = attacker.feet_position();
+    if wind_burst > 0 {
+        attacker.set_motion([0.0, mace::wind_burst_launch(wind_burst), 0.0]);
+        let gust = LevelEvent {
+            event_id: LevelEvent::PARTICLE_WIND_EXPLOSION,
+            position: feet,
+            event_data: mace::WIND_BURST_PARTICLE_DATA,
+        };
+        attacker
+            .player
+            .out
+            .to_all(packet_id::LEVEL_EVENT, gust.encode());
+    }
+    let smash = LevelSoundEvent::world_sound(sound, attacker_eyes);
+    attacker
+        .player
+        .out
+        .to_all(packet_id::LEVEL_SOUND_EVENT, smash.encode());
+    if wind_burst > 0 {
+        let burst = LevelSoundEvent::world_sound("wind_charge.burst", feet);
+        attacker
+            .player
+            .out
+            .to_all(packet_id::LEVEL_SOUND_EVENT, burst.encode());
     }
 }
 

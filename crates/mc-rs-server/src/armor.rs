@@ -105,13 +105,23 @@ pub fn wear_slot(item_network_id: i32) -> Option<usize> {
 /// en plastron de fer (6 points) : 2,46. Tous suivent la formule de Java,
 /// `d × (1 − min(20, max(a / 5, a − d / (2 + t / 4))) / 25)`, et pas les 4 % par point de PMMP.
 pub fn armor_reduction(damage: f32, armor: f32, toughness: f32) -> f32 {
+    armor_reduction_with_breach(damage, armor, toughness, 0.0)
+}
+
+/// [`armor_reduction`] quand l'arme porte Brèche : `breach` est retiré de la part retenue par l'armure
+/// (voir `mace::breach`).
+///
+/// BDS plafonne l'armure à 20 points : un zombie en diamant (20 points, plus ses 2 points naturels) perd
+/// 1,56 point sur un coup de 6, comme avec 20 points (22 en laisseraient 1,2) ; `cx-mace-enchant-v8`.
+pub fn armor_reduction_with_breach(damage: f32, armor: f32, toughness: f32, breach: f32) -> f32 {
     if armor <= 0.0 {
         return damage;
     }
+    let armor = armor.min(20.0);
     let effective = (armor / 5.0)
         .max(armor - damage / (2.0 + toughness / 4.0))
         .min(20.0);
-    damage * (1.0 - effective / 25.0)
+    damage * (1.0 - (effective / 25.0 - breach).clamp(0.0, 1.0))
 }
 
 #[cfg(test)]
@@ -126,6 +136,8 @@ mod tests {
         // Coup de zombie (3) sur un joueur en plastron de fer.
         assert!((armor_reduction(3.0, 6.0, 0.0) - 2.46).abs() < 1e-3);
         assert_eq!(armor_reduction(7.0, 0.0, 0.0), 7.0);
+        // Coup de masse (6) sur un zombie en diamant : 22 points, plafonnés à 20.
+        assert!((armor_reduction(6.0, 22.0, 8.0) - 1.56).abs() < 1e-3);
     }
 
     #[test]

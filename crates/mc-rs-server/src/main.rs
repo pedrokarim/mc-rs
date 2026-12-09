@@ -81,6 +81,7 @@ pub mod liquid_flow;
 pub mod liquids;
 pub mod logging;
 pub mod loot_table;
+pub mod mace;
 #[allow(dead_code)]
 mod menu_forge;
 #[allow(dead_code)]
@@ -2439,6 +2440,44 @@ fn apply_mob_damage_broadcast(
     attacker_runtime_id: Option<u64>,
     cause: crate::event::entity::DamageCause,
 ) -> bool {
+    apply_mob_hit_broadcast(
+        mob_entities,
+        connections,
+        raknet,
+        item_entities,
+        MobHit {
+            runtime_id,
+            damage,
+            attacker_runtime_id,
+            cause,
+            armor_breach: 0.0,
+        },
+    )
+}
+
+/// Coup porté à un mob, avec la part d'armure que Brèche retire.
+struct MobHit {
+    runtime_id: u64,
+    damage: f32,
+    attacker_runtime_id: Option<u64>,
+    cause: crate::event::entity::DamageCause,
+    armor_breach: f32,
+}
+
+fn apply_mob_hit_broadcast(
+    mob_entities: &mut crate::mob_entities::MobEntityManager,
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    item_entities: &mut crate::item_entities::ItemEntityManager,
+    hit: MobHit,
+) -> bool {
+    let MobHit {
+        runtime_id,
+        damage,
+        attacker_runtime_id,
+        cause,
+        armor_breach,
+    } = hit;
     // Type et dimension AVANT (le mob peut être retiré s'il meurt). Aucun son de coup ni de mort : sur
     // toutes les captures de BDS 1.26.66.1 (des milliers de coups), le client les joue d'après l'ActorEvent.
     let info = mob_entities
@@ -2446,9 +2485,14 @@ fn apply_mob_damage_broadcast(
         .find(|e| e.base.entity_runtime_id == runtime_id)
         .map(|e| (e.kind.actor_type(), e.base.dimension));
     let looting = player_looting_level(connections, attacker_runtime_id);
-    let Some(result) =
-        mob_entities.apply_attack(runtime_id, damage, attacker_runtime_id, cause, looting)
-    else {
+    let Some(result) = mob_entities.apply_attack_with_breach(
+        runtime_id,
+        damage,
+        attacker_runtime_id,
+        cause,
+        looting,
+        armor_breach,
+    ) else {
         return false;
     };
     let unique = runtime_id as i64;

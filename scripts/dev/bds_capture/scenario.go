@@ -30,6 +30,11 @@ import (
 //	{"attack": "minecraft:boat"}              clic gauche (UseItemOnEntity, attack)
 //	{"interact": {"type": "minecraft:boat", "action": 3}}   paquet Interact (3 sortie de véhicule, 4 survol)
 //	{"move": [dx, dy, dz]}                    déplace la position envoyée dans PlayerAuthInput
+//	{"fall": {"from": [0.5, 210, 0.5], "floor": 200, "attack": "minecraft:zombie", "ticks": 12}}
+//	                                          téléportation des pieds en from (commande tp), puis chute avec la
+//	                                          gravité du client jusqu'au sol (hauteur des pieds), dès le MovePlayer
+//	                                          de la téléportation, comme le client ; coup sur l'entité la plus proche
+//	                                          de ce type après ce nombre de ticks de chute, regard tourné vers elle
 //	{"input": {"move": [x, z], "flags": [45], "seconds": 1}}   entrées de mouvement pendant une durée
 //	{"vehicle": "minecraft:boat"}             le véhicule prédit (ClientPredictedVehicle), "" pour aucun
 //	{"look": [tangage, lacet]}                oriente le regard envoyé dans PlayerAuthInput (degrés)
@@ -61,6 +66,7 @@ type scenarioStep struct {
 	Attack   string          `json:"attack,omitempty"`
 	Interact *scenarioAction `json:"interact,omitempty"`
 	Move     []float32       `json:"move,omitempty"`
+	Fall     *scenarioFall   `json:"fall,omitempty"`
 	Input    *scenarioInput  `json:"input,omitempty"`
 	Vehicle  *string         `json:"vehicle,omitempty"`
 	Stack    []stackAction   `json:"stack_request,omitempty"`
@@ -111,6 +117,14 @@ type scenarioAction struct {
 	Action uint8  `json:"action"`
 }
 
+// scenarioFall : chute jusqu'au sol, avec un coup facultatif pendant la chute.
+type scenarioFall struct {
+	From   []float32 `json:"from"`
+	Floor  float32   `json:"floor"`
+	Attack string    `json:"attack"`
+	Ticks  uint64    `json:"ticks"`
+}
+
 type scenarioInput struct {
 	Move    []float32 `json:"move"`
 	Flags   []int32   `json:"flags"`
@@ -130,6 +144,17 @@ type scenarioState struct {
 	flags     []int32
 	vehicle   int64
 	tick      uint64
+	// Chute en cours (étape fall) : vitesse verticale, hauteur du sol sous les pieds, entité regardée.
+	falling   bool
+	vy        float32
+	floor     float32
+	lookAtRID uint64
+	// fallOnTeleport : la chute commence au MovePlayer de la téléportation attendue ; fallStart : son tick.
+	fallOnTeleport bool
+	fallStart      uint64
+	// landed : posé après une chute. Le bot envoie alors VerticalCollision, comme le vrai client : mc-rs en
+	// tire l'appui au sol (et les dégâts de chute), BDS le calcule lui-même.
+	landed bool
 	// Téléportation (MovePlayer) à acquitter par InputFlagHandledTeleport au PlayerAuthInput suivant :
 	// tant qu'elle ne l'est pas, BDS ignore les actions du joueur.
 	teleportAck bool
@@ -162,6 +187,34 @@ func (s *scenarioState) noteInventoryStack(slot uint32, id int32) {
 		s.stacks[[2]byte{protocol.ContainerInventory, byte(slot)}] = id
 	}
 	s.stacks[[2]byte{protocol.ContainerCombinedHotBarAndInventory, byte(slot)}] = id
+}
+
+// fallTick fait tomber le bot d'un tick (gravityTick) et tourne le regard vers l'entité visée ; appelé sous s.mu à
+// chaque PlayerAuthInput.
+func (s *scenarioState) fallTick() {
+	if !s.falling {
+		return
+	}
+	s.gravityTick()
+	if e, ok := s.entities[s.lookAtRID]; ok {
+		d := e.position.Add(mgl32.Vec3{0, 0.9, 0}).Sub(s.position)
+		s.yaw = float32(math.Atan2(float64(-d.X()), float64(d.Z())) * 180 / math.Pi)
+		s.pitch = float32(-math.Atan2(float64(d.Y()), math.Hypot(float64(d.X()), float64(d.Z()))) * 180 / math.Pi)
+	}
+}
+
+// gravityTick fait tomber le bot d'un tick, jusqu'au sol : déplacement de la vitesse, puis vitesse - 0,08 et
+// × 0,98, comme le bot du banc de parité (parity_survival.go). Dans l'autre ordre, BDS 1.26.66.1 corrige le bot en
+// pleine chute ; dans celui-ci, jamais.
+func (s *scenarioState) gravityTick() {
+	next := s.position.Y() - 1.62 + s.vy
+	if next <= s.floor {
+		s.position[1] = s.floor + 1.62
+		s.falling, s.vy, s.landed = false, 0, true
+		return
+	}
+	s.position[1] = next + 1.62
+	s.vy = (s.vy - 0.08) * 0.98
 }
 
 func (s *scenarioState) nearest(kind string) (uint64, trackedEntity, bool) {
@@ -328,13 +381,36 @@ func scenario(args []string) {
 					}
 					st.entities[p.EntityRuntimeID] = e
 				}
+			case *packet.SetActorMotion:
+				// Le vrai client applique la vitesse que le serveur lui impose (coup écrasant, Charge venteuse).
+				if p.EntityRuntimeID == gd.EntityRuntimeID && st.falling {
+					st.vy = p.Velocity.Y()
+				}
 			case *packet.MovePlayer:
 				if p.EntityRuntimeID == gd.EntityRuntimeID {
 					st.position = p.Position
 					st.teleportAck = true
+					if st.fallOnTeleport {
+						st.fallOnTeleport = false
+						st.falling, st.vy, st.fallStart = true, 0, st.tick
+					}
 				} else if e, ok := st.entities[p.EntityRuntimeID]; ok {
 					e.position = p.Position
 					st.entities[p.EntityRuntimeID] = e
+				}
+			case *packet.CorrectPlayerMovePrediction:
+				// Pendant une chute, le serveur corrige la position et la vitesse : le bot repart de là, comme le client.
+				// La correction vaut pour le tick p.Tick : comme le client, le bot repart de cet état et rejoue la
+				// gravité des ticks déjà envoyés depuis, sans quoi il tombe en retard sur le serveur.
+				if st.falling && p.PredictionType == packet.PredictionTypePlayer {
+					st.position = p.Position
+					st.vy = p.Delta.Y()
+					replayed := 0
+					for t := p.Tick; t < st.tick && st.falling; t++ {
+						st.gravityTick()
+						replayed++
+					}
+					log.Printf("chute corrigée : %v, vitesse %.4f au tick %d, %d tick(s) rejoué(s)", p.Position, p.Delta.Y(), p.Tick, replayed)
 				}
 			case *packet.ChangeDimension:
 				// Position d'arrivée : mc-rs n'envoie pas de MovePlayer après le changement de dimension.
@@ -410,7 +486,11 @@ func scenario(args []string) {
 			}
 			st.mu.Lock()
 			st.tick++
+			st.fallTick()
 			flags := st.flags
+			if st.landed && !st.falling {
+				flags = append(append([]int32(nil), flags...), packet.InputFlagVerticalCollision)
+			}
 			if st.teleportAck {
 				flags = append(append([]int32(nil), flags...), packet.InputFlagHandledTeleport)
 				st.teleportAck = false
@@ -493,6 +573,76 @@ func scenario(args []string) {
 		}})
 	}
 
+	// fall : chute jusqu'au sol ; le coup part juste après le PlayerAuthInput du tick de chute demandé.
+	fall := func(f *scenarioFall) {
+		st.mu.Lock()
+		var rid uint64
+		var target trackedEntity
+		if f.Attack != "" {
+			// L'entité de ce type apparue en dernier : celle de l'essai précédent, tuée juste avant, reste connue
+			// jusqu'à son RemoveActor, envoyé après l'animation de mort.
+			for id, e := range st.entities {
+				if e.kind == f.Attack && id > rid {
+					rid, target = id, e
+				}
+			}
+			if rid == 0 {
+				log.Printf("chute : aucune entité %s connue", f.Attack)
+			}
+		}
+		st.lookAtRID = rid
+		st.floor, st.vy = f.Floor, 0
+		if len(f.From) == 3 {
+			st.fallOnTeleport = true
+			st.mu.Unlock()
+			run(fmt.Sprintf("tp @a[name=Steve] %g %g %g", f.From[0], f.From[1], f.From[2]))
+			for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(2 * time.Millisecond) {
+				st.mu.Lock()
+				started := st.falling
+				st.mu.Unlock()
+				if started {
+					break
+				}
+			}
+			st.mu.Lock()
+		} else {
+			st.falling, st.fallStart = true, st.tick
+		}
+		from := st.position.Y() - 1.62
+		startTick := st.fallStart
+		st.mu.Unlock()
+		if rid != 0 {
+			_ = conn.WritePacket(&packet.Interact{ActionType: packet.InteractActionMouseOverEntity, TargetEntityRuntimeID: rid, Position: protocol.Option(mgl32.Vec3{0, 0.9, 0})})
+		}
+		attacked := rid == 0
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(2 * time.Millisecond) {
+			st.mu.Lock()
+			falling, elapsed := st.falling, st.tick-startTick
+			if !attacked && (elapsed >= f.Ticks || !falling) {
+				attacked = true
+				if e, ok := st.entities[rid]; ok {
+					target = e
+				}
+				held, slot, pos := st.inventory[uint32(st.held)], st.held, st.position
+				st.mu.Unlock()
+				log.Printf("chute : coup sur %s au tick %d, pieds à %.4f (chute de %.4f depuis %.4f), en chute : %v",
+					f.Attack, elapsed, pos.Y()-1.62, from-(pos.Y()-1.62), from, falling)
+				_ = conn.WritePacket(&packet.InventoryTransaction{TransactionData: &protocol.UseItemOnEntityTransactionData{
+					TargetEntityRuntimeID: rid, ActionType: protocol.UseItemOnEntityActionAttack, HotBarSlot: int32(slot),
+					HeldItem: held, Position: pos, ClickedPosition: target.position.Add(mgl32.Vec3{0, 0.9, 0}),
+				}})
+				continue
+			}
+			st.mu.Unlock()
+			if !falling && attacked {
+				break
+			}
+		}
+		st.mu.Lock()
+		st.falling, st.vy, st.lookAtRID = false, 0, 0
+		st.mu.Unlock()
+	}
+
 	for i, step := range steps {
 		switch {
 		case step.Cmd != "":
@@ -525,6 +675,8 @@ func scenario(args []string) {
 			st.mu.Lock()
 			st.position = st.position.Add(mgl32.Vec3{step.Move[0], step.Move[1], step.Move[2]})
 			st.mu.Unlock()
+		case step.Fall != nil:
+			fall(step.Fall)
 		case step.Input != nil:
 			st.mu.Lock()
 			st.moveVec = mgl32.Vec2{step.Input.Move[0], step.Input.Move[1]}

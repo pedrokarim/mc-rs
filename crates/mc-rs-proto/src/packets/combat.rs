@@ -116,11 +116,20 @@ pub fn animate(action: u8, actor_runtime_id: u64) -> Vec<u8> {
 /// `packet/animate.go`, CloudburstProtocol `AnimateSerializer_v2225`. Sans la main, gophertunnel et le
 /// client lisent au-delà de la fin du paquet.
 pub fn animate_from(action: u8, actor_runtime_id: u64, source: Option<&str>) -> Vec<u8> {
+    encode_animate(action, actor_runtime_id, 0.0, source)
+}
+
+/// Animate avec une donnée : BDS 1.26.66.1 met 55 dans celle du coup critique (épée comme masse).
+pub fn animate_with_data(action: u8, actor_runtime_id: u64, data: f32) -> Vec<u8> {
+    encode_animate(action, actor_runtime_id, data, None)
+}
+
+fn encode_animate(action: u8, actor_runtime_id: u64, data: f32, source: Option<&str>) -> Vec<u8> {
     const HAND_SLOT_MAIN: u8 = 0;
     let mut w = ProtoWriter::with_capacity(24);
     w.write_u8(action);
     w.write_var_u64(actor_runtime_id);
-    w.write_f32_le(0.0);
+    w.write_f32_le(data);
     w.write_bool(source.is_some());
     if let Some(source) = source {
         w.write_string(source);

@@ -43,6 +43,9 @@ pub enum DamageCause {
     Wither,
     /// Éclair (absent de PMMP) : BDS 1.26.66.1 met 24 dans l'ActorEvent du coup (`lightning.rs`).
     Lightning,
+    /// Coup écrasant de la masse (absent de PMMP) : BDS 1.26.66.1 met 34 dans l'ActorEvent du coup, 2
+    /// pour un coup de masse qui n'écrase pas.
+    MaceSmash,
 }
 
 impl DamageCause {
@@ -69,6 +72,7 @@ impl DamageCause {
             Self::Freezing => 27,
             Self::Wither => 15,
             Self::Lightning => 24,
+            Self::MaceSmash => 34,
             Self::Custom => -1,
         }
     }
@@ -150,5 +154,6 @@ mod tests {
         // Donnée de l'ActorEvent de coup relevée sur BDS 1.26.66.1 : poison (magie) et `/damage`.
         assert_eq!(DamageCause::Magic.actor_damage_cause(), 14);
         assert_eq!(DamageCause::Custom.actor_damage_cause(), -1);
+        assert_eq!(DamageCause::MaceSmash.actor_damage_cause(), 34);
     }
 }
