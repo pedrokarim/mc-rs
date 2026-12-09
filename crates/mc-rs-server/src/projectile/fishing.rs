@@ -24,10 +24,10 @@ pub const THROW_FORCE: f64 = 0.8;
 /// Usure de la canne : au lancer, et au moulinet d'une entité accrochée.
 pub const DURABILITY_COST_CAST: u32 = 1;
 pub const DURABILITY_COST_ENTITY: u32 = 3;
-/// Attente avant l'approche d'un poisson, réduite de 100 ticks par niveau d'Appât.
-const MIN_WAIT_TIME: i32 = 100;
-const MAX_WAIT_TIME: i32 = 600;
-const LURE_TIME_REDUCTION: i32 = 100;
+/// Attente avant l'approche sur BDS 1.26.66.1, en secondes de jeu.
+const WAIT_SECONDS: std::ops::Range<i32> = 5..30;
+const LURE_SECONDS_PER_LEVEL: i32 = 5;
+const TICKS_PER_SECOND: i32 = 20;
 const MAX_DISTANCE_FROM_OWNER_SQUARED: f64 = 32.0 * 32.0;
 /// `EntityAgeComponentImpl(1200)` : un hameçon dure une minute.
 const MAX_AGE: u32 = 1200;
@@ -38,10 +38,13 @@ const SIZE: f64 = 0.25;
 /// Physique d'un projectile Allay hors de l'eau.
 const GRAVITY: f64 = 0.03;
 const DRAG: f64 = 0.01;
-/// `ParticleIds` (BUBBLE, WATER_WAKE), envoyés en `LevelEvent` avec `ADD_PARTICLE_MASK`.
+/// `ParticleIds` (BUBBLE), envoyé en `LevelEvent` avec `ADD_PARTICLE_MASK`.
 const PARTICLE_BUBBLE: i32 = 1;
-const PARTICLE_WATER_WAKE: i32 = 27;
 const ADD_PARTICLE_MASK: i32 = 0x4000;
+/// `EntityDataTypes.FISH_X`, `FISH_Z`, `FISH_ANGLE` dans Bedrock_v291 (Cloudburst).
+const FISH_X: u32 = 33;
+const FISH_Z: u32 = 34;
+const FISH_ANGLE: u32 = 35;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
@@ -88,7 +91,7 @@ pub struct FishingHook {
     in_open_water: bool,
     fishing_timer: i32,
     attract_timer: i32,
-    fish_position: Option<Vec3>,
+    attract_angle: f64,
     open_water_check_counter: u32,
     age: u32,
     pub despawn: bool,
@@ -133,7 +136,7 @@ impl FishingHook {
             in_open_water: true,
             fishing_timer: 0,
             attract_timer: 0,
-            fish_position: None,
+            attract_angle: 0.0,
             open_water_check_counter: 0,
             age: 0,
             despawn: false,
@@ -324,17 +327,16 @@ impl FishingHook {
             State::Waiting => {
                 self.fishing_timer -= 1;
                 if self.fishing_timer <= 0 {
-                    if rng.gen_range(0..100) < 90 {
-                        self.start_attracting(rng);
-                    } else {
-                        self.start_waiting(cache, raining, rng);
-                    }
+                    self.start_attracting(rng);
                 }
             }
             State::Attracting => {
                 self.attract_timer -= 1;
-                if self.attract_timer <= 0 || self.attract_fish(rng) {
+                if self.attract_timer <= 0 {
                     self.start_caught(rng);
+                } else if self.fish_over_water(cache) {
+                    self.actor_event(actor_event::FISH_HOOK_POSITION);
+                    self.metadata_dirty = true;
                 }
             }
             State::Caught => {
@@ -357,30 +359,21 @@ impl FishingHook {
     fn start_attracting(&mut self, rng: &mut impl Rng) {
         self.state = State::Attracting;
         self.attract_timer = rng.gen_range(20..80);
-        // Poisson virtuel à 1 à 4 blocs de l'hameçon.
-        let distance = 1.0 + rng.gen::<f64>() * 3.0;
-        let angle = rng.gen::<f64>() * std::f64::consts::TAU;
-        self.fish_position = Some([
-            self.position[0] + angle.cos() * distance,
-            self.position[1],
-            self.position[2] + angle.sin() * distance,
-        ]);
+        // shortcut: angle constant pendant l'approche, relever la loi du changement d'angle de BDS
+        self.attract_angle = rng.gen::<f64>() * std::f64::consts::TAU;
     }
 
-    /// `attractFish` : le poisson avance de 10 % de la distance restante, avec un sillage 85 fois sur 100.
-    fn attract_fish(&mut self, rng: &mut impl Rng) -> bool {
-        let Some(mut fish) = self.fish_position else {
-            return true;
-        };
-        fish[0] += (self.position[0] - fish[0]) * 0.1;
-        fish[2] += (self.position[2] - fish[2]) * 0.1;
-        self.fish_position = Some(fish);
-        if rng.gen_range(0..100) < 85 {
-            self.particle(fish, PARTICLE_WATER_WAKE);
-        }
-        let dx = self.position[0] - fish[0];
-        let dz = self.position[2] - fish[2];
-        (dx * dx + dz * dz).sqrt() < 0.15
+    /// BDS envoie un décalage relatif à l'hameçon dont le rayon diminue de 0,1 bloc par tick.
+    fn fish_offset(&self) -> [f64; 2] {
+        let distance = f64::from(self.attract_timer) * 0.1;
+        let (sin, cos) = self.attract_angle.sin_cos();
+        [sin * distance, cos * distance]
+    }
+
+    fn fish_over_water(&self, cache: &ChunkCache) -> bool {
+        let [dx, dz] = self.fish_offset();
+        let [x, y, z] = self.position;
+        water_at(cache, [x + dx, y, z + dz].map(|c| c.floor() as i32))
     }
 
     /// `startCaught` puis `fishBites` : 10 ticks pour ferrer, l'hameçon plonge, bulles.
@@ -388,14 +381,7 @@ impl FishingHook {
         self.state = State::Caught;
         self.fishing_timer = 10;
         self.motion = [0.0, -0.2, 0.0];
-        for event in [
-            actor_event::FISH_HOOK_BUBBLE,
-            actor_event::FISH_HOOK_HOOK,
-            actor_event::FISH_HOOK_TEASE,
-        ] {
-            let payload = combat_packets::encode_actor_event(self.unique_id as u64, event, 0);
-            self.pending.push((packet_id::ACTOR_EVENT, payload));
-        }
+        self.actor_event(actor_event::FISH_HOOK_HOOK);
         for _ in 0..5 {
             let at = [
                 self.position[0] + rng.gen::<f64>() * 0.5 - 0.25,
@@ -404,6 +390,11 @@ impl FishingHook {
             ];
             self.particle(at, PARTICLE_BUBBLE);
         }
+    }
+
+    fn actor_event(&mut self, event: u32) {
+        let payload = combat_packets::encode_actor_event(self.unique_id as u64, event, 0);
+        self.pending.push((packet_id::ACTOR_EVENT, payload));
     }
 
     fn particle(&mut self, at: Vec3, particle: i32) {
@@ -455,7 +446,7 @@ impl FishingHook {
             return reel;
         }
         if self.state == State::Caught {
-            let item = fishing_loot(self.luck, self.lure, self.in_open_water, rng);
+            let item = fishing_loot(self.luck, self.in_open_water, rng);
             reel.catch = Some((item, to_f32(self.position), to_f32(motion)));
             reel.experience = Some((to_f32(owner_feet), rng.gen_range(1..7)));
         }
@@ -478,7 +469,7 @@ impl FishingHook {
         let flags = entity_flags::HAS_GRAVITY
             | entity_flags::CAN_SHOW_NAMETAG
             | entity_flags::HAS_COLLISION;
-        vec![
+        let mut metadata = vec![
             (meta::FLAGS, meta::TYPE_LONG, MetadataValue::Long(flags)),
             (
                 meta::OWNER_EID,
@@ -503,7 +494,20 @@ impl FishingHook {
                 meta::TYPE_FLOAT,
                 MetadataValue::Float(SIZE as f32),
             ),
-        ]
+        ];
+        if self.state == State::Attracting {
+            let [x, z] = self.fish_offset();
+            metadata.extend([
+                (FISH_X, meta::TYPE_FLOAT, MetadataValue::Float(x as f32)),
+                (FISH_Z, meta::TYPE_FLOAT, MetadataValue::Float(z as f32)),
+                (
+                    FISH_ANGLE,
+                    meta::TYPE_FLOAT,
+                    MetadataValue::Float(self.attract_angle as f32),
+                ),
+            ]);
+        }
+        metadata
     }
 
     fn base(&self) -> EntityBase {
@@ -553,28 +557,17 @@ impl FishingHook {
     }
 }
 
-/// `calculateWaitTime` : 100 à 600 ticks moins 100 par niveau d'Appât (20 ticks au moins, 20 d'écart au
-/// moins), doublés à l'abri, × 1,333 à l'abri sous la pluie, × 0,8 sous la pluie à découvert.
+/// Le tirage en secondes précède la réduction d'Appât et le plancher d'une seconde.
+/// Les coefficients de pluie et d'abri viennent d'Allay.
 fn wait_time(lure: u8, sees_sky: bool, raining: bool, rng: &mut impl Rng) -> i32 {
-    let reduction = i32::from(lure) * LURE_TIME_REDUCTION;
-    let mut min = (MIN_WAIT_TIME - reduction).max(20);
-    let mut max = (min + 20).max(MAX_WAIT_TIME - reduction);
+    let reduction = i32::from(lure) * LURE_SECONDS_PER_LEVEL;
+    let ticks = (rng.gen_range(WAIT_SECONDS) - reduction).max(1) * TICKS_PER_SECOND;
     match (sees_sky, raining) {
-        (false, true) => {
-            min = (f64::from(min) * 1.333) as i32;
-            max = (f64::from(max) * 1.333) as i32;
-        }
-        (false, false) => {
-            min *= 2;
-            max *= 2;
-        }
-        (true, true) => {
-            min = (f64::from(min) * 0.8) as i32;
-            max = (f64::from(max) * 0.8) as i32;
-        }
-        (true, false) => {}
+        (false, true) => (f64::from(ticks) * 1.333) as i32,
+        (false, false) => ticks * 2,
+        (true, true) => ticks * 4 / 5,
+        (true, false) => ticks,
     }
-    rng.gen_range(min..=max)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -657,19 +650,18 @@ const LOOT: &[Loot] = &[
     loot("minecraft:tripwire_hook", Category::Junk, 10.0),
 ];
 
-/// Part de chaque catégorie (`FishingLootTable::selectLoot`) : la Chance de la mer augmente les trésors, elle
-/// et l'Appât réduisent les déchets.
-fn category_chances(luck: u8, lure: u8) -> (f32, f32) {
-    let (luck, lure) = (f32::from(luck), f32::from(lure));
-    let treasure = (0.05 + 0.021 * luck - 0.021 * lure).max(0.0);
-    let junk = (0.10 - 0.0195 * luck - 0.0195 * lure).max(0.0);
+/// Sur BDS, `loot_tables/gameplay/fishing.json` applique la Chance de la mer aux poids des catégories.
+fn category_chances(luck: u8) -> (f32, f32) {
+    let luck = f32::from(luck);
+    let treasure = 0.05 + 0.021 * luck;
+    let junk = (0.10 - 0.0195 * luck).max(0.0);
     (treasure, junk)
 }
 
 /// `FishingLootTable::selectLoot` : catégorie, puis entrée au poids. Hors de l'eau libre, un trésor devient
 /// un déchet.
-pub fn fishing_loot(luck: u8, lure: u8, open_water: bool, rng: &mut impl Rng) -> ItemStack {
-    let (treasure, junk) = category_chances(luck, lure);
+pub fn fishing_loot(luck: u8, open_water: bool, rng: &mut impl Rng) -> ItemStack {
+    let (treasure, junk) = category_chances(luck);
     let fish = 1.0 - treasure - junk;
     let roll = rng.gen::<f32>();
     let category = if roll < fish {
@@ -713,21 +705,29 @@ mod tests {
     #[test]
     fn wait_time_follows_lure_sky_and_rain() {
         let mut rng = StdRng::seed_from_u64(1);
-        for _ in 0..200 {
-            assert!((100..=600).contains(&wait_time(0, true, false, &mut rng)));
-            // Appât III : 20 à 300 ticks.
-            assert!((20..=300).contains(&wait_time(3, true, false, &mut rng)));
-            assert!((200..=1200).contains(&wait_time(0, false, false, &mut rng)));
-            assert!((80..=480).contains(&wait_time(0, true, true, &mut rng)));
-            assert!((133..=799).contains(&wait_time(0, false, true, &mut rng)));
+        for level in 0..=3 {
+            let mut observed = std::collections::BTreeSet::new();
+            for _ in 0..512 {
+                observed.insert(wait_time(level, true, false, &mut rng));
+            }
+            let min = if level == 0 { 100 } else { 20 };
+            let max = 580 - i32::from(level) * 100;
+            assert_eq!(observed, (min..=max).step_by(20).collect());
         }
+        let dry = wait_time(0, true, false, &mut rng.clone());
+        assert_eq!(wait_time(0, false, false, &mut rng.clone()), dry * 2);
+        assert_eq!(wait_time(0, true, true, &mut rng.clone()), dry * 4 / 5);
+        assert_eq!(
+            wait_time(0, false, true, &mut rng),
+            (f64::from(dry) * 1.333) as i32
+        );
     }
 
     #[test]
     fn luck_raises_treasure_and_lowers_junk() {
-        let (treasure, junk) = category_chances(0, 0);
+        let (treasure, junk) = category_chances(0);
         assert!((treasure - 0.05).abs() < 1e-6 && (junk - 0.10).abs() < 1e-6);
-        let (treasure, junk) = category_chances(3, 0);
+        let (treasure, junk) = category_chances(3);
         assert!((treasure - 0.113).abs() < 1e-6 && (junk - 0.0415).abs() < 1e-6);
     }
 
@@ -741,7 +741,7 @@ mod tests {
             .collect();
         let mut fish = 0;
         for _ in 0..2000 {
-            let item = fishing_loot(3, 0, false, &mut rng);
+            let item = fishing_loot(3, false, &mut rng);
             let name = crate::player::items::item_name(&item).unwrap();
             assert!(!treasures.contains(&name), "{name}");
             if matches!(name, "minecraft:cod" | "minecraft:salmon") {
@@ -785,11 +785,15 @@ mod tests {
             }
         }
         assert!(bitten, "pas de touche en une minute");
-        // Bulle, temps de la touche, tremblement.
-        assert!(hook
-            .pending
-            .iter()
-            .any(|(id, _)| *id == packet_id::ACTOR_EVENT));
+        let event = |kind| combat_packets::encode_actor_event(hook.unique_id as u64, kind, 0);
+        let approach = event(actor_event::FISH_HOOK_POSITION);
+        let bite = event(actor_event::FISH_HOOK_HOOK);
+        let mut events = hook.pending.iter().filter_map(|(id, payload)| {
+            (*id == packet_id::ACTOR_EVENT && (*payload == approach || *payload == bite))
+                .then_some(payload)
+        });
+        assert_eq!(events.next(), Some(&approach));
+        assert_eq!(events.next_back(), Some(&bite));
         let reel = hook.reel(owner.feet, &mut rng);
         assert!(hook.despawn);
         let (item, _, motion) = reel.catch.expect("une prise");

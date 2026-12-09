@@ -13,10 +13,8 @@ pub mod actor_event {
     pub const TAME_FAIL: u32 = 6;
     pub const TAME_SUCCESS: u32 = 7;
     pub const SHAKE_WET: u32 = 8;
-    pub const FISH_HOOK_BUBBLE: u32 = 11;
     pub const FISH_HOOK_POSITION: u32 = 12;
     pub const FISH_HOOK_HOOK: u32 = 13;
-    pub const FISH_HOOK_TEASE: u32 = 14;
     pub const RESPAWN: u32 = 18;
     pub const FIREWORK_PARTICLES: u32 = 25;
     pub const ARROW_SHAKE: u32 = 39;

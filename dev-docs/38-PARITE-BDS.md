@@ -755,9 +755,9 @@ sur BDS. Les dégâts par cible dans la série espacée vont de 6,941 à 12,204 
 
 ### Appât et Chance de la mer
 
-Par temps clair dans un bassin à ciel ouvert, BDS 1.26.66.1 donne les délais moyens
-suivants entre l’apparition du flotteur et la première touche. La Chance de la mer
-est à zéro pendant ces essais.
+Le premier relevé compare les délais entre l’apparition du flotteur et la touche,
+par temps clair dans un bassin à ciel ouvert. La Chance de la mer est à zéro.
+Les mesures mc-rs du tableau précèdent la correction du minuteur.
 
 | Appât | BDS, lancers avec touche | BDS, délai moyen | mc-rs, lancers avec touche | mc-rs, délai moyen |
 | --- | ---: | ---: | ---: | ---: |
@@ -771,6 +771,45 @@ mesure les ticks de `FishingHook::update` convertis à 20 TPS, sur 512 lancers
 par niveau, avec cinq lancers sans touche en 60 secondes sur l’ensemble.
 Les lancers encore en cours à la fin de la capture BDS sortent des moyennes.
 
+Les captures `cx-fishing-timing-v1-bds` suivent le flotteur de chaque bot par
+son `AddActor` et les événements 14 (attente), 12 (approche) et 13 (touche).
+Le délai jusqu’au premier événement 12 donne 25 classes espacées de 20 ticks
+à Appât 0, sur 256 flotteurs. Les deux séries BDS réunies donnent 128 flotteurs
+par niveau enchanté. En prenant le dernier 14 plus un tick, les classes
+`arrondi((ticks − 26) / 20)` vont de 4 à 28, de 0 à 23, de 0 à 18 et de 0 à 13.
+La classe zéro contient 0, 13, 40 et 55 flotteurs sur 256, 128, 128 et 128.
+
+Le minuteur mc-rs tire un nombre entier de secondes de 5 à 29, retire
+5 secondes par niveau d’Appât et borne le résultat à une seconde. Cette règle
+prévoit 0, 8, 28 et 48 % dans la première classe, contre 0, 10, 31 et 43 %
+mesurés sur BDS. La relance à 10 % aurait donné plus de 29 secondes dans
+6,64 % des lancers sans Appât. On n’en voit aucun parmi les 256 flotteurs.
+Le premier 12 survient parfois après plusieurs ticks sans 14. Le plus long
+délai à Appât III vaut 301,8 ticks au premier 12 et 291,7 ticks au dernier 14
+plus un tick. Les coefficients d’Allay pour la pluie et l’abri restent à mesurer.
+
+Les métadonnées 33, 34 et 35 donnent le décalage horizontal du sillage et son
+angle. Sur BDS, le rayon diminue de 0,1 bloc par tick. Les 60 durées d’approche
+de 20 à 79 ticks apparaissent dans le décompte de 256 flotteurs. Quand le
+sillage passe hors du bassin, les événements 12 s’interrompent et le rayon
+continue de diminuer. mc-rs reproduit ce déplacement et envoie les coordonnées
+avec l’événement. L’angle reste fixe pendant une approche sur mc-rs.
+
+Attente jusqu’au premier événement 12 en ticks, sur les captures
+`cx-fishing-timing-v1-bds` et `cx-fishing-timing-v2-mcrs`.
+
+| Appât | Flotteurs BDS | Moyenne BDS | Flotteurs mc-rs | Moyenne mc-rs |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 256 | 364,45 | 64 | 362,86 |
+| I | 64 | 229,80 | 32 | 275,33 |
+| II | 64 | 148,63 | 32 | 177,00 |
+| III | 64 | 108,97 | 64 | 103,07 |
+
+Le rejeu du minuteur seul sur 256, 64, 48 et 64 flotteurs donnait 353,75,
+220,39, 150,46 et 102,33 ticks. Le rejeu complet donne de 19 à 77 événements
+12 par approche, contre 19 à 78 sur BDS. La moyenne par niveau va de 38,75 à
+42,47 sur mc-rs et de 45,42 à 52,31 dans la nouvelle série BDS.
+
 Ces prises BDS sont relevées avec Appât à zéro. Les taux mc-rs sont ceux de
 `category_chances` en eau libre.
 
@@ -782,9 +821,11 @@ Ces prises BDS sont relevées avec Appât à zéro. Les taux mc-rs sont ceux de
 | III | 53 | 5 (9,4 %) / 11,3 % | 3 (5,7 %) / 4,15 % |
 
 À chaque niveau de Chance, les taux mc-rs tombent dans les intervalles de Wilson
-à 95 % des observations BDS. Il reste à préciser les taux BDS avec davantage de
-prises. Avec Appât III et Chance à zéro, BDS donne quatre trésors sur 64 prises
-et mc-rs fixe leur probabilité à zéro.
+à 95 % des observations BDS. Avec Appât III seul, BDS donne 4 puis 3 trésors
+sur 64 prises dans chaque série. `category_chances` donnait alors 0 % de trésors.
+Après correction, cette probabilité vaut 5 % en eau libre pour chaque niveau
+d’Appât sans Chance de la mer. Le rejeu complet donne quatre trésors parmi
+60 prises reconnues par le bot sur 64 touches avec Appât III seul.
 
 ### Empalement et Canalisation
 
