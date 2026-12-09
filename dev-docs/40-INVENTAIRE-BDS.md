@@ -1,6 +1,6 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-08, ne pas modifier à la
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-09, ne pas modifier à la
 main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.60.5, protocole au tag `v1.26.66`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
@@ -30,7 +30,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
 | Règles d'apparition | 60 | 0 | 53 | 0 | 0 | 7 | 88 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
-| Effets | 38 | 0 | 29 | 8 | 0 | 1 | 76 % |
+| Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
 | Enchantements | 42 | 0 | 24 | 17 | 0 | 1 | 57 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 18 | 12 | 0 | 5 | 1 | 0 | 67 % |
@@ -191,13 +191,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `minecraft:bad_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:breath_of_the_nautilus` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:infested` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:oozing` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:raid_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:trial_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:village_hero` (absent) : inconnu du serveur
-- `minecraft:weaving` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:wind_charged` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 
 ### Enchantements
 

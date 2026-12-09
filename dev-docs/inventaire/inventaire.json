@@ -1,5 +1,5 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "samples": "1.26.60.5",
  "protocol": "v1.26.66",
  "domains": {
@@ -82,10 +82,10 @@
   },
   "Effets": {
    "vérifié": 0,
-   "fait": 29,
-   "partiel": 8,
+   "fait": 34,
+   "partiel": 4,
    "à évaluer": 0,
-   "absent": 1
+   "absent": 0
   },
   "Enchantements": {
    "vérifié": 0,
@@ -34112,8 +34112,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:infested",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans effect_reactions.rs",
    "evidence": ""
   },
   {
@@ -34175,8 +34175,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:oozing",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans effect_reactions.rs",
    "evidence": ""
   },
   {
@@ -34218,7 +34218,7 @@
    "domain": "Effets",
    "id": "minecraft:slow_falling",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_entities.rs",
+   "detail": "appliqué dans connection/health.rs, mob_effects.rs, mob_entities.rs",
    "evidence": ""
   },
   {
@@ -34252,8 +34252,8 @@
   {
    "domain": "Effets",
    "id": "minecraft:village_hero",
-   "status": "absent",
-   "detail": "inconnu du serveur",
+   "status": "fait",
+   "detail": "appliqué dans entity_interact/trading.rs",
    "evidence": ""
   },
   {
@@ -34273,15 +34273,15 @@
   {
    "domain": "Effets",
    "id": "minecraft:weaving",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans effect_reactions.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:wind_charged",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans effect_reactions.rs",
    "evidence": ""
   },
   {

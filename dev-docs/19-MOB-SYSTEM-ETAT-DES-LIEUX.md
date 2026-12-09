@@ -126,6 +126,21 @@ ainsi qu’un portillon. Elle actionne un commutateur, presse un bouton, fait
 sonner la cloche et éteint une bougie. Le joueur derrière le mur garde sa
 vitesse. La rafale actionne `minecraft:lever` même si `mobGriefing` est désactivé.
 
+## Souffle du nautile
+
+Sous l’eau, `/effect` envoie l’effet 37 sur BDS et mc-rs. La réserve passe de 193 à
+192 puis 191 ticks sur les deux serveurs. Après épuisement, le joueur perd 2 PV
+par seconde. La respiration en selle attend le nautile et le nautile zombie. Les
+packs Mojang déclarent le composant `minecraft:underwater_mount_breathing` et
+renouvellent l’effet 37 pendant 2 s sur le passager lorsqu’il est sous l’eau.
+[Composant de respiration en selle](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_underwater_mount_breathing)
+
+## Présages
+
+Présage funeste attend les déclencheurs des raids et des épreuves inquiétantes.
+Présage de raid attend le moteur de raids. Présage d’épreuve attend le cycle actif
+des cages, leur variante inquiétante et le changement de variante en présence du joueur.
+
 ## Prise des points d’intérêt des villages
 
 Dans `vill4`, le lit à x = 20 est pris à 8,99 s du repère sur BDS, à 19,24 s sur mc-rs avant le
