@@ -753,6 +753,39 @@ Sur une rangée plus serrée, le tir de Perforation III blesse trois husks sur m
 sur BDS. Les dégâts par cible dans la série espacée vont de 6,941 à 12,204 PV sur BDS et de
 8,40 à 9,84 PV sur mc-rs, qui applique le modèle de dégâts d’arbalète d’Allay.
 
+### Appât et Chance de la mer
+
+Par temps clair dans un bassin à ciel ouvert, BDS 1.26.66.1 donne les délais moyens
+suivants entre l’apparition du flotteur et la première touche. La Chance de la mer
+est à zéro pendant ces essais.
+
+| Appât | BDS, lancers avec touche | BDS, délai moyen | mc-rs, lancers avec touche | mc-rs, délai moyen |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 49 | 21,81 s | 510 | 21,24 s |
+| I | 64 | 13,64 s | 511 | 16,87 s |
+| II | 64 | 10,63 s | 510 | 14,25 s |
+| III | 64 | 8,16 s | 512 | 11,64 s |
+
+Les bots BDS ferrent au paquet de touche (`cx-fishing-serie-bds`). Le test Rust
+mesure les ticks de `FishingHook::update` convertis à 20 TPS, sur 512 lancers
+par niveau, avec cinq lancers sans touche en 60 secondes sur l’ensemble.
+Les lancers encore en cours à la fin de la capture BDS sortent des moyennes.
+
+Ces prises BDS sont relevées avec Appât à zéro. Les taux mc-rs sont ceux de
+`category_chances` en eau libre.
+
+| Chance de la mer | Prises BDS | Trésors BDS / mc-rs | Déchets BDS / mc-rs |
+| --- | ---: | ---: | ---: |
+| 0 | 49 | 1 (2,0 %) / 5,0 % | 4 (8,2 %) / 10,0 % |
+| I | 53 | 3 (5,7 %) / 7,1 % | 2 (3,8 %) / 8,05 % |
+| II | 46 | 5 (10,9 %) / 9,2 % | 5 (10,9 %) / 6,1 % |
+| III | 53 | 5 (9,4 %) / 11,3 % | 3 (5,7 %) / 4,15 % |
+
+À chaque niveau de Chance, les taux mc-rs tombent dans les intervalles de Wilson
+à 95 % des observations BDS. Il reste à préciser les taux BDS avec davantage de
+prises. Avec Appât III et Chance à zéro, BDS donne quatre trésors sur 64 prises
+et mc-rs fixe leur probabilité à zéro.
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
