@@ -157,6 +157,9 @@ Ce qui est en place :
   file partagée par les trois dimensions. Nombre : `[world] generation_threads` dans `server.toml`, 0 par
   défaut, soit les cœurs moins deux comme l'`async-workers: auto` de PMMP (`Server.php`), au moins un.
   Ils sont branchés au démarrage (`Worlds::start_chunk_workers`, appelé dans `main.rs`).
+- Sous Windows, le serveur baisse la priorité des threads de génération pour laisser passer la boucle
+  principale et le réseau. Dans les tests unitaires, ces threads gardent la priorité normale. Les tests
+  de la file et du chargement attendent un signal du worker, avec un délai de garde en cas de blocage.
 - `ChunkCache::request_chunk(cx, cz)` : vrai si le chunk est en mémoire. Sinon, il est confié une seule fois
   aux workers (ensemble `pending`, l'équivalent de `REQUESTED_GENERATION`), et la réponse est faux. Sans
   workers, comme dans les tests, il est chargé sur place.

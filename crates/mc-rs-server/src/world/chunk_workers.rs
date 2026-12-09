@@ -113,7 +113,8 @@ impl ChunkWorkers {
             let spawned = std::thread::Builder::new()
                 .name(format!("{name}-{index}"))
                 .spawn(move || {
-                    if background {
+                    // Les tests de génération en parallèle tournent à priorité normale.
+                    if background && !cfg!(test) {
                         crate::scheduling::lower_current_thread_priority();
                     }
                     run(&worker)
@@ -204,67 +205,81 @@ fn run(shared: &Shared) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::time::{Duration, Instant};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    const WORKER_TIMEOUT: Duration = Duration::from_secs(5);
 
     #[test]
     fn jobs_run_on_workers() {
         let workers = ChunkWorkers::start(2);
-        let done = Arc::new(AtomicUsize::new(0));
+        let (done, finished) = mpsc::channel();
         for _ in 0..8 {
-            let done = Arc::clone(&done);
+            let done = done.clone();
             assert!(workers.submit(Box::new(move || {
-                done.fetch_add(1, Ordering::SeqCst);
+                let _ = done.send(());
             })));
         }
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while done.load(Ordering::SeqCst) < 8 && Instant::now() < deadline {
-            std::thread::yield_now();
+        drop(done);
+        for _ in 0..8 {
+            finished
+                .recv_timeout(WORKER_TIMEOUT)
+                .expect("tâche non exécutée");
         }
-        assert_eq!(done.load(Ordering::SeqCst), 8);
     }
 
     /// Un seul worker, occupé : les tâches en attente partent par priorité, puis dans leur ordre d'arrivée.
     #[test]
     fn jobs_run_by_priority_then_arrival() {
         let workers = ChunkWorkers::start(1);
-        let order = Arc::new(Mutex::new(Vec::new()));
-        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let (release, gate) = mpsc::channel::<()>();
         assert!(workers.submit(Box::new(move || {
             let _ = gate.recv();
         })));
+        let (done, finished) = mpsc::channel();
         for (priority, label) in [(5, "c"), (1, "a"), (5, "d"), (2, "b")] {
-            let order = Arc::clone(&order);
+            let done = done.clone();
             assert!(workers.submit_with_priority(
                 priority,
-                Box::new(move || order.lock().unwrap().push(label))
+                Box::new(move || {
+                    let _ = done.send(label);
+                }),
             ));
         }
+        drop(done);
         release.send(()).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while order.lock().unwrap().len() < 4 && Instant::now() < deadline {
-            std::thread::yield_now();
+        for expected in ["a", "b", "c", "d"] {
+            assert_eq!(
+                finished
+                    .recv_timeout(WORKER_TIMEOUT)
+                    .expect("tâche non exécutée"),
+                expected
+            );
         }
-        assert_eq!(*order.lock().unwrap(), ["a", "b", "c", "d"]);
     }
 
     /// La file est vidée avant l'arrêt des workers (sauvegardes en attente à l'arrêt du serveur).
     #[test]
     fn queue_drained_after_last_handle_dropped() {
         let workers = ChunkWorkers::start(1);
-        let done = Arc::new(AtomicUsize::new(0));
+        let (release, gate) = mpsc::channel::<()>();
+        assert!(workers.submit(Box::new(move || {
+            let _ = gate.recv();
+        })));
+        let (done, finished) = mpsc::channel();
         for _ in 0..4 {
-            let done = Arc::clone(&done);
+            let done = done.clone();
             assert!(workers.submit(Box::new(move || {
-                std::thread::sleep(Duration::from_millis(5));
-                done.fetch_add(1, Ordering::SeqCst);
+                let _ = done.send(());
             })));
         }
+        drop(done);
         drop(workers);
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while done.load(Ordering::SeqCst) < 4 && Instant::now() < deadline {
-            std::thread::yield_now();
+        release.send(()).unwrap();
+        for _ in 0..4 {
+            finished
+                .recv_timeout(WORKER_TIMEOUT)
+                .expect("tâche perdue à la fermeture de la file");
         }
-        assert_eq!(done.load(Ordering::SeqCst), 4);
     }
 }

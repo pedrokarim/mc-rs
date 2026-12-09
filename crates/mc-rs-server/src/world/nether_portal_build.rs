@@ -440,7 +440,6 @@ mod tests {
             assert!(!cache.is_loaded(15, -1));
         }
         release.send(()).unwrap();
-        // Le worker est en basse priorité face aux tests de génération du workspace.
         let deadline = Instant::now() + Duration::from_secs(90);
         let mut cache = loop {
             let mut cache = cache.lock().unwrap();

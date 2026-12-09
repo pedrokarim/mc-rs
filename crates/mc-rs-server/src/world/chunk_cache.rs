@@ -1530,6 +1530,27 @@ mod tests {
 
     use super::*;
 
+    const WORKER_TIMEOUT: Duration = Duration::from_secs(30);
+
+    fn keep_request_fresh(cache: &mut ChunkCache, pos: (i32, i32)) {
+        // Le test fixe quelles demandes expirent, même si le worker tarde à les prendre.
+        cache.pending.get_mut(&pos).unwrap().requested = Instant::now() + WORKER_TIMEOUT;
+    }
+
+    fn wait_for_chunk_jobs(worker: &ChunkWorkers) {
+        // Avec un seul worker, cette tâche passe après toutes celles déjà soumises.
+        let (done, finished) = mpsc::channel();
+        assert!(worker.submit_with_priority(
+            Priority::MAX,
+            Box::new(move || {
+                let _ = done.send(());
+            }),
+        ));
+        finished
+            .recv_timeout(WORKER_TIMEOUT)
+            .expect("le worker n'a pas terminé les demandes de chunks");
+    }
+
     /// Waterlogging (BDS) : un bloc gorgé d'eau cassé laisse sa source ; un bloc qui ne peut pas contenir
     /// d'eau perd celle de la seconde couche.
     #[test]
@@ -1557,22 +1578,23 @@ mod tests {
         let cache = Arc::new(Mutex::new(ChunkCache::with_shared_storage(
             None, 7, "normal", 0,
         )));
-        ChunkCache::attach_workers(&cache, ChunkWorkers::start(2));
+        let worker = ChunkWorkers::start(1);
+        ChunkCache::attach_workers(&cache, worker.clone());
         {
             let mut guard = cache.lock().unwrap();
             assert!(!guard.request_chunk(3, -2, 4));
             assert!(!guard.request_chunk(3, -2, 4));
-            assert!(guard.pending.len() <= 1);
+            assert_eq!(guard.pending.len(), 1);
+            keep_request_fresh(&mut guard, (3, -2));
         }
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-        while !cache.lock().unwrap().request_chunk(3, -2, 4) {
-            assert!(std::time::Instant::now() < deadline, "chunk jamais prêt");
-            std::thread::sleep(std::time::Duration::from_millis(5));
-        }
-        let mut guard = cache.lock().unwrap();
-        assert!(guard.pending.is_empty());
-        assert!(guard.get_chunk_mut(3, -2).cached_zlib_batch.is_some());
-        let async_payload = guard.get_chunk_mut(3, -2).get_network_payload().to_vec();
+        wait_for_chunk_jobs(&worker);
+        let async_payload = {
+            let mut guard = cache.lock().unwrap();
+            assert!(guard.pending.is_empty());
+            let chunk = guard.chunks.get_mut(&(3, -2)).expect("chunk jamais inséré");
+            assert!(chunk.cached_zlib_batch.is_some());
+            chunk.get_network_payload().to_vec()
+        };
 
         let mut direct = ChunkCache::with_shared_storage(None, 7, "normal", 0);
         assert!(
@@ -1598,7 +1620,7 @@ mod tests {
         let cache = Arc::new(Mutex::new(ChunkCache::with_shared_storage(
             None, 7, "flat", 0,
         )));
-        ChunkCache::attach_workers(&cache, workers);
+        ChunkCache::attach_workers(&cache, workers.clone());
         {
             let mut guard = cache.lock().unwrap();
             assert!(!guard.request_chunk(10, 10, 50));
@@ -1607,18 +1629,12 @@ mod tests {
             assert_eq!(guard.pending[&(1, 1)].priority, 2);
             guard.pending.get_mut(&(10, 10)).unwrap().requested =
                 Instant::now() - ABANDON_REQUEST_AFTER * 2;
-            // La demande renouvelée reste fraîche pendant tout le test : sous la charge de la suite complète, le
-            // worker peut mettre plus de `ABANDON_REQUEST_AFTER` à l'atteindre, et elle serait abandonnée.
-            guard.pending.get_mut(&(1, 1)).unwrap().requested =
-                Instant::now() + ABANDON_REQUEST_AFTER * 30;
+            keep_request_fresh(&mut guard, (1, 1));
         }
         release.send(()).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while !cache.lock().unwrap().pending.is_empty() {
-            assert!(Instant::now() < deadline, "file jamais vidée");
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        wait_for_chunk_jobs(&workers);
         let guard = cache.lock().unwrap();
+        assert!(guard.pending.is_empty());
         assert!(guard.chunks.contains_key(&(1, 1)));
         assert!(!guard.chunks.contains_key(&(10, 10)));
     }
