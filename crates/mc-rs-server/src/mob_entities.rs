@@ -1358,14 +1358,18 @@ impl MobKind {
             .is_some_and(|d| d.behaviors.contains_key("float"))
     }
 
-    /// Respiration du mob (`minecraft:breathable`), `None` s'il ne respire pas.
     /// Mob mort-vivant (famille `undead`) : les effets de soin le blessent et inversement, poison et
     /// régénération sans effet.
     pub fn is_undead(self) -> bool {
-        crate::mob_definitions::get(self.actor_type())
-            .is_some_and(|d| d.families.iter().any(|f| f == "undead"))
+        self.has_family("undead")
     }
 
+    pub fn has_family(self, family: &str) -> bool {
+        crate::mob_definitions::get(self.actor_type())
+            .is_some_and(|d| d.families.iter().any(|f| f == family))
+    }
+
+    /// Respiration du mob (`minecraft:breathable`), `None` s'il ne respire pas.
     pub fn breathable(self) -> Option<&'static crate::mob_definitions::Breathable> {
         crate::mob_definitions::get(self.actor_type()).and_then(|d| d.breathable.as_ref())
     }

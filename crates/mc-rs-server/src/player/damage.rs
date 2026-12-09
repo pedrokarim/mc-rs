@@ -15,6 +15,11 @@ pub const DEFAULT_KNOCKBACK_VERTICAL_LIMIT: f32 = 0.4;
 /// PMMP `EntityDamageEvent::$attackCooldown` par défaut (ticks).
 pub const DEFAULT_ATTACK_COOLDOWN: i32 = 10;
 
+/// Chaque niveau de Faiblesse multiplie les dégâts et le bonus d'enchantement par 0,8.
+pub(super) fn weakness_damage_multiplier(level: u32) -> f32 {
+    0.8_f32.powf(level as f32)
+}
+
 /// PMMP `EntityDamageEvent::MODIFIER_*`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DamageModifier {
@@ -148,9 +153,11 @@ impl DamageSource {
                 s.set_modifier(DamageModifier::Strength, base * 0.3 * strength_level as f32);
             }
             if weakness_level > 0 && cause == DamageCause::EntityAttack {
+                // BDS 1.26.66.1 (`cx-enchant-weakness-bds`) : chaque niveau applique
+                // dégâts × 0,8 − 0,5. Le plancher à zéro intervient après les bonus.
                 s.set_modifier(
                     DamageModifier::Weakness,
-                    -(base * 0.2 * weakness_level as f32),
+                    (base + 2.5) * (weakness_damage_multiplier(weakness_level) - 1.0),
                 );
             }
         }
@@ -602,9 +609,34 @@ mod tests {
         };
         let s = DamageSource::by_entity(attacker.clone(), DamageCause::EntityAttack, 10.0, 2, 1);
         assert!((s.modifier(DamageModifier::Strength) - 6.0).abs() < 1e-5);
-        assert!((s.modifier(DamageModifier::Weakness) + 2.0).abs() < 1e-5);
+        assert!((s.modifier(DamageModifier::Weakness) + 2.5).abs() < 1e-5);
         let s = DamageSource::by_entity(attacker, DamageCause::Projectile, 10.0, 0, 1);
         assert_eq!(s.modifier(DamageModifier::Weakness), 0.0);
+    }
+
+    #[test]
+    fn weakness_reduces_melee_damage_as_on_bds() {
+        let attacker = Attacker {
+            runtime_id: 1,
+            position: [0.0; 3],
+            kind: AttackerKind::Player { name: "A".into() },
+        };
+        for (base, expected) in [
+            (1.0, [0.3, 0.0, 0.0, 0.0]),
+            (5.0, [3.5, 2.3, 1.34, 0.572]),
+            (8.0, [5.9, 4.22, 2.876, 1.8008]),
+        ] {
+            for (index, damage) in expected.into_iter().enumerate() {
+                let source = DamageSource::by_entity(
+                    attacker.clone(),
+                    DamageCause::EntityAttack,
+                    base,
+                    0,
+                    index as u32 + 1,
+                );
+                assert!((source.final_damage() - damage).abs() < 1e-5);
+            }
+        }
     }
 
     #[test]

@@ -7,21 +7,23 @@ use std::net::SocketAddr;
 
 use mc_rs_proto::packets::combat::{animate, animate_action};
 use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::ItemStack;
 use mc_rs_proto::packets::world::LevelSoundEvent;
 use mc_rs_raknet::{RakNetServer, Reliability};
+use rand::Rng;
 use tracing::info;
 
 use super::damage::{
-    Attacker, AttackerKind, ChildProjectile, DamageCause, DamageModifier, DamageSource,
-    DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
+    weakness_damage_multiplier, Attacker, AttackerKind, ChildProjectile, DamageCause,
+    DamageModifier, DamageSource, DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
 };
 use super::WorldRequest;
 use crate::connection::Connection;
-use crate::effects::EffectKind;
+use crate::effects::{EffectInstance, EffectKind};
 use crate::enchantments::EnchantmentKind;
 use crate::item_entities::{ItemEntityManager, PendingItemEntitySpawn};
 use crate::item_extra_data::enchantment_level;
-use crate::mob_entities::MobEntityManager;
+use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::passive_entities::PassiveEntityManager;
 
 /// Portée d'un coup au corps à corps (PMMP `Player::MAX_REACH_DISTANCE_ENTITY_INTERACTION`).
@@ -290,17 +292,13 @@ impl World<'_> {
         let target_player = self
             .player_by_runtime_id(target_runtime_id)
             .filter(|a| *a != attacker_addr);
-        let (target_feet, target_height, target_alive) = match target_player {
+        let (target_feet, target_height, target_alive, target_kind) = match target_player {
             Some(addr) => {
                 let t = &self.connections[&addr];
-                (t.feet_position(), PLAYER_HEIGHT, t.is_alive())
+                (t.feet_position(), PLAYER_HEIGHT, t.is_alive(), None)
             }
-            None => match self
-                .mob_entities
-                .all()
-                .find(|e| e.base.entity_runtime_id == target_runtime_id)
-            {
-                Some(mob) => (mob.base.position, mob.kind.size().1, true),
+            None => match self.mob_entities.get(target_runtime_id) {
+                Some(mob) => (mob.base.position, mob.kind.size().1, true, Some(mob.kind)),
                 None => return false,
             },
         };
@@ -328,16 +326,21 @@ impl World<'_> {
             source.cancelled = true;
         }
 
-        // Enchantements de mêlée de PMMP : Tranchant (dégâts), Recul et Aura de feu (après le coup).
+        // Tranchant, Châtiment et Fléau augmentent les dégâts avant l'armure.
         let sharpness = enchantment_level(&held, EnchantmentKind::Sharpness);
         let knockback_level = enchantment_level(&held, EnchantmentKind::Knockback);
         let fire_aspect = enchantment_level(&held, EnchantmentKind::FireAspect);
+        let (smite, bane) = targeted_enchantment_levels(&held, target_kind);
         let weapon_bonus = if sharpness > 0 {
             0.5 * (f32::from(sharpness) + 1.0)
         } else {
             0.0
         };
-        source.set_modifier(DamageModifier::WeaponEnchantments, weapon_bonus);
+        source.set_modifier(
+            DamageModifier::WeaponEnchantments,
+            (weapon_bonus + targeted_damage_bonus(smite) + targeted_damage_bonus(bane))
+                * weakness_damage_multiplier(weakness),
+        );
         if !attacker.is_sprinting
             && !attacker.player.flying
             && attacker.player.fall_distance > 0.0
@@ -359,6 +362,13 @@ impl World<'_> {
             None => {
                 if !source.cancelled {
                     self.damage_entity(target_runtime_id, &mut source);
+                    if !source.cancelled && bane > 0 {
+                        crate::mob_effects::apply_from_world(
+                            self,
+                            target_runtime_id,
+                            bane_slowness(bane, &mut rand::thread_rng()),
+                        );
+                    }
                     // Recul du mob (`Living::attack` : direction depuis l'attaquant).
                     self.mob_entities.apply_knockback(
                         target_runtime_id,
@@ -457,6 +467,29 @@ impl World<'_> {
     }
 }
 
+fn targeted_enchantment_levels(held: &ItemStack, target: Option<MobKind>) -> (u8, u8) {
+    let smite = target
+        .filter(|kind| kind.is_undead())
+        .map_or(0, |_| enchantment_level(held, EnchantmentKind::Smite));
+    let bane = target
+        .filter(|kind| kind.has_family("arthropod"))
+        .map_or(0, |_| {
+            enchantment_level(held, EnchantmentKind::BaneOfArthropods)
+        });
+    (smite, bane)
+}
+
+/// BDS 1.26.66.1, coups sans Faiblesse : 2, 5, 7, 10 et 12 PV avant armure.
+fn targeted_damage_bonus(level: u8) -> f32 {
+    f32::from(u16::from(level) * 5 / 2)
+}
+
+/// Lenteur I pendant 20 ticks, prolongée d'un tirage de 0 à 10 × niveau − 1.
+fn bane_slowness(level: u8, rng: &mut impl Rng) -> EffectInstance {
+    let ticks = rng.gen_range(20..20 + 10 * i32::from(level));
+    EffectInstance::new(EffectKind::Slowness, ticks, 0)
+}
+
 /// `Location::getDirectionVector` à partir du lacet et du tangage (degrés).
 pub(crate) fn direction_vector(yaw: f32, pitch: f32) -> [f32; 3] {
     let (yaw, pitch) = (yaw.to_radians(), pitch.to_radians());
@@ -480,6 +513,56 @@ fn can_interact(player: &Connection, target: [f32; 3], max_distance: f32) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn smite_and_bane_damage_follow_bds_before_armor() {
+        use crate::enchantments::{add_enchantment, EnchantmentInstance};
+
+        let mut weapon = ItemStack::new(1, 1, 0);
+        for (level, damage) in [0.0, 2.0, 5.0, 7.0, 10.0, 12.0].into_iter().enumerate() {
+            assert_eq!(targeted_damage_bonus(level as u8), damage);
+        }
+        add_enchantment(
+            &mut weapon,
+            EnchantmentInstance::new(EnchantmentKind::Smite, 2),
+        );
+        add_enchantment(
+            &mut weapon,
+            EnchantmentInstance::new(EnchantmentKind::BaneOfArthropods, 3),
+        );
+        assert_eq!(
+            targeted_enchantment_levels(&weapon, Some(MobKind::Zombie)),
+            (2, 0)
+        );
+        assert_eq!(
+            targeted_enchantment_levels(&weapon, Some(MobKind::Spider)),
+            (0, 3)
+        );
+        assert_eq!(
+            targeted_enchantment_levels(&weapon, Some(MobKind::Pig)),
+            (0, 0)
+        );
+        assert_eq!(targeted_enchantment_levels(&weapon, None), (0, 0));
+    }
+
+    #[test]
+    fn bane_slowness_uses_level_for_duration_only() {
+        use rand::SeedableRng;
+
+        let mut rng = rand::rngs::StdRng::seed_from_u64(42);
+        for level in 1..=5 {
+            let effects: Vec<_> = (0..1000).map(|_| bane_slowness(level, &mut rng)).collect();
+            assert!(effects
+                .iter()
+                .all(|effect| effect.kind == EffectKind::Slowness
+                    && effect.amplifier == 0
+                    && effect.visible
+                    && !effect.ambient));
+            let durations = effects.iter().map(|effect| effect.duration_ticks);
+            assert_eq!(durations.clone().min(), Some(20));
+            assert_eq!(durations.max(), Some(19 + 10 * i32::from(level)));
+        }
+    }
 
     #[test]
     fn direction_vector_matches_pmmp() {

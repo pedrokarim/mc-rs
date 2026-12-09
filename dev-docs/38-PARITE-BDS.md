@@ -659,6 +659,34 @@ Un harnais qui échoue pour une raison connue la porte dans `known`. Par chantie
   par tick ; mc-rs retire 10 et rend un point par tick dès le premier. Le wagonnet ne casse jamais sous les cinq
   coups du bot chez BDS (non comparé, `kill-wagonnet` le tue par `/kill`).
 
+### Châtiment et Fléau des arthropodes
+
+La sonde `cx-melee-v4` de BDS 1.26.66.1 donne une épée en bois au joueur, déséquipe le zombie
+et invoque une cible neuve à chaque coup. Châtiment cible la famille `undead`, Fléau la famille
+`arthropod`. Les deux ajoutent `floor(2,5 × niveau)` PV avant l’armure. Le rejeu `cx-enchant-melee-v4-reprise`
+retrouve les dégâts du tableau (100 coups, témoins compris).
+
+| Coup | Sans enchantement | I | II | III | IV | V |
+|---|---:|---:|---:|---:|---:|---:|
+| Châtiment sur le zombie | 4,920 | 6,888 | 9,840 | 11,808 | 14,760 | 16,728 |
+| Fléau sur l’araignée | 5 | 7 | 10 | 12 | 15 | 11,33333 |
+
+Au niveau V, l’armure de l’araignée (plastron et jambières de diamant) lui permet de survivre. Châtiment ne
+change pas les dégâts sur l’araignée et Fléau ne change pas ceux sur le zombie. Sur les 66 coups
+de Fléau contre l’araignée, les deux serveurs envoient Lenteur I avec particules. Les durées
+vont de 20 à 69 ticks selon le niveau. Le tirage utilisé par mc-rs va de `20` à `19 + 10 × niveau`,
+bornes incluses. Le test unitaire couvre les deux bornes à chaque niveau.
+
+La sonde `cx-enchant-weakness-bds` a mesuré Faiblesse I à IV à la main et avec une épée en bois ou
+en diamant. Chaque niveau transforme les dégâts de base et le bonus de l’arme selon
+`dégâts × 0,8 − 0,5`. Les dégâts sont ensuite bornés à zéro. Sous Faiblesse II, le bonus de Fléau II
+passe de 5 à 3,2 PV et l’épée en bois seule passe de 5 à 2,3 PV.
+
+Le rejeu `cx-enchant-melee-final-mcrs` sous Faiblesse II retrouve les dégâts des 46 coups valides
+de la matrice BDS, avec un écart inférieur à 0,00001 PV. Le joueur retire 2,2218 PV au zombie
+sans enchantement et 3,52272 à 9,82032 PV avec Châtiment I à V. Sur l’araignée, ces valeurs
+sont de 2,3 PV sans enchantement et de 3,58 à 9,98 PV avec Fléau I à V (Lenteur I sur 30 coups).
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
