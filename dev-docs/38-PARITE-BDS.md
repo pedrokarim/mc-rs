@@ -736,6 +736,23 @@ Le rejeu avec huit orbes répartit 16 points de réparation entre la hache et le
 La pioche inactive reste au même degré d’usure. BDS annonce la réparation de l’objet tenu par
 `InventoryTransaction`. mc-rs utilise `InventorySlot` pour la même mise à jour.
 
+### Infinité et Perforation
+
+L’enchantement NBT 22 (`bow_infinity` dans les données Mojang) conserve l’alias `infinity`.
+Sur BDS et mc-rs, le tir use l’arc d’un point. Avec deux flèches ordinaires en réserve, le
+tir témoin en laisse une et le tir avec Infinité en laisse deux. Sans munition, l’arc avec
+Infinité ne tire pas. Ces trois cas sont dans `cx-enchant-ranged-bds` et
+`cx-enchant-ranged-final-mcrs`.
+
+L’arbalète se charge au terme de la tension. La flèche de Perforation poursuit son vol tant
+que son nombre d’impacts ne dépasse pas le niveau. Un bloc arrête toujours la flèche. Dans
+la rangée espacée de `cx-enchant-ranged-row-bds`, les niveaux I, III et IV permettent
+respectivement 2, 4 et 5 coups. Un husk peut subir deux coups du même projectile (sur deux ticks).
+Le rejeu `cx-enchant-ranged-row-final-mcrs` touche respectivement 2, 4 et 5 husks distincts.
+Sur une rangée plus serrée, le tir de Perforation III blesse trois husks sur mc-rs et quatre
+sur BDS. Les dégâts par cible dans la série espacée vont de 6,941 à 12,204 PV sur BDS et de
+8,40 à 9,84 PV sur mc-rs, qui applique le modèle de dégâts d’arbalète d’Allay.
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient

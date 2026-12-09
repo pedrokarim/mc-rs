@@ -888,6 +888,7 @@ impl Connection {
     /// de côté, à ±10°, ne se ramassent pas), usure d'un point hors créatif.
     fn fire_crossbow(&mut self, item: &mut ItemStack) {
         let multishot = enchantment_level(item, EnchantmentKind::Multishot) > 0;
+        let piercing = enchantment_level(item, EnchantmentKind::Piercing);
         let creative = !self.has_finite_resources();
         let feet = self.feet_position();
         let origin = [
@@ -912,6 +913,7 @@ impl Connection {
                 self.current_dimension,
             );
             arrow.crossbow = true;
+            arrow.piercing_level = piercing;
             arrow.critical = true;
             arrow.damage = CROSSBOW_ARROW_DAMAGE;
             if offset != 0.0 {
@@ -921,8 +923,6 @@ impl Connection {
             }
             self.player.launched.push(arrow);
         }
-        // shortcut: Perforation (la flèche traverse les entités) n'est pas portée, à faire avec le moteur
-        // de projectiles quand une flèche pourra survivre à un coup.
         if !creative {
             crate::durability::apply_damage_with_unbreaking(item, 1, &mut rand::thread_rng());
         }
@@ -1146,6 +1146,11 @@ impl Connection {
         }
         if item_name(&held) == Some(CROSSBOW) {
             self.crossbow_loading_sounds(&held);
+            if self.player.item_use_duration() >= Self::crossbow_charge_ticks(&held) {
+                // BDS annonce `chargedItem` au terme de la tension, avant le relâchement.
+                self.charge_crossbow();
+                self.set_using_item(false);
+            }
             return;
         }
         let consumable = item_name(&held).and_then(items::consumable);

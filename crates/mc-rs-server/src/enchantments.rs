@@ -544,7 +544,7 @@ impl EnchantmentKind {
             ),
             E::Flame => info("flame", 1, RARE, Linear(0, 20), Range(30), &[Tag::Bow], &[]),
             E::Infinity => info(
-                "infinity",
+                "bow_infinity",
                 1,
                 MYTHIC,
                 Linear(0, 20),
@@ -777,7 +777,7 @@ impl EnchantmentKind {
             "bow_power" => "power",
             "bow_punch" => "punch",
             "bow_flame" => "flame",
-            "bow_infinity" => "infinity",
+            "infinity" => "bow_infinity",
             "binding_curse" | "curse_of_binding" => "binding",
             "vanishing_curse" | "curse_of_vanishing" => "vanishing",
             other => other,
@@ -1003,6 +1003,14 @@ mod tests {
         let mut sorted: Vec<u8> = TABLE_ORDER.iter().map(|k| k.id()).collect();
         sorted.sort();
         assert_eq!(sorted, (0..42).collect::<Vec<u8>>());
+    }
+
+    #[test]
+    fn infinity_uses_the_mojang_name_and_accepts_the_short_alias() {
+        assert_eq!(E::Infinity.info().name, "bow_infinity");
+        for token in ["minecraft:bow_infinity", "infinity", "22"] {
+            assert_eq!(E::from_name_or_id(token), Some(E::Infinity));
+        }
     }
 
     #[test]

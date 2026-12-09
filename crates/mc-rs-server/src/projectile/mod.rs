@@ -221,6 +221,9 @@ pub struct Projectile {
     owner_eye: Option<(i32, Vec3)>,
     /// Flèche d'arbalète (Allay `ItemCrossbowBaseComponentImpl`).
     pub crossbow: bool,
+    /// Nombre de cibles que la flèche peut traverser avant son dernier impact.
+    pub piercing_level: u8,
+    piercing_passes: u8,
     can_collide: bool,
     no_client_predictions: bool,
     despawn: bool,
@@ -389,6 +392,8 @@ impl Projectile {
             favored_slot: None,
             owner_eye: None,
             crossbow: false,
+            piercing_level: 0,
+            piercing_passes: 0,
             can_collide: true,
             no_client_predictions: false,
             despawn: false,
@@ -860,7 +865,7 @@ impl Projectile {
             start[1] + delta[1],
             start[2] + delta[2],
         ];
-        let mut hit: Option<(HitObject, RayHit)> = None;
+        let mut block_hit = None;
         for block in ray::voxels_between(start, end) {
             // Bloc d'un tronçon non chargé : de l'air, comme `World::getBlockAt`.
             if !cache.is_loaded(block[0], block[2]) {
@@ -869,16 +874,63 @@ impl Projectile {
             let runtime_id = cache.get_block(block[0], block[1], block[2]);
             if let Some(result) = ray::block_intercept(runtime_id, block, start, end) {
                 end = result.point;
-                hit = Some((HitObject::Block(block), result));
+                block_hit = Some((HitObject::Block(block), result));
                 break;
             }
         }
 
         let travelled = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
         let search = self.bbox().add_coord(travelled).expanded(1.0, 1.0, 1.0);
+        let mut hit_this_tick = Vec::new();
+        loop {
+            let hit = self
+                .first_entity_hit(start, end, search, targets, &hit_this_tick)
+                .or(block_hit);
+            let Some((object, result)) = hit else {
+                self.position = end;
+                self.on_ground = false;
+                self.block_hit = None;
+                let f = (self.motion[0] * self.motion[0] + self.motion[2] * self.motion[2]).sqrt();
+                self.yaw = self.motion[0].atan2(self.motion[2]).to_degrees();
+                self.pitch = self.motion[1].atan2(f).to_degrees();
+                break;
+            };
+            self.position = result.point;
+            let motion_before = self.motion;
+            self.on_hit(&object, &result, cache, events);
+            match object {
+                HitObject::Entity(target) => {
+                    if self.on_hit_entity(target, events) {
+                        // BDS peut retoucher la cible au tick suivant, une fois sa boîte déplacée.
+                        hit_this_tick.push(target.runtime_id);
+                        continue;
+                    }
+                }
+                HitObject::Block(block) => self.on_hit_block(block, events),
+            }
+            self.on_ground = true;
+            if self.motion == motion_before {
+                self.motion = [0.0; 3];
+            }
+            break;
+        }
+    }
+
+    fn first_entity_hit(
+        &self,
+        start: Vec3,
+        mut end: Vec3,
+        search: Aabb,
+        targets: &[Target],
+        hit_this_tick: &[u64],
+    ) -> Option<(HitObject, RayHit)> {
+        let mut hit = None;
         let mut nearest = f64::MAX;
         for target in targets {
-            if !target.bbox.intersects(&search) || !self.can_collide_with(target) {
+            if !target.bbox.intersects(&search)
+                || !self.can_collide_with(target)
+                || hit_this_tick.contains(&target.runtime_id)
+            {
                 continue;
             }
             if Some(target.runtime_id) == self.owner && self.ticks_lived < OWNER_GRACE_TICKS {
@@ -891,7 +943,7 @@ impl Projectile {
             else {
                 continue;
             };
-            let distance = ray::distance_squared(self.position, result.point);
+            let distance = ray::distance_squared(start, result.point);
             if distance < nearest {
                 nearest = distance;
                 hit = Some((HitObject::Entity(*target), result));
@@ -899,28 +951,7 @@ impl Projectile {
             }
         }
 
-        self.position = end;
-        match hit {
-            Some((object, result)) => {
-                let motion_before = self.motion;
-                self.on_hit(&object, &result, cache, events);
-                match object {
-                    HitObject::Entity(target) => self.on_hit_entity(target, events),
-                    HitObject::Block(block) => self.on_hit_block(block, events),
-                }
-                self.on_ground = true;
-                if self.motion == motion_before {
-                    self.motion = [0.0; 3];
-                }
-            }
-            None => {
-                self.on_ground = false;
-                self.block_hit = None;
-                let f = (self.motion[0] * self.motion[0] + self.motion[2] * self.motion[2]).sqrt();
-                self.yaw = self.motion[0].atan2(self.motion[2]).to_degrees();
-                self.pitch = self.motion[1].atan2(f).to_degrees();
-            }
-        }
+        hit
     }
 
     /// `onHit` de chaque projectile, appelé avant `onHitEntity` ou `onHitBlock`.
@@ -933,7 +964,9 @@ impl Projectile {
     ) {
         match self.kind {
             ProjectileKind::Arrow => {
-                self.critical = false;
+                if !self.crossbow || matches!(object, HitObject::Block(_)) {
+                    self.critical = false;
+                }
                 self.metadata_dirty = true;
                 if matches!(object, HitObject::Entity(_)) {
                     // BDS 1.26.66.1 (`survie-combat/squelette`) : flèche plantée dans un joueur, `bow.hit`
@@ -1088,8 +1121,8 @@ impl Projectile {
         }
     }
 
-    /// `Projectile::onHitEntity` et ses surcharges.
-    fn on_hit_entity(&mut self, target: Target, events: &mut Vec<Event>) {
+    /// `Projectile::onHitEntity` et ses surcharges. Vrai si la flèche poursuit son trajet.
+    fn on_hit_entity(&mut self, target: Target, events: &mut Vec<Event>) -> bool {
         let mut damage = self.result_damage(&mut rand::thread_rng());
         // Boule de neige sur un blaze : 3 points (BDS 1.26.66.1, `/summon snowball` au-dessus d'un blaze ; Java
         // `Snowball::onHitEntity`).
@@ -1111,6 +1144,10 @@ impl Projectile {
                 },
             });
         }
+        if self.kind == ProjectileKind::Arrow && self.piercing_passes < self.piercing_level {
+            self.piercing_passes += 1;
+            return true;
+        }
         if self.kind == ProjectileKind::Trident {
             self.can_collide = false;
             self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT);
@@ -1123,6 +1160,7 @@ impl Projectile {
         } else {
             self.despawn = true;
         }
+        false
     }
 
     /// `Projectile::onHitBlock` et ses surcharges.
@@ -2265,6 +2303,41 @@ impl Connection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn piercing_spends_one_pass_per_impact_and_stops_at_its_limit() {
+        let target = |runtime_id, z| Target {
+            runtime_id,
+            bbox: Aabb::of_entity([0.0, 0.0, z], 0.6, 2.0),
+            eye: [0.0, 1.5, z],
+            is_player: false,
+            actor_type: "minecraft:husk",
+        };
+        let start = [0.0, 1.5, 0.0];
+        let end = [0.0, 1.5, 3.0];
+        let search = Aabb::of_entity(start, 2.0, 2.0).add_coord([0.0, 0.0, 3.0]);
+        let targets = [target(3, 2.2), target(2, 1.1)];
+        let mut arrow = Projectile::new(ProjectileKind::Arrow, start, end, 0.0, 0.0, 1, 0);
+        arrow.piercing_level = 1;
+        let mut events = Vec::new();
+        let Some((HitObject::Entity(first), _)) =
+            arrow.first_entity_hit(start, end, search, &targets, &[])
+        else {
+            panic!("cible proche manquante");
+        };
+        assert_eq!(first.runtime_id, 2);
+        assert!(arrow.on_hit_entity(first, &mut events));
+        assert!(!arrow.despawn);
+        let Some((HitObject::Entity(second), _)) =
+            arrow.first_entity_hit(start, end, search, &targets, &[first.runtime_id])
+        else {
+            panic!("seconde cible manquante");
+        };
+        assert_eq!(second.runtime_id, 3);
+        assert!(!arrow.on_hit_entity(second, &mut events));
+        assert!(arrow.despawn);
+        assert_eq!(events.len(), 2);
+    }
 
     #[test]
     fn drag_comes_before_gravity() {
