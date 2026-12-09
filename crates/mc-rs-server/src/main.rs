@@ -27,6 +27,7 @@ mod commands;
 mod config;
 #[allow(dead_code)]
 mod connection;
+mod console_bridge;
 #[allow(dead_code)]
 pub mod crafting;
 pub mod creative_content;
@@ -179,7 +180,6 @@ use mc_rs_raknet::motd::Motd;
 use mc_rs_raknet::protocol::datagram::Reliability;
 use mc_rs_raknet::session::SessionEvent;
 use mc_rs_raknet::RakNetServer;
-use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::time::Duration;
 use tracing::{error, info, warn};
 
@@ -203,6 +203,7 @@ async fn main() {
     // tracing. ServerConfig::load est silencieux et renvoie des notes à
     // émettre une fois le logger prêt.
     let (config, bootstrap_notes) = ServerConfig::load("server.toml");
+    let console_args = crate::console_bridge::ConsoleArgs::parse(std::env::args().skip(1));
 
     // Broadcast channel logs → webui (créé AVANT logging::init pour que les
     // tout premiers logs du boot soient captés). Un receiver est consommé par
@@ -211,11 +212,21 @@ async fn main() {
     let webui_log_tx_for_logging = config.webui.enabled.then(|| webui_log_tx.clone());
 
     // Le guard doit rester vivant toute la durée du process (flush au Drop).
-    let _log_guard = crate::logging::init(&config.logging, webui_log_tx_for_logging);
+    // Console du terminal : chaque ligne tapée y entre, comme les commandes du webui et de RCON ; elle
+    // part avant le journal pour que le logo précède la première ligne.
+    let (console_tx, mut console_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let (console, console_notes) =
+        crate::console_bridge::start(&config, &console_args, console_tx.clone());
+    let _console_guard = crate::console_bridge::ShutdownGuard(console.clone());
+    let _log_guard =
+        crate::logging::init(&config.logging, webui_log_tx_for_logging, Some(&console));
     crate::logging::install_panic_hook(config.logging.directory.clone());
     crate::watchdog::start(config.logging.directory.clone());
 
     info!("MC-RS Server starting...");
+    for note in &console_notes {
+        warn!("{note}");
+    }
     crate::scheduling::opt_out_of_power_throttling();
     bootstrap_notes.flush();
     let world_dir = config.world_dir();
@@ -466,6 +477,7 @@ async fn main() {
     } else {
         warn!("Plugin manager lock is poisoned before POSTWORLD enable; plugins are disabled.");
     }
+    console.set_commands(crate::commands::console_commands(&command_system));
     // Événements du serveur passés aux gestionnaires `register_event` des plugins.
     if let Ok(mut events) = event_manager.lock() {
         crate::plugin_events::bridge(&mut events, &plugin_manager);
@@ -480,36 +492,7 @@ async fn main() {
     // Ids (unique) des boss dont la barre est actuellement affichée (pour HIDE).
     let mut shown_bosses: std::collections::HashSet<(SocketAddr, i64)> =
         std::collections::HashSet::new();
-    let (console_tx, mut console_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     crate::shutdown_signals::spawn(console_tx.clone());
-    let console_tx_stdin = console_tx.clone();
-    tokio::spawn(async move {
-        let mut lines = BufReader::new(tokio::io::stdin()).lines();
-        loop {
-            match lines.next_line().await {
-                Ok(Some(line)) => {
-                    let trimmed = line.trim();
-                    if trimmed.is_empty() {
-                        continue;
-                    }
-                    if console_tx_stdin.send(trimmed.to_string()).is_err() {
-                        break;
-                    }
-                }
-                Ok(None) => {
-                    info!("Local console input closed; server will continue running.");
-                    break;
-                }
-                Err(error) => {
-                    warn!(
-                        "Local console input stopped after a read error: {}. Server will continue running.",
-                        error
-                    );
-                    break;
-                }
-            }
-        }
-    });
 
     // Cadence des ticks serveur (100 TPS = 10 ms), un tick de jeu tous les cinq : `tick_clock.rs` (PMMP
     // `Server::tickProcessor`). Un compteur unique décide du tick de jeu pour tout le serveur.
@@ -555,6 +538,9 @@ async fn main() {
     } else {
         None
     };
+    console.attach_host(crate::console_bridge::ServerHost {
+        snapshot: webui_snapshot.clone(),
+    });
     drop(webui_task); // detach — la tâche vit tant que le process tourne
 
     // ── Query (GameSpy 4) ──
@@ -2078,9 +2064,9 @@ async fn main() {
             }
         }
     }
-    // La lecture de la console (`tokio::io::stdin`) occupe un thread bloquant que l'arrêt du runtime attend
-    // sans fin tant que l'entrée reste ouverte : le serveur restait bloqué après « World and player data saved. ».
-    // Tout est sauvegardé : journal vidé, puis sortie du processus.
+    // Tout est sauvegardé : console rendue au terminal, journal vidé, puis sortie du processus, sans attendre
+    // les threads encore bloqués sur une lecture (entrée de la console, tâches bloquantes).
+    console.shutdown();
     drop(_log_guard);
     std::process::exit(0);
 }

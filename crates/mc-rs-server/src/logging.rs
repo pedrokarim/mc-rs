@@ -59,9 +59,12 @@ fn parse_rotation(value: &str) -> Rotation {
 ///
 /// À appeler **une seule fois** en tout début de `main()`, *après* avoir chargé
 /// la config (voir `ServerConfig::load`), *avant* toute autre initialisation.
+/// `console` : console interactive du terminal ; quand elle est en place, le journal du terminal passe
+/// par elle au lieu d'être écrit directement sur la sortie standard.
 pub fn init(
     cfg: &LoggingSection,
     webui_log_tx: Option<broadcast::Sender<mc_rs_webui::LogLine>>,
+    console: Option<&mc_rs_console::ConsoleHandle>,
 ) -> LogGuard {
     let mut filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&cfg.level));
@@ -78,7 +81,11 @@ pub fn init(
         }
     }
 
-    let stdout_layer = cfg.stdout.then(|| {
+    let interactive = console.filter(|c| c.is_interactive());
+    let console_layer = interactive
+        .filter(|_| cfg.stdout)
+        .map(|c| c.tracing_layer().boxed());
+    let stdout_layer = (cfg.stdout && interactive.is_none()).then(|| {
         fmt::layer()
             .with_writer(std::io::stdout)
             .with_ansi(cfg.ansi)
@@ -127,6 +134,7 @@ pub fn init(
     Registry::default()
         .with(filter)
         .with(stdout_layer)
+        .with(console_layer)
         .with(file_layer)
         .with(webui_layer)
         .init();
@@ -242,7 +250,16 @@ pub fn install_panic_hook(log_dir: impl Into<std::path::PathBuf>) {
         }
 
         // 2) Best-effort : tracing (peut être perdu si writer async) + console.
+        // Le thread principal qui panique arrête le processus : le terminal est rendu avant d'y écrire.
+        // Ailleurs (tâche tokio), le serveur continue et la console interactive garde le terminal :
+        // le message passe par le journal, le détail reste dans le fichier CRASH.
+        if thread_name == "main" {
+            mc_rs_console::restore_terminal();
+        }
         tracing::error!(target: "panic", "thread '{thread_name}' panicked at {location}: {payload}");
+        if mc_rs_console::is_active() {
+            return;
+        }
         let _ = std::io::Write::write_all(&mut std::io::stderr(), dump.as_bytes());
         let _ = std::io::Write::flush(&mut std::io::stderr());
         let _ = std::io::Write::write_all(&mut std::io::stdout(), dump.as_bytes());

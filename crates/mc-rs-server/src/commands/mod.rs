@@ -50,6 +50,7 @@ mod version;
 
 mod block_writes;
 mod catalog;
+mod console;
 mod context;
 mod engine;
 mod execution;
@@ -71,6 +72,7 @@ mod vanilla;
 /// Paquet Text des messages du jeu, aussi envoyé hors des commandes (blocs).
 pub(crate) use vanilla::{encode_text, text_type};
 
+pub use console::console_commands;
 pub use context::{CommandCx, CommandOutputBuffer, ExecOrigin, OriginKind};
 pub use execution::ExecutionContext;
 use helpers::*;

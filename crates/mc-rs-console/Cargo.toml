@@ -1,0 +1,18 @@
+[package]
+name = "mc-rs-console"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Console interactive de serveur : journal, saisie avec complétion, barre d'état"
+
+[dependencies]
+crossterm = "0.29"
+unicode-width = "0.2"
+chrono = { workspace = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+
+[features]
+default = ["tracing"]
+# Couche `tracing` qui envoie chaque événement à la console.
+tracing = ["dep:tracing", "dep:tracing-subscriber"]

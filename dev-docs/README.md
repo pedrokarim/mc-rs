@@ -46,6 +46,8 @@ son suivi.
 - [`13-SCHEDULER-ASYNC.md`](13-SCHEDULER-ASYNC.md) : planificateur et tâches asynchrones
 - [`40-PERFORMANCE.md`](40-PERFORMANCE.md) : mc-rs sous charge contre BDS (`bds-capture load`), ce qui
   bloquait la boucle principale, corrections et méthode pour rejouer la mesure
+- [`41-CONSOLE-INTERACTIVE.md`](41-CONSOLE-INTERACTIVE.md) : console du terminal (crate `mc-rs-console`) :
+  logo, saisie avec complétion et aide en ligne, barre d’état, réglages et étapes restantes
 
 ## Monde et génération
 

@@ -94,6 +94,16 @@ pub fn build_packet<'a>(
     extras: impl Iterator<Item = &'a CommandDefinition>,
     soft: &dyn SoftEnumValues,
 ) -> AvailableCommandsPacket {
+    to_packet(&build_catalog(is_op, extras, Some(soft)))
+}
+
+/// Catalogue d'un émetteur : commandes vanilla visibles à son niveau, puis `extras` ; sans `soft`, les
+/// énumérations dynamiques gardent les valeurs relevées sur BDS.
+pub fn build_catalog<'a>(
+    is_op: bool,
+    extras: impl Iterator<Item = &'a CommandDefinition>,
+    soft: Option<&dyn SoftEnumValues>,
+) -> CommandCatalog {
     let mut catalog = vanilla().clone();
     // Un opérateur voit tout, comme sur BDS ; un membre ne voit que le niveau « any ».
     if !is_op {
@@ -112,12 +122,14 @@ pub fn build_packet<'a>(
             .collect();
         let _ = catalog.add_command(command, &aliases);
     }
-    for soft_enum in &mut catalog.soft_enums {
-        if let Some(values) = soft.values(&soft_enum.name) {
-            soft_enum.values = values;
+    if let Some(soft) = soft {
+        for soft_enum in &mut catalog.soft_enums {
+            if let Some(values) = soft.values(&soft_enum.name) {
+                soft_enum.values = values;
+            }
         }
     }
-    to_packet(&catalog)
+    catalog
 }
 
 pub fn to_packet(catalog: &CommandCatalog) -> AvailableCommandsPacket {

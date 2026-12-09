@@ -9,6 +9,7 @@ mc-rs-nethernet = { path = "../mc-rs-nethernet" }
 mc-rs-proto = { path = "../mc-rs-proto" }
 mc-rs-crypto = { path = "../mc-rs-crypto" }
 mc-rs-command = { path = "../mc-rs-command" }
+mc-rs-console = { path = "../mc-rs-console" }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

@@ -134,4 +134,14 @@ export const CONFIG_SCHEMA = [
       { key: 'ansi', type: 'bool', default: true, label: 'Couleurs dans la console' },
     ],
   },
+  {
+    id: 'console',
+    title: 'Console',
+    intro: 'Console du terminal où tourne le serveur. La ligne de commande l\'emporte : --console=plain, --console=interactive, --no-banner.',
+    fields: [
+      { key: 'mode', type: 'select', default: 'auto', options: [['auto', 'auto : interactive dans un terminal'], ['interactive', 'interactive : logo, saisie avec complétion, barre d\'état'], ['plain', 'plain : ligne par ligne']], label: 'Mode', help: 'Hors d\'un terminal (redirection, service, conteneur sans pseudo-terminal), la console passe toujours ligne par ligne.' },
+      { key: 'banner', type: 'bool', default: true, label: 'Logo au démarrage', help: 'Logo et informations du serveur en tête de la console interactive.' },
+      { key: 'history_file', type: 'string', default: 'console_history.txt', label: 'Historique des commandes', help: 'Fichier relu au démarrage, dans le dossier de lancement. Vide : historique gardé en mémoire seulement.' },
+    ],
+  },
 ];

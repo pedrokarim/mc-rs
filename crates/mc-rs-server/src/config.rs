@@ -92,6 +92,20 @@ file = true
 # Colorer les logs stdout avec ANSI (désactiver si le terminal ne gère pas)
 ansi = true
 
+[console]
+# Console du terminal :
+#   "auto" : interactive quand le serveur tourne dans un terminal, ligne par ligne sinon
+#   "interactive" : logo, zone de saisie avec complétion, barre d'état
+#   "plain" : lignes de journal et lecture de l'entrée, comme une console classique
+# La ligne de commande l'emporte : --console=plain, --console=interactive.
+mode = "auto"
+
+# Logo et informations du serveur au démarrage de la console interactive (--no-banner pour l'enlever)
+banner = true
+
+# Historique des commandes tapées dans la console, relu au démarrage
+history_file = "console_history.txt"
+
 [webui]
 # Panel web d'administration (http://<bind>/). Créer un admin au premier boot
 # via la page /setup si la DB est vide.
@@ -194,6 +208,8 @@ pub struct ServerConfig {
     pub gameplay: GameplaySection,
     #[serde(default)]
     pub logging: LoggingSection,
+    #[serde(default)]
+    pub console: ConsoleSection,
     /// Section `[webui]` — panel d'administration web optionnel.
     #[serde(default)]
     pub webui: mc_rs_webui::WebUiConfig,
@@ -416,6 +432,36 @@ pub struct LoggingSection {
     pub ansi: bool,
 }
 
+/// Section `[console]` : console du terminal (crate `mc-rs-console`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct ConsoleSection {
+    /// `auto`, `interactive` ou `plain`.
+    #[serde(default = "default_console_mode")]
+    pub mode: String,
+    #[serde(default = "default_true")]
+    pub banner: bool,
+    #[serde(default = "default_console_history")]
+    pub history_file: String,
+}
+
+fn default_console_mode() -> String {
+    "auto".to_string()
+}
+
+fn default_console_history() -> String {
+    "console_history.txt".to_string()
+}
+
+impl Default for ConsoleSection {
+    fn default() -> Self {
+        Self {
+            mode: default_console_mode(),
+            banner: true,
+            history_file: default_console_history(),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ServerSection {
     #[serde(default = "default_motd")]
@@ -547,6 +593,7 @@ impl Default for ServerConfig {
             world: WorldSection::default(),
             gameplay: GameplaySection::default(),
             logging: LoggingSection::default(),
+            console: ConsoleSection::default(),
             webui: mc_rs_webui::WebUiConfig::default(),
             rcon: RconSection::default(),
             query: QuerySection::default(),

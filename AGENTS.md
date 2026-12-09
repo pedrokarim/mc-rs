@@ -47,6 +47,7 @@ crates/
 ├── mc-rs-crypto/     — AES-256-CTR fakeGCM, ECDSA P-384, JWT
 ├── mc-rs-command/    — Registre de commandes, dispatch, actions
 ├── mc-rs-nbt/        — NBT (Named Binary Tag) — LE (disk) + Network (VarInt)
+├── mc-rs-console/    — Console du terminal : saisie avec complétion, barre d'état (dev-docs/41)
 └── mc-rs-server/     — Exécutable principal
     ├── main.rs       — Boucle événementielle tokio, player registry, broadcasts
     ├── connection.rs — State machine (SessionStart→Login→Handshake→ResourcePacks→PreSpawn→SpawnResponse→InGame)

@@ -372,6 +372,25 @@ apparaîtra dans l'onglet Serveurs du jeu. Rien ne quitte votre navigateur. Copi
 </div>
 </div>
 </details>
+<details class="cfg-section">
+<summary><span>Console</span><code>[console]</code><span class="cfg-count" data-count-for="console"></span></summary>
+<div class="cfg-section__body">
+<p class="cfg-intro">Console du terminal où tourne le serveur. La ligne de commande l'emporte : --console=plain, --console=interactive, --no-banner.</p>
+<div class="cfg-field">
+<div class="cfg-field__top"><label class="label" for="cfg-console-mode">Mode <code>mode</code></label></div>
+<select class="input" id="cfg-console-mode" data-field="console.mode" aria-describedby="cfg-console-mode-help"><option value="auto" selected>auto : interactive dans un terminal</option><option value="interactive">interactive : logo, saisie avec complétion, barre d'état</option><option value="plain">plain : ligne par ligne</option></select>
+<p class="cfg-error" data-error-for="console.mode" hidden></p>
+<p class="cfg-help" id="cfg-console-mode-help">Hors d'un terminal (redirection, service, conteneur sans pseudo-terminal), la console passe toujours ligne par ligne.</p></div>
+<div class="cfg-field cfg-field--bool">
+<label class="cfg-check" for="cfg-console-banner"><input type="checkbox" id="cfg-console-banner" data-field="console.banner" checked aria-describedby="cfg-console-banner-help"><span>Logo au démarrage</span></label>
+<p class="cfg-help" id="cfg-console-banner-help">Logo et informations du serveur en tête de la console interactive.</p></div>
+<div class="cfg-field">
+<div class="cfg-field__top"><label class="label" for="cfg-console-history_file">Historique des commandes <code>history_file</code></label></div>
+<input class="input" type="text" id="cfg-console-history_file" data-field="console.history_file" value="console_history.txt" aria-describedby="cfg-console-history_file-help" autocomplete="off" spellcheck="false">
+<p class="cfg-error" data-error-for="console.history_file" hidden></p>
+<p class="cfg-help" id="cfg-console-history_file-help">Fichier relu au démarrage, dans le dossier de lancement. Vide : historique gardé en mémoire seulement.</p></div>
+</div>
+</details>
 </div>
 <div class="composer__out">
   <div class="mc-server" aria-label="Aperçu dans la liste des serveurs du jeu">
@@ -450,6 +469,9 @@ ils sont listés dans la <a href="roadmap.html">feuille de route</a>.</p>
 <h3 id="logging"><code>[logging]</code> Journaux</h3>
 
 <div class="table-wrap"><table class="table"><thead><tr><th>Clé</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>directory</code></td><td><code>&quot;logs&quot;</code></td><td>Dossier des journaux.</td></tr><tr><td><code>rotation</code></td><td><code>&quot;daily&quot;</code></td><td>Rotation.</td></tr><tr><td><code>max_files</code></td><td><code>14</code></td><td>Fichiers gardés. 0 : tous.</td></tr><tr><td><code>level</code></td><td><code>&quot;info,mc_rs_raknet=debug&quot;</code></td><td>Niveau. Format de RUST_LOG, qui prend le dessus s'il est défini.</td></tr><tr><td><code>stdout</code></td><td><code>true</code></td><td>Écrire dans la console.</td></tr><tr><td><code>file</code></td><td><code>true</code></td><td>Écrire dans un fichier.</td></tr><tr><td><code>ansi</code></td><td><code>true</code></td><td>Couleurs dans la console.</td></tr></tbody></table></div>
+<h3 id="console"><code>[console]</code> Console</h3>
+<p>Console du terminal où tourne le serveur. La ligne de commande l'emporte : --console=plain, --console=interactive, --no-banner.</p>
+<div class="table-wrap"><table class="table"><thead><tr><th>Clé</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>mode</code></td><td><code>&quot;auto&quot;</code></td><td>Mode. Hors d'un terminal (redirection, service, conteneur sans pseudo-terminal), la console passe toujours ligne par ligne.</td></tr><tr><td><code>banner</code></td><td><code>true</code></td><td>Logo au démarrage. Logo et informations du serveur en tête de la console interactive.</td></tr><tr><td><code>history_file</code></td><td><code>&quot;console_history.txt&quot;</code></td><td>Historique des commandes. Fichier relu au démarrage, dans le dossier de lancement. Vide : historique gardé en mémoire seulement.</td></tr></tbody></table></div>
 
 <h2 id="variables-d-environnement">Variables d'environnement</h2>
 
