@@ -129,6 +129,19 @@ Régénération I de 10 s (index 131) environ 450 ms après la fermeture de l'é
 ou 30 s après l'échange, précédée de l'ActorEvent 23 (« villageois content ») quand le villageois a un
 lit (vu trois fois, jamais sans lit). Les identifiants de demande du client sont impairs et négatifs.
 
+Héros du village réduit le prix de la première pile chez les villageois et le marchand
+ambulant. La remise est la partie entière de `prix × (0,30 + 0,0625 × amplificateur)`,
+avec une remise minimale de 1 et un prix final d’au moins 1. Dans le relevé BDS
+`cx-hero-prix-bds`, un fléchier demande 32 bâtons sans effet, puis 23, 21, 19, 15 et
+3 sous les niveaux I, II, III, V et XI. Après retrait de l’effet, le prix revient à 32.
+
+Le paquet `UpdateTrade` garde le prix d’origine dans `buyCountA` et transmet le prix
+réduit dans `buyA.Count`. La seconde pile garde son prix. Le serveur fixe la remise
+à l’ouverture et vérifie le paiement avec le prix affiché. Chez BDS, l’ajout de l’effet
+pendant l’échange ne renvoie pas les offres (`cx-hero-cas-bds`).
+Avec l’effet de niveau I, le paiement de 23 bâtons vide l’entrée et rend une émeraude
+sur les deux serveurs (`cx-hero-payer-bds`, `cx-hero-payer-final`).
+
 ### Vie des villageois
 
 Relevée sur BDS 1.26.66.1 (`vill1` à `vill11` : villageois invoqués sur un monde plat avec lits,

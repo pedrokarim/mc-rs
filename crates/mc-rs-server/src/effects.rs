@@ -185,6 +185,7 @@ impl EffectKind {
             "slow_falling",
             "bad_omen",
             "hero_of_the_village",
+            "village_hero",
             "darkness",
             "trial_omen",
             "wind_charged",

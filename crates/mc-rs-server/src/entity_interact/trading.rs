@@ -340,12 +340,13 @@ fn item_nbt(item: &ItemStack, want: bool) -> NbtCompound {
 
 /// Offres au format des recettes (`Recipes`) de l'UpdateTrade. La sauvegarde de BDS 1.26.66.1 range les
 /// mêmes champs dans `Offers`, sans `netId`.
-pub fn recipe_tags(data: &VillagerData, with_net_id: bool) -> Vec<NbtTag> {
+pub fn recipe_tags(data: &VillagerData, with_net_id: bool, hero: Option<u8>) -> Vec<NbtTag> {
     data.offers
         .iter()
         .map(|o| {
             let mut r = NbtCompound::new();
-            r.insert("buyA".into(), NbtTag::Compound(item_nbt(&o.want_a, true)));
+            let want_a = priced_first_input(o, hero);
+            r.insert("buyA".into(), NbtTag::Compound(item_nbt(&want_a, true)));
             r.insert("buyCountA".into(), NbtTag::Int(i32::from(o.want_a.count)));
             r.insert(
                 "buyCountB".into(),
@@ -417,8 +418,8 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
 }
 
 /// Offres au format de l'UpdateTrade (NBT réseau).
-pub fn offers_nbt(data: &VillagerData) -> Vec<u8> {
-    let recipes = recipe_tags(data, true);
+fn offers_nbt(data: &VillagerData, hero: Option<u8>) -> Vec<u8> {
+    let recipes = recipe_tags(data, true, hero);
     let tiers = TIER_EXP
         .iter()
         .enumerate()
@@ -462,11 +463,19 @@ pub enum TradeEvent {
     },
 }
 
+pub struct TradePayment {
+    pub output: ItemStack,
+    pub counts: [u16; 2],
+    pub event: TradeEvent,
+}
+
 /// Écran de commerce ouvert, porté par `InventoryManager::trade`.
 #[derive(Default)]
 pub struct TradeState {
     pub window_id: Option<u8>,
     pub offers: Vec<WindowOffer>,
+    /// La remise est celle annoncée au joueur lors de l'ouverture de l'écran.
+    hero: Option<u8>,
     events: Vec<TradeEvent>,
 }
 
@@ -475,9 +484,14 @@ impl TradeState {
         std::mem::take(&mut self.events)
     }
 
+    pub fn commit_payments(&mut self, events: Vec<TradeEvent>) {
+        self.events.extend(events);
+    }
+
     pub fn close(&mut self, leftovers: Vec<ItemStack>) {
         if self.window_id.take().is_some() {
             self.offers.clear();
+            self.hero = None;
             self.events.push(TradeEvent::Closed { leftovers });
         }
     }
@@ -485,38 +499,73 @@ impl TradeState {
     /// `CraftRecipe` reçu pendant un commerce : vérifie l'offre et les ingrédients posés,
     /// renvoie l'objet obtenu. `None` si ce n'est pas une offre de cet écran.
     pub fn craft(
-        &mut self,
+        &self,
         inputs: [&ItemStack; 2],
         net_id: u32,
         times: u8,
-    ) -> Option<Result<ItemStack, ()>> {
+    ) -> Option<Result<TradePayment, ()>> {
         self.window_id?;
         let offer = self.offers.iter().find(|o| o.net_id as u32 == net_id)?;
-        let times = u16::from(times.max(1));
-        let has = |want: &ItemStack| {
-            inputs
-                .iter()
-                .any(|i| i.id == want.id && i.count >= want.count * times)
-        };
-        if offer.unavailable || !has(&offer.want_a) || !offer.want_b.as_ref().is_none_or(has) {
-            return Some(Err(()));
-        }
-        let mut out = offer.gives.clone();
-        out.count = (out.count * times).min(64);
-        self.events.push(TradeEvent::Completed {
-            net_id: offer.net_id,
-            times: times as u8,
-        });
-        Some(Ok(out))
+        Some(offer.payment(inputs, times.max(1)))
     }
 }
 
-fn window_offers(data: &VillagerData) -> Vec<WindowOffer> {
+impl WindowOffer {
+    fn payment(&self, inputs: [&ItemStack; 2], times: u8) -> Result<TradePayment, ()> {
+        if self.unavailable {
+            return Err(());
+        }
+        let matches_price = |want: &ItemStack, slot: usize| {
+            want.count.checked_mul(u16::from(times)).filter(|&count| {
+                count != 0 && inputs[slot].id == want.id && inputs[slot].count >= count
+            })
+        };
+        for [first, second] in [[0, 1], [1, 0]] {
+            let Some(price_a) = matches_price(&self.want_a, first) else {
+                continue;
+            };
+            let price_b = match &self.want_b {
+                Some(want) => matches_price(want, second),
+                None => Some(0),
+            };
+            let Some(price_b) = price_b else {
+                continue;
+            };
+            let mut counts = [0; 2];
+            counts[first] = price_a;
+            counts[second] = price_b;
+            let mut output = self.gives.clone();
+            output.count = output.count.saturating_mul(u16::from(times)).min(64);
+            return Ok(TradePayment {
+                output,
+                counts,
+                event: TradeEvent::Completed {
+                    net_id: self.net_id,
+                    times,
+                },
+            });
+        }
+        Err(())
+    }
+}
+
+fn priced_first_input(offer: &Offer, hero: Option<u8>) -> ItemStack {
+    let mut input = offer.want_a.clone();
+    if let Some(amplifier) = hero {
+        // BDS 1.26.66.1, cx-hero-prix-bds : la remise est tronquée, puis vaut au moins un.
+        let fraction = 0.30 + 0.0625 * f32::from(amplifier);
+        let discount = (f32::from(input.count) * fraction) as u16;
+        input.count = input.count.saturating_sub(discount.max(1)).max(1);
+    }
+    input
+}
+
+fn window_offers(data: &VillagerData, hero: Option<u8>) -> Vec<WindowOffer> {
     data.offers
         .iter()
         .map(|o| WindowOffer {
             net_id: o.net_id,
-            want_a: o.want_a.clone(),
+            want_a: priced_first_input(o, hero),
             want_b: o.want_b.clone(),
             gives: o.gives.clone(),
             unavailable: o.uses >= o.max_uses || (!data.wandering && o.tier > data.tier),
@@ -533,6 +582,15 @@ fn send_update_trade(ctx: &mut Ctx, addr: SocketAddr, villager: u64, window_id: 
     let Some(data) = mob.state.villager.as_ref() else {
         return;
     };
+    let hero = ctx
+        .connections
+        .get(&addr)
+        .and_then(|conn| {
+            conn.player
+                .effects
+                .get(crate::effects::EffectKind::HeroOfTheVillage)
+        })
+        .map(|effect| effect.amplifier);
     let packet = UpdateTrade {
         window_id,
         window_type: UpdateTrade::WINDOW_TYPE_TRADE,
@@ -543,11 +601,11 @@ fn send_update_trade(ctx: &mut Ctx, addr: SocketAddr, villager: u64, window_id: 
         display_name: display_name(data).to_string(),
         new_trade_ui: true,
         demand_based_prices: true,
-        offers_nbt: offers_nbt(data),
+        offers_nbt: offers_nbt(data, hero),
     };
-    let offers = window_offers(data);
     if let Some(conn) = ctx.connections.get_mut(&addr) {
-        conn.inventory_manager.trade.offers = offers;
+        conn.inventory_manager.trade.hero = hero;
+        conn.inventory_manager.trade.offers = window_offers(data, hero);
     }
     ctx.send(addr, packet_id::UPDATE_TRADE, &packet.encode());
 }
@@ -671,20 +729,19 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
     // BDS 1.26.66.1 ne renvoie pas l'écran après un échange, même quand le villageois monte de niveau
     // (`vill3.json`, `vill5.json`) : le client a toutes les offres et suit la clé 101. L'inventaire, lui,
     // débloque les offres du nouveau niveau.
-    let open = ctx
-        .connections
-        .get(&addr)
-        .is_some_and(|c| c.inventory_manager.trade.window_id.is_some());
-    if open {
-        let offers = ctx
-            .mobs
-            .get(villager)
-            .and_then(|m| m.state.villager.as_ref())
-            .map(window_offers)
-            .unwrap_or_default();
-        if let Some(conn) = ctx.connections.get_mut(&addr) {
-            conn.inventory_manager.trade.offers = offers;
-        }
+    let Some(conn) = ctx.connections.get_mut(&addr) else {
+        return;
+    };
+    let trade = &mut conn.inventory_manager.trade;
+    if trade.window_id.is_none() {
+        return;
+    }
+    if let Some(data) = ctx
+        .mobs
+        .get(villager)
+        .and_then(|mob| mob.state.villager.as_ref())
+    {
+        trade.offers = window_offers(data, trade.hero);
     }
 }
 
@@ -792,10 +849,10 @@ mod tests {
     fn craft_checks_offer_and_inputs() {
         let mut data = VillagerData::new(Profession::Mason, false);
         ensure_offers(&mut data);
-        let mut state = TradeState {
+        let state = TradeState {
             window_id: Some(2),
-            offers: window_offers(&data),
-            events: Vec::new(),
+            offers: window_offers(&data, None),
+            ..TradeState::default()
         };
         let offer = data.offers[0].clone();
         let mut paid = offer.want_a.clone();
@@ -820,14 +877,56 @@ mod tests {
             state.craft([&stone, &air], locked.net_id as u32, 1),
             Some(Err(()))
         ));
-        assert_eq!(state.take_events().len(), 1);
+    }
+
+    #[test]
+    fn village_hero_prices_match_the_window_and_the_payment() {
+        let mut data = VillagerData::new(Profession::Fletcher, false);
+        ensure_offers(&mut data);
+        let offer = &data.offers[0];
+        assert_eq!(offer.want_a.count, 32);
+        for (amplifier, count) in [(0, 23), (1, 21), (2, 19), (4, 15), (10, 3), (255, 1)] {
+            assert_eq!(priced_first_input(offer, Some(amplifier)).count, count);
+        }
+        let hero = Some(0);
+        let recipes = recipe_tags(&data, true, hero);
+        let NbtTag::Compound(recipe) = &recipes[0] else {
+            panic!("Recette du fléchier");
+        };
+        let Some(NbtTag::Compound(input)) = recipe.get("buyA") else {
+            panic!("Prix de la recette");
+        };
+        assert_eq!(input.get("Count"), Some(&NbtTag::Byte(23)));
+        assert_eq!(recipe.get("buyCountA"), Some(&NbtTag::Int(32)));
+        assert_eq!(offer_from_recipe(recipe).unwrap().want_a.count, 32);
+
+        let state = TradeState {
+            window_id: Some(2),
+            offers: window_offers(&data, hero),
+            hero,
+            ..TradeState::default()
+        };
+        let mut paid = offer.want_a.clone();
+        paid.count = 22;
+        let net_id = offer.net_id as u32;
+        assert!(matches!(
+            state.craft([&paid, &ItemStack::AIR], net_id, 1),
+            Some(Err(()))
+        ));
+        paid.count = 23;
+        let payment = state
+            .craft([&paid, &ItemStack::AIR], net_id, 1)
+            .unwrap()
+            .unwrap();
+        assert_eq!(payment.counts, [23, 0]);
+        assert_eq!(payment.output.count, 1);
     }
 
     #[test]
     fn offers_nbt_has_bds_fields() {
         let mut data = VillagerData::new(Profession::Mason, false);
         ensure_offers(&mut data);
-        let bytes = offers_nbt(&data);
+        let bytes = offers_nbt(&data, None);
         let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
         let Some(NbtTag::List(recipes)) = root.compound.get("Recipes") else {
             panic!("Recipes");

@@ -1186,6 +1186,8 @@ struct Executor {
     touched_logical: Vec<(InvKey, usize)>,
     created: Option<CreatedItem>,
     drops: Vec<ItemStack>,
+    /// Échanges payés à publier seulement si la demande entière est acceptée.
+    trade_events: Vec<crate::entity_interact::trading::TradeEvent>,
     /// Une recette de poste (enclume, meule…) a été faite : les `Consume` du client ne retirent rien, le poste a
     /// déjà pris ses entrées (dragonfly `handleCraftRecipeOptional`, etc.).
     station_craft: bool,
@@ -1302,6 +1304,7 @@ impl InventoryManager {
             touched_logical: Vec::new(),
             created: None,
             drops: Vec::new(),
+            trade_events: Vec::new(),
             station_craft: false,
             crafting: false,
         };
@@ -1339,6 +1342,7 @@ impl InventoryManager {
             return outcome;
         }
         outcome.drops = std::mem::take(&mut ex.drops);
+        self.trade.commit_payments(ex.trade_events);
 
         // Re-track les slots modifiés (assigne de nouveaux stackIds liés à ce
         // requestId) avant de construire la réponse, comme PMMP fait via le
@@ -1489,11 +1493,25 @@ impl InventoryManager {
             }
             StackRequestAction::CraftRecipe { recipe_id, times }
             | StackRequestAction::CraftRecipeAuto { recipe_id, times } => {
-                // Échange avec un villageois : l'offre est vérifiée contre les entrées.
+                // Échange avec un villageois : le serveur retire le prix de l'offre affichée.
                 let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
                 if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
-                    let item = result.map_err(|()| "trade refused".to_string())?;
-                    return ex.set_next_created(Some(item), false);
+                    let payment = result.map_err(|()| "trade refused".to_string())?;
+                    for (slot, count) in payment.counts.into_iter().enumerate() {
+                        if count == 0 {
+                            continue;
+                        }
+                        let source = SlotInfo {
+                            container_id: [ui_id::TRADE2_INGREDIENT1, ui_id::TRADE2_INGREDIENT2]
+                                [slot],
+                            slot_id: ui_slot::TRADE2_INGREDIENT_START as u8 + slot as u8,
+                            stack_id: inv.trade_input[slot].stack_id,
+                        };
+                        self.remove_from_slot(inv, &source, count, ex)?;
+                    }
+                    ex.set_next_created(Some(payment.output), false)?;
+                    ex.trade_events.push(payment.event);
+                    return Ok(());
                 }
                 // Postes : table d'enchantement (option choisie), tailleur de pierre, table de forgeron.
                 if let Ok(station) = self.open_station() {
@@ -1556,6 +1574,9 @@ impl InventoryManager {
                 // PMMP `CraftingConsumeInputStackRequestAction` : retire l'ingrédient (l'équilibre est vérifié par
                 // la recette). Après une recette de poste, les entrées sont déjà prises : la case est seulement
                 // reprise dans la réponse.
+                if !ex.trade_events.is_empty() && self.slot_for(source)?.0 == InvKey::TradeInput {
+                    return Ok(());
+                }
                 if ex.station_craft {
                     let (key, core) = self.slot_for(source)?;
                     ex.record(source, key, core);

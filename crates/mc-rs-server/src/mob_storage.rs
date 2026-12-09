@@ -309,7 +309,7 @@ impl MobEntity {
             put(
                 &mut offers,
                 "Recipes",
-                NbtTag::List(crate::entity_interact::trading::recipe_tags(v, false)),
+                NbtTag::List(crate::entity_interact::trading::recipe_tags(v, false, None)),
             );
             put(c, "Offers", NbtTag::Compound(offers));
         }
