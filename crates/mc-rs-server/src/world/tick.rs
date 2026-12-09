@@ -119,8 +119,7 @@ impl WorldState {
         self.time.rem_euclid(24000)
     }
 
-    /// Seuil observé sur BDS pour Canalisation au 95e tick depuis le beau temps
-    /// et au 91e quand la pluie est installée.
+    /// Seuil de Canalisation observé sur BDS pendant la montée et la baisse de l’orage.
     pub fn is_thunderstorm(&self) -> bool {
         self.rain_level * self.lightning_level > 0.9
     }
@@ -139,22 +138,23 @@ impl WorldState {
         self.lightning_target = if thunder { 1.0 } else { 0.0 };
     }
 
-    /// Set weather directly (from /weather command). Renvoie les LevelEvent (événement, donnée) à diffuser,
-    /// relevés sur BDS 1.26.66.1 : pluie → START_RAIN ; orage → START_RAIN, START_THUNDER ; beau temps →
-    /// STOP_RAIN, STOP_THUNDER.
+    /// Change la météo et renvoie les LevelEvent relevés sur BDS 1.26.66.1.
     pub fn set_weather(&mut self, rain: bool, thunder: bool) -> Vec<(i32, i32)> {
-        let was_thundering = self.is_thundering;
+        // Un premier pas de baisse dès la commande reproduit les bornes
+        // de Canalisation mesurées sur BDS.
+        if self.is_raining && !rain {
+            self.rain_level = (self.rain_level - WEATHER_STEP_PER_GAME_TICK).max(0.0);
+        }
+        if self.is_thundering && !thunder {
+            self.lightning_level = (self.lightning_level - WEATHER_STEP_PER_GAME_TICK).max(0.0);
+        }
+
         let events = match (rain, thunder) {
             (_, true) => vec![
                 (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY),
                 (LEVEL_EVENT_START_THUNDER, WEATHER_FULL_INTENSITY),
             ],
-            // shortcut: le passage de l'orage à la pluie seule n'a pas été relevé sur BDS (STOP_THUNDER
-            // supposé), à vérifier avec /weather thunder puis /weather rain.
-            (true, false) if was_thundering => vec![
-                (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY),
-                (LEVEL_EVENT_STOP_THUNDER, 0),
-            ],
+            (true, false) if self.is_thundering => vec![(LEVEL_EVENT_STOP_THUNDER, 0)],
             (true, false) => vec![(LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY)],
             (false, _) => vec![(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)],
         };
@@ -212,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn weather_intensity_changes_only_on_game_ticks() {
+    fn weather_intensity_rises_only_on_game_ticks() {
         let mut weather = WorldState::new(false, false);
         weather.set_weather(true, true);
         for _ in 1..SERVER_TICKS_PER_GAME_TICK {
@@ -252,6 +252,37 @@ mod tests {
         assert!(!weather.is_thunderstorm());
         advance_game_ticks(&mut weather, 1);
         assert!(weather.is_thunderstorm());
+    }
+
+    #[test]
+    fn thunderstorm_to_rain_channels_through_ninth_tick() {
+        let mut weather = WorldState::new(false, false);
+        weather.restore_weather(true, true);
+        assert_eq!(
+            weather.set_weather(true, false),
+            [(LEVEL_EVENT_STOP_THUNDER, 0)]
+        );
+        assert!(weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 9);
+        assert_eq!(weather.rain_level, 1.0);
+        assert!(weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 1);
+        assert!(!weather.is_thunderstorm());
+    }
+
+    #[test]
+    fn thunderstorm_to_clear_channels_through_fourth_tick() {
+        let mut weather = WorldState::new(false, false);
+        weather.restore_weather(true, true);
+        assert_eq!(
+            weather.set_weather(false, false),
+            [(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)]
+        );
+        assert!(weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 4);
+        assert!(weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 1);
+        assert!(!weather.is_thunderstorm());
     }
 
     #[test]

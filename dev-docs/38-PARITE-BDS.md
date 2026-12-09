@@ -891,6 +891,28 @@ et celui au tick 91 donne un éclair.
 Les tests unitaires vérifient le pas d’intensité, ces quatre bornes et
 le rechargement d’un orage enregistré.
 
+Depuis un orage installé, la même sonde de score part du premier
+`LevelEvent` de sortie d’orage. Sur BDS (`cx-channeling-sortie-v1-bds`),
+le dernier éclair arrive au tick 9 avec `/weather rain` et au tick 4
+avec `/weather clear`. Les impacts aux ticks 10 et 5, respectivement,
+ne donnent plus d’éclair. La commande de pluie envoie uniquement
+`LevelEvent` 3004, donnée 0. La commande de beau temps envoie 3003
+puis 3004, chacun avec la donnée 0. Les paquets portent la position
+(0, 0, 0).
+
+Avant la correction, mc-rs coupait Canalisation dès la commande et
+envoyait en plus 3001 à 65 535 lors du passage à la pluie. Canalisation
+dépend désormais du produit des intensités pendant la baisse. Le modèle
+applique un premier pas de 0,01 à la commande et poursuit la baisse à
+chaque tick de jeu.
+
+Le rejeu corrigé `cx-channeling-sortie-final-mcrs` retrouve les deux
+séquences de paquets et les mêmes bornes. Vers la pluie, le tick 9
+donne un éclair et les deux impacts au tick 10 n’en donnent aucun.
+Vers le beau temps, les deux impacts au tick 4 donnent chacun un
+éclair et les deux au tick 5 n’en donnent aucun. Deux tests unitaires
+fixent les bornes et les événements de sortie d’orage.
+
 ### Enchantements en attente
 
 | Enchantement | Travail restant |
