@@ -913,13 +913,28 @@ Vers le beau temps, les deux impacts au tick 4 donnent chacun un
 éclair et les deux au tick 5 n’en donnent aucun. Deux tests unitaires
 fixent les bornes et les événements de sortie d’orage.
 
+### Masse
+
+Mesures sur BDS 1.26.66.1 avec l’étape `fall` du bot (`scripts/dev/bds_capture/scenario.go`) : le bot tombe et frappe en pleine chute une cible posée sur un pilier, à la hauteur qu’il atteint au tick voulu. Il applique la gravité de Bedrock (déplacement, puis `vy = (vy − 0,08) × 0,98`), rejoue les corrections de mouvement du serveur et applique les SetActorMotion qui le visent. Une fois posé, il envoie `VerticalCollision` comme le vrai client : mc-rs en tire l’appui au sol, BDS le calcule lui-même. Séries `cx-mace-damage`, `enchant`, `density`, `knockback`, `wind` et `windpig`, lancées par `run/cx-mace.py`.
+
+- Coup au sol : 6 points. Chaque coup use la masse d’un point, qu’il écrase ou non.
+- Le coup écrase au-delà de 1,5 bloc de chute ; à 0,77 bloc, il reste un critique simple (9 points). Le bonus vaut 4 points par bloc jusqu’à 3 blocs, 2 jusqu’à 8, puis 1, et le coup reste critique : (6 + bonus) × 1,5. Relevé de 1,59 à 20,28 blocs sur un golem de fer.
+- Densité ajoute la partie entière de 0,5 × niveau × chute avant le critique : 2, 5, 8, 11 et 14 points du niveau 1 au niveau 5 à 5,69 blocs. Au sol, elle n’ajoute rien.
+- Brèche retire 0,15 par niveau à la part des dégâts que l’armure retient. Au sol, un zombie en diamant perd 1,56, 2,46, 3,36, 4,26 puis 5,16 points du niveau 0 au niveau 4. Ces valeurs montrent aussi que BDS plafonne l’armure à 20 points, car avec ses 2 points naturels ce zombie en compterait 22 et ne perdrait que 1,2 point. `armor_reduction` applique ce plafond à tous les coups.
+- Paquets du coup écrasant : ActorEvent de coup avec la cause 34 (2 pour un coup de masse qui n’écrase pas), Animate critique, SetActorMotion (0, 0, 0) vers l’attaquant, LevelEvent 9815 aux pieds de la cible, puis le son `mace.smash_ground` aux yeux de l’attaquant (`mace.heavy_smash_ground` au-delà de 5 blocs de chute). La chute de l’attaquant repart de zéro : le reste de la descente fait ses dégâts habituels.
+- Les entités situées dans un cube de 3,5 blocs autour de la cible reçoivent 0,6 × (2,5 − distance) à l’horizontale, dans l’axe qui va de la cible à l’entité, et 0,5216 vers le haut. Au-delà de 2,5 blocs, la poussée devient négative et BDS attire l’entité vers la cible. La hauteur de chute ne change rien et un coup au sol ne repousse personne. Sur mc-rs, les huit zombies de `cx-mace-knockback2` suivent la trajectoire de BDS au millième.
+- Charge venteuse envoie à l’attaquant SetActorMotion (0, 1,1, 0), (0, 1,63, 0) puis (0, 2,06, 0) selon le niveau, quelle que soit la chute, avec un LevelEvent 3614 (donnée 3) et le son `wind_charge.burst` à ses pieds. Les entités proches reçoivent la même force, atténuée jusqu’à 6,32 blocs de la rafale et dirigée vers leurs yeux, comme dans une explosion de Java. Sur douze zombies hors de portée du recul, l’écart à BDS est de 1,4 % en moyenne et 4,4 % au plus. La rafale des charges de vent vise désormais elle aussi les yeux des mobs.
+- Dégâts de chute : BDS tronque `chute − 3` là où PMMP arrondit au-dessus. Les envols de 12,36, 17,93 et 20,04 blocs coûtent 9, 14 et 17 points. `fall_damage` tronque désormais.
+- Deux écarts valaient pour toutes les armes : BDS met 55 dans la donnée de l’Animate du coup critique (épée comme masse) et ne renvoie pas le son `attack.strong` à l’attaquant. mc-rs fait de même.
+
+Le rejeu mc-rs (`cx-mace-*-mcrs`) donne les mêmes dégâts, la même usure, les mêmes paquets et le même recul. Une différence de temps demeure : BDS traite parfois le coup au tick qui suit son envoi, avec la chute et la position de ce tick-là (cinq fois sur cinq dans la série Densité au tick 12), alors que mc-rs le traite au tick de l’envoi. Les deux serveurs appliquent alors la même formule à des chutes différentes. Le champ `Tick` des SetActorMotion vaut 0 sur mc-rs, le tick du joueur sur BDS.
+
+Pas encore mesuré, et marqué `shortcut:` dans le code : le son `mace.smash_air` d’une cible en l’air, la résistance partielle au recul, le recul des joueurs proches, les portes et boutons actionnés par la rafale, le message de mort et Charge venteuse au-delà du niveau 3. mc-rs ignore aussi l’événement `minecraft:from_player` de `/summon` : son golem invoqué riposte, et la série de l’envol a été refaite avec un cochon pour cette raison.
+
 ### Enchantements en attente
 
 | Enchantement | Travail restant |
 | --- | --- |
-| Brèche (`breach`) | Mesurer sur BDS les dégâts par niveau contre une cible équipée et brancher le bonus sur le calcul d’armure. Comparer les coups ordinaires et les coups d’écrasement. |
-| Densité (`density`) | Ajouter le coup d’écrasement du joueur à la masse. Mesurer le bonus par niveau et selon la hauteur de chute. |
-| Rafale de vent (`wind_burst`) | Faire partir la propulsion d’un coup d’écrasement réussi. Relever l’impulsion par niveau et les conditions du déclenchement sur BDS. |
 | Ruée (`lunge`) | La lance est dans le registre et les mobs ont une attaque cinétique. Il manque l’usage et la charge de la lance du joueur, puis la mesure de l’impulsion, de ses conditions et du coût par niveau. |
 | Agilité aquatique (`depth_strider`) | Mesurer la vitesse du joueur dans l’eau à chaque niveau, puis appliquer le bonus des bottes au déplacement et à sa validation serveur. |
 | Rapidité des âmes (`soul_speed`) | Mesurer la vitesse et l’usure des bottes sur le sable et la terre des âmes, puis appliquer ces effets quand le joueur marche sur les blocs concernés. |

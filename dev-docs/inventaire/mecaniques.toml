@@ -290,6 +290,13 @@ evidence = "banc : fleches/tir-arc"
 
 [[mechanic]]
 group = "Combat"
+name = "Masse : coup écrasant, Densité, Brèche, Charge venteuse"
+status = "fait"
+detail = "mesuré sur BDS et rejoué sur mc-rs (séries cx-mace), sans harnais du banc"
+evidence = "doc 38, « Masse »"
+
+[[mechanic]]
+group = "Combat"
 name = "Arbalète, trident, lance"
 status = "à évaluer"
 

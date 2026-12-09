@@ -31,10 +31,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Règles d'apparition | 60 | 0 | 53 | 0 | 0 | 7 | 88 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
-| Enchantements | 42 | 0 | 35 | 7 | 0 | 0 | 83 % |
+| Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 18 | 12 | 0 | 5 | 1 | 0 | 67 % |
-| Mécaniques : Combat | 8 | 4 | 0 | 2 | 2 | 0 | 50 % |
+| Mécaniques : Combat | 9 | 4 | 1 | 2 | 2 | 0 | 56 % |
 | Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
 | Mécaniques : Postes de travail | 10 | 6 | 0 | 2 | 2 | 0 | 60 % |
 | Mécaniques : Mobs | 14 | 1 | 4 | 3 | 5 | 1 | 36 % |
@@ -196,13 +196,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Enchantements
 
-- `minecraft:breach` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:density` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:depth_strider` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:lunge` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:soul_speed` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:swift_sneak` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:wind_burst` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 
 ### Mécaniques : Monde
 

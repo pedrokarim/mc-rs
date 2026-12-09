@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 0,
-   "fait": 35,
-   "partiel": 7,
+   "fait": 38,
+   "partiel": 4,
    "à évaluer": 0,
    "absent": 0
   },
@@ -110,7 +110,7 @@
   },
   "Mécaniques : Combat": {
    "vérifié": 4,
-   "fait": 0,
+   "fait": 1,
    "partiel": 2,
    "à évaluer": 2,
    "absent": 0
@@ -34329,8 +34329,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:breach",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans player/world.rs",
    "evidence": ""
   },
   {
@@ -34343,8 +34343,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:density",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans player/world.rs",
    "evidence": ""
   },
   {
@@ -34581,8 +34581,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:wind_burst",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans player/world.rs",
    "evidence": ""
   },
   {
@@ -34864,6 +34864,13 @@
    "status": "vérifié",
    "detail": "",
    "evidence": "banc : fleches/tir-arc"
+  },
+  {
+   "domain": "Mécaniques : Combat",
+   "id": "Masse : coup écrasant, Densité, Brèche, Charge venteuse",
+   "status": "fait",
+   "detail": "mesuré sur BDS et rejoué sur mc-rs (séries cx-mace), sans harnais du banc",
+   "evidence": "doc 38, « Masse »"
   },
   {
    "domain": "Mécaniques : Combat",
