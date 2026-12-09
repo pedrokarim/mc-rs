@@ -6,7 +6,7 @@ complétion et aide en ligne, barre d’état. Code : crate `crates/mc-rs-conso
 
 Les étapes 1 à 3 sont faites (9 décembre 2026), vérifiées dans `tmux` sous Linux et en mode ligne par ligne
 sous Windows. Le rendu dans Windows Terminal et conhost reste à voir à l’œil. Le tableau de bord plein écran
-(étape 4) et l’enveloppe pour d’autres serveurs (étape 5) ne sont pas commencés.
+(étapes 4 et 5) et l’enveloppe pour d’autres serveurs (étape 6) ne sont pas commencés.
 
 ## Point de départ
 
@@ -136,20 +136,59 @@ principale met à jour pour le webui (`ServerSnapshot`).
 - Pas de recherche dans l’historique (Ctrl+R).
 - Le chien de garde (`watchdog.rs`) écrit ses rapports de gel sur `stderr`, par-dessus la zone.
 
+## Suite demandée : saisie fixe en bas, éléments cliquables
+
+Demande de Karim, le 9 décembre, après le premier essai : la saisie doit rester fixe en bas de l’écran,
+comme dans Claude Code, et le journal défiler au-dessus sans jamais la déplacer. Il veut aussi des éléments
+cliquables et des raccourcis visibles.
+
+Aujourd’hui, la console est « inline » : tant que l’écran n’est pas plein, le cadre suit la dernière ligne du
+journal et descend à chaque nouvelle ligne ; il bouge aussi quand la liste de suggestions s’ouvre ou se ferme.
+C’est le prix d’un journal écrit dans l’historique du terminal.
+
+C’est faisable, en passant à un écran plein (l’écran alternatif du terminal, comme `htop` ou `vim`) :
+
+- la console garde son propre journal (quelques milliers de lignes) et le dessine dans un panneau au-dessus de
+  la saisie ; la molette, Page précédente et Page suivante le font défiler, et il revient en bas tout seul à
+  la ligne suivante si on était déjà en bas ;
+- le cadre de saisie et la barre d’état restent sur les dernières lignes de l’écran ; la liste de suggestions
+  s’ouvre vers le haut, par-dessus le journal, sans rien déplacer ;
+- la souris (`EnableMouseCapture` de Crossterm, reçue par Windows Terminal, conhost et les terminaux Linux)
+  rend cliquables : les suggestions, des boutons dans la barre d’état (joueurs, arrêt, effacer), des filtres
+  du journal par niveau, des onglets de panneaux (journal, joueurs, performance), les lignes de joueurs avec
+  leurs actions. Les adresses (webui) deviennent des liens cliquables sans capture de la souris (séquence
+  OSC 8) ;
+- une palette d’actions (Ctrl+P ou `/` sur une saisie vide), comme les commandes à barre oblique de Claude
+  Code : arrêter, recharger les plugins, lister les joueurs, ouvrir le webui, changer de panneau.
+
+Ce que cela coûte :
+
+- la capture de la souris prend la sélection de texte du terminal : il faut une sélection dans la console
+  (glisser sur le journal, copie dans le presse-papiers par OSC 52) ou Maj+glisser, que Windows Terminal et
+  la plupart des terminaux laissent au terminal ;
+- le journal n’est plus dans l’historique du terminal après l’arrêt : la console réimprime les dernières
+  lignes en quittant, et le fichier `logs/` garde tout ;
+- Ratatui devient utile ici (mise en page, panneaux, liste défilante), alors que la console inline s’en passe.
+
+L’écran plein deviendrait la mise en page par défaut de la console interactive ; la mise en page inline resterait
+au choix (`[console] layout = "inline"`).
+
 ## Étapes
 
 1. Crate, mode ligne par ligne, détection du terminal : fait.
 2. Console inline : logo, journal au-dessus, saisie, barre d’état, historique : fait.
 3. Complétion et aide en ligne, listes de valeurs : fait, sauf Ctrl+R.
-4. Tableau de bord plein écran (Ratatui) : joueurs avec actions au clavier, TPS et durée du tick en courbe,
+4. Écran plein, saisie fixe en bas (section précédente) : journal défilant dans son panneau, souris,
+   éléments cliquables, palette d’actions.
+5. Panneaux du tableau de bord, dans ce même écran : joueurs avec actions, TPS et durée du tick en courbe,
    mémoire, chunks, entités par dimension, journal filtrable par niveau et par module, plugins.
-5. Binaire d’enveloppe (`mcrs-console -- php PocketMine-MP.phar`, ou `bedrock_server`) : lance le serveur en
+6. Binaire d’enveloppe (`mcrs-console -- php PocketMine-MP.phar`, ou `bedrock_server`) : lance le serveur en
    sous-processus, lit sa sortie et écrit sur son entrée. Logo, journal coloré, historique et saisie propre ;
    complétion limitée aux noms de commande et aux joueurs lus dans le journal, sauf si le serveur expose ses
    commandes (un plugin PocketMine pourrait les écrire en JSON au démarrage).
 
 ## À trancher
 
-- Si la crate reste dans ce dépôt ou part dans un dépôt à elle à l’étape 5.
+- Si la crate reste dans ce dépôt ou part dans un dépôt à elle à l’étape 6.
 - La langue de l’interface : anglais pour l’instant, comme le journal du serveur.
-- L’ouverture du tableau de bord : touche F2, commande `/dashboard`, ou les deux.
+- Les raccourcis des panneaux : touches F1 à F4, onglets cliquables, ou les deux.
