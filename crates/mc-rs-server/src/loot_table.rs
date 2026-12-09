@@ -42,12 +42,16 @@ enum IntOrRange {
 
 impl IntOrRange {
     fn roll<R: Rng>(&self, rng: &mut R) -> i32 {
+        self.roll_with(rng, f32::round)
+    }
+
+    fn roll_with<R: Rng>(&self, rng: &mut R, to_integer: fn(f32) -> f32) -> i32 {
         match self {
             IntOrRange::Int(v) => *v,
-            IntOrRange::Float(v) => v.round() as i32,
+            IntOrRange::Float(v) => to_integer(*v) as i32,
             IntOrRange::Range { min, max } => {
-                let min_i = min.round() as i32;
-                let max_i = max.round() as i32;
+                let min_i = to_integer(*min) as i32;
+                let max_i = to_integer(*max) as i32;
                 if max_i >= min_i {
                     rng.gen_range(min_i..=max_i)
                 } else {
@@ -208,7 +212,8 @@ fn apply_functions<R: Rng>(
         match f.function.as_str() {
             "set_count" => {
                 if let Some(c) = &f.count {
-                    let v = c.roll(rng);
+                    // BDS tronque aussi les bornes avant le tirage entier.
+                    let v = c.roll_with(rng, f32::trunc);
                     count = v.max(0) as u32;
                 }
             }
@@ -464,7 +469,7 @@ fn roll_container_entries<R: Rng>(
         if !pool_ok {
             continue;
         }
-        let rolls = pool.rolls.as_ref().map(|r| r.roll(rng)).unwrap_or(1);
+        let rolls = pool.rolls.as_ref().map_or(1, |r| r.roll(rng));
         for _ in 0..rolls.max(0) {
             let Some(entry) = pick_weighted_entry(&pool.entries, rng) else {
                 continue;
@@ -612,6 +617,34 @@ mod tests {
         );
         function.limit = Some(1);
         assert_eq!(apply_functions(&[function], item, 1, &ctx, &mut rng), 1);
+    }
+
+    #[test]
+    fn set_count_truncates_fractional_bounds_before_looting_rounds() {
+        use rand::SeedableRng;
+
+        let ctx = LootContext {
+            looting_level: 3,
+            ..Default::default()
+        };
+        let mut rng = rand::rngs::StdRng::seed_from_u64(42);
+        let item = "minecraft:redstone";
+        let functions: Vec<RawFunction> = serde_json::from_str(
+            r#"[{"function":"set_count","count":{"min":1.9,"max":3.1}},
+                {"function":"looting_enchant","count":{"min":0.5,"max":0.5}}]"#,
+        )
+        .unwrap();
+        let counts: std::collections::BTreeSet<_> = (0..100)
+            .map(|_| apply_functions(&functions, item, 1, &ctx, &mut rng))
+            .collect();
+        assert_eq!(counts, [3, 4, 5].into());
+
+        let functions: Vec<RawFunction> = serde_json::from_str(
+            r#"[{"function":"set_count","count":0.5},
+                {"function":"looting_enchant","count":0.5}]"#,
+        )
+        .unwrap();
+        assert_eq!(apply_functions(&functions, item, 1, &ctx, &mut rng), 0);
     }
 
     #[test]

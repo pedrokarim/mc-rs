@@ -715,6 +715,25 @@ moyennes du tableau. Les deux écarts observés à Butin III sont de +0,191 chai
 par mort. Avec Butin III, les deux serveurs produisent des piles de 1 à 5 pour la chair, les os,
 les flèches et la ficelle.
 
+La table témoin `cx-looting-rounding-v2-bds` fixe la pile de charbon à 1.
+Sur 970 cochons adultes, Butin III donne 154, 345, 324 et 147 piles de 1 à 4.
+Les probabilités prévues par `arrondi(tirage × 3)` valent 1/6, 1/3, 1/3 et
+1/6. Un bonus fixe de 0,5 donne 3 lapis pour une base de 1 au niveau III.
+À base zéro, la pépite d’or témoin reste absente avec Butin III.
+
+`set_count` donne zéro à 0,5 et un objet à 1,9. La plage 1,9 à 3,1 donne
+320 piles de 1, 330 de 2 et 320 de 3. mc-rs tronque les bornes avant le
+tirage entier comme BDS. Le test vérifie ce tirage, l’arrondi du bonus
+après multiplication et la pile vide. Les tables vanilla du banc ont
+des bornes entières et une moyenne théorique de 2 chair ou ficelle par
+mort avec Butin III.
+
+Le rejeu `cx-looting-rounding-v2` compte 2 048 morts par espèce sur chaque
+serveur. BDS et mc-rs donnent respectivement 2,021 et 1,985 chairs par
+zombie, puis 2,045 et 1,952 ficelles par araignée. Les excès de la première
+série ne se reproduisent pas. Les intervalles à 95 % de l’écart mc-rs moins
+BDS vont de −0,138 à +0,066 pour la chair et de −0,195 à +0,009 pour la ficelle.
+
 ### Raccommodage et Malédiction du lien
 
 Sur BDS 1.26.66.1, une orbe de 1 XP répare deux points d’usure. Elle peut aussi réparer le dernier
