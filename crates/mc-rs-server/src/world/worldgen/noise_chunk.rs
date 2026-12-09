@@ -1541,8 +1541,8 @@ mod tests {
         let s = chunk_surfaces(42, &router, 2, -3);
         // Recalcul direct (sans cache) via les coins, comme le flux principal.
         let corners = sample_corners(2 * 16, -3 * 16, &router);
-        for lx in 0..16usize {
-            for lz in 0..16usize {
+        for (lx, row) in s.iter().enumerate() {
+            for (lz, &surface) in row.iter().enumerate() {
                 let mut expect = MIN_Y;
                 for wy in (MIN_Y..MAX_Y).rev() {
                     if density_at(&corners, lx, wy, lz) > 0.0 {
@@ -1550,7 +1550,7 @@ mod tests {
                         break;
                     }
                 }
-                assert_eq!(s[lx][lz], expect, "surface incohérente en ({lx},{lz})");
+                assert_eq!(surface, expect, "surface incohérente en ({lx},{lz})");
             }
         }
     }

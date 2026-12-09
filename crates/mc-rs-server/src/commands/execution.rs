@@ -2103,11 +2103,11 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             .max(1) as u32;
         let mut left = total;
         // Compléter les piles existantes, puis les cases vides (barre d'abord).
-        for i in 0..36 {
+        for entry in connection.inventory.slots.iter_mut().take(36) {
             if left == 0 {
                 break;
             }
-            let slot = &mut connection.inventory.slots[i].item;
+            let slot = &mut entry.item;
             if !slot.is_air()
                 && slot.id == item.id
                 && slot.meta == item.meta

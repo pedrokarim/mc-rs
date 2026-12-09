@@ -345,8 +345,8 @@ impl PlayerInventory {
             .unwrap_or(64);
         let mut remaining = item.count;
         let mut empty_slots = Vec::new();
-        for i in 0..36 {
-            let slot = &mut self.slots[i].item;
+        for (i, entry) in self.slots.iter_mut().enumerate().take(36) {
+            let slot = &mut entry.item;
             if slot.is_air() {
                 empty_slots.push(i);
                 continue;
