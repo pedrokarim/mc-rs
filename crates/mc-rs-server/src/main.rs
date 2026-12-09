@@ -1459,10 +1459,7 @@ async fn main() {
                             .values_mut()
                             .find(|c| c.entity_runtime_id == player_rid)
                         {
-                            crate::attribute::ExperienceManager::add_xp(
-                                &mut conn.attributes,
-                                xp as i32,
-                            );
+                            conn.pick_up_experience_orb(xp);
                         }
                     }
                 }

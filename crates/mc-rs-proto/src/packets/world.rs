@@ -1575,6 +1575,8 @@ pub struct ItemStackResponse {
 impl ItemStackResponse {
     pub const RESULT_OK: u8 = 0;
     pub const RESULT_ERROR: u8 = 1;
+    /// `ItemStackNetResult::CannotRemoveItem`, schéma Mojang `ItemStackNetResult.json`.
+    pub const RESULT_CANNOT_REMOVE_ITEM: u8 = 65;
 
     /// Layout 2193 (schémas `ItemStackResponseInfo.json`,
     /// `ItemStackResponseSlotInfo.json` ; gophertunnel `item_stack.go`,
@@ -1639,9 +1641,13 @@ impl ItemStackResponse {
 
     /// Create an error response for a request (`ItemStackNetResult::Error`).
     pub fn error(request_id: i32) -> Self {
+        Self::failure(request_id, Self::RESULT_ERROR)
+    }
+
+    pub fn failure(request_id: i32, result: u8) -> Self {
         Self {
             entries: vec![ItemStackResponseEntry {
-                result: Self::RESULT_ERROR,
+                result,
                 request_id,
                 containers: Vec::new(),
             }],

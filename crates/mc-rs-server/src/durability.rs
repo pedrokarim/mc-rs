@@ -184,6 +184,14 @@ pub fn set_damage(stack: &mut ItemStack, damage: u32) {
     });
 }
 
+/// Raccommodage sur BDS 1.26.66.1 (`cx-enchant-mending-binding-v3-bds`).
+/// Chaque XP peut réparer deux points. Seules les paires réparées dépensent un XP.
+pub(crate) fn repair_with_experience(stack: &mut ItemStack, damage: u32, experience: u32) -> u32 {
+    let restored = damage.min(experience.saturating_mul(2));
+    set_damage(stack, damage - restored);
+    experience - restored / 2
+}
+
 /// Ajoute `amount` d'usure, sans Solidité (déjà déduite par l'appelant). Renvoie vrai si l'objet
 /// est cassé : l'appelant le retire alors de l'inventaire (PMMP `Durable::onBroken` : `pop`).
 pub fn apply_damage(stack: &mut ItemStack, amount: u32) -> bool {
@@ -306,6 +314,26 @@ mod tests {
         apply_damage(&mut s, 1);
         assert_eq!(s.meta, 0);
         assert_eq!(damage_of(&s), 6);
+    }
+
+    #[test]
+    fn mending_spends_experience_for_pairs_of_repaired_points() {
+        for (damage, experience, remaining_damage, remaining_experience) in [
+            (1, 1, 0, 1),
+            (2, 1, 0, 0),
+            (3, 3, 0, 2),
+            (5, 3, 0, 1),
+            (11, 3, 5, 0),
+        ] {
+            let mut item = stack("minecraft:diamond_pickaxe");
+            item.meta = damage;
+            assert_eq!(
+                repair_with_experience(&mut item, damage, experience),
+                remaining_experience
+            );
+            assert_eq!(damage_of(&item), remaining_damage);
+            assert_eq!(item.meta, 0);
+        }
     }
 
     #[test]

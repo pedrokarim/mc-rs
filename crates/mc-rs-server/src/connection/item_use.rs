@@ -16,7 +16,7 @@ use crate::attribute::ids;
 use crate::combat_packets::{self, actor_event};
 use crate::dimensions::DimensionId;
 use crate::enchantments::EnchantmentKind;
-use crate::inventory_manager::InvKey;
+use crate::inventory_manager::{has_binding_curse, InvKey};
 use crate::item_extra_data::{enchantment_level, ItemExtraData};
 use crate::player::items::{
     self, item_name, max_stack, plain_stack, stacks_with, Consumable, ItemUse, OnConsume,
@@ -299,6 +299,9 @@ impl Connection {
             ItemUse::Wear(slot) => {
                 // `Armor::onClickAir` : la pièce portée revient en main.
                 let existing = self.inventory.armor[slot].item.clone();
+                if self.has_finite_resources() && has_binding_curse(&existing) {
+                    return UseResult::Fail;
+                }
                 let mut worn = item.clone();
                 worn.count = 1;
                 let rest = popped(item);

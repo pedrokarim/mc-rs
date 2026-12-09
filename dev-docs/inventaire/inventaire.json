@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 0,
-   "fait": 27,
-   "partiel": 14,
+   "fait": 29,
+   "partiel": 12,
    "à évaluer": 0,
    "absent": 1
   },
@@ -34308,8 +34308,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:binding",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans inventory_manager.rs",
    "evidence": ""
   },
   {
@@ -34455,8 +34455,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:mending",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans connection/health.rs",
    "evidence": ""
   },
   {

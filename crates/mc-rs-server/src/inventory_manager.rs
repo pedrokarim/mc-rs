@@ -26,7 +26,13 @@ use mc_rs_proto::packets::world::{
     ItemStackResponseSlot,
 };
 
+use crate::enchantments::EnchantmentKind;
 use crate::inventory::PlayerInventory;
+use crate::item_extra_data::enchantment_level;
+
+pub(crate) fn has_binding_curse(item: &ItemStack) -> bool {
+    enchantment_level(item, EnchantmentKind::BindingCurse) > 0
+}
 
 // ── Constantes PMMP ──────────────────────────────────────────────────────────
 // `vendor/pocketmine/bedrock-protocol/src/types/inventory/ContainerIds.php`
@@ -1319,6 +1325,19 @@ impl InventoryManager {
         if result.is_ok() {
             result = ex.set_next_created(None, false);
         }
+        // Réponse BDS 65 si l'une des actions retire une pièce maudite de l'armure en survie.
+        let removed_bound_armor = result.is_ok()
+            && !ctx.creative
+            && snapshot
+                .armor
+                .iter()
+                .zip(&inv.armor)
+                .any(|(before, after)| {
+                    !item_stack_equals(&before.item, &after.item) && has_binding_curse(&before.item)
+                });
+        if removed_bound_armor {
+            result = Err("retrait d'une pièce liée".to_owned());
+        }
 
         let mut outcome = ProcessOutcome {
             packets: Vec::new(),
@@ -1336,7 +1355,15 @@ impl InventoryManager {
             outcome.station_touched = false;
             outcome.packets.push((
                 packet_id::ITEM_STACK_RESPONSE,
-                ItemStackResponse::error(request.request_id).encode(),
+                ItemStackResponse::failure(
+                    request.request_id,
+                    if removed_bound_armor {
+                        ItemStackResponse::RESULT_CANNOT_REMOVE_ITEM
+                    } else {
+                        ItemStackResponse::RESULT_ERROR
+                    },
+                )
+                .encode(),
             ));
             self.set_current_item_stack_request_id(None);
             return outcome;
@@ -2071,6 +2098,54 @@ mod tests {
         let out = mgr.flush_pending_updates(&inv);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].0, packet_id::INVENTORY_SLOT);
+    }
+
+    #[test]
+    fn taking_bound_armor_requires_creative() {
+        use crate::enchantments::{add_enchantment, EnchantmentInstance};
+
+        let mut manager = InventoryManager::new();
+        let mut inventory = PlayerInventory::new();
+        let helmet_id = crate::item_registry::required_item_id("minecraft:iron_helmet");
+        let mut helmet = ItemStack::new(helmet_id, 1, 0);
+        add_enchantment(
+            &mut helmet,
+            EnchantmentInstance::new(EnchantmentKind::BindingCurse, 1),
+        );
+        manager.set_slot(&mut inventory, InvKey::Armor, 0, helmet);
+        let _ = manager.flush_pending_updates(&inventory);
+        let request = ItemStackRequest {
+            request_id: -1,
+            actions: vec![StackRequestAction::Take {
+                count: 1,
+                source: SlotInfo {
+                    container_id: ui_id::ARMOR,
+                    slot_id: 0,
+                    stack_id: manager.stack_id_of(InvKey::Armor, 0),
+                },
+                destination: SlotInfo {
+                    container_id: ui_id::HOTBAR,
+                    slot_id: 2,
+                    stack_id: 0,
+                },
+            }],
+            filter_strings: Vec::new(),
+        };
+        let mut context = crate::station::CraftContext::default();
+        let outcome = manager.process_item_stack_request(&mut inventory, &request, &mut context);
+        assert!(!outcome.accepted);
+        assert_eq!(
+            outcome.packets[0].1[1],
+            ItemStackResponse::RESULT_CANNOT_REMOVE_ITEM
+        );
+        assert_eq!(inventory.armor[0].item.id, helmet_id);
+        assert!(inventory.slots[2].item.is_air());
+
+        context.creative = true;
+        let outcome = manager.process_item_stack_request(&mut inventory, &request, &mut context);
+        assert!(outcome.accepted);
+        assert!(inventory.armor[0].item.is_air());
+        assert_eq!(inventory.slots[2].item.id, helmet_id);
     }
 
     #[test]

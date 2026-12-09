@@ -715,6 +715,27 @@ moyennes du tableau. Les deux écarts observés à Butin III sont de +0,191 chai
 par mort. Avec Butin III, les deux serveurs produisent des piles de 1 à 5 pour la chair, les os,
 les flèches et la ficelle.
 
+### Raccommodage et Malédiction du lien
+
+Sur BDS 1.26.66.1, une orbe de 1 XP répare deux points d’usure. Elle peut aussi réparer le dernier
+point d’usure. Le joueur reçoit alors 1 XP. La sonde `cx-enchant-mending-binding-v3-bds` a
+produit une orbe de 3 XP devant des casques usés de 3 puis 5 points. Le casque revient à zéro
+et le joueur reçoit respectivement 2 et 1 XP. Le coût est `floor(points réparés / 2)`.
+
+Dans `cx-enchant-mending-choice-bds`, huit orbes de 1 XP réparent 10 points sur la hache tenue
+et 6 sur le casque. La pioche inactive reste usée de 20 points. Une orbe peut réparer un seul
+des objets tenus ou portés. Le reste alimente la jauge d’expérience.
+
+Le retrait d’un casque avec Malédiction du lien est refusé en survie (statut 65
+`CannotRemoveItem`, schéma `ItemStackNetResult.json`). Le clic dans le vide avec un autre
+casque laisse la pièce maudite équipée. Le retrait est accepté en créatif (statut 0).
+
+Les rejeux mc-rs retrouvent les statuts 0, 65 et 0 ainsi que le refus du clic. Avec une orbe de
+3 XP, le casque usé de 3 points revient à zéro et le joueur reçoit 2 XP sur les deux serveurs.
+Le rejeu avec huit orbes répartit 16 points de réparation entre la hache et le casque (8 chacun).
+La pioche inactive reste au même degré d’usure. BDS annonce la réparation de l’objet tenu par
+`InventoryTransaction`. mc-rs utilise `InventorySlot` pour la même mise à jour.
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient

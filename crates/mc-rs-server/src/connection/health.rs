@@ -5,7 +5,7 @@
 //! `Living::entityBaseTick`, `Human::entityBaseTick`, `Entity::updateFallState` et
 //! `Living::onHitGround`. Le gel dans la neige poudreuse, absent de PMMP, suit Allay.
 
-use rand::Rng;
+use rand::{seq::IteratorRandom, Rng};
 use tracing::info;
 
 use mc_rs_proto::packets::combat;
@@ -84,6 +84,35 @@ impl Connection {
     /// `Player::hasFiniteResources` : survie et aventure.
     pub fn has_finite_resources(&self) -> bool {
         matches!(self.gamemode, 0 | 2)
+    }
+
+    /// Au ramassage, l'orbe peut réparer l'un des objets usés que le joueur porte ou tient.
+    pub fn pick_up_experience_orb(&mut self, mut experience: u32) {
+        if experience == 0 {
+            return;
+        }
+        let slots = [
+            (InvKey::Main, usize::from(self.inventory.held_slot)),
+            (InvKey::Offhand, 0),
+        ]
+        .into_iter()
+        .chain((0..self.inventory.armor.len()).map(|slot| (InvKey::Armor, slot)));
+        let target = slots
+            .filter_map(|(key, slot)| {
+                let item = &self.inventory.slot_ref(key, slot)?.item;
+                crate::durability::max_durability(item)?;
+                let damage = crate::durability::damage_of(item);
+                (damage > 0 && enchantment_level(item, EnchantmentKind::Mending) > 0)
+                    .then_some((key, slot, item, damage))
+            })
+            .choose(&mut rand::thread_rng());
+        if let Some((key, slot, item, damage)) = target {
+            let mut item = item.clone();
+            experience = crate::durability::repair_with_experience(&mut item, damage, experience);
+            self.inventory_manager
+                .set_slot(&mut self.inventory, key, slot, item);
+        }
+        crate::attribute::ExperienceManager::add_xp(&mut self.attributes, experience as i32);
     }
 
     /// Ce joueur vu comme l'auteur d'un coup (`EntityDamageByEntityEvent::$damager`).
