@@ -25,6 +25,8 @@ use crate::item_entities::{ItemEntityManager, PendingItemEntitySpawn};
 use crate::item_extra_data::enchantment_level;
 use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::passive_entities::PassiveEntityManager;
+use crate::projectile::ray::Aabb;
+use crate::projectile::{trident, PLAYER_WIDTH};
 
 /// Portée d'un coup au corps à corps (PMMP `Player::MAX_REACH_DISTANCE_ENTITY_INTERACTION`).
 const MAX_REACH_ENTITY: f32 = 8.0;
@@ -308,7 +310,12 @@ impl World<'_> {
 
         let held = attacker.inventory.held_item().item.clone();
         let durable = crate::durability::durable_info(held.id);
-        let attack_points = durable.map_or(1, |d| d.attack_points()) as f32;
+        let is_trident = super::items::item_name(&held) == Some("minecraft:trident");
+        let attack_points = if is_trident {
+            trident::MELEE_DAMAGE
+        } else {
+            durable.map_or(1, |d| d.attack_points()) as f32
+        };
         let (strength, weakness) = attacker.attacker_effect_levels();
         let mut source = DamageSource::by_entity(
             attacker.as_attacker(),
@@ -331,6 +338,22 @@ impl World<'_> {
         let knockback_level = enchantment_level(&held, EnchantmentKind::Knockback);
         let fire_aspect = enchantment_level(&held, EnchantmentKind::FireAspect);
         let (smite, bane) = targeted_enchantment_levels(&held, target_kind);
+        let impaling = if is_trident {
+            enchantment_level(&held, EnchantmentKind::Impaling)
+        } else {
+            0
+        };
+        let impaling_bonus = if impaling > 0 {
+            let width = target_kind.map_or(PLAYER_WIDTH, |kind| f64::from(kind.size().0));
+            let feet = target_feet.map(f64::from);
+            let body = Aabb::of_entity(feet, width, f64::from(target_height));
+            // BDS conserve les demi-points au lancer, mais les arrondit en mêlée.
+            attacker.chunk_cache.lock().map_or(0.0, |cache| {
+                trident::impaling_bonus(impaling, &cache, feet, body).floor()
+            })
+        } else {
+            0.0
+        };
         let weapon_bonus = if sharpness > 0 {
             0.5 * (f32::from(sharpness) + 1.0)
         } else {
@@ -338,7 +361,10 @@ impl World<'_> {
         };
         source.set_modifier(
             DamageModifier::WeaponEnchantments,
-            (weapon_bonus + targeted_damage_bonus(smite) + targeted_damage_bonus(bane))
+            (weapon_bonus
+                + targeted_damage_bonus(smite)
+                + targeted_damage_bonus(bane)
+                + impaling_bonus)
                 * weakness_damage_multiplier(weakness),
         );
         if !attacker.is_sprinting

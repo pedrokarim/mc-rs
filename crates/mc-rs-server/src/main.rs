@@ -1985,7 +1985,7 @@ async fn main() {
                     passive_entities: &mut passive_entities,
                     mob_entities: &mut mob_entities,
                 };
-                projectiles.tick(&worlds, &mut world, world_state.is_raining);
+                projectiles.tick(&worlds, &mut world, &world_state, &mut lightning);
                 world.flush();
                 if game_tick {
                     crate::effect_reactions::apply_pending(&mut world, &worlds);

@@ -10,6 +10,7 @@ pub mod firework;
 pub mod fishing;
 pub mod ray;
 mod storage;
+pub(crate) mod trident;
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{entity_flags, ItemStack, MetadataValue, TakeItemActor};
@@ -19,15 +20,19 @@ use rand::Rng;
 
 use crate::combat_packets::{self, actor_event};
 use crate::connection::Connection;
+use crate::enchantments::EnchantmentKind;
 use crate::entity::EntityBase;
 use crate::entity_culling::{self, VisibilityTransition};
 use crate::inventory_manager::InvKey;
+use crate::item_extra_data::enchantment_level;
+use crate::lightning::Lightning;
 use crate::player::damage::{
     Attacker, AttackerKind, ChildProjectile, DamageCause, DamageModifier, DamageSource,
 };
 use crate::player::world::World;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
+use crate::world::tick::WorldState;
 use crate::world::worlds::Worlds;
 
 use cloud::EffectCloud;
@@ -60,7 +65,7 @@ const PARTICLE_SNOWBALL_POOF: i32 = 15;
 /// `PotionSplashParticle::DEFAULT_COLOR` en ARGB.
 const DEFAULT_SPLASH_COLOR: u32 = 0xFF38_5DC6;
 /// Taille d'un joueur (`Human::getInitialSizeInfo`).
-const PLAYER_WIDTH: f64 = 0.6;
+pub(crate) const PLAYER_WIDTH: f64 = 0.6;
 const PLAYER_HEIGHT: f64 = 1.8;
 
 /// Métadonnées d'entité (`EntityMetadataProperties`) et leurs types réseau.
@@ -285,6 +290,16 @@ pub struct Target {
     pub actor_type: &'static str,
 }
 
+impl Target {
+    fn feet(self) -> Vec3 {
+        [
+            (self.bbox.min[0] + self.bbox.max[0]) / 2.0,
+            self.bbox.min[1],
+            (self.bbox.min[2] + self.bbox.max[2]) / 2.0,
+        ]
+    }
+}
+
 /// Ce que le tick d'un projectile demande au reste du monde.
 #[derive(Debug, Clone)]
 enum Event {
@@ -299,14 +314,21 @@ enum Event {
     Damage {
         owner: Option<u64>,
         target: Target,
-        damage: i32,
+        damage: f32,
         motion: Vec3,
         is_trident: bool,
         on_fire: bool,
         punch: f64,
     },
+    StrikeLightning {
+        dimension: i32,
+        position: [f32; 3],
+    },
     /// `EnderPearl::onHit`.
-    Teleport { owner: u64, target: Vec3 },
+    Teleport {
+        owner: u64,
+        target: Vec3,
+    },
     /// `World::dropExperience`.
     DropXp {
         dimension: i32,
@@ -695,7 +717,13 @@ impl Projectile {
     }
 
     /// Un tick de jeu : `Entity::onUpdate`.
-    fn update(&mut self, cache: &mut ChunkCache, targets: &[Target], events: &mut Vec<Event>) {
+    fn update(
+        &mut self,
+        cache: &mut ChunkCache,
+        targets: &[Target],
+        thundering: bool,
+        events: &mut Vec<Event>,
+    ) {
         if self.summoned && self.ticks_lived == 0 {
             self.ticks_lived = 1;
             self.pending.push((
@@ -718,7 +746,7 @@ impl Projectile {
                 }
             }
             if length_squared(self.motion) != 0.0 {
-                self.move_by(self.motion, cache, targets, events);
+                self.move_by(self.motion, cache, targets, thundering, events);
             }
         }
         self.update_movement();
@@ -857,6 +885,7 @@ impl Projectile {
         delta: Vec3,
         cache: &mut ChunkCache,
         targets: &[Target],
+        thundering: bool,
         events: &mut Vec<Event>,
     ) {
         let start = self.position;
@@ -900,7 +929,7 @@ impl Projectile {
             self.on_hit(&object, &result, cache, events);
             match object {
                 HitObject::Entity(target) => {
-                    if self.on_hit_entity(target, events) {
+                    if self.on_hit_entity(target, cache, thundering, events) {
                         // BDS peut retoucher la cible au tick suivant, une fois sa boîte déplacée.
                         hit_this_tick.push(target.runtime_id);
                         continue;
@@ -1122,20 +1151,33 @@ impl Projectile {
     }
 
     /// `Projectile::onHitEntity` et ses surcharges. Vrai si la flèche poursuit son trajet.
-    fn on_hit_entity(&mut self, target: Target, events: &mut Vec<Event>) -> bool {
-        let mut damage = self.result_damage(&mut rand::thread_rng());
+    fn on_hit_entity(
+        &mut self,
+        target: Target,
+        cache: &ChunkCache,
+        thundering: bool,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let is_trident = self.kind == ProjectileKind::Trident;
+        let mut damage = self.result_damage(&mut rand::thread_rng()) as f32;
         // Boule de neige sur un blaze : 3 points (BDS 1.26.66.1, `/summon snowball` au-dessus d'un blaze ; Java
         // `Snowball::onHitEntity`).
         if self.kind == ProjectileKind::Snowball && target.actor_type == "minecraft:blaze" {
-            damage = SNOWBALL_BLAZE_DAMAGE;
+            damage = SNOWBALL_BLAZE_DAMAGE as f32;
         }
-        if damage >= 0 {
+        if is_trident {
+            let impaling = enchantment_level(&self.item, EnchantmentKind::Impaling);
+            if impaling > 0 {
+                damage += trident::impaling_bonus(impaling, cache, target.feet(), target.bbox);
+            }
+        }
+        if damage >= 0.0 {
             events.push(Event::Damage {
                 owner: self.owner,
                 target,
                 damage,
                 motion: self.motion,
-                is_trident: self.kind == ProjectileKind::Trident,
+                is_trident,
                 on_fire: self.fire_ticks > 0,
                 punch: if self.kind == ProjectileKind::Arrow {
                     self.punch
@@ -1148,9 +1190,30 @@ impl Projectile {
             self.piercing_passes += 1;
             return true;
         }
-        if self.kind == ProjectileKind::Trident {
+        if is_trident {
             self.can_collide = false;
             self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT);
+            if let Some(position) =
+                trident::channeling_position(&self.item, cache, target.feet(), thundering)
+            {
+                let sound = LevelSoundEvent::actor_sound(
+                    LevelSoundEvent::ITEM_TRIDENT_THUNDER,
+                    position,
+                    target.actor_type,
+                    crate::player_registry::unique_id_of(target.runtime_id),
+                    false,
+                );
+                events.push(Event::Broadcast {
+                    dimension: self.dimension,
+                    position,
+                    id: packet_id::LEVEL_SOUND_EVENT,
+                    payload: sound.encode(),
+                });
+                events.push(Event::StrikeLightning {
+                    dimension: self.dimension,
+                    position,
+                });
+            }
             self.motion = [
                 self.motion[0] * -0.01,
                 self.motion[1] * -0.1,
@@ -1406,8 +1469,13 @@ impl ProjectileManager {
 
     /// Un tick serveur : prend les projectiles lancés par les joueurs (`spawnToAll`), et tous
     /// les 5 ticks fait avancer projectiles et nuages d'un tick de jeu.
-    /// Un tick du serveur. `raining` : la pluie de l'Overworld (attente des poissons).
-    pub fn tick(&mut self, worlds: &Worlds, world: &mut World, raining: bool) {
+    pub fn tick(
+        &mut self,
+        worlds: &Worlds,
+        world: &mut World,
+        weather: &WorldState,
+        lightning: &mut Lightning,
+    ) {
         let mut launched = std::mem::take(&mut self.queued);
         let mut fireworks = Vec::new();
         let mut hooks = Vec::new();
@@ -1505,6 +1573,9 @@ impl ProjectileManager {
         let mut blasts = Vec::new();
         let mut hook_hits = Vec::new();
         let mut rng = rand::thread_rng();
+        // shortcut: intensité d'orage maximale de mc-rs, relever sur BDS le seuil de Canalisation pendant la transition
+        let thundering =
+            weather.is_thundering && weather.lightning_level >= weather.lightning_target;
         for dimension in dimensions {
             let targets = targets_in(world, dimension);
             let cache_arc = worlds.arc(dimension);
@@ -1525,7 +1596,7 @@ impl ProjectileManager {
                     projectile.despawn = true;
                     continue;
                 }
-                projectile.update(&mut cache, &targets, &mut events);
+                projectile.update(&mut cache, &targets, thundering, &mut events);
             }
             for (index, firework) in self.fireworks.iter_mut().enumerate() {
                 if firework.dimension != dimension || firework.despawn {
@@ -1550,7 +1621,9 @@ impl ProjectileManager {
                     .iter()
                     .find(|(id, _, _)| *id == hook.owner)
                     .map(|&(_, dimension, feet)| fishing::Owner { feet, dimension });
-                if let Some(target) = hook.update(&mut cache, owner, &targets, raining, &mut rng) {
+                if let Some(target) =
+                    hook.update(&mut cache, owner, &targets, weather.is_raining, &mut rng)
+                {
                     hook_hits.push((hook.owner, target));
                 }
             }
@@ -1575,7 +1648,7 @@ impl ProjectileManager {
                     self.clouds.push(*cloud);
                 }
                 Event::AfterSync(event) => after_sync.push(*event),
-                event => apply(world, event),
+                event => apply(world, lightning, event),
             }
         }
 
@@ -1584,7 +1657,7 @@ impl ProjectileManager {
         }
         // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
         for (owner, target) in hook_hits {
-            apply_damage(world, Some(owner), target, 0, [0.0; 3], false, false, 0.0);
+            apply_damage(world, Some(owner), target, 0.0, [0.0; 3], false, false, 0.0);
         }
         if !after_sync.is_empty() {
             // Ordre de BDS pour une flèche plantée dans un joueur : le coup (ActorEvent, santé), le retrait
@@ -1612,7 +1685,7 @@ impl ProjectileManager {
             }
         }
         for event in after_sync {
-            apply(world, event);
+            apply(world, lightning, event);
         }
         self.projectiles.retain(|p| !p.despawn);
         self.clouds.retain(|c| !c.despawn);
@@ -1888,7 +1961,7 @@ pub(crate) fn sync_entity(
 }
 
 /// Applique au monde ce qu'un tick de projectile a demandé.
-fn apply(world: &mut World, event: Event) {
+fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
     match event {
         Event::Broadcast {
             dimension,
@@ -1907,6 +1980,16 @@ fn apply(world: &mut World, event: Event) {
         } => apply_damage(
             world, owner, target, damage, motion, is_trident, on_fire, punch,
         ),
+        Event::StrikeLightning {
+            dimension,
+            position,
+        } => {
+            lightning.spawn(
+                crate::player_registry::next_entity_id(),
+                position,
+                dimension,
+            );
+        }
         Event::Teleport { owner, target } => {
             // `EnderPearl::onHit` : particule et son au départ, son à l'arrivée, puis 5 de dégâts
             // de chute.
@@ -2023,7 +2106,7 @@ fn apply(world: &mut World, event: Event) {
             }
         }
         Event::Cloud(_) => {}
-        Event::AfterSync(event) => apply(world, *event),
+        Event::AfterSync(event) => apply(world, lightning, *event),
         Event::GiveTrident {
             owner,
             item,
@@ -2106,7 +2189,7 @@ fn apply_damage(
     world: &mut World,
     owner: Option<u64>,
     target: Target,
-    damage: i32,
+    damage: f32,
     motion: Vec3,
     is_trident: bool,
     on_fire: bool,
@@ -2128,13 +2211,10 @@ fn apply_damage(
         is_trident,
         motion: to_f32(motion),
     };
-    let mut source = DamageSource::by_child(attacker, child, damage as f32);
+    let mut source = DamageSource::by_child(attacker, child, damage);
     // `addAttackerModifiers` : la Force du lanceur compte aussi pour ses projectiles.
     if strength > 0 {
-        source.set_modifier(
-            DamageModifier::Strength,
-            damage as f32 * 0.3 * strength as f32,
-        );
+        source.set_modifier(DamageModifier::Strength, damage * 0.3 * strength as f32);
     }
     let horizontal = (motion[0] * motion[0] + motion[2] * motion[2]).sqrt();
     if target.is_player {
@@ -2157,11 +2237,7 @@ fn apply_damage(
     world.damage_entity(target.runtime_id, &mut source);
     if !source.cancelled {
         // Recul dans le sens du projectile (`Living::attack` avec un enfant), Frappe comprise.
-        let feet = [
-            (target.bbox.min[0] + target.bbox.max[0]) / 2.0,
-            target.bbox.min[1],
-            (target.bbox.min[2] + target.bbox.max[2]) / 2.0,
-        ];
+        let feet = target.feet();
         let from = [
             (feet[0] - motion[0]) as f32,
             feet[1] as f32,
@@ -2319,6 +2395,7 @@ mod tests {
         let targets = [target(3, 2.2), target(2, 1.1)];
         let mut arrow = Projectile::new(ProjectileKind::Arrow, start, end, 0.0, 0.0, 1, 0);
         arrow.piercing_level = 1;
+        let cache = crate::block::testing::flat_cache("cx-trident-piercing");
         let mut events = Vec::new();
         let Some((HitObject::Entity(first), _)) =
             arrow.first_entity_hit(start, end, search, &targets, &[])
@@ -2326,7 +2403,7 @@ mod tests {
             panic!("cible proche manquante");
         };
         assert_eq!(first.runtime_id, 2);
-        assert!(arrow.on_hit_entity(first, &mut events));
+        assert!(arrow.on_hit_entity(first, &cache, false, &mut events));
         assert!(!arrow.despawn);
         let Some((HitObject::Entity(second), _)) =
             arrow.first_entity_hit(start, end, search, &targets, &[first.runtime_id])
@@ -2334,7 +2411,7 @@ mod tests {
             panic!("seconde cible manquante");
         };
         assert_eq!(second.runtime_id, 3);
-        assert!(!arrow.on_hit_entity(second, &mut events));
+        assert!(!arrow.on_hit_entity(second, &cache, false, &mut events));
         assert!(arrow.despawn);
         assert_eq!(events.len(), 2);
     }
@@ -2454,6 +2531,60 @@ mod tests {
         let mut events = Vec::new();
         lost.update_returning(&mut events);
         assert!(lost.despawn && matches!(events[0], Event::DropItem { .. }));
+    }
+
+    #[test]
+    fn trident_applies_impaling_and_channels_only_in_exposed_thunder() {
+        use crate::enchantments::{add_enchantment, EnchantmentInstance};
+
+        let mut cache = crate::block::testing::flat_cache("cx-trident-impact");
+        let y = crate::block::testing::ground(&mut cache);
+        let feet = [0.5, f64::from(y), 2.6];
+        let target = Target {
+            runtime_id: 2,
+            bbox: Aabb::of_entity(feet, 1.4, 2.7),
+            eye: [feet[0], feet[1] + 1.5, feet[2]],
+            is_player: false,
+            actor_type: "minecraft:iron_golem",
+        };
+        let mut item = crate::block::world::item_stack("minecraft:trident", 1).unwrap();
+        add_enchantment(
+            &mut item,
+            EnchantmentInstance::new(EnchantmentKind::Impaling, 3),
+        );
+        add_enchantment(
+            &mut item,
+            EnchantmentInstance::new(EnchantmentKind::Channeling, 1),
+        );
+        cache.block_updates.rules.raining = true;
+
+        for (thundering, roof, damage, strike) in [
+            (false, false, 15.5, None),
+            (true, false, 15.5, Some([0.0, y as f32, 2.0])),
+            (true, true, 8.0, None),
+        ] {
+            if roof {
+                cache.set_block(0, y + 4, 2, BLOCKS.stone);
+            }
+            let mut trident = Projectile::new(
+                ProjectileKind::Trident,
+                target.eye,
+                [0.0; 3],
+                0.0,
+                0.0,
+                1,
+                0,
+            );
+            trident.item = item.clone();
+            let mut events = Vec::new();
+            assert!(!trident.on_hit_entity(target, &cache, thundering, &mut events));
+            assert!(matches!(events[0], Event::Damage { damage: actual, .. } if actual == damage));
+            let lightning = events.iter().find_map(|event| match event {
+                Event::StrikeLightning { position, .. } => Some(*position),
+                _ => None,
+            });
+            assert_eq!(lightning, strike);
+        }
     }
 
     #[test]

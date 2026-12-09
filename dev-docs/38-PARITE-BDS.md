@@ -786,6 +786,23 @@ Ces prises BDS sont relevées avec Appât à zéro. Les taux mc-rs sont ceux de
 prises. Avec Appât III et Chance à zéro, BDS donne quatre trésors sur 64 prises
 et mc-rs fixe leur probabilité à zéro.
 
+### Empalement et Canalisation
+
+Sur BDS 1.26.66.1, le lancer sans bonus retire 8 PV. Empalement III retire
+15,5 PV au golem de fer hors de l’eau, sous la pluie à ciel ouvert, et 8 PV
+sous un toit. Empalement V lui retire 20,5 PV dans l’eau. En mêlée, le
+trident témoin retire 9 PV. Dans l’eau, Empalement III arrondit le bonus
+à 7 PV, pour 16 PV au total. Le rejeu `cx-trident-final-mcrs` retrouve
+les deux dégâts sous la pluie, le lancer dans l’eau et le coup de mêlée
+dans l’eau.
+
+Après huit secondes d’orage, le lancer de Canalisation I retire 7,872 PV
+au husk sur les deux serveurs. Le son `item.trident.thunder` et l’éclair
+partent en (0, 200, 2) à ciel ouvert. Sous le toit, seul l’impact est
+observé. Au début de l’orage, mc-rs a déjà déclenché l’éclair après environ
+deux secondes. Un tir BDS à ce délai était resté sans éclair. Le seuil
+de Canalisation de BDS pendant la transition reste à mesurer.
+
 ### Ticks aléatoires et pousse des cultures
 
 Bedrock détermine la hauteur occupée depuis le bas de la dimension jusqu’au dernier sous-chunk qui contient
