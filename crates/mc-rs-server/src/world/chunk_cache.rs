@@ -1607,6 +1607,10 @@ mod tests {
             assert_eq!(guard.pending[&(1, 1)].priority, 2);
             guard.pending.get_mut(&(10, 10)).unwrap().requested =
                 Instant::now() - ABANDON_REQUEST_AFTER * 2;
+            // La demande renouvelée reste fraîche pendant tout le test : sous la charge de la suite complète, le
+            // worker peut mettre plus de `ABANDON_REQUEST_AFTER` à l'atteindre, et elle serait abandonnée.
+            guard.pending.get_mut(&(1, 1)).unwrap().requested =
+                Instant::now() + ABANDON_REQUEST_AFTER * 30;
         }
         release.send(()).unwrap();
         let deadline = Instant::now() + Duration::from_secs(10);
