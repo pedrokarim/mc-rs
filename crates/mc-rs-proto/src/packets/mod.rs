@@ -118,6 +118,14 @@ pub mod packet_id {
     pub const SERVERBOUND_MATCHMAKING_CANCEL: u32 = 0x164;
     pub const SERVERBOUND_CURSOR_ITEM_DRAG: u32 = 0x166;
     pub const SERVERBOUND_REGISTER_AUDIO_CONTENT: u32 = 0x168;
+    /// Paquets reçus du client ajoutés en 2259 (schéma `MinecraftPacketIds.json`,
+    /// CloudburstProtocol `Bedrock_v2259`) : chat signé par le service de Mojang (361,
+    /// seulement sur un serveur qui l'annonce dans StartGame), lecture de musique en ligne
+    /// (362), armure masquée (364), fermeture d'un conteneur virtuel (367).
+    pub const CHAT: u32 = 0x169;
+    pub const SERVERBOUND_REQUEST_ONLINE_MUSIC_PLAYBACK: u32 = 0x16A;
+    pub const PLAYER_TOGGLE_ARMOR_VISIBILITY_REQUEST: u32 = 0x16C;
+    pub const VIRTUAL_CONTAINER_CLOSE: u32 = 0x16F;
     /// Garnitures d'armure (gophertunnel `IDTrimData` = 302).
     pub const TRIM_DATA: u32 = 0x12E;
     /// Structures jigsaw (gophertunnel `IDJigsawStructureData` = 313).

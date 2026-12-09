@@ -24,6 +24,11 @@ pub struct NetworkSettings {
     pub client_throttle_enabled: bool,
     pub client_throttle_threshold: u8,
     pub client_throttle_scalar: f32,
+    /// Profil de reprise des données perdues du transport (2259, octet requis) : 0 par défaut,
+    /// 1 rapide, 2 équilibré. Schéma `NetworkSettingsPacketPayload.json` (`SCTP Recovery
+    /// Profile`), gophertunnel `network_settings.go`, CloudburstProtocol
+    /// `NetworkSettingsSerializer_v2259`.
+    pub sctp_recovery_profile: u8,
 }
 
 impl NetworkSettings {
@@ -34,6 +39,7 @@ impl NetworkSettings {
         writer.write_bool(self.client_throttle_enabled);
         writer.write_u8(self.client_throttle_threshold);
         writer.write_f32_le(self.client_throttle_scalar);
+        writer.write_u8(self.sctp_recovery_profile);
         writer.into_bytes()
     }
 
@@ -45,6 +51,7 @@ impl NetworkSettings {
             client_throttle_enabled: false,
             client_throttle_threshold: 0,
             client_throttle_scalar: 0.0,
+            sctp_recovery_profile: 0,
         }
     }
 }

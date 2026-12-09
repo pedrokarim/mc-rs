@@ -633,6 +633,16 @@ impl Connection {
             | (_, packet_id::SERVERBOUND_MATCHMAKING_CANCEL)
             | (_, packet_id::SERVERBOUND_CURSOR_ITEM_DRAG)
             | (_, packet_id::SERVERBOUND_REGISTER_AUDIO_CONTENT) => Vec::new(),
+            // Paquets C→S de 2259. Le chat signé n'arrive que si StartGame annonce le chat
+            // géré par Mojang (mc-rs ne l'annonce pas : le chat passe par Text) ; mc-rs
+            // n'ouvre pas de conteneur virtuel et ne joue pas de musique en ligne.
+            // shortcut: l'armure masquée (364) n'est pas appliquée ; y revenir quand un relevé
+            // de BDS aura donné l'indice du drapeau synchronisé (131 chez CloudburstProtocol,
+            // anonyme chez gophertunnel).
+            (_, packet_id::CHAT)
+            | (_, packet_id::SERVERBOUND_REQUEST_ONLINE_MUSIC_PLAYBACK)
+            | (_, packet_id::PLAYER_TOGGLE_ARMOR_VISIBILITY_REQUEST)
+            | (_, packet_id::VIRTUAL_CONTAINER_CLOSE) => Vec::new(),
 
             _ => {
                 info!(

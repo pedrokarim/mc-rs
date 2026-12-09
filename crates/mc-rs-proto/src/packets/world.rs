@@ -470,7 +470,11 @@ impl PlaySound {
         // Protocole 2193 : contournement de la portée d'écoute (faux), puis
         // handle de son serveur (975) et position de lecture en secondes,
         // optionnels absents (CloudburstProtocol `PlaySoundSerializer_v2193`).
+        // Protocole 2259 : délai avant la lecture (f32) et options d'attache à une
+        // entité, optionnels absents (CloudburstProtocol `PlaySoundSerializer_v2259`).
         w.write_var_i32(0);
+        w.write_bool(false);
+        w.write_bool(false);
         w.write_bool(false);
         w.write_bool(false);
         w.write_bool(false);

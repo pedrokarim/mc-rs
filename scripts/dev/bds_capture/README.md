@@ -5,8 +5,8 @@ Observe un serveur Bedrock de référence (BDS) avec gophertunnel, et produit de
 
 ## Construire
 
-Go 1.25 ou plus récent. gophertunnel est pris au proxy Go (`go.mod`, `origin/master` du 2026-11-30 pour le
-protocole 2225), jamais dans `.reference/gophertunnel`, qui a des modifications locales :
+Go 1.25 ou plus récent. gophertunnel est pris au proxy Go (`go.mod`, `origin/master` du 2026-12-09, commit
+`cd60f72`, pour le protocole 2259), jamais dans `.reference/gophertunnel`, qui a des modifications locales :
 
 ```powershell
 cd scripts\dev\bds_capture
@@ -20,6 +20,7 @@ bds-capture capture -network nethernet -addr http://127.0.0.1:19160 -out <préfi
 bds-capture capture -network raknet -addr 127.0.0.1:19132 -out <préfixe> -stay 20s
 bds-capture decode -in <préfixe>_s2c.bin -direction s2c -out <préfixe>_s2c.jsonl
 bds-capture drops -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 -plan <plan.json> -out <relevé.jsonl>
+bds-capture palette -bds <chemin>/bedrock_server.exe -addr http://127.0.0.1:19160 -in <blocs.json> -out <relevé.jsonl>
 bds-capture scenario -exe <chemin>/bedrock_server.exe -network nethernet -addr http://127.0.0.1:19170 -script <scénario.json> -out <préfixe>
 bds-capture scenario -network raknet -addr 127.0.0.1:19143 -offline -script <scénario.json> -out <préfixe>
 bds-capture blocks -addr 127.0.0.1:19141 -name blockbot -out blocks.jsonl -growth 15s
@@ -48,6 +49,12 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
   (`{"set": true, "val": ...}`), que le JSON standard affiche `{}` : à utiliser pour comparer des optionnels ou
   importer des données (recettes). `-metatypes` y ajoute le type Go de chaque métadonnée d'entité
   (`{"t": "uint8", "v": 0}`), sans lequel un octet et un entier de même valeur se confondent.
+- `palette` (`palette.go`) lance BDS, pose chaque bloc de la liste (tableau JSON de blocs dans la syntaxe des
+  commandes, `["minecraft:stone"]`) dans sa propre case par `/setblock` et note l'identifiant réseau de
+  l'UpdateBlock reçu : le hash d'état, puisque BDS envoie `UseBlockNetworkIDHashes`. Comparé aux hashs que
+  `scripts/dev/bds_palette.py` calcule, il vérifie une palette reprise d'ailleurs : les 1 290 états relevés sur
+  BDS 1.26.70.3 figurent tous dans la palette 1.26.70 de CloudburstData
+  ([`dev-docs/42-PROTOCOL-2259.md`](../../../dev-docs/42-PROTOCOL-2259.md) § 3).
 - `drops` lance BDS lui-même (console sur son entrée standard), connecte le bot, puis fait calculer par BDS les
   drops de chaque bloc du plan avec chaque outil : `/give` et `/enchant` de l'outil, blocs posés en grille sur de
   la bedrock, puis `execute as @a at @s run loot spawn <case> mine <bloc> mainhand` (logique de drops de BDS,

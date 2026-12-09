@@ -1,7 +1,8 @@
 //! Game rules — port PMMP `src/world/GameRule.php`.
 //!
 //! Liste, ordre, noms et valeurs par défaut de BDS 1.26.52.3 : les 39 règles
-//! de son StartGame (capture du 2026-10-25, `dev-docs/34-BDS-RETRO-INGENIERIE.md`).
+//! de son StartGame (capture du 2026-10-25, `dev-docs/34-BDS-RETRO-INGENIERIE.md`),
+//! plus `invisibleArmor`, quarantième règle de BDS 1.26.70.3 (capture du 2026-12-09).
 //! Les noms sont en camelCase sur le réseau ; la recherche reste insensible à
 //! la casse (`/gamerule keepinventory`).
 
@@ -14,7 +15,7 @@ pub enum GameRuleValue {
     Float(f32),
 }
 
-/// Règles de BDS 1.26.52.3, dans l'ordre de son StartGame.
+/// Règles de BDS 1.26.70.3, dans l'ordre de son StartGame.
 const VANILLA_RULES: &[(&str, GameRuleValue)] = &[
     ("commandBlockOutput", GameRuleValue::Bool(true)),
     ("doDayLightCycle", GameRuleValue::Bool(true)),
@@ -55,6 +56,9 @@ const VANILLA_RULES: &[(&str, GameRuleValue)] = &[
     ("playersSleepingPercentage", GameRuleValue::Int(100)),
     ("projectilesCanBreakBlocks", GameRuleValue::Bool(true)),
     ("tntExplosionDropDecay", GameRuleValue::Bool(false)),
+    // 1.26.70 : armure de tous les joueurs masquée (avec la demande 364 du client,
+    // `PlayerToggleArmorVisibilityRequest`). Envoyée comme BDS, sans effet dans mc-rs.
+    ("invisibleArmor", GameRuleValue::Bool(false)),
 ];
 
 #[derive(Debug, Clone)]
@@ -161,7 +165,7 @@ mod tests {
         let r = GameRules::vanilla_defaults();
         assert!(r.bool("pvp"));
         assert_eq!(r.int("randomtickspeed"), 1);
-        assert_eq!(r.iter().count(), 39);
+        assert_eq!(r.iter().count(), 40);
     }
 
     #[test]
@@ -184,6 +188,6 @@ mod tests {
         let mut r = GameRules::vanilla_defaults();
         r.set("nonexistent", GameRuleValue::Bool(true));
         assert!(!r.bool("nonexistent"));
-        assert_eq!(r.iter().count(), 39);
+        assert_eq!(r.iter().count(), 40);
     }
 }

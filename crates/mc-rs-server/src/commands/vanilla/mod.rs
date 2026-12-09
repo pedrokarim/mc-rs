@@ -307,7 +307,9 @@ pub fn encode_text(text_type: u8, source: &str, message: &str, xuid: &str) -> Ve
     }
     w.write_string(message);
     if category == 2 {
+        // Paramètres (aucun), puis « Queue? » ajouté en 2259 (schéma `MessageAndParams.json`).
         w.write_var_u32(0);
+        w.write_bool(false);
     }
     w.write_string(xuid);
     w.write_string("");

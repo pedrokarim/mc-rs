@@ -116,6 +116,10 @@ impl CommandOutput {
             for p in &m.parameters {
                 w.write_string(p);
             }
+            // « Raw Message » (2259) : rawtext JSON optionnel qui remplace la clé et ses
+            // paramètres, absent (schéma `CommandOutputMessage.json`, CloudburstProtocol
+            // `CommandOutputSerializer_v2259`).
+            w.write_bool(false);
         }
         match &self.data_set {
             Some(data) => {
@@ -338,6 +342,7 @@ mod tests {
         assert!(r.read_bool().unwrap());
         assert_eq!(r.read_var_u32().unwrap(), 1);
         assert_eq!(r.read_string().unwrap(), "1000");
+        assert!(!r.read_bool().unwrap(), "message brut absent (2259)");
         assert!(!r.read_bool().unwrap());
         assert_eq!(r.remaining(), 0);
     }

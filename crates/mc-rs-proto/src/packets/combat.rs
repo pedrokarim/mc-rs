@@ -19,6 +19,7 @@ pub const MAX_TEXT_PARAMETERS: usize = 4;
 /// u8     type = 2 (translate)
 /// string clé de traduction
 /// varu32 n + n × string paramètres (4 au plus)
+/// bool   file d'attente (2259, faux : affichage immédiat)
 /// string XUID (vide), string identifiant de plateforme (vide)
 /// bool   message filtré absent
 /// ```
@@ -33,6 +34,7 @@ pub fn text_translation(key: &str, params: &[String]) -> Vec<u8> {
     for p in params {
         w.write_string(p);
     }
+    w.write_bool(false);
     w.write_string("");
     w.write_string("");
     w.write_bool(false);
@@ -177,6 +179,7 @@ mod tests {
         assert_eq!(r.read_var_u32().unwrap(), 2);
         assert_eq!(r.read_string().unwrap(), "Steve");
         assert_eq!(r.read_string().unwrap(), "Alex");
+        assert!(!r.read_bool().unwrap(), "file d'attente (2259)");
         assert_eq!(r.read_string().unwrap(), "");
         assert_eq!(r.read_string().unwrap(), "");
         assert!(!r.read_bool().unwrap());

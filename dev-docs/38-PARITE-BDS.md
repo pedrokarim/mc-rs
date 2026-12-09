@@ -446,7 +446,8 @@ Appliquées sans harnais : `doWeatherCycle` (la météo change en plusieurs min
 `showBorderEffect` et `showRecipeMessages`. Restent sans effet dans mc-rs : `commandBlockOutput`,
 `commandBlocksEnabled` et `maxCommandChainLength` (mc-rs n'exécute pas les blocs de commande), `doInsomnia` (pas
 d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'explose pas), `recipesUnlock`,
-`doLimitedCrafting`, `projectilesCanBreakBlocks`, `tntExplosionDropDecay`.
+`doLimitedCrafting`, `projectilesCanBreakBlocks`, `tntExplosionDropDecay` et `invisibleArmor`, ajoutée en 1.26.70
+(armure des joueurs masquée ; envoyée comme BDS, effet pas encore relevé).
 
 ### Écarts de survie corrigés dans mc-rs
 

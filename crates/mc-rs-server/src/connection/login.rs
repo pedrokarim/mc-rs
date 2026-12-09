@@ -512,7 +512,7 @@ impl Connection {
         writer.write_string(mc_rs_proto::BASE_GAME_VERSION); // baseGameVersion, `*` comme BDS
         writer.write_u32_le(0); // experiments count
         writer.write_bool(false); // hasPreviouslyUsedExperiments
-        writer.write_bool(false); // useVanillaEditorPacks
+        writer.write_u8(0); // editorPackTypes : champ de bits depuis 2259 (booléen avant), 0 = aucun
 
         vec![self.encode_compressed_packet(packet_id::RESOURCE_PACK_STACK, writer.as_bytes())]
     }

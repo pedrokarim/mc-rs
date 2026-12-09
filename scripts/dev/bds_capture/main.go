@@ -27,7 +27,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|parity|load|nethernet [options]  (-h pour l'aide de chaque commande)")
+		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|palette|parity|load|nethernet [options]  (-h pour l'aide de chaque commande)")
 		os.Exit(2)
 	}
 	switch os.Args[1] {
@@ -47,6 +47,8 @@ func main() {
 		parity(os.Args[2:])
 	case "load":
 		load(os.Args[2:])
+	case "palette":
+		paletteProbe(os.Args[2:])
 	case "nethernet":
 		nethernetStress(os.Args[2:])
 	default:

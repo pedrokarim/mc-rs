@@ -1,6 +1,7 @@
 /// MOTD configuration for the server list.
 ///
-/// Réponse au ping relevée sur BDS 1.26.66.1 (`transport=raknet`) :
+/// Réponse au ping relevée sur BDS 1.26.66.1 (`transport=raknet`) ; BDS 1.26.70.3 n'a plus de réglage de
+/// transport et ne répond plus au ping RakNet (essai du 2026-12-09, ports 19132, 19160 et 19162) :
 /// `MCPE;Dedicated Server;2225;1.26.66;0;10;<guid>;<monde>;Survival;1;19132;19133;0;1;0;`.
 /// Après le mode de jeu (CloudburstProtocol `BedrockPong`) : `1` quand le serveur n'est pas réservé
 /// à la Nintendo Switch, puis les ports IPv4 et IPv6. Les trois champs suivants (`0;1;0`) sont
@@ -54,8 +55,8 @@ impl Default for Motd {
     fn default() -> Self {
         Self {
             name: "MC-RS Server".to_string(),
-            protocol_version: 2225,
-            version_string: "1.26.66".to_string(),
+            protocol_version: 2259,
+            version_string: "1.26.70".to_string(),
             online_players: 0,
             max_players: 20,
             server_guid: 0,
@@ -75,8 +76,8 @@ mod tests {
     fn test_motd_format() {
         let motd = Motd {
             name: "Dedicated Server".to_string(),
-            protocol_version: 2225,
-            version_string: "1.26.66".to_string(),
+            protocol_version: 2259,
+            version_string: "1.26.70".to_string(),
             online_players: 0,
             max_players: 10,
             server_guid: -2,
@@ -87,7 +88,7 @@ mod tests {
         };
         assert_eq!(
             motd.to_string_payload(),
-            "MCPE;Dedicated Server;2225;1.26.66;0;10;18446744073709551614;Bedrock level;Survival;1;19132;19133;0;1;0;"
+            "MCPE;Dedicated Server;2259;1.26.70;0;10;18446744073709551614;Bedrock level;Survival;1;19132;19133;0;1;0;"
         );
     }
 }

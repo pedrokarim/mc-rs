@@ -206,10 +206,10 @@ mod stack_request_action_id {
     pub const CRAFT_RECIPE_OPTIONAL: u8 = 15;
     pub const CRAFT_GRINDSTONE: u8 = 16;
     pub const CRAFT_LOOM: u8 = 17;
-    /// `CraftReservedAction`, ajouté en 2225 avant les deux actions
-    /// dépréciées (schéma `ItemStackRequestActionType.json`, gophertunnel
-    /// `StackRequestActionCraftReserved`).
-    pub const CRAFT_RESERVED: u8 = 18;
+    /// Presse à disques : `CraftReservedAction` en 2225, renommée
+    /// `CraftDiscPress` en 2259 sans changer de format (schéma
+    /// `ItemStackRequestActionType.json`, note Mojang `r26u7/us_1698992`).
+    pub const CRAFT_DISC_PRESS: u8 = 18;
     pub const CRAFT_NON_IMPLEMENTED: u8 = 19;
     pub const CRAFT_RESULTS_DEPRECATED: u8 = 20;
 }
@@ -754,12 +754,12 @@ fn decode_stack_request_action(
             pattern: reader.read_string()?,
             times: reader.read_u8()?,
         },
-        // Action réservée (2225) : identifiant (chaîne) puis nombre de
-        // fabrications (u8). Schéma `ItemStackRequestReservedAction.json`,
-        // gophertunnel `CraftReservedStackRequestAction`. Sans comportement
-        // connu, comme chez dragonfly : la requête sera refusée.
-        id::CRAFT_RESERVED => {
-            let _reserved_id = reader.read_string()?;
+        // Presse à disques : piste choisie (chaîne) puis nombre de
+        // fabrications (u8). Schéma `ItemStackRequestCraftDiscPressAction.json`.
+        // La presse à disques n'est plus dans la palette 1.26.70 : la requête
+        // est refusée, comme chez dragonfly.
+        id::CRAFT_DISC_PRESS => {
+            let _track_sound_event = reader.read_string()?;
             let _num_crafts = reader.read_u8()?;
             StackRequestAction::Unknown(action_id)
         }
@@ -1001,6 +1001,8 @@ impl Text {
                 for _ in 0..count {
                     let _ = reader.read_string()?;
                 }
+                // « Queue? » (2259), après les paramètres (schéma `MessageAndParams.json`).
+                let _queue = reader.read_bool()?;
                 (String::new(), msg)
             }
             _ => {
@@ -1084,6 +1086,10 @@ impl Transfer {
         w.write_bool(self.reload_world);
         // Protocole 2168 : GatheringsConfiguration optionnelle, absente
         // (gophertunnel `transfer.go`, CloudburstProtocol `TransferSerializer_v2168`).
+        w.write_bool(false);
+        // Protocole 2259 : réglages de l'écran de chargement du transfert
+        // (`TransferPlayerUIOptions`), optionnels, absents (CloudburstProtocol
+        // `TransferSerializer_v2259`).
         w.write_bool(false);
         w.into_bytes()
     }
