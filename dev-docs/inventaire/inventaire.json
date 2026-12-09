@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 0,
-   "fait": 31,
-   "partiel": 11,
+   "fait": 33,
+   "partiel": 9,
    "à évaluer": 0,
    "absent": 0
   },
@@ -34434,8 +34434,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:luck_of_the_sea",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans projectile/fishing.rs",
    "evidence": ""
   },
   {
@@ -34448,8 +34448,8 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:lure",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans projectile/fishing.rs",
    "evidence": ""
   },
   {

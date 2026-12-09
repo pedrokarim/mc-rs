@@ -477,9 +477,9 @@ def function_bodies(text, names):
 
 def kinds(domain, names, mapping, enum, sources, spec, client_side):
     """Effets et enchantements : connus du serveur, et appliqués par le code. Un type est appliqué si le code
-    le lit dans l'état d'une entité (`has`, `level`, `get` sur ses effets ou ses enchantements), s'il a un bras
-    de `match` hors des tables de définition, ou s'il apparaît dans une fonction d'application du fichier de
-    définition. Donner l'effet (potion, nourriture, commande) ne compte pas."""
+    le lit dans l'état d'une entité ou d'un objet (`has`, `level`, `get`, `enchantment` sur ses effets ou ses
+    enchantements), s'il a un bras de `match` hors des tables de définition, ou s'il apparaît dans une fonction
+    d'application du fichier de définition. Donner l'effet (potion, nourriture, commande) ne compte pas."""
     defining = spec["defining"]
     logic = function_bodies(sources[defining], spec["logic_functions"])
     others = {f: t for f, t in sources.items() if f != defining and f not in spec["excluded"]}
@@ -491,7 +491,7 @@ def kinds(domain, names, mapping, enum, sources, spec, client_side):
             out.append(item(domain, name, "absent", "inconnu du serveur"))
             continue
         path = rf"(?:[\w:]*::)?(?:{enum}|E|Self)::{variant}\b"
-        reading = re.compile(rf"\b(?:has|level|get|amplifier|enchantment_level|level_of)\(\s*[^()]*?{path}|{path}\s*(?:\||=>)")
+        reading = re.compile(rf"\b(?:has|level|get|amplifier|enchantment|enchantment_level|level_of)\(\s*[^()]*?{path}|{path}\s*(?:\||=>)")
         files = sorted(f for f, t in others.items() if reading.search(t))
         if re.search(rf"\b{variant}\b", logic):
             files.insert(0, defining)
