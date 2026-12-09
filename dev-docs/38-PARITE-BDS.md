@@ -870,9 +870,26 @@ dans l’eau.
 Après huit secondes d’orage, le lancer de Canalisation I retire 7,872 PV
 au husk sur les deux serveurs. Le son `item.trident.thunder` et l’éclair
 partent en (0, 200, 2) à ciel ouvert. Sous le toit, seul l’impact est
-observé. Au début de l’orage, mc-rs a déjà déclenché l’éclair après environ
-deux secondes. Un tir BDS à ce délai était resté sans éclair. Le seuil
-de Canalisation de BDS pendant la transition reste à mesurer.
+observé.
+
+La sonde `cx-channeling-seuil-v1-bds` compte les ticks de jeu écoulés
+depuis le `LevelEvent` 3002 jusqu’à l’impact sur un husk à ciel ouvert.
+Depuis le beau temps, le 94e tick donne un impact seul et le 95e un éclair.
+Depuis une pluie installée, l’impact seul arrive au 90e tick et le premier
+éclair au 91e. Ces deux seuils correspondent à un produit des intensités
+de pluie et d’orage strictement supérieur à 0,9, avec un pas de 0,01 par
+tick de jeu sur les deux intensités. L’ancien seuil mc-rs demandait une
+intensité d’orage maximale, atteinte en environ deux secondes à raison
+de 0,01 par tick serveur.
+
+Le rejeu corrigé `cx-channeling-final-v2-mcrs` compte les ticks entre le
+premier score après le `LevelEvent` 3002 et le score du tick d’impact,
+bornes comprises. Depuis le beau temps, le tir au tick 94 donne un
+impact seul. Les deux tirs au tick 95 donnent chacun un éclair. Depuis
+une pluie installée, les trois tirs au tick 90 donnent un impact seul
+et celui au tick 91 donne un éclair.
+Les tests unitaires vérifient le pas d’intensité, ces quatre bornes et
+le rechargement d’un orage enregistré.
 
 ### Enchantements en attente
 

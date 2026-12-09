@@ -434,8 +434,7 @@ async fn main() {
     // Restore level.dat metadata si présent (sinon reste sur défauts).
     if let Some(level) = level {
         world_state.time = level.time;
-        world_state.is_raining = level.is_raining;
-        world_state.is_thundering = level.is_thundering;
+        world_state.restore_weather(level.is_raining, level.is_thundering);
         tracing::info!(
             "Restored level.dat : time={}, rain={}, thunder={}",
             level.time,

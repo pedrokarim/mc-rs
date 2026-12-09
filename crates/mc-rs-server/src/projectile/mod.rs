@@ -1573,9 +1573,7 @@ impl ProjectileManager {
         let mut blasts = Vec::new();
         let mut hook_hits = Vec::new();
         let mut rng = rand::thread_rng();
-        // shortcut: intensité d'orage maximale de mc-rs, relever sur BDS le seuil de Canalisation pendant la transition
-        let thundering =
-            weather.is_thundering && weather.lightning_level >= weather.lightning_target;
+        let thundering = weather.is_thundering && weather.is_thunderstorm();
         for dimension in dimensions {
             let targets = targets_in(world, dimension);
             let cache_arc = worlds.arc(dimension);

@@ -193,7 +193,7 @@ pub fn tick<R: Rng>(
         counted,
         difficulty,
         sky_reduction,
-        thunder: world.rain_level * world.lightning_level > 0.9,
+        thunder: world.is_thunderstorm(),
         world_time: world.time,
         dimension,
     };

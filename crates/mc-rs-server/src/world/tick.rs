@@ -33,6 +33,8 @@ pub const LEVEL_EVENT_STOP_RAIN: i32 = 3003;
 pub const LEVEL_EVENT_STOP_THUNDER: i32 = 3004;
 /// Intensité envoyée par BDS avec le début de la pluie et de l'orage.
 const WEATHER_FULL_INTENSITY: i32 = 65_535;
+/// Pas d’intensité déduit des transitions mesurées sur BDS.
+const WEATHER_STEP_PER_GAME_TICK: f32 = 0.01;
 
 impl WorldState {
     pub fn new(do_daylight_cycle: bool, do_weather_cycle: bool) -> Self {
@@ -93,18 +95,14 @@ impl WorldState {
             packets.push(WorldPacket::LevelEvent(event, data));
         }
 
-        // Smooth rain transition
-        if self.rain_level < self.rain_target {
-            self.rain_level = (self.rain_level + 0.01).min(self.rain_target);
-        } else if self.rain_level > self.rain_target {
-            self.rain_level = (self.rain_level - 0.01).max(self.rain_target);
-        }
-
-        // Smooth lightning transition
-        if self.lightning_level < self.lightning_target {
-            self.lightning_level = (self.lightning_level + 0.01).min(self.lightning_target);
-        } else if self.lightning_level > self.lightning_target {
-            self.lightning_level = (self.lightning_level - 0.01).max(self.lightning_target);
+        if self.is_game_tick() {
+            for (level, target) in [
+                (&mut self.rain_level, self.rain_target),
+                (&mut self.lightning_level, self.lightning_target),
+            ] {
+                *level += (target - *level)
+                    .clamp(-WEATHER_STEP_PER_GAME_TICK, WEATHER_STEP_PER_GAME_TICK);
+            }
         }
 
         packets
@@ -119,6 +117,26 @@ impl WorldState {
     /// Heure du jour (0 à 23999).
     pub fn day_time(&self) -> i32 {
         self.time.rem_euclid(24000)
+    }
+
+    /// Seuil observé sur BDS pour Canalisation au 95e tick depuis le beau temps
+    /// et au 91e quand la pluie est installée.
+    pub fn is_thunderstorm(&self) -> bool {
+        self.rain_level * self.lightning_level > 0.9
+    }
+
+    /// La sauvegarde contient les états de pluie et d’orage. On les restaure à leur intensité cible.
+    pub fn restore_weather(&mut self, rain: bool, thunder: bool) {
+        self.set_weather_targets(rain, thunder);
+        self.rain_level = self.rain_target;
+        self.lightning_level = self.lightning_target;
+    }
+
+    fn set_weather_targets(&mut self, rain: bool, thunder: bool) {
+        self.is_raining = rain;
+        self.is_thundering = thunder;
+        self.rain_target = if rain { 1.0 } else { 0.0 };
+        self.lightning_target = if thunder { 1.0 } else { 0.0 };
     }
 
     /// Set weather directly (from /weather command). Renvoie les LevelEvent (événement, donnée) à diffuser,
@@ -140,10 +158,7 @@ impl WorldState {
             (true, false) => vec![(LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY)],
             (false, _) => vec![(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)],
         };
-        self.is_raining = rain;
-        self.is_thundering = thunder;
-        self.rain_target = if rain { 1.0 } else { 0.0 };
-        self.lightning_target = if thunder { 1.0 } else { 0.0 };
+        self.set_weather_targets(rain, thunder);
         self.weather_duration = 6000 + (rand::random::<i32>() % 6000).abs(); // 1-2 minutes
         events
     }
@@ -183,4 +198,70 @@ pub fn encode_level_event(event_id: i32, position: [f32; 3], data: i32) -> Vec<u
     w.write_f32_le(position[2]);
     w.write_var_i32(data);
     w.into_bytes()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tick_clock::SERVER_TICKS_PER_GAME_TICK;
+
+    fn advance_game_ticks(weather: &mut WorldState, ticks: u64) {
+        for _ in 0..ticks * SERVER_TICKS_PER_GAME_TICK {
+            weather.tick();
+        }
+    }
+
+    #[test]
+    fn weather_intensity_changes_only_on_game_ticks() {
+        let mut weather = WorldState::new(false, false);
+        weather.set_weather(true, true);
+        for _ in 1..SERVER_TICKS_PER_GAME_TICK {
+            weather.tick();
+            assert_eq!(weather.rain_level, 0.0);
+            assert_eq!(weather.lightning_level, 0.0);
+        }
+        weather.tick();
+        assert_eq!(weather.rain_level, 0.01);
+        assert_eq!(weather.lightning_level, 0.01);
+
+        assert_eq!(
+            weather.set_weather(false, false),
+            [(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)]
+        );
+        advance_game_ticks(&mut weather, 1);
+        assert_eq!(weather.rain_level, 0.0);
+        assert_eq!(weather.lightning_level, 0.0);
+    }
+
+    #[test]
+    fn thunderstorm_threshold_depends_on_current_rain() {
+        let mut weather = WorldState::new(false, false);
+        weather.set_weather(true, true);
+        advance_game_ticks(&mut weather, 94);
+        assert!(!weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 1);
+        assert!(weather.is_thunderstorm());
+
+        let mut weather = WorldState::new(false, false);
+        weather.set_weather(true, false);
+        advance_game_ticks(&mut weather, 101);
+        assert_eq!(weather.rain_level, 1.0);
+        assert_eq!(weather.lightning_level, 0.0);
+        weather.set_weather(true, true);
+        advance_game_ticks(&mut weather, 90);
+        assert!(!weather.is_thunderstorm());
+        advance_game_ticks(&mut weather, 1);
+        assert!(weather.is_thunderstorm());
+    }
+
+    #[test]
+    fn restored_storm_starts_at_full_intensity() {
+        let mut weather = WorldState::new(false, false);
+        weather.restore_weather(true, true);
+        advance_game_ticks(&mut weather, 1);
+        assert!(weather.is_thundering);
+        assert!(weather.is_thunderstorm());
+        assert_eq!(weather.rain_level, 1.0);
+        assert_eq!(weather.lightning_level, 1.0);
+    }
 }
