@@ -1,4 +1,4 @@
-// Comportements communs du site : thème, menus repliés, table des matières, copie du code, recherche.
+// Comportements communs du site : thème, menus repliés, table des matières, copie du code, recherche, dernière release.
 (() => {
   const root = document.documentElement;
 
@@ -169,4 +169,26 @@
       list.querySelectorAll('a')[selected].click();
     }
   });
+
+  // Numéro et date de la dernière release, lus sur l'API de GitHub (60 requêtes par heure et par adresse sans
+  // compte) et gardés le temps de la session. Si GitHub ne répond pas, le texte d'origine reste.
+  const releaseLabels = document.querySelectorAll('[data-latest-release]');
+  if (releaseLabels.length) {
+    const show = ({ tag, date }) => {
+      const day = new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+      for (const label of releaseLabels) label.textContent = `Version ${tag.replace(/^v/, '')} du ${day}`;
+    };
+    const cached = sessionStorage.getItem('latest-release');
+    if (cached) {
+      show(JSON.parse(cached));
+    } else {
+      fetch('https://api.github.com/repos/pedrokarim/mc-rs/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+        .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+        .then(({ tag_name: tag, published_at: date }) => {
+          sessionStorage.setItem('latest-release', JSON.stringify({ tag, date }));
+          show({ tag, date });
+        })
+        .catch(() => {});
+    }
+  }
 })();

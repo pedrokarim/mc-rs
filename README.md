@@ -37,10 +37,23 @@ Ce qui manque encore (réglages lus mais pas appliqués, collision entre entité
 [feuille de route](https://pedrokarim.github.io/mc-rs/pages/roadmap.html).
 
 L'avancement domaine par domaine, compté sur tout ce que contient BDS (blocs, objets, entités, paquets,
-commandes…) : [inventaire](dev-docs/40-INVENTAIRE-BDS.md), et ses barres sur la
+commandes…) : [inventaire](dev-docs/40-INVENTAIRE-BDS.md), et ses barres sur la
 [page Présentation](https://pedrokarim.github.io/mc-rs/pages/overview.html#avancement).
 
-## Démarrer
+## Télécharger
+
+| Système | Dernière version |
+|---|---|
+| Windows 10 et 11 (x64) | [mc-rs-windows-x64.zip](https://github.com/pedrokarim/mc-rs/releases/latest/download/mc-rs-windows-x64.zip) |
+| Linux x86_64 (glibc 2.35 et plus) | [mc-rs-linux-x64.tar.gz](https://github.com/pedrokarim/mc-rs/releases/latest/download/mc-rs-linux-x64.tar.gz) |
+
+Extraire l'archive, puis lancer `start.bat` (Windows) ou `./start.sh` (Linux). Dans Minecraft, ajouter le
+serveur `127.0.0.1`, port `19132`. La notice `LISEZMOI.txt` de l'archive et la page
+[Installer et lancer](https://pedrokarim.github.io/mc-rs/pages/install.html) donnent la suite : pare-feu,
+réseau local, accès depuis Internet. Les versions et leurs changements sont sur la page
+[Releases](https://github.com/pedrokarim/mc-rs/releases).
+
+## Compiler
 
 ```sh
 cargo build --release

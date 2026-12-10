@@ -1,84 +1,71 @@
 <!--
 title: Installer et lancer
-description: Compiler MC-RS, lancer le serveur depuis son dossier d'exécution et s'y connecter avec le client Bedrock 1.26.6x par NetherNet.
+description: Télécharger MC-RS pour Windows ou Linux, ou le compiler depuis le dépôt, le lancer et s'y connecter avec Minecraft Bedrock 1.26.70.
 -->
 <h1>Installer et lancer</h1>
 
-<p class="lead">MC-RS se compile avec Cargo et tourne sous Windows comme sous Linux. Il n'existe pas encore de
-binaire publié : on part du dépôt.</p>
+<p class="lead">MC-RS est publié en archives prêtes à lancer, pour Windows et pour Linux. On peut aussi le
+compiler depuis le dépôt.</p>
 
-<h2>Prérequis</h2>
+<h2>Télécharger</h2>
+
+<div class="download-actions">
+  <!-- download-buttons -->
+</div>
+<!-- release-meta -->
 
 <ul>
-  <li><a href="https://rustup.rs">Rust</a> en version stable, installé par rustup. Le dépôt fixe le canal dans
-    <code>rust-toolchain.toml</code> ; rustup installe le reste au premier build.</li>
-  <li>Sous Windows : les outils de compilation C++ de Visual Studio (l'installateur de rustup les propose).</li>
-  <li>Git, pour cloner le dépôt.</li>
-  <li>Le client Minecraft Bedrock 1.26.70 pour jouer. Les autres versions sont refusées à la
-    connexion.</li>
+  <li>Windows 10 ou 11, 64 bits.</li>
+  <li>Linux x86_64 avec glibc 2.35 ou plus récente : Ubuntu 22.04, Debian 12 et leurs successeurs.</li>
+  <li>Le jeu Minecraft Bedrock 1.26.70 pour se connecter. Les autres versions du jeu sont refusées.</li>
 </ul>
 
-<h2>Compiler</h2>
-
-<pre data-lang="bash">
-git clone https://github.com/pedrokarim/mc-rs.git
-cd mc-rs
-cargo build --release
-</pre>
-
-<p>Le binaire est <code>target/release/mc-rs-server</code> (<code>mc-rs-server.exe</code> sous Windows). Le
-premier build télécharge et compile toutes les dépendances : comptez quelques minutes.</p>
+<p>Les boutons mènent toujours à la dernière version publiée. Chaque release a aussi, sur GitHub, l'empreinte
+SHA-256 de ses archives et la liste de ses changements.</p>
 
 <h2>Lancer</h2>
 
-<p>Le serveur lit et écrit tout dans son dossier de lancement : <code>server.toml</code>, les mondes, les journaux,
-la base du panneau web. Dans le dépôt, ce dossier est <code>run/</code>, ignoré par git.</p>
+<ol class="steps">
+  <li>Extrayez l'archive dans un dossier. Le serveur garde tout dans ce dossier : réglages, monde, journaux.</li>
+  <li>Sous Windows, double-cliquez sur <code>start.bat</code>. L'exécutable n'est pas signé : si Windows affiche
+    « Windows a protégé votre ordinateur », choisissez <strong>Informations complémentaires</strong>, puis
+    <strong>Exécuter quand même</strong>. Le pare-feu demande ensuite l'accès au réseau : autorisez-le sur les
+    réseaux privés.</li>
+  <li>Sous Linux, lancez <code>./start.sh</code> dans un terminal.</li>
+</ol>
 
-<pre data-lang="bash">
-mkdir -p run
-cd run
-RUST_LOG=info ../target/release/mc-rs-server
-</pre>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Dans l'archive</th><th>Rôle</th></tr></thead>
+<tbody>
+<tr><td><code>mc-rs-server.exe</code>, <code>mc-rs-server</code></td><td>Le serveur.</td></tr>
+<tr><td><code>start.bat</code>, <code>start.sh</code></td><td>Lancent le serveur depuis son dossier. Sous Windows, la fenêtre reste ouverte après l'arrêt pour lire un éventuel message d'erreur.</td></tr>
+<tr><td><code>LISEZMOI.txt</code></td><td>Le résumé de cette page, à lire hors ligne.</td></tr>
+<tr><td><code>resource_packs/</code></td><td>Le pack d'interface des menus du serveur, envoyé aux joueurs à la connexion.</td></tr>
+<tr><td><code>menu_forge/export/</code></td><td>Les menus de <code>/menu</code>, voir <a href="menu-forge.html">Menu Forge</a>.</td></tr>
+<tr><td><code>plugins/</code></td><td>Le plugin d'exemple <code>example-lua</code>, qui ajoute <code>/hello</code>, voir <a href="plugins.html">Plugins Lua</a>.</td></tr>
+</tbody>
+</table>
+</div>
 
 <p>Au premier lancement, le serveur écrit un <code>server.toml</code> commenté avec les valeurs par défaut,
 crée le monde <code>worlds/world/</code> et la clé d'opérateur NetherNet, puis attend les joueurs. Le démarrage
-prend environ deux secondes :</p>
+prend quelques secondes :</p>
 
 <pre data-lang="text" data-file="Sortie du serveur">
 INFO mc_rs_server: MC-RS Server starting...
 INFO mc_rs_server::config: Config loaded from server.toml
   Server: MC-RS Server:19132 (max 20 players)
-  World: "world" (normal, seed=…)
+  World: "world" (noise, seed=…)
 INFO mc_rs_server: Loaded 2 resource pack(s)
 INFO mc_rs_raknet::server: RakNet server listening on 0.0.0.0:19132
 INFO mc_rs_server::nethernet: NetherNet : signalisation HTTP sur le port TCP 19132, UDP éphémère ; empreinte de la clé d'opérateur (SHA-256) 7A:5D:…
-INFO mc_rs_server: Loaded BDS 1.26.70.3 recipes: 1240 shaped + 2099 shapeless …
-INFO mc_rs_server::world::chunk_workers: 4 workers de chargement et de génération des chunks
+INFO mc_rs_server::plugin: Enabled plugin ExampleLua v1.0.0
 </pre>
 
-<div class="callout" role="note">
-  <!-- icon: info-box -->
-  <div>
-    <p class="callout__title">Le monde le plus proche de BDS</p>
-    <p>Le <code>server.toml</code> généré choisit le générateur <code>normal</code>, l'ancien générateur
-    Simplex. Pour un monde qui suit le terrain de BDS, mettez <code>generator = "noise"</code> dans
-    <code>[world]</code> avant de créer le monde. Détails dans <a href="world.html">Monde et génération</a>.</p>
-  </div>
-</div>
-
-<p>Le dépôt contient aussi des plugins, des packs de ressources et un export Menu Forge d'exemple. Pour que le
-serveur les serve, pointez <code>run/server.toml</code> vers eux :</p>
-
-<pre data-lang="toml" data-file="run/server.toml">
-[plugins]
-directory = "../plugins"
-
-[resource_pack]
-directory = "../resource_packs"
-
-[menu_forge]
-directory = "../menu_forge/export"
-</pre>
+<p>Le monde est généré par le générateur <code>noise</code>, qui suit le terrain de BDS. Les chunks déjà
+générés ne changent pas : pour essayer un autre générateur, donnez aussi un autre nom au monde dans
+<code>server.toml</code> (<a href="world.html#generateurs">Monde et génération</a>).</p>
 
 <h2>Se connecter</h2>
 
@@ -91,8 +78,8 @@ directory = "../menu_forge/export"
     confiance. Comparez son empreinte avec celle de la ligne « NetherNet » du journal, puis acceptez.</li>
 </ol>
 
-<p>Le client 1.26.6x ne rejoint plus un serveur dédié qu'en NetherNet : signalisation HTTP sur le port TCP du
-serveur, puis une connexion WebRTC. MC-RS le sert à côté de RakNet, sans réglage. Sans ce transport, le client
+<p>Depuis 1.26.60, le jeu ne rejoint plus un serveur dédié qu'en NetherNet : signalisation HTTP sur le port TCP du
+serveur, puis une connexion WebRTC. MC-RS le sert à côté de RakNet, sans réglage. Sans ce transport, le jeu
 affiche l'écran « Terracotta ». Le fonctionnement est expliqué dans <a href="networking.html">Connexion des
 joueurs</a>.</p>
 
@@ -121,15 +108,18 @@ donne la même console dans un navigateur, avec les joueurs connectés et les me
   <li><strong>Arrêter :</strong> <code>stop</code> sauvegarde le monde et les joueurs, puis quitte. Le serveur
     sauvegarde aussi toutes les quinze secondes. Ctrl+C, la fermeture de la console et l'arrêt de Windows passent
     par <code>stop</code> et sauvegardent de même ; seul un processus tué perd au plus ces quinze secondes.</li>
-  <li><strong>Journaux :</strong> <code>run/logs/server.&lt;date&gt;.log</code>, un fichier par jour, quatorze
+  <li><strong>Journaux :</strong> <code>logs/server.&lt;date&gt;.log</code>, un fichier par jour, quatorze
     gardés. <code>RUST_LOG</code> règle la quantité de détails (<code>info</code>, <code>debug</code>).</li>
-  <li><strong>Plantage :</strong> le serveur écrit <code>run/logs/CRASH-&lt;date&gt;.log</code> avec la pile
-    d'appels, lisible si le serveur a été lancé avec <code>RUST_BACKTRACE=full</code>.</li>
+  <li><strong>Plantage :</strong> le serveur écrit <code>logs/CRASH-&lt;date&gt;.log</code>, avec la ligne du
+    code où il s'est arrêté et la pile d'appels.</li>
   <li><strong>Blocage :</strong> si la boucle de jeu ne répond plus pendant six secondes, un chien de garde
-    écrit la dernière étape atteinte par la boucle dans <code>run/logs/FREEZE-&lt;date&gt;.log</code>.</li>
+    écrit la dernière étape atteinte par la boucle dans <code>logs/FREEZE-&lt;date&gt;.log</code>.</li>
 </ul>
 
-<h2>Ce que contient le dossier d'exécution</h2>
+<p>Un bug se signale dans les <a href="https://github.com/pedrokarim/mc-rs/issues">issues GitHub</a>, avec le
+journal du jour et, après un plantage, le fichier <code>CRASH</code>.</p>
+
+<h2>Ce que le serveur écrit dans son dossier</h2>
 
 <div class="table-wrap">
 <table class="table">
@@ -145,3 +135,44 @@ donne la même console dans un navigateur, avec les joueurs connectés et les me
 </tbody>
 </table>
 </div>
+
+<h2>Compiler depuis les sources</h2>
+
+<p>Pour suivre la branche <code>main</code> entre deux versions, ou modifier le serveur :</p>
+
+<ul>
+  <li><a href="https://rustup.rs">Rust</a> en version stable, installé par rustup. Le dépôt fixe le canal dans
+    <code>rust-toolchain.toml</code> ; rustup installe le reste au premier build.</li>
+  <li>Sous Windows : les outils de compilation C++ de Visual Studio (l'installateur de rustup les propose).</li>
+  <li>Git, pour cloner le dépôt.</li>
+</ul>
+
+<pre data-lang="bash">
+git clone https://github.com/pedrokarim/mc-rs.git
+cd mc-rs
+cargo build --release
+</pre>
+
+<p>Le binaire est <code>target/release/mc-rs-server</code> (<code>mc-rs-server.exe</code> sous Windows). Le
+premier build télécharge et compile toutes les dépendances : comptez quelques minutes. Dans le dépôt, le serveur
+se lance depuis <code>run/</code>, ignoré par git :</p>
+
+<pre data-lang="bash">
+mkdir -p run
+cd run
+RUST_LOG=info ../target/release/mc-rs-server
+</pre>
+
+<p>Pour qu'il serve les plugins, les packs et l'export Menu Forge du dépôt, pointez <code>run/server.toml</code>
+vers eux :</p>
+
+<pre data-lang="toml" data-file="run/server.toml">
+[plugins]
+directory = "../plugins"
+
+[resource_pack]
+directory = "../resource_packs"
+
+[menu_forge]
+directory = "../menu_forge/export"
+</pre>

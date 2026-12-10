@@ -23,6 +23,15 @@ const repo = join(here, '..', '..');
 const out = join(repo, 'docs');
 const GITHUB = 'https://github.com/pedrokarim/mc-rs';
 
+/** Archives de la dernière release : GitHub dirige releases/latest/download/<archive> vers la release la plus
+ * récente, et les archives ne portent pas de numéro de version (scripts/release/package.sh). Le lien reste
+ * juste à chaque release sans reconstruire le site. */
+const DOWNLOADS = {
+  windows: `${GITHUB}/releases/latest/download/mc-rs-windows-x64.zip`,
+  linux: `${GITHUB}/releases/latest/download/mc-rs-linux-x64.tar.gz`,
+  releases: `${GITHUB}/releases`,
+};
+
 /** Plan du site : l'ordre du menu latéral est celui des pages voisines. */
 const SECTIONS = [
   {
@@ -103,6 +112,15 @@ function readPage(slug) {
   return { meta, body: source.slice(match[0].length) };
 }
 
+/** Boutons de téléchargement de la dernière release, sur l'accueil et la page Installer. */
+const downloadButtons = () => `<a class="btn btn-primary" href="${DOWNLOADS.windows}">${icon('download')}Télécharger pour Windows</a>
+<a class="btn" href="${DOWNLOADS.linux}">${icon('download')}Télécharger pour Linux</a>`;
+
+/** Ligne sous les boutons : site.js y écrit le numéro et la date de la dernière release, lus sur GitHub. Sans
+ * script, ou si GitHub ne répond pas, elle reste telle quelle. */
+const releaseMeta = () => `<p class="release-meta"><span data-latest-release>Dernière version publiée sur GitHub</span>.
+<a href="${DOWNLOADS.releases}">Toutes les versions et leurs notes</a></p>`;
+
 /** Remplace les <!-- include: diagrams/x.svg --> par le fichier, pour que les schémas suivent le thème, les
  * <!-- icon: nom --> par l'icône, et les blocs générés des pages Configuration et Commandes. */
 function includes(html) {
@@ -115,6 +133,8 @@ function includes(html) {
     .replace('<!-- progress-board -->', progressBoard())
     .replace('<!-- progress-strip -->', progressStrip())
     .replace('<!-- roadmap-frise -->', roadmapFrise())
+    .replace(/<!--\s*download-buttons\s*-->/g, downloadButtons)
+    .replace(/<!--\s*release-meta\s*-->/g, releaseMeta)
     .replace(/\{\{suite\.([\w+-]+)\}\}/g, (_, names) => suiteCount(names))
     .replace(/\{\{(bench|survival)\.(ok|total)\}\}/g, (_, set, key) => String((set === 'bench' ? BENCH : SURVIVAL)[key]))
     .replace(/<!--\s*include:\s*([\w./-]+)\s*-->/g, (_, file) => readFileSync(join(here, 'content', file), 'utf8').trim());

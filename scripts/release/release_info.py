@@ -64,8 +64,8 @@ def notes() -> str:
 
 | Système | Archive |
 |---|---|
-| Windows 10 et 11 (x64) | `mc-rs-{ver}-windows-x64.zip` |
-| Linux x86_64 (glibc 2.35 ou plus récente : Ubuntu 22.04, Debian 12 et suivantes) | `mc-rs-{ver}-linux-x64.tar.gz` |
+| Windows 10 et 11 (x64) | [`mc-rs-windows-x64.zip`]({REPOSITORY}/releases/download/v{ver}/mc-rs-windows-x64.zip) |
+| Linux x86_64 (glibc 2.35 ou plus récente : Ubuntu 22.04, Debian 12 et suivantes) | [`mc-rs-linux-x64.tar.gz`]({REPOSITORY}/releases/download/v{ver}/mc-rs-linux-x64.tar.gz) |
 
 Chaque archive a son fichier `.sha256`.
 

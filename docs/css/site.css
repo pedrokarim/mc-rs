@@ -523,11 +523,20 @@
   margin-top: var(--s3);
 }
 
-.hero__actions {
+/* Boutons d'action : accueil et téléchargement de la page Installer. */
+.hero__actions,
+.download-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
   margin-top: var(--s4);
+}
+
+/* Version et date de la dernière release, écrites par site.js. */
+.release-meta {
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .hero__facts {

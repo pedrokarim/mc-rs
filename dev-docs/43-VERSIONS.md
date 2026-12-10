@@ -63,7 +63,10 @@ Une release se fait quand Karim la demande, ou à la fin d'un chantier quand il 
 
 L'archive contient l'exécutable, `start.bat` ou `start.sh`, la notice `LISEZMOI.txt`, la licence, les packs
 de `resource_packs/`, l'export Menu Forge et le plugin `example-lua` : `scripts/release/package.sh`, qui
-s'utilise aussi à la main pour essayer une archive avant de poser le tag.
+s'utilise aussi à la main pour essayer une archive avant de poser le tag. Les archives s'appellent
+`mc-rs-windows-x64.zip` et `mc-rs-linux-x64.tar.gz`, sans numéro de version : les boutons de téléchargement du
+site de documentation pointent sur `releases/latest/download/<archive>`, que GitHub dirige vers la dernière
+release publiée. Le dossier contenu dans l'archive, lui, porte la version (`mc-rs-0.13.0-windows-x64/`).
 
 ## 5. Versions reconstituées avant 2026-12-09
 
