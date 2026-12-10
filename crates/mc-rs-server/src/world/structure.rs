@@ -27,15 +27,16 @@ pub struct Structure {
 static STRUCTURE_CACHE: LazyLock<Mutex<HashMap<String, Option<Structure>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// Load a structure from a gzip-compressed NBT file.
+/// Load a structure from a gzip-compressed NBT file of `data/structures/`, embedded in the executable
+/// (`path` relative to that folder, `fossils/fossil_skull_04.nbt`).
 /// Supports both formats:
 /// - Legacy (Java-style): `palette` + `blocks` with `pos` and `state`
 /// - Bedrock: `structure.block_indices` + `structure.palette.default.block_palette`
 pub fn load_structure(path: &str, block_mapping: &HashMap<String, u32>) -> Option<Structure> {
-    let compressed = std::fs::read(path).ok()?;
+    let compressed = crate::world::worldgen::structures::template::embedded_file(path)?;
 
     // Decompress gzip
-    let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
+    let mut decoder = flate2::read::GzDecoder::new(compressed);
     let mut data = Vec::new();
     decoder.read_to_end(&mut data).ok()?;
 
@@ -307,21 +308,21 @@ struct StructureGroupRules {
 }
 
 fn structure_group(def: &StructureDef) -> StructureGroup {
-    if def.path.contains("/fossils/") {
+    if def.path.starts_with("fossils/") {
         StructureGroup::Fossil
-    } else if def.path.contains("/shipwreck/") {
+    } else if def.path.starts_with("shipwreck/") {
         StructureGroup::Shipwreck
-    } else if def.path.contains("/ruined_portal/") {
+    } else if def.path.starts_with("ruined_portal/") {
         if def.name.starts_with("giant_portal_") {
             StructureGroup::GiantRuinedPortal
         } else {
             StructureGroup::RuinedPortal
         }
-    } else if def.path.contains("/igloo/") {
+    } else if def.path.starts_with("igloo/") {
         StructureGroup::Igloo
-    } else if def.path.contains("/coralcrust/") {
+    } else if def.path.starts_with("coralcrust/") {
         StructureGroup::CoralCrust
-    } else if def.path.contains("/pillageroutpost/") {
+    } else if def.path.starts_with("pillageroutpost/") {
         StructureGroup::PillagerOutpost
     } else if def.name.starts_with("big_ruin_warm") {
         StructureGroup::OceanRuinWarmBig
@@ -554,13 +555,7 @@ macro_rules! structure {
     ($name:expr, $dir:expr, $file:expr, $biomes:expr, $chance:expr, $placement:expr) => {
         StructureDef {
             name: $name,
-            path: concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/data/structures/",
-                $dir,
-                "/",
-                $file
-            ),
+            path: concat!($dir, "/", $file),
             biomes: $biomes,
             chance: $chance,
             placement: $placement,
@@ -1534,10 +1529,7 @@ mod tests {
     #[test]
     fn test_load_fossil() {
         let mapping = build_block_mapping();
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/data/structures/fossils/fossil_skull_04.nbt"
-        );
+        let path = "fossils/fossil_skull_04.nbt";
         let structure = load_structure(path, &mapping);
         assert!(structure.is_some(), "Should load fossil structure");
 

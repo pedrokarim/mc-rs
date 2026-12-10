@@ -41,7 +41,7 @@ name = "world"
 
 # Générateur de terrain : "noise" (terrain de BDS, density functions de 1.18+),
 # "normal" (ancien générateur Simplex) ou "flat". À choisir avant de créer le monde.
-generator = "normal"
+generator = "noise"
 
 # Seed du monde (0 = aléatoire). Même seed = même terrain.
 seed = 0
@@ -562,7 +562,7 @@ fn default_world_name() -> String {
     "world".to_string()
 }
 fn default_generator() -> String {
-    "normal".to_string()
+    "noise".to_string()
 }
 fn default_gamemode() -> String {
     "survival".to_string()
@@ -844,7 +844,7 @@ mod tests {
         assert_eq!(config.nethernet.public_port, 0);
         assert_eq!(config.nethernet.public_ip, None);
         assert_eq!(config.nethernet.key_file, default_nethernet_key_file());
-        assert_eq!(config.world.generator, "normal");
+        assert_eq!(config.world.generator, "noise");
         // Survie par défaut, comme BDS et PocketMine-MP ; Query sur le port du jeu, comme PocketMine-MP.
         assert_eq!(config.gameplay.gamemode, "survival");
         assert_eq!(config.gameplay.gamemode_id(), 0);

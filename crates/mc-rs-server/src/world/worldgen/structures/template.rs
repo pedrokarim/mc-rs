@@ -629,6 +629,11 @@ pub(super) fn data_file(path: &str) -> Option<&'static str> {
     TEMPLATES.get_file(path).and_then(|f| f.contents_utf8())
 }
 
+/// Octets d'un fichier de `data/structures/`, intégré à l'exécutable (`fossils/fossil_skull_04.nbt`).
+pub fn embedded_file(path: &str) -> Option<&'static [u8]> {
+    TEMPLATES.get_file(path).map(|f| f.contents())
+}
+
 type TemplateCache = HashMap<String, Option<Arc<Template>>>;
 static CACHE: LazyLock<Mutex<TemplateCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 

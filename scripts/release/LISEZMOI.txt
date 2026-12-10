@@ -1,0 +1,76 @@
+MC-RS {VERSION} (bêta)
+Serveur Minecraft Bedrock Edition écrit en Rust, comparé en continu au serveur officiel de Mojang (BDS).
+Code source, documentation et signalement des bugs : https://github.com/pedrokarim/mc-rs
+
+Version du jeu : Minecraft Bedrock {MINECRAFT} (protocole {PROTOCOL}). Les autres versions du jeu sont
+refusées à la connexion.
+
+
+DÉMARRER
+
+Windows : double-cliquer sur start.bat.
+  L'exécutable n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », cliquer sur
+  « Informations complémentaires » puis « Exécuter quand même ». Au premier lancement, le pare-feu demande
+  l'accès au réseau : l'autoriser sur les réseaux privés.
+
+Linux (x86_64, glibc 2.35 ou plus récente : Ubuntu 22.04, Debian 12 et suivantes) :
+  ./start.sh dans un terminal.
+
+Au premier démarrage, le serveur crée dans ce dossier :
+  server.toml                    les réglages, commentés ligne par ligne
+  worlds/world/                  le monde
+  logs/                          les journaux (logs/server.<date>.log)
+  nethernet_identity_key.pem     la clé qui identifie le serveur auprès des joueurs
+
+Pour arrêter le serveur, taper stop dans sa console. Le monde est sauvegardé à l'arrêt.
+
+
+SE CONNECTER
+
+Dans Minecraft : Jouer, onglet Serveurs, Ajouter un serveur.
+  Sur le même ordinateur : adresse 127.0.0.1, port 19132.
+  Sur le réseau local : adresse IP de l'ordinateur du serveur (commande ipconfig sous Windows,
+  ip addr sous Linux), port 19132.
+
+À la première connexion, le jeu demande s'il faut faire confiance au serveur : accepter. La question revient
+si nethernet_identity_key.pem est supprimé.
+
+Ports : le jeu 1.26.70 se connecte en NetherNet. Il contacte d'abord le serveur en TCP sur le port 19132,
+puis échange les données en UDP. Les bots et les anciens clients passent par RakNet, en UDP sur le port 19132.
+
+Joueurs venant d'Internet (le serveur est derrière une box) :
+  1. rediriger le port 19132 en TCP et en UDP vers l'ordinateur du serveur ;
+  2. dans server.toml, section [nethernet] : fixer udp_port (par exemple 19133), rediriger ce port en UDP,
+     puis renseigner public_ip (l'adresse publique de la box) et public_port (le port redirigé) ;
+  3. redémarrer le serveur.
+
+
+RÉGLAGES
+
+Tout est dans server.toml : nom du serveur, nombre de joueurs, mode de jeu, difficulté, distance de vue,
+nom et seed du monde, générateur de terrain. Un réglage changé s'applique au redémarrage.
+
+Devenir opérateur : taper op <pseudo> dans la console du serveur.
+
+Désactivés par défaut : panneau web d'administration ([webui]), RCON ([rcon]) et Query ([query]).
+Lire les avertissements de server.toml avant de les ouvrir sur le réseau.
+
+
+CONTENU DU DOSSIER
+
+  mc-rs-server(.exe)     le serveur
+  start.bat / start.sh   le lancement depuis ce dossier
+  resource_packs/        packs envoyés aux joueurs à la connexion (mcrs_ui : interface des menus du serveur)
+  menu_forge/export/     menus du serveur (/menu), dessinés avec le studio Menu Forge
+  plugins/               plugins Lua ; example-lua montre la forme d'un plugin (/hello)
+  LICENSE                licence MIT
+
+
+BÊTA
+
+MC-RS reproduit le comportement de BDS, mais tout n'y est pas encore : par exemple, les villageois et les
+volants restent incomplets. Les écarts connus sont décrits dans le dépôt (dev-docs/). Pour signaler un bug,
+ouvrir une issue sur GitHub en joignant le journal du jour (logs/server.<date>.log) et, après un plantage,
+le fichier logs/CRASH-*.log.
+
+Sauvegarder un monde : arrêter le serveur, puis copier le dossier worlds/.

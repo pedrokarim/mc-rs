@@ -55,6 +55,15 @@ Une release se fait quand Karim la demande, ou à la fin d'un chantier quand il 
    documentation et de test n'y figurent pas.
 4. Commiter (`chore(version): 0.14.0`), poser un tag annoté sur ce commit
    (`git tag -a v0.14.0 -m "MC-RS 0.14.0"`), pousser `main` puis le tag (`git push origin v0.14.0`).
+5. Le tag lance `.github/workflows/release.yml` : le serveur est compilé pour Windows et pour Linux, chaque
+   archive est essayée (premier démarrage, un joueur simulé entre en jeu, arrêt par `stop`), puis la release
+   GitHub est publiée avec les deux archives, leurs empreintes SHA-256 et le texte de
+   `scripts/release/release_info.py notes` (téléchargement, démarrage, entrée du journal). Le workflow refuse
+   un tag différent de la version du `Cargo.toml`. Vérifier la release sur GitHub une fois le workflow fini.
+
+L'archive contient l'exécutable, `start.bat` ou `start.sh`, la notice `LISEZMOI.txt`, la licence, les packs
+de `resource_packs/`, l'export Menu Forge et le plugin `example-lua` : `scripts/release/package.sh`, qui
+s'utilise aussi à la main pour essayer une archive avant de poser le tag.
 
 ## 5. Versions reconstituées avant 2026-12-09
 
@@ -62,7 +71,7 @@ Avant ce document, rien n'avait été publié : 811 commits, aucun tag, toutes 
 d'un numéro qui reflète le travail fait, l'historique a été découpé en jalons, avec la règle du § 2 : chaque
 jalon ajoute des nouveautés, donc monte le mineur. Les corrections faites entre deux jalons sont comptées dans
 le jalon qui les précède. Le tag de chaque version (`v0.1.0` à `v0.12.0`, posés le 2026-12-10) désigne le dernier commit du jalon,
-juste avant le premier commit du suivant ; `v0.13.0` désigne le commit qui a introduit ce document.
+juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la première release publiée.
 
 | Version | Premier commit | Contenu | Protocole |
 |---|---|---|---|
@@ -82,16 +91,24 @@ juste avant le premier commit du suivant ; `v0.13.0` désigne le commit qui a i
 
 ## 6. Journal des versions
 
-### 0.13.0 – 2026-12-09
+### 0.13.0 – 2026-12-10
 
-Protocole 2259, Minecraft 1.26.70. Première version numérotée selon ce document.
+Protocole 2259, Minecraft 1.26.70. Première version publiée, avec des archives à télécharger.
 
 Nouveautés :
 
 - console interactive du terminal : saisie fixe en bas, complétion, barre d'état
   ([`41-CONSOLE-INTERACTIVE.md`](41-CONSOLE-INTERACTIVE.md)) ;
 - protocole 2259 : palette 1.26.70 (28 blocs), items, inventaire créatif, recettes et drops relevés sur BDS
-  1.26.70.3 ([`42-PROTOCOL-2259.md`](42-PROTOCOL-2259.md)).
+  1.26.70.3 ([`42-PROTOCOL-2259.md`](42-PROTOCOL-2259.md)) ;
+- archives Windows et Linux, avec scripts de lancement et notice (`LISEZMOI.txt`) ;
+- un nouveau serveur génère son monde avec le générateur `noise`, le terrain de BDS (avant : l'ancien
+  générateur `normal`). Un `server.toml` existant garde son réglage.
+
+Corrections :
+
+- l'ancien générateur trouve ses structures (fossiles, épaves…) dans l'exécutable ; il les lisait dans le
+  dossier du code source, absent de la machine d'un joueur.
 
 Changements cassants :
 

@@ -1,0 +1,117 @@
+name: Release
+
+# Pousser un tag vX.Y.Z (procédure : dev-docs/43-VERSIONS.md) compile le serveur pour Windows et Linux, essaie
+# chaque archive (le serveur démarre et un joueur simulé entre en jeu), puis publie la release GitHub.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Archive ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            exe: .exe
+          # La plus ancienne image Ubuntu des runners : l'exécutable vaut pour glibc 2.35 et plus récente.
+          - os: linux
+            runner: ubuntu-22.04
+            exe: ""
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tag et version du Cargo.toml
+        run: python scripts/release/release_info.py check-tag "${GITHUB_REF_NAME}"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked -p mc-rs-server -p mc-rs-sim
+
+      - name: Archive
+        run: scripts/release/package.sh ${{ matrix.os }} target/release/mc-rs-server${{ matrix.exe }} dist
+
+      - name: Essai de l'archive
+        run: |
+          mkdir smoke
+          if [ "${{ matrix.os }}" = windows ]; then
+            python -c "import zipfile,glob; zipfile.ZipFile(glob.glob('dist/*.zip')[0]).extractall('smoke')"
+          else
+            tar -xzf dist/*.tar.gz -C smoke
+          fi
+          cd smoke/mc-rs-*
+          # Premier démarrage, comme chez un joueur : server.toml, monde et journaux créés ici. L'entrée reste
+          # ouverte jusqu'à la fin de l'essai, puis « stop » arrête le serveur.
+          (while [ ! -f ../stop.flag ]; do sleep 1; done; echo stop) \
+            | ./mc-rs-server${{ matrix.exe }} --console=plain > ../server.out 2>&1 &
+          for i in $(seq 1 60); do
+            grep -qs "Server listening" logs/server.*.log && break
+            sleep 1
+          done
+          grep -s "Server listening" logs/server.*.log || { cat ../server.out; exit 1; }
+          ../../target/release/mc-rs-sim${{ matrix.exe }} --target 127.0.0.1:19132 --players 1 --duration 8 --webui off | tee ../sim.out
+          grep -E "InGame +: 1 \(100%\)" ../sim.out
+          grep -E "Échecs +: 0" ../sim.out
+          ls server.toml worlds/world nethernet_identity_key.pem
+          touch ../stop.flag
+          wait
+          if grep -E " ERROR |panicked" logs/server.*.log ../server.out; then exit 1; fi
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: mc-rs-${{ matrix.os }}
+          path: dist/*
+
+  publish:
+    name: Release GitHub
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python scripts/release/release_info.py version)"
+          python scripts/release/release_info.py notes > notes.md
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "MC-RS ${version} (bêta)" \
+            --notes-file notes.md

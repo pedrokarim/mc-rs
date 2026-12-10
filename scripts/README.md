@@ -121,6 +121,17 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
 
 Les benchmarks sont dans [`../benchmarks/`](../benchmarks/).
 
+## Releases (`release/`)
+
+- `release/package.sh <windows|linux> <exécutable> <dossier>` : archive d'une release (exécutable,
+  `start.bat` ou `start.sh`, `LISEZMOI.txt`, licence, packs, export Menu Forge, plugin d'exemple) et son
+  empreinte SHA-256.
+- `release/release_info.py version|minecraft|protocol|notes|check-tag <tag>` : version, protocole et texte
+  de la release GitHub, lus dans le dépôt.
+
+Lancés par `.github/workflows/release.yml` au push d'un tag `vX.Y.Z` ; procédure dans
+[`../dev-docs/43-VERSIONS.md`](../dev-docs/43-VERSIONS.md).
+
 ## Site de documentation (`docs-site/`)
 
 `node scripts/docs-site/build.mjs` écrit le site public dans `docs/` à partir des pages de `docs-site/content/`
