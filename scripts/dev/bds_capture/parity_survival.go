@@ -428,16 +428,13 @@ func (b *botSession) isFormerSelf(runtime uint64, unique int64) bool {
 }
 
 // secondPlayer : second joueur, connecté hors ligne au même serveur à sa première étape (« Survivant2 »).
-// Contre BDS, la suite doit passer par RakNet (`"world": {"transport": "raknet"}`).
+// Contre mc-rs, la suite passe par RakNet (`"world": {"transport": "raknet"}`) : il exige en NetherNet un compte.
 func (b *botSession) secondPlayer() (*botSession, string) {
 	b.mu.Lock()
 	second, network, addr, palette := b.surv.second, b.surv.network, b.surv.addr, b.palette
 	b.mu.Unlock()
 	if second != nil {
 		return second, ""
-	}
-	if network != "raknet" {
-		return nil, "second joueur : la suite doit passer par RakNet (world.transport)"
 	}
 	second, err := dialBot(b.target+"-2", network, addr, nil, b.hashes, "Survivant2")
 	if err != nil {

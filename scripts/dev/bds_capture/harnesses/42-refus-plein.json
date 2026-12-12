@@ -15,7 +15,7 @@
     {
       "name": "ping-plein",
       "domain": "connexion",
-      "description": "Ping RakNet avec le joueur du banc connecté : joueurs et maximum annoncés.",
+      "description": "Découverte LAN NetherNet (port UDP 7551, qui remplace le ping RakNet depuis BDS 1.26.70) avec le joueur du banc connecté : joueurs et maximum annoncés.",
       "steps": [
         {
           "ping": true

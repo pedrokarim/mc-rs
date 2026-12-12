@@ -16,6 +16,7 @@
 //! - L'assertion d'identité de l'offre est exigée (go-nethernet `AllowAnonymous` faux par défaut) :
 //!   sa clé doit être celle du Login, faute de chiffrement du jeu pour lier les deux.
 
+pub mod discovery;
 pub mod framing;
 pub mod identity;
 mod interfaces;

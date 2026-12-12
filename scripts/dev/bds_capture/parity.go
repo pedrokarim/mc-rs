@@ -222,11 +222,13 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 	bdsNetwork, bdsAddr := "nethernet", fmt.Sprintf("http://127.0.0.1:%d", cfg.bds.port)
 	mcrsNetwork, mcrsAddr := cfg.mcrsNetwork, cfg.mcrsAddr
 	if s.World.Transport == "raknet" {
-		// Second joueur hors ligne (parity_survival.go) : BDS n'accepte que des comptes Xbox en NetherNet,
-		// et mc-rs exige en NetherNet l'identité signée d'un compte.
-		bdsNetwork, bdsAddr = "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.bds.port)
+		// Joueurs hors ligne (second joueur, étape join) : mc-rs exige en NetherNet l'identité signée d'un
+		// compte, ils le joignent en RakNet. BDS 1.26.70.3 ne sert plus RakNet ; hors ligne (online-mode
+		// à faux), il les accepte en NetherNet.
 		mcrsNetwork, mcrsAddr = "raknet", fmt.Sprintf("127.0.0.1:%d", cfg.mcrs.port)
 	}
+	lanAddrs["bds"] = fmt.Sprintf("127.0.0.1:%d", lanDiscoveryPort)
+	lanAddrs["mcrs"] = fmt.Sprintf("127.0.0.1:%d", mcrsLanPort(cfg.mcrs.port))
 	ref := playTarget(cfg, s, "bds", bds, bdsNetwork, bdsAddr, cfg.bdsHashes, out, "")
 	mine := playTarget(cfg, s, "mcrs", mcrs, mcrsNetwork, mcrsAddr, false, out, ref.opName())
 

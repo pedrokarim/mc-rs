@@ -341,7 +341,12 @@ must_accept = false
 
 [menu_forge]
 enabled = false
-`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty)
+
+[nethernet]
+lan_visibility = %t
+lan_discovery_port = %d
+`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty,
+		w.LanVisibility, mcrsLanPort(m.port))
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

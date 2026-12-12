@@ -35,6 +35,20 @@ pub async fn start(config: &ServerConfig, raknet: &RakNetServer) -> Option<Nethe
         key_file: section.key_file.clone().into(),
         domain: section.domain.clone(),
     };
+    if section.lan_visibility {
+        let port = section.lan_discovery_port;
+        let accepts_self_signed_auth = !config.server.online_mode;
+        match mc_rs_nethernet::discovery::serve(
+            port,
+            raknet.motd_handle(),
+            accepts_self_signed_auth,
+        )
+        .await
+        {
+            Ok(()) => info!("NetherNet : découverte LAN sur le port UDP {port}"),
+            Err(e) => warn!("NetherNet : découverte LAN sur le port UDP {port} impossible : {e}"),
+        }
+    }
     match NetherNetServer::start(settings, raknet.motd_handle()).await {
         Ok(server) => {
             if server.key_created() {

@@ -196,6 +196,13 @@ public_port = 0
 # Clé d'opérateur ES384, créée au premier démarrage. La changer fait reposer
 # la question de confiance à tous les joueurs.
 key_file = "nethernet_identity_key.pem"
+
+# Réponse à la découverte du réseau local (port UDP 7551, onglet des parties
+# en réseau local), au format de BDS 1.26.70 (enable-lan-visibility). Désactivée :
+# un client qui choisit le serveur dans cette liste se connecte par la
+# signalisation LAN, que mc-rs ne sert pas encore.
+lan_visibility = false
+lan_discovery_port = 7551
 "#;
 
 #[derive(Debug, Deserialize)]
@@ -248,6 +255,19 @@ pub struct NetherNetSection {
     pub key_file: String,
     #[serde(default = "default_nethernet_domain")]
     pub domain: String,
+    /// Réponse à la découverte LAN NetherNet (BDS : `enable-lan-visibility`, vrai par défaut).
+    // shortcut: faux par défaut tant que la signalisation LAN (messages sur le port 7551, type de
+    // connexion 4 annoncé par BDS) n'est pas servie ; à passer à vrai quand elle le sera.
+    #[serde(default)]
+    pub lan_visibility: bool,
+    /// Port UDP de la découverte ; le jeu n'en connaît pas d'autre que 7551 (un autre port ne sert
+    /// qu'au banc de parité, où BDS tient déjà 7551).
+    #[serde(default = "default_lan_discovery_port")]
+    pub lan_discovery_port: u16,
+}
+
+fn default_lan_discovery_port() -> u16 {
+    mc_rs_nethernet::discovery::DEFAULT_PORT
 }
 
 fn default_nethernet_key_file() -> String {
@@ -267,6 +287,8 @@ impl Default for NetherNetSection {
             public_ip: None,
             key_file: default_nethernet_key_file(),
             domain: default_nethernet_domain(),
+            lan_visibility: false,
+            lan_discovery_port: default_lan_discovery_port(),
         }
     }
 }

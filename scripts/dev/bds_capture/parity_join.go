@@ -2,10 +2,9 @@ package main
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
+	"log"
 	"net"
-	"strings"
 	"time"
 
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -36,13 +35,10 @@ func (b *botSession) joinAttempt(j joinStep) string {
 	b.mu.Lock()
 	network, addr := b.surv.network, b.surv.addr
 	b.mu.Unlock()
-	if network != "raknet" {
-		return "connexion de " + j.Name + " : la suite doit passer par RakNet (world.transport)"
-	}
 	dialer := minecraft.Dialer{
 		IdentityData: login.IdentityData{DisplayName: j.Name},
 		PacketFunc: func(h packet.Header, payload []byte, from, _ net.Addr) {
-			if from.String() != addr {
+			if network == "raknet" && from.String() != addr {
 				return
 			}
 			b.recMu.Lock()
@@ -69,43 +65,22 @@ func (b *botSession) joinAttempt(j joinStep) string {
 	return "connexion de " + j.Name + " acceptée"
 }
 
-// ping relève les joueurs connectés et le maximum que le serveur annonce dans sa réponse au ping RakNet
-// (UnconnectedPong, `MCPE;motd;protocole;version;joueurs;maximum;…`), sur un socket à part.
+// lanAddrs : adresse de découverte LAN NetherNet de chaque serveur du banc (« bds », « mcrs »). BDS écoute
+// toujours sur 7551 ; mc-rs, lancé à côté, sur un port à lui (`lan_discovery_port`).
+var lanAddrs = map[string]string{}
+
+// ping relève les joueurs connectés et le maximum que le serveur annonce à la découverte LAN NetherNet,
+// qui remplace depuis BDS 1.26.70 la réponse au ping RakNet (lan_discovery.go). Toute la réponse part au
+// journal ; seuls les comptes sont comparés.
 func (b *botSession) ping() string {
-	b.mu.Lock()
-	network, addr := b.surv.network, b.surv.addr
-	b.mu.Unlock()
-	if network != "raknet" {
-		return "ping : la suite doit passer par RakNet (world.transport)"
+	addr, ok := lanAddrs[b.target]
+	if !ok {
+		return "ping : pas d'adresse de découverte pour " + b.target
 	}
-	conn, err := net.Dial("udp", addr)
+	d, err := lanDiscover(addr)
 	if err != nil {
 		return "ping : " + err.Error()
 	}
-	defer conn.Close()
-	magic := []byte{0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78}
-	req := make([]byte, 0, 33)
-	req = append(req, 0x01)
-	req = binary.BigEndian.AppendUint64(req, uint64(time.Now().UnixMilli()))
-	req = append(req, magic...)
-	req = binary.BigEndian.AppendUint64(req, 0x1234567890abcdef)
-	buf := make([]byte, 1500)
-	for attempt := 0; attempt < 5; attempt++ {
-		conn.Write(req)
-		conn.SetReadDeadline(time.Now().Add(time.Second))
-		n, err := conn.Read(buf)
-		if err != nil || n < 35 || buf[0] != 0x1c {
-			continue
-		}
-		size := int(binary.BigEndian.Uint16(buf[33:35]))
-		if 35+size > n {
-			continue
-		}
-		fields := strings.Split(string(buf[35:35+size]), ";")
-		if len(fields) < 6 {
-			return fmt.Sprintf("ping : réponse illisible %q", buf[35:35+size])
-		}
-		return fmt.Sprintf("ping : %s joueur(s) sur %s", fields[4], fields[5])
-	}
-	return "ping sans réponse"
+	log.Printf("[%s] découverte LAN : %+v", b.target, d)
+	return fmt.Sprintf("ping : %d joueur(s) sur %d", d.PlayerCount, d.MaxPlayerCount)
 }

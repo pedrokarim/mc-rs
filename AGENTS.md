@@ -159,7 +159,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   bot rejoint mc-rs en NetherNet et le banc donne les mêmes résultats par les deux. Le vrai client 1.26.70 a
   joint mc-rs en NetherNet jusqu'au contrôle de version le 2026-12-09 (avant la montée à 2259) ; **partie
   complète pas encore confirmée**
-- MOTD dans la liste de serveurs, ping RakNet au format de BDS 1.26.66.1 (BDS 1.26.70.3 ne répond plus en RakNet)
+- MOTD dans la liste de serveurs, ping RakNet au format de BDS 1.26.66.1 (BDS 1.26.70.3 ne répond plus en RakNet) ;
+  découverte LAN NetherNet au format de BDS 1.26.70.3, désactivée par défaut tant que la signalisation LAN manque
+  ([`dev-docs/39-NETHERNET.md`](dev-docs/39-NETHERNET.md))
 - Terrain généré (Simplex 3D, 11 biomes, arbres, minerais, eau)
 - Chat + 16 commandes avec tab-complete (/tp, /time, /weather, /gamemode, /stop, etc.)
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)

@@ -50,7 +50,9 @@ Les journaux de webrtc-rs sont réduits aux erreurs, sauf si `RUST_LOG` nomme un
 
 La réponse au ping RakNet reprend celle de BDS 1.26.66.1 : `MCPE;<motd>;2225;1.26.66;<joueurs>;<max>;<guid non signé>;<monde>;Survival;1;<port v4>;<port v6>;0;1;0;`.
 
-Pas de découverte LAN NetherNet : BDS 1.26.66.1 n'ouvre pas le port 7551, même avec `enable-lan-visibility=true`.
+BDS 1.26.66.1 n'ouvre pas le port 7551, même avec `enable-lan-visibility=true`. BDS 1.26.70.3 ne répond plus au ping RakNet et annonce son nom, son monde et ses joueurs par la découverte LAN NetherNet : le client envoie une demande sur le port UDP 7551, chaque serveur répond à l'adresse de la demande. Format de go-nethernet (`discovery`) : HMAC-SHA256 du clair, puis le clair chiffré en AES-256-ECB, clé = SHA-256 de 0xdeadbeef en u64 little-endian. La réponse porte un `ServerData` en hexadécimal, relevé sur BDS 1.26.70.3 au banc (`refus-plein/ping-plein`, doc 38, « Refus de connexion »).
+
+mc-rs répond de même (`crates/mc-rs-nethernet/src/discovery.rs`) avec `lan_visibility = true` dans `[nethernet]`, désactivé par défaut : BDS annonce le type de connexion 4, signalisation par le réseau local (offre, réponse et candidats WebRTC échangés en messages sur le port 7551), que mc-rs ne sert pas encore. Un client qui choisirait mc-rs dans l'onglet des parties en réseau local ne pourrait pas s'y connecter ; il le joint par son adresse, en signalisation HTTP. `lan_discovery_port` (7551 par défaut) ne sert qu'au banc, où BDS tient déjà 7551.
 
 ## Limites
 
