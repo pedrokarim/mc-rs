@@ -56,7 +56,7 @@ pub struct ServerState {
 impl PersistentServerState {
     pub fn load() -> Self {
         match fs::read_to_string(SERVER_STATE_FILE) {
-            Ok(contents) => match serde_json::from_str(&contents) {
+            Ok(contents) => match Self::parse(&contents) {
                 Ok(state) => {
                     info!("Loaded persistent server state from {}", SERVER_STATE_FILE);
                     state
@@ -71,6 +71,22 @@ impl PersistentServerState {
             },
             Err(_) => Self::default(),
         }
+    }
+
+    /// Lit l'état écrit dans `server-state.json`. Les noms des opérateurs, des bannis et de la liste blanche
+    /// sont comparés sans tenir compte de la casse, y compris ceux écrits à la main dans le fichier, comme PMMP
+    /// (`Server::isOp` → `Config::exists($name, true)`, qui passe toutes les clés en minuscules) : ils sont
+    /// normalisés ici, à la lecture.
+    fn parse(contents: &str) -> serde_json::Result<Self> {
+        let mut state: Self = serde_json::from_str(contents)?;
+        for names in [
+            &mut state.ops,
+            &mut state.banned_names,
+            &mut state.whitelist,
+        ] {
+            *names = names.iter().map(|name| normalize_name(name)).collect();
+        }
+        Ok(state)
     }
 }
 
@@ -185,4 +201,21 @@ impl ServerState {
 
 pub fn normalize_name(name: &str) -> String {
     name.trim().to_ascii_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Un nom écrit avec des majuscules dans le fichier est reconnu, quelle que soit la casse du joueur.
+    #[test]
+    fn names_from_file_are_case_insensitive() {
+        let state = PersistentServerState::parse(
+            r#"{"ops": ["Bench01"], "banned_names": [" Griefer "], "whitelist": ["Steve"]}"#,
+        )
+        .unwrap();
+        assert!(state.ops.contains(&normalize_name("BENCH01")));
+        assert!(state.banned_names.contains(&normalize_name("griefer")));
+        assert!(state.whitelist.contains(&normalize_name("steve")));
+    }
 }
