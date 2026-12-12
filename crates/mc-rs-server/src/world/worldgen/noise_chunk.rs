@@ -21,6 +21,7 @@ use std::sync::{LazyLock, Mutex};
 use super::super::block_registry::BLOCKS;
 use super::super::chunk_serializer;
 use super::density::{self, NoiseRouter};
+use super::fifo_cache::FifoCache;
 
 /// Plancher du monde (overworld 1.18+).
 pub(super) const MIN_Y: i32 = -64;
@@ -117,42 +118,19 @@ fn chunk_surfaces(seed: u64, router: &NoiseRouter, cx: i32, cz: i32) -> SurfaceG
     let corners = sample_corners(cx * 16, cz * 16, router);
     let s: SurfaceGrid = Box::new(top_solid(&corners));
     put_surfaces(seed, cx, cz, &s);
-    CORNERS.lock().unwrap().insert(seed, cx, cz, corners);
+    CORNERS.lock().unwrap().insert((seed, cx, cz), corners);
     s
 }
 
 /// Coins calculés pour les surfaces d'un chunk voisin ([`chunk_surfaces`], arbres et structures) et repris par
 /// le terrain de ce chunk ([`base_terrain`]), qui les aurait sinon échantillonnés une seconde fois.
-#[derive(Default)]
-struct CornerCache {
-    entries: HashMap<(u64, i32, i32), Corners>,
-    order: std::collections::VecDeque<(u64, i32, i32)>,
-}
+type CornerCache = FifoCache<(u64, i32, i32), Corners>;
 
 /// Coins gardés au plus : environ 10 Ko par nœud `interpolated` de chacun.
 const CORNER_CAPACITY: usize = 512;
 
-impl CornerCache {
-    fn insert(&mut self, seed: u64, cx: i32, cz: i32, corners: Corners) {
-        if self.entries.insert((seed, cx, cz), corners).is_none() {
-            self.order.push_back((seed, cx, cz));
-        }
-        while self.entries.len() > CORNER_CAPACITY {
-            let Some(oldest) = self.order.pop_front() else {
-                break;
-            };
-            self.entries.remove(&oldest);
-        }
-    }
-
-    fn take(&mut self, seed: u64, cx: i32, cz: i32) -> Option<Corners> {
-        let corners = self.entries.remove(&(seed, cx, cz))?;
-        self.order.retain(|k| *k != (seed, cx, cz));
-        Some(corners)
-    }
-}
-
-static CORNERS: LazyLock<Mutex<CornerCache>> = LazyLock::new(|| Mutex::new(CornerCache::default()));
+static CORNERS: LazyLock<Mutex<CornerCache>> =
+    LazyLock::new(|| Mutex::new(FifoCache::new(CORNER_CAPACITY)));
 
 /// Densité moyenne d'arbres par chunk d'origine (clé `(cx, cz)`), rejouée par ses neuf chunks.
 type DensityCache = (u64, HashMap<(i32, i32), f64>);
@@ -581,52 +559,88 @@ struct BaseTerrain {
 /// terrain des chunks voisins (`lakes`, `dungeons`). Le terrain calculé est gardé pour la génération du chunk
 /// lui-même ([`take_base_terrain`]), qui ne le recalcule pas.
 pub(super) fn terrain_grid(seed: u64, cx: i32, cz: i32) -> Box<[u32]> {
-    if let Some(base) = BASES.lock().unwrap().get(seed, cx, cz) {
-        return base.grid.clone();
-    }
+    let key = (seed, cx, cz);
+    let claim = match read_or_claim_base(key, |cache| cache.get(&key).map(|base| base.grid.clone()))
+    {
+        Ok(grid) => return grid,
+        Err(claim) => claim,
+    };
     let router = with_router(seed, |r| r.clone());
     let climate = super::climate::ClimateSampler::from_router(&router);
     let base = base_terrain(seed, cx, cz, &router, &climate);
     let grid = base.grid.clone();
-    BASES.lock().unwrap().insert(seed, cx, cz, base);
+    BASES.lock().unwrap().cache.insert(key, base);
+    drop(claim);
     grid
 }
 
 /// Terrains avant features calculés pour les chunks voisins, dont ceux que relisent les champignons géants.
-#[derive(Default)]
-struct BaseCache {
-    entries: HashMap<(u64, i32, i32), BaseTerrain>,
-    order: std::collections::VecDeque<(u64, i32, i32)>,
+type BaseCache = FifoCache<(u64, i32, i32), BaseTerrain>;
+
+/// Terrains gardés au plus, environ 500 Ko chacun : un terrain calculé pour un voisin (donjons, lacs) attend
+/// le tour de ce voisin, un anneau de la spirale plus loin (une centaine de chunks à la distance de vue 16).
+/// À 64, le terrain de chaque chunk était calculé deux fois.
+const BASE_CAPACITY: usize = 256;
+
+/// Terrains gardés et terrains en cours de calcul.
+struct Bases {
+    cache: BaseCache,
+    /// Terrains qu'un worker calcule, avec le nombre de workers qui l'attendent. Deux chunks voisins générés en
+    /// même temps lisent souvent le même voisin : le second attend le premier au lieu de refaire le calcul (sur
+    /// 14 workers, un terrain sur quatre était calculé deux fois).
+    computing: HashMap<(u64, i32, i32), usize>,
 }
 
-/// Terrains gardés au plus : environ 500 Ko chacun.
-const BASE_CAPACITY: usize = 64;
-
-impl BaseCache {
-    fn get(&self, seed: u64, cx: i32, cz: i32) -> Option<&BaseTerrain> {
-        self.entries.get(&(seed, cx, cz))
-    }
-
-    fn insert(&mut self, seed: u64, cx: i32, cz: i32, base: BaseTerrain) {
-        if self.entries.insert((seed, cx, cz), base).is_none() {
-            self.order.push_back((seed, cx, cz));
+impl Bases {
+    /// Réserve le calcul du terrain `key`, `None` si un autre worker le calcule déjà (le compter parmi ceux qui
+    /// l'attendent).
+    fn claim(&mut self, key: (u64, i32, i32)) -> Option<BaseClaim> {
+        if let Some(waiting) = self.computing.get_mut(&key) {
+            *waiting += 1;
+            return None;
         }
-        while self.entries.len() > BASE_CAPACITY {
-            let Some(oldest) = self.order.pop_front() else {
-                break;
-            };
-            self.entries.remove(&oldest);
-        }
-    }
-
-    fn take(&mut self, seed: u64, cx: i32, cz: i32) -> Option<BaseTerrain> {
-        let base = self.entries.remove(&(seed, cx, cz))?;
-        self.order.retain(|k| *k != (seed, cx, cz));
-        Some(base)
+        self.computing.insert(key, 0);
+        Some(BaseClaim(key))
     }
 }
 
-static BASES: LazyLock<Mutex<BaseCache>> = LazyLock::new(|| Mutex::new(BaseCache::default()));
+/// Calcul d'un terrain réservé ; le libère, même si le calcul panique, et réveille les workers qui l'attendent.
+struct BaseClaim((u64, i32, i32));
+
+impl Drop for BaseClaim {
+    fn drop(&mut self) {
+        if let Ok(mut bases) = BASES.lock() {
+            bases.computing.remove(&self.0);
+        }
+        BASES_READY.notify_all();
+    }
+}
+
+static BASES: LazyLock<Mutex<Bases>> = LazyLock::new(|| {
+    Mutex::new(Bases {
+        cache: FifoCache::new(BASE_CAPACITY),
+        computing: HashMap::new(),
+    })
+});
+static BASES_READY: std::sync::Condvar = std::sync::Condvar::new();
+
+/// Lit le terrain `key` dans le cache avec `read`, sinon en réserve le calcul. Si un autre worker le calcule
+/// déjà, attend qu'il ait fini et relit. Un worker n'attend jamais en tenant une réservation : pas d'interblocage.
+fn read_or_claim_base<T>(
+    key: (u64, i32, i32),
+    mut read: impl FnMut(&mut BaseCache) -> Option<T>,
+) -> Result<T, BaseClaim> {
+    let mut bases = BASES.lock().unwrap();
+    loop {
+        if let Some(found) = read(&mut bases.cache) {
+            return Ok(found);
+        }
+        if let Some(claim) = bases.claim(key) {
+            return Err(claim);
+        }
+        bases = BASES_READY.wait(bases).unwrap();
+    }
+}
 
 /// Terrain avant features du chunk `(cx, cz)`, repris du cache s'il a déjà été calculé pour un voisin.
 fn take_base_terrain(
@@ -636,12 +650,24 @@ fn take_base_terrain(
     router: &NoiseRouter,
     climate: &super::climate::ClimateSampler,
 ) -> BaseTerrain {
-    let cached = BASES.lock().unwrap().take(seed, cx, cz);
-    let base = cached.unwrap_or_else(|| base_terrain(seed, cx, cz, router, climate));
-    if super::mushrooms::has_mushroom_fields(&base.biome_idx, &BIOMES.names) {
-        // Les chapeaux peuvent relire ce terrain depuis chacun des chunks adjacents.
-        BASES.lock().unwrap().insert(seed, cx, cz, base.clone());
+    let key = (seed, cx, cz);
+    let (base, claim) = match read_or_claim_base(key, |cache| cache.take(&key)) {
+        Ok(base) => (base, None),
+        Err(claim) => (base_terrain(seed, cx, cz, router, climate), Some(claim)),
+    };
+    let mut bases = BASES.lock().unwrap();
+    // Les chapeaux peuvent relire ce terrain depuis chacun des chunks adjacents ; un voisin qui attend ce calcul
+    // le lit aussi dans le cache.
+    let waited = claim.is_some()
+        && bases
+            .computing
+            .get(&key)
+            .is_some_and(|&waiting| waiting > 0);
+    if waited || super::mushrooms::has_mushroom_fields(&base.biome_idx, &BIOMES.names) {
+        bases.cache.insert(key, base.clone());
     }
+    drop(bases);
+    drop(claim);
     base
 }
 
@@ -654,7 +680,7 @@ fn base_terrain(
 ) -> BaseTerrain {
     let base_x = chunk_x * 16;
     let base_z = chunk_z * 16;
-    let cached = CORNERS.lock().unwrap().take(seed, chunk_x, chunk_z);
+    let cached = CORNERS.lock().unwrap().take(&(seed, chunk_x, chunk_z));
     let corners = cached.unwrap_or_else(|| sample_corners(base_x, base_z, router));
 
     // Surfaces (plus haut bloc solide = densité > 0), calculées AVANT le

@@ -6,9 +6,11 @@ use mc_rs_proto::packets::packet_id;
 
 use super::{Connection, ConnectionState, CHUNKS_PER_TICK};
 
-/// Chunks absents demandés d'avance aux workers par joueur et par envoi : assez pour occuper les workers,
-/// assez peu pour ne pas générer pour rien les chunks d'une zone que le joueur quitte.
-const MAX_CHUNK_REQUESTS_AHEAD: usize = 16;
+/// Chunks absents demandés d'avance aux workers par joueur et par envoi : assez pour occuper les 14 workers
+/// entre deux envois (un tick de jeu, 50 ms, pour un chunk qui en coûte 100 à 130 sur une machine chargée),
+/// assez peu pour ne pas générer pour rien les chunks d'une zone que le joueur quitte. À 16, les workers
+/// attendaient les demandes et le chargement plafonnait à 50 chunks par seconde.
+const MAX_CHUNK_REQUESTS_AHEAD: usize = 64;
 
 /// Chunk prêt à partir : paquet Zlib partagé entre les joueurs, ou payload à compresser pour ce joueur.
 enum ReadyChunk {

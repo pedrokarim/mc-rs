@@ -373,25 +373,59 @@ carvers, sans quoi ce varech restait sans eau. Test : `kelp_rests_on_the_carved
 Le gel de 2,3 s dans `block_effects` qui suivait ces cassures n'est pas revenu en six passes ; s'il venait d'une
 génération sur place, le compteur ci-dessus la montrerait.
 
-## Chargement des chunks vu du client, contre BDS (10 décembre)
+## Chargement des chunks vu du client, contre BDS (10 et 12 décembre)
 
 `bds-capture genbench` ([`scripts/dev/bds_capture/README.md`](../scripts/dev/bds_capture/README.md)) fait passer
 le même bot, connecté en NetherNet, sur mc-rs puis sur BDS 1.26.70.3 : monde neuf de graine
 6729646923917737240, distance de vue 16 (797 chunks), génération côté client coupée sur BDS. Un chunk compte
-quand son terrain est arrivé chez le bot. Deux passages, mêmes chiffres à quelques dixièmes près :
+quand son terrain est arrivé chez le bot. Le chrono part avant la connexion : les 4,4 à 5,5 s que le bot met à
+entrer en jeu (authentification Xbox surtout ; le transport NetherNet de mc-rs répond en 40 ms) comptent pour
+les deux serveurs et font l'essentiel de l'écart d'un passage à l'autre.
 
-| Épreuve | mc-rs | BDS |
-|---|---|---|
-| Arrivée : vue complète après la connexion | 21,6 s | 9,5 s |
-| Vol en sprint, 30 s à 21,7 blocs/s : vue chargée en moyenne (minimum) | 98 % (91 %) | 100 % (99 %) |
-| Téléportation en (20 000, y, 20 000) : 50, 90 et 100 % de la vue | 7,6, 14,0 et 15,8 s | 5,4, 7,5 et 8,2 s |
+| Épreuve | mc-rs, 10 décembre | mc-rs, 12 décembre | BDS |
+|---|---|---|---|
+| Arrivée : vue complète après la connexion | 21,6 s | 8,2 à 10,2 s | 6,7 à 9,5 s |
+| Vol en sprint, 30 s à 21,7 blocs/s : vue chargée en moyenne (minimum) | 98 % (91 %) | 99 % (96 %) | 100 % (98 %) |
+| Téléportation en (20 000, y, 20 000) : 50, 90 et 100 % de la vue | 7,6, 14,0 et 15,8 s | 2,1 à 3,5, 3,6 à 6,8 et 3,9 à 6,8 s | 5,1 à 6,7, 7,2 à 9,1 et 8,1 à 10,0 s |
 
-mc-rs charge la vue à environ 50 chunks/s, à l'arrivée comme après la téléportation, d'un débit constant du
-premier chunk au dernier. BDS n'envoie rien pendant 2 s, puis environ 200 chunks/s. Pendant le passage filmé
-avec `/genbench` (30 s de vol, 14 workers sur 16 threads), la file d'attente du joueur restait à 16, la
-valeur de `MAX_CHUNK_REQUESTS_AHEAD` (`connection/chunks.rs`), et un chunk coûtait 129 ms entre la demande au
-worker et la fin de l'éclairage. Au vol normal du créatif, l'écart ne se voit pas à l'écran (vidéos du
-11 décembre) ; il se voit à la téléportation, à l'arrivée et à toute vitesse au-delà du sprint.
+Les chiffres du 12 décembre viennent de trois passages du binaire final, dont un dans la même passe que BDS
+(10,2 s contre 9,0 s, machine chargée par un autre banc), et de deux passages avec BDS juste avant la zone
+d'apparition (8,8 et 10,2 s contre 6,7 et 8,6 s). Après son entrée en jeu, le bot a toute sa vue en 3,8 à 4,7 s
+sur mc-rs, en 1,9 à 3,6 s sur BDS.
+
+### Changements du 12 décembre
+
+Limites d'envoi (`connection/`). Un joueur avait au plus 16 chunks demandés aux workers et en recevait 4 par
+tick de jeu, soit 80 par seconde : les workers attendaient les demandes et la vue se remplissait à 50 chunks
+par seconde. Avec 64 demandes d'avance (`MAX_CHUNK_REQUESTS_AHEAD`) et 16 envois par tick (`CHUNKS_PER_TICK`),
+l'arrivée est passée de 20,8 à 11,3 s et la téléportation de 14,4 à 6,0 s ; la génération est devenue la
+limite.
+
+Caches du générateur `noise` (`worldgen/fifo_cache.rs`). Les donjons et les lacs d'un chunk lisent le terrain
+de ses voisins. Le cache des donjons se vidait d'un coup à 256 entrées et celui des terrains avant features
+n'en gardait que 64 : pour les 797 chunks d'une arrivée, le terrain était calculé 2 017 fois sur un thread,
+2 400 fois sur 14. Un cache commun garde maintenant les entrées les plus récentes (terrains 256, cases des
+donjons 1 024 rangées sur 2 bits, plans de donjons et lacs 1 024), et un worker qui a besoin d'un terrain qu'un
+autre calcule l'attend, puis le lit dans le cache. Le test ignoré `noise_generation_throughput`
+(`chunk_cache.rs`) génère ces 797 chunks sans réseau. Sur 14 threads, il passe de 75-95 à 145-185 chunks/s ; sur un
+seul, de 36-40 à 22-29 s (passages successifs sur une machine qui servait aussi à d'autres bancs). Son empreinte des chunks produits, 9b786c0ba28c3e97, est la même qu'avant ces changements,
+sur 1 comme sur 14 threads.
+
+Zone d'apparition d'un monde neuf (`Worlds::prepare_spawn_region`). Comme PMMP
+(`WorldManager::generateWorld`, `ChunkSelector`, porté dans `world/chunk_selector.rs`), mc-rs génère au
+démarrage les chunks à moins de 8 chunks du point d'apparition, 224 ici, en 3,8 s. Le bot reçoit 298 chunks la
+première seconde, contre 108 sans elle. BDS a lui aussi du terrain prêt : 379 chunks sa première seconde.
+
+`vol-30` (30 bots en vol, `bds-capture load`), binaire de `main` puis binaire final, même machine, l'un après
+l'autre :
+
+| Binaire | TPS | CPU moyen / pire s (%) | Mémoire fin (Mio) | Commande moy. / p99 (ms) | Chunks reçus | Envois hors chunks reçus |
+|---|---|---|---|---|---|---|
+| `main` | 20,00 | 757 / 1 052 | 1 327 | 43,3 / 89,4 | 7 949 | 25,5 % |
+| final | 20,00 | 566 / 1 051 | 2 847 | 29,1 / 58,9 | 17 692 | 0,0 % |
+
+La mémoire suit le nombre de chunks livrés (BDS : 941 Mio pour 18 674 chunks le 6 décembre). mimalloc comme
+allocateur ajoutait 8 % au débit de génération, et 900 Mio de plus en `vol-30` : écarté.
 
 ## À reprendre
 
@@ -409,10 +443,12 @@ Remesuré ici, autre agent en cours sur la machine : 0,645 ms par appel, tick m
 
 Restent aussi :
 
-- Le débit de chargement des chunks d'un joueur, deux fois plus lent que BDS (section « Chargement des
-  chunks vu du client, contre BDS »). À voir d'abord : si la limite de 16 demandes en cours par joueur et
-  les 4 envois par tick de jeu fixent ce débit, puis le coût par chunk (129 ms mesurés par `/genbench`,
-  contre 57 ms de génération seule plus haut). Remesurer avec `bds-capture genbench` après chaque changement.
+- Le chargement des chunks d'un joueur (section « Chargement des chunks vu du client, contre BDS ») : après
+  l'entrée en jeu, mc-rs met encore 3,8 à 4,7 s à remplir la vue, BDS 1,9 à 3,6 s. La génération en est la
+  limite. Un chunk `noise` coûte 27 ms sur un thread (`noise_generation_throughput`) : terrain avant features
+  environ 12 ms, passe souterraine 4,4, arbres 4,5, deep dark 2,2. Sur 14 threads, le débit n'est que 4 à 5 fois
+  celui d'un thread (6 cœurs performants à deux threads et 4 cœurs économes). Remesurer avec
+  `bds-capture genbench` après chaque changement.
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
   suivante, avec capture de la pile d'appel, n'en a eu aucun.
 

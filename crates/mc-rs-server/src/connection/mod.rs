@@ -56,7 +56,11 @@ pub enum ConnectionState {
     InGame,
 }
 
-pub(super) const CHUNKS_PER_TICK: usize = 4;
+/// Chunks prêts envoyés au plus à un joueur par tick de jeu : 320 par seconde, au-dessus de ce que les workers
+/// génèrent (150 à 185 par seconde sur 14 threads), pour que l'envoi ne bride jamais le chargement. BDS en
+/// envoie environ 200 par seconde à l'arrivée. À 4 par tick (80 par seconde, PMMP), la vue d'une arrivée
+/// mettait 16 s à se remplir (40-PERFORMANCE.md, « Chargement des chunks vu du client »).
+pub(super) const CHUNKS_PER_TICK: usize = 16;
 pub(super) const PLAYER_INVENTORY_SCREEN_ID: u8 = 1;
 pub(super) const PLAYER_INVENTORY_WINDOW_TYPE: u8 = 0xFF;
 

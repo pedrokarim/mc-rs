@@ -233,7 +233,7 @@ async fn main() {
     let world_dir = config.world_dir();
     let level = crate::level_dat::LevelData::load(&world_dir);
     crate::player_data::warn_legacy_players_dir();
-    let world_seed = config.resolve_world_seed(&world_dir);
+    let (world_seed, new_world) = config.resolve_world_seed(&world_dir);
     let mut server_state = ServerState::load(&config, world_seed, level.as_ref());
     let conn_config = config.connection_config(world_seed, server_state.slots.clone());
     // Règles de départ lues dans server.toml : BDS n'a que la règle de jeu, PocketMine-MP que la clé
@@ -469,6 +469,9 @@ async fn main() {
     // Point d'apparition d'un monde sans `/setworldspawn` : cherché dès maintenant, sur un thread à part.
     if server_state.world_spawn.is_none() {
         worlds.default_spawn();
+    }
+    if new_world {
+        worlds.prepare_spawn_region(server_state.world_spawn);
     }
     crate::block::server::attach_events(&worlds, &event_manager);
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
@@ -1215,9 +1218,9 @@ async fn main() {
 
                 drop(phase);
                 // Tick-based chunk sending (rate limited, spiral order). Une fois par tick de jeu, comme
-                // `Player::doChunkRequests` de PMMP : 4 chunks par joueur et par tick, soit 80 par seconde.
-                // À chaque tick serveur (100 par seconde), un joueur en recevait jusqu'à 400 ; avec trente
-                // joueurs en vol, le p99 des commandes est passé de 2,9 à 1,4 s (40-PERFORMANCE.md).
+                // `Player::doChunkRequests` de PMMP, `CHUNKS_PER_TICK` chunks par joueur au plus. À chaque tick
+                // serveur (100 par seconde), le compte à rebours de `order_chunks` s'écoulait cinq fois trop vite ;
+                // avec trente joueurs en vol, le p99 des commandes est passé de 2,9 à 1,4 s (40-PERFORMANCE.md).
                 let phase = crate::timings::phase("chunk_send");
                 for (addr, conn) in connections.iter_mut() {
                     if game_tick && conn.should_stream_chunks() {

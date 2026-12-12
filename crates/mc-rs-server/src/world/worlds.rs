@@ -24,6 +24,13 @@ use super::portal_records::PortalRecords;
 const NETHER_GENERATOR: &str = "nether";
 const END_GENERATOR: &str = "end";
 
+/// Rayon, en chunks, de la zone générée autour du point d'apparition d'un monde neuf (PMMP
+/// `WorldManager::generateWorld` : `selectChunks(8, …)`, environ 200 chunks).
+const SPAWN_REGION_RADIUS: i32 = 8;
+/// Intervalle entre deux renouvellements des demandes de la zone d'apparition, sous le délai d'abandon des
+/// demandes (`ChunkCache::request_chunk`, 2 s).
+const SPAWN_REGION_POLL: std::time::Duration = std::time::Duration::from_millis(250);
+
 #[derive(Clone)]
 pub struct Worlds {
     overworld: Arc<Mutex<ChunkCache>>,
@@ -101,6 +108,46 @@ impl Worlds {
     /// Comme [`Self::default_spawn`], en attendant la fin de la recherche.
     pub fn wait_default_spawn(&self) -> [f32; 3] {
         self.default_spawn.wait(&self.overworld)
+    }
+
+    /// Génère en tâche de fond la zone autour du point d'apparition d'un monde neuf, comme PMMP
+    /// (`WorldManager::generateWorld`) : le premier joueur trouve ces chunks prêts au lieu d'attendre leur
+    /// génération (BDS a de même du terrain prêt à l'arrivée). `world_spawn` est le point posé par
+    /// `/setworldspawn`, sinon celui cherché par [`DefaultSpawn`]. Les demandes passent par les workers, aux
+    /// côtés de celles des joueurs, et sont renouvelées jusqu'à ce que toute la zone soit prête.
+    pub fn prepare_spawn_region(&self, world_spawn: Option<[f32; 3]>) {
+        let worlds = self.clone();
+        let spawned = std::thread::Builder::new()
+            .name("spawn-region".into())
+            .spawn(move || {
+                let spawn = world_spawn.unwrap_or_else(|| worlds.wait_default_spawn());
+                let (center_x, center_z) = ((spawn[0].floor() as i32) >> 4, (spawn[2].floor() as i32) >> 4);
+                let mut missing =
+                    super::chunk_selector::select_chunks(SPAWN_REGION_RADIUS, center_x, center_z);
+                let total = missing.len();
+                let started = Instant::now();
+                tracing::info!("Zone d'apparition : génération de {total} chunks autour du chunk ({center_x}, {center_z})");
+                while !missing.is_empty() {
+                    if let Ok(mut cache) = worlds.overworld.lock() {
+                        missing.retain(|&(x, z)| {
+                            let (dx, dz) = (x - center_x, z - center_z);
+                            !cache.request_chunk(x, z, (dx * dx + dz * dz).unsigned_abs())
+                        });
+                    } else {
+                        return;
+                    }
+                    if !missing.is_empty() {
+                        std::thread::sleep(SPAWN_REGION_POLL);
+                    }
+                }
+                tracing::info!(
+                    "Zone d'apparition prête : {total} chunks en {} ms",
+                    started.elapsed().as_millis()
+                );
+            });
+        if let Err(e) = spawned {
+            tracing::warn!("Zone d'apparition non préparée : thread non lancé ({e})");
+        }
     }
 
     /// Clone l'`Arc` du cache d'une dimension (pour réassigner `Connection.chunk_cache`).

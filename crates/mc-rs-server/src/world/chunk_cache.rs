@@ -1560,6 +1560,57 @@ mod tests {
 
     const WORKER_TIMEOUT: Duration = Duration::from_secs(30);
 
+    /// Débit du générateur `noise` sur les 797 chunks d'une arrivée à la distance de vue 16, dans l'ordre où le
+    /// joueur les demande, sur `GEN_THREADS` threads (14 par défaut, les workers d'une machine à 16 threads).
+    /// L'empreinte des chunks produits doit rester la même d'un changement de performance à l'autre et quel que
+    /// soit le nombre de threads. En release :
+    /// `cargo test --release -p mc-rs-server noise_generation_throughput -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn noise_generation_throughput() {
+        use std::hash::{Hash, Hasher};
+        use std::sync::atomic::AtomicUsize;
+
+        let threads: usize = std::env::var("GEN_THREADS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(14);
+        let mut chunks = Vec::new();
+        for dx in -16i32..=16 {
+            for dz in -16i32..=16 {
+                if dx * dx + dz * dz <= 256 {
+                    chunks.push((dx * dx + dz * dz, dx, dz));
+                }
+            }
+        }
+        chunks.sort();
+        let next = AtomicUsize::new(0);
+        let fingerprint = AtomicU64::new(0);
+        let started = Instant::now();
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(|| {
+                    while let Some(&(_, x, z)) =
+                        chunks.get(next.fetch_add(1, AtomicOrdering::Relaxed))
+                    {
+                        let column = generate("noise", 6729646923917737240, x, z);
+                        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                        (x, z, &column.network_payload, column.block_entities.len())
+                            .hash(&mut hasher);
+                        fingerprint.fetch_xor(hasher.finish(), AtomicOrdering::Relaxed);
+                    }
+                });
+            }
+        });
+        let seconds = started.elapsed().as_secs_f64();
+        eprintln!(
+            "{} chunks sur {threads} threads en {seconds:.2} s, {:.0} chunks/s, empreinte {:016x}",
+            chunks.len(),
+            chunks.len() as f64 / seconds,
+            fingerprint.load(AtomicOrdering::Relaxed)
+        );
+    }
+
     fn keep_request_fresh(cache: &mut ChunkCache, pos: (i32, i32)) {
         // Le test fixe quelles demandes expirent, même si le worker tarde à les prendre.
         cache.pending.get_mut(&pos).unwrap().requested = Instant::now() + WORKER_TIMEOUT;

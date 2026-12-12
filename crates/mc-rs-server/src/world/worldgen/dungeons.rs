@@ -38,6 +38,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
+use super::fifo_cache::FifoCache;
 use super::noise_chunk::{grid_index, terrain_grid, MAX_Y, MIN_Y};
 use crate::block::physics;
 use crate::block_entities::{BlockEntity, BlockEntityKind};
@@ -80,14 +81,36 @@ fn classify(block: u32) -> Cell {
     }
 }
 
-/// Cases d'un chunk avant features, classées.
-type CellGrid = Arc<[Cell]>;
+/// Cases d'un chunk avant features, classées, quatre par octet : 24 Ko par chunk, de quoi en garder assez pour
+/// toute une vue ([`TERRAIN_CAPACITY`]).
+#[derive(Clone)]
+struct CellGrid(Arc<[u8]>);
+
+impl CellGrid {
+    fn of(grid: &[u32]) -> Self {
+        let mut packed = vec![0u8; grid.len().div_ceil(4)];
+        for (i, &block) in grid.iter().enumerate() {
+            packed[i / 4] |= (classify(block) as u8) << ((i % 4) * 2);
+        }
+        Self(packed.into())
+    }
+
+    fn get(&self, i: usize) -> Cell {
+        match (self.0[i / 4] >> ((i % 4) * 2)) & 3 {
+            0 => Cell::Air,
+            1 => Cell::Solid,
+            _ => Cell::Other,
+        }
+    }
+}
 
 /// Cache par graine et chunk.
-type Cache<T> = LazyLock<Mutex<HashMap<(u64, i32, i32), T>>>;
+type Cache<T> = LazyLock<Mutex<FifoCache<(u64, i32, i32), T>>>;
 
-static TERRAIN: Cache<CellGrid> = LazyLock::new(|| Mutex::new(HashMap::new()));
-const TERRAIN_CAPACITY: usize = 256;
+/// Terrains des chunks lus par les donjons : celui de chaque chunk généré, et celui des voisins pas encore
+/// générés qu'un donjon a lus. Les chunks d'une vue de distance 16 et leur bord y tiennent (environ 25 Mo).
+static TERRAIN: Cache<CellGrid> = LazyLock::new(|| Mutex::new(FifoCache::new(TERRAIN_CAPACITY)));
+const TERRAIN_CAPACITY: usize = 1024;
 
 /// Garde le terrain avant features du chunk `(cx, cz)` qui vient d'être calculé, avec ses structures, pour les
 /// donjons de ce chunk et de ses voisins.
@@ -102,15 +125,11 @@ pub(super) fn remember_terrain(seed: u64, cx: i32, cz: i32, grid: &[u32]) {
 /// donjons, et un donjon peut s'ouvrir sur une mine ou une chambre d'épreuves.
 fn with_structures(seed: u64, cx: i32, cz: i32, mut grid: Box<[u32]>) -> CellGrid {
     super::structures::generate::place_structures(&mut grid, seed, cx, cz);
-    grid.iter().map(|&b| classify(b)).collect()
+    CellGrid::of(&grid)
 }
 
 fn insert_terrain(seed: u64, cx: i32, cz: i32, cells: CellGrid) {
-    let mut cache = TERRAIN.lock().unwrap();
-    if cache.len() >= TERRAIN_CAPACITY {
-        cache.clear();
-    }
-    cache.insert((seed, cx, cz), cells);
+    TERRAIN.lock().unwrap().insert((seed, cx, cz), cells);
 }
 
 fn terrain(seed: u64, cx: i32, cz: i32) -> CellGrid {
@@ -143,7 +162,7 @@ impl View {
             .chunks
             .entry((x >> 4, z >> 4))
             .or_insert_with(|| terrain(seed, x >> 4, z >> 4));
-        chunk[grid_index((x & 15) as usize, y, (z & 15) as usize)]
+        chunk.get(grid_index((x & 15) as usize, y, (z & 15) as usize))
     }
 
     fn solid(&mut self, x: i32, y: i32, z: i32) -> bool {
@@ -172,8 +191,8 @@ impl Dungeons {
     }
 }
 
-static PLANS: Cache<Arc<Dungeons>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-const PLAN_CAPACITY: usize = 256;
+static PLANS: Cache<Arc<Dungeons>> = LazyLock::new(|| Mutex::new(FifoCache::new(PLAN_CAPACITY)));
+const PLAN_CAPACITY: usize = 1024;
 
 /// Pose dans `grid` (chunk `(chunk_x, chunk_z)`) les blocs des donjons qui le touchent et rend leurs block
 /// entities (coffres, générateurs) qui y tombent, avec les cases changées.
@@ -211,11 +230,7 @@ fn decided(seed: u64, ox: i32, oz: i32) -> Arc<Dungeons> {
         return plan.clone();
     }
     let plan = Arc::new(plan(seed, ox, oz));
-    let mut cache = PLANS.lock().unwrap();
-    if cache.len() >= PLAN_CAPACITY {
-        cache.clear();
-    }
-    cache.insert((seed, ox, oz), plan.clone());
+    PLANS.lock().unwrap().insert((seed, ox, oz), plan.clone());
     plan
 }
 

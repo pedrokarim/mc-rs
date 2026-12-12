@@ -771,13 +771,15 @@ impl ServerConfig {
     /// worlds. If it is zero, a random seed is generated once and persisted in
     /// the world directory so the same world stays stable across restarts until
     /// the directory is deleted.
-    pub fn resolve_world_seed(&self, world_dir: &Path) -> u64 {
+    ///
+    /// Le booléen rendu dit si le monde est neuf : sa graine n'était pas encore enregistrée.
+    pub fn resolve_world_seed(&self, world_dir: &Path) -> (u64, bool) {
         let seed_path = world_dir.join("level_seed.txt");
 
         if let Ok(contents) = std::fs::read_to_string(&seed_path) {
             if let Ok(parsed) = contents.trim().parse::<u64>() {
                 info!("Using persisted world seed {} from {:?}", parsed, seed_path);
-                return parsed;
+                return (parsed, false);
             }
         }
 
@@ -795,7 +797,7 @@ impl ServerConfig {
             info!("Persisted world seed {} to {:?}", seed, seed_path);
         }
 
-        seed
+        (seed, true)
     }
 
     /// Dossier du monde configuré (`worlds/<name>`).

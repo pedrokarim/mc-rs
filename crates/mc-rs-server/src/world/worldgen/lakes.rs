@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use super::bedrock_random::{BedrockRandom, ChunkSeeds};
+use super::fifo_cache::FifoCache;
 use super::noise_chunk::{grid_index, terrain_grid, COLS, MAX_Y, MIN_Y, SEA_LEVEL};
 use crate::block::physics;
 use crate::world::block_registry::BLOCKS;
@@ -119,11 +120,7 @@ fn decided(seed: u64, ox: i32, oz: i32, own: Option<(i32, i32, &[u32])>) -> Opti
         return lake.clone();
     }
     let lake = plan(seed, ox, oz, own).map(Arc::new);
-    let mut cache = LAKES.lock().unwrap();
-    if cache.len() >= LAKE_CAPACITY {
-        cache.clear();
-    }
-    cache.insert((seed, ox, oz), lake.clone());
+    LAKES.lock().unwrap().insert((seed, ox, oz), lake.clone());
     lake
 }
 
@@ -236,9 +233,11 @@ fn plan(seed: u64, ox: i32, oz: i32, own: Option<(i32, i32, &[u32])>) -> Option<
     })
 }
 
-type LakeCache = HashMap<(u64, i32, i32), Option<Arc<Lake>>>;
-static LAKES: LazyLock<Mutex<LakeCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-const LAKE_CAPACITY: usize = 256;
+type LakeCache = FifoCache<(u64, i32, i32), Option<Arc<Lake>>>;
+static LAKES: LazyLock<Mutex<LakeCache>> =
+    LazyLock::new(|| Mutex::new(FifoCache::new(LAKE_CAPACITY)));
+/// Lacs décidés gardés : relus par les neuf chunks autour de leur source (voir `fifo_cache`).
+const LAKE_CAPACITY: usize = 1024;
 
 /// Pose dans `grid` (chunk `(chunk_x, chunk_z)`, terrain avant features) les lacs qui le touchent.
 pub(super) fn place(grid: &mut [u32], seed: u64, chunk_x: i32, chunk_z: i32) {

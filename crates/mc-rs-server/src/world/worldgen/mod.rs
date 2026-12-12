@@ -19,6 +19,7 @@ pub mod density;
 pub mod disks;
 pub mod dungeons;
 pub mod features;
+mod fifo_cache;
 pub mod lakes;
 mod mushrooms;
 pub mod noise_chunk;
