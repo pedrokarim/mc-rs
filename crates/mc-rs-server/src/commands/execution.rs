@@ -1569,21 +1569,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let Some(conn) = self.connections.get_mut(&addr) else {
             return Err("Player not connected.".into());
         };
-        let is_op = conn.is_op;
-        let mut abilities = match conn.gamemode {
-            1 => mc_rs_proto::packets::player::UpdateAbilities::default_creative(
-                conn.entity_unique_id,
-                is_op,
-            ),
-            3 => mc_rs_proto::packets::player::UpdateAbilities::default_spectator(
-                conn.entity_unique_id,
-                is_op,
-            ),
-            _ => mc_rs_proto::packets::player::UpdateAbilities::default_survival(
-                conn.entity_unique_id,
-                is_op,
-            ),
-        };
+        let mut abilities = conn.abilities(conn.gamemode);
         if let Some(layer) = abilities.layers.first_mut() {
             layer.abilities_set |= bit;
             if value {

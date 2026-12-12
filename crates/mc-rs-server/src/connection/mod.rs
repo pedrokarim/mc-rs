@@ -206,6 +206,11 @@ pub struct Connection {
 
     // Chunk tracking
     pub sent_chunks: HashSet<(i32, i32)>,
+    /// Chunks envoyés depuis la connexion, sans retrait au déchargement (`sent_chunks` oublie les chunks
+    /// sortis de la vue). Lu par `/genbench`.
+    pub chunks_streamed: u64,
+    /// Multiplicateur de la vitesse de vol envoyée au client (1 : celle du jeu), posé par `/genbench`.
+    pub fly_speed_multiplier: f32,
     pub view_distance: i32,
     pub last_chunk_x: i32,
     pub last_chunk_z: i32,
@@ -379,6 +384,8 @@ impl Connection {
             game_rules,
             is_op,
             sent_chunks: HashSet::new(),
+            chunks_streamed: 0,
+            fly_speed_multiplier: 1.0,
             view_distance: config.max_view_distance,
             last_chunk_x: 0,
             last_chunk_z: 0,
@@ -709,6 +716,21 @@ impl Connection {
     /// [`encode_shared_batch`].
     pub fn compression_algo(&self) -> CompressionAlgorithm {
         self.compression_algo
+    }
+
+    /// Capacités du joueur dans le mode de jeu `gamemode` (PMMP `NetworkSession::syncAbilities` : `is_op` ne
+    /// dépend pas du mode), vitesse de vol multipliée par [`Self::fly_speed_multiplier`].
+    pub fn abilities(&self, gamemode: i32) -> mc_rs_proto::packets::player::UpdateAbilities {
+        use mc_rs_proto::packets::player::UpdateAbilities;
+        let mut abilities = match gamemode {
+            1 => UpdateAbilities::default_creative(self.entity_unique_id, self.is_op),
+            3 => UpdateAbilities::default_spectator(self.entity_unique_id, self.is_op),
+            _ => UpdateAbilities::default_survival(self.entity_unique_id, self.is_op),
+        };
+        for layer in &mut abilities.layers {
+            layer.fly_speed *= self.fly_speed_multiplier;
+        }
+        abilities
     }
 
     /// Encode a compressed (and optionally encrypted) packet.

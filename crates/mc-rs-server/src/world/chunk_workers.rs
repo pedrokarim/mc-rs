@@ -11,9 +11,19 @@
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 use tracing::{error, info};
+
+/// Nombre de workers de génération lancés par le dernier [`ChunkWorkers::start`] (0 : aucun). Lu par
+/// `/genbench`.
+static GENERATION_THREADS: AtomicUsize = AtomicUsize::new(0);
+
+/// Workers de chargement et de génération en service, 0 sans workers.
+pub fn generation_threads() -> usize {
+    GENERATION_THREADS.load(Ordering::Relaxed)
+}
 
 /// Une tâche : charger ou générer un chunk, puis l'insérer dans son cache.
 pub type Job = Box<dyn FnOnce() + Send>;
@@ -93,6 +103,7 @@ impl ChunkWorkers {
     pub fn start(threads: usize) -> Self {
         let threads = threads.max(1);
         info!("{threads} workers de chargement et de génération des chunks");
+        GENERATION_THREADS.store(threads, Ordering::Relaxed);
         Self::spawn(threads, "chunk-worker", true)
     }
 

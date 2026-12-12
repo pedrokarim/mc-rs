@@ -98,6 +98,27 @@ Chaque phase du tick est mesurée par un garde (`timings::phase("blocks")`) qui 
   d'appels) ; `/timings reset` remet les cumuls à zéro.
 - Webui : le tableau de bord et `/api/health` donnent le TPS de jeu, avec les mêmes seuils.
 
+### Mesure de la génération en jeu (`gen_bench/`, `/genbench`)
+
+Commande propre à mc-rs, réservée aux opérateurs, pour mesurer la génération pendant qu'on explore (et la filmer) :
+
+- `/genbench start [secondes] [vitesse_de_vol]` : compte à rebours de 3 s en titre, puis le chrono part. Sans
+  durée, la mesure dure jusqu'à `/genbench stop`. La vitesse de vol multiplie celle du jeu (`fly_speed` de
+  UpdateAbilities, 0,05 par défaut) jusqu'à la fin de la mesure, ×50 au plus ; `Connection::abilities`
+  l'applique à chaque envoi des capacités.
+- Pendant la mesure, la barre d'action, mise à jour toutes les 0,1 s, affiche le chrono, les chunks envoyés dans
+  le disque de vue et leur part, les chunks reçus par seconde (fenêtre d'une seconde), les chunks générés et leur
+  débit, le temps moyen de génération d'un chunk (lumière comprise, `chunk_cache::generation_totals`), la file des
+  workers, la distance et la vitesse.
+- `/genbench stop` arrête la mesure (pendant le compte à rebours, l'annule), `/genbench status` donne son état,
+  `/genbench list` les dix derniers rapports.
+- À l'arrêt, `run/genbench/genbench-<date>.json` garde le contexte, le résumé et un relevé toutes les 0,1 s, le
+  même que celui affiché : de quoi refaire l'affichage au montage d'une vidéo. Une page `.html` de courbes est
+  écrite à côté.
+
+Une seule mesure tourne à la fois. Les chunks générés comptent tous les joueurs et toutes les dimensions : le
+joueur mesuré doit être seul pour un chiffre propre.
+
 ### Mouvements des entités (`entity_moves.rs`)
 
 Les mobs, les items et les flèches bougent à chaque tick serveur, mais leur position ne part qu'une fois par tick de

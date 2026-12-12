@@ -164,12 +164,7 @@ impl Connection {
         //    ici laissait le client sans commandes jusqu'à l'apparition).
 
         // 7. UpdateAbilities
-        let is_op = self.is_op;
-        let abilities = match self.gamemode {
-            1 => UpdateAbilities::default_creative(self.entity_unique_id, is_op),
-            3 => UpdateAbilities::default_spectator(self.entity_unique_id, is_op),
-            _ => UpdateAbilities::default_survival(self.entity_unique_id, is_op),
-        };
+        let abilities = self.abilities(self.gamemode);
         responses
             .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
 

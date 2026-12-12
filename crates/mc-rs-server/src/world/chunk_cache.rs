@@ -101,12 +101,20 @@ fn load_or_generate(
     cx: i32,
     cz: i32,
 ) -> (ChunkColumn, bool) {
+    let started = Instant::now();
     let (mut column, generated) = match storage.and_then(|s| load_stored(s, dim, cx, cz)) {
         Some(column) => (column, false),
         None => (generate(generator, seed, cx, cz), true),
     };
     // PMMP `LightPopulationTask` : la lumière n'est pas sauvegardée, elle est recalculée à chaque arrivée.
     column.light = super::light::populate(&column.sub_chunks, cx, cz, dim);
+    if generated {
+        GENERATED.fetch_add(1, AtomicOrdering::Relaxed);
+        GENERATION_NANOS.fetch_add(
+            u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX),
+            AtomicOrdering::Relaxed,
+        );
+    }
     // Entités du chunk, même généré : une entité a pu être sauvegardée dans un chunk jamais écrit.
     if let Some(Ok(mut s)) = storage.map(|s| s.lock()) {
         column.stored_actors = crate::entity_storage::read_chunk(&mut s, dim, cx, cz);
@@ -332,6 +340,21 @@ static INLINE_LOADS: AtomicU64 = AtomicU64::new(0);
 
 /// Chunks déchargés depuis le démarrage, toutes dimensions ([`ChunkCache::unload_unused`]).
 static UNLOADED: AtomicU64 = AtomicU64::new(0);
+
+/// Chunks générés (absents de la LevelDB) depuis le démarrage, toutes dimensions.
+static GENERATED: AtomicU64 = AtomicU64::new(0);
+
+/// Temps passé à produire les chunks de [`GENERATED`], lumière comprise, en nanosecondes, tous threads
+/// confondus.
+static GENERATION_NANOS: AtomicU64 = AtomicU64::new(0);
+
+/// Chunks générés depuis le démarrage et temps total passé à les générer. Lu par `/genbench`.
+pub fn generation_totals() -> (u64, Duration) {
+    (
+        GENERATED.load(AtomicOrdering::Relaxed),
+        Duration::from_nanos(GENERATION_NANOS.load(AtomicOrdering::Relaxed)),
+    )
+}
 
 /// Total de [`UNLOADED`] depuis le démarrage.
 pub fn unloaded_chunks() -> u64 {
@@ -929,6 +952,11 @@ impl ChunkCache {
     /// Graine du monde.
     pub fn seed(&self) -> u64 {
         self.seed
+    }
+
+    /// Nom du générateur de la dimension (`noise`, `flat`, `nether`…).
+    pub fn generator(&self) -> &str {
+        &self.generator
     }
 
     /// La dimension utilise le générateur plat.

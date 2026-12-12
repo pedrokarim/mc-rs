@@ -61,6 +61,7 @@ pub mod explosion;
 pub mod form_api;
 #[allow(dead_code)]
 pub mod game_rules;
+mod gen_bench;
 mod hopper_minecart;
 #[allow(dead_code)]
 pub mod inventory;
@@ -1225,7 +1226,15 @@ async fn main() {
                             let prepared = conn.prepare_for_send(resp);
                             raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, false);
                         }
+                        // `/genbench` : relevé et barre d'action, juste après l'envoi des chunks du tick.
+                        for resp in crate::gen_bench::on_game_tick(*addr, conn) {
+                            let prepared = conn.prepare_for_send(resp);
+                            raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, false);
+                        }
                     }
+                }
+                if game_tick {
+                    crate::gen_bench::end_if_player_left(&connections);
                 }
 
                 drop(phase);

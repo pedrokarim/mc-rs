@@ -25,6 +25,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+	"golang.org/x/oauth2"
 )
 
 // load mesure la charge de mc-rs et de BDS sous des bots : temps de tick, ticks de jeu par seconde, CPU et
@@ -234,7 +235,7 @@ func runLoad(target string, sc loadScenario, bds bdsServer, mcrs mcrsServer, dur
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			b, err := dialLoadBot(addr, name)
+			b, err := dialLoadBot("raknet", addr, name, nil, false)
 			if err != nil {
 				dialErr.Store(fmt.Sprintf("%s : %v", name, err))
 				return
@@ -440,6 +441,17 @@ type loadBot struct {
 	// PlayerAuthInput envoyés pendant la mesure, dont depuis un chunk pas encore reçu.
 	inputs, aheadInputs int64
 
+	// requestSubChunks : le bot demande les sous-chunks d'un LevelChunk en mode requête (BDS), comme le vrai
+	// client, et ne compte le chunk comme complet qu'à leur arrivée (genbench.go). Sans cette option, le banc
+	// de charge garde son comportement : il compte les LevelChunk et ne demande rien.
+	requestSubChunks bool
+	// Chunks dont le terrain est arrivé : LevelChunk complet (mc-rs), ou réponse SubChunk (BDS).
+	complete  map[protocol.ChunkPos]bool
+	completed int64
+	// sprint : vol en sprint (touche sprint tenue), deux fois plus vite ; BDS simule le déplacement d'après les
+	// touches, une position plus lointaine sans sprint serait corrigée.
+	sprint bool
+
 	outputs chan struct{}
 	closed  chan struct{}
 	once    sync.Once
@@ -451,12 +463,19 @@ type loadBot struct {
 // autant de chunks. Un bot qui marcherait au sol devrait simuler la physique, ce que l'outil ne fait pas.
 const flyPerTick = 10.85 / 20
 
-func dialLoadBot(addr, name string) (*loadBot, error) {
+// dialLoadBot connecte un bot. Sans src, il est hors ligne sous le nom donné ; avec src, il se connecte avec
+// le compte Xbox du jeton (NetherNet, qui l'exige sur BDS 1.26.70, même avec online-mode=false).
+func dialLoadBot(network, addr, name string, src oauth2.TokenSource, requestSubChunks bool) (*loadBot, error) {
 	dialer := minecraft.Dialer{IdentityData: login.IdentityData{DisplayName: name}}
+	timeout := 30 * time.Second
+	if src != nil {
+		dialer = minecraft.Dialer{TokenSource: src}
+		timeout = time.Minute
+	}
 	var conn *minecraft.Conn
 	var err error
 	for attempt := 1; attempt <= 3; attempt++ {
-		if conn, err = dialer.DialTimeout("raknet", addr, 30*time.Second); err == nil {
+		if conn, err = dialer.DialTimeout(network, addr, timeout); err == nil {
 			break
 		}
 	}
@@ -473,7 +492,8 @@ func dialLoadBot(addr, name string) (*loadBot, error) {
 	conn.WritePacket(&packet.ServerBoundLoadingScreen{Type: packet.LoadingScreenTypeEnd})
 	gd := conn.GameData()
 	b := &loadBot{name: name, conn: conn, self: gd.EntityRuntimeID, pos: gd.PlayerPosition, yaw: gd.Yaw,
-		received: map[protocol.ChunkPos]bool{}, outputs: make(chan struct{}, 8), closed: make(chan struct{})}
+		received: map[protocol.ChunkPos]bool{}, outputs: make(chan struct{}, 8), closed: make(chan struct{}),
+		requestSubChunks: requestSubChunks, complete: map[protocol.ChunkPos]bool{}}
 	go b.readLoop()
 	go b.tickLoop()
 	return b, nil
@@ -491,6 +511,29 @@ func (b *loadBot) readLoop() {
 			b.mu.Lock()
 			b.chunks++
 			b.received[p.Position] = true
+			_, limited := p.SubChunkLimit.Value()
+			requestMode := p.SubChunkCount == 0 || limited
+			if !requestMode {
+				b.markComplete(p.Position)
+			}
+			b.mu.Unlock()
+			if requestMode && b.requestSubChunks && p.Dimension == 0 {
+				// Mode requête (BDS) : le vrai client demande ensuite les 24 sous-chunks de la colonne.
+				offsets := make([]protocol.SubChunkOffset, 0, 24)
+				for y := overworldMinSub; y < overworldMinSub+24; y++ {
+					offsets = append(offsets, protocol.SubChunkOffset{0, int8(y), 0})
+				}
+				b.conn.WritePacket(&packet.SubChunkRequest{
+					Dimension: 0,
+					Position:  protocol.SubChunkPos{p.Position[0], 0, p.Position[1]},
+					Offsets:   offsets,
+				})
+			}
+		case *packet.SubChunk:
+			b.mu.Lock()
+			for _, e := range p.SubChunkEntries {
+				b.markComplete(protocol.ChunkPos{p.Position[0] + int32(e.Offset[0]), p.Position[2] + int32(e.Offset[2])})
+			}
 			b.mu.Unlock()
 		case *packet.MovePlayer:
 			if p.EntityRuntimeID == b.self {
@@ -509,6 +552,14 @@ func (b *loadBot) readLoop() {
 			default:
 			}
 		}
+	}
+}
+
+// markComplete note l'arrivée du terrain d'une colonne (appelé sous b.mu).
+func (b *loadBot) markComplete(pos protocol.ChunkPos) {
+	if !b.complete[pos] {
+		b.complete[pos] = true
+		b.completed++
 	}
 }
 
@@ -546,7 +597,16 @@ func (b *loadBot) tickLoop() {
 		dir := mgl32.Vec3{float32(-math.Sin(yaw)), 0, float32(math.Cos(yaw))}
 		pk.CameraOrientation = dir
 		if b.flying {
-			delta := dir.Mul(flyPerTick)
+			step := float32(flyPerTick)
+			if b.sprint {
+				step *= 2
+				flags.Set(packet.InputFlagSprintDown)
+				flags.Set(packet.InputFlagSprinting)
+				if b.inputs == 0 {
+					flags.Set(packet.InputFlagStartSprinting)
+				}
+			}
+			delta := dir.Mul(step)
 			b.pos = b.pos.Add(delta)
 			pk.Delta = delta
 			pk.MoveVector, pk.RawMoveVector, pk.AnalogueMoveVector = mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}

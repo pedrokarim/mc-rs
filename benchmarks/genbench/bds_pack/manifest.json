@@ -1,0 +1,20 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "mc-rs genbench",
+    "description": "/mcrs:genbench sur BDS : compte à rebours, chrono, distance et vitesse dans la barre d'action, comme /genbench dans mc-rs",
+    "uuid": "7fc35580-4ffe-426d-b93e-3ae456748707",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "77440115-abed-40f2-9ba7-6934092cec38",
+      "version": [1, 0, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [{ "module_name": "@minecraft/server", "version": "2.12.0" }]
+}

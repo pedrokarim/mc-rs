@@ -188,6 +188,7 @@ impl Connection {
                 }
             }
             self.sent_chunks.insert((cx, cz));
+            self.chunks_streamed += 1;
             sent += 1;
         }
         // Les chunks en préparation reprennent leur place en tête de file (les plus proches d'abord).

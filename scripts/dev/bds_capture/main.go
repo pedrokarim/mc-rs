@@ -13,6 +13,8 @@
 //	                                 vitres, escaliers, feu, chorus) et enregistre les blocs reçus ;
 //	bds-capture parity [options]   : joue les harnais de harnesses/ contre BDS et mc-rs et compare les sorties ;
 //	bds-capture load [options]     : mesure mc-rs et BDS sous charge (bots qui volent, mobs) ;
+//	bds-capture genbench [options] : compare le chargement des chunks de mc-rs et de BDS vu d'un client
+//	                                 (arrivée, vol, téléportation) ;
 //	bds-capture nethernet [options] : ouvre des connexions NetherNet en boucle (transport seul) contre mc-rs ou BDS.
 //
 // Les enregistrements suivent le format de MCRS_DUMP_PACKETS=full de mc-rs (little-endian
@@ -27,7 +29,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|palette|parity|load|nethernet [options]  (-h pour l'aide de chaque commande)")
+		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|palette|parity|load|genbench|nethernet [options]  (-h pour l'aide de chaque commande)")
 		os.Exit(2)
 	}
 	switch os.Args[1] {
@@ -47,6 +49,8 @@ func main() {
 		parity(os.Args[2:])
 	case "load":
 		load(os.Args[2:])
+	case "genbench":
+		genbench(os.Args[2:])
 	case "palette":
 		paletteProbe(os.Args[2:])
 	case "nethernet":

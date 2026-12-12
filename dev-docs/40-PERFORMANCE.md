@@ -373,6 +373,26 @@ carvers, sans quoi ce varech restait sans eau. Test : `kelp_rests_on_the_carved
 Le gel de 2,3 s dans `block_effects` qui suivait ces cassures n'est pas revenu en six passes ; s'il venait d'une
 génération sur place, le compteur ci-dessus la montrerait.
 
+## Chargement des chunks vu du client, contre BDS (10 décembre)
+
+`bds-capture genbench` ([`scripts/dev/bds_capture/README.md`](../scripts/dev/bds_capture/README.md)) fait passer
+le même bot, connecté en NetherNet, sur mc-rs puis sur BDS 1.26.70.3 : monde neuf de graine
+6729646923917737240, distance de vue 16 (797 chunks), génération côté client coupée sur BDS. Un chunk compte
+quand son terrain est arrivé chez le bot. Deux passages, mêmes chiffres à quelques dixièmes près :
+
+| Épreuve | mc-rs | BDS |
+|---|---|---|
+| Arrivée : vue complète après la connexion | 21,6 s | 9,5 s |
+| Vol en sprint, 30 s à 21,7 blocs/s : vue chargée en moyenne (minimum) | 98 % (91 %) | 100 % (99 %) |
+| Téléportation en (20 000, y, 20 000) : 50, 90 et 100 % de la vue | 7,6, 14,0 et 15,8 s | 5,4, 7,5 et 8,2 s |
+
+mc-rs charge la vue à environ 50 chunks/s, à l'arrivée comme après la téléportation, d'un débit constant du
+premier chunk au dernier. BDS n'envoie rien pendant 2 s, puis environ 200 chunks/s. Pendant le passage filmé
+avec `/genbench` (30 s de vol, 14 workers sur 16 threads), la file d'attente du joueur restait à 16, la
+valeur de `MAX_CHUNK_REQUESTS_AHEAD` (`connection/chunks.rs`), et un chunk coûtait 129 ms entre la demande au
+worker et la fin de l'éclairage. Au vol normal du créatif, l'écart ne se voit pas à l'écran (vidéos du
+11 décembre) ; il se voit à la téléportation, à l'arrivée et à toute vitesse au-delà du sprint.
+
 ## À reprendre
 
 Le coût du générateur. Un chunk `noise` coûte 57 ms de CPU sur un seul thread après la section « Générateur :
@@ -389,6 +409,10 @@ Remesuré ici, autre agent en cours sur la machine : 0,645 ms par appel, tick m
 
 Restent aussi :
 
+- Le débit de chargement des chunks d'un joueur, deux fois plus lent que BDS (section « Chargement des
+  chunks vu du client, contre BDS »). À voir d'abord : si la limite de 16 demandes en cours par joueur et
+  les 4 envois par tick de jeu fixent ce débit, puis le coût par chunk (129 ms mesurés par `/genbench`,
+  contre 57 ms de génération seule plus haut). Remesurer avec `bds-capture genbench` après chaque changement.
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
   suivante, avec capture de la pile d'appel, n'en a eu aucun.
 

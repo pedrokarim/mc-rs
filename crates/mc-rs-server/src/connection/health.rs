@@ -851,7 +851,6 @@ impl Connection {
     /// `Player::respawn` → `actuallyRespawn`, sur l'action RESPAWN du client (par PlayerAction ou
     /// par les actions de bloc de PlayerAuthInput).
     pub fn respawn(&mut self) -> Vec<Vec<u8>> {
-        use mc_rs_proto::packets::player::UpdateAbilities;
         if self.is_alive() {
             return Vec::new();
         }
@@ -943,12 +942,7 @@ impl Connection {
             .to_viewers
             .push((packet_id::SET_ACTOR_DATA, data));
         self.player.metadata_dirty = false;
-        let rid = self.entity_unique_id;
-        let abilities = match self.gamemode {
-            1 => UpdateAbilities::default_creative(rid, self.is_op),
-            3 => UpdateAbilities::default_spectator(rid, self.is_op),
-            _ => UpdateAbilities::default_survival(rid, self.is_op),
-        };
+        let abilities = self.abilities(self.gamemode);
         out.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
         self.push_inventory_sync(&mut out);
 

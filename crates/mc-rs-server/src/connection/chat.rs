@@ -146,12 +146,7 @@ impl Connection {
 
         // 2. UpdateAbilities -- per-gamemode. is_op est indépendant du gamemode
         // (PMMP NetworkSession::syncAbilities lit hasPermission(ROOT_OPERATOR)).
-        let is_op = self.is_op;
-        let abilities = match mode {
-            1 => UpdateAbilities::default_creative(self.entity_unique_id, is_op),
-            3 => UpdateAbilities::default_spectator(self.entity_unique_id, is_op),
-            _ => UpdateAbilities::default_survival(self.entity_unique_id, is_op),
-        };
+        let abilities = self.abilities(mode);
         responses
             .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
 

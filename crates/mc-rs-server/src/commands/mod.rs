@@ -38,6 +38,7 @@ mod defaultgamemode;
 mod dimension;
 mod dumpmemory;
 mod gc;
+mod genbench;
 mod menu;
 mod mf;
 mod pardon;
@@ -196,6 +197,7 @@ pub fn build_command_system() -> ServerCommandSystem {
     gc::register(&mut permissions, &mut map);
     dumpmemory::register(&mut permissions, &mut map);
     timings::register(&mut permissions, &mut map);
+    genbench::register(&mut permissions, &mut map);
     menu::register(&mut permissions, &mut map);
     mf::register(&mut permissions, &mut map);
     ban::register(&mut permissions, &mut map);
