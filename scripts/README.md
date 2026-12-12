@@ -119,7 +119,8 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes
   d'une classe), pré-script qui désactive des analyseurs, suivi d'une analyse en cours.
 
-Les benchmarks sont dans [`../benchmarks/`](../benchmarks/).
+Les mesures de performance sont rangées dans [`../benchmarks/`](../benchmarks/README.md), y compris celles de
+`bds-capture`.
 
 ## Releases (`release/`)
 

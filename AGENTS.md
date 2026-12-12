@@ -78,8 +78,9 @@ crates/
   `node scripts/docs-site/build.mjs` à partir de `scripts/docs-site/content/` : modifier les sources, jamais les
   pages de `docs/pages/`, puis relancer la construction.
 - `scripts/` : scripts Python d'import de données et outils de dev (`scripts/dev/`), voir leur README.
-- `benchmarks/rust/` (crate `benchmark` du workspace) et `benchmarks/compare/` (comparaison mc-rs,
-  PMMP et BDS en Python).
+- `benchmarks/` : mesures de performance, index dans [`benchmarks/README.md`](benchmarks/README.md)
+  (`micro/`, crate `benchmark` du workspace ; `servers/`, comparaison mc-rs, PMMP et BDS en Python ;
+  `genbench/`, pack BDS du banc de chargement des chunks).
 - `menu_forge/` : menus Menu Forge servis par le moteur `crates/mc-rs-server/src/menu_forge/`,
   espace de travail du studio (`workspace/`) et son export Bedrock (`export/`), voir
   [`dev-docs/32-MENU-FORGE.md`](dev-docs/32-MENU-FORGE.md). Dossier de contenu au même titre que
@@ -100,20 +101,16 @@ Ce fichier est la source des règles du projet, pour tous les agents. Codex, Cop
 le lisent directement ; `CLAUDE.md` l'importe pour Claude Code et n'ajoute que ce qui est propre à Claude.
 Une règle commune s'écrit ici, jamais dans `CLAUDE.md`.
 
+- Seuls `AGENTS.md` et `CLAUDE.md` sont versionnés. Les dossiers des agents (`.agents/`, `.claude/`,
+  `.codex/`) sont ignorés par git : ils restent sur le poste de chacun et n'entrent pas dans le dépôt public.
 - Skills du projet (compiler, tester, lancer et arrêter le serveur, lire ses journaux, commiter, monter de
   protocole, mettre à jour les références) : une seule copie, dans `.agents/skills/<nom>/SKILL.md`, où
-  Codex et Copilot les lisent. Claude Code ne lit que `.claude/skills/` :
-  `node scripts/dev/sync-agent-skills.mjs` y pose un lien (jonction sous Windows) vers chaque skill. Le
-  hook `SessionStart` de `.claude/settings.json` le lance à chaque session ; après l'ajout d'un skill, le
-  lancer à la main.
-- Versionnés : `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/settings.json`. Restent locaux, ignorés par
-  git : `.claude/settings.local.json` (permissions personnelles), `.codex/config.toml` (serveurs MCP,
-  qui peuvent porter des jetons), les liens de `.claude/skills/`, `.claude/worktrees/` et les fichiers de
-  session de Claude Code.
-- Le dépôt est public : aucun chemin de la machine, aucun jeton, aucune clé, aucun nom de compte dans
-  ces fichiers. Une configuration qui a besoin d'un secret le lit dans une variable d'environnement, ou
-  reste dans un fichier ignoré (`settings.local.json`, `.codex/config.toml`).
-  Les skills donnent des chemins relatifs à la racine du dépôt.
+  Codex et Copilot les lisent. Claude Code ne lit que `.claude/skills/` : `node .agents/sync-skills.mjs`
+  y pose un lien (jonction sous Windows) vers chaque skill, lancé par le hook `SessionStart` de
+  `.claude/settings.json`. Un worktree git ne reçoit que les fichiers versionnés : il n'a ni skills ni
+  réglages d'agent.
+- Ces fichiers ne portent ni chemin de la machine, ni jeton, ni clé, ni nom de compte. Une configuration
+  qui a besoin d'un secret le lit dans une variable d'environnement.
 
 ## Code legacy (supprimé)
 

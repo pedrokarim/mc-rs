@@ -11,7 +11,7 @@ members = [
     "crates/mc-rs-console",
     "crates/mc-rs-server",
     "crates/mc-rs-sim",
-    "benchmarks/rust",
+    "benchmarks/micro",
 ]
 exclude = ["crates/vendor/webrtc-ice"]
 

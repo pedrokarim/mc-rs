@@ -3,7 +3,7 @@
 MC-RS Benchmark Suite
 Compare mc-rs (Rust) vs PocketMine-MP (PHP) vs BDS (Mojang C++)
 
-Usage: python benchmarks/compare/bench.py
+Usage: python benchmarks/servers/bench.py
 """
 
 import json
@@ -452,7 +452,7 @@ def print_results_table(results: list[BenchmarkResult]):
 
 def save_results(results: list[BenchmarkResult]):
     """Save results to JSON."""
-    output_path = PROJECT_ROOT / "benchmarks" / "compare" / "results.json"
+    output_path = PROJECT_ROOT / "benchmarks" / "servers" / "results.json"
     data = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "config": {
@@ -775,7 +775,7 @@ def save_html(results: list[BenchmarkResult]):
 </body>
 </html>"""
 
-    output_path = PROJECT_ROOT / "benchmarks" / "compare" / "results.html"
+    output_path = PROJECT_ROOT / "benchmarks" / "servers" / "results.html"
     output_path.write_text(html, encoding="utf-8")
     log("bench", f"HTML report saved to {output_path}", "green")
 
