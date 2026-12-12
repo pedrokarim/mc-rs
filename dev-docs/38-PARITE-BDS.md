@@ -106,7 +106,8 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 ```
 
 `world` est facultatif (valeurs ci-dessus par défaut ; `generator` vaut `noise` ou `flat` ; `transport` vaut
-`raknet` pour un BDS en RakNet, seul transport où il accepte un joueur sans compte Xbox, NetherNet sinon). Le
+`raknet` dans les suites où entre un joueur sans compte Xbox : mc-rs, qui exige un compte en NetherNet, est
+alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit ce joueur en NetherNet). Le
 `setup` est joué avant les harnais et n'est pas comparé.
 
 Étapes (une action par entrée) :
@@ -387,15 +388,16 @@ Contraintes de BDS dont les suites tiennent compte :
   renvoyant l'inventaire à l'ouverture de l'établi suivant ;
 - un liquide posé par `/setblock` ne coule pas chez BDS tant qu'un voisin ne change pas : les harnais de
   liquides versent l'eau et la lave au seau ;
-- BDS n'accepte un joueur sans compte Xbox qu'en RakNet : `survie-deux-joueurs` passe BDS en
-  `transport=raknet` (`"world": {"transport": "raknet"}`).
+- Joueur sans compte Xbox : mc-rs ne le reçoit qu'en RakNet, BDS 1.26.66.1 aussi ; BDS 1.26.70.3 n'a plus RakNet
+  et, hors ligne (`online-mode=false`), le reçoit en NetherNet. Avec `"world": {"transport": "raknet"}`, le banc
+  joint mc-rs en RakNet et BDS en NetherNet (`survie-deux-joueurs`, `survie-regles`, refus).
 
 ### Refus de connexion
 
-Trois suites, en RakNet, mesurent la façon dont BDS refuse un joueur. L'étape `join` connecte un joueur de plus,
+Trois suites mesurent la façon dont BDS refuse un joueur (mc-rs joint en RakNet, BDS 1.26.70.3 en NetherNet). L'étape `join` connecte un joueur de plus,
 hors ligne, et range les paquets que le serveur lui envoie avec ceux du joueur du banc ; `protocol` lui fait
-annoncer un autre numéro de protocole. L'étape `ping` lit les joueurs et le maximum annoncés par la réponse au
-ping RakNet. Chaque harnais compare la suite des paquets de connexion (noms seulement), puis `PlayStatus` et
+annoncer un autre numéro de protocole. L'étape `ping` lit les joueurs et le maximum annoncés par la réponse à la
+découverte LAN NetherNet (port UDP 7551), qui remplace depuis BDS 1.26.70 la réponse au ping RakNet. Chaque harnais compare la suite des paquets de connexion (noms seulement), puis `PlayStatus` et
 `Disconnect` en entier.
 
 ```powershell
@@ -408,7 +410,12 @@ scripts\dev\bds_capture\bds-capture.exe parity -only refus-version,refus-plein,r
 | `refus-plein` | `42-refus-plein.json` | `max_players` 1 : le ping annonce « 1 joueur(s) sur 1 » ; le joueur de trop reçoit `NetworkSettings`, `ServerToClientHandshake`, puis `Disconnect` 25 (`ServerFull`) au message vide |
 | `refus-hors-ligne` | `43-refus-hors-ligne.json` | `online_mode` : un joueur hors ligne reçoit `NetworkSettings` puis `Disconnect` 46 (`NotAuthenticated`) au message vide, sans handshake |
 
-BDS ne répond au ping RakNet qu'avec `enable-lan-visibility=true` (`"lan_visibility": true` dans `world`).
+BDS ne répond à la découverte qu'avec `enable-lan-visibility=true`, mc-rs qu'avec `lan_visibility = true` dans
+`[nethernet]` (`"lan_visibility": true` dans `world` règle les deux). Au banc, mc-rs écoute sur le port de jeu plus 4
+(19149), BDS tenant 7551. Réponse relevée sur BDS 1.26.70.3 le 12 décembre 2026 : format 7, nom du serveur,
+protocole 2259, version `1.26.70`, monde, joueurs, maximum, mode de jeu, monde de l'éditeur et hardcore à faux,
+comptes Xbox acceptés, identité auto-signée acceptée seulement hors ligne, nonce de seize chiffres hexadécimaux tiré
+au démarrage, type de connexion 4 (signalisation par le réseau local). mc-rs envoie la même réponse.
 `max_players` est écrit à chaque suite (4 sans valeur dans `world`), sans quoi BDS garde celui de la suite
 précédente. Le joueur du banc est authentifié par Xbox : dans `refus-hors-ligne`, mc-rs vérifie son jeton
 auprès des services de Minecraft (`xbox_auth.rs`), et la suite demande un accès HTTPS sortant. Le 6 décembre
@@ -509,7 +516,9 @@ d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'ex
   `InventorySlot` de la fenêtre 120.
 - Armure usée : BDS annonce l'usure d'une pièce portée par un `PlayerArmorDamage` (case, puis valeur de
   `Damage` atteinte : 1, 2, 3, 4 pour quatre coups de zombie sur un plastron neuf) et ne renvoie pas la case ; le
-  client applique l'usure. mc-rs fait de même (agent parity).
+  client applique l'usure. mc-rs fait de même (agent parity). Les pièces usées par un même coup partent dans un
+  seul `PlayerArmorDamage` (BDS 1.26.70.3, plastron et casque sous `/damage` de 2 à 20 points, sonde du 12 décembre
+  2026) ; la chute et la magie n'usent pas l'armure, le feu et les projectiles l'usent comme un coup.
 - Armure brisée : le coup qui brise une pièce ne part pas en `PlayerArmorDamage`. BDS envoie la case vidée
   (`InventorySlot`, fenêtre 120) et le son `break` à hauteur des yeux (casque de fer passé de 165 à 166,
   `armure-brisee`). mc-rs envoyait un `PlayerArmorDamage` 166 et le son aux pieds.
@@ -1043,6 +1052,16 @@ passe les 53 harnais de `survie-vie`, `survie-blocs`, `survie-cultures` et `surv
 1.26.66.1. `culture` passe dans la suite entière. Il vérifie la présence des stades 0 et 7 et de la
 récolte. BDS envoie toujours les paquets de ces changements plusieurs fois.
 
+Le 12 décembre 2026, sur `chantier/survie` (base `main` 3b35da8, BDS 1.26.70.3, mc-rs en RakNet pour le banc),
+onze suites de survie et trois de refus : 139 harnais réussis sur 139. Le premier lancement donnait 99 sur 133 : les
+suites où entre un joueur sans compte Xbox ne joignaient plus BDS, qui n'a plus RakNet depuis 1.26.70.3. Le banc
+joint maintenant BDS en NetherNet, hors ligne, et l'étape `ping` lit la découverte LAN des deux serveurs. Restaient
+cinq écarts, dont trois venus de BDS 1.26.70.3 : `porte-de-fer` (moitié haute réécrite ouverte), `squelette-tir`
+(`bow.hit` typé `minecraft:arrow`) et `canne-cactus`, passé au rejeu (cactus de BDS resté sans pousse). Les deux autres,
+`coups-sur-zombie` et `usure-epee`, venaient d'un coup du zombie de BDS avant sa mort (`ActorEvent` 4, plastron usé
+d'un point de plus) : ce coup n'est pas revenu dans les deux lancements suivants. `redemarrage` passe dans les deux
+lancements complets.
+
 Le 6 décembre 2026, `retour` rejoué seul sur `agent/dimensions` (base `main` f064ad1, BDS 1.26.66.1)
 passe, puis `survie-nether` passe en entier. `/timings` remis à zéro avant l'aller, le binaire release
 présent à l'ouverture a chargé 12 chunks du Nether sur la boucle. Le chien de garde a signalé un
@@ -1051,6 +1070,8 @@ du binaire recompilé depuis f064ad1 a trouvé les chunks prêts, avec un maximu
 Avec le correctif, le maximum de la boucle est de 14,86 ms (`blocks`) et celui de `players` de 5,51 ms.
 Zéro chunk sur la boucle et zéro `FREEZE` sur l'aller et le retour des deux relances corrigées.
 
+Lancement du 12 décembre 2026 :
+
 | Suite | Réussis | Échecs |
 |---|---|---|
 | `survie-outils` | 10 / 10 | |
@@ -1058,7 +1079,7 @@ Zéro chunk sur la boucle et zéro `FREEZE` sur l'aller et le retour des deux re
 | `survie-blocs` | 9 / 9 | |
 | `survie-combat` | 8 / 8 | |
 | `survie-nether` | 4 / 4 | |
-| `survie-sauvegarde` | 5 / 6 | `redemarrage` (un point de santé, moment de la régénération) |
+| `survie-sauvegarde` | 6 / 6 | |
 | `survie-deux-joueurs` | 6 / 6 | |
 | `survie-liquides` | 12 / 12 | |
 | `survie-redstone` | 34 / 34 | |
