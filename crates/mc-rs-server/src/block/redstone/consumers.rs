@@ -142,6 +142,27 @@ mod tests {
     }
 
     #[test]
+    fn powered_iron_door_writes_its_open_state_in_both_halves() {
+        let mut cache = flat_cache("iron_door_power");
+        let y = ground(&mut cache);
+        let door = BLOCKS.get("minecraft:iron_door");
+        let lower = state::with_bool(door, "upper_block_bit", false).unwrap();
+        let upper = state::with_bool(door, "upper_block_bit", true).unwrap();
+        cache.set_block(0, y, 0, lower);
+        cache.set_block(0, y + 1, 0, upper);
+        run(&mut cache, 1);
+        let open = |cache: &crate::world::chunk_cache::ChunkCache, dy: i32| {
+            state::get_bool(block(cache, [0, y + dy, 0]), "open_bit").unwrap()
+        };
+        cache.set_block(1, y, 0, BLOCKS.get("minecraft:redstone_block"));
+        run(&mut cache, 1);
+        assert!(open(&cache, 0) && open(&cache, 1));
+        cache.set_block(1, y, 0, BLOCKS.air);
+        run(&mut cache, 1);
+        assert!(!open(&cache, 0) && !open(&cache, 1));
+    }
+
+    #[test]
     fn powered_tnt_is_ignited() {
         let mut cache = flat_cache("tnt_power");
         let y = ground(&mut cache);

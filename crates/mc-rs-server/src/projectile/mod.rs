@@ -997,12 +997,19 @@ impl Projectile {
                     self.critical = false;
                 }
                 self.metadata_dirty = true;
+                // BDS 1.26.70.3 (`survie-combat/squelette-tir`) : `bow.hit` porte le type de la flèche, qu'elle
+                // touche le joueur ou un bloc (1.26.66.1 l'envoyait sans type).
+                let payload = LevelSoundEvent::actor_sound(
+                    LevelSoundEvent::BOW_HIT,
+                    to_f32(self.position),
+                    self.kind.actor_type(),
+                    -1,
+                    false,
+                )
+                .encode();
                 if matches!(object, HitObject::Entity(_)) {
-                    // BDS 1.26.66.1 (`survie-combat/squelette`) : flèche plantée dans un joueur, `bow.hit`
-                    // part après le coup et le retrait de la flèche.
-                    let payload =
-                        LevelSoundEvent::non_actor(LevelSoundEvent::BOW_HIT, to_f32(self.position))
-                            .encode();
+                    // Flèche plantée dans un joueur : `bow.hit` part après le coup et le retrait de la flèche
+                    // (BDS 1.26.66.1, `survie-combat/squelette`).
                     events.push(Event::AfterSync(Box::new(Event::Broadcast {
                         dimension: self.dimension,
                         position: to_f32(self.position),
@@ -1010,7 +1017,7 @@ impl Projectile {
                         payload,
                     })));
                 } else {
-                    self.sound(events, LevelSoundEvent::BOW_HIT);
+                    self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
                 }
             }
             ProjectileKind::Snowball => {

@@ -98,7 +98,7 @@ impl Door {
 impl Door {
     /// Ouvre ou ferme la porte dont une moitié est en `pos`. Comme BDS 1.26.66.1 (relevé du bot) : l'ouverture est
     /// écrite dans la moitié basse seule, la haute garde `open_bit` 0 (PMMP l'écrit dans les deux, mais ne lit que
-    /// la basse). Le son porte l'état de la moitié basse avant le changement.
+    /// la basse). Une porte alimentée réécrit en plus sa moitié haute (plus bas). Le son porte l'état de la moitié basse avant le changement.
     fn set_open(w: &mut BlockWorld, pos: [i32; 3], id: u32, open: bool) -> bool {
         let Some((door, other)) = Self::merged(w, pos, id) else {
             return false;
@@ -203,13 +203,16 @@ impl Behavior for Door {
         };
         if let Some(open) = power_front(w, lower, &[lower, Facing::Up.side(lower)]) {
             if open != door.open && Self::set_open(w, pos, id, open) {
-                // Alimentée, la porte de BDS 1.26.66.1 réécrit aussi sa moitié haute, inchangée, dans le même
-                // paquet (banc de parité, `survie-redstone/porte-de-fer`) ; ouverte à la main, rien ne revient au
-                // joueur.
+                // Alimentée, la porte de BDS 1.26.70.3 réécrit aussi sa moitié haute dans le même paquet, avec
+                // `open_bit` à l'état de la porte (banc de parité, `survie-redstone/porte-de-fer` et
+                // `porte-de-fer-fermee` ; 1.26.66.1 la renvoyait inchangée). Ouverte à la main, rien ne revient
+                // au joueur.
                 let upper = Facing::Up.side(lower);
                 let upper_id = w.get(upper);
-                if DoorState::read(upper_id).is_some_and(|d| d.top) {
-                    w.set_without_update(upper, upper_id);
+                if let Some(mut top) = DoorState::read(upper_id).filter(|d| d.top) {
+                    top.open = open;
+                    let new_upper = top.write(upper_id).unwrap_or(upper_id);
+                    w.set_without_update(upper, new_upper);
                 }
             }
         }

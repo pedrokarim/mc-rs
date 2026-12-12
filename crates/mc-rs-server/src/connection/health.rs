@@ -557,14 +557,27 @@ impl Connection {
         }
     }
 
-    /// `Living::damageArmor`.
+    /// `Living::damageArmor`. Les pièces usées par un même coup partent dans un seul
+    /// PlayerArmorDamage, comme chez BDS 1.26.70.3 (plastron et casque sous `/damage`, de 2 à 20
+    /// points, sonde `sonde-plastron` de la doc 38).
     fn damage_armor(&mut self, damage: f32) {
         let removed = ((damage / 4.0).floor() as u32).max(1);
+        let mut pairs = Vec::new();
         for slot in 0..4 {
             let item = &self.inventory.armor[slot].item;
             if !item.is_air() && crate::armor::armor_info(item.id).is_some() {
-                self.damage_armor_slot(slot, removed);
+                pairs.extend(self.wear_armor_slot(slot, removed));
             }
+        }
+        self.send_armor_damage(&pairs);
+    }
+
+    fn send_armor_damage(&mut self, pairs: &[(i32, i16)]) {
+        if !pairs.is_empty() {
+            self.player.out.to_self.push((
+                packet_id::PLAYER_ARMOR_DAMAGE,
+                combat::player_armor_damage(pairs),
+            ));
         }
     }
 
@@ -579,6 +592,13 @@ impl Connection {
     /// vidée (InventorySlot, fenêtre 120) et le son de bris à hauteur des yeux (casque de fer à 165
     /// sur 166, `survie-combat/armure-brisee`).
     pub(super) fn damage_armor_slot(&mut self, slot: usize, amount: u32) {
+        let pairs: Vec<_> = self.wear_armor_slot(slot, amount).into_iter().collect();
+        self.send_armor_damage(&pairs);
+    }
+
+    /// Usure d'une pièce portée, sans l'annoncer : rend la case et la valeur de `Damage` atteinte
+    /// quand la pièce s'est usée sans se briser.
+    fn wear_armor_slot(&mut self, slot: usize, amount: u32) -> Option<(i32, i16)> {
         let mut item = self.inventory.armor[slot].item.clone();
         let before = crate::durability::damage_of(&item);
         let broken = crate::durability::apply_damage_with_unbreaking(
@@ -588,13 +608,6 @@ impl Connection {
         );
         let after = crate::durability::damage_of(&item);
         let worn = after > before;
-        if worn && !broken {
-            let pairs = [(slot as i32, after.min(i16::MAX as u32) as i16)];
-            self.player.out.to_self.push((
-                packet_id::PLAYER_ARMOR_DAMAGE,
-                combat::player_armor_damage(&pairs),
-            ));
-        }
         if broken {
             self.broadcast_sound_all(LevelSoundEvent::non_actor(
                 LevelSoundEvent::BREAK,
@@ -607,11 +620,15 @@ impl Connection {
                 ItemStack::AIR,
             );
             self.player.armor_dirty = true;
+            None
         } else if worn {
             if let Some(entry) = self.inventory.slot_mut(InvKey::Armor, slot) {
                 entry.item = item;
             }
             self.player.armor_dirty = true;
+            Some((slot as i32, after.min(i16::MAX as u32) as i16))
+        } else {
+            None
         }
     }
 
