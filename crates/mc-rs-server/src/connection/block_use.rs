@@ -10,6 +10,7 @@ use crate::block::behavior::{InteractContext, ItemChange, PlayerView, UiRequest}
 use crate::block::facing::Facing;
 use crate::block::interact::{self, UseContext};
 use crate::block::world::BlockWorld;
+use crate::inventory_manager::InvKey;
 use crate::item_entities::PendingItemEntitySpawn;
 
 use super::Connection;
@@ -174,6 +175,10 @@ impl Connection {
             let mut world = BlockWorld::new(&mut cache);
             let placed = interact::apply_placement(&mut world, &tx, block);
             crate::station::on_placed(&mut world, main.0, &item, ctx.face);
+            // PMMP `BaseSign::place` : le panneau est verrouillé pour le joueur qui le pose.
+            if crate::block::sign::is_sign(main.1) {
+                crate::block::sign::on_placed(&mut world, main.0, self.entity_unique_id);
+            }
             placed
         };
         // Lit et porte : BDS n'envoie pas au joueur les blocs de la pose (son client l'a prédite), hormis ceux que
@@ -205,6 +210,10 @@ impl Connection {
             crate::block::state::name(placed.replaced)
         );
         self.sync_used_blocks(clicked, interaction.face, responses);
+        // PMMP `BaseSign::onPostPlace` : éditeur du recto, tuile renvoyée avec lui (BDS, `debout-rotations`).
+        if crate::block::sign::is_sign(main.1) {
+            self.open_sign_editor(main.0, true, true, responses);
+        }
     }
 
     /// Java `EndCrystalItem::useOn`, première moitié : le bloc cliqué (quelle que soit la face) est de l'obsidienne
@@ -266,6 +275,27 @@ impl Connection {
         }
     }
 
+    /// Étagères alimentées échangées avec la barre (`block::shelf::swap_with_hotbar`) : seules les cases de barre
+    /// changées sont réécrites.
+    fn swap_shelves_with_hotbar(&mut self, members: &[[i32; 3]]) {
+        let before: [ItemStack; 9] = std::array::from_fn(|i| self.inventory.slots[i].item.clone());
+        let mut hotbar = before.clone();
+        {
+            let Ok(mut cache) = self.chunk_cache.lock() else {
+                return;
+            };
+            let mut world = BlockWorld::new(&mut cache);
+            crate::block::shelf::swap_with_hotbar(&mut world, members, &mut hotbar);
+        }
+        for (slot, (item, old)) in hotbar.into_iter().zip(before.iter()).enumerate() {
+            if &item != old {
+                self.inventory_manager
+                    .set_slot(&mut self.inventory, InvKey::Main, slot, item);
+            }
+        }
+        self.player.held_item_dirty = true;
+    }
+
     /// Applique ce qu'une interaction demande au joueur : fenêtre à ouvrir, message, lit où se coucher, item tenu
     /// consommé, usé ou remplacé, items rendus.
     fn apply_interaction(
@@ -291,6 +321,9 @@ impl Connection {
                     &open.encode(),
                 ));
             }
+            Some(UiRequest::SignEditor { front }) => {
+                self.open_sign_editor(pos, front, false, responses)
+            }
             None => {}
         }
         if let Some(message) = ctx.message {
@@ -304,6 +337,9 @@ impl Connection {
         }
         if let Some(head) = ctx.sleep_on {
             self.sleep_on(head, responses);
+        }
+        if let Some(members) = &ctx.hotbar_swap {
+            self.swap_shelves_with_hotbar(members);
         }
         if let Some(anchor) = ctx.respawn_anchor {
             self.set_anchor_spawn(anchor, ctx.face.index() as i32, responses);

@@ -214,6 +214,8 @@ les objets lâchés (`AddItemActor`, ordre libre) entre BDS 1.26.70.3 et mc-rs.
 | Pot à tessons | Recette multiple de l'établi : tessons dans l'ordre de la grille (haut, gauche, droite, bas) ; la pose et la casse les gardent | `tiles::decorated_pot_craft` |
 | Bibliothèque sculptée | Livre rangé dans la case visée (`books_stored`, tuile `Items` de six cases) ; à la hache, seuls les livres tombent | `tiles::ChiseledBookshelf`, block entity `ChiseledBookshelf` |
 | Pupitre | Le premier coup fait tomber le livre, puis le pupitre tombe | `Lectern::on_attack`, `on_break` |
+| Étagère | Objet posé ou repris dans la case visée (son `place_item`, `single_swap` pour un échange), tuile `Shelf` ; casse : l'étagère et ses objets | `block/shelf.rs`, `take_contents` ; suite `etageres` |
+| Panneau | Debout, mural ou suspendu, il rend son objet ; sans appui, il tombe (le suspendu au mur reste) | `block/sign.rs` ; suite `panneaux` (`casse-main`, `casse-support`) |
 
 
 ## 3. PMMP ou BDS : décisions
@@ -248,15 +250,11 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 - **Drops aléatoires** : tirés selon les fréquences observées sur BDS (§ 2 bis), pas selon la formule de BDS.
   Les probabilités rares (pomme des feuilles de chêne, 0,5 %) sont mal estimées avec 256 tirages ; la
   formule exacte serait à lire dans le binaire.
-- Étagère (`*_shelf`) : BDS rend l'objet posé dessus (son `place_item`, block entity `Shelf`) ; mc-rs n'a
-  ni l'interaction ni la tuile, l'étagère tombe seule (harnais `casse-tuiles/etagere`, en échec). Les cases
-  et le mode alimenté (échange de la rangée avec la barre d'inventaire) sont à relever sur BDS d'abord.
 - Plantes en pot hors de la liste de PMMP (pousses de cerisier et de chêne pâle, propagule, œillets) :
   acceptées sans relevé (`shortcut:` dans `tiles::is_pottable`).
 - Pot décoré : une face de brique s'écrit `""` dans `sherds` comme chez Allay, non relevé ; le pot à
   tessons brisé par un projectile non plus.
 - Coffre en cuivre : coffre simple, sans appariement en coffre double ni oxydation.
-- Panneaux : l'objet `*_sign` ne se pose pas (pas de bloc associé), donc pas de drop à mesurer.
 - **États sans relevé de BDS** (§ 2 bis) : blocs de chimie, verres durcis, moitiés hautes de portes, cœur de
   grinçant, soufre puissant : données de PMMP ou repli.
 - **XP** : celle de PMMP, `/loot` ne la produisant pas.
@@ -278,4 +276,5 @@ fleurs, recette du pot à tessons, cases de la bibliothèque sculptée), `item_e
 d'eau vérifié dans la palette), `passive_entities::tests::xp_splits_like_pmmp`.
 
 Banc de parité : suites `casse-conteneurs` et `casse-tuiles` (§ 2 ter), à lancer ensemble avec
-`bds-capture parity -only casse-conteneurs,casse-tuiles`.
+`bds-capture parity -only casse-conteneurs,casse-tuiles` (26 harnais sur 26 le 13 décembre 2026, étagère comprise).
+La casse des panneaux et des étagères est aussi dans les suites `panneaux` et `etageres`.

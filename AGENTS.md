@@ -175,9 +175,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
   23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), table du
   pack vanilla pour les doubles dalles data-driven, PMMP pour le reste. Conteneurs et blocs à tuile (lit, bannière,
-  pot de fleurs, cadre, pot décoré à tessons, bibliothèque sculptée) mesurés contre BDS par les suites
-  `casse-conteneurs` et `casse-tuiles` (25 harnais sur 26) ; reste l'étagère :
+  pot de fleurs, cadre, pot décoré à tessons, bibliothèque sculptée, étagère) mesurés contre BDS par les suites
+  `casse-conteneurs` et `casse-tuiles` (26 harnais sur 26) :
   [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
+- Panneaux (toutes essences, debout, au mur, suspendus) et étagères mesurés contre BDS 1.26.70.3 par les suites
+  `panneaux` (35 harnais sur 36) et `etageres` (15 sur 15) : pose, éditeur et texte, cire, teinture et encres,
+  cases, mode alimenté, casse ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Panneaux et étagères »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

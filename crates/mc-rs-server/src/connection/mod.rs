@@ -9,6 +9,7 @@ mod health;
 mod item_use;
 mod player_input;
 mod shield;
+mod signs;
 mod sleep;
 // Anciens formulaires de /menu : référence des tests de parité du moteur Menu Forge.
 #[cfg(test)]
@@ -132,15 +133,6 @@ pub struct PendingEntityAttack {
     pub action_type: u32,
 }
 
-/// BlockActorData reçu du client (sign edit, item_frame, etc.). main.rs
-/// décide quoi faire selon le type de bloc à `position` (sign → SignManager,
-/// item_frame → ItemFrameManager, etc.).
-#[derive(Debug, Clone)]
-pub struct PendingBlockActorUpdate {
-    pub position: (i32, i32, i32),
-    pub nbt: Vec<u8>,
-}
-
 /// Commande en attente d'exécution, avec l'origine envoyée par le client (`CommandRequest`) pour que
 /// la réponse lui revienne (`CommandOutput`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -248,9 +240,8 @@ pub struct Connection {
     pub pending_entity_attacks: Vec<PendingEntityAttack>,
     /// Montures, survol et clics sur les entités, commerce (`entity_interact`).
     pub entity_link: crate::entity_interact::PlayerLink,
-    /// BlockActorData (sign edit, item_frame, etc.) reçu du client. main.rs
-    /// décode + persiste dans SignManager + broadcast.
-    pub pending_block_actor_updates: Vec<PendingBlockActorUpdate>,
+    /// Panneau dont ce joueur tient l'éditeur (`block::sign`), libéré à son départ.
+    pub(super) editing_sign: Option<[i32; 3]>,
 
     // Server-driven Bedrock forms
     pub(super) next_form_id: u32,
@@ -414,7 +405,7 @@ impl Connection {
             pending_xp_drops: Vec::new(),
             pending_entity_attacks: Vec::new(),
             entity_link: Default::default(),
-            pending_block_actor_updates: Vec::new(),
+            editing_sign: None,
             inventory,
             inventory_manager: InventoryManager::new(),
             player_inventory_window_id: PLAYER_INVENTORY_SCREEN_ID,

@@ -286,33 +286,6 @@ impl Connection {
         }
     }
 
-    /// BlockActorData (0x38) S→C ET C→S. Reçu quand un client édite un bloc
-    /// avec NBT (sign, item_frame, command_block). Format :
-    ///   BlockPos (3 var_i32) + raw network NBT (terminé par TAG_End).
-    /// On le stocke dans pending_block_actor_updates pour que main.rs broadcast
-    /// + persist dans SignManager.
-    pub(super) fn handle_block_actor_data(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        let bx = reader.read_var_i32().unwrap_or(0);
-        let by = reader.read_var_i32().unwrap_or(0);
-        let bz = reader.read_var_i32().unwrap_or(0);
-        // Le reste = NBT brut jusqu'à TAG_End (auto-terminated).
-        let nbt_bytes = reader.remaining_bytes().to_vec();
-        info!(
-            "[{}] BlockActorData at ({},{},{}) nbt_len={}",
-            self.addr,
-            bx,
-            by,
-            bz,
-            nbt_bytes.len()
-        );
-        self.pending_block_actor_updates
-            .push(super::PendingBlockActorUpdate {
-                position: (bx, by, bz),
-                nbt: nbt_bytes,
-            });
-        Vec::new()
-    }
-
     /// Allumage d'un portail Nether (flint&steel sur obsidienne) : détecte un cadre
     /// valide et le remplit de blocs portail ; sinon pose un bloc de feu. (DIM-F)
     pub(super) fn try_light_nether_portal(

@@ -1,0 +1,310 @@
+//! Étagère (1.21.9+) : trois cases sur la face avant, échange avec l'objet tenu, mode alimenté où une chaîne de une à
+//! trois étagères s'échange avec la barre du joueur. PMMP s'arrête avant l'étagère : port d'Allay
+//! (`BlockShelfBaseComponentImpl`, `BlockEntityShelfContainerHolderComponentImpl`), mesuré contre BDS 1.26.70.3 par la
+//! suite `etageres` du banc de parité :
+//!
+//! - posée face au joueur, tuile `Shelf` sans `Items` tant que les trois cases sont vides ;
+//! - n'importe quel objet se pose, bloc compris, sur la bande utile de la face avant (hauteur 0,25 à 0,75) ;
+//! - sons au coin du bloc, avec l'état du bloc d'avant le changement : `place_item` (pose ou reprise),
+//!   `single_swap` (échange de deux objets), `multi_swap`, `activate`, `deactivate` ;
+//! - chaque changement d'état (alimentation, type de chaîne) renvoie la tuile, comme BDS.
+
+use super::behavior::{Behavior, InteractContext, ItemChange, PlaceContext, Transaction};
+use super::facing::Facing;
+use super::families::oriented;
+use super::redstone::is_powered;
+use super::state;
+use super::world::BlockWorld;
+use crate::block_entities::{BlockEntity, BlockEntityKind};
+use mc_rs_proto::packets::player::ItemStack;
+
+/// Cases d'une étagère (Allay `ContainerTypes.SHELF`).
+pub const SLOTS: usize = 3;
+/// Étagères au plus dans une chaîne : neuf cases pour neuf cases de barre.
+const MAX_CHAIN: usize = 3;
+
+const SOUND_PLACE_ITEM: &str = "place_item";
+const SOUND_SINGLE_SWAP: &str = "single_swap";
+const SOUND_MULTI_SWAP: &str = "multi_swap";
+const SOUND_ACTIVATE: &str = "activate";
+const SOUND_DEACTIVATE: &str = "deactivate";
+
+const POWERED: &str = "powered_bit";
+const CHAIN_TYPE: &str = "powered_shelf_type";
+
+/// `<essence>_shelf` (la bibliothèque, `bookshelf`, n'en est pas une).
+pub fn is_shelf_name(short: &str) -> bool {
+    short.ends_with("_shelf")
+}
+
+pub fn is_shelf(id: u32) -> bool {
+    is_shelf_name(state::short_name(id))
+}
+
+fn powered(id: u32) -> bool {
+    state::get_bool(id, POWERED).unwrap_or(false)
+}
+
+/// Case visée sur la face avant : position le long de la face, de gauche à droite pour qui la regarde, en tiers
+/// (Allay `calculateSlot`).
+fn slot_at(facing: Facing, click: [f32; 3]) -> usize {
+    let along = facing.rotate_y(false);
+    let (dx, dz) = match along {
+        Facing::East => (1.0, 0.0),
+        Facing::West => (-1.0, 0.0),
+        Facing::South => (0.0, 1.0),
+        _ => (0.0, -1.0),
+    };
+    let mut distance = click[0] * dx + click[2] * dz;
+    if distance < 0.0 {
+        distance += 1.0;
+    }
+    if distance < 1.0 / 3.0 {
+        0
+    } else if distance < 2.0 / 3.0 {
+        1
+    } else {
+        2
+    }
+}
+
+/// Étagère alimentée de même orientation en `pos` : elle rejoint la chaîne (Allay `isConnectableShelf`).
+fn connectable(w: &BlockWorld, pos: [i32; 3], facing: Facing) -> bool {
+    let id = w.get(pos);
+    is_shelf(id) && powered(id) && oriented::read_horizontal(id) == Some(facing)
+}
+
+/// Chaîne de `origin`, de gauche à droite : deux étagères au plus à sa gauche, puis elle, puis la droite jusqu'à trois
+/// (Allay `collectChain`).
+fn chain(w: &BlockWorld, origin: [i32; 3], facing: Facing) -> Vec<[i32; 3]> {
+    let left = facing.rotate_y(true);
+    let right = facing.rotate_y(false);
+    let mut chain = Vec::with_capacity(MAX_CHAIN);
+    let mut current = left.side(origin);
+    while chain.len() < MAX_CHAIN - 1 && connectable(w, current, facing) {
+        chain.insert(0, current);
+        current = left.side(current);
+    }
+    chain.push(origin);
+    current = right.side(origin);
+    while chain.len() < MAX_CHAIN && connectable(w, current, facing) {
+        chain.push(current);
+        current = right.side(current);
+    }
+    chain
+}
+
+/// Écrit l'état `id` de l'étagère en `pos` s'il change, et renvoie sa tuile comme BDS. Rend `true` si l'état a changé.
+fn set_state(w: &mut BlockWorld, pos: [i32; 3], id: u32) -> bool {
+    if w.get(pos) == id {
+        return false;
+    }
+    w.set(pos, id);
+    w.send_block_entity(pos);
+    true
+}
+
+/// Types de la chaîne de `pos` : 0 seule, 3 à gauche, 2 au milieu, 1 à droite (Allay `updateChainConnections`).
+/// Rend `true` si l'étagère `pos` elle-même a changé.
+fn update_chain(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
+    let Some(facing) = oriented::read_horizontal(w.get(pos)) else {
+        return false;
+    };
+    let mut origin_changed = false;
+    let members = chain(w, pos, facing);
+    let last = members.len() - 1;
+    for (i, &member) in members.iter().enumerate() {
+        let kind = match i {
+            _ if last == 0 => 0,
+            0 => 3,
+            i if i == last => 1,
+            _ => 2,
+        };
+        if let Some(next) = state::with_int(w.get(member), CHAIN_TYPE, kind) {
+            let changed = set_state(w, member, next);
+            origin_changed |= changed && member == pos;
+        }
+    }
+    origin_changed
+}
+
+/// Suit la puissance reçue (Allay `onNeighborUpdate`) : alimentée, la chaîne se reforme ; coupée, l'étagère redevient
+/// seule et les chaînes voisines se reforment.
+fn update_power(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    let should = is_powered(w, pos);
+    if should == powered(id) {
+        return;
+    }
+    let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
+    if should {
+        // Un seul changement d'état chez BDS (alimentation et type de chaîne ensemble) : une seule tuile renvoyée.
+        if let Some(next) = state::with_bool(id, POWERED, true) {
+            w.set(pos, next);
+            if !update_chain(w, pos) {
+                w.send_block_entity(pos);
+            }
+        }
+        w.world_sound_with_data(SOUND_ACTIVATE, corner, id as i32);
+        return;
+    }
+    let next = state::with_bool(id, POWERED, false).and_then(|n| state::with_int(n, CHAIN_TYPE, 0));
+    if let Some(next) = next {
+        set_state(w, pos, next);
+    }
+    if let Some(facing) = oriented::read_horizontal(id) {
+        for side in [facing.rotate_y(true), facing.rotate_y(false)] {
+            let neighbour = side.side(pos);
+            if connectable(w, neighbour, facing) {
+                update_chain(w, neighbour);
+            }
+        }
+    }
+    w.world_sound_with_data(SOUND_DEACTIVATE, corner, id as i32);
+}
+
+/// Tuile de l'étagère en `pos`, créée si elle manque.
+fn tile_mut<'a>(w: &'a mut BlockWorld, pos: [i32; 3]) -> &'a mut BlockEntity {
+    if !w
+        .block_entity(pos)
+        .is_some_and(|be| be.kind == BlockEntityKind::Shelf)
+    {
+        w.set_block_entity(BlockEntity::new(BlockEntityKind::Shelf, pos));
+    }
+    w.block_entity_mut(pos).expect("tuile posée juste avant")
+}
+
+/// Étagère posée par commande : tuile neuve, envoyée deux fois comme BDS après `/setblock` (suite `etageres`).
+pub fn on_command_set(w: &mut BlockWorld, pos: [i32; 3]) {
+    if !is_shelf(w.get(pos)) {
+        return;
+    }
+    w.set_block_entity(BlockEntity::new(BlockEntityKind::Shelf, pos));
+    w.send_block_entity(pos);
+    w.send_block_entity(pos);
+}
+
+/// Échange les cases de la chaîne `members` avec la barre (Allay `performMultiSwap`) : une étagère prend les cases 6
+/// à 8, deux les cases 3 à 8, trois toute la barre. Rend les objets de barre retirés, case par case, et envoie la
+/// tuile de chaque étagère.
+pub fn swap_with_hotbar(w: &mut BlockWorld, members: &[[i32; 3]], hotbar: &mut [ItemStack; 9]) {
+    let offset = (MAX_CHAIN - members.len().min(MAX_CHAIN)) * SLOTS;
+    for (i, &pos) in members.iter().enumerate() {
+        if !is_shelf(w.get(pos)) {
+            continue;
+        }
+        let be = tile_mut(w, pos);
+        for slot in 0..SLOTS {
+            let bar = offset + i * SLOTS + slot;
+            if bar >= hotbar.len() {
+                break;
+            }
+            std::mem::swap(&mut be.items[slot], &mut hotbar[bar]);
+        }
+        w.send_block_entity(pos);
+    }
+}
+
+/// Allay `BlockShelfBaseComponentImpl`.
+pub struct Shelf;
+
+pub static SHELF: Shelf = Shelf;
+
+impl Behavior for Shelf {
+    /// Face avant tournée vers le joueur (`pose-orientations`).
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        oriented::place_facing_opposite(ctx, tx)
+    }
+
+    /// Posée alimentée : BDS la pose éteinte puis l'allume au tick suivant (`pose-alimentee`).
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if is_powered(w, pos) {
+            w.schedule(pos, 1);
+        }
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        update_power(w, pos, id);
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        update_power(w, pos, id);
+    }
+
+    /// Allay `onInteract` : face avant, bande utile, sans se baisser. Alimentée, la chaîne s'échange avec la barre ;
+    /// sinon la case visée s'échange avec la pile tenue, ou en reçoit une copie en créatif.
+    fn on_interact(
+        &self,
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        id: u32,
+        ctx: &mut InteractContext,
+    ) -> bool {
+        let Some(player) = ctx.player else {
+            return false;
+        };
+        let Some(facing) = oriented::read_horizontal(id) else {
+            return false;
+        };
+        if player.sneaking || ctx.face != facing || !(0.25..=0.75).contains(&ctx.click[1]) {
+            return false;
+        }
+        let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
+        if powered(id) {
+            ctx.hotbar_swap = Some(chain(w, pos, facing));
+            w.world_sound_with_data(SOUND_MULTI_SWAP, corner, id as i32);
+            return true;
+        }
+        let slot = slot_at(facing, ctx.click);
+        let held = if ctx.item.is_air() || ctx.item.count == 0 {
+            ItemStack::AIR
+        } else {
+            ctx.item.clone()
+        };
+        let be = tile_mut(w, pos);
+        let previous = std::mem::replace(&mut be.items[slot], held.clone());
+        let sound = if !held.is_air() && !previous.is_air() && !player.creative {
+            SOUND_SINGLE_SWAP
+        } else {
+            SOUND_PLACE_ITEM
+        };
+        if !player.creative {
+            ctx.item_change = ItemChange::Replace(previous);
+        }
+        w.world_sound_with_data(sound, corner, id as i32);
+        w.send_block_entity(pos);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::block::facing::Axis;
+
+    #[test]
+    fn slots_follow_bds_clicks() {
+        // `cases-trois` : face au sud, x = 0,17 / 0,5 / 0,83 → cases 0, 1, 2 ; `cases-est` : face à l'ouest,
+        // z = 0,17 → 0, z = 0,83 → 2.
+        assert_eq!(slot_at(Facing::South, [0.17, 0.5, 1.0]), 0);
+        assert_eq!(slot_at(Facing::South, [0.5, 0.5, 1.0]), 1);
+        assert_eq!(slot_at(Facing::South, [0.83, 0.5, 1.0]), 2);
+        assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.17]), 0);
+        assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.83]), 2);
+    }
+
+    #[test]
+    fn shelf_names() {
+        assert!(is_shelf_name("oak_shelf"));
+        assert!(is_shelf_name("poplar_shelf"));
+        assert!(!is_shelf_name("bookshelf"));
+        assert!(!is_shelf_name("chiseled_bookshelf"));
+    }
+
+    #[test]
+    fn rotation_axis_matches_allay() {
+        // Allay `BlockFace::rotateYCCW` : sud → est ; `rotateY` : sud → ouest (gauche de qui regarde la face).
+        assert_eq!(Facing::South.rotate_y(false), Facing::East);
+        assert_eq!(Facing::South.rotate_y(true), Facing::West);
+        assert_eq!(Facing::South.rotate_y(true).axis(), Axis::X);
+    }
+}

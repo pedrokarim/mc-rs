@@ -41,6 +41,11 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         "comparator" => "unpowered_comparator",
         // Bannière murale choisie à la pose (`tiles::Banner`).
         "banner" => "standing_banner",
+        // Panneaux : variante murale ou suspendue choisie à la pose (`sign::Sign`).
+        sign if sign.ends_with("_sign") => {
+            return super::sign::block_for_item(sign)
+                .and_then(|block| state::default_state(&format!("minecraft:{block}")));
+        }
         other => other,
     };
     state::default_state(block)
@@ -167,8 +172,15 @@ pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction, item_block: u32) ->
             b.on_post_place(w, pos, id);
         }
     }
-    if let Some(&(pos, _)) = tx.blocks.first() {
-        w.block_sound(LevelSoundEvent::PLACE, pos, item_block);
+    if let Some(&(pos, id)) = tx.blocks.first() {
+        // BDS joue la pose d'un panneau au coin du bloc, avec l'état posé, celle des autres blocs au centre, avec
+        // l'état de l'objet (suites `panneaux`, `etageres`).
+        if super::sign::is_sign(id) {
+            let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
+            w.block_sound_at(LevelSoundEvent::PLACE, corner, id);
+        } else {
+            w.block_sound(LevelSoundEvent::PLACE, pos, item_block);
+        }
     }
     Placed {
         blocks: tx.blocks.clone(),

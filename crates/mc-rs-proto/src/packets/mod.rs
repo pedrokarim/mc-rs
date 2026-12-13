@@ -128,6 +128,8 @@ pub mod packet_id {
     pub const VIRTUAL_CONTAINER_CLOSE: u32 = 0x16F;
     /// Garnitures d'armure (gophertunnel `IDTrimData` = 302).
     pub const TRIM_DATA: u32 = 0x12E;
+    /// Ouverture de l'éditeur d'un panneau (PMMP `ProtocolInfo::OPEN_SIGN_PACKET`, gophertunnel `IDOpenSign` = 303).
+    pub const OPEN_SIGN: u32 = 0x12F;
     /// Structures jigsaw (gophertunnel `IDJigsawStructureData` = 313).
     pub const JIGSAW_STRUCTURE_DATA: u32 = 0x139;
     /// Formes de blocs (gophertunnel `IDVoxelShapes` = 337).

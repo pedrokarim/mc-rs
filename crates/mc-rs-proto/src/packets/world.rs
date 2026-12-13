@@ -1386,6 +1386,26 @@ impl LevelEventGeneric {
     }
 }
 
+// ── OpenSign (S→C, 0x12F) ──
+
+/// Ouvre l'éditeur du panneau en `position`, recto ou verso (PMMP `OpenSignPacket`, gophertunnel `OpenSign` :
+/// position en trois VarInt32 signés, puis un booléen ; schéma Mojang `OpenSignPacketPayload`).
+pub struct OpenSign {
+    pub position: [i32; 3],
+    pub front: bool,
+}
+
+impl OpenSign {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(16);
+        for v in self.position {
+            w.write_var_i32(v);
+        }
+        w.write_bool(self.front);
+        w.into_bytes()
+    }
+}
+
 // ── LevelSoundEvent (S→C, 0x7B) ──
 
 pub struct LevelSoundEvent {

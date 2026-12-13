@@ -65,6 +65,9 @@ Avant comparaison, ce qui change d'une session à l'autre est remplacé :
   `AddActor`) ;
 - états de blocs : le hash réseau de BDS et l'indice de palette de mc-rs deviennent le même texte,
   `minecraft:stone_slab[minecraft:vertical_half="bottom"]`, d'après `canonical_block_states.nbt` ;
+- `ExtraData` des sons de bloc (`place`, `break`, `hit`, `item.use.on`, et ceux de l'étagère : `place_item`,
+  `single_swap`, `multi_swap`, `activate`, `deactivate`) : même texte d'état de bloc, sauf -1 (son sans bloc) ;
+- `LockedForEditingBy` d'une tuile de panneau : `$self` ou `$entity`, -1 (« personne ») gardé tel quel ;
 - identifiants de pile d'items (`StackNetworkID`) : `$stack` ;
 - nom, XUID et identité du joueur : `$player`, `$xuid`, `$uuid` (le pseudo du compte Xbox n'apparaît pas
   dans les rapports) ;
@@ -121,6 +124,8 @@ alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit c
 | `{"break": [x, y, z], "face": 1, "ticks": 20}` | cassage maintenu `ticks` ticks (0 en créatif) |
 | `{"place": [x, y, z], "face": 1}` | clic de l'item tenu sur la face du bloc |
 | `{"use": [x, y, z], "face": 1}` | même clic joint au `PlayerAuthInput` (`ItemInteractionData`) après 150 ms de regard vers la face ; BDS n'ouvre un conteneur ou un poste que par cette voie |
+| `{"use": [x, y, z], "face": 3, "at": [0.17, 0.5, 1]}` | même clic, sur le point `at` du bloc (0 à 1 sur chaque axe) au lieu du centre de la face : case d'une étagère |
+| `{"sign_text": [x, y, z], "text": "…", "back": true}` | texte d'une face de panneau renvoyé par le client (`BlockActorData` copié de la dernière tuile reçue pour cette position), recto sans `back` ; lignes séparées par `\n` |
 | `{"hotbar": 0}` | slot tenu |
 | `{"respawn": true}` | demande de réapparition après la mort |
 | `{"stack": [actions]}` | demande de pile jointe au `PlayerAuthInput` suivant, avec attente de sa réponse (3 s) |
@@ -302,6 +307,49 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 - Un `MobEffect` (avant le système d'effets) et les synchronisations d'inventaire de `/enchant` et
   `/replaceitem` étaient chiffrés deux fois : le client perdait la connexion au premier `/effect`.
 
+### Panneaux et étagères
+
+Relevés sur BDS 1.26.70.3 par les suites `panneaux` (36 harnais) et `etageres` (15 harnais), portés dans
+`block/sign.rs`, `connection/signs.rs` et `block/shelf.rs`.
+
+Panneaux :
+
+- Blocs : `standing_sign`, `wall_sign` pour le chêne, `darkoak_*` pour le chêne noir, `<essence>_standing_sign` et
+  `<essence>_wall_sign` pour les autres, `<essence>_hanging_sign` pour tous (peuplier compris). Debout,
+  `ground_sign_direction` suit la formule de PMMP ; au mur, `facing_direction` est la face cliquée.
+- Suspendu sous un bloc plein : `attached_bit` 0, orientation opposée au regard. Sous une barrière ou en se
+  baissant : centré, `attached_bit` 1, `facing_direction` 0 (2 chez PMMP), rotation du regard. Contre un côté :
+  règle de Java (`WallHangingSignBlock::getStateForPlacement`), première direction du regard hors de l'axe de la
+  face cliquée qui donne un panneau qui tient, calcul en flottants 32 bits (au nord exact, l'ouest passe avant
+  l'est). PMMP se trompe sur un des quatre cas relevés.
+- Tuile `Sign`, `HangingSign` pour un panneau suspendu : `FrontText` et `BackText` (`Text`, `TextOwner`, `FilteredText`,
+  `SignTextColor`, `IgnoreLighting`, `HideGlowOutline`, `PersistFormatting`), `IsWaxed`, `LockedForEditingBy`,
+  `BlockEntityVersion`, sans `isMovable`. Posé, le panneau est verrouillé pour le joueur, la tuile part deux fois
+  puis `OpenSign`. Le son de pose part du coin du bloc avec l'état posé (les autres blocs : centre, état de l'objet).
+- Texte : accepté du seul joueur qui tient le verrou, tel quel (lignes, codes de format) jusqu'à 512 caractères ;
+  au-delà, ignoré sans réponse. `TextOwner` prend le XUID de l'éditeur, le verrou retombe à -1. Sans le verrou ou
+  sur un panneau ciré, la tuile est renvoyée au seul joueur.
+- Clic : panneau ciré, son `block.sign.waxed_interact_fail` ; éditeur ouvert (par ce joueur ou un autre), rien ;
+  teinture (événement 1065), encre lumineuse ou sac d'encre (1066), sur une face écrite et seulement s'ils changent
+  quelque chose ; cire (2030, au centre) même sur une face vide ; sinon l'éditeur de la face vue. La poudre d'os,
+  le lapis-lazuli et les fèves de cacao ne teignent pas ; la teinture noire remet le noir par défaut.
+- Casse : chaque panneau rend son objet. Sans appui, le debout, le mural et les suspendus au plafond tombent ; le
+  suspendu au mur reste.
+- Écart connu (`texte-sauvegarde`) : après un redémarrage, BDS renvoie la tuile pendant l'envoi des chunks.
+
+Étagères :
+
+- Posée face au joueur (`minecraft:cardinal_direction`), tuile `Shelf` envoyée deux fois, sans `Items` tant que
+  les trois cases sont vides, puis trois entrées dont les vides (`Count` 0, `Name` vide), un objet-bloc avec son
+  état `Block`. `/setblock` envoie aussi la tuile deux fois.
+- Clic sur la face avant, hauteur 0,25 à 0,75, case par tiers de gauche à droite (Allay `calculateSlot`) :
+  n'importe quel objet se pose, bloc compris, la pile entière. Son `place_item` pour une pose ou une reprise,
+  `single_swap` pour un échange, au coin du bloc. En créatif, l'objet tenu est copié.
+- Alimentée (redstone) : `powered_bit`, son `activate` ou `deactivate` ; chaîne de trois étagères au plus de même
+  orientation, `powered_shelf_type` 3 à gauche, 2 au milieu, 1 à droite. Un clic échange la chaîne avec la
+  barre, alignée à droite (une étagère : cases 6 à 8), son `multi_swap`. Chaque changement d'état renvoie la tuile.
+- Casse : l'étagère et ses objets tombent (harnais `casse-tuiles/etagere`).
+
 ### Limites du banc
 
 - Le bot joue le client comme `scenario.go` : il acquitte chaque `MovePlayer` par le drapeau
@@ -365,6 +413,9 @@ Hors partie, `casse-conteneurs` et `casse-tuiles` (`60-casse-conteneurs.json`, `
 en survie des conteneurs garnis et des blocs à tuile (lit, bannière, pot de fleurs, cadre, pot décoré, pot à
 tessons fabriqué à l'établi, bibliothèque sculptée, étagère, double dalle de béton) et comparent les objets
 lâchés ([`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 2 ter).
+
+Hors partie encore, `panneaux` et `etageres` (`64-panneaux.json`, `65-etageres.json`) posent des panneaux de
+toutes essences et des étagères, les éditent ou les garnissent, puis les cassent (constat ci-dessous).
 
 Hors partie aussi, `equipement-des-mobs` (`45-equipement-des-mobs.json`) pose chaque case d'équipement d'un zombie, d'une vache et d'un cheval par `/replaceitem entity` : réponses de la commande, `MobEquipment` et `MobArmourEquipment`.
 

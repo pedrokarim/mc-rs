@@ -98,7 +98,8 @@ pub fn take_contents(w: &mut BlockWorld, pos: [i32; 3], id: u32) -> Vec<ItemStac
     if !matches!(
         state::short_name(id),
         "decorated_pot" | "chiseled_bookshelf"
-    ) {
+    ) && !crate::block::shelf::is_shelf(id)
+    {
         return Vec::new();
     }
     let Some(be) = w.block_entity_mut(pos) else {
@@ -156,6 +157,12 @@ pub fn on_placed(w: &mut BlockWorld, pos: [i32; 3], item: &ItemStack) {
         "flower_pot" => BlockEntity::new(BlockEntityKind::FlowerPot, pos),
         "frame" | "glow_frame" => BlockEntity::new(BlockEntityKind::ItemFrame, pos),
         "chiseled_bookshelf" => BlockEntity::new(BlockEntityKind::ChiseledBookshelf, pos),
+        // Tuile envoyée deux fois, comme BDS (pose puis `UpdateBlock` 19, suite `etageres`).
+        short if super::shelf::is_shelf_name(short) => {
+            w.set_block_entity(BlockEntity::new(BlockEntityKind::Shelf, pos));
+            w.send_block_entity(pos);
+            BlockEntity::new(BlockEntityKind::Shelf, pos)
+        }
         _ => return,
     };
     w.set_block_entity(be);
@@ -630,8 +637,10 @@ impl Behavior for ChiseledBookshelf {
     }
 }
 
-/// Item compound d'une case de la bibliothèque (liste `Items` de six cases, vides comprises, comme BDS).
-pub fn bookshelf_items_nbt(be: &BlockEntity) -> NbtTag {
+/// Liste `Items` d'une tuile à cases fixes, vides comprises, sans `Slot`, comme BDS : six cases de la bibliothèque
+/// sculptée, trois de l'étagère. Un objet-bloc porte son état (`Block` : `name`, `states`, `version`), relevé sur
+/// l'étagère (`etageres/bloc-en-main`).
+pub fn positional_items_nbt(be: &BlockEntity) -> NbtTag {
     let empty = || {
         let mut tag = NbtCompound::new();
         tag.insert("Count".into(), NbtTag::Byte(0));
@@ -641,7 +650,7 @@ pub fn bookshelf_items_nbt(be: &BlockEntity) -> NbtTag {
         tag
     };
     NbtTag::List(
-        (0..6)
+        (0..be.items.len())
             .map(|slot| {
                 let tag = be
                     .items
@@ -651,6 +660,14 @@ pub fn bookshelf_items_nbt(be: &BlockEntity) -> NbtTag {
                     .map(|mut tag| {
                         tag.remove("Slot");
                         tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
+                        let item = &be.items[slot];
+                        let block = u32::try_from(item.block_runtime_id)
+                            .ok()
+                            .filter(|&id| id != 0)
+                            .or_else(|| crate::inventory::item_to_block(item.id));
+                        if let Some(block) = block {
+                            tag.insert("Block".into(), NbtTag::Compound(state::to_nbt(block)));
+                        }
                         tag
                     })
                     .unwrap_or_else(empty);
@@ -673,6 +690,7 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
         "frame" | "glow_frame" => &ITEM_FRAME,
         "decorated_pot" => &DECORATED_POT,
         "chiseled_bookshelf" => &CHISELED_BOOKSHELF,
+        short if super::shelf::is_shelf_name(short) => &super::shelf::SHELF,
         _ => return None,
     })
 }

@@ -142,7 +142,6 @@ pub mod scoreboard;
 #[allow(dead_code)]
 mod server_state;
 mod shutdown_signals;
-pub mod sign_storage;
 #[allow(dead_code)]
 pub mod skins;
 #[allow(dead_code)]
@@ -318,7 +317,6 @@ async fn main() {
     let mut item_entities = ItemEntityManager::new();
     let mut block_entities = crate::block::entities::BlockEntities::new();
     let mut mob_entities = MobEntityManager::new();
-    let mut sign_manager = crate::sign_storage::SignManager::new();
     let mut crafting_manager = crate::crafting::CraftingManager::default();
     let recipes = crate::recipes_bds::register_all(&mut crafting_manager);
     tracing::info!(
@@ -1010,49 +1008,6 @@ async fn main() {
                         &mut raknet,
                     );
                 }
-                drop(phase);
-                let phase = crate::timings::phase("containers");
-
-                // Process pending BlockActorData updates (sign edit / etc.) :
-                //   - Décode NBT, persiste dans SignManager
-                //   - Broadcast aux autres joueurs en réémettant le packet.
-                let mut pending_block_actor: Vec<(std::net::SocketAddr, crate::connection::PendingBlockActorUpdate)> = Vec::new();
-                for (addr, conn) in connections.iter_mut() {
-                    let updates = std::mem::take(&mut conn.pending_block_actor_updates);
-                    for u in updates {
-                        pending_block_actor.push((*addr, u));
-                    }
-                }
-                for (sender_addr, upd) in pending_block_actor {
-                    // Persist sign data si le NBT est un sign valide.
-                    if let Some(sign_data) = crate::sign_storage::parse_sign_nbt(&upd.nbt) {
-                        info!(
-                            "[{}] Sign edit at {:?}: front={:?} back={:?}",
-                            sender_addr, upd.position, sign_data.front.text, sign_data.back.text
-                        );
-                        sign_manager.set(upd.position, sign_data);
-                    }
-                    // Broadcast à tous les joueurs (y compris l'éditeur pour
-                    // confirmation server-authoritative).
-                    let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(upd.nbt.len() + 12);
-                    writer.write_var_i32(upd.position.0);
-                    writer.write_var_i32(upd.position.1);
-                    writer.write_var_i32(upd.position.2);
-                    // NBT réseau brut, SANS préfixe de longueur (BedrockProtocol
-                    // `BlockActorDataPacket` : `writeByteArray` ; gophertunnel `io.NBT`).
-                    writer.write_raw(&upd.nbt);
-                    let payload = writer.into_bytes();
-                    for (addr, conn) in connections.iter_mut() {
-                        if !conn.is_in_game() {
-                            continue;
-                        }
-                        let bytes = conn
-                            .encode_compressed_packet(packet_id::BLOCK_ACTOR_DATA, &payload);
-                        let prepared = conn.prepare_for_send(bytes);
-                        raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
-                    }
-                }
-
                 drop(phase);
                 // Ordonnanceur des plugins : il compte en ticks de jeu (20 par seconde), comme le
                 // `TaskScheduler` de PocketMine-MP.
@@ -3697,6 +3652,7 @@ fn process_peer_events(
                         // rendues avant la sauvegarde).
                         conn.stop_sleep();
                         conn.close_current_window(&mut Vec::new());
+                        conn.release_sign();
                         if let Some(ref xuid) = conn.xuid {
                             let save_data = conn.save_data();
                             if let Err(e) = player_data::save_player(

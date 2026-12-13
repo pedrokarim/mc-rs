@@ -1,0 +1,1811 @@
+{
+  "suite": "etageres",
+  "description": "Étagères (1.21.9+) : pose, trois cases, reprise des objets, mode alimenté et chaîne d'échange avec la barre, casse, en survie.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -6 198 -6 6 199 6 stone"
+    },
+    {
+      "command": "/fill -6 200 -6 6 205 6 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 1000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "pose-orientations",
+      "domain": "etageres",
+      "description": "Étagère en chêne posée sur le sol par un joueur qui regarde au nord, au sud, à l'est puis à l'ouest.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s oak_shelf 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 200 2.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            0,
+            199,
+            0
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 -3.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            0,
+            199,
+            -2
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/tp @s -3.5 200 3.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            -2,
+            199,
+            3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/tp @s 3.5 200 -4.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            1,
+            199,
+            -5
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -3,
+              200,
+              -5
+            ],
+            "to": [
+              2,
+              200,
+              3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -5
+            ],
+            "to": [
+              2,
+              200,
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "pose-variantes",
+      "domain": "etageres",
+      "description": "Étagères de quatre essences posées contre un mur (face nord d'un bloc) et sur un bloc.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s spruce_shelf"
+        },
+        {
+          "command": "/give @s cherry_shelf"
+        },
+        {
+          "command": "/give @s crimson_shelf"
+        },
+        {
+          "command": "/give @s poplar_shelf"
+        },
+        {
+          "command": "/setblock 0 200 -3 stone"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 2 200 -3 stone"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "place": [
+            0,
+            200,
+            -3
+          ],
+          "face": 3
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "place": [
+            2,
+            200,
+            -3
+          ],
+          "face": 3
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "place": [
+            0,
+            200,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 3
+        },
+        {
+          "place": [
+            -2,
+            199,
+            -2
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -2
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "cases-trois",
+      "domain": "etageres",
+      "description": "Diamants, émeraudes et lingots d'or posés par clics à x = 0,17, 0,5 et 0,83 de la face avant d'une étagère face au sud.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond 3"
+        },
+        {
+          "command": "/give @s emerald 2"
+        },
+        {
+          "command": "/give @s gold_ingot"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.83,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cases-est",
+      "domain": "etageres",
+      "description": "Même pose sur une étagère face à l'est, clics à z = 0,17 et 0,83.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 2 200 0 oak_shelf [\"minecraft:cardinal_direction\"=\"west\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/tp @s -0.5 200 0.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond"
+        },
+        {
+          "command": "/give @s emerald"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4,
+          "at": [
+            0.0,
+            0.5,
+            0.17
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4,
+          "at": [
+            0.0,
+            0.5,
+            0.83
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "blocks": {
+            "from": [
+              2,
+              200,
+              0
+            ],
+            "to": [
+              2,
+              200,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "reprise",
+      "domain": "etageres",
+      "description": "Diamant posé au milieu, repris à main vide, puis émeraude posée sur un lingot d'or (échange).",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond"
+        },
+        {
+          "command": "/give @s emerald"
+        },
+        {
+          "command": "/give @s gold_ingot"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 3
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "hors-zone",
+      "domain": "etageres",
+      "description": "Clics sur l'étagère hors de la bande utile (y = 0,1 et 0,9), sur un côté et sur le dessus, diamant en main.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.1,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.9,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 5,
+          "at": [
+            1.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 1,
+          "at": [
+            0.5,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "blocks": {
+            "from": [
+              -1,
+              200,
+              -3
+            ],
+            "to": [
+              1,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bloc-en-main",
+      "domain": "etageres",
+      "description": "Bloc de pierre et étagère tenus en main, cliqués sur la face avant.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s stone"
+        },
+        {
+          "command": "/give @s oak_shelf"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.83,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "blocks": {
+            "from": [
+              -1,
+              200,
+              -3
+            ],
+            "to": [
+              1,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "creatif",
+      "domain": "etageres",
+      "description": "En créatif, diamant posé sur une case puis main vide sur la même case.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "alimentee",
+      "domain": "etageres",
+      "description": "Étagère seule alimentée puis coupée par un bloc de redstone posé et retiré dessous.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 stone"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "chaine",
+      "domain": "etageres",
+      "description": "Trois étagères côte à côte face au sud, alimentées une à une, puis celle du milieu coupée.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock -1 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 1 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock -1 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 1 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 stone"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "echange-chaine",
+      "domain": "etageres",
+      "description": "Barre pleine, trois étagères alimentées, clic sur celle du milieu : échange avec toute la barre, puis second clic.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock -1 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 1 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock -1 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock 1 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond 1"
+        },
+        {
+          "command": "/give @s emerald 2"
+        },
+        {
+          "command": "/give @s gold_ingot 3"
+        },
+        {
+          "command": "/give @s iron_ingot 4"
+        },
+        {
+          "command": "/give @s coal 5"
+        },
+        {
+          "command": "/give @s apple 6"
+        },
+        {
+          "command": "/give @s bread 7"
+        },
+        {
+          "command": "/give @s stick 8"
+        },
+        {
+          "command": "/give @s arrow 9"
+        },
+        {
+          "hotbar": 4
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            1,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ],
+          "order": "any"
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echange-seule",
+      "domain": "etageres",
+      "description": "Barre pleine, une étagère alimentée seule avec un diamant dans sa case de gauche, clic : échange avec les cases 6 à 8.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 0 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s diamond 1"
+        },
+        {
+          "command": "/give @s emerald 2"
+        },
+        {
+          "command": "/give @s gold_ingot 3"
+        },
+        {
+          "command": "/give @s iron_ingot 4"
+        },
+        {
+          "command": "/give @s coal 5"
+        },
+        {
+          "command": "/give @s apple 6"
+        },
+        {
+          "command": "/give @s bread 7"
+        },
+        {
+          "command": "/give @s stick 8"
+        },
+        {
+          "command": "/give @s arrow 9"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "BlockActorData"
+          ],
+          "order": "any"
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "pose-alimentee",
+      "domain": "etageres",
+      "description": "Étagère posée par le joueur sur un bloc de redstone.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 199 -2 redstone_block"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s oak_shelf"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "place": [
+            0,
+            199,
+            -2
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent",
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "casse-objets",
+      "domain": "etageres",
+      "description": "Étagère garnie de trois objets cassée à la hache.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/give @s netherite_axe"
+        },
+        {
+          "command": "/give @s diamond 3"
+        },
+        {
+          "command": "/give @s emerald"
+        },
+        {
+          "command": "/give @s gold_ingot 5"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.17,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 3
+        },
+        {
+          "use": [
+            0,
+            200,
+            -2
+          ],
+          "face": 3,
+          "at": [
+            0.83,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            0,
+            200,
+            -2
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        },
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "casse-vide",
+      "domain": "etageres",
+      "description": "Étagère vide cassée à la main.",
+      "steps": [
+        {
+          "command": "/fill -6 200 -6 6 205 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock 0 200 -2 oak_shelf [\"minecraft:cardinal_direction\"=\"south\"]"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            0,
+            200,
+            -2
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        },
+        {
+          "blocks": {
+            "from": [
+              -2,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              201,
+              -1
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

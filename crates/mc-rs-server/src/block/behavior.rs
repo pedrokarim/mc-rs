@@ -93,6 +93,8 @@ pub enum UiRequest {
     Station(crate::station::Station),
     /// Livre d'un pupitre (`ContainerOpen` de type `LECTERN`, sans fenêtre côté serveur).
     Lectern,
+    /// Éditeur d'un panneau (`OpenSign`), recto ou verso.
+    SignEditor { front: bool },
 }
 
 /// Contexte d'une interaction (PMMP `Block::onInteract($item, $face, $clickVector, $player, &$returnedItems)`).
@@ -116,6 +118,9 @@ pub struct InteractContext {
     pub message: Option<&'static str>,
     /// Nourriture mangée (PMMP `Human::applyConsumptionResults` : faim, saturation), gâteau.
     pub food: Option<(u8, f32)>,
+    /// Étagères alimentées dont les cases s'échangent avec la barre du joueur, de gauche à droite (Allay
+    /// `BlockShelfBaseComponentImpl::performMultiSwap`).
+    pub hotbar_swap: Option<Vec<[i32; 3]>>,
 }
 
 impl InteractContext {
@@ -133,6 +138,7 @@ impl InteractContext {
             respawn_anchor: None,
             message: None,
             food: None,
+            hotbar_swap: None,
         }
     }
 

@@ -57,7 +57,7 @@ impl Connection {
             }
             UiRequest::EnderChest => WindowSource::EnderChest,
             UiRequest::Station(s) => WindowSource::Station(s),
-            UiRequest::Lectern => return,
+            UiRequest::Lectern | UiRequest::SignEditor { .. } => return,
         };
         let window = OpenWindow {
             source,

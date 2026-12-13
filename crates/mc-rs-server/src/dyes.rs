@@ -42,26 +42,33 @@ impl DyeColor {
         }
     }
 
-    /// RGB couleur pour le rendu / signs / banners.
+    /// Couleur de la teinture, PMMP `DyeColor::getRgbValue` (rouge 0xB02E26 relevé sur BDS 1.26.70.3 : texte de
+    /// panneau teint, suite `panneaux`).
     pub fn rgb(&self) -> (u8, u8, u8) {
         match self {
-            Self::White => (255, 255, 255),
-            Self::Orange => (216, 127, 51),
-            Self::Magenta => (178, 76, 216),
-            Self::LightBlue => (102, 153, 216),
-            Self::Yellow => (229, 229, 51),
-            Self::Lime => (127, 204, 25),
-            Self::Pink => (242, 127, 165),
-            Self::Gray => (76, 76, 76),
-            Self::LightGray => (153, 153, 153),
-            Self::Cyan => (76, 127, 153),
-            Self::Purple => (127, 63, 178),
-            Self::Blue => (51, 76, 178),
-            Self::Brown => (102, 76, 51),
-            Self::Green => (102, 127, 51),
-            Self::Red => (153, 51, 51),
-            Self::Black => (25, 25, 25),
+            Self::White => (0xf0, 0xf0, 0xf0),
+            Self::Orange => (0xf9, 0x80, 0x1d),
+            Self::Magenta => (0xc7, 0x4e, 0xbd),
+            Self::LightBlue => (0x3a, 0xb3, 0xda),
+            Self::Yellow => (0xfe, 0xd8, 0x3d),
+            Self::Lime => (0x80, 0xc7, 0x1f),
+            Self::Pink => (0xf3, 0x8b, 0xaa),
+            Self::Gray => (0x47, 0x4f, 0x52),
+            Self::LightGray => (0x9d, 0x9d, 0x97),
+            Self::Cyan => (0x16, 0x9c, 0x9c),
+            Self::Purple => (0x89, 0x32, 0xb8),
+            Self::Blue => (0x3c, 0x44, 0xaa),
+            Self::Brown => (0x83, 0x54, 0x32),
+            Self::Green => (0x5e, 0x7c, 0x16),
+            Self::Red => (0xb0, 0x2e, 0x26),
+            Self::Black => (0x1d, 0x1d, 0x21),
         }
+    }
+
+    /// Teinture d'un objet `minecraft:<couleur>_dye`.
+    pub fn from_dye_item(name: &str) -> Option<Self> {
+        let color = name.strip_prefix("minecraft:")?.strip_suffix("_dye")?;
+        Self::all().into_iter().find(|c| c.identifier() == color)
     }
 
     pub fn all() -> [Self; 16] {
@@ -97,6 +104,6 @@ mod tests {
 
     #[test]
     fn red_rgb() {
-        assert_eq!(DyeColor::Red.rgb(), (153, 51, 51));
+        assert_eq!(DyeColor::Red.rgb(), (0xb0, 0x2e, 0x26));
     }
 }

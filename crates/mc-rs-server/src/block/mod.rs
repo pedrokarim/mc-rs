@@ -16,6 +16,8 @@ pub mod physics;
 pub mod projectile_hit;
 pub mod redstone;
 pub mod server;
+pub mod shelf;
+pub mod sign;
 pub mod state;
 pub mod tiles;
 pub mod updater;

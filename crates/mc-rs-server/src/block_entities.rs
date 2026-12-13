@@ -23,6 +23,8 @@ pub enum BlockEntityKind {
     BrewingStand,
     EnchantingTable,
     Sign,
+    /// Panneau suspendu : même tuile que `Sign`, identifiant `HangingSign` chez BDS.
+    HangingSign,
     Bed,
     Banner,
     MobSpawner,
@@ -60,10 +62,17 @@ pub enum BlockEntityKind {
     Beehive,
     /// Bibliothèque sculptée : six cases de livres (`Items`, cases vides comprises, rangées par indice).
     ChiseledBookshelf,
+    /// Étagère : trois cases (`block::shelf`).
+    Shelf,
 }
 
 impl BlockEntityKind {
     /// Identifiant string PMMP `TileFactory::TILE_*`.
+    /// Tuile de panneau, debout, mural ou suspendu (`block::sign`).
+    pub fn is_sign(&self) -> bool {
+        matches!(self, Self::Sign | Self::HangingSign)
+    }
+
     pub fn identifier(&self) -> &'static str {
         match self {
             Self::Chest | Self::DoubleChest => "Chest",
@@ -78,6 +87,7 @@ impl BlockEntityKind {
             Self::BrewingStand => "BrewingStand",
             Self::EnchantingTable => "EnchantTable",
             Self::Sign => "Sign",
+            Self::HangingSign => "HangingSign",
             Self::Bed => "Bed",
             Self::Banner => "Banner",
             Self::MobSpawner => "MobSpawner",
@@ -106,6 +116,7 @@ impl BlockEntityKind {
             Self::DecoratedPot => "DecoratedPot",
             Self::Beehive => "Beehive",
             Self::ChiseledBookshelf => "ChiseledBookshelf",
+            Self::Shelf => "Shelf",
         }
     }
 
@@ -122,6 +133,7 @@ impl BlockEntityKind {
             Self::Campfire => Some(4),
             Self::Crafter => Some(9),
             Self::ChiseledBookshelf => Some(6),
+            Self::Shelf => Some(crate::block::shelf::SLOTS),
             _ => None,
         }
     }
@@ -143,8 +155,6 @@ pub struct BlockEntity {
     pub position: [i32; 3],
     /// Items (si inventory-backed). Size = kind.inventory_size().unwrap_or(0).
     pub items: Vec<ItemStack>,
-    /// Texte pour signs (4 lignes + flags). Pour signs seulement.
-    pub sign_text: Option<[String; 4]>,
     /// Custom name (pour chest / furnace avec renaming anvil).
     pub custom_name: Option<String>,
     /// Fours, alambic, feu de camp, balise, coffre double, crafteur (`station::BlockData`).
@@ -184,7 +194,6 @@ impl BlockEntity {
             kind,
             position,
             items,
-            sign_text: None,
             custom_name: None,
             data: crate::station::BlockData::for_kind(kind),
             record_item_id: None,
@@ -209,29 +218,6 @@ impl BlockEntity {
         be
     }
 
-    pub fn new_sign(position: [i32; 3]) -> Self {
-        Self {
-            kind: BlockEntityKind::Sign,
-            position,
-            items: vec![],
-            sign_text: Some([String::new(), String::new(), String::new(), String::new()]),
-            custom_name: None,
-            data: Default::default(),
-            record_item_id: None,
-            spawn_entity: None,
-            note: 0,
-            output_signal: 0,
-            transfer_cooldown: 0,
-            page: 0,
-            piston: None,
-            moving: None,
-            exit_portal: None,
-            exit_check_pending: false,
-            extra_nbt: NbtCompound::new(),
-            loot: None,
-        }
-    }
-
     /// Tire le butin en attente dans les cases, comme BDS au premier accès au contenu.
     pub fn unpack_loot(&mut self) {
         if let Some(loot) = self.loot.take() {
@@ -253,7 +239,10 @@ impl BlockEntity {
         c.insert("x".into(), NbtTag::Int(self.position[0]));
         c.insert("y".into(), NbtTag::Int(self.position[1]));
         c.insert("z".into(), NbtTag::Int(self.position[2]));
-        c.insert("isMovable".into(), NbtTag::Byte(1));
+        // BDS n'envoie pas `isMovable` pour un panneau ni pour une étagère (suites `panneaux` et `etageres`).
+        if !self.kind.is_sign() && self.kind != BlockEntityKind::Shelf {
+            c.insert("isMovable".into(), NbtTag::Byte(1));
+        }
         if let Some(name) = &self.custom_name {
             c.insert("CustomName".into(), NbtTag::String(name.clone()));
         }
@@ -361,8 +350,18 @@ impl BlockEntity {
             BlockEntityKind::ChiseledBookshelf => {
                 c.insert(
                     "Items".into(),
-                    crate::block::tiles::bookshelf_items_nbt(self),
+                    crate::block::tiles::positional_items_nbt(self),
                 );
+            }
+            // BDS : `Items` absent tant que les trois cases sont vides.
+            BlockEntityKind::Shelf => {
+                c.insert("BlockEntityVersion".into(), NbtTag::Int(0));
+                if self.items.iter().any(|it| !it.is_air()) {
+                    c.insert(
+                        "Items".into(),
+                        crate::block::tiles::positional_items_nbt(self),
+                    );
+                }
             }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
@@ -472,6 +471,8 @@ impl BlockEntity {
                 | BlockEntityKind::Vault
                 | BlockEntityKind::DecoratedPot
                 | BlockEntityKind::Beehive
+                | BlockEntityKind::Sign
+                | BlockEntityKind::HangingSign
         ) {
             be.extra_nbt = c
                 .iter()
@@ -491,6 +492,9 @@ impl BlockEntity {
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
         }
+        if kind.is_sign() {
+            crate::block::sign::complete(&mut be);
+        }
         if let (BlockEntityKind::DecoratedPot, Some(NbtTag::Compound(ic))) = (kind, c.get("item")) {
             be.items = vec![item_from_compound(ic).map_or(ItemStack::AIR, |(_, it)| it)];
         }
@@ -499,10 +503,13 @@ impl BlockEntity {
         {
             be.extra_nbt.insert("ItemRotation".into(), rotation.clone());
         }
-        if let (BlockEntityKind::ChiseledBookshelf, Some(NbtTag::List(books))) =
-            (kind, c.get("Items"))
+        if let (
+            BlockEntityKind::ChiseledBookshelf | BlockEntityKind::Shelf,
+            Some(NbtTag::List(books)),
+        ) = (kind, c.get("Items"))
         {
-            for (slot, tag) in books.iter().enumerate().take(6) {
+            let slots = be.items.len();
+            for (slot, tag) in books.iter().enumerate().take(slots) {
                 if let NbtTag::Compound(ic) = tag {
                     be.items[slot] = item_from_compound(ic).map_or(ItemStack::AIR, |(_, it)| it);
                 }
@@ -590,6 +597,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Beacon" => BlockEntityKind::Beacon,
         "Crafter" => BlockEntityKind::Crafter,
         "Sign" => BlockEntityKind::Sign,
+        "HangingSign" => BlockEntityKind::HangingSign,
         "EnderChest" => BlockEntityKind::EnderChest,
         "Barrel" => BlockEntityKind::Barrel,
         "Music" => BlockEntityKind::NoteBlock,
@@ -612,6 +620,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "DecoratedPot" => BlockEntityKind::DecoratedPot,
         "Beehive" => BlockEntityKind::Beehive,
         "ChiseledBookshelf" => BlockEntityKind::ChiseledBookshelf,
+        "Shelf" => BlockEntityKind::Shelf,
         _ => return None,
     })
 }
@@ -694,10 +703,21 @@ mod tests {
     }
 
     #[test]
-    fn sign_has_no_items_but_text() {
-        let be = BlockEntity::new_sign([0, 64, 0]);
+    fn sign_tile_matches_bds() {
+        let be = crate::block::sign::new_tile(BlockEntityKind::Sign, [0, 64, 0], 7);
         assert_eq!(be.items.len(), 0);
-        assert!(be.sign_text.is_some());
+        let c = be.to_compound();
+        assert!(!c.contains_key("isMovable"));
+        assert!(matches!(c.get("LockedForEditingBy"), Some(NbtTag::Long(7))));
+        let loaded = BlockEntity::from_compound(&c).expect("tuile relue");
+        assert!(matches!(
+            loaded.extra_nbt.get("LockedForEditingBy"),
+            Some(NbtTag::Long(-1))
+        ));
+        assert!(matches!(
+            loaded.extra_nbt.get("FrontText"),
+            Some(NbtTag::Compound(_))
+        ));
     }
 
     #[test]
