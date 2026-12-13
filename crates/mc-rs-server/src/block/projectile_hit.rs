@@ -32,21 +32,26 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
     }
 }
 
-/// Pot brisé (BDS : particule de destruction, quatre briques, son `shatter_pot` au coin du bloc avec son état) :
-/// il lâche aussi l'objet qu'il contenait.
-// shortcut: mc-rs ne garde pas les tessons d'un pot, qui lâche toujours quatre briques ; à reprendre quand le bloc
-// les enregistrera
+/// Pot brisé (BDS : particule de destruction, quatre briques, son `shatter_pot` au coin du bloc avec son état) :
+/// il lâche ses quatre faces, un tesson pour une face décorée et une brique pour une face nue, puis l'objet qu'il
+/// contenait. Les tessons sont ceux de l'entité de bloc (`sherds`, posés par les structures) ; une face vide
+/// (`""`) ou `minecraft:brick` est une brique, comme le pot sans tesson relevé sur BDS.
+// shortcut: le pot fabriqué avec des tessons n'en garde pas (ni la recette multiple de l'établi ni la pose ne les
+// écrivent) ; le pot à tessons brisé n'est pas relevé sur BDS, à faire avec ce craft dans un harnais
 fn shatter_pot(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     use mc_rs_proto::packets::world::LevelEvent;
     w.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
-    let content = w
-        .block_entity(pos)
-        .and_then(|be| be.items.first().cloned())
-        .filter(|item| !item.is_air());
+    let (faces, content) = match w.block_entity(pos) {
+        Some(be) => (
+            pot_faces(&be.extra_nbt),
+            be.items.first().cloned().filter(|item| !item.is_air()),
+        ),
+        None => (pot_faces(&mc_rs_nbt::NbtCompound::new()), None),
+    };
     if w.rules().do_tile_drops {
-        for _ in 0..4 {
-            if let Some(brick) = item_stack("minecraft:brick", 1) {
-                w.drop_item(center(pos), brick);
+        for face in faces {
+            if let Some(stack) = item_stack(&face, 1) {
+                w.drop_item(center(pos), stack);
             }
         }
     }
@@ -56,6 +61,21 @@ fn shatter_pot(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     w.remove_block_entity(pos);
     w.remove(pos);
     w.world_block_sound("shatter_pot", pos, id);
+}
+
+/// Les quatre faces d'un pot décoré, en noms d'objets : le tesson de chaque face de `sherds`, une brique pour une
+/// face nue ou absente.
+fn pot_faces(nbt: &mc_rs_nbt::NbtCompound) -> Vec<String> {
+    let sherds = match nbt.get("sherds") {
+        Some(mc_rs_nbt::NbtTag::List(list)) => list.as_slice(),
+        _ => &[],
+    };
+    (0..4)
+        .map(|i| match sherds.get(i) {
+            Some(mc_rs_nbt::NbtTag::String(name)) if !name.is_empty() => name.clone(),
+            _ => "minecraft:brick".to_string(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -100,5 +120,47 @@ mod tests {
             true
         ));
         assert_eq!(cache.get_block(2, y, 0), BLOCKS.air);
+    }
+
+    #[test]
+    fn shattered_pot_drops_its_sherds() {
+        use crate::block_entities::{BlockEntity, BlockEntityKind};
+        use mc_rs_nbt::NbtTag;
+        let mut cache = flat_cache("pot_sherds");
+        let y = ground(&mut cache);
+        cache.set_block(0, y, 0, BLOCKS.get("minecraft:decorated_pot"));
+        let mut be = BlockEntity::new(BlockEntityKind::DecoratedPot, [0, y, 0]);
+        be.extra_nbt.insert(
+            "sherds".into(),
+            NbtTag::List(vec![
+                NbtTag::String("minecraft:arms_up_pottery_sherd".into()),
+                NbtTag::String("minecraft:brick".into()),
+                NbtTag::String(String::new()),
+                NbtTag::String("minecraft:skull_pottery_sherd".into()),
+            ]),
+        );
+        cache.set_block_entity(be);
+        cache.block_updates.rules.projectiles_can_break_blocks = true;
+        assert!(break_on_impact(
+            &mut BlockWorld::new(&mut cache),
+            [0, y, 0],
+            false
+        ));
+        let names: Vec<&str> = cache
+            .block_updates
+            .effects
+            .drops
+            .iter()
+            .filter_map(|(_, item)| crate::player::items::item_name(item))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "minecraft:arms_up_pottery_sherd",
+                "minecraft:brick",
+                "minecraft:brick",
+                "minecraft:skull_pottery_sherd"
+            ]
+        );
     }
 }

@@ -308,13 +308,18 @@ impl Connection {
         responses
     }
 
-    /// Joueur mort hors de l'Overworld qui clique sur « Réapparaître » : avant les deux Respawn, BDS 1.26.66.1
-    /// le fait passer dans l'Overworld (harnais `dimensions/mort-dans-le-nether`). Premier temps : le joueur
-    /// passe dans l'Overworld, pour que le point de réapparition y soit cherché (`respawn_target`, `spawnRadius`).
-    pub(super) fn enter_overworld_for_respawn(&mut self, responses: &mut Vec<Vec<u8>>) {
+    /// Joueur mort hors de la dimension de son point de réapparition qui clique sur « Réapparaître » : avant
+    /// les deux Respawn, BDS 1.26.66.1 le fait passer dans cette dimension (harnais `dimensions/mort-dans-le-nether`,
+    /// vers l'Overworld). Premier temps : le joueur y passe, pour que le point de réapparition y soit cherché
+    /// (`respawn_target`, `spawnRadius`).
+    pub(super) fn enter_dimension_for_respawn(
+        &mut self,
+        dimension: i32,
+        responses: &mut Vec<Vec<u8>>,
+    ) {
         self.close_current_window(responses);
-        self.current_dimension = 0;
-        self.chunk_cache = self.worlds.arc(0);
+        self.current_dimension = dimension;
+        self.chunk_cache = self.worlds.arc(dimension);
         self.sent_chunks.clear();
         self.chunk_load_queue.clear();
         self.visible_entities.clear();
@@ -322,17 +327,18 @@ impl Connection {
         self.last_chunk_z = (self.position[2].floor() as i32) >> 4;
     }
 
-    /// Second temps de [`Self::enter_overworld_for_respawn`] : ChangeDimension au bloc annoncé par le Respawn
+    /// Second temps de [`Self::enter_dimension_for_respawn`] : ChangeDimension au bloc annoncé par le Respawn
     /// « recherche du point », sans drapeau `respawn`, suivi du compte des joueurs endormis, des chunks autour de
     /// la position de la mort et de l'ack. Pas de MovePlayer : la réapparition déplace le joueur.
     pub(super) fn send_respawn_dimension_change(
         &mut self,
+        dimension: i32,
         spawn_block: [f32; 3],
         responses: &mut Vec<Vec<u8>>,
     ) {
         let [px, py, pz] = self.position.map(|v| v.floor() as i32);
         let change = ChangeDimension {
-            dimension: 0,
+            dimension,
             position: spawn_block,
             respawn: false,
             loading_screen_id: None,

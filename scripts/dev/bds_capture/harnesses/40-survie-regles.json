@@ -574,7 +574,7 @@
     {
       "name": "tnt-sans-decroissance",
       "domain": "regles",
-      "description": "tntExplosionDropDecay à faux (défaut) : TNT au centre d'un cube de terre de 3 × 3 × 3 posé sur l'obsidienne, alimentée par un bloc de redstone ; chacun des 26 blocs cassés lâche son objet.",
+      "description": "tntExplosionDropDecay à faux (défaut) : TNT au centre d'un cube de terre de 3 × 3 × 3 posé sur l'obsidienne, alimentée par un bloc de redstone ; chacun des 26 blocs cassés lâche son objet, regroupés en piles de 16 au plus (25 terres en 16 + 9, le bloc de redstone).",
       "steps": [
         {"command": "/kill @e[type=item]"},
         {"command": "/fill 16 196 16 24 199 24 obsidian"},
@@ -586,7 +586,7 @@
         {"command": "/kill @e[type=tnt]"}
       ],
       "compare": [
-        {"label": "objets lâchés", "packets": ["AddItemActor"], "fields": ["Item.Stack.Count"], "order": "sum", "tolerance": 0.5},
+        {"label": "piles lâchées", "packets": ["AddItemActor"], "fields": ["Item.Stack.ItemType.NetworkID", "Item.Stack.Count"], "order": "any"},
         {"blocks": {"from": [19, 200, 19], "to": [21, 202, 21]}}
       ]
     },
@@ -732,7 +732,6 @@
       "name": "armure-visible",
       "domain": "regles",
       "description": "invisibleArmor à faux (défaut) : plastron et casque posés par la console sur le second joueur puis sur le joueur du banc ; paquets d'armure reçus.",
-      "known": "mc-rs envoie un MobArmourEquipment par tick avec toute l'armure, BDS un par pièce changée dans l'ordre des changements (shortcut dans `flush_player_state`).",
       "steps": [
         {"player2": {"wait": "1s"}},
         {"console": "tp Survivant2 2.5 200 0.5"},
@@ -755,7 +754,6 @@
       "name": "armure-invisible",
       "domain": "regles",
       "description": "invisibleArmor à vrai : mêmes pièces d'armure ; ce que le serveur envoie encore aux joueurs.",
-      "known": "mc-rs envoie un MobArmourEquipment par tick avec toute l'armure, BDS un par pièce changée dans l'ordre des changements (shortcut dans `flush_player_state`).",
       "steps": [
         {"console": "gamerule invisibleArmor true"},
         {"player2": {"wait": "1s"}},
@@ -774,6 +772,77 @@
       "compare": [
         {"packets": ["MobArmourEquipment"], "ignore": ["EntityRuntimeID"]},
         {"packets": ["GameRulesChanged"]}
+      ]
+    },
+    {
+      "name": "distributeur-projectiles",
+      "domain": "regles",
+      "description": "projectilesCanBreakBlocks à vrai : distributeurs chargés d'une boule de neige et d'un œuf, tournés vers un pot décoré ; les deux partent en projectiles et brisent chacun leur pot (quatre briques).",
+      "steps": [
+        {"command": "/kill @e[type=item]"},
+        {"command": "/fill 9 196 40 16 199 48 stone"},
+        {"command": "/fill 9 200 40 16 203 48 air"},
+        {"command": "/setblock 12 200 42 decorated_pot"},
+        {"command": "/setblock 12 200 46 decorated_pot"},
+        {"command": "/setblock 10 200 42 dispenser [\"facing_direction\"=5]"},
+        {"command": "/setblock 10 200 46 dispenser [\"facing_direction\"=5]"},
+        {"command": "/replaceitem block 10 200 42 slot.container 0 snowball 1"},
+        {"command": "/replaceitem block 10 200 46 slot.container 0 egg 1"},
+        {"command": "/tp @s 12.5 200 38.5"},
+        {"wait": "1s"},
+        {"command": "/setblock 9 200 42 redstone_block"},
+        {"command": "/setblock 9 200 46 redstone_block"},
+        {"wait": "2s"},
+        {"command": "/kill @e[type=chicken]"},
+        {"command": "/kill @e[type=item]"},
+        {"command": "/fill 9 200 40 16 203 48 air"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"label": "boule de neige", "packets": ["AddActor"], "where": {"EntityType": "minecraft:snowball"}, "fields": ["EntityType"]},
+        {"label": "œuf", "packets": ["AddActor"], "where": {"EntityType": "minecraft:egg"}, "fields": ["EntityType"]},
+        {"label": "objets lâchés", "packets": ["AddItemActor"], "fields": ["Item.Stack.ItemType.NetworkID", "Item.Stack.Count"], "order": "any"},
+        {"label": "son du pot brisé", "packets": ["LevelSoundEvent"], "where": {"SoundType": "shatter_pot"}, "fields": ["SoundType", "Position"], "order": "any"}
+      ]
+    },
+    {
+      "name": "ancre-nether",
+      "domain": "regles",
+      "description": "Ancre de réapparition à deux charges, utilisée main vide dans le Nether, deux fois : elle devient le point de réapparition ; mort plus loin, réapparition à côté d'elle, une charge prise.",
+      "steps": [
+        {"command": "/effect @s resistance 30 255"},
+        {"command": "/effect @s fire_resistance 30 0"},
+        {"command": "/clear @s"},
+        {"command": "/execute in nether run tp @s 0.5 100 0.5"},
+        {"wait": "3s"},
+        {"command": "/fill -4 96 -4 12 99 12 obsidian"},
+        {"command": "/fill -4 100 -4 12 106 12 air"},
+        {"command": "/tp @s 0.5 100 0.5"},
+        {"command": "/setblock 2 100 0 respawn_anchor [\"respawn_anchor_charge\"=2]"},
+        {"wait": "1s"},
+        {"use": [2, 100, 0], "face": 4},
+        {"wait": "1s"},
+        {"use": [2, 100, 0], "face": 4},
+        {"wait": "1s"},
+        {"command": "/tp @s 8.5 100 8.5"},
+        {"command": "/effect @s clear"},
+        {"wait": "500ms"},
+        {"command": "/kill @s"},
+        {"wait": "2s"},
+        {"respawn": true},
+        {"wait": "2s"},
+        {"command": "/clearspawnpoint @s"},
+        {"command": "/execute in overworld run tp @s 0.5 200 0.5"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"packets": ["SetSpawnPosition"]},
+        {"packets": ["Text"]},
+        {"packets": ["Respawn"], "fields": ["State", "Position"]},
+        {"label": "ancre", "packets": ["UpdateBlock"], "where": {"Position": [2, 100, 0]}, "fields": ["Position", "NewBlockRuntimeID"]},
+        {"label": "son du point posé", "packets": ["LevelSoundEvent"], "where": {"SoundType": "respawn_anchor.set_spawn"}, "fields": ["SoundType", "Position"]},
+        {"label": "son de la charge prise", "packets": ["LevelSoundEvent"], "where": {"SoundType": "respawn_anchor.deplete"}, "fields": ["SoundType", "Position"]}
       ]
     }
   ]

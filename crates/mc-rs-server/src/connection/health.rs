@@ -629,13 +629,11 @@ impl Connection {
                 slot,
                 ItemStack::AIR,
             );
-            self.player.armor_dirty = true;
             None
         } else if worn {
             if let Some(entry) = self.inventory.slot_mut(InvKey::Armor, slot) {
                 entry.item = item;
             }
-            self.player.armor_dirty = true;
             Some((slot as i32, after.min(i16::MAX as u32) as i16))
         } else {
             None
@@ -860,7 +858,6 @@ impl Connection {
                     slot,
                     ItemStack::AIR,
                 );
-                self.player.armor_dirty = true;
             }
         }
         if !keeps_on_death(&self.inventory.offhand.item) && !self.inventory.offhand.item.is_air() {
@@ -994,16 +991,35 @@ impl Connection {
         if state != respawn_state::CLIENT_READY_TO_SPAWN {
             return Vec::new();
         }
-        // Mort hors de l'Overworld : passage dans l'Overworld avant les Respawn, comme BDS, puis le point y est
-        // cherché.
+        // Ancre vidée ou cassée depuis : plus de point propre, retour au point du monde.
+        // shortcut: BDS envoie peut-être un message (`tile.respawn_anchor.notValid` chez Java), jamais relevé ; à
+        // mesurer avec une ancre vidée avant la mort
+        if let Some(anchor) = self.spawn_anchor {
+            if !self.anchor_is_charged(anchor) {
+                self.has_personal_spawn = false;
+                self.spawn_dimension = 0;
+                self.spawn_anchor = None;
+                self.spawn_position = self.worlds.wait_default_spawn();
+            }
+        }
+        // Mort hors de la dimension du point de réapparition (l'Overworld sans point propre) : passage dans cette
+        // dimension avant les Respawn, comme BDS, puis le point y est cherché.
+        // shortcut: seul le retour dans l'Overworld est relevé sur BDS (`dimensions/mort-dans-le-nether`) ; le
+        // passage vers le Nether d'un joueur mort ailleurs avec une ancre suit le même chemin sans relevé, à
+        // mesurer avec une mort dans l'Overworld après `ancre-nether`
         let mut out = Vec::new();
-        let leaving = self.current_dimension != 0 && !self.is_alive();
+        let target = if self.has_personal_spawn {
+            self.spawn_dimension
+        } else {
+            0
+        };
+        let leaving = self.current_dimension != target && !self.is_alive();
         if leaving {
-            self.enter_overworld_for_respawn(&mut out);
+            self.enter_dimension_for_respawn(target, &mut out);
         }
         let (spawn_block, position) = self.respawn_target();
         if leaving {
-            self.send_respawn_dimension_change(spawn_block, &mut out);
+            self.send_respawn_dimension_change(target, spawn_block, &mut out);
         }
         self.pending_respawn = Some(position);
         let searching =
@@ -1011,6 +1027,9 @@ impl Connection {
         let ready = combat_packets::encode_respawn(position, respawn_state::READY_TO_SPAWN);
         out.push(self.encode_compressed_packet(packet_id::RESPAWN, &searching));
         out.push(self.encode_compressed_packet(packet_id::RESPAWN, &ready));
+        if let Some(anchor) = self.spawn_anchor {
+            self.deplete_spawn_anchor(anchor);
+        }
         out
     }
 
@@ -1115,6 +1134,7 @@ impl Connection {
         .with_survival(self.saved_survival_state())
         .with_seen_credits(self.seen_credits)
         .with_unique_id(self.entity_unique_id)
+        .with_spawn_point(self.spawn_dimension, self.spawn_anchor)
     }
 
     /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
@@ -1928,27 +1948,45 @@ impl Connection {
     /// précédente, rien pour la même pièce reposée ni pour une case vidée, au type `minecraft:player`
     /// avec l'identifiant du joueur, à une hauteur propre à la case : 1,52 au-dessus des pieds pour la
     /// tête, 0,9 pour le torse et les jambes, les pieds pour les bottes (harnais
-    /// `survie-combat/armure` et `armure-pose`). La case changée part aussi aux autres joueurs.
+    /// `survie-combat/armure` et `armure-pose`).
+    ///
+    /// La case changée part aussi aux autres joueurs : un MobArmourEquipment par pièce changée, dans l'ordre
+    /// des changements, chacun avec l'armure telle qu'elle est après ce changement (BDS 1.26.70.3 : plastron
+    /// puis casque posés par deux `/replaceitem`, deux paquets ; `/clear` retire le casque, puis le plastron ;
+    /// harnais `survie-regles/armure-visible`). Une case vidée sans passer par `slot_mut` (`/clear`) se range
+    /// dans l'ordre des cases.
     ///
     /// En main secondaire, seul le bouclier sonne (`armor.equip_generic` à 0,9) ; le totem et les
     /// flèches posés au même endroit ne jouent rien (`armure-pose`).
     fn announce_armor_changes(&mut self) {
         const HEIGHTS: [f32; 5] = [1.52, 0.9, 0.9, 0.0, 0.9];
+        let writes = self.inventory.take_armor_writes();
+        let current: [ItemStack; 4] = std::array::from_fn(|i| self.inventory.armor[i].item.clone());
+        let shown = self.player.shown_armor.replace(current.clone());
         let worn: [i32; 5] = std::array::from_fn(|i| self.equipped_item(i).id);
         let Some(previous) = self.player.worn_armor.replace(worn) else {
             return;
         };
-        for slot in 0..5 {
+        let mut state = shown.unwrap_or_else(|| current.clone());
+        let mut order: Vec<usize> = writes.into_iter().filter(|&slot| slot < 4).collect();
+        let rest: Vec<usize> = (0..5).filter(|slot| !order.contains(slot)).collect();
+        order.extend(rest);
+        for slot in order {
+            if slot < 4 && state[slot] != current[slot] {
+                state[slot] = current[slot].clone();
+                let armor = std::array::from_fn(|i| ItemStackWrapper::new(state[i].clone(), 0));
+                self.player.out.to_viewers.push((
+                    packet_id::MOB_ARMOR_EQUIPMENT,
+                    combat::mob_armor_equipment(self.entity_runtime_id, &armor),
+                ));
+            }
             if worn[slot] == previous[slot] {
                 continue;
             }
             let item = self.equipped_item(slot).clone();
-            if slot < 4 {
-                self.player.armor_dirty = true;
-            } else if crate::player::items::item_name(&item) != Some("minecraft:shield") {
-                continue;
-            }
-            if item.is_air() {
+            if item.is_air()
+                || (slot == 4 && crate::player::items::item_name(&item) != Some("minecraft:shield"))
+            {
                 continue;
             }
             let feet = self.feet_position();
@@ -1974,10 +2012,6 @@ impl Connection {
     }
 
     /// Fin de tick : métadonnées et équipement changés partent à tous ceux qui voient le joueur.
-    // shortcut: un seul MobArmorEquipment par tick, avec toute l'armure ; BDS 1.26.70.3 en envoie un par pièce
-    // changée, dans l'ordre des changements (plastron puis casque posés par deux `/replaceitem` : deux paquets ;
-    // `/clear` : casque retiré, puis plastron). À reprendre en suivant chaque écriture d'une case d'armure
-    // (harnais `survie-regles/armure-visible`)
     pub(crate) fn flush_player_state(&mut self) {
         self.announce_armor_changes();
         if self.player.metadata_dirty && self.is_in_game() {
@@ -1985,16 +2019,10 @@ impl Connection {
             let data = self.metadata_packet();
             self.broadcast(packet_id::SET_ACTOR_DATA, data);
         }
-        if self.player.armor_dirty || self.player.held_item_dirty {
-            let packets = self.equipment_packets();
-            if self.player.held_item_dirty {
-                self.player.out.to_viewers.push(packets[0].clone());
-            }
-            if self.player.armor_dirty {
-                self.player.out.to_viewers.push(packets[1].clone());
-            }
-            self.player.armor_dirty = false;
+        if self.player.held_item_dirty {
             self.player.held_item_dirty = false;
+            let packet = self.equipment_packets().swap_remove(0);
+            self.player.out.to_viewers.push(packet);
         }
     }
 }

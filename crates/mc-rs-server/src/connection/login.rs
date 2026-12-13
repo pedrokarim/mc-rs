@@ -119,6 +119,8 @@ impl Connection {
                             // devient pas un point propre au joueur.
                             self.has_personal_spawn = saved != self.spawn_position;
                             self.spawn_position = saved;
+                            self.spawn_dimension = save.spawn_dimension;
+                            self.spawn_anchor = save.spawn_anchor;
                         }
                         self.restore_saved_survival(&save);
                         self.inventory = save.inventory.into_runtime();

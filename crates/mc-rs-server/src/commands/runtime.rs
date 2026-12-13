@@ -112,6 +112,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn kick(&mut self, addr: SocketAddr, reason: &str);
     fn transfer(&mut self, addr: SocketAddr, host: &str, port: u16);
     fn set_player_spawn(&mut self, addr: SocketAddr, pos: [f32; 3]) -> Result<(), String>;
+    /// `/clearspawnpoint` : le joueur n'a plus de point propre, il réapparaît au point du monde.
+    fn clear_player_spawn(&mut self, addr: SocketAddr) -> Result<(), String>;
     fn set_world_spawn(&mut self, pos: [f32; 3]);
     fn world_spawn(&self) -> [f32; 3];
     fn op(&mut self, name: &str);

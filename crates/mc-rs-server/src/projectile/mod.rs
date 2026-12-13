@@ -503,9 +503,14 @@ impl Projectile {
         projectile
     }
 
-    /// Flèche d'un distributeur, sans lanceur, ramassable par tous.
-    pub fn from_dispenser(position: [f32; 3], motion: [f32; 3], dimension: i32) -> Self {
-        Self::aimed(ProjectileKind::Arrow, position, motion, dimension)
+    /// Projectile d'un distributeur, sans lanceur : la flèche est ramassable par tous.
+    pub fn from_dispenser(
+        kind: ProjectileKind,
+        position: [f32; 3],
+        motion: [f32; 3],
+        dimension: i32,
+    ) -> Self {
+        Self::aimed(kind, position, motion, dimension)
     }
 
     /// Charge qui poursuit `target` (balle du shulker).

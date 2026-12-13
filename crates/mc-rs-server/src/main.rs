@@ -2215,8 +2215,13 @@ fn send_block_effects(
                         spawn,
                     );
                 }
-                EntityRequest::Arrow { position, motion } => {
+                EntityRequest::Projectile {
+                    kind,
+                    position,
+                    motion,
+                } => {
                     projectiles.launch(crate::projectile::Projectile::from_dispenser(
+                        kind,
                         position,
                         motion,
                         out.dimension,
@@ -2660,7 +2665,7 @@ fn apply_explosion(
             if do_tile_drops && rand::Rng::gen::<f32>(&mut rng) < 1.0 / explosion.radius {
                 let tool = crate::block::entities::explosion_tool(id);
                 for item in crate::block_break::drop_stacks(id, &tool, &mut rng) {
-                    drops.push((crate::block::world::center(*b), item));
+                    crate::explosion::merge_drop(&mut drops, crate::block::world::center(*b), item);
                 }
             }
             cache.set_block(b[0], b[1], b[2], air);

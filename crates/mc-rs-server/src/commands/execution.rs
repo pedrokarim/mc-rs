@@ -1254,6 +1254,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         if let Some(connection) = self.connections.get_mut(&addr) {
             connection.spawn_position = pos;
             connection.has_personal_spawn = true;
+            connection.spawn_dimension = connection.current_dimension;
+            connection.spawn_anchor = None;
             let block_pos = [
                 pos[0].floor() as i32,
                 pos[1].floor() as i32,
@@ -1273,6 +1275,21 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         } else {
             Err("Player is offline.".to_string())
         }
+    }
+
+    fn clear_player_spawn(&mut self, addr: SocketAddr) -> Result<(), String> {
+        let world_spawn = self.server_state.world_spawn;
+        let connection = self
+            .connections
+            .get_mut(&addr)
+            .ok_or_else(|| "Player is offline.".to_string())?;
+        // BDS 1.26.70.3 n'envoie rien au joueur (harnais `survie-regles/ancre-nether`).
+        connection.spawn_position =
+            world_spawn.unwrap_or_else(|| connection.worlds.wait_default_spawn());
+        connection.has_personal_spawn = false;
+        connection.spawn_dimension = 0;
+        connection.spawn_anchor = None;
+        Ok(())
     }
 
     fn set_world_spawn(&mut self, pos: [f32; 3]) {

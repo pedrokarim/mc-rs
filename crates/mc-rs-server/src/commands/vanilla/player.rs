@@ -656,10 +656,9 @@ pub fn clearspawnpoint(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCom
     let Some(found) = players(env, cx, parsed, "player") else {
         return;
     };
-    let spawn = env.rt.world_spawn();
     for target in &found {
         if let Some(addr) = addr_of(env, target) {
-            let _ = env.rt.set_player_spawn(addr, spawn);
+            let _ = env.rt.clear_player_spawn(addr);
         }
     }
     if found.len() == 1 {

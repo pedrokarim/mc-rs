@@ -183,6 +183,10 @@ pub struct Connection {
     /// Vrai si `spawn_position` est un point propre au joueur ; sinon il réapparaît autour du point du monde
     /// (`spawnRadius`, `connection/health.rs`).
     pub has_personal_spawn: bool,
+    /// Dimension du point propre au joueur (lit et ancre : celle du bloc ; `/spawnpoint` : celle du joueur).
+    pub spawn_dimension: i32,
+    /// Ancre de réapparition qui porte le point propre au joueur : une charge y est prise à chaque réapparition.
+    pub spawn_anchor: Option<[i32; 3]>,
     /// Bloc du point du monde fixé par `/setworldspawn` (ou lu dans le monde) ; `None` : celui de la
     /// connexion, dont BDS ne garde pas la hauteur.
     pub world_spawn_block: Option<[i32; 3]>,
@@ -366,6 +370,8 @@ impl Connection {
             skin: None,
             spawn_position,
             has_personal_spawn: false,
+            spawn_dimension: 0,
+            spawn_anchor: None,
             world_spawn_block: world_spawn_override.map(|p| {
                 [
                     p[0].floor() as i32,

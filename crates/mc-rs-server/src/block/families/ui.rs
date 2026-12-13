@@ -294,8 +294,9 @@ fn explode(w: &mut BlockWorld, pos: [i32; 3]) {
 }
 
 /// Ancre de réapparition (PMMP `RespawnAnchor`, Allay `BlockRespawnAnchorBaseComponentImpl`) : la pierre lumineuse
-/// la charge (quatre charges au plus) ; chargée, elle explose hors du Nether. Relevé sur BDS 1.26.70.3 (harnais
-/// `survie-regles/ancre-explose` et `ancre-inerte`) : à `respawnBlocksExplode` faux, le clic ne fait rien.
+/// la charge (quatre charges au plus) ; chargée, elle explose hors du Nether et devient le point de réapparition
+/// dans le Nether. Relevé sur BDS 1.26.70.3 (harnais `survie-regles/ancre-explose`, `ancre-inerte` et
+/// `ancre-nether`) : à `respawnBlocksExplode` faux, le clic hors du Nether ne fait rien.
 pub struct RespawnAnchor;
 
 const MAX_ANCHOR_CHARGES: i32 = 4;
@@ -327,10 +328,9 @@ impl Behavior for RespawnAnchor {
             }
             return true;
         }
-        // shortcut: dans le Nether, l'ancre chargée devrait devenir le point de réapparition du joueur (message
-        // `tile.respawn_anchor.respawnSet`, une charge prise à chaque réapparition) ; à faire avec un harnais qui
-        // relève BDS dans le Nether
-        false
+        // Dans le Nether, l'ancre chargée devient le point de réapparition (`Connection::set_anchor_spawn`).
+        ctx.respawn_anchor = Some(pos);
+        true
     }
 }
 
@@ -358,6 +358,32 @@ mod tests {
         };
         let mut world = BlockWorld::new(cache);
         interact(&mut world, &use_ctx).ctx
+    }
+
+    #[test]
+    fn charged_anchor_sets_the_spawn_in_the_nether_only() {
+        // Le Nether commence à la hauteur 0, sous le sol du monde plat d'essai.
+        let mut cache = flat_cache("anchor_nether").with_dimension(1);
+        let y = 64;
+        let anchor = [0, y, 0];
+        let charged = state::with_int(
+            crate::world::block_registry::BLOCKS.get("minecraft:respawn_anchor"),
+            "respawn_anchor_charge",
+            2,
+        )
+        .unwrap();
+        cache.set_block(0, y, 0, charged);
+        let ctx = click_bed(&mut cache, anchor, [1.5, y as f32, 0.5]);
+        assert_eq!(ctx.respawn_anchor, Some(anchor));
+        // La charge n'est prise qu'à la réapparition.
+        assert_eq!(block(&cache, anchor), charged);
+
+        // Hors du Nether, l'ancre explose au lieu de devenir le point de réapparition.
+        let mut cache = flat_cache("anchor_overworld");
+        let y = ground(&mut cache);
+        cache.set_block(0, y, 0, charged);
+        let ctx = click_bed(&mut cache, [0, y, 0], [1.5, y as f32, 0.5]);
+        assert_eq!(ctx.respawn_anchor, None);
     }
 
     #[test]

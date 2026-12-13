@@ -423,7 +423,7 @@ impl BlockEntities {
             // Items, flèches, effets de balise et explosions : gérés par la boucle principale (entités et joueurs).
             EntityRequest::TakeItem { .. }
             | EntityRequest::ThrowItem { .. }
-            | EntityRequest::Arrow { .. }
+            | EntityRequest::Projectile { .. }
             | EntityRequest::BeaconEffects { .. }
             | EntityRequest::Explosion(_) => Vec::new(),
         };
@@ -752,6 +752,7 @@ fn blast(
         w.packet(remove.0, remove.1);
     }
     w.sound(LevelSoundEvent::EXPLODE, middle);
+    let mut dropped = Vec::new();
     for pos in result.blocks_destroyed {
         let id = w.get(pos);
         if matches!(state::short_name(id), "tnt" | "underwater_tnt") {
@@ -764,12 +765,15 @@ fn blast(
             let mut drops = crate::block_break::drop_stacks(id, &tool, &mut rand::thread_rng());
             crate::station::shulker::fill_drops(w.block_entity(pos), id, &mut drops);
             for drop in drops {
-                w.drop_item(center(pos), drop);
+                crate::explosion::merge_drop(&mut dropped, center(pos), drop);
             }
         }
         // PMMP `Explosion::explodeB` : `Tile::onBlockDestroyed` avant que le bloc parte.
         crate::block::behavior::on_tile_destroyed(w, pos, id);
         w.set(pos, BLOCKS.air);
+    }
+    for (position, item) in dropped {
+        w.drop_item(position, item);
     }
     // PMMP `explodeB` : le bloc touché devient du feu si son dessous porte entièrement (lu avant la casse).
     for pos in fire {

@@ -7,6 +7,7 @@
 //! `block/dispenser/*DispenseBehavior`), qui suit vanilla. Le contenu est celui du block entity
 //! (`crate::block::container`).
 
+use crate::projectile::ProjectileKind;
 use rand::Rng;
 
 use super::is_powered;
@@ -276,26 +277,11 @@ fn drop_into(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemStack) 
 fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemStack) -> Outcome {
     let front = face.side(pos);
     match short_item(item) {
-        "arrow" => {
-            // Allay `ProjectileDispenseBehavior(ARROW, 1.5)`.
-            let c = center(pos);
-            let o = face.offset();
-            let (dx, dy, dz) = (o[0] as f32, o[1] as f32 + 0.1, o[2] as f32);
-            let len = (dx * dx + dy * dy + dz * dz).sqrt();
-            let mut rng = w.rng();
-            let spread = 0.0075 * 6.0;
-            let motion = [
-                dx / len * 1.5 + gaussian(&mut rng) * spread,
-                dy / len * 1.5 + gaussian(&mut rng) * spread,
-                dz / len * 1.5 + gaussian(&mut rng) * spread,
-            ];
-            w.spawn(EntityRequest::Arrow {
-                position: [c[0] + dx, c[1] + o[1] as f32, c[2] + dz],
-                motion,
-            });
-            effects(w, pos, face, Shot::Projectile);
-            Some(None)
-        }
+        // Allay `DispenserBehaviorRegistryLoader` : `ProjectileDispenseBehavior(ARROW, 1.5)`, `(SNOWBALL, 1.0)`,
+        // `EggProjectileDispenseBehavior` (vitesse 1,0).
+        "arrow" => shoot(w, pos, face, ProjectileKind::Arrow, 1.5),
+        "snowball" => shoot(w, pos, face, ProjectileKind::Snowball, 1.0),
+        "egg" => shoot(w, pos, face, ProjectileKind::Egg, 1.0),
         "tnt" => {
             // Allay `TNTDispenseBehavior` : TNT amorcée devant le bloc, mèche de 80 ticks.
             // shortcut: la TNT part sans la petite poussée vers le haut d'Allay, à ajouter quand `PrimedTnt`
@@ -378,10 +364,40 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
                 None
             }
         }
-        // shortcut: boules de neige, œufs, potions, fioles d'expérience, tridents, boules de feu, fusées, œufs
-        // d'apparition et bateaux partent comme des items ; à faire quand ces entités existeront côté serveur.
+        // shortcut: charges de vent, potions, fioles d'expérience, tridents, boules de feu, fusées, œufs
+        // d'apparition et bateaux partent comme des items ; la charge de vent attend sa rafale à l'impact dans
+        // `projectile/`, les autres leur port depuis Allay
         _ => default_dispense(w, pos, face, item),
     }
+}
+
+/// Allay `ProjectileDispenseBehavior::dispense` : projectile au centre du bloc d'en face, lancé vers la face un peu
+/// relevée (+0,1 en hauteur), à `speed` blocs par tick, dispersion gaussienne de 0,0075 × 6, son et particule du tir.
+fn shoot(
+    w: &mut BlockWorld,
+    pos: [i32; 3],
+    face: Facing,
+    kind: ProjectileKind,
+    speed: f32,
+) -> Outcome {
+    let c = center(pos);
+    let o = face.offset();
+    let (dx, dy, dz) = (o[0] as f32, o[1] as f32 + 0.1, o[2] as f32);
+    let len = (dx * dx + dy * dy + dz * dz).sqrt();
+    let mut rng = w.rng();
+    let spread = 0.0075 * 6.0;
+    let motion = [
+        dx / len * speed + gaussian(&mut rng) * spread,
+        dy / len * speed + gaussian(&mut rng) * spread,
+        dz / len * speed + gaussian(&mut rng) * spread,
+    ];
+    w.spawn(EntityRequest::Projectile {
+        kind,
+        position: [c[0] + dx, c[1] + o[1] as f32, c[2] + dz],
+        motion,
+    });
+    effects(w, pos, face, Shot::Projectile);
+    Some(None)
 }
 
 /// Briquet usé d'un point par le distributeur (Allay `damageItem`), cassé au bout de sa durabilité.
@@ -484,7 +500,7 @@ mod tests {
         let spawned = cache.block_updates.take_effects().entities;
         assert!(matches!(
             spawned.as_slice(),
-            [EntityRequest::Arrow { motion, .. }] if motion[0] > 1.3
+            [EntityRequest::Projectile { kind: ProjectileKind::Arrow, motion, .. }] if motion[0] > 1.3
         ));
         assert_eq!(count(&mut cache, [0, y, 0]), 1);
     }

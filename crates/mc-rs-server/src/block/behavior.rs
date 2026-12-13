@@ -110,6 +110,8 @@ pub struct InteractContext {
     pub ui: Option<UiRequest>,
     /// Lit où le joueur se couche (PMMP `Player::sleepOn`), position de sa tête.
     pub sleep_on: Option<[i32; 3]>,
+    /// Ancre de réapparition chargée, utilisée dans le Nether : elle devient le point de réapparition du joueur.
+    pub respawn_anchor: Option<[i32; 3]>,
     /// Message au joueur (PMMP `Player::sendMessage`), en gris : texte du client, `%clé` traduite chez lui.
     pub message: Option<&'static str>,
     /// Nourriture mangée (PMMP `Human::applyConsumptionResults` : faim, saturation), gâteau.
@@ -128,6 +130,7 @@ impl InteractContext {
             returned: Vec::new(),
             ui: None,
             sleep_on: None,
+            respawn_anchor: None,
             message: None,
             food: None,
         }

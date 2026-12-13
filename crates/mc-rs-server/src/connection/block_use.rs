@@ -305,6 +305,9 @@ impl Connection {
         if let Some(head) = ctx.sleep_on {
             self.sleep_on(head, responses);
         }
+        if let Some(anchor) = ctx.respawn_anchor {
+            self.set_anchor_spawn(anchor, ctx.face.index() as i32, responses);
+        }
         let creative = self.gamemode == 1;
         match ctx.item_change {
             ItemChange::None => {}

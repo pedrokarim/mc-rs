@@ -178,6 +178,9 @@ pub struct PlayerInventory {
     pub trade_input: [ItemStackWrapper; 2],
     pub held_slot: u8, // 0-8 hotbar index
     next_stack_id: i32,
+    /// Cases d'armure ouvertes en écriture depuis la dernière fin de tick, dans l'ordre : BDS envoie un
+    /// MobArmourEquipment par pièce changée, dans l'ordre des changements.
+    armor_writes: Vec<usize>,
 }
 
 impl Default for PlayerInventory {
@@ -206,6 +209,7 @@ impl PlayerInventory {
             trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: 0,
             next_stack_id: 1,
+            armor_writes: Vec::new(),
         }
     }
 
@@ -244,6 +248,7 @@ impl PlayerInventory {
             trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: held_slot.min(8),
             next_stack_id: max_stack_id.max(0) + 1,
+            armor_writes: Vec::new(),
         }
     }
 
@@ -265,13 +270,23 @@ impl PlayerInventory {
         match key {
             InvKey::Main => self.slots.get_mut(core_slot),
             InvKey::Offhand => (core_slot == 0).then_some(&mut self.offhand),
-            InvKey::Armor => self.armor.get_mut(core_slot),
+            InvKey::Armor => {
+                if core_slot < self.armor.len() && !self.armor_writes.contains(&core_slot) {
+                    self.armor_writes.push(core_slot);
+                }
+                self.armor.get_mut(core_slot)
+            }
             InvKey::Cursor => (core_slot == 0).then_some(&mut self.cursor),
             InvKey::Craft2x2 => self.craft_grid.get_mut(core_slot),
             InvKey::Window => self.window.get_mut(core_slot),
             InvKey::Station => self.station.get_mut(core_slot),
             InvKey::TradeInput => self.trade_input.get_mut(core_slot),
         }
+    }
+
+    /// Cases d'armure écrites depuis le dernier appel, dans l'ordre de leur première écriture.
+    pub fn take_armor_writes(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.armor_writes)
     }
 
     pub fn slot_ref(

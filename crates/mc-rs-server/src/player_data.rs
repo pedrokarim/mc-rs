@@ -82,6 +82,12 @@ pub struct PlayerSaveData {
     /// l'autre). Absent des sauvegardes antérieures : le joueur en reçoit un nouveau.
     #[serde(default)]
     pub unique_id: Option<i64>,
+    /// Dimension du point de réapparition propre au joueur (0 dans les sauvegardes antérieures).
+    #[serde(default)]
+    pub spawn_dimension: i32,
+    /// Ancre de réapparition qui porte ce point, s'il vient d'une ancre.
+    #[serde(default)]
+    pub spawn_anchor: Option<[i32; 3]>,
 }
 
 /// XP, nourriture, effets, feu et air d'un joueur sauvegardé.
@@ -130,6 +136,8 @@ impl Default for PlayerSaveData {
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
             unique_id: None,
+            spawn_dimension: 0,
+            spawn_anchor: None,
         }
     }
 }
@@ -311,6 +319,8 @@ impl PlayerSaveData {
             data_version: CURRENT_PLAYER_DATA_VERSION,
             survival: None,
             unique_id: None,
+            spawn_dimension: 0,
+            spawn_anchor: None,
         }
     }
 
@@ -324,6 +334,13 @@ impl PlayerSaveData {
     pub fn with_tags<'a>(mut self, tags: impl IntoIterator<Item = &'a String>) -> Self {
         self.tags = tags.into_iter().cloned().collect();
         self.tags.sort();
+        self
+    }
+
+    /// Dimension et ancre du point de réapparition propre au joueur.
+    pub fn with_spawn_point(mut self, dimension: i32, anchor: Option<[i32; 3]>) -> Self {
+        self.spawn_dimension = dimension;
+        self.spawn_anchor = anchor;
         self
     }
 

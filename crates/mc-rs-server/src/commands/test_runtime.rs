@@ -497,6 +497,13 @@ impl ServerCommandRuntime for TestRuntime {
         self.world_spawn = pos;
     }
 
+    fn clear_player_spawn(&mut self, addr: SocketAddr) -> Result<(), String> {
+        let world_spawn = self.world_spawn;
+        let p = self.by_addr(addr).ok_or("unknown player")?;
+        p.spawn_position = world_spawn;
+        Ok(())
+    }
+
     fn world_spawn(&self) -> [f32; 3] {
         self.world_spawn
     }

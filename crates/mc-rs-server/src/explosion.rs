@@ -172,6 +172,35 @@ pub fn breaks(id: u32) -> bool {
         && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
 }
 
+/// Plus grande pile d'objets lâchés par une explosion.
+const DROP_STACK_LIMIT: u16 = 16;
+
+/// Objets lâchés par une explosion, regroupés comme chez BDS 1.26.70.3 : un objet rejoint les piles déjà formées
+/// du même objet jusqu'à 16 (ou sa pile maximale si elle est plus petite), le reste forme une nouvelle pile à la
+/// position de son bloc (121 terres en 8 piles, 25 en 16 + 9 ; harnais `survie-regles/tnt-sans-decroissance` et
+/// `creeper-decroissance`). Même règle que Java `Explosion::addOrAppendStack`.
+pub fn merge_drop(
+    drops: &mut Vec<([f32; 3], mc_rs_proto::packets::player::ItemStack)>,
+    position: [f32; 3],
+    mut item: mc_rs_proto::packets::player::ItemStack,
+) {
+    let limit = crate::player::items::max_stack(&item).min(DROP_STACK_LIMIT);
+    for (_, stack) in drops.iter_mut() {
+        if item.count == 0 {
+            return;
+        }
+        if !crate::player::items::stacks_with(stack, &item) || stack.count >= limit {
+            continue;
+        }
+        let moved = (limit - stack.count).min(item.count);
+        stack.count += moved;
+        item.count -= moved;
+    }
+    if item.count > 0 {
+        drops.push((position, item));
+    }
+}
+
 /// PMMP `Explosion::DEFAULT_FIRE_CHANCE` : chance de feu d'une explosion incendiaire, par bloc touché.
 pub const DEFAULT_FIRE_CHANCE: f32 = 1.0 / 3.0;
 
@@ -182,6 +211,21 @@ const STEP_LEN: f32 = 0.3;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explosion_drops_merge_in_stacks_of_sixteen() {
+        let dirt = crate::player::items::plain_stack("minecraft:dirt").unwrap();
+        let saddle = crate::player::items::plain_stack("minecraft:saddle").unwrap();
+        let mut drops = Vec::new();
+        for i in 0..25 {
+            merge_drop(&mut drops, [i as f32, 0.0, 0.0], dirt.clone());
+        }
+        merge_drop(&mut drops, [30.0, 0.0, 0.0], saddle.clone());
+        merge_drop(&mut drops, [31.0, 0.0, 0.0], saddle);
+        let counts: Vec<(f32, u16)> = drops.iter().map(|(p, s)| (p[0], s.count)).collect();
+        // 25 terres : une pile de 16 à la position du premier bloc, puis 9 ; une selle ne se cumule pas.
+        assert_eq!(counts, vec![(0.0, 16), (16.0, 9), (30.0, 1), (31.0, 1)]);
+    }
 
     #[test]
     fn tnt_radius_4() {

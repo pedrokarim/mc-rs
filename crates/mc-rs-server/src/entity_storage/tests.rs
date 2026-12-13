@@ -213,6 +213,7 @@ fn links_and_short_lived_entities_survive_a_restart() {
         passive.spawn_xp_orb(orb);
         let mut projectiles = ProjectileManager::new();
         projectiles.launch(Projectile::from_dispenser(
+            crate::projectile::ProjectileKind::Arrow,
             [12.5, -59.0, 5.5],
             [0.0, -0.5, 0.0],
             0,
@@ -567,6 +568,7 @@ fn unloaded_chunk_takes_its_entities_to_disk() {
     passive.spawn_xp_orb(ExperienceOrbEntity::new(900, 900, [9.5, -60.0, 2.5], 3));
     let mut projectiles = ProjectileManager::new();
     projectiles.launch(Projectile::from_dispenser(
+        crate::projectile::ProjectileKind::Arrow,
         [12.5, -59.0, 5.5],
         [0.0, -0.5, 0.0],
         0,

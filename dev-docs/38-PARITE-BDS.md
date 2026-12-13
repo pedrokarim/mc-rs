@@ -441,15 +441,15 @@ changent. Côté serveur, au 13 décembre 2026 :
 | `doMobLoot` | `sans-butin` | vache tuée, ni objet ni orbe |
 | `doEntityDrops` | `kill-wagonnet` | BDS lâche quand même le wagonnet tué par `/kill` |
 | `tntExplodes` | `tnt-inerte` | la TNT alimentée reste un bloc |
-| `tntExplosionDropDecay` | `tnt-sans-decroissance`, `tnt-decroissance` | à faux, les 26 blocs d'un cube de terre autour de la TNT lâchent tous leur objet ; à vrai, un sur quatre (1/rayon), une trentaine sur 122 dans un cube de 5 × 5 × 5 |
+| `tntExplosionDropDecay` | `tnt-sans-decroissance`, `tnt-decroissance` | à faux, les 26 blocs d'un cube de terre autour de la TNT lâchent tous leur objet, regroupés en piles de 16 au plus (25 terres en 16 + 9) ; à vrai, un sur quatre (1/rayon), une trentaine sur 122 dans un cube de 5 × 5 × 5 |
 | `doFireTick` | `feu-sans-tick` | à la vitesse 100, le feu ne s'étend pas aux planches |
 | `mobGriefing` | `creeper-sans-degats` | le creeper explose sans casser de bloc |
 | `pvp` | `sans-pvp` | le coup du second joueur n'a pas d'effet |
 | `sendCommandFeedback` | `commandes-muettes` | ni réponse au joueur, ni sortie dans la console |
-| `projectilesCanBreakBlocks` | `projectiles-cassent`, `projectiles-sans-casse` | à vrai, la flèche (distributeur ou arc) et la boule de neige brisent le pot décoré (quatre briques, son `shatter_pot`) et la fleur de chorus, le trident casse la pointe de dripstone (la flèche non) ; à faux, rien ne casse. Au relevé, l'œuf et la charge de vent d'un distributeur brisent aussi le pot |
-| `respawnBlocksExplode` | `ancre-explose`, `ancre-inerte`, `lit-nether` | l'ancre chargée utilisée hors du Nether et le lit utilisé dans le Nether explosent (rayon 5, feu) ; à faux, le clic ne fait rien ; la pierre lumineuse charge l'ancre |
+| `projectilesCanBreakBlocks` | `projectiles-cassent`, `projectiles-sans-casse`, `distributeur-projectiles` | à vrai, la flèche (distributeur ou arc), la boule de neige (distributeur ou joueur) et l'œuf d'un distributeur brisent le pot décoré (quatre briques, son `shatter_pot`), la flèche la fleur de chorus, le trident casse la pointe de dripstone (la flèche non) ; à faux, rien ne casse. Au relevé, la charge de vent d'un distributeur brise aussi le pot. Boule de neige et œuf du distributeur : relevés à la main sur BDS, `distributeur-projectiles` pas encore joué |
+| `respawnBlocksExplode` | `ancre-explose`, `ancre-inerte`, `lit-nether`, `ancre-nether` | l'ancre chargée utilisée hors du Nether et le lit utilisé dans le Nether explosent (rayon 5, feu) ; à faux, le clic ne fait rien ; la pierre lumineuse charge l'ancre. Dans le Nether, l'ancre chargée devient le point de réapparition (SetSpawnPosition au bloc des pieds du joueur, message `tile.respawn_anchor.respawnSet`, son `respawn_anchor.set_spawn`) ; un second clic ne fait rien ; à la réapparition, une charge est prise (son `respawn_anchor.deplete`) |
 | `showCoordinates`, `showDaysPlayed`, `locatorbar` | `regles-du-client`, `gamerule-joueur` | GameRulesChanged envoyé, la règle agit chez le client |
-| `invisibleArmor` | `armure-visible`, `armure-invisible` | BDS envoie les mêmes MobArmourEquipment à vrai et à faux : la règle n'agit que chez le client |
+| `invisibleArmor` | `armure-visible`, `armure-invisible` | BDS envoie les mêmes MobArmourEquipment à vrai et à faux, un par pièce changée, dans l'ordre des changements (plastron puis casque posés : deux paquets ; `/clear` : casque, puis plastron) : la règle n'agit que chez le client |
 | `randomTickSpeed` | suite `survie-cultures` | rythme des ticks aléatoires |
 
 Hors règle, `creeper-decroissance` mesure la décroissance des autres explosions : le creeper fait lâcher un bloc
@@ -465,16 +465,23 @@ n'exécute pas les blocs de commande), `recipesUnlock` et `doLimitedCrafting`.
 
 Écarts relevés en chemin, laissés ouverts :
 
-- BDS regroupe les objets lâchés par une explosion en piles de 16 au plus (121 terres en 8 objets au sol), mc-rs
-  fait apparaître un objet par bloc. Les harnais d'explosion comparent donc la somme des objets (ordre `sum`).
-- Dans le Nether, l'ancre chargée ne devient pas encore le point de réapparition (shortcut dans
-  `block/families/ui.rs`).
-- Les tessons d'un pot ne sont pas gardés : brisé, il lâche toujours quatre briques.
-- mc-rs envoie un MobArmourEquipment par tick avec toute l'armure, BDS un par pièce changée, dans l'ordre des
-  changements (écart connu des deux harnais d'armure).
+- Le pot fabriqué avec des tessons ne les garde pas : ni la recette de l'établi ni la pose ne les écrivent dans
+  l'entité de bloc. Brisé, le pot lâche les tessons de son entité de bloc (ceux des structures) et une brique par
+  face nue ; ce cas n'est pas relevé sur BDS, faute de pot à tessons obtenu par commande (relevé à faire par le
+  craft dans un harnais).
+- Le distributeur lance la charge de vent comme un objet : sa rafale à l'impact n'existe pas encore dans
+  `projectile/`.
+- Ancre vidée ou cassée avant la réapparition : mc-rs renvoie au point du monde sans message ; BDS non relevé.
+- Mort hors du Nether avec une ancre comme point de réapparition : mc-rs fait passer le joueur dans le Nether
+  par le chemin relevé pour le retour dans l'Overworld (`dimensions/mort-dans-le-nether`), sans relevé propre.
 
 ### Écarts de survie corrigés dans mc-rs
 
+- Armure (13 décembre 2026) : mc-rs envoyait un MobArmourEquipment par tick avec toute l'armure ; il en envoie un
+  par pièce changée, dans l'ordre des écritures des cases (`PlayerInventory::slot_mut`), les cases vidées sans
+  passer par là (`/clear`) dans l'ordre des cases.
+- Explosions (13 décembre 2026) : un objet au sol par bloc cassé chez mc-rs ; les objets sont regroupés en piles
+  de 16 au plus, à la position du premier bloc de chaque pile (`explosion::merge_drop`).
 - Chute : 10 blocs coûtaient 8 points, 7 chez BDS. La distance, somme de déplacements en `f32`, valait
   10,000 001 et `ceil` arrondissait au point suivant ; elle est arrondie au millième avant (`fall_damage`).
 - Arrêt : après `stop`, le serveur sauvegardait puis ne se terminait jamais, la lecture de la console
@@ -1517,8 +1524,10 @@ Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis l
 | `ancre-explose` | regles | réussi |  |
 | `ancre-inerte` | regles | réussi |  |
 | `lit-nether` | regles | réussi |  |
-| `armure-visible` | regles | **échoué** | écart connu : un MobArmourEquipment par tick chez mc-rs, un par pièce changée chez BDS |
-| `armure-invisible` | regles | **échoué** | écart connu : un MobArmourEquipment par tick chez mc-rs, un par pièce changée chez BDS |
+| `armure-visible` | regles | réussi |  |
+| `armure-invisible` | regles | réussi |  |
+| `distributeur-projectiles` | regles | non joué | harnais écrit le 13 décembre, banc arrêté faute de mémoire avant son premier passage |
+| `ancre-nether` | regles | réussi |  |
 
 ### Détail des écarts
 

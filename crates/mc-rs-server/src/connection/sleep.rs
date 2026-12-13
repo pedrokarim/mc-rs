@@ -3,7 +3,7 @@
 
 use mc_rs_proto::packets::combat::{self, animate_action};
 use mc_rs_proto::packets::packet_id;
-use mc_rs_proto::packets::world::SetSpawnPosition;
+use mc_rs_proto::packets::world::{LevelSoundEvent, SetSpawnPosition};
 
 use super::Connection;
 use crate::block::state;
@@ -58,22 +58,15 @@ impl Connection {
         // de parité, le 2026-12-05, depuis chaque côté du lit et depuis l'intérieur de ses deux moitiés, d'où le
         // client le repousse avant le clic), et le joueur y réapparaît au centre. Le paquet donne ce bloc et la
         // tête du lit.
-        // shortcut: aucune vérification que ce bloc est libre (BDS en fait peut-être une ; aucune sonde ne l'a
-        // montrée), à reprendre si un joueur réapparaît dans un bloc plein
-        let feet = self.feet_position();
-        let spot = [
-            feet[0].floor() as i32,
-            (feet[1] + 1e-3).floor() as i32,
-            feet[2].floor() as i32,
-        ];
-        let spawn = [
-            spot[0] as f32 + 0.5,
-            spot[1] as f32 + super::PLAYER_EYE_HEIGHT,
-            spot[2] as f32 + 0.5,
-        ];
-        let changed = self.spawn_position != spawn || !self.has_personal_spawn;
+        let (spot, spawn) = self.standing_spawn_point();
+        let changed = self.spawn_position != spawn
+            || !self.has_personal_spawn
+            || self.spawn_dimension != 0
+            || self.spawn_anchor.is_some();
         self.spawn_position = spawn;
         self.has_personal_spawn = true;
+        self.spawn_dimension = 0;
+        self.spawn_anchor = None;
         let packet = SetSpawnPosition {
             spawn_type: 0,
             position: spot,
@@ -89,6 +82,98 @@ impl Connection {
         }
 
         self.player.sleep_ticks_request = Some(crate::sleep::SLEEP_DELAY);
+    }
+
+    /// Bloc où se tient le joueur et position des yeux au centre de ce bloc : le point de réapparition que posent
+    /// le lit et l'ancre chez BDS (le SetSpawnPosition de l'ancre, relevé sur BDS 1.26.70.3, porte aussi le bloc
+    /// des pieds du joueur).
+    // shortcut: aucune vérification que ce bloc est libre (BDS en fait peut-être une ; aucune sonde ne l'a
+    // montrée), à reprendre si un joueur réapparaît dans un bloc plein
+    fn standing_spawn_point(&self) -> ([i32; 3], [f32; 3]) {
+        let feet = self.feet_position();
+        let spot = [
+            feet[0].floor() as i32,
+            (feet[1] + 1e-3).floor() as i32,
+            feet[2].floor() as i32,
+        ];
+        let spawn = [
+            spot[0] as f32 + 0.5,
+            spot[1] as f32 + super::PLAYER_EYE_HEIGHT,
+            spot[2] as f32 + 0.5,
+        ];
+        (spot, spawn)
+    }
+
+    /// Ancre chargée utilisée dans le Nether, relevé sur BDS 1.26.70.3 (harnais `survie-regles/ancre-nether`) :
+    /// SetSpawnPosition (bloc des pieds du joueur, dimension, ancre), message `tile.respawn_anchor.respawnSet` en
+    /// gris, son `respawn_anchor.set_spawn` au centre de l'ancre. Un second clic sur la même ancre ne change rien :
+    /// BDS renvoie seulement les blocs autour du clic, comme pour un clic sans effet.
+    pub(super) fn set_anchor_spawn(
+        &mut self,
+        anchor: [i32; 3],
+        face: i32,
+        responses: &mut Vec<Vec<u8>>,
+    ) {
+        let dimension = self.current_dimension;
+        if self.has_personal_spawn
+            && self.spawn_dimension == dimension
+            && self.spawn_anchor == Some(anchor)
+        {
+            self.sync_blocks_nearby(anchor, Some(face), responses);
+            return;
+        }
+        let (spot, spawn) = self.standing_spawn_point();
+        self.spawn_position = spawn;
+        self.has_personal_spawn = true;
+        self.spawn_dimension = dimension;
+        self.spawn_anchor = Some(anchor);
+        let packet = SetSpawnPosition {
+            spawn_type: 0,
+            position: spot,
+            dimension,
+            spawn_position: anchor,
+        }
+        .encode();
+        responses.push(self.encode_compressed_packet(packet_id::SET_SPAWN_POSITION, &packet));
+        let text = bed_message("tile.respawn_anchor.respawnSet");
+        responses.push(self.encode_compressed_packet(packet_id::TEXT, &text));
+        self.broadcast_sound_all(LevelSoundEvent::block_sound(
+            "respawn_anchor.set_spawn",
+            crate::block::world::center(anchor),
+            -1,
+        ));
+    }
+
+    /// L'ancre du point de réapparition est encore là et porte au moins une charge.
+    pub(super) fn anchor_is_charged(&self, anchor: [i32; 3]) -> bool {
+        let world = self.worlds.arc(self.spawn_dimension);
+        let Ok(mut cache) = world.lock() else {
+            return false;
+        };
+        let id = BlockWorld::new(&mut cache).get(anchor);
+        state::short_name(id) == "respawn_anchor"
+            && state::get_int(id, "respawn_anchor_charge").unwrap_or(0) > 0
+    }
+
+    /// Réapparition à l'ancre (relevé sur BDS 1.26.70.3, harnais `survie-regles/ancre-nether`) : après les
+    /// Respawn, son `respawn_anchor.deplete` au centre de l'ancre, puis une charge en moins.
+    pub(super) fn deplete_spawn_anchor(&mut self, anchor: [i32; 3]) {
+        self.broadcast_sound_all(LevelSoundEvent::block_sound(
+            "respawn_anchor.deplete",
+            crate::block::world::center(anchor),
+            -1,
+        ));
+        let dimension = self.worlds.arc(self.spawn_dimension);
+        let Ok(mut cache) = dimension.lock() else {
+            return;
+        };
+        let mut world = BlockWorld::new(&mut cache);
+        let id = world.get(anchor);
+        let charges = state::get_int(id, "respawn_anchor_charge").unwrap_or(0);
+        if let Some(next) = state::with_int(id, "respawn_anchor_charge", (charges - 1).max(0)) {
+            world.set(anchor, next);
+            world.notify_redstone(anchor);
+        }
     }
 
     /// PMMP `Player::stopSleep` : lit libéré, métadonnées remises, compte à rebours du monde annulé, et

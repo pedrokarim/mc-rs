@@ -144,9 +144,10 @@ pub struct PlayerState {
     pub despawned_for_viewers: bool,
     /// Les métadonnées ont changé : renvoyer SetActorData au prochain tick.
     pub metadata_dirty: bool,
-    /// L'armure ou l'objet en main a changé : renvoyer l'équipement aux autres joueurs.
-    pub armor_dirty: bool,
+    /// L'objet en main a changé : renvoyer MobEquipment aux autres joueurs.
     pub held_item_dirty: bool,
+    /// Armure montrée aux autres joueurs par le dernier MobArmourEquipment ; `None` avant le premier tick en jeu.
+    pub shown_armor: Option<[ItemStack; 4]>,
     /// Identifiants des pièces portées au dernier tick (armure, puis main secondaire), pour le son
     /// de pose ; `None` avant le premier tick en jeu (l'équipement chargé à la connexion ne sonne pas).
     pub worn_armor: Option<[i32; 5]>,
@@ -208,8 +209,8 @@ impl Default for PlayerState {
             tick_motion: None,
             despawned_for_viewers: false,
             metadata_dirty: false,
-            armor_dirty: false,
             held_item_dirty: false,
+            shown_armor: None,
             worn_armor: None,
             out: Outbox::default(),
         }

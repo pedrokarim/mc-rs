@@ -87,8 +87,10 @@ pub enum EntityRequest {
         item: ItemStack,
         motion: [f32; 3],
     },
-    /// Flèche tirée par un distributeur : position, vitesse en blocs par tick de jeu.
-    Arrow {
+    /// Projectile tiré par un distributeur (flèche, boule de neige, œuf) : position, vitesse en blocs par tick
+    /// de jeu.
+    Projectile {
+        kind: crate::projectile::ProjectileKind,
         position: [f32; 3],
         motion: [f32; 3],
     },
