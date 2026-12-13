@@ -35,6 +35,9 @@ fn horse_like(kind: MobKind) -> bool {
 
 /// Attributs gardés : la vie (`Base` = maximum, `Current` s'il diffère), puis ceux tirés à l'apparition du
 /// cheval (vitesse, saut).
+/// `HomePos` d'une abeille sans ruche (`i32::MIN` en flottant, relevé dans les sauvegardes de BDS 1.26.70.3).
+const NO_HOME: f32 = i32::MIN as f32;
+
 const SAVED_ATTRIBUTES: [&str; 3] = [
     "minecraft:health",
     "minecraft:movement",
@@ -179,6 +182,15 @@ impl MobEntity {
         }
         if self.slime_size > 0 {
             put(c, "Size", NbtTag::Byte(self.slime_size as i8));
+        }
+        if self.kind == MobKind::Bee {
+            // BDS écrit toujours `HomePos`, à -2 147 483 648 sur les trois axes quand l'abeille n'a pas de ruche.
+            let home = self
+                .state
+                .hive
+                .map_or([NO_HOME; 3], |hive| hive.map(|axis| axis as f32));
+            put(c, "HomePos", n::float_list(&home));
+            put(c, "HomeDimensionId", NbtTag::Int(self.base.dimension));
         }
     }
 
@@ -489,6 +501,11 @@ impl MobEntity {
             self.baby_age = BABY_GROW_TICKS.saturating_sub(remaining.max(0) as u32);
         }
         self.sheared = n::flag(c, "Sheared");
+        if kind == MobKind::Bee {
+            self.state.hive = n::floats::<3>(c, "HomePos")
+                .filter(|home| home.iter().all(|axis| *axis != NO_HOME))
+                .map(|home| home.map(|axis| axis.floor() as i32));
+        }
         if let Some(properties) = n::compound(c, "properties") {
             if let Some(p) = load_properties(kind.actor_type(), properties) {
                 self.base.properties = p;
@@ -574,7 +591,23 @@ impl MobEntity {
         let owner = n::long(c, "OwnerNew")
             .filter(|id| *id != -1)
             .or_else(|| n::flag(c, "IsTamed").then_some(-1));
-        if let Some(owner) = owner {
+        if self.kind == MobKind::Allay {
+            // L'allay n'est pas apprivoisé : propriétaire (clé 5) et USING_ITEM tant qu'il tient un objet, comme
+            // après le don (`entity_interact::allay`).
+            let holding = self
+                .equipment
+                .mainhand
+                .as_ref()
+                .is_some_and(|i| !i.is_air());
+            self.state.owner = owner.filter(|_| holding);
+            self.base.set_entity_flag(entity_flags::USING_ITEM, holding);
+            crate::entity_interact::state::set_meta(
+                &mut self.base,
+                crate::entity_interact::state::keys::OWNER,
+                crate::entity_interact::state::types::LONG,
+                MetadataValue::Long(self.state.owner.unwrap_or(-1)),
+            );
+        } else if let Some(owner) = owner {
             // `set_tamed` pose le collier rouge du loup : la couleur relue reste celle de la sauvegarde.
             let color = self.state.color;
             crate::entity_interact::animals::set_tamed(self, owner);

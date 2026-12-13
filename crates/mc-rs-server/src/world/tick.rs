@@ -1,5 +1,11 @@
 use mc_rs_proto::io::ProtoWriter;
 
+/// Le jour, d'après l'heure (0 à 23 999) : la nuit va de 13 000 à 22 999, comme pour les morts-vivants qui
+/// brûlent et les abeilles qui rentrent (`is_daytime`).
+pub fn is_daytime(time_of_day: i32) -> bool {
+    !(13000..23000).contains(&time_of_day.rem_euclid(24000))
+}
+
 /// World state that ticks every server tick.
 pub struct WorldState {
     /// Heure du monde en ticks, sans retour à zéro (comme BDS : `/time query time` et `SetTime`

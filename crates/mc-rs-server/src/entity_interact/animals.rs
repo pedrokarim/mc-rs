@@ -230,34 +230,47 @@ pub fn set_tamed(mob: &mut MobEntity, owner: i64) {
 
 pub fn on_tame(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let unique = player_unique(ctx, addr);
+    let held = ctx.held(addr);
     ctx.consume_held(addr, 1);
     // Une chance sur trois par objet (loup : os, chat : poisson, perroquet : graines).
     let success = rand::thread_rng().gen_range(0..3) == 0;
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
-    if success {
-        set_tamed(mob, unique);
-        if matches!(mob.kind, MobKind::Wolf | MobKind::Cat) {
-            mob.state.sitting = true;
-            mob.base.set_entity_flag(entity_flags::SITTING, true);
-            mob.base.velocity = [0.0; 3];
+    let parrot = mob.kind == MobKind::Parrot;
+    if !success {
+        if parrot {
+            // Relevé `ptame` (BDS 1.26.70.3) : chaque graine donne l'ActorEvent 57, puis 6 ou 7.
+            ctx.actor_event(target, event::FEED, eat_data(held.id));
         }
-        ctx.sync_mob(
-            target,
-            &[
-                keys::FLAGS,
-                keys::COLOR,
-                keys::OWNER,
-                keys::CONTAINER_TYPE,
-                keys::CONTAINER_SIZE,
-                keys::FLAGS_TWO,
-            ],
-        );
-        ctx.actor_event(target, event::TAMING_SUCCEEDED, 0);
-    } else {
         ctx.actor_event(target, event::TAMING_FAILED, 0);
+        return;
     }
+    set_tamed(mob, unique);
+    if matches!(mob.kind, MobKind::Wolf | MobKind::Cat) {
+        mob.state.sitting = true;
+        mob.base.set_entity_flag(entity_flags::SITTING, true);
+        mob.base.velocity = [0.0; 3];
+    }
+    if parrot {
+        // Le perroquet : ActorEvent 57 et 7, puis un SetActorData des seuls drapeaux et du propriétaire.
+        ctx.actor_event(target, event::FEED, eat_data(held.id));
+        ctx.actor_event(target, event::TAMING_SUCCEEDED, 0);
+        ctx.sync_mob(target, &[keys::FLAGS, keys::OWNER]);
+        return;
+    }
+    ctx.sync_mob(
+        target,
+        &[
+            keys::FLAGS,
+            keys::COLOR,
+            keys::OWNER,
+            keys::CONTAINER_TYPE,
+            keys::CONTAINER_SIZE,
+            keys::FLAGS_TWO,
+        ],
+    );
+    ctx.actor_event(target, event::TAMING_SUCCEEDED, 0);
 }
 
 pub fn on_sit(ctx: &mut Ctx, target: u64, sit: bool) {

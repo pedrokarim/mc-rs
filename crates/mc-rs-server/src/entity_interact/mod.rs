@@ -9,6 +9,7 @@
 //!
 //! Formats et effets : `dev-docs/07-ENTITY-SYSTEM.md` (relevés BDS 1.26.52.3 et 1.26.66.1).
 
+pub mod allay;
 pub mod animals;
 pub mod armor_stand;
 pub mod eggs;
@@ -459,6 +460,7 @@ fn action_for(ctx: &Ctx, addr: SocketAddr, target: u64) -> Option<plan::Action> 
             unique_id: conn.entity_unique_id,
             held: &held,
             riding: conn.entity_link.vehicle.is_some(),
+            sneaking: conn.sneaking(),
         },
     )
 }
@@ -496,9 +498,13 @@ fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64, click: [f32; 3]) {
         Action::OpenInventory => entity_inventory::open(ctx, addr, target),
         Action::Trade => trading::open(ctx, addr, target),
         Action::Repair => golems::repair(ctx, addr, target),
+        Action::Allay => allay::on_interact(ctx, addr, target),
     }
-    // La montée et l'armure posée animent le bras au milieu de leurs paquets, comme BDS.
-    if !matches!(action, Action::Ride(_) | Action::EquipBody(_)) {
+    // La montée, l'armure posée et l'allay animent le bras au milieu de leurs paquets, comme BDS.
+    if !matches!(
+        action,
+        Action::Ride(_) | Action::EquipBody(_) | Action::Allay
+    ) {
         ctx.swing_interact(addr, target);
     }
     // Le bouton suit l'état après l'action (BDS renvoie le texte suivant ou "").
@@ -536,6 +542,7 @@ pub fn tick(ctx: &mut Ctx) {
     }
     if server_tick.is_multiple_of(5) {
         villager_life::tick(ctx, server_tick / 5);
+        allay::tick(ctx);
     }
 }
 

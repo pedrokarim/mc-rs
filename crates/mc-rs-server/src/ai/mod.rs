@@ -15,6 +15,7 @@
 //!   appliquées dans le tick : elles sont émises comme [`AiEffect`] et drainées
 //!   par `main.rs` (équivalent des `syncedActions` d'Allay).
 
+mod allay;
 mod bat;
 pub mod bee;
 pub mod behavior;

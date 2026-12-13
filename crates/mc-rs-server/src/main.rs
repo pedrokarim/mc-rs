@@ -1493,10 +1493,7 @@ async fn main() {
                 let dmg_mult = difficulty_damage_multiplier(difficulty);
                 mob_entities.difficulty = difficulty;
                 // Jour (sun-burning des zombies/skeletons) : hors plage de nuit Bedrock.
-                let is_day = {
-                    let t = world_state.time.rem_euclid(24000);
-                    !(13000..23000).contains(&t)
-                };
+                let is_day = crate::world::tick::is_daytime(world_state.time);
                 // IA des mobs + flèches, tickées PAR dimension active : chaque monde
                 // contre son propre cache, avec seulement SES joueurs (ciblage correct).
                 for tick_dim in active_dimensions(&connections) {

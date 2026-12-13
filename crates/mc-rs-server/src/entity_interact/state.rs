@@ -180,6 +180,10 @@ pub struct MobState {
     pub hurt_ticks: i32,
     pub hurt_direction: i32,
     pub villager: Option<VillagerData>,
+    /// Allay : délai de ramassage et suivi du propriétaire (`allay.rs`).
+    pub allay: super::allay::AllayState,
+    /// Ruche de l'abeille (`HomePos`), recopiée de sa mémoire après chaque tick pour la sauvegarde.
+    pub hive: Option<[i32; 3]>,
 }
 
 impl MobState {

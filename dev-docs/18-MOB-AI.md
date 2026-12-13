@@ -164,8 +164,27 @@ dans le rayon, `has_nectar` passe à 1 dans un SetActorData qui porte aussi le s
 
 Ruche : l’abeille vise le centre de la case libre voisine la plus proche d’elle (BDS est entrée par le côté
 sud, celui d’où elle venait) et entre à moins de 0,633 bloc. Elle reste 2 400 ticks avec du nectar
-(121,3 s relevées), puis ressort le jour au centre de la case devant la ruche, à mi-hauteur. Le niveau de
-miel monte d’un cran dans le même tick. L’`AddActor` de sortie garde `has_nectar` à 1, comme celui de BDS.
+(121,3 s relevées), 600 sans (31,96 s relevées dans `shelter`), puis ressort le jour sans pluie au centre de la
+case devant la ruche, à mi-hauteur. Le niveau de miel monte d’un cran dans le même tick. L’`AddActor` de sortie
+garde `has_nectar` à 1, comme celui de BDS, et un SetActorData le remet à 0 (`exited_hive`). La ruche (`HomePos`,
+`HomeDimensionId`) et le nectar (propriété `has_nectar`) sont sauvegardés avec l’abeille, au format relevé dans
+les sauvegardes de BDS (`HomePos` à −2 147 483 648 sur les trois axes sans ruche).
+
+Abri (`shelter`, `shelter_detection`) : la nuit (13 000 à 22 999) ou sous la pluie, dans l’Overworld, une abeille
+sans nectar passe au son d’ambiance par défaut (clés 108 à 110 : 0, 0, `ambient`), cesse de chercher des fleurs et
+rentre ; le jour sans pluie, elle repart (`abort_shelter_detection`). Une abeille dans la ruche n’en sort pas
+sous la pluie.
+
+Cultures (`crops`, `grows_crop` du groupe `has_nectar`) : en rentrant avec du nectar, l’abeille fait gagner un
+stade à la culture de sa case ou de celle du dessous, 3 % de chances par tick, dix fois par voyage au plus.
+BDS envoie `LevelEvent` 2005 à la position du bloc puis l’`UpdateBlock` (blé et carottes de 0 à 1, trois fois
+pour trois abeilles en 4 s).
+
+Ruche cassée (`break`) : les abeilles de la ruche sortent devant sa case 0,03 s après la casse, sans nectar ni
+maison (`exited_disturbed_hive`), et celles à moins de 16 blocs qui n’ont pas piqué passent en alerte
+(`hive_destroyed`). En alerte, l’abeille prend pour cible le joueur le plus proche à moins de 10 blocs, à son
+balayage (10 ticks) ; personne au bout de 5 s, elle rentre (`calmed_down`). BDS : cibles prises 0,16 et 0,23 s
+après la casse, une piqûre 1,19 s après, puis le poison (2 points toutes les 1,25 s pendant 10 s).
 
 Colère : un coup sur une abeille met en colère, dans le même tick ou le suivant, les abeilles à moins de
 20 blocs qui n’ont pas encore piqué. Chacune pique une fois : 2 points et 10 s de poison en normal,
@@ -188,9 +207,9 @@ Avant, l’abeille de mc-rs volait comme la chauve-souris et montait jusqu’à 
 dans `bee-pollinate`. mc-rs envoie la colère (clé 6 et `ANGRY`) dans un seul SetActorData ; BDS envoie la
 cible puis les drapeaux 50 à 70 ms plus tard.
 
-Restent hors relevé : l’abri de la nuit et de la pluie (`shelter_detection`), la ruche cassée
-(`hive_destroyed`), la pollinisation des cultures (`grows_crop`), la sortie d’une ruche enfumée, la
-reproduction et la sauvegarde de l’état de l’abeille (ruche, nectar, piqûre).
+Restent hors relevé : la sortie d’une ruche enfumée, la reproduction, la casse au Toucher de soie (BDS garde
+les abeilles dans l’objet ; mc-rs les libère, faute de savoir l’outil), et la sauvegarde de la colère et du compte
+à rebours de la piqûre.
 
 ## Perroquet
 
@@ -217,10 +236,30 @@ mc-rs tire un vol une fois sur 4 000 ticks au sol, la moyenne relevée. Les deux
 l’atterrissage : le tirage de `random_fly` se mesurera sur plusieurs dizaines de vols, avec des arbres
 (`can_land_on_trees`).
 
-Le perroquet apprivoisé n’est pas relevé : dans `parrot-tame`, chaque graine donnée après l’apprivoisement
-(réussi à la première) l’assoit ou le relève, et il finit assis. Il faudrait un scénario qui nourrit jusqu’au
-paquet `ActorEvent` 7, puis s’arrête. L’imitation ne passe pas par le serveur : avec un zombie à 10 blocs
-pendant 60 s la nuit (`parrot-imitate`), BDS n’envoie aucun son de perroquet, mc-rs non plus.
+Perroquet apprivoisé (`ptame`, graines données jusqu’à l’ActorEvent 7 par l’étape `feed_until_tamed` du banc) :
+chaque graine donne l’ActorEvent 57 (donnée : identifiant de l’objet décalé de 16 bits) puis 6 ou 7 ; à la réussite,
+un SetActorData porte le drapeau `TAMED` et le propriétaire (clé 5), sans autre clé. Apprivoisé, le perroquet ne
+vole plus au hasard (`random_fly` appartient à `parrot_wild`). À 2,0 blocs des yeux du joueur, il reste 12 s au sol.
+Le joueur téléporté à 6 blocs, il le suit (`follow_owner`, départ à plus de 5 blocs, arrêt à 1) et se pose sur son
+épaule : SetActorData de la clé 56 (siège `[0,4, −0,2, −0,1]`, le premier du `rideable` de `player.json`) puis
+SetActorLink de type 1 demandé par le passager. Il y reste quand le joueur s’accroupit, quand le bot envoie un saut
+(sans quitter le sol) et après une téléportation à 30 blocs ; BDS l’envoie alors à la position réseau du joueur.
+
+| Mesure (`ptame`) | BDS | mc-rs avant | mc-rs |
+|---|---:|---:|---:|
+| ActorEvent par graine | 57 puis 6 ou 7 | 6 ou 7 | 57 puis 6 ou 7 |
+| Clés du SetActorData d’apprivoisement | 0 et 5 | 0, 3, 5, 44, 45, 92 | 0 et 5 |
+| Vol au hasard une fois apprivoisé | aucun | à 4,4 s | aucun |
+| Sur l’épaule après la téléportation à 6 blocs | 7,04 s | jamais | 2,10 s |
+
+mc-rs vole droit vers le joueur. BDS hésite : un décollage d’un demi-bloc retombe aussitôt, le perroquet reste 1,2 s
+au sol, puis vole par étapes d’un à deux blocs (0,17 bloc par tick au plus, freinage entre deux étapes), retombe à
+côté du joueur et monte sur l’épaule pendant la chute. Restent ces étapes (le chemin de `follow_owner`), la
+descente de l’épaule (ni l’accroupissement ni le saut du bot ne la déclenchent) et la sauvegarde du perroquet
+posé.
+
+L’imitation des monstres ne passe pas par le serveur : avec un zombie à 10 blocs pendant 60 s la nuit
+(`parrot-imitate`), BDS n’envoie aucun son de perroquet, mc-rs non plus.
 
 ## Vex
 
@@ -242,19 +281,54 @@ divisée par deux (0,503 puis 0,229). La charge lève le drapeau 43 (`CHARGING`)
 Avant, dans `vex-wall`, le vex de mc-rs avançait de 5 blocs par paquet et frappait une fois par seconde à
 travers le muret (1,54, 2,59 et 3,64 s).
 
-Derrière un muret de deux blocs, BDS prend et perd la cible toutes les 0,5 s pendant 25 s et ne charge jamais,
-même quand l’errance porte le vex à 6 blocs au-dessus du sol. Les yeux du vex de mc-rs sont à 0,68 bloc des
-pieds : au sol, le muret lui cache le joueur, mais il le voit dès que l’errance l’élève et charge à travers le
-muret (deux rejeux : aucun coup en 25 s, puis le joueur tué en 12 s). Derrière la cage de verre, BDS ne prend
-jamais la cible.
+Cible : `nearest_attackable_target` cherche à 70 blocs (`max_dist`), toutes les 10 ticks, avec la vue depuis les
+yeux du vex (0,68 bloc au-dessus des pieds) ; la cible tenue est contrôlée à chaque tick et perdue au-delà de 16 blocs
+de pieds à pieds (`follow_range`) ou après 3 s hors de vue. Une charge s’arrête quand la cible est perdue, et le vex
+continue vers le point visé sans frapper. Derrière le muret de deux blocs (`vex-wall`), le vex de BDS a erré à plus
+de 16 blocs du joueur (34 % du temps à moins de 16 blocs) : 35 prises suivies chacune d’une perte au tick suivant,
+une charge annulée, aucun coup en 25 s. mc-rs reproduit ce va-et-vient quand son vex s’éloigne (60 prises et 59
+pertes dans un rejeu de `vex-low`) ; quand son errance le fait passer à travers le muret, il voit le joueur et frappe
+(deux rejeux de `vex-wall` sur deux, coups à 12,7 et 18,5 s).
+
+Reste l’errance sans cible : dans la cage de verre (`vex-glass`), le vex de BDS a passé 64 % du temps à plus de 16
+blocs du joueur, celui de mc-rs 0 % dans un rejeu et 68 % dans l’autre. Il faudrait une dizaine de relevés de BDS
+pour comparer les deux tirages.
 
 ## Allay
 
-Relevé sur BDS 1.26.70.3 (`allay-fetch`), pas encore porté : le joueur donne un bloc de terre à l’allay
-(`MobEquipment`, propriétaire en clé 5, son `ambient.tame` en clé 110) ; une terre lâchée à 11 blocs est
-ramassée 1,27 s plus tard (`TakeItemActor`), puis l’allay revient et la jette au joueur 1,94 s après
-(`AddItemActor`, ramassée par le joueur 0,4 s plus tard). Il plane ensuite autour du joueur à 1,2 bloc du sol.
-mc-rs le fait voler comme un volant générique : il monte de 12 blocs et ne ramasse rien.
+Relevé sur BDS 1.26.70.3 (`allay-fetch` et `allay2` : le joueur donne un bloc de terre, une pierre et deux terres
+sont lâchées à 8 et 22,5 blocs, le joueur se téléporte à 24 blocs, puis reprend l’objet). Code : `ai/allay.rs`
+pour le vol, `entity_interact/allay.rs` pour le don, le ramassage et le lancer.
+
+Don : un clic avec un objet, l’allay les mains vides, sans s’accroupir. BDS envoie `MobEquipment` (un objet),
+`Animate`, le son `item_given` puis un SetActorData avec `USING_ITEM` et le propriétaire en clé 5 ; la clé 110
+passe à `ambient.tame` 0,25 s plus tard. En créatif, l’objet tenu n’est pas consommé. Reprise : clic les mains
+vides, `MobEquipment` vide, son `item_taken`, drapeau et clé 5 remis à −1, l’objet va dans l’inventaire.
+
+L’allay ne ramasse que l’objet donné (même identifiant, même valeur, mêmes données), à moins de 32 blocs, et
+l’ajoute à sa réserve tant qu’elle n’est pas pleine. Il le rapporte au joueur et le lance quand il passe à moins de
+3 blocs de ses yeux : l’objet part 0,665 bloc au-dessus de l’allay (position réseau), à 0,2 bloc par tick vers
+un point 3,36 blocs au-dessus des pieds du joueur, sans son. Après un lancer, il attend 3 s avant de ramasser
+à nouveau. Sans objet à ramasser, il suit son propriétaire à partir de 16 blocs et s’arrête à 4.
+
+Vol : la poussée vers le point visé vaut 0,0065 fois le multiplicateur de vitesse (1 en vol stationnaire, 6
+vers un objet, 8 vers le propriétaire), avec une traînée de 0,91 sur les trois axes ; elle monte de zéro à sa
+valeur en 8 ticks à chaque changement de multiplicateur. L’`AddActor` n’a pas `NO_AI` ; l’allay n’a jamais de
+gravité.
+
+| Mesure | BDS | mc-rs avant | mc-rs |
+|---|---:|---:|---:|
+| Vitesse de croisière, plané / objet / propriétaire (bloc par tick) | 0,072 / 0,433 / 0,56 | non relevée | 0,072 / 0,43 / 0,55 |
+| Pointe en suivant le propriétaire | 0,87 | ne suit pas | 0,79 |
+| Vitesse moyenne vers l’objet, jusqu’au ramassage | 5,7 blocs/s | ne ramasse rien | 5,5 et 6,0 blocs/s |
+| Lancer après le ramassage | 1,16, 1,94 et 2,85 s | jamais | 1,20 et 2,25 s |
+| Objet rattrapé par le joueur après le lancer | 0,31 à 0,41 s | pas de lancer | 0,30 et 0,35 s |
+| Arrivée auprès du propriétaire après la téléportation | 3,3 s | ne suit pas | 3,1 s |
+| Hauteur des pieds en vol stationnaire (sol à −60) | −58,9 à −57,4 | monte de 12 blocs | −58,1 à −56,2 |
+
+Restent : le bloc musical (`stay_near_noteblock`, `go_and_give_items_to_noteblock`), l’immunité aux coups du
+propriétaire, la réserve, qui n’est ni sauvegardée ni lâchée à la mort, et le texte de bouton de BDS après le
+don (`action.interact.opencontainer`, mc-rs garde `action.interact.allay`).
 
 ## Eau (`mob_water.rs`)
 

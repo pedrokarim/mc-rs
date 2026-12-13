@@ -86,6 +86,12 @@ pub struct Memory {
     pub routine: Option<Routine>,
     /// Ruche de l'abeille (`minecraft:home`), connue après en être sortie.
     pub home: Option<[i32; 3]>,
+    /// Alerte de l'abeille (`take_nearest_target`, ruche cassée ou dérangée) : ticks restants pour trouver un joueur.
+    pub hive_alarm: u32,
+    /// L'abeille sort de sa ruche : à son premier tick, `has_nectar` repasse à faux (`exited_hive`).
+    pub left_hive: bool,
+    /// Joueur sur l'épaule duquel le perroquet est posé, accordé par le gestionnaire des mobs.
+    pub shoulder: Option<u64>,
     /// Demandes des volants qui se déplacent seuls (abeille, perroquet, vex) au gestionnaire des mobs, vidées après
     /// chaque tick (`ai::bee`).
     pub flight: Vec<super::bee::FlightRequest>,

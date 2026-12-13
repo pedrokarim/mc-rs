@@ -44,6 +44,13 @@ pub struct NearestPlayerSensor {
     brightness_limit: Option<f32>,
     /// Hauteur des yeux au-dessus des pieds, pour la ligne de vue (`must_see`).
     eye_height: f32,
+    /// Ticks pendant lesquels une cible hors de vue reste tenue.
+    forget_ticks: u32,
+    /// Distance² au-delà de laquelle une cible tenue est perdue (`follow_range`) ; `None` : la portée de recherche.
+    keep_range_sq: Option<f64>,
+    /// Cible tenue contrôlée à chaque tick, nouvelle cible cherchée toutes les `period` ticks : compte des ticks
+    /// depuis le dernier balayage (`None` : tout se fait toutes les `period` ticks).
+    scan_clock: Option<u32>,
 }
 
 impl NearestPlayerSensor {
@@ -54,7 +61,19 @@ impl NearestPlayerSensor {
             period: period.max(1),
             brightness_limit: None,
             eye_height: DEFAULT_EYE_HEIGHT,
+            forget_ticks: FORGET_TICKS,
+            keep_range_sq: None,
+            scan_clock: None,
         }
+    }
+
+    /// Cible cherchée loin (`max_dist`) mais gardée seulement à moins de `range` (`follow_range`), contrôlée à
+    /// chaque tick. Relevé sur BDS 1.26.70.3 (`vex-wall`) : le vex prend le joueur au balayage à 20 blocs et le perd
+    /// au tick suivant, dès qu'il est à plus de 16 blocs (pieds à pieds).
+    pub fn with_follow_range(mut self, range: f64) -> Self {
+        self.keep_range_sq = Some(range * range);
+        self.scan_clock = Some(0);
+        self
     }
 
     /// Ne prend une nouvelle cible que sous la luminosité `limit` (`environment_sensor` de l'araignée :
@@ -135,24 +154,39 @@ impl Sensor for NearestPlayerSensor {
         chunk_cache: &mut ChunkCache,
     ) {
         let pos = base.position;
+        let step = if self.scan_clock.is_some() {
+            1
+        } else {
+            self.period
+        };
         // Cible tenue : gardée tant qu'elle reste valide et à portée, et qu'elle n'est pas restée hors de vue plus
         // de `FORGET_TICKS` (Bedrock ne change pas de cible sans `reselect_targets`, faux par défaut).
         let held = memory
             .nearest_player
             .and_then(|id| players.iter().find(|p| p.runtime_id == id))
-            .filter(|p| self.in_range(pos, p).is_some());
+            .filter(|p| {
+                self.in_range(pos, p)
+                    .is_some_and(|dist_sq| self.keep_range_sq.is_none_or(|keep| dist_sq <= keep))
+            });
         if let Some(player) = held {
             if sees(chunk_cache, pos, self.eye_height, player) {
                 memory.target_unseen_ticks = 0;
                 return;
             }
-            memory.target_unseen_ticks += self.period;
-            if memory.target_unseen_ticks < FORGET_TICKS {
+            memory.target_unseen_ticks += step;
+            if memory.target_unseen_ticks < self.forget_ticks {
                 return;
             }
         }
         memory.target_unseen_ticks = 0;
         memory.nearest_player = None;
+        if let Some(clock) = self.scan_clock.as_mut() {
+            *clock += 1;
+            if *clock < self.period {
+                return;
+            }
+            *clock = 0;
+        }
         if self.too_bright(pos, chunk_cache) {
             return;
         }
@@ -169,7 +203,11 @@ impl Sensor for NearestPlayerSensor {
     }
 
     fn period(&self) -> u32 {
-        self.period
+        if self.scan_clock.is_some() {
+            1
+        } else {
+            self.period
+        }
     }
 }
 

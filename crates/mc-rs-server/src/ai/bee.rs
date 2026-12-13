@@ -67,6 +67,20 @@ pub const ANGER_RANGE: f32 = 20.0;
 const ATTACK_REACH: f64 = 0.8;
 const PLAYER_HALF_WIDTH: f64 = 0.3;
 const PLAYER_HEIGHT: f64 = 1.8;
+/// `take_nearest_target` (ruche cassée, sortie d'une ruche dérangée) : joueur le plus proche à moins de 10 blocs ;
+/// sans cible au bout de 5 s, `calmed_down` (relevé `break-bds` : cible prise 0,16 s après la sortie).
+pub const ALARM_TICKS: u32 = 100;
+const ALARM_RANGE: f32 = 10.0;
+/// `scan_interval` par défaut de `nearest_attackable_target` : un balayage tous les 10 ticks, à une phase que le relevé
+/// ne donne pas (tirée au hasard ; BDS a pris la cible 3 et 4 ticks après l'alerte).
+const ALARM_SCAN: u32 = 10;
+/// `block_sensor` : une ruche cassée à moins de 16 blocs met l'abeille en alerte.
+pub const HIVE_SENSOR_RANGE: f32 = 16.0;
+/// `grows_crop` du groupe `has_nectar` : 10 charges par voyage, 3 % de chances par tick au-dessus d'une culture.
+/// Relevé `crops-bds` : la culture gagne un stade (`growth` 0 à 1, blé et carottes), LevelEvent 2005 puis
+/// UpdateBlock, l'abeille dans la case de la culture ou dans celle du dessus.
+const CROP_CHARGES: u32 = 10;
+const CROP_CHANCE: f64 = 0.03;
 /// Dégâts de la piqûre (`easy_attack`, `normal_attack`, `hard_attack` : 2).
 const STING_DAMAGE: f32 = 2.0;
 /// `countdown_to_perish` : mort 10 à 60 s après la piqûre. Relevé : 24,9, 54,7 et 55,1 s.
@@ -92,6 +106,12 @@ pub enum FlightRequest {
     Strike { target: u64, damage: f32 },
     /// Fin de `countdown_to_perish` (`hurt_on_condition`, cause `none`, 999 points).
     Perish,
+    /// `grows_crop` : la culture `block` gagne un stade.
+    GrowCrop { block: [i32; 3] },
+    /// `find_mount` du perroquet apprivoisé : monter sur l'épaule du joueur `player`.
+    Mount { player: u64 },
+    /// Le perroquet quitte l'épaule du joueur `player`.
+    Dismount { player: u64 },
 }
 
 enum Task {
@@ -103,8 +123,11 @@ enum Task {
     Hive { block: [i32; 3], entry: [f64; 3] },
 }
 
-// shortcut: ruche, nectar et piqûre vivent dans l'IA et ne sont pas sauvegardés avec le monde (une abeille relue repart
-// sans maison) ; à reprendre en écrivant `HivePos` et les groupes de composants de BDS dans `mob_storage`.
+/// La ruche (`HomePos`) et le nectar (propriété `minecraft:has_nectar`) sont sauvegardés avec le monde
+/// (`mob_storage`) ; l'abeille les reprend à son premier tick.
+// shortcut: la colère et le compte à rebours de la piqûre ne sont pas sauvegardés (une abeille relue qui a piqué meurt
+// 10 à 60 s plus tard, comme au premier jour) ; à reprendre avec un relevé des groupes `angry_bee` et
+// `countdown_to_perish` dans une sauvegarde de BDS.
 struct Bee {
     /// Premier tick joué : BDS ôte la gravité et lève BREATHING dans le SetActorData qui suit l'AddActor.
     started: bool,
@@ -116,6 +139,13 @@ struct Bee {
     angry: bool,
     /// Ticks avant la mort, après la piqûre.
     perish: Option<u32>,
+    /// `shelter_detection` déclenché (nuit ou pluie, sans nectar) : retour à la ruche, plus de fleurs, jusqu'au
+    /// jour sans pluie (`abort_shelter_detection`).
+    sheltering: bool,
+    /// Charges de `grows_crop` restantes pour ce voyage.
+    charges: u32,
+    /// Phase du balayage de `take_nearest_target` dans l'alerte en cours.
+    alarm_phase: u32,
 }
 
 pub(super) fn behavior_group() -> BehaviorGroup {
@@ -132,6 +162,9 @@ pub(super) fn behavior_group() -> BehaviorGroup {
             angry: false,
             perish: None,
             started: false,
+            sheltering: false,
+            charges: 0,
+            alarm_phase: 0,
         })],
         false,
     )
@@ -149,11 +182,30 @@ impl Controller for Bee {
         if !std::mem::replace(&mut self.started, true) {
             ctx.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
             ctx.base.set_entity_flag(entity_flags::BREATHING, true);
+            // Abeille relue : nectar d'après sa propriété, piqûre d'après `MARK_VARIANT`.
+            self.nectar = has_nectar(ctx.base);
+            if self.nectar {
+                self.charges = CROP_CHARGES;
+            }
+            if is_pacified(ctx.base) {
+                self.perish = Some(rand::thread_rng().gen_range(PERISH_TICKS[0]..=PERISH_TICKS[1]));
+            }
         }
         let mut keys = Vec::new();
         let mut properties = false;
+        if std::mem::take(&mut ctx.memory.left_hive) {
+            // `exited_hive` : relevé `bee-pol-bds`, l'AddActor garde `has_nectar` à 1 et un SetActorData du même
+            // tick le remet à 0.
+            self.nectar = false;
+            self.charges = 0;
+            set_nectar_property(ctx.base, false);
+            properties = true;
+        }
         // Une abeille frappée ne fuit pas (pas de `panic` hors du feu et de la piqûre).
         ctx.memory.panic = None;
+        if self.perish.is_none() {
+            self.alarm(ctx);
+        }
 
         let speed = if let Some(left) = self.perish.as_mut() {
             *left = left.saturating_sub(1);
@@ -211,8 +263,112 @@ impl Controller for Bee {
 }
 
 impl Bee {
+    /// `take_nearest_target` : le joueur attaquable le plus proche à moins de 10 blocs devient la cible (colère au
+    /// tick suivant) ; personne au bout de 5 s, l'alerte retombe et l'abeille rentre (`calmed_down`).
+    fn alarm(&mut self, ctx: &mut ControlCtx) {
+        if ctx.memory.hive_alarm == 0 || ctx.memory.aggro_target.is_some() {
+            return;
+        }
+        if ctx.memory.hive_alarm == ALARM_TICKS {
+            self.alarm_phase = rand::thread_rng().gen_range(0..ALARM_SCAN);
+        }
+        ctx.memory.hive_alarm -= 1;
+        if ctx.memory.hive_alarm == 0 {
+            self.go_home(ctx);
+            return;
+        }
+        if ctx.memory.hive_alarm % ALARM_SCAN != self.alarm_phase {
+            return;
+        }
+        let position = ctx.base.position;
+        let nearest = ctx
+            .players
+            .iter()
+            .filter(|player| player.is_attackable())
+            .map(|player| {
+                let squared = (0..3)
+                    .map(|axis| (player.position[axis] - position[axis]).powi(2))
+                    .sum::<f32>();
+                (squared, player.runtime_id)
+            })
+            .filter(|(squared, _)| *squared <= ALARM_RANGE * ALARM_RANGE)
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((_, target)) = nearest {
+            ctx.memory.hive_alarm = 0;
+            ctx.memory.aggro_target = Some(target);
+        }
+    }
+
+    /// `shelter_detection` et `abort_shelter_detection` : la nuit ou sous la pluie, une abeille sans nectar de
+    /// l'Overworld rentre (son d'ambiance par défaut) ; le jour sans pluie, elle repart chercher des fleurs. Relevé
+    /// `shelter-bds` : entrée dans la ruche 3,0 s après la tombée de la nuit, 2,8 s après le début de la pluie.
+    fn shelter(&mut self, ctx: &mut ControlCtx, keys: &mut Vec<u32>) {
+        let rules = &ctx.chunk_cache.block_updates.rules;
+        let bad_weather = !crate::world::tick::is_daytime(rules.time_of_day) || rules.raining;
+        let overworld = ctx.chunk_cache.dimension() == 0;
+        if !self.sheltering && !self.nectar && overworld && bad_weather {
+            self.sheltering = true;
+            set_sound(ctx.base, 0.0, 0.0, "ambient");
+            keys.extend([SOUND_VALUE_KEY, SOUND_RANGE_KEY, SOUND_EVENT_KEY]);
+            if !matches!(self.task, Task::Hive { .. }) {
+                self.go_home(ctx);
+            }
+        } else if self.sheltering && !bad_weather {
+            self.sheltering = false;
+            set_sound(ctx.base, 2.0, 3.0, "ambient.pollinate");
+            keys.extend([SOUND_VALUE_KEY, SOUND_RANGE_KEY, SOUND_EVENT_KEY]);
+            self.food_ticks = FOOD_TIMEOUT;
+            if !self.nectar {
+                self.task = Task::Wander;
+                self.target = None;
+            }
+        }
+    }
+
+    /// `grows_crop` : une culture dans la case de l'abeille ou juste dessous gagne un stade, 3 % de chances par tick,
+    /// dix fois par voyage au plus.
+    fn pollinate(&mut self, ctx: &mut ControlCtx) {
+        if !self.nectar || self.charges == 0 || !rand::thread_rng().gen_bool(CROP_CHANCE) {
+            return;
+        }
+        let [x, y, z] = ctx.base.position.map(|value| value.floor() as i32);
+        let crop = [[x, y, z], [x, y - 1, z]].into_iter().find(|&[x, y, z]| {
+            ctx.chunk_cache
+                .peek_block(x, y, z)
+                .and_then(grown_crop)
+                .is_some()
+        });
+        if let Some(block) = crop {
+            self.charges -= 1;
+            ctx.memory.flight.push(FlightRequest::GrowCrop { block });
+        }
+    }
+
     /// Errance, fleurs et ruche (`look_for_food`, `return_to_home`, `find_hive`).
     fn forage(&mut self, ctx: &mut ControlCtx, keys: &mut Vec<u32>, properties: &mut bool) {
+        self.shelter(ctx, keys);
+        self.pollinate(ctx);
+        if self.sheltering {
+            // `seek_shelter` ôte `look_for_food` : ni fleurs ni minuterie, seulement le retour.
+            if matches!(self.task, Task::Flower { .. }) {
+                self.go_home(ctx);
+            }
+            if let Task::Wander = self.task {
+                if self.hive_wait > 0 {
+                    self.hive_wait -= 1;
+                    if self.hive_wait == 0 {
+                        self.go_home(ctx);
+                    }
+                }
+                self.wander(ctx);
+            } else if let Task::Hive { block, .. } = self.task {
+                if !is_hive(ctx.chunk_cache, block) {
+                    ctx.memory.home = None;
+                    self.go_home(ctx);
+                }
+            }
+            return;
+        }
         if !self.nectar {
             self.food_ticks = self.food_ticks.saturating_sub(1);
             if self.food_ticks == 0 && matches!(self.task, Task::Wander) {
@@ -259,7 +415,8 @@ impl Bee {
                         if *left == 0 {
                             // `collected_nectar` : propriété `has_nectar`, son par défaut, retour à la ruche.
                             self.nectar = true;
-                            set_nectar_property(ctx.base);
+                            self.charges = CROP_CHARGES;
+                            set_nectar_property(ctx.base, true);
                             set_sound(ctx.base, 0.0, 0.0, "ambient");
                             keys.extend([SOUND_VALUE_KEY, SOUND_RANGE_KEY, SOUND_EVENT_KEY]);
                             *properties = true;
@@ -465,7 +622,7 @@ fn distance(base: &EntityBase, target: [f64; 3]) -> f64 {
 
 /// Point de `random_hover` : vers l'avant (demi-plan du regard, comme `HoverRandomPos` de Java, d'où la dérive de
 /// 72 blocs en 44 s relevée sur BDS sans ruche), à 1 à 4 blocs au-dessus du sol de la colonne choisie.
-fn hover_point(cache: &ChunkCache, base: &EntityBase) -> [f64; 3] {
+pub(super) fn hover_point(cache: &ChunkCache, base: &EntityBase) -> [f64; 3] {
     let mut rng = rand::thread_rng();
     let position = base.position.map(f64::from);
     let heading = f64::from(base.yaw).to_radians();
@@ -633,16 +790,47 @@ fn set_sound(base: &mut EntityBase, value: f32, range: f32, event: &str) {
 }
 
 /// Propriété `minecraft:has_nectar` (indice 0, seule propriété de l'abeille).
-fn set_nectar_property(base: &mut EntityBase) {
+pub(crate) fn set_nectar_property(base: &mut EntityBase, nectar: bool) {
+    let value = i32::from(nectar);
     match base
         .properties
         .ints
         .iter_mut()
         .find(|(index, _)| *index == 0)
     {
-        Some(entry) => entry.1 = 1,
-        None => base.properties.ints.push((0, 1)),
+        Some(entry) => entry.1 = value,
+        None => base.properties.ints.push((0, value)),
     }
+}
+
+fn has_nectar(base: &EntityBase) -> bool {
+    base.properties
+        .ints
+        .iter()
+        .any(|&(index, value)| index == 0 && value == 1)
+}
+
+/// L'abeille a piqué (`MARK_VARIANT` 1, famille `pacified`) : elle ne prend plus part aux colères.
+pub(crate) fn is_pacified(base: &EntityBase) -> bool {
+    base.metadata
+        .iter()
+        .any(|(key, _, value)| *key == MARK_VARIANT_KEY && *value == MetadataValue::Int(1))
+}
+
+/// Cultures que `grows_crop` fait pousser, avec leur dernier stade : état du stade suivant, `None` si le bloc n'en
+/// est pas une ou s'il est mûr. Blé et carottes relevés sur BDS ; les autres suivent la liste de Java
+/// (`BeeGrowCropGoal`), sans les lianes des grottes, qui portent leurs baies autrement.
+pub(crate) fn grown_crop(block: u32) -> Option<u32> {
+    use crate::block::state;
+    let last = match state::short_name(block) {
+        "wheat" | "carrots" | "potatoes" | "beetroot" | "melon_stem" | "pumpkin_stem" => 7,
+        "sweet_berry_bush" => 3,
+        _ => return None,
+    };
+    let growth = state::get_int(block, "growth")?;
+    (growth < last)
+        .then(|| state::with_int(block, "growth", growth + 1))
+        .flatten()
 }
 
 #[cfg(test)]
@@ -653,6 +841,25 @@ mod tests {
     fn exit_is_in_front_of_the_hive() {
         assert_eq!(hive_exit([10, -60, 0], 1), [9.5, -59.5, 0.5]);
         assert_eq!(hive_exit([10, -60, 0], 0), [10.5, -59.5, 1.5]);
+    }
+
+    #[test]
+    fn crops_grow_one_stage() {
+        use crate::block::state;
+        let wheat = state::default_state("minecraft:wheat").expect("Blé");
+        let grown = grown_crop(wheat).expect("Le blé pousse");
+        assert_eq!(state::get_int(grown, "growth"), Some(1));
+        let ripe = state::with_int(wheat, "growth", 7).expect("Blé mûr");
+        assert_eq!(grown_crop(ripe), None);
+        let stone = state::default_state("minecraft:stone").expect("Pierre");
+        assert_eq!(grown_crop(stone), None);
+    }
+
+    #[test]
+    fn night_starts_at_13000() {
+        assert!(crate::world::tick::is_daytime(6000));
+        assert!(!crate::world::tick::is_daytime(14000));
+        assert!(crate::world::tick::is_daytime(23000));
     }
 
     #[test]

@@ -1,5 +1,6 @@
-//! Perroquet sauvage relevé sur BDS 1.26.70.3 (`parrot.json` de bedrock-samples, scénarios `parrot-wander` et
-//! `parrot-wander3` de 18-MOB-AI) : chute freinée par les ailes, repos au sol, vols courts de `random_fly`.
+//! Perroquet relevé sur BDS 1.26.70.3 (`parrot.json` de bedrock-samples, scénarios `parrot-wander`,
+//! `parrot-wander3` et `ptame` de 18-MOB-AI) : chute freinée par les ailes, repos au sol, vols courts de
+//! `random_fly` ; apprivoisé, il suit son propriétaire et se pose sur son épaule.
 //!
 //! Comme pour l'abeille, le contrôleur déplace lui-même la boîte avec les collisions ; il renvoie ses drapeaux par
 //! [`Memory::flight`](super::memory::Memory::flight) (`FlightRequest::Sync`).
@@ -48,6 +49,17 @@ const FLIGHT_CHANCE: u32 = 4000;
 /// Pas d'un tick sous lequel MOVING tombe (comme l'abeille).
 const MOVING_STEP: f64 = 0.02;
 
+/// Apprivoisé (`parrot_tame`) : `follow_owner` part à plus de 5 blocs et s'arrête à 1 ; `find_mount` attend
+/// 100 ticks puis monte sur l'épaule à moins de 2 blocs. Relevé `ptame` : à 2,0 blocs des yeux du joueur, pendant
+/// 12 s, le perroquet reste au sol ; le joueur téléporté à 6 blocs, il vole jusqu'à lui et monte sur son épaule
+/// 7,04 s plus tard.
+const FOLLOW_START: f64 = 5.0;
+const FOLLOW_STOP: f64 = 1.0;
+const MOUNT_DELAY: u32 = 100;
+const MOUNT_DISTANCE: f64 = 2.0;
+/// Yeux du joueur au-dessus de ses pieds : sur l'épaule, BDS envoie le perroquet à la position réseau du joueur.
+const PLAYER_EYE: f64 = 1.62;
+
 enum State {
     /// Au sol ou en chute libre, ailes battantes.
     Perched,
@@ -62,6 +74,10 @@ struct Parrot {
     state: State,
     velocity: [f64; 3],
     falling: bool,
+    /// Ticks depuis l'apprivoisement (délai de `find_mount`).
+    tamed_ticks: u32,
+    /// Vol vers le propriétaire (`follow_owner`) en cours.
+    following: bool,
 }
 
 pub(super) fn behavior_group() -> BehaviorGroup {
@@ -74,6 +90,8 @@ pub(super) fn behavior_group() -> BehaviorGroup {
             state: State::Perched,
             velocity: [0.0; 3],
             falling: false,
+            tamed_ticks: 0,
+            following: false,
         })],
         false,
     )
@@ -94,10 +112,51 @@ impl Controller for Parrot {
         let position = ctx.base.position.map(f64::from);
         let mut rng = rand::thread_rng();
 
+        let tamed = ctx.base.has_entity_flag(entity_flags::TAMED);
+        let owner = tamed.then(|| owner_runtime(ctx)).flatten();
+        if let Some(player) = ctx.memory.shoulder {
+            if self.ride(ctx, player) {
+                self.sync(ctx, flags, flags_before);
+                return;
+            }
+        }
+        let sitting = ctx.base.has_entity_flag(entity_flags::SITTING);
+        if tamed {
+            self.tamed_ticks = self.tamed_ticks.saturating_add(1);
+        }
+        if let (Some((runtime_id, feet)), false) = (owner, sitting) {
+            let eye = [feet[0], feet[1] + PLAYER_EYE, feet[2]];
+            let distance = distance(position, eye);
+            if self.tamed_ticks >= MOUNT_DELAY && distance < MOUNT_DISTANCE {
+                ctx.memory
+                    .flight
+                    .push(FlightRequest::Mount { player: runtime_id });
+            }
+            if !self.following && distance > FOLLOW_START {
+                self.following = true;
+                if matches!(self.state, State::Perched) {
+                    self.state = State::TakeOff {
+                        top: position[1] + TAKEOFF_HEIGHT,
+                    };
+                    self.velocity = [0.0, TAKEOFF_START - TAKEOFF_STEP, 0.0];
+                }
+            }
+        } else {
+            self.following = false;
+        }
+        let follow_target = owner
+            .filter(|_| self.following)
+            .map(|(_, feet)| [feet[0], feet[1] + CRUISE_HEIGHT, feet[2]]);
+        if let (State::Cruise { target, legs }, Some(point)) = (&mut self.state, follow_target) {
+            *target = point;
+            *legs = 0;
+        }
+
         match &mut self.state {
             State::Perched => {
                 let on_ground = ctx.base.on_ground;
-                if on_ground && rng.gen_range(0..FLIGHT_CHANCE) == 0 {
+                // Apprivoisé, il perd `random_fly` (groupe `parrot_wild`).
+                if !tamed && on_ground && rng.gen_range(0..FLIGHT_CHANCE) == 0 {
                     self.state = State::TakeOff {
                         top: position[1] + TAKEOFF_HEIGHT,
                     };
@@ -116,7 +175,8 @@ impl Controller for Parrot {
                 let left = *top - position[1];
                 let vy = (self.velocity[1] + TAKEOFF_STEP).min(left * TAKEOFF_EASE);
                 if left < 0.05 {
-                    let target = leg_target(ctx, position, &mut rng);
+                    let target =
+                        follow_target.unwrap_or_else(|| leg_target(ctx, position, &mut rng));
                     self.state = State::Cruise {
                         target,
                         legs: LEGS - 1,
@@ -127,8 +187,14 @@ impl Controller for Parrot {
             State::Cruise { target, legs } => {
                 let [dx, dz] = [target[0] - position[0], target[2] - position[2]];
                 let distance = dx.hypot(dz);
-                if distance < LEG_REACHED {
+                let reached = if self.following {
+                    FOLLOW_STOP
+                } else {
+                    LEG_REACHED
+                };
+                if distance < reached {
                     if *legs == 0 {
+                        self.following = false;
                         self.state = State::Perched;
                     } else {
                         *legs -= 1;
@@ -154,7 +220,37 @@ impl Controller for Parrot {
         self.falling = !flying && !ctx.base.on_ground && self.velocity[1] < 0.0;
         ctx.base
             .set_entity_flag(entity_flags::MOVING, moved > MOVING_STEP);
-        if flags.map(|bit| ctx.base.has_entity_flag(bit)) != flags_before {
+        self.sync(ctx, flags, flags_before);
+    }
+}
+
+impl Parrot {
+    /// Sur l'épaule de `player` : le perroquet suit sa position réseau. `false` s'il en descend (joueur parti ou
+    /// mort).
+    fn ride(&mut self, ctx: &mut ControlCtx, player: u64) -> bool {
+        let Some(feet) = ctx
+            .players
+            .iter()
+            .find(|p| p.runtime_id == player && p.alive)
+            .map(|p| p.position)
+        else {
+            ctx.memory.shoulder = None;
+            ctx.memory.flight.push(FlightRequest::Dismount { player });
+            self.state = State::Perched;
+            self.following = false;
+            return false;
+        };
+        ctx.base.position = [feet[0], feet[1] + PLAYER_EYE as f32, feet[2]];
+        ctx.base.velocity = [0.0; 3];
+        self.velocity = [0.0; 3];
+        self.following = false;
+        self.state = State::Perched;
+        ctx.base.set_entity_flag(entity_flags::MOVING, false);
+        true
+    }
+
+    fn sync(&self, ctx: &mut ControlCtx, flags: [i64; 3], before: [bool; 3]) {
+        if flags.map(|bit| ctx.base.has_entity_flag(bit)) != before {
             ctx.memory.flight.push(FlightRequest::Sync {
                 keys: vec![0],
                 properties: false,
@@ -162,6 +258,32 @@ impl Controller for Parrot {
         }
     }
 }
+
+/// Propriétaire (clé 5) parmi les joueurs de la dimension : identifiant d'exécution et pieds.
+fn owner_runtime(ctx: &ControlCtx) -> Option<(u64, [f64; 3])> {
+    let owner = ctx
+        .base
+        .metadata
+        .iter()
+        .find_map(|(key, _, value)| match value {
+            mc_rs_proto::packets::player::MetadataValue::Long(id) if *key == OWNER_KEY => Some(*id),
+            _ => None,
+        })?;
+    ctx.players
+        .iter()
+        .find(|p| p.alive && crate::player_registry::unique_id_of(p.runtime_id) == owner)
+        .map(|p| (p.runtime_id, p.position.map(f64::from)))
+}
+
+fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (0..3)
+        .map(|axis| (a[axis] - b[axis]).powi(2))
+        .sum::<f64>()
+        .sqrt()
+}
+
+/// Clé du propriétaire.
+const OWNER_KEY: u32 = 5;
 
 /// Point d'une étape de vol : 2 à 9 blocs dans une direction au hasard, 2,1 blocs au-dessus du sol.
 fn leg_target(ctx: &ControlCtx, position: [f64; 3], rng: &mut impl Rng) -> [f64; 3] {

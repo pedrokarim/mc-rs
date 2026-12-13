@@ -333,6 +333,11 @@ pub struct Connection {
 }
 
 impl Connection {
+    /// Le joueur est accroupi (dernier PlayerAuthInput).
+    pub fn sneaking(&self) -> bool {
+        self.is_sneaking
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         addr: SocketAddr,

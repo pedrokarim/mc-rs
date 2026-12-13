@@ -357,17 +357,27 @@ Le [vol de l’abeille](18-MOB-AI.md#vol-de-labeille), la fleur, la ruche et la 
 BDS 1.26.70.3 (scénarios `bee-wander`, `bee-pollinate` et `bee-anger2`) et rejoués sur mc-rs : même
 vitesse de croisière, nectar à 21,0 s contre 21,15 s, 120 s dans la ruche contre 121,3 s, miel au même
 tick que la sortie, colère des trois abeilles au même tick, une piqûre chacune avec 10 s de poison, mort
-24 à 55 s plus tard. Restent l’abri de nuit et de pluie, la ruche cassée, la pollinisation des cultures
-et la sauvegarde de la ruche de l’abeille.
+24 à 55 s plus tard. Le 13 décembre, l’abri (entrée dans la ruche 2,2 s après la nuit contre 3,0 s, 2,1 s
+après la pluie contre 2,8 s, pas de sortie sous la pluie), les cultures (stade suivant, `LevelEvent` 2005 et
+`UpdateBlock`), la ruche cassée (abeilles libérées 0,03 s après la casse, comme BDS, cibles prises 0,23 et
+0,28 s après contre 0,16 et 0,23 s) et la sauvegarde de la ruche (`HomePos`) et du nectar. Restent la ruche
+enfumée, la reproduction, la casse au Toucher de soie et la sauvegarde de la colère.
 
 ## Perroquet, vex et allay
 
 La [chute et les vols du perroquet](18-MOB-AI.md#perroquet) et la [charge du vex](18-MOB-AI.md#vex) sont
 relevés sur BDS 1.26.70.3 et rejoués sur mc-rs : chute du perroquet identique au paquet près, charge du vex
-identique (0,503 bloc par tick au contact, trois coups pour tuer le joueur). Restent : le tirage des vols du
-perroquet, le perroquet apprivoisé (pose sur l’épaule, non relevée), le vex derrière un muret plus haut que
-ses yeux (BDS ne charge pas, mc-rs charge quand il voit par-dessus) et l’[allay](18-MOB-AI.md#allay),
-relevé mais pas porté. L’imitation des monstres par le perroquet ne passe pas par le serveur.
+identique (0,503 bloc par tick au contact, trois coups pour tuer le joueur). Le 13 décembre :
+- l’[allay](18-MOB-AI.md#allay) : don, ramassage de l’objet pareil, retour et lancer au joueur, suivi du
+  propriétaire, vitesses de BDS à 0,01 bloc par tick près ; restent le bloc musical et la réserve, ni
+  sauvegardée ni lâchée à la mort ;
+- le perroquet apprivoisé : ActorEvent 57, plus de vol au hasard, suivi du propriétaire et pose sur l’épaule
+  (clé 56 et SetActorLink de BDS) ; il y arrive en 2,1 s contre 7,0 s, faute du chemin par étapes de BDS ;
+- le vex : cible cherchée à 70 blocs et gardée à 16, comme BDS ; reste l’errance sans cible, que BDS
+  éloigne plus souvent du joueur.
+
+Restent le tirage des vols du perroquet sauvage, la descente de l’épaule et la sauvegarde du perroquet posé.
+L’imitation des monstres par le perroquet ne passe pas par le serveur.
 
 ## Chevaux zombies
 
@@ -458,7 +468,7 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
 ## Présent dans le code, non mesuré
 
-- Mobs volants autres que la chauve-souris, l’abeille, le perroquet et le vex (allay, phantom, ghast, blaze), glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+- Mobs volants autres que la chauve-souris, l’abeille, le perroquet, le vex et l’allay (phantom, ghast, blaze), glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le

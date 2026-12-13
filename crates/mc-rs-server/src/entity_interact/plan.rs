@@ -33,6 +33,8 @@ pub enum Action {
     OpenInventory,
     Trade,
     Repair,
+    /// Donner un objet à l'allay ou le lui reprendre (`allay.rs`).
+    Allay,
 }
 
 impl Action {
@@ -56,6 +58,7 @@ impl Action {
             Action::EquipBody(text) => text,
             Action::OpenInventory => "action.interact.opencontainer",
             Action::Trade => "action.interact.trade",
+            Action::Allay => "action.interact.allay",
             Action::Repair => "action.interact.repair",
         }
     }
@@ -67,6 +70,8 @@ pub struct Clicker<'a> {
     pub held: &'a ItemStack,
     /// Le joueur est déjà sur une monture.
     pub riding: bool,
+    /// Le joueur est accroupi (`is_sneak_held` de l'allay).
+    pub sneaking: bool,
 }
 
 /// Nombre de places d'une monture (bedrock-samples, composant `minecraft:rideable`).
@@ -248,6 +253,11 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
     }
 
     match kind {
+        MobKind::Allay => {
+            let hand = mob.equipment.mainhand.as_ref();
+            return (!clicker.sneaking && super::allay::can_interact(clicker.held, hand))
+                .then_some(Action::Allay);
+        }
         MobKind::Villager | MobKind::WanderingTrader => {
             let villager = s.villager.as_ref()?;
             let trades = super::trading::has_trades(villager);

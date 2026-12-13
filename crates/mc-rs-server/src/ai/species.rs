@@ -31,6 +31,9 @@ const MELEE_COOLDOWN: u32 = 20;
 /// Rayon d'errance (blocs) — vanilla `random_stroll.xz_dist` défaut 10.
 const ROAM_RANGE: i32 = 10;
 
+/// `max_dist` du `nearest_attackable_target` du vex.
+const VEX_SEARCH_RANGE: f64 = 70.0;
+
 /// Vitesse de marche d'un comportement : attribut `minecraft:movement` du mob × `speed_multiplier` du
 /// premier comportement de `behaviors` déclaré dans sa définition vanilla (`mob_definitions`), 1 sinon.
 /// C'est la vitesse `s` de `mob_physics::travel` : le mob croise à `0,98 × s² / 0,454` bloc par tick.
@@ -247,6 +250,9 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     if kind == MobKind::Parrot {
         return super::parrot::behavior_group();
     }
+    if kind == MobKind::Allay {
+        return super::allay::behavior_group();
+    }
     let speed = kind.movement_speed();
     let target_kind = if kind == MobKind::ZombieHorse {
         MobKind::Zombie
@@ -260,8 +266,11 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     }
     if kind == MobKind::Vex {
         // Yeux à 0,85 de la hauteur (0,8 bloc) : sur BDS, un muret de deux blocs entre le vex et le joueur l'empêche
-        // de prendre sa cible (`vex-wall`), un muret d'un bloc non (`vex-low`).
-        let sensor = sensor.with_eye_height(0.68);
+        // de prendre sa cible (`vex-wall`), un muret d'un bloc non (`vex-low`). `nearest_attackable_target` cherche à
+        // 70 blocs (`max_dist`), la cible tenue est perdue au-delà de 16 (`follow_range` par défaut).
+        let sensor = NearestPlayerSensor::new(VEX_SEARCH_RANGE, 0.0, scan_interval(target_kind))
+            .with_eye_height(0.68)
+            .with_follow_range(target_kind.sight_range());
         return super::vex::behavior_group(vec![Box::new(sensor)]);
     }
     let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(sensor)];
