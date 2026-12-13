@@ -241,6 +241,9 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     if kind == MobKind::Bat {
         return super::bat::behavior_group();
     }
+    if kind == MobKind::Bee {
+        return super::bee::behavior_group();
+    }
     let speed = kind.movement_speed();
     let target_kind = if kind == MobKind::ZombieHorse {
         MobKind::Zombie

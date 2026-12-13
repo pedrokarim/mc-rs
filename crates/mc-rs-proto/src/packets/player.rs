@@ -2197,6 +2197,17 @@ impl SetActorData {
         w.into_bytes()
     }
 
+    /// SetActorData qui porte aussi les propriétés d'entité : BDS 1.26.70.3 envoie la liste entière quand une
+    /// propriété change (abeille qui prend le nectar, `minecraft:has_nectar`).
+    pub fn encode_with_properties(&self, properties: &super::entity::ActorProperties) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(128);
+        w.write_var_u64(self.runtime_entity_id);
+        write_actor_metadata(&mut w, &self.metadata);
+        properties.write(&mut w);
+        w.write_var_u64(self.tick);
+        w.into_bytes()
+    }
+
     /// Player metadata for pre-spawn (NO_AI=true to freeze during chunk loading)
     pub fn player_pre_spawn(runtime_entity_id: u64, name: &str) -> Self {
         // NO_AI fige le joueur pendant le chargement des chunks.

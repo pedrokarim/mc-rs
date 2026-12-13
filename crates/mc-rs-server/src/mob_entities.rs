@@ -1331,6 +1331,11 @@ impl MobKind {
 
     /// Mob volant (vol 3D, pas de gravité) — errant, tireur ou fonceur.
     /// Les aquatiques sont exclus (ils utilisent la physique de nage).
+    /// Volant dont le contrôleur déplace lui-même la boîte avec les collisions (vol relevé sur BDS).
+    pub fn flies_itself(self) -> bool {
+        matches!(self, Self::Bat | Self::Bee)
+    }
+
     pub fn is_flying(self) -> bool {
         !self.is_aquatic()
             && matches!(
@@ -1713,6 +1718,11 @@ impl MobEntity {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::NO_AI, false);
             mob.base.velocity[1] = -0.00001;
+        } else if kind == MobKind::Bee {
+            // AddActor de BDS 1.26.70.3 : CAN_FLY, HAS_COLLISION et HAS_GRAVITY ; la gravité tombe au premier tick
+            // (`ai::bee`).
+            use mc_rs_proto::packets::player::entity_flags;
+            mob.base.set_entity_flag(entity_flags::NO_AI, false);
         } else if kind.is_flying() {
             // Pas de gravité côté client (le mob plane).
             use mc_rs_proto::packets::player::entity_flags;
@@ -2162,7 +2172,8 @@ fn target_key(base: &crate::entity::EntityBase) -> i64 {
 /// neutre de mc-rs n'attaque que son agresseur, envoyé ici. Le capteur du joueur le plus proche sert aussi aux
 /// animaux (regard), d'où le tri par profil.
 fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
-    if kind == MobKind::Bat {
+    // L'abeille envoie sa cible elle-même, dans le SetActorData de la piqûre (`ai::bee`).
+    if matches!(kind, MobKind::Bat | MobKind::Bee) {
         return None;
     }
     match kind.ai_profile() {
@@ -2226,6 +2237,72 @@ impl MobEntityManager {
     pub fn set_corpse_xp(&mut self, unique: i64, position: [f32; 3], xp: u32) {
         if let Some(corpse) = self.corpses.iter_mut().find(|c| c.unique == unique) {
             corpse.xp = Some((position, xp));
+        }
+    }
+
+    /// Nombre de mobs, toutes dimensions.
+    pub fn count(&self) -> usize {
+        self.entities.len()
+    }
+
+    /// Abeille sortie de la ruche `hive` (`mob_beehive`) : elle garde la ruche pour maison.
+    pub(crate) fn release_bee(&mut self, bee: MobEntity, hive: [i32; 3]) {
+        let id = bee.base.entity_runtime_id;
+        self.insert_with_ai(bee);
+        if let Some(ai) = self.ai.get_mut(&id) {
+            ai.memory.home = Some(hive);
+        }
+    }
+
+    /// Demandes des abeilles qui touchent d'autres mobs ou le monde : entrée dans la ruche (l'abeille est retirée
+    /// comme un mob qui disparaît, sauf si la ruche est pleine), colère portée aux abeilles à moins de 20 blocs
+    /// qui n'ont pas encore piqué (`broadcast_filters` : famille `pacified` exclue). Relevé : les trois abeilles
+    /// prennent le joueur pour cible dans le même tick que celle qui est frappée, ou le suivant.
+    fn apply_bee_requests(
+        &mut self,
+        cache: &mut ChunkCache,
+        requests: Vec<(u64, crate::ai::bee::BeeRequest)>,
+        to_despawn: &mut Vec<u64>,
+    ) {
+        use crate::ai::bee::{BeeRequest, ANGER_RANGE, ANGER_TICKS};
+        for (id, request) in requests {
+            let Some(bee) = self.entities.get(&id) else {
+                continue;
+            };
+            match request {
+                BeeRequest::EnterHive { hive, nectar } => {
+                    if crate::mob_beehive::enter(cache, hive, bee.save_nbt(1), nectar) {
+                        to_despawn.push(id);
+                    }
+                }
+                BeeRequest::BroadcastAnger { target } => {
+                    let (center, dimension) = (bee.base.position, bee.base.dimension);
+                    for (other, entity) in &self.entities {
+                        let near = (0..3)
+                            .map(|axis| (entity.base.position[axis] - center[axis]).powi(2))
+                            .sum::<f32>()
+                            <= ANGER_RANGE * ANGER_RANGE;
+                        let pacified = entity.base.metadata.iter().any(|(key, _, value)| {
+                            *key == 43
+                                && *value == mc_rs_proto::packets::player::MetadataValue::Int(1)
+                        });
+                        if *other == id
+                            || entity.kind != MobKind::Bee
+                            || entity.base.dimension != dimension
+                            || !near
+                            || pacified
+                        {
+                            continue;
+                        }
+                        if let Some(ai) = self.ai.get_mut(other) {
+                            if ai.memory.aggro_target.is_none() {
+                                ai.memory.set_aggro(target, ANGER_TICKS);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
         }
     }
 
@@ -2836,6 +2913,7 @@ impl MobEntityManager {
         let mut damage_requests = Vec::new();
         let mut block_changes = Vec::new();
         let mut viewer_packets = Vec::new();
+        let mut bee_requests = Vec::new();
         let ids = self.entities.keys().copied().collect::<Vec<_>>();
         // Effets de statut (`mob_effects`), un tick de jeu pour chaque mob.
         for id in &ids {
@@ -3066,6 +3144,30 @@ impl MobEntityManager {
                         entity.base.metadata_delta_packet(&[0]),
                     ));
                 }
+                for request in std::mem::take(&mut ai.memory.bee) {
+                    use crate::ai::bee::BeeRequest;
+                    match request {
+                        BeeRequest::Sync { keys, properties } => {
+                            let packet = if properties {
+                                entity.base.metadata_properties_packet(&keys)
+                            } else {
+                                entity.base.metadata_delta_packet(&keys)
+                            };
+                            metadata_updates.push((entity.base.entity_unique_id, packet));
+                        }
+                        BeeRequest::Sting { target } => attack_requests.push(AiEffect::Attack {
+                            attacker_runtime_id: entity_id,
+                            attacker_position: entity.base.position,
+                            target_runtime_id: target,
+                            damage: crate::ai::bee::STING_DAMAGE,
+                            kinetic: None,
+                        }),
+                        BeeRequest::Perish => {
+                            damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
+                        }
+                        other => bee_requests.push((entity_id, other)),
+                    }
+                }
                 // La mèche du wagonnet à TNT est tenue par `tnt_minecart.rs`, pas par l'IA.
                 let fuse = (entity.kind != MobKind::TntMinecart)
                     .then(|| sync_fuse(&mut entity.base, ai.memory.fuse))
@@ -3188,7 +3290,7 @@ impl MobEntityManager {
 
             // --- Vol : intégration 3D directe (vélocité posée par FlyController),
             // pas de gravité ni de collision sol. ---
-            if entity.kind.is_flying() && entity.kind != MobKind::Bat {
+            if entity.kind.is_flying() && !entity.kind.flies_itself() {
                 for i in 0..3 {
                     entity.base.position[i] += entity.base.velocity[i];
                     entity.base.velocity[i] *= 0.9; // légère traînée
@@ -3215,8 +3317,8 @@ impl MobEntityManager {
                     DamageCause::Drowning,
                 ));
             }
-            // Le contrôleur de la chauve-souris a déjà déplacé sa boîte avec les collisions.
-            if entity.kind == MobKind::Bat {
+            // Les contrôleurs de la chauve-souris et de l'abeille ont déjà déplacé leur boîte avec les collisions.
+            if entity.kind.flies_itself() {
                 continue;
             }
 
@@ -3408,6 +3510,11 @@ impl MobEntityManager {
                 ));
             }
         }
+
+        // Abeilles : entrée dans la ruche (retirée du monde comme un mob qui disparaît), colère portée au groupe,
+        // sorties de ruche.
+        self.apply_bee_requests(chunk_cache, bee_requests, &mut to_despawn);
+        crate::mob_beehive::release(self, chunk_cache, players, is_day, &mut block_changes);
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
         // que `main.rs` broadcast leur RemoveEntity.

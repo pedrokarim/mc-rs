@@ -16,6 +16,7 @@
 //!   par `main.rs` (équivalent des `syncedActions` d'Allay).
 
 mod bat;
+pub mod bee;
 pub mod behavior;
 pub mod controller;
 pub mod executor;

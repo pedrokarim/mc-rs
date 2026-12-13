@@ -137,6 +137,61 @@ sa valeur d’interpolation `Ticks` alterne entre 0 et 1. mc-rs garde l’interv
 du diffuseur commun et envoie 1 dans cette fenêtre. BDS change aussi parfois
 l’angle de la tête au repos.
 
+## Vol de l’abeille
+
+Relevé sur BDS 1.26.70.3, monde plat, midi (scénarios `bee-wander`, `bee-pollinate` et `bee-anger2` de
+`bds-capture scenario`). Code : `ai/bee.rs` pour le vol et les tâches, `mob_beehive.rs` pour la ruche.
+
+Sur les ticks consécutifs, le pas horizontal garde 0,91 du précédent et gagne 0,0155 bloc vers le point
+visé (écart médian de 0,0151 à 0,0159 sur trois abeilles). En colère, la poussée vaut 1,4 fois
+(0,0225 à 0,0252 relevé), le `speed_multiplier` de `melee_box_attack`. Le vertical suit un ressort
+amorti vers la hauteur visée : 0,953 du pas précédent plus 0,129 fois l’écart, ajusté sur 53 ticks
+d’errance (écart quadratique 0,0022 bloc). Le ressort seul faisait des pas de 0,96 bloc vers un point
+lointain ; mc-rs borne donc sa poussée à 0,03 bloc par tick et le pas vertical à 0,172 bloc, BDS restant
+sous 0,16 en errance.
+
+L’`AddActor` porte `CAN_FLY`, `HAS_COLLISION` et `HAS_GRAVITY` ; au premier tick, la gravité tombe et
+`BREATHING` se lève. `MOVING` tombe sous 0,02 bloc par tick (abeille posée sur sa fleur).
+
+Errance (`random_hover`) : un point jusqu’à 8 blocs devant l’abeille, dans le demi-plan de son regard,
+à 1 à 4 blocs au-dessus du sol de la colonne. Sans ruche, l’abeille BDS s’est éloignée de 72 blocs en 44 s.
+
+Fleur (`look_for_food`) : recherche une chance sur deux par tick, 6 blocs autour et 4 en hauteur, fleur
+tirée au hasard. Dans le rayon d’un bloc autour du point visé (centre du bloc plus 0,25), BDS n’accélère
+plus : l’abeille glisse à 0,0376 bloc par tick vers le centre du bloc et s’y arrête. 20 s après l’entrée
+dans le rayon, `has_nectar` passe à 1 dans un SetActorData qui porte aussi le son d’ambiance (clés 108 à
+110 : 0, 0, `ambient`).
+
+Ruche : l’abeille vise le centre de la case libre voisine la plus proche d’elle (BDS est entrée par le côté
+sud, celui d’où elle venait) et entre à moins de 0,633 bloc. Elle reste 2 400 ticks avec du nectar
+(121,3 s relevées), puis ressort le jour au centre de la case devant la ruche, à mi-hauteur. Le niveau de
+miel monte d’un cran dans le même tick. L’`AddActor` de sortie garde `has_nectar` à 1, comme celui de BDS.
+
+Colère : un coup sur une abeille met en colère, dans le même tick ou le suivant, les abeilles à moins de
+20 blocs qui n’ont pas encore piqué. Chacune pique une fois : 2 points et 10 s de poison en normal,
+quand sa boîte élargie de 0,8 bloc touche celle du joueur (1,35 bloc de centre à centre relevé). Le
+SetActorData de la piqûre ôte `ANGRY`, remet la cible à 0, passe `MARK_VARIANT` à 1 et la clé 108 à 6.
+L’abeille fuit ensuite à 1,25 fois et meurt 10 à 60 s plus tard.
+
+| Mesure | BDS | mc-rs avant | mc-rs |
+|---|---:|---:|---:|
+| Hauteur des pieds en errance (sol à −60) | −59,0 à −56,3 | −59,2 à −32,1 | −59,2 à −55,5 |
+| Pas vertical par tick, errance | −0,12 à 0,16 | −0,13 à 0,19 | −0,17 à 0,17 |
+| Pas horizontal médian par tick, errance | 0,143 | 0,293 | 0,169 |
+| Nectar après l’invocation | 21,15 s | jamais | 21,03 s |
+| Entrée dans la ruche | 24,5 s | jamais | 23,2 s |
+| Séjour dans la ruche | 121,3 s | sans objet | 120,0 s |
+| Piqûres après le coup (trois abeilles) | 2,2, 2,9 et 2,9 s | aucune | 1,5, 1,85 et 2,2 s |
+| Mort après la piqûre | 23,8, 27,7 et 54,1 s | sans objet | 24,7, 32,2 et 51,1 s |
+
+Avant, l’abeille de mc-rs volait comme la chauve-souris et montait jusqu’à 95 blocs au-dessus du sol
+dans `bee-pollinate`. mc-rs envoie la colère (clé 6 et `ANGRY`) dans un seul SetActorData ; BDS envoie la
+cible puis les drapeaux 50 à 70 ms plus tard.
+
+Restent hors relevé : l’abri de la nuit et de la pluie (`shelter_detection`), la ruche cassée
+(`hive_destroyed`), la pollinisation des cultures (`grows_crop`), la sortie d’une ruche enfumée, la
+reproduction et la sauvegarde de l’état de l’abeille (ruche, nectar, piqûre).
+
 ## Eau (`mob_water.rs`)
 
 Relevé sur BDS avec `swim.json` (vache lâchée au fond d'un bassin de trois blocs, zombie lâché à la surface,

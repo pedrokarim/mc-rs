@@ -351,6 +351,15 @@ sont visibles ensemble après qu’une des premières a volé à cinq chunks
 du nouveau point d’apparition. Les 47 `AddActor` placent les pieds
 sur le sol et les coordonnées x et z à 0,49 bloc dans la colonne tirée.
 
+## Abeille
+
+Le [vol de l’abeille](18-MOB-AI.md#vol-de-labeille), la fleur, la ruche et la piqûre sont relevés sur
+BDS 1.26.70.3 (scénarios `bee-wander`, `bee-pollinate` et `bee-anger2`) et rejoués sur mc-rs : même
+vitesse de croisière, nectar à 21,0 s contre 21,15 s, 120 s dans la ruche contre 121,3 s, miel au même
+tick que la sortie, colère des trois abeilles au même tick, une piqûre chacune avec 10 s de poison, mort
+24 à 55 s plus tard. Restent l’abri de nuit et de pluie, la ruche cassée, la pollinisation des cultures
+et la sauvegarde de la ruche de l’abeille.
+
 ## Chevaux zombies
 
 La règle `zombie_horse.json` de `vanilla_1.26.0/__brarchive/spawn_rules.brarchive` (BDS Windows
@@ -440,7 +449,7 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
 ## Présent dans le code, non mesuré
 
-- Mobs volants autres que la chauve-souris, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+- Mobs volants autres que la chauve-souris et l’abeille, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le

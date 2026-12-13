@@ -161,6 +161,22 @@ impl EntityBase {
         .encode()
     }
 
+    /// Comme [`Self::metadata_delta_packet`], avec toutes les propriétés d'entité : BDS les joint au SetActorData
+    /// du changement d'une propriété.
+    pub fn metadata_properties_packet(&self, keys: &[u32]) -> Vec<u8> {
+        SetActorData {
+            runtime_entity_id: self.entity_runtime_id,
+            metadata: self
+                .metadata
+                .iter()
+                .filter(|(k, _, _)| keys.contains(k))
+                .cloned()
+                .collect(),
+            tick: 0,
+        }
+        .encode_with_properties(&self.properties)
+    }
+
     /// Met à l'échelle l'entité (clé métadonnée 38, Float). Pour les bébés (0.5)
     /// et le retour à l'adulte (1.0).
     pub fn set_scale(&mut self, scale: f32) {

@@ -84,6 +84,10 @@ pub struct Memory {
     /// Marche de l'emploi du temps d'un villageois (poste, cloche, lit), posée par
     /// `entity_interact::villager_life`.
     pub routine: Option<Routine>,
+    /// Ruche de l'abeille (`minecraft:home`), connue après en être sortie.
+    pub home: Option<[i32; 3]>,
+    /// Demandes de l'abeille au gestionnaire des mobs, vidées après chaque tick (`ai::bee`).
+    pub bee: Vec<super::bee::BeeRequest>,
 }
 
 /// Marche de l'emploi du temps : case visée (`None` une fois arrivé, le mob reste sur place) et vitesse.

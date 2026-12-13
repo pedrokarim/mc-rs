@@ -88,6 +88,7 @@ pub mod mace;
 mod menu_forge;
 #[allow(dead_code)]
 pub mod mineshaft;
+mod mob_beehive;
 pub mod mob_crossbow;
 pub mod mob_definitions;
 pub mod mob_effects;

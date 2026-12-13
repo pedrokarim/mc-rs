@@ -55,6 +55,9 @@ pub enum BlockEntityKind {
     Vault,
     /// Pot décoré : tessons (`sherds`) et objet contenu (`items[0]`, tag `item`).
     DecoratedPot,
+    /// Ruche ou nid d'abeilles : abeilles à l'intérieur (tags `Occupants` et `ShouldSpawnBees` gardés dans
+    /// `extra_nbt`, `mob_beehive`).
+    Beehive,
 }
 
 impl BlockEntityKind {
@@ -99,6 +102,7 @@ impl BlockEntityKind {
             Self::TrialSpawner => "TrialSpawner",
             Self::Vault => "Vault",
             Self::DecoratedPot => "DecoratedPot",
+            Self::Beehive => "Beehive",
         }
     }
 
@@ -453,6 +457,7 @@ impl BlockEntity {
                 | BlockEntityKind::TrialSpawner
                 | BlockEntityKind::Vault
                 | BlockEntityKind::DecoratedPot
+                | BlockEntityKind::Beehive
         ) {
             be.extra_nbt = c
                 .iter()
@@ -576,6 +581,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "TrialSpawner" => BlockEntityKind::TrialSpawner,
         "Vault" => BlockEntityKind::Vault,
         "DecoratedPot" => BlockEntityKind::DecoratedPot,
+        "Beehive" => BlockEntityKind::Beehive,
         _ => return None,
     })
 }
