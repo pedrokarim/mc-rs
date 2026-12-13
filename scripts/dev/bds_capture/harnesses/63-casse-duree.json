@@ -1,0 +1,419 @@
+{
+  "suite": "casse-duree",
+  "description": "Durée minimale du cassage : le serveur accepte-t-il une destruction prédite avant que sa propre progression n'atteigne 1 ? Mise en place de casse-vitesses. Généré par scripts/dev/break_speed_suite.py ; lecture : `break_speed_suite.py duration`.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "gamerule doTileDrops false"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -6 198 -6 6 199 6 stone"
+    },
+    {
+      "command": "/fill -6 200 -6 6 205 6 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/gamemode survival"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "pierre",
+      "domain": "survie",
+      "description": "stone (wooden_pickaxe) : prédiction de destruction après 12, 18, 19, 20, 21, 22, 23 ticks de maintien (StartBreak, CrackBreak à chaque tick, PredictDestroyBlock, StopBreak), chacun sur un bloc neuf, puis 2,5 s d'attente.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 wooden_pickaxe"
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "command": "/setblock -2 200 -2 stone"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -2
+          ],
+          "face": 5,
+          "ticks": 12
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 -1 stone"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -1
+          ],
+          "face": 5,
+          "ticks": 18
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 0 stone"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            0
+          ],
+          "face": 5,
+          "ticks": 19
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 1 stone"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            1
+          ],
+          "face": 5,
+          "ticks": 20
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 2 stone"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            2
+          ],
+          "face": 5,
+          "ticks": 21
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -1 200 -2 stone"
+        },
+        {
+          "break": [
+            -1,
+            200,
+            -2
+          ],
+          "face": 3,
+          "ticks": 22
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -1 200 2 stone"
+        },
+        {
+          "break": [
+            -1,
+            200,
+            2
+          ],
+          "face": 2,
+          "ticks": 23
+        },
+        {
+          "wait": "2500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "blocs après les cassages",
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              -2
+            ],
+            "to": [
+              2,
+              200,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "terre",
+      "domain": "survie",
+      "description": "dirt (hand) : prédiction de destruction après 8, 12, 13, 14, 15 ticks de maintien (StartBreak, CrackBreak à chaque tick, PredictDestroyBlock, StopBreak), chacun sur un bloc neuf, puis 2,5 s d'attente.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "command": "/setblock -2 200 -2 dirt"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -2
+          ],
+          "face": 5,
+          "ticks": 8
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 -1 dirt"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -1
+          ],
+          "face": 5,
+          "ticks": 12
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 0 dirt"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            0
+          ],
+          "face": 5,
+          "ticks": 13
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 1 dirt"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            1
+          ],
+          "face": 5,
+          "ticks": 14
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 2 dirt"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            2
+          ],
+          "face": 5,
+          "ticks": 15
+        },
+        {
+          "wait": "2500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "blocs après les cassages",
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              -2
+            ],
+            "to": [
+              2,
+              200,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "obsidienne",
+      "domain": "survie",
+      "description": "obsidian (diamond_pickaxe) : prédiction de destruction après 100, 127, 128, 129, 130, 131 ticks de maintien (StartBreak, CrackBreak à chaque tick, PredictDestroyBlock, StopBreak), chacun sur un bloc neuf, puis 2,5 s d'attente.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_pickaxe"
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "command": "/setblock -2 200 -2 obsidian"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -2
+          ],
+          "face": 5,
+          "ticks": 100
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 -1 obsidian"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -1
+          ],
+          "face": 5,
+          "ticks": 127
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 0 obsidian"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            0
+          ],
+          "face": 5,
+          "ticks": 128
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 1 obsidian"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            1
+          ],
+          "face": 5,
+          "ticks": 129
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -2 200 2 obsidian"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            2
+          ],
+          "face": 5,
+          "ticks": 130
+        },
+        {
+          "wait": "2500ms"
+        },
+        {
+          "command": "/setblock -1 200 -2 obsidian"
+        },
+        {
+          "break": [
+            -1,
+            200,
+            -2
+          ],
+          "face": 3,
+          "ticks": 131
+        },
+        {
+          "wait": "2500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "blocs après les cassages",
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              -2
+            ],
+            "to": [
+              2,
+              200,
+              2
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -198,7 +198,7 @@ evidence = "banc : connexion/capacites"
 group = "Joueur"
 name = "Cassage de blocs (temps, outil, usure)"
 status = "partiel"
-detail = "porté de PMMP, croisé avec BDS ; casse-terre-main-nue échoué au dernier lancement"
+detail = "porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement"
 evidence = "dev-docs/36-CASSAGE-DE-BLOCS.md"
 
 [[mechanic]]

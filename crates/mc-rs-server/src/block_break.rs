@@ -1,7 +1,8 @@
 //! Règles de cassage des blocs : outil compatible, temps de cassage, drops, XP, usure de l'outil.
 //!
 //! Port de PMMP : `BlockBreakInfo` (`isToolCompatible`, `getBreakTime`), `Block::getDrops` /
-//! `getXpDropForTool`, `Tool::getMiningEfficiency`, `Item::onDestroyBlock`, `Durable::applyDamage`.
+//! `getXpDropForTool`, `Item::onDestroyBlock`, `Durable::applyDamage`. Vitesse des outils et effets relevés sur
+//! BDS 1.26.70.3 (suite de banc `casse-vitesses`).
 //! Données par état de la palette dans `data/block_break.json`, produites par
 //! `scripts/pmmp/export_block_break_data.php` : drops calculés par PMMP lui-même, dureté et outil requis
 //! de BDS (dump d'Allay).
@@ -202,7 +203,6 @@ pub struct HeldTool {
     pub tool_type: u8,
     pub harvest_level: u8,
     efficiency_correct: f32,
-    efficiency_incorrect: f32,
     pub efficiency: u8,
     pub silk_touch: bool,
     pub fortune: u8,
@@ -216,7 +216,6 @@ impl HeldTool {
     pub fn hand() -> Self {
         Self {
             efficiency_correct: 1.0,
-            efficiency_incorrect: 1.0,
             ..Self::default()
         }
     }
@@ -232,7 +231,6 @@ impl HeldTool {
             held.tool_type = info.tool_type;
             held.harvest_level = info.harvest_level;
             held.efficiency_correct = info.efficiency_correct;
-            held.efficiency_incorrect = info.efficiency_incorrect;
         }
         if let Some(extra) = ItemExtraData::parse(&stack.extra_data) {
             held.efficiency = extra.enchantment_level(EnchantmentKind::Efficiency);
@@ -243,20 +241,98 @@ impl HeldTool {
         held
     }
 
-    /// PMMP `Item::getMiningEfficiency($isCorrectTool)` : efficacité de base de l'outil plus
-    /// Efficacité (niveau² + 1) s'il est adapté ; l'épée multiplie le tout par 1,5 (`Sword`), ce que
-    /// porte `efficiency_incorrect`.
-    fn mining_efficiency(&self, is_correct_tool: bool) -> f32 {
-        if !is_correct_tool {
-            return self.efficiency_incorrect;
-        }
-        let bonus = if self.efficiency > 0 {
-            f32::from(self.efficiency).powi(2) + 1.0
+    /// Vitesse de l'outil sur le bloc, relevée sur BDS 1.26.70.3 (suite `casse-vitesses`), dont les règles
+    /// sont celles de l'édition Java : l'outil adapté (tags `is_*_item_destructible`) donne l'efficacité de son
+    /// rang ; l'épée 15 sur la toile, 1,5 sur les blocs de `SpeedGroup::is_sword_efficient`, l'infini sur le
+    /// bambou, 1 ailleurs ; les cisailles 15 sur la toile et les feuilles, 5 sur la laine, 2 sur la liane et
+    /// le lichen lumineux, 1 ailleurs. Efficacité ajoute niveau² + 1 dès que la vitesse dépasse 1.
+    fn mining_speed(&self, profile: &BreakProfile, group: SpeedGroup) -> f32 {
+        let correct = profile.tool_type & self.tool_type != 0;
+        let speed = if self.tool_type == tool_type::SWORD {
+            match group {
+                SpeedGroup::SwordInstant => return f32::INFINITY,
+                _ if correct => self.efficiency_correct,
+                _ if group.is_sword_efficient() => 1.5,
+                _ => 1.0,
+            }
+        } else if self.tool_type == tool_type::SHEARS {
+            match group {
+                SpeedGroup::Web | SpeedGroup::Leaves => 15.0,
+                SpeedGroup::Wool => 5.0,
+                SpeedGroup::VineOrLichen => 2.0,
+                _ => 1.0,
+            }
+        } else if correct {
+            self.efficiency_correct
         } else {
-            0.0
+            1.0
         };
-        self.efficiency_correct + bonus * self.efficiency_incorrect
+        if speed > 1.0 && self.efficiency > 0 {
+            speed + f32::from(self.efficiency).powi(2) + 1.0
+        } else {
+            speed
+        }
     }
+}
+
+/// Blocs où l'épée ou les cisailles ont une vitesse propre chez BDS (§ 1 de la doc 36, « Vitesses relevées
+/// sur BDS »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpeedGroup {
+    #[default]
+    None,
+    /// Toile d'araignée : cisailles 15 (l'épée y est l'outil adapté, 15 aussi).
+    Web,
+    /// Feuilles (tag `minecraft:leaves` de BDS) : cisailles 15, épée 1,5.
+    Leaves,
+    /// Laine, en bloc, dalle et escalier : cisailles 5.
+    Wool,
+    /// Liane et lichen lumineux : cisailles 2, épée 1,5.
+    VineOrLichen,
+    /// Épée 1,5 : citrouilles, pastèque, cacao, grande foliole, tapis de mousse (pas celui de mousse pâle),
+    /// plante et fleur de chorus.
+    SwordEfficient,
+    /// Épée instantanée : bambou et pousse de bambou.
+    SwordInstant,
+}
+
+impl SpeedGroup {
+    fn is_sword_efficient(self) -> bool {
+        matches!(
+            self,
+            Self::Leaves | Self::VineOrLichen | Self::SwordEfficient
+        )
+    }
+
+    fn of_name(name: &str) -> Self {
+        let name = name.strip_prefix("minecraft:").unwrap_or(name);
+        match name {
+            "web" => Self::Web,
+            "vine" | "glow_lichen" => Self::VineOrLichen,
+            "pumpkin" | "carved_pumpkin" | "lit_pumpkin" | "melon_block" | "cocoa"
+            | "big_dripleaf" | "moss_carpet" | "chorus_plant" | "chorus_flower" => {
+                Self::SwordEfficient
+            }
+            "bamboo" | "bamboo_sapling" => Self::SwordInstant,
+            _ if name.ends_with("_leaves") || name == "azalea_leaves_flowered" => Self::Leaves,
+            _ if name.ends_with("_wool")
+                || name.ends_with("_wool_slab")
+                || name.ends_with("_wool_double_slab")
+                || name.ends_with("_wool_stairs") =>
+            {
+                Self::Wool
+            }
+            _ => Self::None,
+        }
+    }
+}
+
+/// Groupe de vitesse d'un état (runtime ID de la palette).
+pub fn speed_group(runtime_id: u32) -> SpeedGroup {
+    BLOCKS
+        .name_for(runtime_id)
+        .map(SpeedGroup::of_name)
+        .unwrap_or_default()
 }
 
 /// Résultat de `drops` : liste calculée, ou règle pas encore portée dans mc-rs.
@@ -287,18 +363,22 @@ impl BreakProfile {
             || (self.tool_type & tool.tool_type != 0 && tool.harvest_level >= self.harvest_level)
     }
 
-    /// Temps de cassage en secondes (PMMP `BlockBreakInfo::getBreakTime`). Le multiplicateur suit BDS
-    /// (Allay `BlockBaseComponentImpl::calculateBreakTime`) : rapide si l'outil est compatible ou si le
-    /// bloc n'exige pas d'outil. Il ne diffère de PMMP que sur les améthystes, que PMMP modélise par
-    /// « outil requis » pour leurs drops.
-    pub fn break_time(&self, tool: &HeldTool) -> f32 {
-        let multiplier = if self.is_tool_compatible(tool) || !self.requires_correct_tool {
+    /// Multiplicateur de dureté (PMMP `BlockBreakInfo::getBreakTime`), qui suit BDS (Allay
+    /// `BlockBaseComponentImpl::calculateBreakTime`) : rapide si l'outil est compatible ou si le bloc
+    /// n'exige pas d'outil. Il ne diffère de PMMP que sur les améthystes, que PMMP modélise par « outil
+    /// requis » pour leurs drops.
+    fn hardness_multiplier(&self, tool: &HeldTool) -> f32 {
+        if self.is_tool_compatible(tool) || !self.requires_correct_tool {
             COMPATIBLE_TOOL_MULTIPLIER
         } else {
             INCOMPATIBLE_TOOL_MULTIPLIER
-        };
-        let is_correct_tool = self.tool_type & tool.tool_type != 0;
-        self.hardness * multiplier / tool.mining_efficiency(is_correct_tool)
+        }
+    }
+
+    /// Temps de cassage en secondes, au sol, sans effet. La vitesse de l'outil suit BDS
+    /// (`HeldTool::mining_speed`).
+    pub fn break_time(&self, tool: &HeldTool, group: SpeedGroup) -> f32 {
+        self.hardness * self.hardness_multiplier(tool) / tool.mining_speed(self, group)
     }
 
     /// Drops du bloc cassé avec `tool` (PMMP `Block::getDrops`).
@@ -375,34 +455,46 @@ pub struct MinerState {
     pub underwater_without_aqua_affinity: bool,
     /// Niveaux d'effet (amplificateur + 1), 0 sans l'effet.
     pub haste: u32,
+    pub conduit_power: u32,
     pub mining_fatigue: u32,
 }
 
-/// Progression par tick de jeu, 1 = bloc cassé (PMMP
-/// `SurvivalBlockBreakHandler::calculateBreakProgressPerTick`).
-pub fn break_progress_per_tick(profile: &BreakProfile, tool: &HeldTool, miner: &MinerState) -> f32 {
+/// Progression par tick, 1 = bloc cassé (PMMP `SurvivalBlockBreakHandler::calculateBreakProgressPerTick`).
+/// Effets relevés sur BDS 1.26.70.3 : Célérité et Puissance du conduit × (1 + 0,2 × niveau), le plus fort
+/// des deux seulement (Allay) ; Fatigue de minage × 0,3^niveau. BDS 1.26.66.1 appliquait encore
+/// × (1 + 0,2 L) × 1,2^L et × 0,21^L, comme PMMP.
+pub fn break_progress_per_tick(
+    profile: &BreakProfile,
+    group: SpeedGroup,
+    tool: &HeldTool,
+    miner: &MinerState,
+) -> f32 {
     if !profile.is_breakable() {
         return 0.0;
     }
-    let mut break_time_ticks = profile.break_time(tool) * 20.0;
-    if !miner.on_ground && !miner.flying {
-        break_time_ticks *= 5.0;
-    }
-    if miner.underwater_without_aqua_affinity {
-        break_time_ticks *= 5.0;
-    }
-    if break_time_ticks <= 0.0 {
+    let speed = tool.mining_speed(profile, group);
+    if profile.hardness == 0.0 || speed.is_infinite() {
         return 1.0;
     }
-    let mut progress = 1.0 / break_time_ticks;
-    if miner.haste > 0 {
-        let level = miner.haste as f32;
-        progress *= (1.0 + 0.2 * level) * 1.2f32.powf(level);
+    // Ordre des opérations en f32 de BDS : vitesse × effets / (dureté × multiplicateur × 20). Il redonne
+    // au point près les vitesses relevées (`casse-vitesses`) ; 1 / temps donne 39 320 au lieu de 39 321
+    // pour la glace compacte à la pioche en netherite.
+    let mut denominator = profile.hardness * profile.hardness_multiplier(tool) * 20.0;
+    if !miner.on_ground && !miner.flying {
+        denominator *= 5.0;
+    }
+    if miner.underwater_without_aqua_affinity {
+        denominator *= 5.0;
+    }
+    let mut effects = 1.0f64;
+    let haste = miner.haste.max(miner.conduit_power);
+    if haste > 0 {
+        effects *= 1.0 + 0.2 * f64::from(haste);
     }
     if miner.mining_fatigue > 0 {
-        progress *= 0.21f32.powf(miner.mining_fatigue as f32);
+        effects *= 0.3f64.powi(miner.mining_fatigue as i32);
     }
-    progress
+    speed * effects as f32 / denominator
 }
 
 /// Outil relevé sur BDS qui représente `tool` (clés de `block_drops_bds.json`).
@@ -576,19 +668,78 @@ mod tests {
         assert_eq!(ore.xp_drop(&tool("minecraft:stone_pickaxe"), &mut rng), 0);
     }
 
+    fn time(name: &str, held: &HeldTool) -> f32 {
+        let id = BLOCKS.get(name);
+        profile(id).unwrap().break_time(held, speed_group(id))
+    }
+
     #[test]
     fn break_times_match_pmmp_formula() {
         // Pierre : 1,5 × 5 / 1 à la main ; 1,5 × 1,5 / 2 à la pioche en bois.
-        let stone = first_state("minecraft:stone");
-        assert!((stone.break_time(&HeldTool::hand()) - 7.5).abs() < 1e-5);
-        assert!((stone.break_time(&tool("minecraft:wooden_pickaxe")) - 1.125).abs() < 1e-5);
-        // Toile : épée (10 × 1,5) ; cisailles 15.
-        let cobweb = first_state("minecraft:web");
-        assert!((cobweb.break_time(&tool("minecraft:iron_sword")) - 4.0 * 1.5 / 15.0).abs() < 1e-5);
+        assert!((time("minecraft:stone", &HeldTool::hand()) - 7.5).abs() < 1e-5);
+        assert!((time("minecraft:stone", &tool("minecraft:wooden_pickaxe")) - 1.125).abs() < 1e-5);
         // Efficacité V sur pioche en diamant : 8 + 26.
         let mut pickaxe = tool("minecraft:diamond_pickaxe");
         pickaxe.efficiency = 5;
-        assert!((stone.break_time(&pickaxe) - 1.5 * 1.5 / 34.0).abs() < 1e-5);
+        assert!((time("minecraft:stone", &pickaxe) - 1.5 * 1.5 / 34.0).abs() < 1e-5);
+        // Outil inadapté : Efficacité sans effet.
+        pickaxe.efficiency = 3;
+        assert!((time("minecraft:dirt", &pickaxe) - 0.75).abs() < 1e-5);
+    }
+
+    /// Valeurs relevées sur BDS 1.26.70.3 (suite `casse-vitesses`).
+    #[test]
+    fn sword_and_shears_follow_bds() {
+        let sword = tool("minecraft:iron_sword");
+        let shears = tool("minecraft:shears");
+        // Épée : toile 15, ×1,5 sur feuilles, citrouille, cacao ; ×1 sur pierre, planches, foin ; bambou instantané.
+        assert!((time("minecraft:web", &sword) - 4.0 * 1.5 / 15.0).abs() < 1e-5);
+        assert!((time("minecraft:oak_leaves", &sword) - 0.2).abs() < 1e-5);
+        assert!((time("minecraft:pumpkin", &sword) - 1.0).abs() < 1e-5);
+        assert!((time("minecraft:cocoa", &sword) - 0.2).abs() < 1e-5);
+        assert!((time("minecraft:stone", &sword) - 7.5).abs() < 1e-5);
+        assert!((time("minecraft:oak_planks", &sword) - 3.0).abs() < 1e-5);
+        assert!((time("minecraft:hay_block", &sword) - 0.75).abs() < 1e-5);
+        assert_eq!(time("minecraft:bamboo", &sword), 0.0);
+        // Cisailles : laine 5, feuilles et toile 15, liane et lichen 2, autres 1.
+        assert!((time("minecraft:white_wool", &shears) - 0.24).abs() < 1e-5);
+        assert!((time("minecraft:oak_leaves", &shears) - 0.02).abs() < 1e-5);
+        assert!((time("minecraft:web", &shears) - 0.4).abs() < 1e-5);
+        assert!((time("minecraft:glow_lichen", &shears) - 0.15).abs() < 1e-5);
+        assert!((time("minecraft:stone", &shears) - 7.5).abs() < 1e-5);
+        // Efficacité II sur la laine : 5 + 5.
+        let mut enchanted = shears;
+        enchanted.efficiency = 2;
+        assert!((time("minecraft:white_wool", &enchanted) - 0.12).abs() < 1e-5);
+    }
+
+    /// LevelEvent 3600 de BDS au tick près : l'ordre des opérations en f32 compte.
+    #[test]
+    fn progress_rounds_like_bds() {
+        let ground = MinerState {
+            on_ground: true,
+            ..MinerState::default()
+        };
+        for (block, item, expected) in [
+            (
+                "minecraft:packed_ice",
+                "minecraft:netherite_pickaxe",
+                39_321,
+            ),
+            ("minecraft:mud", "minecraft:netherite_shovel", 39_321),
+            ("minecraft:white_carpet", "", 21_845),
+            ("minecraft:stone", "", 436),
+        ] {
+            let held = if item.is_empty() {
+                HeldTool::hand()
+            } else {
+                tool(item)
+            };
+            let id = BLOCKS.get(block);
+            let progress =
+                break_progress_per_tick(profile(id).unwrap(), speed_group(id), &held, &ground);
+            assert_eq!((65535.0 * progress) as i32, expected, "{block}");
+        }
     }
 
     #[test]
@@ -612,7 +763,12 @@ mod tests {
         let bedrock = first_state("minecraft:bedrock");
         assert!(!bedrock.is_breakable());
         assert_eq!(
-            break_progress_per_tick(bedrock, &HeldTool::hand(), &MinerState::default()),
+            break_progress_per_tick(
+                bedrock,
+                SpeedGroup::None,
+                &HeldTool::hand(),
+                &MinerState::default()
+            ),
             0.0
         );
     }
@@ -625,8 +781,9 @@ mod tests {
             on_ground: true,
             ..MinerState::default()
         };
-        let base = break_progress_per_tick(dirt, &hand, &ground);
-        let airborne = break_progress_per_tick(dirt, &hand, &MinerState::default());
+        let base = break_progress_per_tick(dirt, SpeedGroup::None, &hand, &ground);
+        let airborne =
+            break_progress_per_tick(dirt, SpeedGroup::None, &hand, &MinerState::default());
         assert!((base / airborne - 5.0).abs() < 1e-4);
     }
 
@@ -638,12 +795,17 @@ mod tests {
             on_ground: true,
             ..MinerState::default()
         };
-        let base = break_progress_per_tick(dirt, &hand, &miner);
-        for (level, multiplier) in [(1, 1.44), (2, 2.016)] {
+        let base = break_progress_per_tick(dirt, SpeedGroup::None, &hand, &miner);
+        for (level, multiplier) in [(1, 1.2), (2, 1.4)] {
             miner.haste = level;
-            let progress = break_progress_per_tick(dirt, &hand, &miner);
+            let progress = break_progress_per_tick(dirt, SpeedGroup::None, &hand, &miner);
             assert!((progress / base - multiplier).abs() < 1e-6);
         }
+        // Puissance du conduit : même effet, seul le plus fort des deux compte.
+        miner.haste = 1;
+        miner.conduit_power = 2;
+        let progress = break_progress_per_tick(dirt, SpeedGroup::None, &hand, &miner);
+        assert!((progress / base - 1.4).abs() < 1e-6);
     }
 
     #[test]
@@ -654,10 +816,10 @@ mod tests {
             on_ground: true,
             ..MinerState::default()
         };
-        let base = break_progress_per_tick(stone, &pickaxe, &miner);
-        for (level, multiplier) in [(1, 0.21), (2, 0.0441), (3, 0.009_261)] {
+        let base = break_progress_per_tick(stone, SpeedGroup::None, &pickaxe, &miner);
+        for (level, multiplier) in [(1, 0.3), (2, 0.09), (3, 0.027)] {
             miner.mining_fatigue = level;
-            let progress = break_progress_per_tick(stone, &pickaxe, &miner);
+            let progress = break_progress_per_tick(stone, SpeedGroup::None, &pickaxe, &miner);
             assert!((progress / base - multiplier).abs() < 1e-6);
         }
     }

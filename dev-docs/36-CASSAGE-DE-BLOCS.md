@@ -12,10 +12,10 @@ Commencé le 2026-10-25.
 | `Player::attackBlock` (portée de 100 blocs, spectateur, geste, `Block::onAttack`, feu éteint sur la face visée) | `attack_block`, `behavior::on_attack` (cadre garni) |
 | `Player::continueBreakBlock`, `stopBreakBlock` | CRACK_BREAK, `stop_break_block` |
 | `Player::breakBlock`, `canInteract` (portée 7 en survie, 13 en créatif, cible devant le joueur) | `break_block`, `can_interact` |
-| `SurvivalBlockBreakHandler` (vitesse, BLOCK_START_BREAK / BLOCK_BREAK_SPEED / BLOCK_STOP_BREAK, particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs) | `BlockBreakHandler`, `tick_block_break` (appelé à chaque tick de jeu) |
+| `SurvivalBlockBreakHandler` (vitesse, BLOCK_START_BREAK / BLOCK_BREAK_SPEED / BLOCK_STOP_BREAK, particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs) ; progression et fin du cassage comme BDS (§ 1 ter) | `BlockBreakHandler`, `advance_block_break` (à chaque PlayerAuthInput), `tick_block_break` (effets, à chaque tick de jeu) |
 | `World::useBreakOn` (air, incassable en survie, spectateur, aventure sans `CanDestroy`, drops et XP seulement avec ressources finies, BlockBreakEvent) | `use_break_on` |
 | `BlockBreakInfo::isToolCompatible`, `getBreakTime` | `block_break.rs` |
-| `Tool::getMiningEfficiency`, `Sword` (×1,5), Efficacité (niveau² + 1) | `HeldTool::mining_efficiency` |
+| `Tool::getMiningEfficiency`, Efficacité (niveau² + 1) ; épée et cisailles selon BDS (§ 1 bis) | `HeldTool::mining_speed`, `SpeedGroup` |
 | `Block::getDrops`, `getXpDropForTool` (Toucher de soie, outil incompatible) | `BreakProfile::drops`, `xp_drop` |
 | `getDropsForCompatibleTool` des blocs à tuile (`Bed`, `BaseBanner`, `FlowerPot`, `ItemFrame`, `ShulkerBox`), `Tile::onBlockDestroyed` | `block/tiles.rs` (`drop_stacks`, `take_contents`), `behavior::on_tile_destroyed` (§ 2 ter) |
 | `Item::onDestroyBlock` (usure 1, épée 2, cisailles toujours 1), `Durable::getUnbreakingDamageReduction` | `destroy_damage`, `unbreaking_reduction` |
@@ -23,35 +23,86 @@ Commencé le 2026-10-25.
 | `Entity::isUnderwater`, `Liquid::getFluidHeightPercent` | `is_underwater`, `liquids::water_height_percent` |
 | `ItemStackExtraData::read` (NBT, CanPlaceOn, CanDestroy), `Item::getEnchantmentLevel` | `item_extra_data.rs` |
 
-Vitesse par tick : `1 / (temps × 20)`, ×1/5 en l'air (hors vol), ×1/5 les yeux sous l'eau sans Affinité
-aquatique, ×(1 + 0,2 L) × 1,2^L avec Célérité, ×0,21^L avec Fatigue de minage.
-`MinerState` lit les niveaux dans les effets actifs du joueur. Le niveau I correspond à un
-amplificateur de 0. Le cassage en cours recalcule sa vitesse à chaque tick de jeu.
+Vitesse par tick : `vitesse de l'outil × effets / (dureté × multiplicateur × 20)`, calculée en `f32` dans cet
+ordre, celui qui redonne exactement les valeurs de BDS (`1 / (temps × 20)` donne 39 320 au lieu de 39 321 pour
+la glace compacte à la pioche en netherite). Le dénominateur est ×5 en l'air (hors vol) et ×5 les yeux sous
+l'eau sans Affinité aquatique ; effets ×(1 + 0,2 L) avec Célérité ou Puissance du conduit (le plus fort des deux
+seulement), ×0,3^L avec Fatigue de minage. `MinerState` lit les niveaux dans les effets actifs du joueur. Le niveau I correspond à un
+amplificateur de 0. Le cassage en cours recalcule sa vitesse à chaque pas.
 
-Comme PMMP, le serveur ne contrôle pas la durée du cassage : `PREDICT_DESTROY_BLOCK` est accepté dès que
-la cible est à portée et cassable dans le mode de jeu du joueur.
+## 1 bis. Vitesses relevées sur BDS 1.26.70.3
 
-### Vitesses de minage relevées sur BDS
+Suite de banc `casse-vitesses` (`scripts/dev/bds_capture/harnesses/62-casse-vitesses.json`, produite et lue par
+[`scripts/dev/break_speed_suite.py`](../scripts/dev/break_speed_suite.py)). Le bot, en survie sur un sol de
+pierre, pose chaque bloc à deux cases de lui, prend l'objet en main puis commence le cassage. Le serveur annonce
+sa vitesse dans le `LevelEvent` 3600 du début (progression par tick sur 65 535, tronquée). Le relevé du
+13 décembre compte 950 cas sur 190 blocs : au moins un bloc de chaque classe (dureté, outil, outil requis, rang)
+de `block_break.json`, chacun à la main, avec l'outil adapté (rangs en rotation) et avec un autre outil, puis
+l'épée et les cisailles sur tous les blocs qui ne cassent pas d'un coup. S'y ajoutent Efficacité, les rangs
+insuffisants, la masse, Célérité, Fatigue de minage et Puissance du conduit. Les blocs qui tombent sans appui
+(bouton, liane) sont posés avec leur appui dans le harnais `complements`.
 
-Le bot a joué les mêmes 24 cas au sol sur BDS 1.26.66.1 et mc-rs. Les deux serveurs
-ont envoyé le même `EventData` au démarrage (`LevelEvent` 3600). Chaque nombre représente
-une progression par tick sur 65 535. La durée continue estimée en secondes vaut
-`65 535 / EventData / 20`. Pour les valeurs faibles, la troncature du paquet rend cette estimation
-moins précise.
+```bash
+python scripts/dev/break_speed_suite.py build      # écrit les suites casse-vitesses et casse-duree
+bds-capture parity -only casse-vitesses,casse-duree -bds <copie de BDS> -mcrs-dir run/parity-casse \
+  -mcrs-port 19245 -bds-port 19250 -bds-port6 19251 -bds-udp 19252
+python scripts/dev/break_speed_suite.py report run/parity-casse/results/casse-vitesses
+python scripts/dev/break_speed_suite.py duration run/parity-casse/results/casse-duree
+```
 
-| Effet | Pierre, main | Pierre, pioche en bois | Terre, main | Terre, pioche en bois |
-|---|---:|---:|---:|---:|
-| Aucun | 436 | 2 912 | 4 369 | 4 369 |
-| Célérité I | 629 | 4 194 | 6 291 | 6 291 |
-| Célérité II | 880 | 5 871 | 8 807 | 8 807 |
-| Fatigue I | 91 | 611 | 917 | 917 |
-| Fatigue II | 19 | 128 | 192 | 192 |
-| Fatigue III | 4 | 26 | 40 | 40 |
+Avec les règles ci-dessous, la vitesse prédite par `block_break.json` et `block_break.rs` est celle de BDS au
+point près dans 949 cas sur 950 (le dernier : un cacao tombé faute d'appui chez BDS). mc-rs envoie les mêmes
+valeurs, sauf pour les blocs qu'il fait tomber à la pose : `/setblock` d'une échelle, d'un bambou, d'un cacao,
+d'une stalactite ou d'un chorus sans appui les garde chez BDS (échelle orientée 3), alors que mc-rs pose
+l'échelle orientée 0 et la fait tomber 20 ms plus tard ; le harnais n'a alors rien à casser (écart de pose,
+hors du cassage, à reprendre avec les règles d'appui des blocs). Dureté, outil requis et rangs de
+`block_break.json` concordent avec BDS sur tous les cas. Les écarts venaient
+des règles d'outil et des effets, qui suivent désormais celles de l'édition Java :
 
-Avec la pioche en bois sur la pierre, le bot a envoyé une prédiction après 13 ticks
-de maintien. Chez BDS, le premier paquet d’air arrive à 543 ms sous Célérité II et à
-1 089 ms sans effet, depuis le début du cassage. Dans le cas sans effet, BDS renvoie
-d’abord la pierre à 698 ms. mc-rs accepte les deux prédictions à 710 ms.
+| Règle | Avant (PMMP, Allay) | BDS 1.26.70.3, retenu |
+|---|---|---|
+| Épée sur un bloc inadapté | ×1,5 partout | ×1,5 seulement sur les feuilles, la liane, le lichen lumineux, les citrouilles (sculptée, lanterne), la pastèque, le cacao, la grande foliole, le tapis de mousse, la plante et la fleur de chorus ; ×1 ailleurs (pierre, planches, foin, tapis de mousse pâle…) |
+| Épée sur le bambou et sa pousse | ×1,5 | cassage instantané |
+| Cisailles | 15 sur tout bloc « cisailles » de PMMP | 15 sur la toile et les feuilles, 5 sur la laine (bloc, dalle, escalier), 2 sur la liane et le lichen lumineux, 1 ailleurs |
+| Efficacité | si l'outil est adapté | dès que la vitesse de l'outil dépasse 1 (cisailles sur la liane : 2 + 10 avec Efficacité III ; pioche sur la terre : aucun bonus) |
+| Célérité, Puissance du conduit | ×(1 + 0,2 L) × 1,2^L, conduit ignoré | ×(1 + 0,2 L), le plus fort des deux |
+| Fatigue de minage | ×0,21^L | ×0,3^L |
+
+Les blocs corrigés sont donc toutes les feuilles et toute la laine, la liane, le lichen lumineux, le bambou et sa
+pousse (épée et cisailles), et tout bloc cassé à l'épée hors de la liste ci-dessus. Dernière correction : un
+bloc instantané envoie aussi le `LevelEvent` 3600, à 65 535, comme chez BDS.
+
+Les effets ont changé entre BDS 1.26.66.1 et 1.26.70.3 : le relevé du 8 décembre sur 1.26.66.1 donnait
+pour la pierre à la main 629 (Célérité I), 880 (II), 91 (Fatigue I), 19 (II) et 4 (III), soit la formule de
+PMMP. Sur 1.26.70.3, les mêmes cas donnent 524, 611, 131, 39 et 11.
+
+La ruche (point de départ du chantier : 1,37 à 1,56 s chez mc-rs contre 0,94 s chez BDS) avait déjà la bonne
+vitesse, 0,9 s à la main (dureté 0,6, sans outil requis). L'écart venait de la fin du cassage : BDS casse le bloc
+lui-même au bout de sa progression (§ 1 ter), alors que mc-rs attendait la prédiction du client.
+
+## 1 ter. Durée du cassage : contrôle de BDS
+
+Suite `casse-duree` : la pierre à la pioche en bois (22,5 ticks), la terre à la main (15 ticks) et l'obsidienne
+à la pioche en diamant (131,25 ticks). Le bot envoie un StartBreak, N CrackBreak (un par PlayerAuthInput), la
+prédiction de destruction au tick N + 1, puis un StopBreak au tick suivant.
+
+| Bloc | Durée | Prédiction refusée au tick | Prédiction acceptée au tick |
+|---|---:|---|---|
+| Pierre, pioche en bois | 22,5 ticks | 13, 19, 20, 21 | 22, 23, 24 |
+| Terre, main | 15 ticks | 9, 13 | 14, 15, 16 |
+| Obsidienne, pioche en diamant | 131,25 ticks | 101, 128, 129, 130 | 131, 132 |
+
+BDS compte un pas de progression par PlayerAuthInput, celui du StartBreak compris. Au tick t (StartBreak au
+tick 0), la progression vaut (t + 1) × vitesse ; la prédiction n'est acceptée que si elle atteint 1. BDS
+n'accorde aucune marge en ticks, et la terre, à 15 ticks pile, casse au quinzième pas. Une prédiction trop
+précoce est refusée : BDS renvoie le bloc, celui du dessus, le voisin côté face et le bloc au-dessus de ce
+voisin (`UpdateBlock`), puis continue le cassage malgré le StopBreak et
+détruit le bloc lui-même au pas où sa progression atteint 1 (pierre refusée à 650 ms, détruite à 1 087 ms). Le
+serveur casse aussi le bloc à ce pas quand la prédiction arrive plus tard.
+
+mc-rs fait de même : `advance_block_break` avance la progression à chaque PlayerAuthInput, avant ses actions,
+et casse le bloc à 1 ; `PREDICT_DESTROY_BLOCK` sous 1 renvoie ces 4 blocs (`sync_predicted_break`) et marque le
+cassage, que le StopBreak suivant n'arrête plus. La progression est cumulée en `f64`, à 10⁻⁶ près.
 
 ## 2. Données : `data/block_break.json`
 
@@ -246,7 +297,16 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 ## 4. Ce qui manque encore
 
-- Puissance du conduit reste à brancher dans la vitesse de minage.
+- **Cassage, paquets** : BDS envoie à chaque tick un `LevelEvent` 3602 (vitesse) et un 3607 pendant le
+  cassage ; mc-rs garde le rythme de PMMP (3602 au changement de vitesse, particule 2014 tous les 5 ticks).
+- **Cassage, blocs renvoyés à la casse** : au moment où il casse le bloc, BDS renvoie le bloc et celui du
+  dessus deux fois, puis le bloc encore un tick plus tard ; mc-rs n'envoie que le bloc (écart de
+  `blocs/casse-terre-main-nue`). Après une prédiction refusée ou tardive, les deux envoient les 4 blocs de BDS
+  (`sync_predicted_break`).
+- **Cassage, cas non relevés** : prédiction sans StartBreak (refusée par mc-rs hors bloc instantané,
+  `shortcut:` dans `prediction_too_early`), StopBreak sans prédiction et AbortBreak (arrêtent le cassage,
+  comme PMMP) ; le bot ne sait pas encore envoyer ces séquences. Épée avec Efficacité : `/enchant` la refuse,
+  mc-rs applique la règle générale (bonus dès que la vitesse dépasse 1).
 - **Drops aléatoires** : tirés selon les fréquences observées sur BDS (§ 2 bis), pas selon la formule de BDS.
   Les probabilités rares (pomme des feuilles de chêne, 0,5 %) sont mal estimées avec 256 tirages ; la
   formule exacte serait à lire dans le binaire.
@@ -269,7 +329,8 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 ## 5. Tests
 
-`block_break::tests` (temps de cassage, outils, Efficacité, épée, soie, XP des minerais, décisions BDS,
+`block_break::tests` (temps de cassage, outils, Efficacité, épée et cisailles relevées sur BDS, effets, soie,
+XP des minerais, décisions BDS,
 usure ; drops de BDS : couverture de la palette, items connus du registre, outil et rang, Fortune, silex du
 gravier, nombre de bougies ; doubles dalles du pack vanilla), `block::tiles::tests` (lit, bannière, pot de
 fleurs, recette du pot à tessons, cases de la bibliothèque sculptée), `item_extra_data::tests`, `liquids::tests::water_states_follow_liquid_depth` (ordre des états

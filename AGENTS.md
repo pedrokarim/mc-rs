@@ -172,7 +172,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   ([`dev-docs/40-PERFORMANCE.md`](dev-docs/40-PERFORMANCE.md))
 - Player data persistence (position sauvegardée en JSON)
 - World persistence (ChunkCache + LevelDB)
-- Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
+- Cassage de blocs porté de PMMP (outil, portée, XP, usure) ; vitesse et durée minimale **mesurées sur BDS
+  1.26.70.3** (suites `casse-vitesses`, 950 cas sur 190 blocs, et `casse-duree` : prédiction refusée avant la
+  fin, bloc cassé par le serveur au bout de sa progression) ; drops **observés sur BDS** pour
   23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), table du
   pack vanilla pour les doubles dalles data-driven, PMMP pour le reste. Conteneurs et blocs à tuile (lit, bannière,
   pot de fleurs, cadre, pot décoré à tessons, bibliothèque sculptée, étagère) mesurés contre BDS par les suites

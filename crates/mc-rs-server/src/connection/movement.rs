@@ -186,6 +186,11 @@ impl Connection {
             }
         }
 
+        // Cassage en cours : un pas de progression par PlayerAuthInput, avant les actions (BDS).
+        if self.is_alive() {
+            self.advance_block_break(&mut responses);
+        }
+
         // Actions de bloc (PMMP `handlePlayerBlockActions` → `handlePlayerActionFromData`).
         for action in &pkt.block_actions {
             debug!(

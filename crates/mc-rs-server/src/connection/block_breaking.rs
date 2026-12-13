@@ -39,14 +39,21 @@ const FX_INTERVAL_TICKS: u32 = 5;
 /// PMMP `Entity::getEyeHeight` pour un joueur : la position reçue est celle des yeux.
 const EYE_HEIGHT: f32 = 1.62;
 
-/// Cassage en cours en survie (PMMP `SurvivalBlockBreakHandler`).
+/// Marge d'arrondi sur la progression : la terre, à 15 ticks pile, casse au quinzième chez BDS.
+const PROGRESS_EPSILON: f64 = 1e-6;
+
+/// Cassage en cours en survie (PMMP `SurvivalBlockBreakHandler`), avancé comme chez BDS 1.26.70.3 : un pas
+/// par PlayerAuthInput, celui du StartBreak compris (suite de banc `casse-duree`).
 pub(crate) struct BlockBreakHandler {
     pos: [i32; 3],
     runtime_id: u32,
     face: i32,
     break_speed: f32,
-    progress: f32,
+    progress: f64,
     fx_ticker: u32,
+    /// Le client a prédit la destruction trop tôt : BDS a refusé, renvoyé le bloc, et finit le cassage
+    /// lui-même malgré le StopBreak qui suit.
+    predicted: bool,
 }
 
 fn level_event_position(pos: [i32; 3]) -> [f32; 3] {
@@ -121,7 +128,16 @@ impl Connection {
                 self.last_block_attacked = Some(pos);
             }
             ABORT_BREAK | STOP_BREAK => {
-                self.stop_break_block(pos, responses);
+                // BDS poursuit un cassage dont la prédiction a été refusée : le StopBreak envoyé avec la
+                // prédiction ne l'arrête pas.
+                let keep = action == STOP_BREAK
+                    && self
+                        .block_break_handler
+                        .as_ref()
+                        .is_some_and(|h| h.pos == pos && h.predicted);
+                if !keep {
+                    self.stop_break_block(pos, responses);
+                }
                 self.last_block_attacked = None;
             }
             CRACK_BREAK => {
@@ -135,14 +151,41 @@ impl Connection {
             // En cassage autoritatif serveur, PREDICT_DESTROY_BLOCK arrive aussi en créatif.
             CREATIVE_PLAYER_DESTROY_BLOCK => {}
             PREDICT_DESTROY_BLOCK => {
-                if !self.break_block(pos, responses) {
-                    self.sync_blocks_nearby(pos, Some(face), responses);
+                if self.prediction_too_early(pos) {
+                    // BDS refuse une destruction prédite avant que sa propre progression atteigne 1, renvoie le
+                    // bloc, puis casse le bloc lui-même à la fin de sa progression.
+                    debug!("[{}] cassage prédit trop tôt en {pos:?}", self.addr);
+                    if let Some(handler) = &mut self.block_break_handler {
+                        handler.predicted = true;
+                    }
+                    self.sync_predicted_break(pos, face, responses);
+                } else if !self.break_block(pos, responses) {
+                    self.sync_predicted_break(pos, face, responses);
                 }
                 self.last_block_attacked = None;
             }
             _ => return false,
         }
         true
+    }
+
+    /// Destruction prédite avant la fin du cassage, en survie et en aventure : progression sous 1, ou
+    /// aucun cassage commencé sur ce bloc (sauf bloc instantané).
+    fn prediction_too_early(&mut self, pos: [i32; 3]) -> bool {
+        if self.gamemode != 0 && self.gamemode != 2 {
+            return false;
+        }
+        if let Some(handler) = self.block_break_handler.as_ref().filter(|h| h.pos == pos) {
+            return handler.progress < 1.0 - PROGRESS_EPSILON;
+        }
+        let target = match self.chunk_cache.lock() {
+            Ok(mut cache) => cache.get_block(pos[0], pos[1], pos[2]),
+            Err(_) => return true,
+        };
+        // shortcut: prédiction sans StartBreak refusée sans relevé de BDS (le bot envoie toujours le
+        // StartBreak), à mesurer si un client légitime le fait.
+        target != BLOCKS.air
+            && !block_break::profile(target).is_some_and(BreakProfile::breaks_instantly)
     }
 
     pub(super) fn held_tool(&self) -> HeldTool {
@@ -166,6 +209,7 @@ impl Connection {
             flying: false,
             underwater_without_aqua_affinity: helmet == 0 && self.is_underwater(),
             haste: self.player.effects.level(EffectKind::Haste),
+            conduit_power: self.player.effects.level(EffectKind::ConduitPower),
             mining_fatigue: self.player.effects.level(EffectKind::MiningFatigue),
         }
     }
@@ -194,7 +238,12 @@ impl Connection {
 
     fn break_progress_per_tick(&self, runtime_id: u32) -> f32 {
         block_break::profile(runtime_id).map_or(0.0, |profile| {
-            block_break::break_progress_per_tick(profile, &self.held_tool(), &self.miner_state())
+            block_break::break_progress_per_tick(
+                profile,
+                block_break::speed_group(runtime_id),
+                &self.held_tool(),
+                &self.miner_state(),
+            )
         })
     }
 
@@ -367,8 +416,8 @@ impl Connection {
             .lock()
             .map(|mut cache| cache.get_block(pos[0], pos[1], pos[2]))
             .unwrap_or(BLOCKS.air);
-        let instant = block_break::profile(target).is_some_and(BreakProfile::breaks_instantly);
-        if self.gamemode != 1 && !instant {
+        // BDS commence aussi le cassage d'un bloc instantané (LevelEvent 3600 à 65 535).
+        if self.gamemode != 1 {
             let break_speed = self.break_progress_per_tick(target);
             if break_speed > 0.0 {
                 self.broadcast_level_event(
@@ -384,8 +433,10 @@ impl Connection {
                     runtime_id: target,
                     face,
                     break_speed,
-                    progress: 0.0,
+                    // Le tick du StartBreak compte.
+                    progress: f64::from(break_speed),
                     fx_ticker: 0,
+                    predicted: false,
                 }),
                 responses,
             );
@@ -404,12 +455,12 @@ impl Connection {
         }
     }
 
-    /// Avance le cassage en cours d'un tick de jeu (PMMP `SurvivalBlockBreakHandler::update`, appelé
-    /// par `Player::onUpdate`).
-    pub(super) fn tick_block_break(&mut self) -> Vec<Vec<u8>> {
-        let mut responses = Vec::new();
+    /// Avance le cassage en cours d'un PlayerAuthInput, avant ses actions de bloc ; le bloc est cassé par le
+    /// serveur quand la progression atteint 1, prédiction du client ou non (BDS 1.26.70.3, suite `casse-duree`).
+    /// Vitesse recalculée à chaque pas (PMMP `SurvivalBlockBreakHandler::update`).
+    pub(super) fn advance_block_break(&mut self, responses: &mut Vec<Vec<u8>>) {
         let Some(handler) = &self.block_break_handler else {
-            return responses;
+            return;
         };
         let (pos, runtime_id, face, old_speed) = (
             handler.pos,
@@ -423,28 +474,42 @@ impl Connection {
             self.position[2],
         ];
         if distance_squared(feet, block_center(pos)) > MAX_BREAK_DISTANCE * MAX_BREAK_DISTANCE {
-            self.replace_block_break_handler(None, &mut responses);
-            return responses;
+            self.replace_block_break_handler(None, responses);
+            return;
         }
-
         let new_speed = self.break_progress_per_tick(runtime_id);
         if (new_speed - old_speed).abs() > 0.0001 {
             self.broadcast_level_event(
                 LevelEvent::BLOCK_BREAK_SPEED,
                 level_event_position(pos),
                 (65535.0 * new_speed) as i32,
-                &mut responses,
+                responses,
             );
         }
         let Some(handler) = &mut self.block_break_handler else {
-            return responses;
+            return;
         };
         handler.break_speed = new_speed;
-        handler.progress += new_speed;
+        handler.progress += f64::from(new_speed);
+        if handler.progress < 1.0 - PROGRESS_EPSILON {
+            return;
+        }
+        if !self.break_block(pos, responses) {
+            self.replace_block_break_handler(None, responses);
+            self.sync_blocks_nearby(pos, Some(face), responses);
+        }
+    }
+
+    /// Effets du cassage en cours à chaque tick de jeu (PMMP `SurvivalBlockBreakHandler::update`, appelé par
+    /// `Player::onUpdate`) : particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs.
+    pub(super) fn tick_block_break(&mut self) -> Vec<Vec<u8>> {
+        let mut responses = Vec::new();
+        let Some(handler) = &mut self.block_break_handler else {
+            return responses;
+        };
+        let (pos, runtime_id, face) = (handler.pos, handler.runtime_id, handler.face);
         let fx = handler.fx_ticker % FX_INTERVAL_TICKS == 0 && handler.progress < 1.0;
         handler.fx_ticker += 1;
-        let done = handler.progress >= 1.0;
-
         if fx {
             // BlockPunchParticle, BlockPunchSound, ArmSwingAnimation aux autres joueurs.
             self.broadcast_level_event(
@@ -463,9 +528,6 @@ impl Connection {
             );
             let swing = crate::combat_packets::arm_swing(self.entity_runtime_id);
             self.broadcasts.push((packet_id::ANIMATE, swing));
-        }
-        if done {
-            self.replace_block_break_handler(None, &mut responses);
         }
         responses
     }
@@ -670,6 +732,20 @@ impl Connection {
             side(target, 1),
             side(target, 0),
         ];
+        self.send_blocks(&blocks, responses);
+    }
+
+    /// Blocs que BDS 1.26.70.3 renvoie quand il refuse une destruction prédite, ou quand elle arrive après
+    /// qu'il a cassé le bloc lui-même (suites `casse-duree`, face est, et `blocs/casse-terre-main-nue`, face
+    /// haute) : le bloc, celui du dessus, le voisin côté face et le bloc au-dessus de ce voisin, dans cet
+    /// ordre et sans dédoublonner.
+    fn sync_predicted_break(&mut self, pos: [i32; 3], face: i32, responses: &mut Vec<Vec<u8>>) {
+        let target = side(pos, face);
+        self.send_blocks(&[pos, side(pos, 1), target, side(target, 1)], responses);
+    }
+
+    /// Renvoie au joueur l'état actuel de `blocks`, dans l'ordre (UpdateBlock, couche 0).
+    fn send_blocks(&mut self, blocks: &[[i32; 3]], responses: &mut Vec<Vec<u8>>) {
         let ids: Vec<u32> = match self.chunk_cache.lock() {
             Ok(mut cache) => blocks
                 .iter()
@@ -677,7 +753,7 @@ impl Connection {
                 .collect(),
             Err(_) => return,
         };
-        for (block, runtime_id) in blocks.into_iter().zip(ids) {
+        for (&block, runtime_id) in blocks.iter().zip(ids) {
             let payload = UpdateBlock {
                 position: block,
                 runtime_id,
@@ -711,23 +787,7 @@ impl Connection {
         }
         blocks.sort_unstable();
         blocks.dedup();
-        let ids: Vec<u32> = match self.chunk_cache.lock() {
-            Ok(mut cache) => blocks
-                .iter()
-                .map(|b| cache.get_block(b[0], b[1], b[2]))
-                .collect(),
-            Err(_) => return,
-        };
-        for (block, runtime_id) in blocks.into_iter().zip(ids) {
-            let payload = UpdateBlock {
-                position: block,
-                runtime_id,
-                flags: 3,
-                layer: 0,
-            }
-            .encode();
-            responses.push(self.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload));
-        }
+        self.send_blocks(&blocks, responses);
     }
 }
 
