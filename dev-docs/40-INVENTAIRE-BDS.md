@@ -19,11 +19,11 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 37 | 87 | 0 | 94 | 5 | 56 % |
+| Paquets | 223 | 37 | 88 | 0 | 93 | 5 | 56 % |
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 6 | 91 | 20 | 0 | 14 | 74 % |
-| Blocs | 1493 | 0 | 881 | 0 | 612 | 0 | 59 % |
+| Blocs | 1493 | 0 | 937 | 0 | 556 | 0 | 63 % |
 | Objets | 525 | 0 | 72 | 0 | 436 | 17 | 14 % |
 | Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
 | Tables de butin | 338 | 0 | 268 | 0 | 37 | 33 | 79 % |
@@ -214,7 +214,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Mort, objets lâchés et réapparition` (partiel) : mort et objets vérifiés ; joueur/reapparition échoué au dernier lancement
 - `Dormir, passer la nuit, point de réapparition au lit` (partiel) : lit-et-nuit et reapparition-au-lit échoués au dernier lancement complet (moment de la mesure), réussis seuls
 - `Modes de jeu et capacités` (partiel) : capacités vérifiées ; gamemode-creative et gamemode-survival échoués au dernier lancement
-- `Cassage de blocs (temps, outil, usure)` (partiel) : porté de PMMP, croisé avec BDS ; casse-terre-main-nue échoué au dernier lancement
+- `Cassage de blocs (temps, outil, usure)` (partiel) : porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement
 - `Inventaire du joueur et transactions` (partiel) : déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire
 
 ### Mécaniques : Combat
@@ -235,7 +235,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `Combat des monstres` (partiel) : coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière
 - `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul
-- `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, colère, piqûre), perroquet sauvage (chute, vols) et vex (charge) comme BDS ; allay relevé mais pas porté, perroquet apprivoisé et autres volants approchés
+- `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, vols, apprivoisement, épaule), vex (charge, cible gardée à 16 blocs) et allay (don, ramassage, lancer, suivi) comme BDS ; restent le chemin du perroquet qui suit, le bloc musical de l’allay, l’errance du vex sans cible, phantom, ghast et blaze
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée
 - `Wither` (absent) : le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS
