@@ -42,6 +42,9 @@ import (
 //	                                          suivant (PerformItemInteraction, StartUsingItem), comme le client
 //	{"release": true}                         relâchement de l'objet en usage (arc, trident ; ReleaseItem)
 //	{"consume": true}                         fin de consommation (ReleaseItem, action consume)
+//	{"break": [dx, dy, dz, face, ticks]}       casse le bloc décalé de (dx, dy, dz) depuis celui des pieds du bot :
+//	                                          StartBreak, CrackBreak pendant ticks, PredictDestroyBlock et StopBreak,
+//	                                          une action par PlayerAuthInput, regard tourné vers la face (bot de parité)
 //	{"credits_end": true}                     fin du générique (ShowCredits, état 1), comme le client après la
 //	                                          sortie de l'End
 //	{"toggle_crafter": [dx, dy, dz, 4, 1]}    case 4 du crafteur décalé des pieds du bot désactivée (1) ou
@@ -82,6 +85,11 @@ type scenarioStep struct {
 	Credits  bool    `json:"credits_end,omitempty"`
 	// Close : fenêtre et type de conteneur fermés par le joueur (ContainerClose du client).
 	Close []int32 `json:"close_container,omitempty"`
+	// Break : bloc décalé des pieds du bot, face et nombre de CrackBreak.
+	Break []int32 `json:"break,omitempty"`
+	// FeedUntil : clics « interagir » répétés sur l'entité de ce type la plus proche, objet tenu, jusqu'à
+	// l'ActorEvent 7 (apprivoisement réussi) ou au dernier essai.
+	FeedUntil *scenarioFeed `json:"feed_until_tamed,omitempty"`
 }
 
 type stackAction struct {
@@ -110,6 +118,13 @@ type stackAction struct {
 	// Primary, Secondary : effets payés à la balise (beacon_payment).
 	Primary   int32 `json:"primary"`
 	Secondary int32 `json:"secondary"`
+}
+
+// scenarioFeed : étape feed_until_tamed, essais au plus et pause entre deux clics (secondes).
+type scenarioFeed struct {
+	Type     string  `json:"type"`
+	Tries    int     `json:"tries"`
+	Interval float64 `json:"interval"`
 }
 
 type scenarioAction struct {
@@ -149,6 +164,8 @@ type scenarioState struct {
 	vy        float32
 	floor     float32
 	lookAtRID uint64
+	// tamed : entité du dernier ActorEvent 7 (apprivoisement réussi), 0 avant.
+	tamed uint64
 	// fallOnTeleport : la chute commence au MovePlayer de la téléportation attendue ; fallStart : son tick.
 	fallOnTeleport bool
 	fallStart      uint64
@@ -170,6 +187,8 @@ type scenarioState struct {
 	useAir *protocol.UseItemTransactionData
 	// useBlock : clic sur un bloc à joindre au PlayerAuthInput suivant.
 	useBlock *protocol.UseItemTransactionData
+	// blockActions : actions de cassage, une par PlayerAuthInput.
+	blockActions []protocol.PlayerBlockAction
 }
 
 type trackedEntity struct {
@@ -468,6 +487,11 @@ func scenario(args []string) {
 				log.Printf("commerce : fenêtre %d, offres %v", p.WindowID, st.offers)
 			case *packet.Text:
 				log.Printf("texte : %s %v", p.Message, p.Parameters)
+			case *packet.ActorEvent:
+				// 7 : apprivoisement réussi (cœurs), 6 : essai raté (fumée).
+				if p.EventType == 7 {
+					st.tamed = p.EntityRuntimeID
+				}
 			}
 			st.mu.Unlock()
 		}
@@ -517,6 +541,12 @@ func scenario(args []string) {
 				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...),
 					packet.InputFlagPerformItemInteraction))
 				st.useBlock = nil
+			}
+			if len(st.blockActions) > 0 {
+				pk.BlockActions = protocol.Option(st.blockActions[:1])
+				pk.InputData = protocol.NewInputFlagsFromIDs(packet.InputFlagCount, append(append([]int32(nil), flags...),
+					packet.InputFlagPerformBlockActions))
+				st.blockActions = st.blockActions[1:]
 			}
 			if st.vehicle != 0 {
 				pk.VehicleRotation = protocol.Option(mgl32.Vec2{0, st.yaw})
@@ -665,6 +695,24 @@ func scenario(args []string) {
 			useOn(step.UseOn, protocol.UseItemOnEntityActionInteract, step.ClickY)
 		case step.Attack != "":
 			useOn(step.Attack, protocol.UseItemOnEntityActionAttack, step.ClickY)
+		case step.FeedUntil != nil:
+			st.mu.Lock()
+			st.tamed = 0
+			st.mu.Unlock()
+			for try := 1; try <= step.FeedUntil.Tries; try++ {
+				useOn(step.FeedUntil.Type, protocol.UseItemOnEntityActionInteract, nil)
+				time.Sleep(time.Duration(step.FeedUntil.Interval * float64(time.Second)))
+				st.mu.Lock()
+				tamed := st.tamed
+				st.mu.Unlock()
+				if tamed != 0 {
+					log.Printf("apprivoisé (rid=%d) au clic %d", tamed, try)
+					break
+				}
+				if try == step.FeedUntil.Tries {
+					log.Printf("pas apprivoisé après %d clics", try)
+				}
+			}
 		case step.Interact != nil:
 			st.mu.Lock()
 			rid, _, _ := st.nearest(step.Interact.Type)
@@ -732,6 +780,27 @@ func scenario(args []string) {
 				ClientPrediction: protocol.ClientPredictionSuccess, BlockRuntimeID: step.BlockRID,
 			}
 			st.mu.Unlock()
+		case len(step.Break) == 5:
+			st.mu.Lock()
+			feet := st.position.Sub(mgl32.Vec3{0, 1.62, 0})
+			pos := protocol.BlockPos{
+				int32(math.Floor(float64(feet[0]))) + step.Break[0],
+				int32(math.Floor(float64(feet[1]))) + step.Break[1],
+				int32(math.Floor(float64(feet[2]))) + step.Break[2],
+			}
+			d := faceCenter(pos, step.Break[3]).Sub(st.position)
+			st.yaw = float32(math.Atan2(float64(-d.X()), float64(d.Z())) * 180 / math.Pi)
+			st.pitch = float32(-math.Atan2(float64(d.Y()), math.Hypot(float64(d.X()), float64(d.Z()))) * 180 / math.Pi)
+			face := step.Break[3]
+			st.blockActions = append(st.blockActions, protocol.PlayerBlockAction{Action: protocol.PlayerActionStartBreak, BlockPos: pos, Face: face})
+			for range step.Break[4] {
+				st.blockActions = append(st.blockActions, protocol.PlayerBlockAction{Action: protocol.PlayerActionCrackBreak, BlockPos: pos, Face: face})
+			}
+			st.blockActions = append(st.blockActions,
+				protocol.PlayerBlockAction{Action: protocol.PlayerActionPredictDestroyBlock, BlockPos: pos, Face: face},
+				protocol.PlayerBlockAction{Action: protocol.PlayerActionStopBreak, BlockPos: pos, Face: face})
+			st.mu.Unlock()
+			log.Printf("cassage de %v (face %d, %d ticks)", pos, face, step.Break[4])
 		case step.Action != nil:
 			_ = conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: conn.GameData().EntityRuntimeID, ActionType: *step.Action})
 		case len(step.Close) == 2:
