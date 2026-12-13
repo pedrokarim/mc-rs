@@ -320,12 +320,15 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 - Jusqu'au 4 décembre 2026, l'arbre typé écrasait toutes les clés numériques d'une map
   (`<uint64 Value>`) : les métadonnées d'entité n'étaient comparées que sur une valeur tirée au hasard, et
   `metadonnees-joueur` réussissait à tort.
-- Le bot ne garde que les chunks de l'Overworld (`parity_bot.go` ignore un `LevelChunk` d'une autre dimension)
-  et ne vide pas sa vue en changeant de dimension : dans le Nether, il tombe d'après les blocs de l'Overworld,
-  sauf là où un `UpdateBlock` lui a donné le bloc. Les mondes du banc gardent leurs blocs d'une exécution à
-  l'autre, et un `/fill` qui ne change rien n'envoie aucun `UpdateBlock` : les harnais du Nether
-  (`lit-nether`, `ancre-nether`, `pluie-puis-nether`) vident donc la zone avant d'y poser leur dalle
-  d'obsidienne. Avant le 13 décembre, ils ne passaient qu'au premier passage sur un monde neuf.
+- Le bot garde une vue des chunks par dimension (`parity_bot.go`, `view` et `cur`) : `LevelChunk` et `SubChunk`
+  vont dans la vue de leur dimension, à sa hauteur (Overworld 24 sous-chunks à partir de y = -64, Nether 8 et
+  End 16 à partir de y = 0, comme `Dimension.Range` de dragonfly), et les demandes de sous-chunks partent dans
+  la dimension du chunk reçu. La chute, les collisions et les `UpdateBlock` lisent la vue de la dimension du
+  joueur. Au `ChangeDimension`, le bot oublie la dimension qu'il quitte, comme le client. Jusqu'au 13 décembre,
+  il ignorait les chunks hors de l'Overworld et tombait dans le Nether d'après les blocs de l'Overworld : les
+  harnais du Nether (`lit-nether`, `ancre-nether`, `pluie-puis-nether`) vidaient alors leur zone, sol compris,
+  pour recevoir chaque bloc par `UpdateBlock`. Ils posent de nouveau le sol puis l'air au-dessus, et passent
+  deux fois de suite sur le même monde.
 
 ### Scénarios de `bds-capture scenario`
 

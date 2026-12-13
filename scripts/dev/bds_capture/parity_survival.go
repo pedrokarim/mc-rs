@@ -38,8 +38,6 @@ type survivalState struct {
 	// Identifiants du joueur dans les sessions précédentes (reconnexion), normalisés eux aussi en $self.
 	formerRuntime []uint64
 	formerUnique  []int64
-	// Dimension du joueur (ChangeDimension) : 0 Overworld, 1 Nether, 2 End.
-	dimension int32
 	// Second joueur (étape player2), connecté hors ligne.
 	second *botSession
 	// Repas terminé par le serveur (CompletedUsingItem, BDS) depuis le début de l'étape eat.
@@ -107,7 +105,7 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		// Comme le client : position d'arrivée, fin de l'écran de chargement, puis PlayerAction « changement de
 		// dimension terminé », sans quoi le serveur garde le joueur en transit.
 		b.pos = p.Position
-		b.surv.dimension = p.Dimension
+		b.enterDimension(p.Dimension)
 		b.surv.falling = false
 		// L'écran de chargement porte l'identifiant reçu dans ChangeDimension (BDS ignore sinon la fin du chargement
 		// et ne répond plus aux commandes du joueur).
@@ -151,8 +149,9 @@ func (b *botSession) verticalTick() {
 	feet := b.pos.Sub(mgl32.Vec3{0, 1.62, 0})
 	next := feet.Y() + b.surv.vy
 	x, z := int32(math.Floor(float64(feet.X()))), int32(math.Floor(float64(feet.Z())))
-	for y := int32(math.Floor(float64(feet.Y()) - 0.001)); float32(y)+1 > next-1 && y > -64; y-- {
-		id, ok := b.world.block(x, y, z)
+	w := b.cur()
+	for y := int32(math.Floor(float64(feet.Y()) - 0.001)); float32(y)+1 > next-1 && y >= w.minY(); y-- {
+		id, ok := w.block(x, y, z)
 		if !ok {
 			// Chunk ou sous-chunk pas encore reçu (téléportation, arrivée dans le Nether) : le client attend sans
 			// tomber.
@@ -180,7 +179,7 @@ func (b *botSession) verticalTick() {
 func (b *botSession) slideTick(onGround bool) {
 	feet := b.pos.Sub(mgl32.Vec3{0, 1.62, 0})
 	solid := func(x, y, z float32) bool {
-		id, ok := b.world.block(int32(math.Floor(float64(x))), int32(math.Floor(float64(y))), int32(math.Floor(float64(z))))
+		id, ok := b.cur().block(int32(math.Floor(float64(x))), int32(math.Floor(float64(y))), int32(math.Floor(float64(z))))
 		if !ok || b.palette == nil {
 			return false
 		}
@@ -356,7 +355,7 @@ func (b *botSession) redial(pause time.Duration) string {
 
 	b.mu.Lock()
 	b.conn = conn
-	b.world = newWorldModel()
+	b.resetWorlds(gd.Dimension)
 	b.inv = map[[2]uint32]protocol.ItemInstance{}
 	b.attrs = map[string]protocol.Attribute{}
 	b.stacks, b.windowStacks, b.window = map[[2]byte]int32{}, map[byte]int32{}, nil

@@ -565,7 +565,7 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 	case c.Blocks != nil:
 		each(c.Blocks, func(x, y, z int32) {
 			state := "inconnu (sous-chunk non reçu)"
-			if id, ok := b.world.block(x, y, z); ok {
+			if id, ok := b.cur().block(x, y, z); ok {
 				state = pal.blockState(id, b.hashes)
 			}
 			out = append(out, fmt.Sprintf("%d %d %d %s", x, y, z, state))
@@ -574,7 +574,7 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 		counts := map[string]any{}
 		each(c.Census, func(x, y, z int32) {
 			state := "inconnu (sous-chunk non reçu)"
-			if id, ok := b.world.block(x, y, z); ok {
+			if id, ok := b.cur().block(x, y, z); ok {
 				state = pal.blockState(id, b.hashes)
 				if c.Census.NamesOnly {
 					state, _, _ = strings.Cut(state, "[")
@@ -587,7 +587,7 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 	case c.Biomes != nil:
 		each(c.Biomes, func(x, y, z int32) {
 			biome := "inconnu"
-			if id, ok := b.world.biome(x, y, z); ok {
+			if id, ok := b.cur().biome(x, y, z); ok {
 				biome = fmt.Sprint(id)
 			}
 			out = append(out, fmt.Sprintf("%d %d %d %s", x, y, z, biome))
@@ -600,7 +600,7 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 			for z := min(r.From[2], r.To[2]); z <= max(r.From[2], r.To[2]); z += step {
 				line := fmt.Sprintf("%d %d : rien entre %d et %d", x, z, bottom, top)
 				for y := top; y >= bottom; y-- {
-					id, ok := b.world.block(x, y, z)
+					id, ok := b.cur().block(x, y, z)
 					if !ok {
 						line = fmt.Sprintf("%d %d : sous-chunk de y = %d non reçu", x, z, y)
 						break

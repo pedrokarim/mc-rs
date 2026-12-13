@@ -163,10 +163,10 @@
           "wait_chunks": 1
         },
         {
-          "command": "/fill -3 99 -3 3 103 3 air"
+          "command": "/fill -3 99 -3 3 99 3 obsidian"
         },
         {
-          "command": "/fill -3 99 -3 3 99 3 obsidian"
+          "command": "/fill -3 100 -3 3 103 3 air"
         },
         {
           "command": "/tp @s 0.5 100 0.5"

@@ -257,21 +257,36 @@ type chunkColumn struct {
 // worldModel : ce que le bot sait du monde, rempli par LevelChunk, SubChunk et UpdateBlock. Les runtime IDs
 // sont gardés bruts et nommés à la comparaison (hash ou indice selon le serveur).
 type worldModel struct {
-	mu     sync.Mutex
-	chunks map[[2]int32]*chunkColumn
+	mu sync.Mutex
+	// Hauteur de la dimension, en sous-chunks : le plus bas et le nombre (dragonfly `Dimension.Range`,
+	// `chunk.New`) : Overworld -64 à 319 (24 à partir de -4), Nether 0 à 127 (8), End 0 à 255 (16).
+	minSub, subCount int
+	chunks           map[[2]int32]*chunkColumn
 	// Blocs changés après la réception de leur chunk (UpdateBlock, couche 0).
 	updates map[[3]int32]uint32
 }
-
-const overworldMinSub = -4
 
 // allAirID : valeur rendue pour un bloc d'un sous-chunk entièrement vide, qui n'a pas de palette (ni
 // hash ni indice à lire).
 const allAirID = 0xffffffff
 
-func newWorldModel() *worldModel {
-	return &worldModel{chunks: map[[2]int32]*chunkColumn{}, updates: map[[3]int32]uint32{}}
+// overworldMinSub : plus bas sous-chunk de l'Overworld (y = -64), seule dimension du banc de charge (load.go).
+const overworldMinSub = -4
+
+// newWorldModel : vue vide de la dimension dim (0 Overworld, 1 Nether, 2 End).
+func newWorldModel(dim int32) *worldModel {
+	w := &worldModel{chunks: map[[2]int32]*chunkColumn{}, updates: map[[3]int32]uint32{}, minSub: overworldMinSub, subCount: 24}
+	switch dim {
+	case 1:
+		w.minSub, w.subCount = 0, 8
+	case 2:
+		w.minSub, w.subCount = 0, 16
+	}
+	return w
 }
+
+// minY : hauteur du plus bas bloc de la dimension.
+func (w *worldModel) minY() int32 { return int32(w.minSub) * 16 }
 
 func (w *worldModel) column(x, z int32) *chunkColumn {
 	c := w.chunks[[2]int32{x, z}]
@@ -320,7 +335,7 @@ func (w *worldModel) biome(x, y, z int32) (uint32, bool) {
 	return b[(x&15)<<8|(z&15)<<4|(y&15)], true
 }
 
-// hasColumn : le chunk a-t-il ses sous-chunks de -4 à 19 (overworld) ?
+// hasColumn : le chunk a-t-il tous ses sous-chunks (de -4 à 19 dans l'Overworld) ?
 func (w *worldModel) hasColumn(cx, cz int32) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -328,7 +343,7 @@ func (w *worldModel) hasColumn(cx, cz int32) bool {
 	if c == nil {
 		return false
 	}
-	for y := overworldMinSub; y < overworldMinSub+24; y++ {
+	for y := w.minSub; y < w.minSub+w.subCount; y++ {
 		if _, ok := c.subs[y]; !ok {
 			return false
 		}
@@ -351,7 +366,7 @@ func (w *worldModel) levelChunk(cx, cz int32, count int, payload []byte) error {
 	defer w.mu.Unlock()
 	c := w.column(cx, cz)
 	for i := range count {
-		index, sub, err := decodeSubChunk(buf, overworldMinSub+i)
+		index, sub, err := decodeSubChunk(buf, w.minSub+i)
 		if err != nil {
 			return fmt.Errorf("sous-chunk %d : %w", i, err)
 		}
@@ -359,7 +374,7 @@ func (w *worldModel) levelChunk(cx, cz int32, count int, payload []byte) error {
 		w.dropUpdates(cx, cz, index)
 	}
 	if count > 0 {
-		for y := overworldMinSub + count; y < overworldMinSub+24; y++ {
+		for y := w.minSub + count; y < w.minSub+w.subCount; y++ {
 			c.subs[y] = nil
 			w.dropUpdates(cx, cz, y)
 		}
@@ -368,7 +383,7 @@ func (w *worldModel) levelChunk(cx, cz int32, count int, payload []byte) error {
 		return nil
 	}
 	var last []uint32
-	for i := range 24 {
+	for i := range w.subCount {
 		values, same, err := decodeStorage(buf)
 		if err != nil {
 			return fmt.Errorf("biomes, section %d : %w", i, err)
@@ -376,7 +391,7 @@ func (w *worldModel) levelChunk(cx, cz int32, count int, payload []byte) error {
 		if same {
 			values = last
 		}
-		c.biomes[overworldMinSub+i] = values
+		c.biomes[w.minSub+i] = values
 		last = values
 	}
 	return nil

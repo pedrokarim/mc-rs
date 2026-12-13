@@ -40,7 +40,12 @@ type botSession struct {
 	records []dirRecord
 	remote  string
 
-	world *worldModel
+	// Vue des chunks de chaque dimension (0 Overworld, 1 Nether, 2 End) et dimension du joueur, sous worldMu.
+	// LevelChunk et SubChunk vont dans la vue de leur dimension ; UpdateBlock, la chute et les collisions
+	// lisent celle du joueur (cur).
+	worldMu sync.Mutex
+	worlds  map[int32]*worldModel
+	dim     int32
 	// palette : lecture des blocs du monde, pour savoir si le joueur tient sur un bloc (drapeau
 	// VerticalCollision du PlayerAuthInput). Posée par playTarget.
 	palette *blockPalette
@@ -106,7 +111,7 @@ func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Millisecond
 // offlineName : connexion hors ligne sous ce nom, sans compte Xbox (second joueur, parity_survival.go).
 func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, offlineName ...string) (*botSession, error) {
 	b := &botSession{
-		target: target, hashes: hashes, start: time.Now(), world: newWorldModel(),
+		target: target, hashes: hashes, start: time.Now(), worlds: map[int32]*worldModel{},
 		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
 		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
 		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
@@ -155,6 +160,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 	b.selfRuntime, b.selfUnique = gd.EntityRuntimeID, gd.EntityUniqueID
 	b.pos = gd.PlayerPosition
 	b.yaw, b.pitch = gd.Yaw, gd.Pitch
+	b.resetWorlds(gd.Dimension)
 	id := b.conn.IdentityData()
 	b.name, b.xuid, b.identity = id.DisplayName, id.XUID, id.Identity
 	b.itemNames = map[int32]string{}
@@ -167,13 +173,51 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 	return b, nil
 }
 
+// view : vue de la dimension dim, créée vide à la première demande.
+func (b *botSession) view(dim int32) *worldModel {
+	b.worldMu.Lock()
+	defer b.worldMu.Unlock()
+	w := b.worlds[dim]
+	if w == nil {
+		w = newWorldModel(dim)
+		b.worlds[dim] = w
+	}
+	return w
+}
+
+// cur : vue de la dimension où se trouve le joueur.
+func (b *botSession) cur() *worldModel {
+	b.worldMu.Lock()
+	dim := b.dim
+	b.worldMu.Unlock()
+	return b.view(dim)
+}
+
+// resetWorlds oublie toutes les vues (connexion) ; le joueur est dans la dimension dim (StartGame).
+func (b *botSession) resetWorlds(dim int32) {
+	b.worldMu.Lock()
+	b.worlds, b.dim = map[int32]*worldModel{}, dim
+	b.worldMu.Unlock()
+}
+
+// enterDimension : ChangeDimension. Comme le client, le bot oublie la dimension qu'il quitte (le serveur la
+// renverra au retour) ; la vue de la dimension d'arrivée garde les chunks déjà reçus pour elle.
+func (b *botSession) enterDimension(dim int32) {
+	b.worldMu.Lock()
+	if dim != b.dim {
+		delete(b.worlds, b.dim)
+		b.dim = dim
+	}
+	b.worldMu.Unlock()
+}
+
 // standing : un bloc non vide sous les pieds (appelé sous b.mu).
 func (b *botSession) standing() bool {
 	if b.palette == nil {
 		return false
 	}
 	feet := b.pos.Sub(mgl32.Vec3{0, 1.62, 0})
-	id, ok := b.world.block(int32(math.Floor(float64(feet.X()))), int32(math.Floor(float64(feet.Y())-0.01)), int32(math.Floor(float64(feet.Z()))))
+	id, ok := b.cur().block(int32(math.Floor(float64(feet.X()))), int32(math.Floor(float64(feet.Y())-0.01)), int32(math.Floor(float64(feet.Z()))))
 	return ok && b.palette.blockState(id, b.hashes) != "minecraft:air"
 }
 
@@ -227,43 +271,43 @@ func (b *botSession) handle(pk packet.Packet) {
 	b.trackEntities(pk)
 	switch p := pk.(type) {
 	case *packet.LevelChunk:
-		if p.Dimension != 0 {
-			return
-		}
+		w := b.view(p.Dimension)
 		count := int(p.SubChunkCount)
 		_, limited := p.SubChunkLimit.Value()
-		if err := b.world.levelChunk(p.Position[0], p.Position[1], count, p.RawPayload); err != nil {
-			log.Printf("[%s] LevelChunk %v : %v", b.target, p.Position, err)
+		if err := w.levelChunk(p.Position[0], p.Position[1], count, p.RawPayload); err != nil {
+			log.Printf("[%s] LevelChunk %d %v : %v", b.target, p.Dimension, p.Position, err)
 		}
 		if count == 0 || limited {
-			// Mode requête (BDS) : le vrai client demande ensuite chaque sous-chunk.
-			offsets := make([]protocol.SubChunkOffset, 0, 24)
-			for y := overworldMinSub; y < overworldMinSub+24; y++ {
+			// Mode requête (BDS) : le vrai client demande ensuite chaque sous-chunk de la colonne, dans la dimension du
+			// LevelChunk et à leur hauteur absolue (la demande est centrée sur y = 0).
+			offsets := make([]protocol.SubChunkOffset, 0, w.subCount)
+			for y := w.minSub; y < w.minSub+w.subCount; y++ {
 				offsets = append(offsets, protocol.SubChunkOffset{0, int8(y), 0})
 			}
 			b.conn.WritePacket(&packet.SubChunkRequest{
-				Dimension: 0,
+				Dimension: p.Dimension,
 				Position:  protocol.SubChunkPos{p.Position[0], 0, p.Position[1]},
 				Offsets:   offsets,
 			})
 		}
 	case *packet.SubChunk:
+		w := b.view(p.Dimension)
 		for _, e := range p.SubChunkEntries {
 			payload, _ := e.RawPayload.Value()
 			x := p.Position[0] + int32(e.Offset[0])
 			y := p.Position[1] + int32(e.Offset[1])
 			z := p.Position[2] + int32(e.Offset[2])
-			if err := b.world.subChunkEntry(x, y, z, e.Result, payload); err != nil {
-				log.Printf("[%s] SubChunk (%d, %d, %d) : %v", b.target, x, y, z, err)
+			if err := w.subChunkEntry(x, y, z, e.Result, payload); err != nil {
+				log.Printf("[%s] SubChunk %d (%d, %d, %d) : %v", b.target, p.Dimension, x, y, z, err)
 			}
 		}
 	case *packet.UpdateBlock:
 		if p.Layer == 0 {
-			b.world.setBlock(p.Position[0], p.Position[1], p.Position[2], p.NewBlockRuntimeID)
+			b.cur().setBlock(p.Position[0], p.Position[1], p.Position[2], p.NewBlockRuntimeID)
 		}
 	case *packet.UpdateSubChunkBlocks:
 		for _, e := range p.Blocks {
-			b.world.setBlock(e.BlockPos[0], e.BlockPos[1], e.BlockPos[2], e.BlockRuntimeID)
+			b.cur().setBlock(e.BlockPos[0], e.BlockPos[1], e.BlockPos[2], e.BlockRuntimeID)
 		}
 	case *packet.MovePlayer:
 		if p.EntityRuntimeID == b.selfRuntime {
@@ -661,7 +705,7 @@ func (b *botSession) placeBlock(pos protocol.BlockPos, face int32) {
 	b.mu.Lock()
 	playerPos := b.pos
 	b.mu.Unlock()
-	clicked, _ := b.world.block(pos[0], pos[1], pos[2])
+	clicked, _ := b.cur().block(pos[0], pos[1], pos[2])
 	b.conn.WritePacket(&packet.InventoryTransaction{
 		TransactionData: &protocol.UseItemTransactionData{
 			ActionType:       protocol.UseItemActionClickBlock,
@@ -709,7 +753,7 @@ func (b *botSession) waitChunks(radius int32, timeout time.Duration) bool {
 		ok := true
 		for x := cx - radius; x <= cx+radius && ok; x++ {
 			for z := cz - radius; z <= cz+radius && ok; z++ {
-				ok = b.world.hasColumn(x, z)
+				ok = b.cur().hasColumn(x, z)
 			}
 		}
 		if ok {
@@ -963,7 +1007,7 @@ func (b *botSession) useBlock(pos protocol.BlockPos, face int32) {
 	// Le regard part d'abord dans quelques PlayerAuthInput : BDS vérifie le clic d'après la rotation déjà reçue.
 	time.Sleep(150 * time.Millisecond)
 	held := b.heldItem()
-	clicked, _ := b.world.block(pos[0], pos[1], pos[2])
+	clicked, _ := b.cur().block(pos[0], pos[1], pos[2])
 	b.mu.Lock()
 	b.interaction = &protocol.UseItemTransactionData{
 		ActionType:       protocol.UseItemActionClickBlock,
