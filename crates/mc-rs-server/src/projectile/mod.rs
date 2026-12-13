@@ -241,6 +241,10 @@ pub struct Projectile {
     homing: Option<u64>,
     /// Son `reappeared` deux ticks après le tir : flèches hors arbalète du joueur, flèches et potions des mobs.
     reappears: bool,
+    /// Projectile d'un distributeur : montré aux joueurs seulement après son premier tick. BDS 1.26.70.3 envoie le
+    /// premier AddActor d'une flèche à sa position après un tick, et jamais celui d'une boule de neige ou d'un œuf
+    /// qui touche un pot dès ce tick (harnais `survie-regles/projectiles-cassent` et `distributeur-projectiles`).
+    hidden_until_moved: bool,
     /// Projectile de `/summon` (`Projectile::summoned`) : invisible à l'apparition, puis visible au tick suivant.
     summoned: bool,
 }
@@ -425,6 +429,7 @@ impl Projectile {
             send_motion: false,
             homing: None,
             reappears: kind == ProjectileKind::Arrow,
+            hidden_until_moved: false,
             summoned: false,
         }
     }
@@ -510,7 +515,9 @@ impl Projectile {
         motion: [f32; 3],
         dimension: i32,
     ) -> Self {
-        Self::aimed(kind, position, motion, dimension)
+        let mut projectile = Self::aimed(kind, position, motion, dimension);
+        projectile.hidden_until_moved = true;
+        projectile
     }
 
     /// Charge qui poursuit `target` (balle du shulker).
@@ -1532,7 +1539,7 @@ impl ProjectileManager {
         fireworks.append(&mut self.summoned_fireworks);
         self.ender_eyes.append(&mut eyes);
         if !launched.is_empty() {
-            for projectile in &mut launched {
+            for projectile in launched.iter_mut().filter(|p| !p.hidden_until_moved) {
                 sync(world, projectile);
             }
             self.projectiles.append(&mut launched);

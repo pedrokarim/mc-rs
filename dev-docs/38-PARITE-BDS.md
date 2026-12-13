@@ -320,6 +320,12 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 - Jusqu'au 4 décembre 2026, l'arbre typé écrasait toutes les clés numériques d'une map
   (`<uint64 Value>`) : les métadonnées d'entité n'étaient comparées que sur une valeur tirée au hasard, et
   `metadonnees-joueur` réussissait à tort.
+- Le bot ne garde que les chunks de l'Overworld (`parity_bot.go` ignore un `LevelChunk` d'une autre dimension)
+  et ne vide pas sa vue en changeant de dimension : dans le Nether, il tombe d'après les blocs de l'Overworld,
+  sauf là où un `UpdateBlock` lui a donné le bloc. Les mondes du banc gardent leurs blocs d'une exécution à
+  l'autre, et un `/fill` qui ne change rien n'envoie aucun `UpdateBlock` : les harnais du Nether
+  (`lit-nether`, `ancre-nether`, `pluie-puis-nether`) vident donc la zone avant d'y poser leur dalle
+  d'obsidienne. Avant le 13 décembre, ils ne passaient qu'au premier passage sur un monde neuf.
 
 ### Scénarios de `bds-capture scenario`
 
@@ -446,7 +452,7 @@ changent. Côté serveur, au 13 décembre 2026 :
 | `mobGriefing` | `creeper-sans-degats` | le creeper explose sans casser de bloc |
 | `pvp` | `sans-pvp` | le coup du second joueur n'a pas d'effet |
 | `sendCommandFeedback` | `commandes-muettes` | ni réponse au joueur, ni sortie dans la console |
-| `projectilesCanBreakBlocks` | `projectiles-cassent`, `projectiles-sans-casse`, `distributeur-projectiles` | à vrai, la flèche (distributeur ou arc), la boule de neige (distributeur ou joueur) et l'œuf d'un distributeur brisent le pot décoré (quatre briques, son `shatter_pot`), la flèche la fleur de chorus, le trident casse la pointe de dripstone (la flèche non) ; à faux, rien ne casse. Au relevé, la charge de vent d'un distributeur brise aussi le pot. Boule de neige et œuf du distributeur : relevés à la main sur BDS, `distributeur-projectiles` pas encore joué |
+| `projectilesCanBreakBlocks` | `projectiles-cassent`, `projectiles-sans-casse`, `distributeur-projectiles` | à vrai, la flèche (distributeur ou arc), la boule de neige (distributeur ou joueur) et l'œuf d'un distributeur brisent le pot décoré (quatre briques, son `shatter_pot`), la flèche la fleur de chorus, le trident casse la pointe de dripstone (la flèche non) ; à faux, rien ne casse. Au relevé, la charge de vent d'un distributeur brise aussi le pot. Projectile du distributeur : il part du point de tir (0,7 bloc devant le centre, 0,2 plus bas) et n'est montré qu'après son premier tick, comme chez BDS : la boule de neige ou l'œuf qui touche le pot dans ce tick n'a jamais d'`AddActor` |
 | `respawnBlocksExplode` | `ancre-explose`, `ancre-inerte`, `lit-nether`, `ancre-nether` | l'ancre chargée utilisée hors du Nether et le lit utilisé dans le Nether explosent (rayon 5, feu) ; à faux, le clic ne fait rien ; la pierre lumineuse charge l'ancre. Dans le Nether, l'ancre chargée devient le point de réapparition (SetSpawnPosition au bloc des pieds du joueur, message `tile.respawn_anchor.respawnSet`, son `respawn_anchor.set_spawn`) ; un second clic ne fait rien ; à la réapparition, une charge est prise (son `respawn_anchor.deplete`) |
 | `showCoordinates`, `showDaysPlayed`, `locatorbar` | `regles-du-client`, `gamerule-joueur` | GameRulesChanged envoyé, la règle agit chez le client |
 | `invisibleArmor` | `armure-visible`, `armure-invisible` | BDS envoie les mêmes MobArmourEquipment à vrai et à faux, un par pièce changée, dans l'ordre des changements (plastron puis casque posés : deux paquets ; `/clear` : casque, puis plastron) : la règle n'agit que chez le client |
@@ -1526,7 +1532,7 @@ Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis l
 | `lit-nether` | regles | réussi |  |
 | `armure-visible` | regles | réussi |  |
 | `armure-invisible` | regles | réussi |  |
-| `distributeur-projectiles` | regles | non joué | harnais écrit le 13 décembre, banc arrêté faute de mémoire avant son premier passage |
+| `distributeur-projectiles` | regles | réussi |  |
 | `ancre-nether` | regles | réussi |  |
 
 ### Détail des écarts

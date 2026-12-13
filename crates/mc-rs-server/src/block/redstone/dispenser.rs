@@ -184,17 +184,7 @@ enum Shot {
 /// position, devant la face. Pour une flèche, un `SOUND_SHOOT` précède les particules ; un dropper qui lance un
 /// item ajoute un `block.click` au coin nord-ouest du bas du bloc (sa position entière).
 fn effects(w: &mut BlockWorld, pos: [i32; 3], face: Facing, shot: Shot) {
-    let c = center(pos);
-    // Allay `PacketEncoder::ShootParticle` : direction codée sur 0..8 et position décalée vers la face.
-    let (data, offset) = match face {
-        Facing::Down => (4, [0.0, -0.9, 0.0]),
-        Facing::Up => (4, [0.0, 0.5, 0.0]),
-        Facing::North => (1, [0.0, -0.2, -0.7]),
-        Facing::South => (7, [0.0, -0.2, 0.7]),
-        Facing::West => (3, [-0.7, -0.2, 0.0]),
-        Facing::East => (5, [0.7, -0.2, 0.0]),
-    };
-    let shoot = [c[0] + offset[0], c[1] + offset[1], c[2] + offset[2]];
+    let (data, shoot) = shoot_point(pos, face);
     if shot == Shot::Projectile {
         w.level_event(SOUND_SHOOT, shoot, SOUND_SHOOT_ARROW_DATA);
     }
@@ -371,8 +361,24 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
     }
 }
 
-/// Allay `ProjectileDispenseBehavior::dispense` : projectile au centre du bloc d'en face, lancé vers la face un peu
-/// relevée (+0,1 en hauteur), à `speed` blocs par tick, dispersion gaussienne de 0,0075 × 6, son et particule du tir.
+/// Allay `PacketEncoder::ShootParticle` : direction codée sur 0..8 et point de tir, décalé du centre vers la face.
+/// BDS 1.26.70.3 fait aussi partir ses projectiles de ce point (son `disappeared` de la boule de neige et de l'œuf à
+/// 11,2 pour un distributeur en 10 tourné vers l'est, harnais `survie-regles/distributeur-projectiles`).
+fn shoot_point(pos: [i32; 3], face: Facing) -> (i32, [f32; 3]) {
+    let c = center(pos);
+    let (data, offset) = match face {
+        Facing::Down => (4, [0.0, -0.9, 0.0]),
+        Facing::Up => (4, [0.0, 0.5, 0.0]),
+        Facing::North => (1, [0.0, -0.2, -0.7]),
+        Facing::South => (7, [0.0, -0.2, 0.7]),
+        Facing::West => (3, [-0.7, -0.2, 0.0]),
+        Facing::East => (5, [0.7, -0.2, 0.0]),
+    };
+    (data, [c[0] + offset[0], c[1] + offset[1], c[2] + offset[2]])
+}
+
+/// Allay `ProjectileDispenseBehavior::dispense` : projectile lancé du point de tir vers la face un peu relevée (+0,1 en
+/// hauteur), à `speed` blocs par tick, dispersion gaussienne de 0,0075 × 6, son et particule du tir.
 fn shoot(
     w: &mut BlockWorld,
     pos: [i32; 3],
@@ -380,7 +386,6 @@ fn shoot(
     kind: ProjectileKind,
     speed: f32,
 ) -> Outcome {
-    let c = center(pos);
     let o = face.offset();
     let (dx, dy, dz) = (o[0] as f32, o[1] as f32 + 0.1, o[2] as f32);
     let len = (dx * dx + dy * dy + dz * dz).sqrt();
@@ -393,7 +398,7 @@ fn shoot(
     ];
     w.spawn(EntityRequest::Projectile {
         kind,
-        position: [c[0] + dx, c[1] + o[1] as f32, c[2] + dz],
+        position: shoot_point(pos, face).1,
         motion,
     });
     effects(w, pos, face, Shot::Projectile);

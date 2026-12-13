@@ -893,10 +893,12 @@ impl Connection {
             events.call(&mut ev);
         }
 
-        // Mort dans le Nether ou l'End : renaissance dans l'overworld.
-        if self.current_dimension != 0 {
-            self.current_dimension = 0;
-            self.chunk_cache = self.worlds.arc(0);
+        // Mort hors de la dimension du point de réapparition sans être passé par `handle_client_respawn` :
+        // renaissance dans cette dimension.
+        let target = self.respawn_dimension();
+        if self.current_dimension != target {
+            self.current_dimension = target;
+            self.chunk_cache = self.worlds.arc(target);
             self.sent_chunks.clear();
             self.chunk_load_queue.clear();
             self.visible_entities.clear();
@@ -904,7 +906,7 @@ impl Connection {
             self.last_chunk_z = (ev.respawn_position[2] as i32) >> 4;
             self.chunk_order_countdown = 0;
             let change = mc_rs_proto::packets::dimension::ChangeDimension {
-                dimension: 0,
+                dimension: target,
                 position: ev.respawn_position,
                 respawn: true,
                 loading_screen_id: None,
@@ -1008,11 +1010,7 @@ impl Connection {
         // passage vers le Nether d'un joueur mort ailleurs avec une ancre suit le même chemin sans relevé, à
         // mesurer avec une mort dans l'Overworld après `ancre-nether`
         let mut out = Vec::new();
-        let target = if self.has_personal_spawn {
-            self.spawn_dimension
-        } else {
-            0
-        };
+        let target = self.respawn_dimension();
         let leaving = self.current_dimension != target && !self.is_alive();
         if leaving {
             self.enter_dimension_for_respawn(target, &mut out);
@@ -1031,6 +1029,15 @@ impl Connection {
             self.deplete_spawn_anchor(anchor);
         }
         out
+    }
+
+    /// Dimension où le joueur réapparaît : celle de son point propre, sinon l'Overworld.
+    fn respawn_dimension(&self) -> i32 {
+        if self.has_personal_spawn {
+            self.spawn_dimension
+        } else {
+            0
+        }
     }
 
     /// Point de réapparition, comme BDS 1.26.66.1 (banc de parité, `survie-regles` : `rayon-zero`,
