@@ -458,19 +458,21 @@ fn top_solid(corners: &Corners) -> [[i32; 16]; 16] {
 
 /// Densité de chaque bloc du chunk, indexée comme la grille de blocs ([`grid_index`]). Au-dessus de `exact_from`,
 /// seul le signe sert : une cellule dont les bornes ([`density::Df::bounds_in_cell`]) ne contiennent pas 0 y
-/// reçoit sa borne au lieu d'un calcul par bloc.
-fn density_values(corners: &Corners, exact_from: i32) -> Vec<f64> {
+/// reçoit sa borne au lieu d'un calcul par bloc. Plus bas, l'aquifère lit la valeur des vides, mais un bloc de
+/// densité positive reste de la pierre : sauf `exact_solid`, une cellule entièrement solide reçoit aussi sa borne.
+fn density_values(corners: &Corners, exact_from: i32, exact_solid: bool) -> Vec<f64> {
     let mut values = vec![0.0; GRID_LEN];
     let n = corners.slots.len();
     for cy in 0..CELLS_Y {
         let y0 = MIN_Y + cy as i32 * CELL_H;
         for cx in 0..CELLS_XZ {
             for cz in 0..CELLS_XZ {
-                let sign = if y0 > exact_from {
+                let above = y0 > exact_from;
+                let sign = if above || !exact_solid {
                     let (lo, hi) = corners
                         .final_density
                         .bounds_in_cell(&cell_ranges(corners, cx, cy, cz)[..n]);
-                    if hi <= 0.0 {
+                    if above && hi <= 0.0 {
                         Some(hi)
                     } else if lo > 0.0 {
                         Some(lo)
@@ -702,7 +704,11 @@ fn base_terrain(
     let adjust =
         super::structures::terrain_adjustment::TerrainAdjustment::for_chunk(seed, chunk_x, chunk_z);
     // L'adaptation ajoute sa valeur à la densité : elle doit alors être exacte partout.
-    let values = density_values(&corners, if adjust.is_empty() { dry } else { MAX_Y });
+    let values = if adjust.is_empty() {
+        density_values(&corners, dry, false)
+    } else {
+        density_values(&corners, MAX_Y, true)
+    };
     let density = |lx: usize, wy: i32, lz: usize| {
         let d = values[grid_index(lx, wy, lz)];
         if adjust.is_empty() {
@@ -1589,7 +1595,9 @@ mod tests {
         let router = with_router(seed, |r| r.clone());
         for (cx, cz) in [(0, 0), (-195, -93), (105, -41), (-204, 19)] {
             let corners = sample_corners(cx * 16, cz * 16, &router);
-            let fast = density_values(&corners, MIN_Y - 1);
+            let fast = density_values(&corners, MIN_Y - 1, true);
+            // Sous `exact_from`, les vides gardent leur valeur exacte (lue par l'aquifère).
+            let exact_voids = density_values(&corners, MAX_Y, false);
             let top = top_solid(&corners);
             for lx in 0..16usize {
                 for lz in 0..16usize {
@@ -1601,6 +1609,12 @@ mod tests {
                             d > 0.0,
                             "({cx}, {cz}) bloc ({lx}, {wy}, {lz})"
                         );
+                        let kept = exact_voids[grid_index(lx, wy, lz)];
+                        if d > 0.0 {
+                            assert!(kept > 0.0, "({cx}, {cz}) bloc ({lx}, {wy}, {lz})");
+                        } else {
+                            assert_eq!(kept, d, "({cx}, {cz}) bloc ({lx}, {wy}, {lz})");
+                        }
                         if d > 0.0 && expected_top == MIN_Y {
                             expected_top = wy;
                         }

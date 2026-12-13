@@ -154,6 +154,13 @@ struct Rule {
     spread: (i32, i32),
 }
 
+impl Rule {
+    /// La règle tire-t-elle au hasard l'abandon de chaque bloc qui touche l'air ?
+    fn draws_per_block(&self) -> bool {
+        self.discard > 0.0 && self.discard < 1.0
+    }
+}
+
 /// Règles de la passe, dans l'ordre où BDS les range dans la liste de chaque biome.
 pub(super) struct UndergroundPass {
     rules: Vec<Rule>,
@@ -278,7 +285,16 @@ impl UndergroundPass {
                     continue;
                 }
                 let biomes = biomes_of(ox, oz);
-                self.decorate(grid, &target, seeds.at(ox, oz), ox, oz, &biomes, &reachable);
+                self.decorate(
+                    grid,
+                    &target,
+                    seed,
+                    seeds.at(ox, oz),
+                    ox,
+                    oz,
+                    &biomes,
+                    &reachable,
+                );
             }
         }
     }
@@ -289,6 +305,7 @@ impl UndergroundPass {
         &self,
         grid: &mut [u32],
         target: &Target,
+        seed: u64,
         chunk_seed: u32,
         ox: i32,
         oz: i32,
@@ -309,14 +326,18 @@ impl UndergroundPass {
         }
         let single = unique.len() == 1;
         for &biome in &unique {
-            for (rule, _) in self
-                .rules
-                .iter()
-                .zip(reachable)
-                .filter(|(r, &ok)| ok && r.biomes.get(biome as usize).copied().unwrap_or(false))
+            for (index, (rule, _)) in
+                self.rules
+                    .iter()
+                    .zip(reachable)
+                    .enumerate()
+                    .filter(|(_, (r, &ok))| {
+                        ok && r.biomes.get(biome as usize).copied().unwrap_or(false)
+                    })
             {
                 let check = (!single).then_some((biomes, biome));
-                place_rule(grid, target, rule, chunk_seed, ox, oz, check);
+                let plan = rule_plan(seed, rule, index, chunk_seed, ox, oz, check);
+                place_rule(grid, target, rule, &plan);
             }
         }
     }
@@ -337,28 +358,72 @@ impl Target {
     }
 }
 
-/// Une règle dans un chunk d'origine (`0xc7544e0`) ; `check` = biomes du chunk et biome qui passe, quand le
-/// chunk en a plusieurs.
-fn place_rule(
-    grid: &mut [u32],
-    target: &Target,
+/// Tirages d'une règle dans un chunk d'origine : ils ne dépendent pas du chunk où l'on écrit, que les 25 chunks
+/// voisins rejouent. Gardés, ils évitent à chacun deux générateurs neufs et le calcul des filons.
+struct RulePlan {
+    /// Graine des deux générateurs de la règle (positions, puis filons).
+    seed: u32,
+    /// Positions de départ des filons, dans l'ordre des tirages.
+    positions: Vec<(i32, i32, i32)>,
+    /// Filon de chaque position, quand la règle ne tire rien par bloc (sinon les tirages des blocs dépendent du
+    /// terrain du chunk en cours, et les filons sont recalculés à chaque fois).
+    blobs: Option<Vec<Option<OreBlob>>>,
+}
+
+/// Clé d'un plan : graine du monde, chunk d'origine, règle, biome qui passe (`u16::MAX` si le chunk n'en a
+/// qu'un).
+type PlanKey = (u64, i32, i32, usize, u16);
+
+/// Plans des règles des chunks d'origine récents : une vue de distance 16 et son bord en demandent environ
+/// 1 200 chunks d'origine, une quinzaine de règles chacun ; un plan pèse de quelques centaines d'octets à
+/// quelques dizaines de Ko (filons du tuf et de la diorite).
+static PLANS: LazyLock<Mutex<super::fifo_cache::FifoCache<PlanKey, Arc<RulePlan>>>> =
+    LazyLock::new(|| Mutex::new(super::fifo_cache::FifoCache::new(8192)));
+
+/// Plan de la règle numéro `index` dans le chunk d'origine `(ox, oz)` (`0xc7544e0`) ; `check` = biomes du chunk et
+/// biome qui passe, quand le chunk en a plusieurs.
+#[allow(clippy::too_many_arguments)]
+fn rule_plan(
+    seed: u64,
+    rule: &Rule,
+    index: usize,
+    chunk_seed: u32,
+    ox: i32,
+    oz: i32,
+    check: Option<(&ChunkBiomes, u16)>,
+) -> Arc<RulePlan> {
+    let key = (seed, ox, oz, index, check.map_or(u16::MAX, |(_, b)| b));
+    if let Some(plan) = PLANS.lock().unwrap().get(&key) {
+        return plan.clone();
+    }
+    let plan = Arc::new(new_rule_plan(rule, chunk_seed, ox, oz, check));
+    PLANS.lock().unwrap().insert(key, plan.clone());
+    plan
+}
+
+fn new_rule_plan(
     rule: &Rule,
     chunk_seed: u32,
     ox: i32,
     oz: i32,
     check: Option<(&ChunkBiomes, u16)>,
-) {
+) -> RulePlan {
     let seed = rule_seed(chunk_seed, rule.hash);
+    let mut plan = RulePlan {
+        seed,
+        positions: Vec::new(),
+        blobs: None,
+    };
     let mut scatter = BedrockRandom::new(seed);
     if let Some((num, den)) = rule.scatter_chance {
         if num != den && scatter.next_u32() % den >= num {
-            return;
+            return plan;
         }
     }
     if rule.iterations <= 0 {
-        return;
+        return plan;
     }
-    let mut positions: Vec<(i32, i32, i32)> = Vec::with_capacity(rule.iterations as usize);
+    plan.positions.reserve(rule.iterations as usize);
     for _ in 0..rule.iterations {
         let mut pos = [0i32; 3];
         for &axis in &rule.order {
@@ -379,7 +444,29 @@ fn place_rule(
                 continue;
             }
         }
-        positions.push((px, py, pz));
+        plan.positions.push((px, py, pz));
+    }
+    if !rule.draws_per_block() {
+        // Sans tirage par bloc, le générateur des filons ne sert qu'à leur forme : tous les filons se calculent
+        // d'avance, dans l'ordre.
+        let mut feature = BedrockRandom::new(seed);
+        plan.blobs = Some(
+            plan.positions
+                .iter()
+                .map(|&pos| OreBlob::new(&mut feature, rule.count, pos, (MIN_Y, MAX_Y - 1)))
+                .collect(),
+        );
+    }
+    plan
+}
+
+/// Pose dans le chunk en cours les filons d'une règle d'un chunk d'origine ([`RulePlan`]).
+fn place_rule(grid: &mut [u32], target: &Target, rule: &Rule, plan: &RulePlan) {
+    if let Some(blobs) = &plan.blobs {
+        for blob in blobs.iter().flatten() {
+            place_blob(grid, target, rule, None, blob);
+        }
+        return;
     }
     // Le générateur du filon ne sert qu'aux filons qui suivent : après le dernier filon qui peut toucher le
     // chunk en cours, rien ne change ici.
@@ -389,18 +476,11 @@ fn place_rule(
             && pz + rule.spread.0 <= target.z0 + 15
             && pz + rule.spread.1 >= target.z0
     };
-    let Some(last) = positions.iter().rposition(touches) else {
+    let Some(last) = plan.positions.iter().rposition(touches) else {
         return;
     };
-    let mut feature = BedrockRandom::new(seed);
-    let draws = rule.discard > 0.0 && rule.discard < 1.0;
-    for &pos in &positions[..=last] {
-        if !draws && !touches(&pos) {
-            // Filon qui ne peut pas toucher le chunk en cours : sans tirage par bloc, il ne consomme que les tirages
-            // de sa forme (`OreBlob::new`), passés sans la calculer.
-            feature.skip(OreBlob::draws(rule.count));
-            continue;
-        }
+    let mut feature = BedrockRandom::new(plan.seed);
+    for &pos in &plan.positions[..=last] {
         place_ore(grid, target, rule, &mut feature, pos);
     }
 }
@@ -576,10 +656,21 @@ fn place_ore(
     let Some(blob) = OreBlob::new(r, rule.count, pos, (MIN_Y, MAX_Y - 1)) else {
         return;
     };
+    place_blob(grid, target, rule, Some(r), &blob);
+}
+
+/// Blocs d'un filon : `r` tire les abandons par bloc des règles qui en ont ([`Rule::draws_per_block`]).
+fn place_blob(
+    grid: &mut [u32],
+    target: &Target,
+    rule: &Rule,
+    mut r: Option<&mut BedrockRandom>,
+    blob: &OreBlob,
+) {
     let (bx0, bx1, by0, by1, bz0, bz1) = (blob.x0, blob.x1, blob.y0, blob.y1, blob.z0, blob.z1);
     let touches =
         bx1 >= target.x0 && bx0 <= target.x0 + 15 && bz1 >= target.z0 && bz0 <= target.z0 + 15;
-    let draws = rule.discard > 0.0 && rule.discard < 1.0;
+    let draws = rule.draws_per_block();
     if !touches && !draws {
         // Aucun bloc à poser ici, et les tirages restants du générateur ne dépendent pas des blocs.
         return;
@@ -611,7 +702,7 @@ fn place_ore(
                     Some(i) => Cell::Known(i),
                     None => Cell::Unknown,
                 };
-                replace_block(grid, target, rule, r, cell, (x, y, z));
+                replace_block(grid, target, rule, r.as_deref_mut(), cell, (x, y, z));
             }
         }
     }
@@ -623,7 +714,7 @@ fn replace_block(
     grid: &mut [u32],
     target: &Target,
     rule: &Rule,
-    r: &mut BedrockRandom,
+    mut r: Option<&mut BedrockRandom>,
     cell: Cell,
     (x, y, z): (i32, i32, i32),
 ) {
@@ -637,10 +728,12 @@ fn replace_block(
     for rep in &rule.replace {
         let accepted = match current {
             Some(b) => {
+                // Les noms viennent tous de la table des types de la palette (`block_name`) : comparer les
+                // adresses suffit, sans comparer les chaînes à chaque bloc du filon.
                 b != rep.places
                     && BLOCKS
                         .name_for(b)
-                        .is_some_and(|name| rep.may_replace.contains(&name))
+                        .is_some_and(|name| rep.may_replace.iter().any(|&m| std::ptr::eq(m, name)))
             }
             None => true,
         };
@@ -648,7 +741,13 @@ fn replace_block(
             continue;
         }
         let d = rule.discard;
-        if d > 0.0 && (d >= 1.0 || r.next_float() < d) && touches_air(grid, target, x, y, z) {
+        let discard = d > 0.0
+            && (d >= 1.0
+                || r.as_deref_mut()
+                    .expect("abandon tiré par bloc sans générateur")
+                    .next_float()
+                    < d);
+        if discard && touches_air(grid, target, x, y, z) {
             continue;
         }
         if let Cell::Known(i) = cell {

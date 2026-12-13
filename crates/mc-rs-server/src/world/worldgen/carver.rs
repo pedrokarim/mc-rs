@@ -21,6 +21,9 @@
 
 use super::aquifer::{Aquifer, Fluid};
 use super::bedrock_random::{BedrockRandom, ChunkSeeds};
+use std::sync::{Arc, LazyLock, Mutex};
+
+use super::fifo_cache::FifoCache;
 use super::noise_chunk::{grid_index, MIN_Y};
 use crate::world::block_registry::BLOCKS;
 
@@ -409,29 +412,55 @@ pub(super) fn carve_caves(
     chunk_z: i32,
 ) {
     let seeds = ChunkSeeds::new(seed);
-    let mut segments = Vec::new();
     for sx in chunk_x - RANGE..=chunk_x + RANGE {
         for sz in chunk_z - RANGE..=chunk_z + RANGE {
             // Les deux features rejouent la même suite de tirages : les quatre premiers décident
             // déjà si la source creuse quelque chose, sans construire tout le générateur.
-            let [a, b, c, d] = BedrockRandom::first_outputs::<4>(seeds.at(sx, sz));
+            let chunk_seed = seeds.at(sx, sz);
+            let [a, b, c, d] = BedrockRandom::first_outputs::<4>(chunk_seed);
             let b = b % (a % START_BOUND as u32 + 1);
             if c.is_multiple_of(b + 1) {
                 continue;
             }
-            for params in [&CAVE, &EXTRA_CAVE] {
+            for (feature, params) in [&CAVE, &EXTRA_CAVE].into_iter().enumerate() {
                 if !d.is_multiple_of(params.skip_carve_chance) {
                     continue;
                 }
-                segments.clear();
-                let mut rnd = BedrockRandom::new(seeds.at(sx, sz));
-                source_segments(&mut rnd, params, sx, sz, &mut segments);
-                for s in &segments {
+                for s in source_segments_cached(seed, chunk_seed, feature, params, sx, sz).iter() {
                     carve_segment(grid, aquifer, params, chunk_x, chunk_z, s);
                 }
             }
         }
     }
+}
+
+/// Segments d'une source, gardés : les 17 × 17 chunks à portée les relisent, et la marche des tunnels ne dépend
+/// que de la source. Clé : graine du monde, chunk source, feature (grottes, grottes en plus).
+type SegmentKey = (u64, i32, i32, usize);
+
+/// Une vue de distance 16 et sa portée lisent environ 2 400 sources, dont une sur sept creuse ; quelques Ko
+/// par source.
+static SEGMENTS: LazyLock<Mutex<FifoCache<SegmentKey, Arc<[Segment]>>>> =
+    LazyLock::new(|| Mutex::new(FifoCache::new(4096)));
+
+fn source_segments_cached(
+    seed: u64,
+    chunk_seed: u32,
+    feature: usize,
+    params: &CaveCarverParams,
+    sx: i32,
+    sz: i32,
+) -> Arc<[Segment]> {
+    let key = (seed, sx, sz, feature);
+    if let Some(segments) = SEGMENTS.lock().unwrap().get(&key) {
+        return segments.clone();
+    }
+    let mut segments = Vec::new();
+    let mut rnd = BedrockRandom::new(chunk_seed);
+    source_segments(&mut rnd, params, sx, sz, &mut segments);
+    let segments: Arc<[Segment]> = segments.into();
+    SEGMENTS.lock().unwrap().insert(key, segments.clone());
+    segments
 }
 
 #[cfg(test)]

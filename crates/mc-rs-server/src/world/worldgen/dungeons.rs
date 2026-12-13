@@ -86,11 +86,23 @@ fn classify(block: u32) -> Cell {
 #[derive(Clone)]
 struct CellGrid(Arc<[u8]>);
 
+/// [`classify`] de chaque état de la palette : un chunk en classe près de 100 000.
+static CELL_OF_STATE: LazyLock<Box<[u8]>> = LazyLock::new(|| {
+    (0..crate::block::state::state_count())
+        .map(|id| classify(id) as u8)
+        .collect()
+});
+
 impl CellGrid {
     fn of(grid: &[u32]) -> Self {
+        let table = &*CELL_OF_STATE;
         let mut packed = vec![0u8; grid.len().div_ceil(4)];
         for (i, &block) in grid.iter().enumerate() {
-            packed[i / 4] |= (classify(block) as u8) << ((i % 4) * 2);
+            let cell = match table.get(block as usize) {
+                Some(&cell) => cell,
+                None => classify(block) as u8,
+            };
+            packed[i / 4] |= cell << ((i % 4) * 2);
         }
         Self(packed.into())
     }

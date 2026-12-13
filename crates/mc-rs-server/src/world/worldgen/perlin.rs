@@ -234,6 +234,20 @@ impl PerlinNoise {
     /// Octave `i` indexé du plus haute fréquence (i=0) vers la plus basse,
     /// comme `PerlinNoise.getOctaveNoise` vanilla.
     #[inline]
+    /// Borne de `|get_value|` : chaque octave reste dans [-2, 2] (gradients à deux composantes ±1, écarts dans
+    /// [0, 1]), comme `PerlinNoise.edgeValue(2.0)` de vanilla.
+    pub fn max_value(&self) -> f64 {
+        let mut value_factor = self.lowest_freq_value_factor;
+        let mut max = 0.0;
+        for (octave, amplitude) in self.octaves.iter().zip(&self.amplitudes) {
+            if octave.is_some() {
+                max += amplitude.abs() * 2.0 * value_factor;
+            }
+            value_factor /= 2.0;
+        }
+        max
+    }
+
     pub fn get_octave_noise(&self, i: usize) -> Option<&ImprovedNoise> {
         self.octaves[self.octaves.len() - 1 - i].as_ref()
     }
@@ -265,6 +279,8 @@ pub struct NormalNoise {
     first: PerlinNoise,
     second: PerlinNoise,
     value_factor: f64,
+    /// Borne de `|get_value|` (`NormalNoise.maxValue` de vanilla).
+    max_value: f64,
 }
 
 /// Décalage d'entrée entre les deux Perlin (vanilla `INPUT_FACTOR`).
@@ -284,11 +300,18 @@ impl NormalNoise {
             }
         }
         let value_factor = 0.166_666_666_666_666_66 / expected_deviation(max - min);
+        let max_value = (first.max_value() + second.max_value()) * value_factor;
         Self {
             first,
             second,
             value_factor,
+            max_value,
         }
+    }
+
+    /// Borne de `|get_value|`.
+    pub fn max_value(&self) -> f64 {
+        self.max_value
     }
 
     #[inline]

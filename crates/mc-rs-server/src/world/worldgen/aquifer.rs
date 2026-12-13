@@ -12,8 +12,10 @@
 //! (dev-docs/14-WORLD-GENERATION.md, « Parité avec BDS »).
 
 use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
 
 use super::density::NoiseRouter;
+use super::fifo_cache::FifoCache;
 use super::rng::{PositionalRandomFactory, XoroshiroRandom};
 
 const SEA_LEVEL: i32 = 63;
@@ -104,10 +106,36 @@ fn similarity(a: i32, b: i32) -> f64 {
     1.0 - (b - a).abs() as f64 / 25.0
 }
 
+/// Cellules de sources lues par les blocs d'un chunk : trois colonnes de cellules en x et en z, toute la hauteur
+/// du monde en y (de `fdiv(-63, 12) - 1` à `fdiv(320, 12) + 1`).
+const DENSE_XZ: i32 = 3;
+const DENSE_Y_MIN: i32 = -7;
+const DENSE_Y: i32 = 35;
+
+/// Source d'une cellule et statut de son aquifère, calculés à la première lecture.
+#[derive(Clone, Copy, Default)]
+struct DenseCell {
+    location: Option<(i32, i32, i32)>,
+    status: Option<FluidStatus>,
+}
+
+/// Surface préliminaire par graine et case de 4 × 4 blocs.
+type PrelimCache = FifoCache<(u64, i32, i32), i32>;
+
+/// Surfaces préliminaires déjà calculées, par graine et case de 4 × 4 blocs : [`Aquifer::dry_above`] en lit 15 × 15
+/// cases autour du chunk, dont 16 seulement lui sont propres.
+static PRELIM: LazyLock<Mutex<PrelimCache>> = LazyLock::new(|| Mutex::new(FifoCache::new(65_536)));
+
 /// Aquifère (caches de sources + statuts), partagé entre les chunks d'une même génération.
 pub struct Aquifer<'a> {
     router: &'a NoiseRouter,
+    seed: u64,
     factory: PositionalRandomFactory,
+    /// Cellules du chunk du premier bloc calculé, dans un tableau : chaque bloc vide en lit douze, et la
+    /// `HashMap` coûtait le tiers du remplissage. Les autres cellules passent par `loc_cache` et `status_cache`.
+    dense: Vec<DenseCell>,
+    /// Plus petite cellule `(x, z)` de `dense`, fixée au premier bloc calculé.
+    dense_origin: Option<(i32, i32)>,
     loc_cache: HashMap<(i32, i32, i32), (i32, i32, i32)>,
     status_cache: HashMap<(i32, i32, i32), FluidStatus>,
     prelim_cache: HashMap<(i32, i32), i32>,
@@ -121,7 +149,10 @@ impl<'a> Aquifer<'a> {
         let factory = dev.from_hash_of("minecraft:aquifer").fork_positional();
         Aquifer {
             router,
+            seed,
             factory,
+            dense: vec![DenseCell::default(); (DENSE_XZ * DENSE_Y * DENSE_XZ) as usize],
+            dense_origin: None,
             loc_cache: HashMap::new(),
             status_cache: HashMap::new(),
             prelim_cache: HashMap::new(),
@@ -135,11 +166,17 @@ impl<'a> Aquifer<'a> {
         if let Some(&v) = self.prelim_cache.get(&key) {
             return v;
         }
-        let v = self
-            .router
-            .preliminary_surface_level
-            .compute(key.0 << 2, 0, key.1 << 2)
-            .floor() as i32;
+        let shared = (self.seed, key.0, key.1);
+        let cached = PRELIM.lock().unwrap().get(&shared).copied();
+        let v = cached.unwrap_or_else(|| {
+            let v = self
+                .router
+                .preliminary_surface_level
+                .compute(key.0 << 2, 0, key.1 << 2)
+                .floor() as i32;
+            PRELIM.lock().unwrap().insert(shared, v);
+            v
+        });
         self.prelim_cache.insert(key, v);
         v
     }
@@ -168,6 +205,13 @@ impl<'a> Aquifer<'a> {
         if global_status(y).at(y) == Fluid::Lava {
             return Some(Fluid::Lava);
         }
+        // Plus petite cellule lue par un bloc du chunk : `fdiv(x - 5, 16)` sur son premier bloc.
+        self.dense_origin.get_or_insert_with(|| {
+            (
+                fdiv((x >> 4) * 16 - 5, X_SPACING),
+                fdiv((z >> 4) * 16 - 5, Z_SPACING),
+            )
+        });
         let grid_x = fdiv(x - 5, X_SPACING);
         let grid_y = fdiv(y + 1, Y_SPACING);
         let grid_z = fdiv(z - 5, Z_SPACING);
@@ -279,9 +323,28 @@ impl<'a> Aquifer<'a> {
         2.0 * (r + q)
     }
 
+    /// Place de la cellule `(gx, gy, gz)` dans `dense`, si elle y est.
+    #[inline]
+    fn dense_index(&self, gx: i32, gy: i32, gz: i32) -> Option<usize> {
+        let (ox, oz) = self.dense_origin?;
+        let (ix, iy, iz) = (gx - ox, gy - DENSE_Y_MIN, gz - oz);
+        if (0..DENSE_XZ).contains(&ix) && (0..DENSE_Y).contains(&iy) && (0..DENSE_XZ).contains(&iz)
+        {
+            Some(((ix * DENSE_Y + iy) * DENSE_XZ + iz) as usize)
+        } else {
+            None
+        }
+    }
+
     fn location(&mut self, gx: i32, gy: i32, gz: i32) -> (i32, i32, i32) {
-        if let Some(&l) = self.loc_cache.get(&(gx, gy, gz)) {
+        let dense = self.dense_index(gx, gy, gz);
+        if let Some(l) = dense.and_then(|i| self.dense[i].location) {
             return l;
+        }
+        if dense.is_none() {
+            if let Some(&l) = self.loc_cache.get(&(gx, gy, gz)) {
+                return l;
+            }
         }
         let mut r = self.factory.at(gx, gy, gz);
         let loc = (
@@ -289,7 +352,12 @@ impl<'a> Aquifer<'a> {
             gy * Y_SPACING + r.next_int_bound(9),
             gz * Z_SPACING + r.next_int_bound(10),
         );
-        self.loc_cache.insert((gx, gy, gz), loc);
+        match dense {
+            Some(i) => self.dense[i].location = Some(loc),
+            None => {
+                self.loc_cache.insert((gx, gy, gz), loc);
+            }
+        }
         loc
     }
 
@@ -299,11 +367,22 @@ impl<'a> Aquifer<'a> {
             fdiv(loc.1, Y_SPACING),
             fdiv(loc.2, Z_SPACING),
         );
-        if let Some(&s) = self.status_cache.get(&key) {
+        let dense = self.dense_index(key.0, key.1, key.2);
+        if let Some(s) = dense.and_then(|i| self.dense[i].status) {
             return s;
         }
+        if dense.is_none() {
+            if let Some(&s) = self.status_cache.get(&key) {
+                return s;
+            }
+        }
         let s = self.compute_status(loc.0, loc.1, loc.2);
-        self.status_cache.insert(key, s);
+        match dense {
+            Some(i) => self.dense[i].status = Some(s),
+            None => {
+                self.status_cache.insert(key, s);
+            }
+        }
         s
     }
 

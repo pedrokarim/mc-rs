@@ -152,6 +152,8 @@ enum RNode<T: Copy> {
     Leaf {
         space: [Param; 7],
         value: T,
+        /// Place de la feuille dans `BiomeParameters::leaves`.
+        leaf: usize,
     },
     Sub {
         space: [Param; 7],
@@ -201,19 +203,13 @@ impl<T: Copy> RNode<T> {
         RNode::Sub { space, children }
     }
 
-    fn search(&self, v: &[f64; 7], best: &mut f64, best_val: &mut T) {
-        let d = space_distance(self.space(), v);
-        if d < *best {
-            self.visit(d, v, best, best_val);
-        }
-    }
-
-    /// Visite le nœud, à la distance `d` (< `best`) du point.
-    fn visit(&self, d: f64, v: &[f64; 7], best: &mut f64, best_val: &mut T) {
+    /// Visite le nœud, à la distance `d` (< `best.distance`, ≤ `best.bound`) du point.
+    fn visit(&self, d: f64, v: &[f64; 7], best: &mut Best<T>) {
         match self {
-            RNode::Leaf { value, .. } => {
-                *best = d;
-                *best_val = *value;
+            RNode::Leaf { value, leaf, .. } => {
+                best.distance = d;
+                best.value = *value;
+                best.leaf = *leaf;
             }
             RNode::Sub { children, .. } => {
                 // Visite les enfants du plus proche au plus lointain (élagage). Tri par insertion, stable comme
@@ -230,20 +226,38 @@ impl<T: Copy> RNode<T> {
                     order[j] = entry;
                 }
                 for &(lb, i) in &order[..children.len()] {
-                    if lb >= *best {
+                    if lb >= best.distance || lb > best.bound {
                         break;
                     }
-                    children[i].visit(lb, v, best, best_val);
+                    children[i].visit(lb, v, best);
                 }
             }
         }
     }
 }
 
+/// Meilleure feuille trouvée pendant une recherche.
+struct Best<T> {
+    distance: f64,
+    value: T,
+    leaf: usize,
+    /// Distance du point à la feuille trouvée par la recherche précédente : la feuille cherchée en est au plus
+    /// à cette distance, un sous-arbre plus lointain est écarté.
+    bound: f64,
+}
+
+thread_local! {
+    /// Arbre (adresse) et feuille de la dernière recherche du thread. Deux points voisins tombent souvent sur
+    /// la même feuille : sa distance borne la recherche suivante (`lastResult` de `Climate.RTree` vanilla).
+    static LAST_LEAF: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, usize::MAX)) };
+}
+
 /// Liste de paramètres biome → identifiant, indexée par un arbre spatial.
 pub struct BiomeParameters<T: Copy> {
     root: RNode<T>,
     first: T,
+    /// Espace de chaque feuille, par `leaf`.
+    leaves: Vec<[Param; 7]>,
 }
 
 impl<T: Copy> BiomeParameters<T> {
@@ -253,26 +267,49 @@ impl<T: Copy> BiomeParameters<T> {
             "au moins un biome requis dans la param list"
         );
         let first = entries[0].1;
+        let spaces: Vec<[Param; 7]> = entries.iter().map(|(p, _)| p.space()).collect();
         let leaves: Vec<RNode<T>> = entries
             .into_iter()
-            .map(|(p, value)| RNode::Leaf {
+            .enumerate()
+            .map(|(leaf, (p, value))| RNode::Leaf {
                 space: p.space(),
                 value,
+                leaf,
             })
             .collect();
         BiomeParameters {
             root: RNode::build(leaves),
             first,
+            leaves: spaces,
         }
     }
 
-    /// Biome de `fittness` minimale au point cible (recherche exacte).
+    /// Biome de `fittness` minimale au point cible (recherche exacte). La borne tirée de la recherche
+    /// précédente n'écarte que des sous-arbres strictement plus lointains que le minimum : le résultat, à
+    /// distance égale le premier dans l'ordre de visite, ne change pas.
     pub fn find(&self, t: &TargetPoint) -> T {
         let v = t.to_array();
-        let mut best = f64::MAX;
-        let mut best_val = self.first;
-        self.root.search(&v, &mut best, &mut best_val);
-        best_val
+        let tree = self as *const Self as usize;
+        let (last_tree, last_leaf) = LAST_LEAF.get();
+        // Toute feuille de l'arbre donne une borne juste, même si l'adresse a servi à un autre arbre avant.
+        let bound = match self.leaves.get(last_leaf) {
+            Some(space) if last_tree == tree => space_distance(space, &v),
+            _ => f64::INFINITY,
+        };
+        let mut best = Best {
+            distance: f64::MAX,
+            value: self.first,
+            leaf: usize::MAX,
+            bound,
+        };
+        let d = space_distance(self.root.space(), &v);
+        if d < best.distance && d <= best.bound {
+            self.root.visit(d, &v, &mut best);
+        }
+        if best.leaf != usize::MAX {
+            LAST_LEAF.set((tree, best.leaf));
+        }
+        best.value
     }
 }
 

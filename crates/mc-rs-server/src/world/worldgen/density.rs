@@ -138,8 +138,11 @@ pub enum Df {
     },
     Add(Arc<Df>, Arc<Df>),
     Mul(Arc<Df>, Arc<Df>),
-    Min(Arc<Df>, Arc<Df>),
-    Max(Arc<Df>, Arc<Df>),
+    /// `min`, avec la plus petite valeur possible du second argument : comme vanilla, il n'est pas calculé quand
+    /// le premier est déjà en dessous.
+    Min(Arc<Df>, Arc<Df>, f64),
+    /// `max`, avec la plus grande valeur possible du second argument.
+    Max(Arc<Df>, Arc<Df>, f64),
     Unary(UnaryOp, Arc<Df>),
     Clamp {
         input: Arc<Df>,
@@ -191,18 +194,50 @@ impl Df {
     /// (interpolation entre les coins : entre leur minimum et leur maximum). Un nœud qui dépend de la position
     /// (bruit, gradient, spline) rend des bornes infinies : la cellule est alors calculée bloc par bloc.
     pub fn bounds_in_cell(&self, ranges: &[(f64, f64)]) -> (f64, f64) {
+        self.bounds(Some(ranges))
+    }
+
+    /// Bornes de la valeur en tout point, à la manière de `minValue` et `maxValue` de vanilla.
+    pub fn value_bounds(&self) -> (f64, f64) {
+        self.bounds(None)
+    }
+
+    /// Bornes de la valeur ; avec `ranges`, dans une cellule (voir [`Self::bounds_in_cell`]), sinon partout (un
+    /// nœud `interpolated` rend alors les bornes de son argument, entre lesquelles restent ses coins).
+    fn bounds(&self, ranges: Option<&[(f64, f64)]>) -> (f64, f64) {
         const ANY: (f64, f64) = (f64::NEG_INFINITY, f64::INFINITY);
         let finite = |(lo, hi): (f64, f64)| lo.is_finite() && hi.is_finite();
         match self {
             Df::Const(c) => (*c, *c),
-            Df::Ref(d) | Df::Marker(d) => d.bounds_in_cell(ranges),
-            Df::Interpolated { slot, .. } => ranges[*slot],
+            Df::Ref(d) | Df::Marker(d) | Df::Cache { input: d, .. } => d.bounds(ranges),
+            Df::Interpolated { input, slot } => match ranges {
+                Some(ranges) => ranges[*slot],
+                None => input.bounds(None),
+            },
+            Df::Noise { noise, .. } | Df::ShiftedNoise { noise, .. } => {
+                (-noise.max_value(), noise.max_value())
+            }
+            Df::ShiftA(noise) | Df::ShiftB(noise) => {
+                (-4.0 * noise.max_value(), 4.0 * noise.max_value())
+            }
+            Df::WeirdScaledSampler { noise, rarity, .. } => {
+                let largest = match rarity {
+                    Rarity::Type1 => 2.0,
+                    Rarity::Type2 => 3.0,
+                };
+                (0.0, largest * noise.max_value())
+            }
+            Df::YClampedGradient {
+                from_value,
+                to_value,
+                ..
+            } => (from_value.min(*to_value), from_value.max(*to_value)),
             Df::Add(a, b) => {
-                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                let (a, b) = (a.bounds(ranges), b.bounds(ranges));
                 (a.0 + b.0, a.1 + b.1)
             }
             Df::Mul(a, b) => {
-                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+                let (a, b) = (a.bounds(ranges), b.bounds(ranges));
                 if !finite(a) || !finite(b) {
                     return ANY;
                 }
@@ -212,16 +247,16 @@ impl Df {
                     p.iter().copied().fold(f64::NEG_INFINITY, f64::max),
                 )
             }
-            Df::Min(a, b) => {
-                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+            Df::Min(a, b, _) => {
+                let (a, b) = (a.bounds(ranges), b.bounds(ranges));
                 (a.0.min(b.0), a.1.min(b.1))
             }
-            Df::Max(a, b) => {
-                let (a, b) = (a.bounds_in_cell(ranges), b.bounds_in_cell(ranges));
+            Df::Max(a, b, _) => {
+                let (a, b) = (a.bounds(ranges), b.bounds(ranges));
                 (a.0.max(b.0), a.1.max(b.1))
             }
             Df::Unary(op, a) => {
-                let (lo, hi) = a.bounds_in_cell(ranges);
+                let (lo, hi) = a.bounds(ranges);
                 match op {
                     UnaryOp::Abs | UnaryOp::Square => {
                         let (al, ah) = (lo.abs(), hi.abs());
@@ -258,7 +293,7 @@ impl Df {
                 }
             }
             Df::Clamp { input, min, max } => {
-                let (lo, hi) = input.bounds_in_cell(ranges);
+                let (lo, hi) = input.bounds(ranges);
                 (lo.clamp(*min, *max), hi.clamp(*min, *max))
             }
             Df::RangeChoice {
@@ -268,15 +303,15 @@ impl Df {
                 when_in_range,
                 when_out_of_range,
             } => {
-                let (lo, hi) = input.bounds_in_cell(ranges);
+                let (lo, hi) = input.bounds(ranges);
                 if lo >= *min_inclusive && hi < *max_exclusive {
-                    when_in_range.bounds_in_cell(ranges)
+                    when_in_range.bounds(ranges)
                 } else if hi < *min_inclusive || lo >= *max_exclusive {
-                    when_out_of_range.bounds_in_cell(ranges)
+                    when_out_of_range.bounds(ranges)
                 } else {
                     let (a, b) = (
-                        when_in_range.bounds_in_cell(ranges),
-                        when_out_of_range.bounds_in_cell(ranges),
+                        when_in_range.bounds(ranges),
+                        when_out_of_range.bounds(ranges),
                     );
                     (a.0.min(b.0), a.1.max(b.1))
                 }
@@ -358,14 +393,22 @@ impl Df {
                     av * b.eval(x, y, z, cell)
                 }
             }
-            Df::Min(a, b) => {
+            Df::Min(a, b, b_min) => {
                 let av = a.eval(x, y, z, cell);
-                // vanilla n'évalue b que si nécessaire (b.minValue()<av).
-                av.min(b.eval(x, y, z, cell))
+                // Comme vanilla, b n'est calculé que s'il peut être plus petit.
+                if av < *b_min {
+                    av
+                } else {
+                    av.min(b.eval(x, y, z, cell))
+                }
             }
-            Df::Max(a, b) => {
+            Df::Max(a, b, b_max) => {
                 let av = a.eval(x, y, z, cell);
-                av.max(b.eval(x, y, z, cell))
+                if av > *b_max {
+                    av
+                } else {
+                    av.max(b.eval(x, y, z, cell))
+                }
             }
             Df::Unary(op, a) => {
                 let v = a.eval(x, y, z, cell);
@@ -456,6 +499,10 @@ struct Builder {
     blended: Option<Arc<BlendedNoise>>,
     /// Arguments des nœuds `interpolated` rencontrés, dans l'ordre de leurs numéros.
     interpolated: Vec<Arc<Df>>,
+    /// Fonctions nommées dont l'arbre contient un nœud `interpolated`.
+    interpolated_refs: std::collections::HashSet<String>,
+    /// Le nœud en cours d'analyse contient-il un nœud `interpolated` ?
+    saw_interpolated: bool,
 }
 
 impl Builder {
@@ -470,15 +517,33 @@ impl Builder {
         n
     }
 
-    /// Résout une référence par id (avec partage de sous-arbre).
+    /// Résout une référence par id (avec partage de sous-arbre). Une fonction nommée est souvent lue plusieurs
+    /// fois au même point (`sloped_cheese` par le `range_choice` puis par sa branche, `entrances` par les deux
+    /// branches) : sauf si son arbre contient un nœud `interpolated`, dont la valeur dépend de l'appel
+    /// (coins ou bloc), elle passe par une case `cache_once`, qui ne change aucune valeur.
     fn reference(&mut self, id: &str) -> Arc<Df> {
         if let Some(d) = self.df_cache.get(id) {
+            self.saw_interpolated |= self.interpolated_refs.contains(id);
             return d.clone();
         }
         let json = data::density_function_json(id)
             .unwrap_or_else(|| panic!("density function manquante: {id}"));
         let v: Value = serde_json::from_str(json).expect("DF JSON valide");
-        let df = Arc::new(self.parse(&v));
+        let outer = std::mem::replace(&mut self.saw_interpolated, false);
+        let parsed = Arc::new(self.parse(&v));
+        let df = if self.saw_interpolated {
+            self.interpolated_refs.insert(id.to_string());
+            parsed
+        } else if matches!(*parsed, Df::Const(_) | Df::Cache { .. }) {
+            parsed
+        } else {
+            Arc::new(Df::Cache {
+                input: parsed,
+                slot: NEXT_CACHE_SLOT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                column: false,
+            })
+        };
+        self.saw_interpolated |= outer;
         self.df_cache.insert(id.to_string(), df.clone());
         df
     }
@@ -517,6 +582,7 @@ impl Builder {
             "minecraft:cache_all_in_cell" => Df::Marker(self.arg(map, "argument")),
             "minecraft:interpolated" => {
                 let input = self.arg(map, "argument");
+                self.saw_interpolated = true;
                 self.interpolated.push(input.clone());
                 Df::Interpolated {
                     input,
@@ -585,8 +651,18 @@ impl Builder {
             },
             "minecraft:add" => Df::Add(self.arg(map, "argument1"), self.arg(map, "argument2")),
             "minecraft:mul" => Df::Mul(self.arg(map, "argument1"), self.arg(map, "argument2")),
-            "minecraft:min" => Df::Min(self.arg(map, "argument1"), self.arg(map, "argument2")),
-            "minecraft:max" => Df::Max(self.arg(map, "argument1"), self.arg(map, "argument2")),
+            "minecraft:min" => {
+                let a = self.arg(map, "argument1");
+                let b = self.arg(map, "argument2");
+                let b_min = b.value_bounds().0;
+                Df::Min(a, b, b_min)
+            }
+            "minecraft:max" => {
+                let a = self.arg(map, "argument1");
+                let b = self.arg(map, "argument2");
+                let b_max = b.value_bounds().1;
+                Df::Max(a, b, b_max)
+            }
             "minecraft:abs" => Df::Unary(UnaryOp::Abs, self.arg(map, "argument")),
             "minecraft:square" => Df::Unary(UnaryOp::Square, self.arg(map, "argument")),
             "minecraft:cube" => Df::Unary(UnaryOp::Cube, self.arg(map, "argument")),
@@ -690,6 +766,8 @@ pub fn build_overworld(seed: u64) -> NoiseRouter {
         df_cache: HashMap::new(),
         blended: None,
         interpolated: Vec::new(),
+        interpolated_refs: Default::default(),
+        saw_interpolated: false,
     };
 
     let final_density = Arc::new(builder.parse(&router["final_density"]));
