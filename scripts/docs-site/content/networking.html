@@ -18,7 +18,7 @@ WebRTC. MC-RS sert NetherNet et l'ancien transport RakNet en même temps, sur le
 <tr><td>Utilisé par</td><td>Le jeu, à partir de 1.26.60</td><td>Les bots, les outils, le jeu jusqu'à 1.26.5x</td></tr>
 <tr><td>Ports</td><td>TCP <code>port</code> pour la prise de contact, puis UDP (<code>udp_port</code>, ou un port au hasard par joueur)</td><td>UDP <code>port</code></td></tr>
 <tr><td>Chiffrement</td><td>DTLS, celui de WebRTC</td><td>AES de Minecraft, négocié au login</td></tr>
-<tr><td>Nom, monde et joueurs dans la liste</td><td><code>GET /v1/join</code> sur le port TCP</td><td>Ping RakNet sur le port UDP, au format de BDS</td></tr>
+<tr><td>Nom, monde et joueurs dans la liste</td><td><code>GET /v1/join</code> sur le port TCP ; dans l'onglet du réseau local, découverte sur le port UDP 7551 (<code>lan_visibility</code>, désactivée par défaut)</td><td>Ping RakNet sur le port UDP, au format de BDS</td></tr>
 </tbody>
 </table>
 </div>
@@ -74,6 +74,7 @@ public_ip = "203.0.113.10"</pre>
 <tr><td class="num">19132</td><td>TCP</td><td>Prise de contact NetherNet</td></tr>
 <tr><td class="num">19132</td><td>UDP</td><td>Ping de la liste des serveurs, et RakNet</td></tr>
 <tr><td class="num">19133</td><td>UDP</td><td>Données des joueurs en NetherNet</td></tr>
+<tr><td class="num">7551</td><td>UDP</td><td>Découverte sur le réseau local, avec <code>lan_visibility</code> seulement</td></tr>
 </tbody>
 </table>
 </div>

@@ -54,6 +54,8 @@ export const CONFIG_SCHEMA = [
       { key: 'public_port', type: 'int', default: 0, min: 0, max: 65535, label: 'Port public', help: 'Port que le NAT redirige vers le port UDP. 0 : le même.' },
       { key: 'key_file', type: 'string', default: 'nethernet_identity_key.pem', label: 'Fichier de la clé d\'opérateur', help: 'Créé au premier démarrage. Le changer fait reposer la question de confiance à tous les joueurs.' },
       { key: 'domain', type: 'string', default: 'self', label: 'Domaine', help: 'Comme BDS ; à laisser à self.' },
+      { key: 'lan_visibility', type: 'bool', default: false, label: 'Annoncer le serveur sur le réseau local', help: 'Réponse à la découverte LAN (port UDP 7551), comme enable-lan-visibility de BDS. Désactivée : un joueur qui choisirait le serveur dans l\'onglet du réseau local ne pourrait pas encore s\'y connecter.' },
+      { key: 'lan_discovery_port', type: 'int', default: 7551, min: 1, max: 65535, label: 'Port de la découverte LAN', help: 'Le jeu n\'en interroge pas d\'autre que 7551 ; un autre port ne sert qu\'aux tests.' },
     ],
   },
   {
