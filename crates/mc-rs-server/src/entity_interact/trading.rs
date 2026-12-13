@@ -25,7 +25,6 @@ use serde::Deserialize;
 
 use super::state::{keys, set_meta, types, Profession, VillagerData};
 use super::Ctx;
-use crate::world::block_registry::BLOCKS;
 
 /// Expérience à atteindre pour chaque niveau (BDS : `TierExpRequirements`).
 pub const TIER_EXP: [i32; 5] = [0, 10, 70, 150, 250];
@@ -39,6 +38,9 @@ pub struct Offer {
     pub net_id: i32,
     pub want_a: ItemStack,
     pub want_b: Option<ItemStack>,
+    /// La table fixe la valeur auxiliaire de l'objet demandé (`minecraft:coal:0`, `minecraft:bucket:10`) :
+    /// BDS l'envoie telle quelle au lieu de 32767 (« toute valeur »). Un par objet demandé.
+    pub exact_meta: [bool; 2],
     pub gives: ItemStack,
     pub max_uses: i32,
     pub uses: i32,
@@ -189,12 +191,35 @@ const LEGACY_DYES: [&str; 20] = [
     "white_dye",
 ];
 
-/// Objet d'une offre. `None` si l'objet n'existe pas dans le registre ou dépend d'une fonction
-/// non gérée (enchantement, potion, carte).
-fn resolve(spec: &ItemSpec, rng: &mut impl Rng) -> Option<ItemStack> {
+/// Anciens seaux remplis (`minecraft:bucket:N`), d'après `r16_to_current_item_map.json` de BedrockData.
+fn legacy_bucket(aux: u32) -> Option<&'static str> {
+    Some(match aux {
+        1 => "milk_bucket",
+        2 => "cod_bucket",
+        3 => "salmon_bucket",
+        4 => "tropical_fish_bucket",
+        5 => "pufferfish_bucket",
+        8 => "water_bucket",
+        10 => "lava_bucket",
+        11 => "powder_snow_bucket",
+        12 => "axolotl_bucket",
+        13 => "tadpole_bucket",
+        _ => return None,
+    })
+}
+
+/// Objet d'une offre, et s'il porte une valeur auxiliaire écrite dans la table. `None` si l'objet n'existe
+/// pas dans le registre ou dépend d'une fonction non gérée (potion, carte). `enchant_levels` reçoit les
+/// niveaux tirés par `enchant_with_levels`, que BDS ajoute au prix.
+fn resolve(
+    spec: &ItemSpec,
+    enchant_levels: &mut i32,
+    rng: &mut impl Rng,
+) -> Option<(ItemStack, bool)> {
     let mut meta: u32 = 0;
     let mut name = spec.item.clone();
-    if name.matches(':').count() == 2 {
+    let explicit = name.matches(':').count() == 2;
+    if explicit {
         let (base, aux) = name.rsplit_once(':')?;
         meta = aux.parse().ok()?;
         name = base.to_string();
@@ -204,9 +229,10 @@ fn resolve(spec: &ItemSpec, rng: &mut impl Rng) -> Option<ItemStack> {
         meta = 0;
     }
     if name == "minecraft:bucket" && meta != 0 {
-        // shortcut: anciens seaux remplis (`bucket:N`), à traduire si une table en a besoin.
-        return None;
+        name = format!("minecraft:{}", legacy_bucket(meta)?);
+        meta = 0;
     }
+    let mut levels = None;
     for f in &spec.functions {
         match f.get("function").and_then(|v| v.as_str()) {
             Some("random_aux_value") => {
@@ -220,7 +246,13 @@ fn resolve(spec: &ItemSpec, rng: &mut impl Rng) -> Option<ItemStack> {
                     LEGACY_DYES[rng.gen_range(0..LEGACY_DYES.len())]
                 );
             }
-            // shortcut: enchantements, potions et cartes d'exploration absents, offres retirées jusqu'à leur arrivée.
+            Some("enchant_with_levels") => {
+                let min = f["levels"]["min"].as_i64().unwrap_or(0) as i32;
+                let max = f["levels"]["max"].as_i64().unwrap_or(0) as i32;
+                let treasure = f["treasure"].as_bool().unwrap_or(false);
+                levels = Some((rng.gen_range(min..=max.max(min)), treasure));
+            }
+            // shortcut: potions et cartes d'exploration absentes, offres retirées jusqu'à leur arrivée.
             _ => return None,
         }
     }
@@ -231,7 +263,11 @@ fn resolve(spec: &ItemSpec, rng: &mut impl Rng) -> Option<ItemStack> {
     };
     let mut stack = super::animals::stack(&name, count.clamp(1, 64) as u16)?;
     stack.meta = meta;
-    Some(stack)
+    if let Some((n, treasure)) = levels {
+        stack = crate::station::enchanting::enchant_with_levels(&stack, n, treasure, rng);
+        *enchant_levels += n;
+    }
+    Some((stack, explicit))
 }
 
 fn pick<'a>(choice: &'a ItemChoice, rng: &mut impl Rng) -> Option<&'a ItemSpec> {
@@ -242,17 +278,26 @@ fn pick<'a>(choice: &'a ItemChoice, rng: &mut impl Rng) -> Option<&'a ItemSpec> 
 }
 
 fn build_offer(spec: &TradeSpec, tier: u8, rng: &mut impl Rng) -> Option<Offer> {
+    let mut levels = 0;
     let a_spec = pick(spec.wants.first()?, rng)?;
-    let want_a = resolve(a_spec, rng)?;
-    let want_b = match spec.wants.get(1) {
-        Some(choice) => Some(resolve(pick(choice, rng)?, rng)?),
-        None => None,
+    let (mut want_a, exact_a) = resolve(a_spec, &mut levels, rng)?;
+    let (want_b, exact_b) = match spec.wants.get(1) {
+        Some(choice) => {
+            let (b, exact) = resolve(pick(choice, rng)?, &mut levels, rng)?;
+            (Some(b), exact)
+        }
+        None => (None, false),
     };
-    let gives = resolve(pick(spec.gives.first()?, rng)?, rng)?;
+    let mut gives_levels = 0;
+    let (gives, _) = resolve(pick(spec.gives.first()?, rng)?, &mut gives_levels, rng)?;
+    // BDS 1.26.70.3 : une armure enchantée coûte le prix de la table plus les niveaux tirés (8 offres
+    // relevées, de 10 à 18 émeraudes de plus pour des niveaux de 5 à 19), comme Java, plafonné à 64.
+    want_a.count = (i32::from(want_a.count) + gives_levels).clamp(1, 64) as u16;
     Some(Offer {
         net_id: NEXT_NET_ID.fetch_add(1, Ordering::Relaxed),
         want_a,
         want_b,
+        exact_meta: [exact_a, exact_b],
         gives,
         max_uses: spec.max_uses.unwrap_or(12),
         uses: 0,
@@ -305,35 +350,12 @@ pub fn ensure_offers(data: &mut VillagerData) {
 
 // --- NBT de l'écran --------------------------------------------------------------------------
 
-fn item_nbt(item: &ItemStack, want: bool) -> NbtCompound {
-    let name = crate::item_registry::item_name_by_id(item.id).unwrap_or("minecraft:air");
-    let block = crate::inventory::item_to_block(item.id);
-    // BDS : 32767 (« toute valeur ») pour un objet demandé sans valeur auxiliaire.
-    let damage = if want && item.meta == 0 && block.is_none() {
-        32767
-    } else {
-        item.meta as i16
-    };
-    let mut c = NbtCompound::new();
-    c.insert("Count".into(), NbtTag::Byte(item.count.min(127) as i8));
-    c.insert("Damage".into(), NbtTag::Short(damage));
-    c.insert("Name".into(), NbtTag::String(name.to_string()));
-    c.insert("WasPickedUp".into(), NbtTag::Byte(0));
-    if let Some(rid) = block {
-        let mut b = NbtCompound::new();
-        b.insert(
-            "name".into(),
-            NbtTag::String(BLOCKS.name_for(rid).unwrap_or(name).to_string()),
-        );
-        b.insert(
-            "states".into(),
-            NbtTag::Compound(crate::world::block_state_lookup::states_nbt(rid)),
-        );
-        b.insert(
-            "version".into(),
-            NbtTag::Int(crate::world::block_state_lookup::block_version()),
-        );
-        c.insert("Block".into(), NbtTag::Compound(b));
+/// Objet d'une offre (nom, nombre, `Block`, enchantements dans `tag`). `any_meta` : objet demandé sans
+/// valeur auxiliaire dans la table, que BDS écrit 32767 (« toute valeur »).
+fn item_nbt(item: &ItemStack, any_meta: bool) -> NbtCompound {
+    let mut c = crate::entity_storage::nbt::item(item).unwrap_or_default();
+    if any_meta && item.meta == 0 && crate::inventory::item_to_block(item.id).is_none() {
+        c.insert("Damage".into(), NbtTag::Short(32767));
     }
     c
 }
@@ -346,14 +368,20 @@ pub fn recipe_tags(data: &VillagerData, with_net_id: bool, hero: Option<u8>) -> 
         .map(|o| {
             let mut r = NbtCompound::new();
             let want_a = priced_first_input(o, hero);
-            r.insert("buyA".into(), NbtTag::Compound(item_nbt(&want_a, true)));
+            r.insert(
+                "buyA".into(),
+                NbtTag::Compound(item_nbt(&want_a, !o.exact_meta[0])),
+            );
             r.insert("buyCountA".into(), NbtTag::Int(i32::from(o.want_a.count)));
             r.insert(
                 "buyCountB".into(),
                 NbtTag::Int(o.want_b.as_ref().map(|b| i32::from(b.count)).unwrap_or(0)),
             );
             if let Some(b) = &o.want_b {
-                r.insert("buyB".into(), NbtTag::Compound(item_nbt(b, true)));
+                r.insert(
+                    "buyB".into(),
+                    NbtTag::Compound(item_nbt(b, !o.exact_meta[1])),
+                );
             }
             r.insert("demand".into(), NbtTag::Int(0));
             r.insert("maxUses".into(), NbtTag::Int(o.max_uses));
@@ -380,6 +408,10 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
         _ => None,
     };
     // 32767 : « toute valeur auxiliaire » pour un objet demandé.
+    let exact = |name: &str| match r.get(name) {
+        Some(NbtTag::Compound(c)) => !matches!(c.get("Damage"), Some(NbtTag::Short(32767))),
+        _ => false,
+    };
     let item = |name: &str| -> Option<ItemStack> {
         let Some(NbtTag::Compound(c)) = r.get(name) else {
             return None;
@@ -404,6 +436,7 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
         net_id: NEXT_NET_ID.fetch_add(1, Ordering::Relaxed),
         want_a,
         want_b,
+        exact_meta: [exact("buyA"), exact("buyB")],
         gives: item("sell")?,
         max_uses: int("maxUses").unwrap_or(12),
         uses: int("uses").unwrap_or(0),
@@ -818,6 +851,76 @@ mod tests {
         assert_eq!(data.offers.len(), 9);
         assert_eq!(data.offers.iter().filter(|o| o.tier == 0).count(), 2);
         assert_eq!(data.offers.last().map(|o| o.tier), Some(4));
+    }
+
+    #[test]
+    fn armorer_offers_match_bds() {
+        // BDS 1.26.70.3 (vill3, vill5, vill6, vill7) : 9 offres, seau de lave au niveau 3, armures de
+        // diamant enchantées aux niveaux 4 et 5, prix de la table plus 5 à 19 niveaux.
+        for _ in 0..20 {
+            let mut data = VillagerData::new(Profession::Armorer, false);
+            ensure_offers(&mut data);
+            assert_eq!(data.offers.len(), 9);
+            let tiers: Vec<u8> = data.offers.iter().map(|o| o.tier).collect();
+            assert_eq!(tiers, [0, 0, 1, 1, 2, 2, 2, 3, 4]);
+            let name = |s: &ItemStack| crate::item_registry::item_name_by_id(s.id).unwrap();
+            let coal = &data.offers[0];
+            assert_eq!(name(&coal.want_a), "minecraft:coal");
+            assert_eq!(coal.exact_meta, [true, false]);
+            let lava = &data.offers[4];
+            assert_eq!(name(&lava.want_a), "minecraft:lava_bucket");
+            assert!(lava.exact_meta[0]);
+            for o in &data.offers[7..] {
+                let item = name(&o.gives);
+                assert!(item.starts_with("minecraft:diamond_"), "{item}");
+                assert!(!o.gives.extra_data.is_empty(), "{item} enchanté");
+                let base = match item {
+                    "minecraft:diamond_leggings" | "minecraft:diamond_chestplate" => {
+                        if item.ends_with("leggings") {
+                            14
+                        } else {
+                            16
+                        }
+                    }
+                    _ => 8,
+                };
+                let extra = i32::from(o.want_a.count) - base;
+                assert!((5..=19).contains(&extra), "{item} : {extra}");
+            }
+            let bytes = offers_nbt(&data, None);
+            let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
+            let Some(NbtTag::List(recipes)) = root.compound.get("Recipes") else {
+                panic!("Recipes");
+            };
+            let damage = |i: usize, key: &str| {
+                let NbtTag::Compound(r) = &recipes[i] else {
+                    panic!()
+                };
+                let Some(NbtTag::Compound(c)) = r.get(key) else {
+                    panic!()
+                };
+                c.get("Damage").cloned()
+            };
+            assert_eq!(damage(0, "buyA"), Some(NbtTag::Short(0)));
+            assert_eq!(damage(1, "buyA"), Some(NbtTag::Short(32767)));
+            assert_eq!(damage(4, "buyA"), Some(NbtTag::Short(0)));
+            let NbtTag::Compound(r) = &recipes[8] else {
+                panic!()
+            };
+            let Some(NbtTag::Compound(sell)) = r.get("sell") else {
+                panic!()
+            };
+            assert!(sell.contains_key("tag"), "enchantements dans sell.tag");
+            let back = offer_from_recipe(r).unwrap();
+            assert_eq!(
+                crate::item_extra_data::nbt_of(&back.gives),
+                crate::item_extra_data::nbt_of(&data.offers[8].gives)
+            );
+            let NbtTag::Compound(r0) = &recipes[0] else {
+                panic!()
+            };
+            assert_eq!(offer_from_recipe(r0).unwrap().exact_meta, [true, false]);
+        }
     }
 
     #[test]
