@@ -218,17 +218,17 @@ mod tests {
     use super::*;
     use sha2::{Digest, Sha256};
 
-    /// Le catalogue réencodé tel quel donne exactement le paquet capturé sur BDS 1.26.66.1
-    /// (396 495 octets).
+    /// Le catalogue réencodé tel quel donne exactement le paquet capturé sur BDS 1.26.70.3
+    /// (406 236 octets, banc de parité du 2026-12-13).
     #[test]
     fn vanilla_catalog_reencodes_bds_packet() {
         let bytes = to_packet(vanilla()).encode();
-        assert_eq!(bytes.len(), 396_495);
+        assert_eq!(bytes.len(), 406_236);
         let digest = Sha256::digest(&bytes);
         let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(
             hex,
-            "5a57e04708fec9acce1a49f15878f050b9d3c21c966a40ec1659fc601cc33b6d"
+            "da33b773013286283d486d7f51c88f58a4ce8187126e610cfa915b1ad7372297"
         );
     }
 

@@ -1,6 +1,6 @@
 # 12 – Système de commandes
 
-mc-rs reprend les 82 commandes de BDS 1.26.66.1 (hors `gametest`) avec leur syntaxe, leurs
+mc-rs reprend les 82 commandes de BDS 1.26.70.3 (hors `gametest`) avec leur syntaxe, leurs
 sélecteurs et leurs réponses, et garde à côté ses propres commandes (`/status`, `/ban`, `/mf`…) et
 celles des plugins. La référence est BDS lui-même : catalogue relevé dans son paquet
 `AvailableCommands`, réponses relevées commande par commande avec `bds-capture`. PocketMine-MP ne sert
