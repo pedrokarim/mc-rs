@@ -91,6 +91,10 @@ pub struct Memory {
 pub struct Routine {
     pub target: Option<[f64; 3]>,
     pub speed: f32,
+    /// Point regardé une fois arrivé (partenaire du rassemblement).
+    pub look: Option<[f64; 3]>,
+    /// Distance horizontale (carrée) à la cible sous laquelle le mob s'arrête : cible mobile suivie pas à pas.
+    pub stop_sq: Option<f64>,
 }
 
 impl Memory {

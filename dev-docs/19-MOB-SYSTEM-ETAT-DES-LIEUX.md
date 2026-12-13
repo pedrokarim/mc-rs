@@ -67,7 +67,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Poussée entre mobs | formule de BDS : deux vaches à 0,2 bloc s'écartent de 0,045, 0,078, 0,109, 0,142 puis 0,173 bloc par tick, premier écart des cochons (0,1 bloc) et des moutons (0,8 bloc) identique ; rejouée sur mc-rs, un écart au deuxième tick (ci-dessous) | `mob_push.rs` |
 | Poussée par le joueur | le mob reçoit la poussée du joueur qui le chevauche (boîte 0,6 × 1,8, spectateur exclu) : vache à 0,2 bloc écartée de 0,045, 0,074, 0,096 puis 0,118 bloc par tick, comme chez BDS ; le serveur ne pousse pas le joueur, BDS non plus | `mob_push.rs` |
 | Son d'alerte | `mob.warning` au tick de jeu qui suit la prise de cible (métadonnée 6), à 0,85 fois la hauteur du mob, pour tous les mobs qui attaquent | `mob_entities.rs` |
-| Vie des villageois | les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs` |
+| Vie des villageois | les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. Rythme des prises, boîte de recherche, choix des postes et rassemblement par deux relevés sur BDS 1.26.70.3. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs`, `entity_interact/villager_life/mingle.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Chute lente
@@ -184,6 +184,41 @@ prennent un poste, dont deux villageois sans lit. Quand la cloche est cassée, l
 les particules de colère. Tous prennent ensemble la deuxième cloche 1,44 s après la commande sur BDS
 et 0,92 s sur mc-rs. Avant le correctif, seul le propriétaire du lit prenait un poste et une cloche
 sur mc-rs.
+
+### Rythme des prises, postes et rassemblement (BDS 1.26.70.3)
+
+Relevés du 13 décembre sur une copie de BDS 1.26.70.3, rejoués sur mc-rs avec les mêmes scénarios.
+
+`cx-lostbed` enferme un villageois seul et déplace son lit 38 fois. Quand le lit est cassé et qu’un autre
+est posé au même tick, BDS prend le nouveau en 4,05 à 8,84 s (24 cycles, moyenne 5,58 s). Quand le lit est
+posé après 8 s sans lit, il le prend en 3,57 à 7,42 s (14 cycles, moyenne 5,77 s). La perte ne change
+donc rien au délai, et un lit posé n’est jamais pris avant 3,5 s. Chaque passage du `dweller` (3 à 5 s)
+prend parmi les points vus au passage précédent, puis cherche : la prise vient au passage qui suit la
+découverte. mc-rs relançait le compte à la perte et prenait le lit au passage qui le découvrait. Rejeu
+après correction : 3,83 à 7,85 s (moyenne 5,81 s) et 4,23 à 8,15 s (moyenne 5,94 s). Le premier passage
+a lieu deux ticks après l’apparition : BDS prend le premier lit 3,22 à 5,01 s après l’invocation, mc-rs
+3,63 s (8,17 s avant ce décalage, quand le lit arrivait juste après le premier passage).
+
+`cx-deep` place le villageois sur une plateforme et pose un lit 4, 5, 6, 8, 12 puis 16 blocs sous ses
+pieds. BDS ne prend que celui à 4 blocs (7,29 s, mc-rs 7,83 s) : la limite basse de la boîte est exacte.
+
+`cx-jobs-a` et `cx-jobs-b` posent quatre postes autour d’un villageois qui a déjà lit et cloche, à des
+rangs différents selon la distance, l’abscisse et l’ordre de pose ; `cx-jobs-b` est le miroir de
+`cx-jobs-a`. Le poste le plus proche n’est jamais pris en premier, et deux passes de `cx-jobs-a` donnent
+deux postes différents (métier à tisser à 12 blocs, puis table de forge à 7 blocs). `cx-jobs-pairs`
+répète 20 fois un choix entre deux postes : le plus éloigné est pris 14 fois, le plus proche 6 fois ; la
+table de forge est prise aux huit premiers tours, puis surtout le second poste posé. Aucune règle de
+géométrie ou d’ordre ne tient sur l’ensemble : l’ordre vient d’un conteneur interne de BDS. mc-rs tire
+désormais au hasard parmi les postes libres découverts, au lieu du premier dans l’ordre spatial. Le
+rejeu de `cx-allocation` garde l’ordre des lits de BDS, la cloche commune et les vagues de 30 ticks.
+
+`cx-mingle` fige l’heure à 9000 avec quatre villageois, quatre lits et une cloche. Les villageois de BDS
+ne restent pas à la cloche : ils se mettent par deux, à 1,8 bloc l’un de l’autre et à 4 à 7 blocs de la
+cloche, et se regardent (écart de lacet de 0 à 4°). Un villageois est allé retrouver un habitant à
+17 blocs en passant devant deux autres. Arrêts auprès du partenaire : 29,3, 34,4 et 34,6 s, puis
+promenade et nouvelle paire environ 18 s après la séparation. mc-rs restait à moins de 2 blocs de la
+cloche. Rejeu après correction : paires à 1,5 à 1,7 bloc, à 5,5 à 6,9 blocs de la cloche, regard exact,
+arrêts de 31,1 à 38,4 s, puis nouvelle paire après le répit de 10 s.
 
 ## Apparition naturelle des slimes
 
@@ -371,9 +406,10 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 ## Écarts mesurés qui restent
 
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
-- Villages : le choix exact des propriétaires des postes varie selon la capture. mc-rs les parcourt
-  dans un ordre spatial fixe. Le premier lit et la reprise après une casse peuvent avoir des délais
-  différents. Les frontières entre villages et leur fusion restent à mesurer.
+- Villages : l’ordre de prise des postes de BDS vient d’un conteneur interne, mc-rs le remplace par un
+  tirage uniforme (`cx-jobs-pairs`). Dans un village, la reprise d’un lit perdu prend 1,2 à 2,1 s chez
+  BDS et 0,6 s chez mc-rs (`cx-allocation`). Les frontières entre villages et leur fusion restent à
+  mesurer.
 - Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de

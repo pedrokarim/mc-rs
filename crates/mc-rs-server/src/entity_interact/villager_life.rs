@@ -26,6 +26,7 @@
 //! Rejoué sur mc-rs avec les mêmes scénarios (`vill1`, `vill2`, `vill3`, `vill5`) : mêmes paquets, mêmes
 //! positions de sommeil et de réveil, mêmes délais à une seconde près (tirages au hasard des deux côtés).
 
+mod mingle;
 mod poi;
 
 use std::collections::BTreeMap;
@@ -89,6 +90,8 @@ pub struct Life {
     /// Activité suivante et ticks de jeu avant qu'elle commence (délai de l'emploi du temps).
     pending: Option<(Activity, u32)>,
     dweller: poi::Dweller,
+    /// Partenaire ou répit du rassemblement.
+    mingle: mingle::Mingle,
     /// Tête du lit où le villageois dort.
     pub sleeping: Option<[i32; 3]>,
     /// Arrivé au poste pendant la période de travail en cours.
@@ -513,10 +516,15 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
         residents.sort_unstable_by_key(|(id, _)| *id);
         poi::update(ctx.mobs, &cache_guard, &mut residents, game_tick);
         for (id, outcome) in &mut residents {
-            let Some(mob) = ctx.mobs.get_mut(*id) else {
+            if let Some(mob) = ctx.mobs.get_mut(*id) {
+                update_schedule(mob, &cache_guard, time, outcome);
+            }
+        }
+        mingle::update(ctx.mobs, &residents, game_tick);
+        for (id, _) in &residents {
+            let Some(mob) = ctx.mobs.get(*id) else {
                 continue;
             };
-            update_schedule(mob, &cache_guard, time, outcome);
             let routine = routine(mob, &cache_guard);
             ctx.mobs.set_routine(*id, routine);
         }
@@ -663,7 +671,19 @@ fn routine(
     let speed = |multiplier: f32| mob.kind.movement_speed() * multiplier;
     let (blocks, reach_sq, multiplier) = match data.life.activity {
         Activity::Work => (vec![data.workstation?], WORK_REACH_SQ, WORK_SPEED),
-        Activity::Gather => (vec![data.bell?], GATHER_REACH_SQ, MINGLE_SPEED),
+        Activity::Gather => match data.life.mingle {
+            mingle::Mingle::Cooldown { .. } => return None,
+            mingle::Mingle::Partner { at, .. } => {
+                let eye = f64::from(crate::ai::controller::eye_height(mob.kind));
+                return Some(crate::ai::memory::Routine {
+                    target: Some(at),
+                    speed: speed(MINGLE_SPEED),
+                    look: Some([at[0], at[1] + eye, at[2]]),
+                    stop_sq: Some(mingle::REACH_SQ),
+                });
+            }
+            mingle::Mingle::Free => (vec![data.bell?], GATHER_REACH_SQ, MINGLE_SPEED),
+        },
         Activity::Bed => {
             let head = data.bed?;
             let direction = cache
@@ -678,11 +698,15 @@ fn routine(
         return Some(crate::ai::memory::Routine {
             target: None,
             speed: speed(multiplier),
+            look: None,
+            stop_sq: None,
         });
     }
     Some(crate::ai::memory::Routine {
         target: free_neighbour(cache, &blocks, feet),
         speed: speed(multiplier),
+        look: None,
+        stop_sq: None,
     })
 }
 

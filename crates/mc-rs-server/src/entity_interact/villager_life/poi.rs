@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use rand::seq::SliceRandom;
 use rand::Rng;
 
 use super::super::state::{keys, set_meta, types, VillagerData};
@@ -13,13 +14,17 @@ use mc_rs_proto::packets::player::MetadataValue;
 
 type BlockPos = [i32; 3];
 
-/// Boîte de découverte locale (`vill8` à `vill11`), autour du bloc des pieds.
+/// Boîte de découverte locale (`vill8` à `vill11`), autour du bloc des pieds. Vers le bas, BDS 1.26.70.3 prend
+/// un lit 4 blocs sous les pieds, jamais 5, 6, 8, 12 ni 16 (`cx-deep`).
 const SEARCH_RADIUS: i32 = 15;
 const SEARCH_UP: i32 = 3;
-// shortcut: limite basse à 4 blocs, mesurer plus bas dans un monde surélevé.
 const SEARCH_DOWN: i32 = 4;
 /// Intervalle du composant `minecraft:dweller`, en ticks de jeu.
 const SEARCH_DELAY: std::ops::RangeInclusive<u32> = 60..=100;
+/// Premier passage, en ticks de jeu après l'apparition : BDS voit dès ce passage un lit posé par la commande
+/// suivant l'invocation (62 ms plus tard), et prend un lit 3,22 à 5,01 s après l'apparition (`cx-jobs-a`,
+/// `cx-jobs-b`, `cx-lostbed`).
+const FIRST_SEARCH: u32 = 2;
 /// Les attributions de cloches et postes observées sur BDS sont espacées de 30 ticks.
 const VILLAGE_INTERVAL: u64 = 30;
 
@@ -88,13 +93,28 @@ impl Village {
         })
     }
 
-    fn work_for(&self, data: &VillagerData, occupied: &HashSet<BlockPos>) -> Option<Point> {
-        self.points.iter().find_map(|(&pos, &kind)| {
-            let Kind::Work(job) = kind else { return None };
-            (job == data.profession || data.profession == Profession::Unskilled)
-                .then_some(Point { pos, kind })
-                .filter(|_| !occupied.contains(&pos))
-        })
+    /// Poste libre du métier du villageois, tiré au hasard. BDS 1.26.70.3 ne suit ni la distance, ni la
+    /// position, ni l'ordre de pose : deux passes de `cx-jobs-a` donnent deux postes différents, et sur 20
+    /// tours à deux postes (`cx-jobs-pairs`), le plus éloigné est pris 14 fois et le plus proche 6 fois.
+    // shortcut: tirage uniforme, l'ordre vient d'un conteneur interne de BDS ; à revoir si la décompilation du
+    // gestionnaire de villages le donne.
+    fn work_for(
+        &self,
+        data: &VillagerData,
+        occupied: &HashSet<BlockPos>,
+        rng: &mut impl Rng,
+    ) -> Option<Point> {
+        let free: Vec<Point> = self
+            .points
+            .iter()
+            .filter_map(|(&pos, &kind)| {
+                let Kind::Work(job) = kind else { return None };
+                (job == data.profession || data.profession == Profession::Unskilled)
+                    .then_some(Point { pos, kind })
+                    .filter(|_| !occupied.contains(&pos))
+            })
+            .collect();
+        free.choose(rng).copied()
     }
 }
 
@@ -105,6 +125,12 @@ fn point_kind(id: u32) -> Option<Kind> {
         "minecraft:bell" => Some(Kind::Bell),
         _ => super::super::trading::profession_for_block(name).map(Kind::Work),
     }
+}
+
+/// Le bloc du point est toujours là.
+fn still_there(cache: &ChunkCache, point: &Point) -> bool {
+    let [x, y, z] = point.pos;
+    cache.peek_block(x, y, z).and_then(point_kind) == Some(point.kind)
 }
 
 fn can_discover(feet: BlockPos, point: BlockPos) -> bool {
@@ -169,14 +195,11 @@ fn forget_destroyed(mob: &mut MobEntity, cache: &ChunkCache, out: &mut Outcome) 
     }
 }
 
-fn search_due(dweller: &mut Dweller, lost: bool, rng: &mut impl Rng) -> bool {
-    if lost {
-        // shortcut: intervalle complet après une perte hors village établi, mesurer les reprises au-delà de 5 s.
-        dweller.search_in = None;
-    }
-    let left = dweller
-        .search_in
-        .get_or_insert_with(|| rng.gen_range(SEARCH_DELAY));
+/// Passage du `dweller` : peu après l'apparition, puis toutes les 3 à 5 s. Une perte ne relance pas le compte : BDS
+/// 1.26.70.3 reprend un lit 4,05 à 8,84 s après la casse (24 relevés, moyenne 5,58 s) et prend un lit posé
+/// après 8 s sans lit en 3,57 à 7,42 s (14 relevés, moyenne 5,77 s), `cx-lostbed`.
+fn search_due(dweller: &mut Dweller, rng: &mut impl Rng) -> bool {
+    let left = dweller.search_in.get_or_insert(FIRST_SEARCH + 1);
     *left -= 1;
     if *left != 0 {
         return false;
@@ -231,6 +254,7 @@ fn distribute(
     due: bool,
     pulse: bool,
     out: &mut Outcome,
+    rng: &mut impl Rng,
 ) {
     let Some(data) = mob.state.villager.as_mut() else {
         return;
@@ -265,7 +289,7 @@ fn distribute(
     if let Some(Point {
         pos,
         kind: Kind::Work(job),
-    }) = village.work_for(data, occupied)
+    }) = village.work_for(data, occupied, rng)
     {
         occupied.insert(pos);
         data.workstation = Some(pos);
@@ -292,7 +316,7 @@ pub(super) fn update(
         forget_destroyed(mob, cache, out);
         if let Some(data) = mob.state.villager.as_mut() {
             data.life.dweller.first_tick.get_or_insert(tick);
-            if search_due(&mut data.life.dweller, out.angry, &mut rng) {
+            if search_due(&mut data.life.dweller, &mut rng) {
                 due.insert(*id);
             }
         }
@@ -341,12 +365,14 @@ pub(super) fn update(
         if joined {
             due.insert(*id);
         }
-        if due.contains(id) {
-            data.life.dweller.points = discover(cache, feet);
-        }
+        // Un passage prend parmi les points vus au passage précédent, puis cherche : un lit posé n'est jamais
+        // pris avant le passage suivant sa découverte (3 à 10 s chez BDS, jamais moins de 3,5 s).
         if data.life.dweller.village.is_none() && due.contains(id) {
             let bed = data.life.dweller.points.iter().find_map(|point| {
-                (point.kind == Kind::Bed && !occupied.contains(&point.pos)).then_some(point.pos)
+                (point.kind == Kind::Bed
+                    && !occupied.contains(&point.pos)
+                    && still_there(cache, point))
+                .then_some(point.pos)
             });
             if let Some(bed) = bed {
                 claim_bed(data, bed, out);
@@ -361,10 +387,14 @@ pub(super) fn update(
         if let Some(member) = data.life.dweller.village {
             let village = villages.entry(member.center).or_default();
             village.bell = village.bell.or(data.bell);
-            village.add_points(data.life.dweller.points.iter().copied().filter(|point| {
-                let [x, y, z] = point.pos;
-                cache.peek_block(x, y, z).and_then(point_kind) == Some(point.kind)
-            }));
+            village.add_points(
+                data.life
+                    .dweller
+                    .points
+                    .iter()
+                    .copied()
+                    .filter(|point| still_there(cache, point)),
+            );
             members.push((member.joined, index, member.center));
         } else {
             data.bell = None;
@@ -372,12 +402,32 @@ pub(super) fn update(
         }
     }
 
-    // shortcut: ordre spatial stable des points découverts, la priorité exacte des postes de BDS reste à mesurer.
     members.sort_unstable();
     for (_, index, center) in members {
         let (id, out) = &mut residents[index];
         if let (Some(mob), Some(village)) = (mobs.get_mut(*id), villages.get_mut(&center)) {
-            distribute(mob, village, &mut occupied, due.contains(id), pulse, out);
+            distribute(
+                mob,
+                village,
+                &mut occupied,
+                due.contains(id),
+                pulse,
+                out,
+                &mut rng,
+            );
+        }
+    }
+
+    for (id, _) in residents.iter() {
+        if !due.contains(id) {
+            continue;
+        }
+        let Some(mob) = mobs.get_mut(*id) else {
+            continue;
+        };
+        let feet = mob.base.position.map(|value| value.floor() as i32);
+        if let Some(data) = mob.state.villager.as_mut() {
+            data.life.dweller.points = discover(cache, feet);
         }
     }
 }
@@ -462,6 +512,47 @@ mod tests {
         });
     }
 
+    /// Premier passage deux ticks après l'apparition : un lit posé juste après l'invocation est vu.
+    #[test]
+    fn first_pass_comes_two_ticks_after_spawn() {
+        let mut rng = rand::thread_rng();
+        let mut dweller = Dweller::default();
+        assert!(!search_due(&mut dweller, &mut rng));
+        assert!(!search_due(&mut dweller, &mut rng));
+        assert!(search_due(&mut dweller, &mut rng));
+        assert!((60..=100).contains(&dweller.search_in.unwrap()));
+    }
+
+    /// Lit perdu (`cx-lostbed`) : la casse ne relance pas le compte du `dweller`, le nouveau lit est vu au
+    /// passage suivant et pris au passage d'après.
+    #[test]
+    fn lost_bed_is_replaced_two_passes_later() {
+        with_world("lost-bed", |cache, mobs| {
+            let villager = resident(mobs, 0.5, 0.5);
+            let old = [4, -60, 0];
+            let new = [4, -60, 3];
+            place(cache, old, "minecraft:bed");
+            run_tick(mobs, cache, [villager], &[villager], 1);
+            run_tick(mobs, cache, [villager], &[villager], 2);
+            assert_eq!(data(mobs, villager).bed, Some(old));
+
+            let [x, y, z] = old;
+            cache.set_block(x, y, z, BLOCKS.air);
+            place(cache, new, "minecraft:bed");
+            let left = data(mobs, villager).life.dweller.search_in;
+            let [loss] = run_tick(mobs, cache, [villager], &[], 3);
+            assert!(loss.angry);
+            assert_eq!(
+                data(mobs, villager).life.dweller.search_in,
+                left.map(|n| n - 1)
+            );
+            run_tick(mobs, cache, [villager], &[villager], 4);
+            assert_eq!(data(mobs, villager).bed, None);
+            run_tick(mobs, cache, [villager], &[villager], 5);
+            assert_eq!(data(mobs, villager).bed, Some(new));
+        });
+    }
+
     /// Deux habitants restent hors de portée du lit à 19 blocs. Le troisième le rend disponible.
     #[test]
     fn resident_can_take_a_bed_discovered_by_another_resident() {
@@ -472,13 +563,18 @@ mod tests {
             let remote = [19, -60, 1];
             place(cache, home, "minecraft:bed");
             place(cache, remote, "minecraft:bed");
+            // Passage d'apparition : découverte seule, la prise attend le passage suivant (`cx-lostbed`).
             run_tick(mobs, cache, [first, second], &[first, second], 1);
+            assert_eq!(data(mobs, first).bed, None);
+            run_tick(mobs, cache, [first, second], &[first, second], 2);
             run_tick(mobs, cache, [first, second], &[], 30);
             assert_eq!(data(mobs, first).bed, Some(home));
             assert_eq!(data(mobs, second).bed, None);
 
             let scout = resident(mobs, 5.5, 8.5);
-            run_tick(mobs, cache, [first, second, scout], &[], 60);
+            run_tick(mobs, cache, [first, second, scout], &[scout], 60);
+            assert_eq!(data(mobs, second).bed, None);
+            run_tick(mobs, cache, [first, second, scout], &[], 90);
             assert_eq!(data(mobs, first).bed, Some(home));
             assert_eq!(data(mobs, second).bed, Some(remote));
             assert_eq!(data(mobs, scout).bed, None);
@@ -488,7 +584,14 @@ mod tests {
             let late_bed = [31, -60, 1];
             place(cache, late_bed, "minecraft:bed");
             let newcomer = resident(mobs, 17.5, 8.5);
-            run_tick(mobs, cache, [first, second, scout, newcomer], &[], 90);
+            run_tick(
+                mobs,
+                cache,
+                [first, second, scout, newcomer],
+                &[newcomer],
+                91,
+            );
+            run_tick(mobs, cache, [first, second, scout, newcomer], &[], 120);
             assert_eq!(data(mobs, scout).bed, Some(late_bed));
             assert_eq!(data(mobs, newcomer).bed, None);
         });
@@ -519,8 +622,9 @@ mod tests {
             ] {
                 place(cache, pos, block);
             }
-            run_tick(mobs, cache, ids, &[second], 1);
-            run_tick(mobs, cache, ids, &[first, third], 2);
+            run_tick(mobs, cache, ids, &ids, 1);
+            run_tick(mobs, cache, ids, &[second], 2);
+            run_tick(mobs, cache, ids, &[first, third], 3);
             assert_eq!(data(mobs, second).bed, Some(left_bed));
             assert_eq!(data(mobs, first).bed, Some(right_bed));
             assert_eq!(data(mobs, third).bed, None);
@@ -532,18 +636,25 @@ mod tests {
             assert!(run_tick(mobs, cache, ids, &[], 59)
                 .iter()
                 .all(|out| out.claimed.is_none()));
-            let jobs = run_tick(mobs, cache, ids, &[], 60).map(|out| out.claimed);
-            assert_eq!(jobs, [Some(composter), Some(loom), Some(lectern)]);
+            // Postes tirés au hasard (`cx-jobs-pairs`) : trois postes différents, un par habitant.
+            let jobs = run_tick(mobs, cache, ids, &[], 60).map(|out| out.claimed.unwrap());
+            let mut taken = jobs.to_vec();
+            taken.sort_unstable();
+            assert_eq!(taken, [loom, composter, lectern]);
 
+            let owner = jobs.iter().position(|&pos| pos == loom).unwrap();
             let [x, y, z] = loom;
             cache.set_block(x, y, z, BLOCKS.air);
-            let [other, owner, bedless] = run_tick(mobs, cache, ids, &[], 61);
-            assert!(!other.angry);
-            assert!(owner.angry);
-            assert!(!bedless.angry);
-            assert_eq!(data(mobs, second).workstation, None);
-            assert_eq!(data(mobs, second).profession, Profession::Unskilled);
-            assert_eq!(data(mobs, first).workstation, Some(composter));
+            let angry = run_tick(mobs, cache, ids, &[], 61).map(|out| out.angry);
+            for (index, id) in ids.into_iter().enumerate() {
+                assert_eq!(angry[index], index == owner);
+                if index == owner {
+                    assert_eq!(data(mobs, id).workstation, None);
+                    assert_eq!(data(mobs, id).profession, Profession::Unskilled);
+                } else {
+                    assert_eq!(data(mobs, id).workstation, Some(jobs[index]));
+                }
+            }
 
             let [x, y, z] = left_bell;
             cache.set_block(x, y, z, BLOCKS.air);

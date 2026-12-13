@@ -121,6 +121,14 @@ mc-rs n'envoie pas.
 1.26.66.1 envoie toutes les offres du métier d'un coup (9 pour le maçon) ; le client verrouille
 celles des niveaux suivants, et mc-rs refuse de les échanger.
 
+Armurier (BDS 1.26.70.3, `vill3`, et quatre relevés de BDS 1.26.66.1) : 9 offres aussi. Le seau de lave
+vient de l'ancien nom `minecraft:bucket:10` de la table (`r16_to_current_item_map.json` de BedrockData).
+Les armures de diamant des niveaux 4 et 5 sont enchantées (`enchant_with_levels`, 5 à 19 niveaux) et
+coûtent le prix de la table plus les niveaux tirés : 10 offres relevées, de 10 à 18 émeraudes de plus.
+Un objet demandé dont la table écrit la valeur auxiliaire (`minecraft:coal:0`, `minecraft:bucket:10`)
+part avec `Damage` 0, les autres avec 32767. Avant, mc-rs retirait ces trois offres et n'en envoyait
+que 6.
+
 Échange accepté (réponse de statut 0) : `Place` des ingrédients vers 47/4, puis `CraftRecipe(netId)`,
 `Consume` des ingrédients et `Take` ou `Place` depuis la sortie créée (60/50). Ensuite orbes
 d'expérience, son `haggle.yes` et index 103 du villageois (expérience). À la montée de niveau, index
@@ -158,11 +166,27 @@ rejouée sur mc-rs avec les mêmes scénarios (`villager_life.rs`).
   quand il le reprend après l'avoir perdu, seul l'index 2 change.
 - Poste ou lit cassé : cinq particules « villageois fâché » (donnée 40) au même tick. Le villageois qui
   n'a jamais commercé perd son métier (index 2 à 0) ; celui qui a commercé le garde et reprend un poste
-  du même métier. La recherche suivante attend un intervalle entier : un autre lit est pris 3,7 à 7,4 s
-  après la casse chez BDS (16 relevés), 3 à 5 s chez mc-rs.
+  du même métier.
+- Rythme des prises (BDS 1.26.70.3, `cx-lostbed`, `cx-deep`) : un passage du `dweller` a lieu deux ticks
+  après l'apparition, puis toutes les 3 à 5 s. Chaque passage prend parmi les points vus au passage
+  précédent, puis cherche les nouveaux points : un lit posé n'est jamais pris avant 3,5 s. Une perte ne
+  relance pas le compte. Après une casse suivie d'un nouveau lit au même tick, BDS prend le lit en 4,05 à
+  8,84 s (24 relevés, moyenne 5,58 s) et mc-rs en 3,83 à 7,85 s (moyenne 5,81 s). Un lit posé après 8 s
+  sans lit est pris en 3,57 à 7,42 s chez BDS (14 relevés, moyenne 5,77 s) et en 4,23 à 8,15 s chez mc-rs
+  (moyenne 5,94 s). Vers le bas, un lit est pris 4 blocs sous les pieds, jamais à 5, 6, 8, 12 ni 16.
+- Poste de travail tiré au hasard parmi les postes libres découverts : BDS ne suit ni la distance, ni la
+  position, ni l'ordre de pose. Deux passes identiques de `cx-jobs-a` donnent deux postes différents, et
+  sur 20 tours à deux postes (`cx-jobs-pairs`), le plus éloigné est pris 14 fois.
 - Emploi du temps de `villager_v2.json` (travail, rassemblement, maison, lit ; petit et simplet à part),
   avec le délai de `minecraft:scheduler` (0 à 10 s). Le villageois marche vers son poste, sa cloche ou
   son lit.
+- Rassemblement (`minecraft:behavior.mingle`, BDS 1.26.70.3, `cx-mingle`) : les villageois de la même
+  cloche se mettent par deux, à 1,8 bloc l'un de l'autre et à 4 à 7 blocs de la cloche, et se regardent.
+  Le partenaire n'est pas le plus proche (un villageois a rejoint un habitant à 17 blocs en passant
+  devant deux autres). Arrêts de 29,3 à 34,6 s auprès du partenaire (`duration` 30), promenade, puis
+  nouvelle paire environ 18 s après la séparation (`cooldown_time` 10). mc-rs tire le partenaire parmi
+  les villageois libres de la même cloche, s'arrête à moins de 2 blocs, regarde le partenaire 30 s puis
+  laisse 10 s de répit ; sans partenaire, le villageois va vers la cloche.
 - Coucher à moins de 1,6 bloc du lit : position au centre de la tête reculée de 0,625 vers le pied,
   0,6 au-dessus du bloc, lacet `direction × 90 + 180`, index 53 à 1, 54 à 0,3 et drapeau 76. Réveil
   au tick où l'emploi du temps quitte le lit : 0,5 au-dessus d'une case libre sur le côté de la tête,

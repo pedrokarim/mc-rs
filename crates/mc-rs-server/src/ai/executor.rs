@@ -1585,6 +1585,7 @@ impl Executor for GuardianLaserExecutor {
 #[derive(Default)]
 pub struct RoutineExecutor {
     target: Option<[f64; 3]>,
+    looking: bool,
 }
 
 impl RoutineExecutor {
@@ -1599,7 +1600,24 @@ impl Executor for RoutineExecutor {
             return false;
         };
         ctx.memory.movement_speed = routine.speed;
-        match routine.target {
+        let mut target = routine.target;
+        let mut look = routine.look;
+        if let (Some(t), Some(stop_sq)) = (target, routine.stop_sq) {
+            let p = ctx.base.position;
+            let d2 = (f64::from(p[0]) - t[0]).powi(2) + (f64::from(p[2]) - t[2]).powi(2);
+            if d2 <= stop_sq {
+                target = None;
+            } else {
+                look = None;
+            }
+        }
+        if let Some(look) = look {
+            ctx.memory.look_target = Some(look);
+            self.looking = true;
+        } else if std::mem::take(&mut self.looking) {
+            ctx.memory.look_target = None;
+        }
+        match target {
             None => {
                 if self.target.take().is_some() {
                     ctx.memory.move_target = None;
@@ -1607,11 +1625,14 @@ impl Executor for RoutineExecutor {
                 }
             }
             Some(target) => {
-                if self.target != Some(target) || ctx.memory.move_target.is_none() {
-                    ctx.memory.move_target = Some(target);
+                // Une cible mobile ne relance la route que lorsqu'elle change de bloc.
+                let block = |t: [f64; 3]| t.map(|v| v.floor() as i64);
+                if self.target.map(block) != Some(block(target)) || ctx.memory.move_target.is_none()
+                {
                     ctx.memory.route_update_required = true;
-                    self.target = Some(target);
                 }
+                ctx.memory.move_target = Some(target);
+                self.target = Some(target);
             }
         }
         true
@@ -1621,6 +1642,9 @@ impl Executor for RoutineExecutor {
         self.target = None;
         memory.move_target = None;
         memory.clear_move_direction();
+        if std::mem::take(&mut self.looking) {
+            memory.look_target = None;
+        }
     }
 }
 
