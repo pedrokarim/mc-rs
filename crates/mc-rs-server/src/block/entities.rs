@@ -762,8 +762,8 @@ fn blast(
         }
         if w.rules().do_tile_drops && rand::random::<f32>() < drop_chance {
             let tool = explosion_tool(id);
-            let mut drops = crate::block_break::drop_stacks(id, &tool, &mut rand::thread_rng());
-            crate::station::shulker::fill_drops(w.block_entity(pos), id, &mut drops);
+            let drops =
+                super::tiles::drop_stacks(w.block_entity(pos), id, &tool, &mut rand::thread_rng());
             for drop in drops {
                 crate::explosion::merge_drop(&mut dropped, center(pos), drop);
             }

@@ -515,8 +515,9 @@ impl<'a> BlockWorld<'a> {
             return;
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
-        let mut drops = if self.rules().do_tile_drops {
-            crate::block_break::drop_stacks(
+        let drops = if self.rules().do_tile_drops {
+            super::tiles::drop_stacks(
+                self.block_entity(pos),
                 id,
                 &crate::block_break::HeldTool::hand(),
                 &mut rand::thread_rng(),
@@ -524,7 +525,6 @@ impl<'a> BlockWorld<'a> {
         } else {
             Vec::new()
         };
-        crate::station::shulker::fill_drops(self.block_entity(pos), id, &mut drops);
         super::behavior::on_break(self, pos, id);
         for drop in drops {
             self.drop_item(center(pos), drop);

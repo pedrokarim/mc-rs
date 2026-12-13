@@ -102,6 +102,19 @@ impl Behavior for Lectern {
         true
     }
 
+    /// PMMP `Lectern::onAttack` : le coup fait tomber le livre et le cassage continue. Relevé BDS (harnais
+    /// `casse-tuiles/pupitre`) : début de cassage, livre lâché, tuile renvoyée sans livre.
+    fn on_attack(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32, _creative: bool) -> bool {
+        if let Some((book, _)) = book(w, pos) {
+            let book = book.clone();
+            w.drop_item(center(pos), book);
+            w.set_block_entity(BlockEntity::new(BlockEntityKind::Lectern, pos));
+            w.send_block_entity(pos);
+            notify_around(w, pos);
+        }
+        false
+    }
+
     /// PMMP `Lectern::getDrops` : le livre tombe avec le pupitre.
     fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         if let Some((book, _)) = book(w, pos) {
@@ -109,6 +122,7 @@ impl Behavior for Lectern {
             w.drop_item(center(pos), book);
         }
         w.remove_block_entity(pos);
+        w.remove(pos);
     }
 
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {

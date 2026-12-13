@@ -1,0 +1,866 @@
+{
+  "suite": "casse-conteneurs",
+  "description": "Contenu des conteneurs à la casse (`Tile::onBlockDestroyed`) : chaque conteneur est posé par commande sur une plateforme de pierre en y = 199, rempli par `/replaceitem block`, puis cassé en survie avec l'outil en netherite qui lui convient.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -6 198 -6 6 199 6 stone"
+    },
+    {
+      "command": "/fill -6 200 -6 6 205 6 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 1000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "coffre",
+      "domain": "cassage",
+      "description": "chest posé par commande en (3, 200, 2), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_axe"
+        },
+        {
+          "command": "/setblock 3 200 2 chest"
+        },
+        {
+          "command": "/replaceitem block 3 200 2 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 3 200 2 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            3,
+            200,
+            2
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              3,
+              200,
+              2
+            ],
+            "to": [
+              3,
+              200,
+              2
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "coffre-piege",
+      "domain": "cassage",
+      "description": "trapped_chest posé par commande en (3, 200, -2), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_axe"
+        },
+        {
+          "command": "/setblock 3 200 -2 trapped_chest"
+        },
+        {
+          "command": "/replaceitem block 3 200 -2 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 3 200 -2 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            3,
+            200,
+            -2
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              3,
+              200,
+              -2
+            ],
+            "to": [
+              3,
+              200,
+              -2
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "tonneau",
+      "domain": "cassage",
+      "description": "barrel posé par commande en (3, 200, 0), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_axe"
+        },
+        {
+          "command": "/setblock 3 200 0 barrel"
+        },
+        {
+          "command": "/replaceitem block 3 200 0 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 3 200 0 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            3,
+            200,
+            0
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              3,
+              200,
+              0
+            ],
+            "to": [
+              3,
+              200,
+              0
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "entonnoir",
+      "domain": "cassage",
+      "description": "hopper posé par commande en (-3, 200, 2), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock -3 200 2 hopper"
+        },
+        {
+          "command": "/replaceitem block -3 200 2 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block -3 200 2 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            -3,
+            200,
+            2
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -3,
+              200,
+              2
+            ],
+            "to": [
+              -3,
+              200,
+              2
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "distributeur",
+      "domain": "cassage",
+      "description": "dispenser posé par commande en (-3, 200, 0), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock -3 200 0 dispenser"
+        },
+        {
+          "command": "/replaceitem block -3 200 0 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block -3 200 0 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            -3,
+            200,
+            0
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -3,
+              200,
+              0
+            ],
+            "to": [
+              -3,
+              200,
+              0
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "dropper",
+      "domain": "cassage",
+      "description": "dropper posé par commande en (-3, 200, -2), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock -3 200 -2 dropper"
+        },
+        {
+          "command": "/replaceitem block -3 200 -2 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block -3 200 -2 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            -3,
+            200,
+            -2
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -3,
+              200,
+              -2
+            ],
+            "to": [
+              -3,
+              200,
+              -2
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "fourneau",
+      "domain": "cassage",
+      "description": "furnace posé par commande en (2, 200, 3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock 2 200 3 furnace"
+        },
+        {
+          "command": "/replaceitem block 2 200 3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 2 200 3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            2,
+            200,
+            3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              2,
+              200,
+              3
+            ],
+            "to": [
+              2,
+              200,
+              3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "haut-fourneau",
+      "domain": "cassage",
+      "description": "blast_furnace posé par commande en (0, 200, 3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock 0 200 3 blast_furnace"
+        },
+        {
+          "command": "/replaceitem block 0 200 3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 0 200 3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            0,
+            200,
+            3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              0,
+              200,
+              3
+            ],
+            "to": [
+              0,
+              200,
+              3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "fumoir",
+      "domain": "cassage",
+      "description": "smoker posé par commande en (-2, 200, 3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock -2 200 3 smoker"
+        },
+        {
+          "command": "/replaceitem block -2 200 3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block -2 200 3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            -2,
+            200,
+            3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              3
+            ],
+            "to": [
+              -2,
+              200,
+              3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "alambic",
+      "domain": "cassage",
+      "description": "brewing_stand posé par commande en (2, 200, -3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock 2 200 -3 brewing_stand"
+        },
+        {
+          "command": "/replaceitem block 2 200 -3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 2 200 -3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            2,
+            200,
+            -3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              2,
+              200,
+              -3
+            ],
+            "to": [
+              2,
+              200,
+              -3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "crafteur",
+      "domain": "cassage",
+      "description": "crafter posé par commande en (0, 200, -3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock 0 200 -3 crafter"
+        },
+        {
+          "command": "/replaceitem block 0 200 -3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 0 200 -3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            0,
+            200,
+            -3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              0,
+              200,
+              -3
+            ],
+            "to": [
+              0,
+              200,
+              -3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "coffre-en-cuivre",
+      "domain": "cassage",
+      "description": "copper_chest posé par commande en (-2, 200, -3), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock -2 200 -3 copper_chest"
+        },
+        {
+          "command": "/replaceitem block -2 200 -3 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block -2 200 -3 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -3
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              -2,
+              200,
+              -3
+            ],
+            "to": [
+              -2,
+              200,
+              -3
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "boite-de-shulker",
+      "domain": "cassage",
+      "description": "blue_shulker_box posé par commande en (2, 200, 0), 3 diamants en case 0 et 5 lingots de fer en case 2, cassé en survie.",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s netherite_pickaxe"
+        },
+        {
+          "command": "/setblock 2 200 0 blue_shulker_box"
+        },
+        {
+          "command": "/replaceitem block 2 200 0 slot.container 0 diamond 3"
+        },
+        {
+          "command": "/replaceitem block 2 200 0 slot.container 2 iron_ingot 5"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "break": [
+            2,
+            200,
+            0
+          ],
+          "face": 1,
+          "ticks": 30
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              2,
+              200,
+              0
+            ],
+            "to": [
+              2,
+              200,
+              0
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ],
+          "order": "any"
+        }
+      ]
+    }
+  ]
+}

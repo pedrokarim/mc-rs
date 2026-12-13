@@ -256,7 +256,7 @@ fn info(raw: &RawInfo) -> Result<RecipeInfo, String> {
     })
 }
 
-fn parse_uuid(s: &str) -> Result<[u8; 16], String> {
+pub(crate) fn parse_uuid(s: &str) -> Result<[u8; 16], String> {
     uuid::Uuid::parse_str(s)
         .map(|u| *u.as_bytes())
         .map_err(|e| format!("UUID invalide {s} : {e}"))

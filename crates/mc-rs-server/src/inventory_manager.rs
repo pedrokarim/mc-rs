@@ -1276,6 +1276,15 @@ impl InventoryManager {
         if grid.iter().all(|s| s.is_air()) {
             return None;
         }
+        if db.multi.iter().any(|m| {
+            m.net_id == net_id
+                && crate::recipes_bds::parse_uuid(crate::block::tiles::DECORATED_POT_RECIPE).ok()
+                    == Some(m.uuid)
+        }) {
+            return (size == 3)
+                .then(|| crate::block::tiles::decorated_pot_craft(&grid))
+                .flatten();
+        }
         let output = match db.recipe_by_net_id(net_id)? {
             CraftingRecipeRef::Shaped(r) if r.info.block == CRAFTING_TABLE => {
                 r.matches(&grid, size).then_some(&r.output)?

@@ -20,6 +20,7 @@ use serde::Deserialize;
 
 use crate::enchantments::EnchantmentKind;
 use crate::item_extra_data::ItemExtraData;
+use crate::world::block_registry::BLOCKS;
 
 /// Bits de type d'outil (PMMP `BlockToolType`).
 pub mod tool_type {
@@ -162,6 +163,26 @@ static BDS_DROPS: LazyLock<BdsDrops> = LazyLock::new(|| {
     );
     data
 });
+
+const LOOT_TABLES_JSON: &str = include_str!("../data/block_loot_tables.json");
+
+/// Butin écrit dans le pack vanilla de BDS (`loot_tables/blocks/`) pour les blocs que le relevé ne couvre pas :
+/// doubles dalles data-driven, que `setblock` refuse (`scripts/dev/build_block_loot.py`). Par nom de bloc.
+static LOOT_TABLES: LazyLock<HashMap<String, Vec<DropItem>>> = LazyLock::new(|| {
+    let mut tables: HashMap<String, Vec<DropItem>> =
+        serde_json::from_str(LOOT_TABLES_JSON).expect("block_loot_tables.json valide");
+    for item in tables.values_mut().flatten() {
+        item.block = crate::block::interact::block_for_item(&item.item);
+    }
+    tables
+});
+
+/// Butin du pack vanilla de BDS pour un état sans relevé.
+pub fn loot_table(runtime_id: u32) -> Option<&'static [DropItem]> {
+    LOOT_TABLES
+        .get(BLOCKS.name_for(runtime_id)?)
+        .map(Vec::as_slice)
+}
 
 /// Drops observés sur BDS pour un état, s'il a été relevé.
 pub fn bds_table(runtime_id: u32) -> Option<&'static BdsTable> {
@@ -436,8 +457,8 @@ fn pick_outcome<'a>(outcomes: &'a [BdsOutcome], rng: &mut impl Rng) -> Option<&'
     })
 }
 
-/// Drops d'un bloc cassé avec `tool`, en piles réseau : relevé de BDS d'abord, puis données de PMMP pour
-/// les états non relevés. Pour une règle que PMMP ne fixe pas (drops aléatoires, lus dans la tuile, bloc
+/// Drops d'un bloc cassé avec `tool`, en piles réseau : relevé de BDS d'abord, puis butin du pack vanilla de BDS
+/// (doubles dalles data-driven), puis données de PMMP pour les états non relevés. Pour une règle que PMMP ne fixe pas (drops aléatoires, lus dans la tuile, bloc
 /// inconnu de PMMP), repli sur l'ancienne table `inventory::block_drop`, soumise à la compatibilité de
 /// l'outil.
 pub fn drop_stacks(runtime_id: u32, tool: &HeldTool, rng: &mut impl Rng) -> Vec<ItemStack> {
@@ -449,6 +470,12 @@ pub fn drop_stacks(runtime_id: u32, tool: &HeldTool, rng: &mut impl Rng) -> Vec<
         return pick_outcome(outcomes, rng)
             .map(|o| o.items.iter().filter_map(drop_stack).collect())
             .unwrap_or_default();
+    }
+    if let Some(items) = loot_table(runtime_id) {
+        if !profile.is_tool_compatible(tool) {
+            return Vec::new();
+        }
+        return items.iter().filter_map(drop_stack).collect();
     }
     match profile.drops(tool) {
         DropOutcome::Items(items) => items.iter().filter_map(drop_stack).collect(),
@@ -759,6 +786,32 @@ mod tests {
             counts.insert(outcomes[0].items.iter().map(|d| d.count).sum::<u16>());
         }
         assert_eq!(counts, (1..=4).collect());
+    }
+
+    /// Harnais `casse-tuiles/double-dalle-de-beton` : BDS rend une pile de deux dalles, rien à la main.
+    #[test]
+    fn data_driven_double_slabs_drop_two_slabs_from_the_vanilla_pack() {
+        let double = BLOCKS.get("minecraft:black_concrete_double_slab");
+        assert!(
+            bds_table(double).is_none(),
+            "pas de relevé : setblock la refuse"
+        );
+        let mut rng = rand::rngs::StdRng::seed_from_u64(1);
+        let drops = drop_stacks(double, &tool("minecraft:netherite_pickaxe"), &mut rng);
+        assert_eq!(drops.len(), 1);
+        assert_eq!(
+            drops[0].id,
+            crate::item_registry::network_id("minecraft:black_concrete_slab").unwrap()
+        );
+        assert_eq!(drops[0].count, 2);
+        assert_eq!(
+            crate::block::state::name(drops[0].block_runtime_id as u32),
+            "minecraft:black_concrete_slab"
+        );
+        assert!(drop_stacks(double, &HeldTool::hand(), &mut rng).is_empty());
+        // Laine : pas d'outil requis.
+        let wool = BLOCKS.get("minecraft:white_wool_double_slab");
+        assert_eq!(drop_stacks(wool, &HeldTool::hand(), &mut rng)[0].count, 2);
     }
 
     #[test]

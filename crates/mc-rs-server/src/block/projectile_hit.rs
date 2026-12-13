@@ -36,8 +36,8 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
 /// il lâche ses quatre faces, un tesson pour une face décorée et une brique pour une face nue, puis l'objet qu'il
 /// contenait. Les tessons sont ceux de l'entité de bloc (`sherds`, posés par les structures) ; une face vide
 /// (`""`) ou `minecraft:brick` est une brique, comme le pot sans tesson relevé sur BDS.
-// shortcut: le pot fabriqué avec des tessons n'en garde pas (ni la recette multiple de l'établi ni la pose ne les
-// écrivent) ; le pot à tessons brisé n'est pas relevé sur BDS, à faire avec ce craft dans un harnais
+// shortcut: le pot à tessons brisé par un projectile n'est pas relevé sur BDS (la fabrication et la pose gardent les
+// tessons depuis `tiles::decorated_pot_craft`), à faire dans un harnais qui fabrique le pot puis tire dessus
 fn shatter_pot(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     use mc_rs_proto::packets::world::LevelEvent;
     w.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);

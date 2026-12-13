@@ -14,6 +14,10 @@ pub fn kind_of(id: u32) -> Option<BlockEntityKind> {
     Some(match state::short_name(id) {
         "chest" => BlockEntityKind::Chest,
         "trapped_chest" => BlockEntityKind::TrappedChest,
+        // Coffre en cuivre, ciré ou oxydé : block entity `Chest` chez BDS 1.26.70.3 (harnais `coffre-en-cuivre`).
+        // shortcut: coffre en cuivre toujours simple (pas d'appariement en coffre double) et sans oxydation ni golem
+        // de cuivre, à reprendre avec un harnais qui en pose deux côte à côte
+        s if s.ends_with("copper_chest") => BlockEntityKind::Chest,
         "barrel" => BlockEntityKind::Barrel,
         "hopper" => BlockEntityKind::Hopper,
         "dispenser" => BlockEntityKind::Dispenser,

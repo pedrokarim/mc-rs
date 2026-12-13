@@ -39,6 +39,8 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         "redstone" => "redstone_wire",
         "repeater" => "unpowered_repeater",
         "comparator" => "unpowered_comparator",
+        // Bannière murale choisie à la pose (`tiles::Banner`).
+        "banner" => "standing_banner",
         other => other,
     };
     state::default_state(block)

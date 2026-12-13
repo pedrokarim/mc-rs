@@ -58,6 +58,8 @@ pub enum BlockEntityKind {
     /// Ruche ou nid d'abeilles : abeilles à l'intérieur (tags `Occupants` et `ShouldSpawnBees` gardés dans
     /// `extra_nbt`, `mob_beehive`).
     Beehive,
+    /// Bibliothèque sculptée : six cases de livres (`Items`, cases vides comprises, rangées par indice).
+    ChiseledBookshelf,
 }
 
 impl BlockEntityKind {
@@ -103,6 +105,7 @@ impl BlockEntityKind {
             Self::Vault => "Vault",
             Self::DecoratedPot => "DecoratedPot",
             Self::Beehive => "Beehive",
+            Self::ChiseledBookshelf => "ChiseledBookshelf",
         }
     }
 
@@ -118,6 +121,7 @@ impl BlockEntityKind {
             Self::BrewingStand => Some(5), // ingrédient, 3 fioles, poudre de blaze
             Self::Campfire => Some(4),
             Self::Crafter => Some(9),
+            Self::ChiseledBookshelf => Some(6),
             _ => None,
         }
     }
@@ -343,12 +347,22 @@ impl BlockEntity {
             // Cadre : chance de lâcher l'objet, rotation en degrés, objet (PMMP `tile\ItemFrame`).
             BlockEntityKind::ItemFrame => {
                 c.insert("ItemDropChance".into(), NbtTag::Float(1.0));
-                c.insert("ItemRotation".into(), NbtTag::Float(0.0));
+                let rotation = match self.extra_nbt.get("ItemRotation") {
+                    Some(NbtTag::Float(r)) => *r,
+                    _ => 0.0,
+                };
+                c.insert("ItemRotation".into(), NbtTag::Float(rotation));
                 let item = self.items.first().filter(|it| !it.is_air());
                 if let Some(mut tag) = item.and_then(|it| item_compound(it, 0)) {
                     tag.remove("Slot");
                     c.insert("Item".into(), NbtTag::Compound(tag));
                 }
+            }
+            BlockEntityKind::ChiseledBookshelf => {
+                c.insert(
+                    "Items".into(),
+                    crate::block::tiles::bookshelf_items_nbt(self),
+                );
             }
             _ if self.kind.inventory_size().is_some() => {
                 // Inventaire (coffres…). v1 : liste vide si pas d'items (butin = suite).
@@ -480,6 +494,21 @@ impl BlockEntity {
         if let (BlockEntityKind::DecoratedPot, Some(NbtTag::Compound(ic))) = (kind, c.get("item")) {
             be.items = vec![item_from_compound(ic).map_or(ItemStack::AIR, |(_, it)| it)];
         }
+        if let (BlockEntityKind::ItemFrame, Some(rotation @ NbtTag::Float(_))) =
+            (kind, c.get("ItemRotation"))
+        {
+            be.extra_nbt.insert("ItemRotation".into(), rotation.clone());
+        }
+        if let (BlockEntityKind::ChiseledBookshelf, Some(NbtTag::List(books))) =
+            (kind, c.get("Items"))
+        {
+            for (slot, tag) in books.iter().enumerate().take(6) {
+                if let NbtTag::Compound(ic) = tag {
+                    be.items[slot] = item_from_compound(ic).map_or(ItemStack::AIR, |(_, it)| it);
+                }
+            }
+            return Some(be);
+        }
         if let (BlockEntityKind::ItemFrame, Some(NbtTag::Compound(ic))) = (kind, c.get("Item")) {
             be.items = item_from_compound(ic)
                 .map(|(_, it)| vec![it])
@@ -582,6 +611,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Vault" => BlockEntityKind::Vault,
         "DecoratedPot" => BlockEntityKind::DecoratedPot,
         "Beehive" => BlockEntityKind::Beehive,
+        "ChiseledBookshelf" => BlockEntityKind::ChiseledBookshelf,
         _ => return None,
     })
 }

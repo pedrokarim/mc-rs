@@ -19,12 +19,73 @@ pub fn start_falling(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     }
 }
 
-/// Bloc qui ne fait que tomber (sable, gravier, œuf de dragon).
+/// Bloc qui ne fait que tomber (sable, gravier).
 pub struct Fallable;
 
 impl Behavior for Fallable {
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         start_falling(w, pos, id);
+    }
+}
+
+/// PMMP `DragonEgg` : tombe comme le sable, se téléporte au clic droit, et au clic gauche hors mode créatif.
+pub struct DragonEgg;
+
+impl Behavior for DragonEgg {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        start_falling(w, pos, id);
+    }
+
+    fn on_interact(
+        &self,
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        id: u32,
+        _ctx: &mut behavior::InteractContext,
+    ) -> bool {
+        teleport_egg(w, pos, id);
+        true
+    }
+
+    fn on_attack(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32, creative: bool) -> bool {
+        if creative {
+            return false;
+        }
+        teleport_egg(w, pos, id);
+        true
+    }
+}
+
+/// PMMP `DragonEgg::teleport` : seize essais d'une case d'air à ±16 blocs à l'horizontale et ±8 en hauteur ; la
+/// particule part de l'ancienne position avec l'écart, signe à part (`DragonEggTeleportParticle::encode`).
+fn teleport_egg(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    use rand::Rng;
+    let mut rng = rand::thread_rng();
+    let (min_y, height) = w.cache.y_bounds();
+    for _ in 0..16 {
+        let to = [
+            pos[0] + rng.gen_range(-16..=16),
+            (pos[1] + rng.gen_range(-8..=8)).clamp(min_y, min_y + height - 1),
+            pos[2] + rng.gen_range(-16..=16),
+        ];
+        if w.get(to) != BLOCKS.air {
+            continue;
+        }
+        let diff = [pos[0] - to[0], pos[1] - to[1], pos[2] - to[2]];
+        let data = (i32::from(diff[2] < 0) << 26)
+            | (i32::from(diff[1] < 0) << 25)
+            | (i32::from(diff[0] < 0) << 24)
+            | (diff[0].abs() << 16)
+            | (diff[1].abs() << 8)
+            | diff[2].abs();
+        w.level_event(
+            mc_rs_proto::packets::world::LevelEvent::PARTICLE_DRAGON_EGG_TELEPORT,
+            pos.map(|v| v as f32),
+            data,
+        );
+        w.set(pos, BLOCKS.air);
+        w.set(to, id);
+        break;
     }
 }
 

@@ -1254,6 +1254,12 @@ impl LevelEvent {
     /// BDS 1.26.66.1 joue le premier à la pose d'une peinture, le second quand elle tombe.
     pub const SOUND_ITEMFRAME_ADD_ITEM: i32 = 1040;
     pub const SOUND_ITEMFRAME_REMOVE: i32 = 1041;
+    /// Objet retiré d'un cadre par un coup, objet de cadre tourné (BedrockProtocol ; 1043 relevé sur BDS 1.26.70.3).
+    pub const SOUND_ITEMFRAME_REMOVE_ITEM: i32 = 1043;
+    pub const SOUND_ITEMFRAME_ROTATE_ITEM: i32 = 1044;
+    /// Œuf de dragon téléporté (BedrockProtocol ; donnée : écart entre départ et arrivée, PMMP
+    /// `DragonEggTeleportParticle`).
+    pub const PARTICLE_DRAGON_EGG_TELEPORT: i32 = 2010;
     pub const SOUND_ARMOR_STAND_BREAK: i32 = 1060;
     pub const SOUND_ARMOR_STAND_HIT: i32 = 1061;
     pub const SOUND_ARMOR_STAND_PLACE: i32 = 1063;

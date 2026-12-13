@@ -172,9 +172,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   ([`dev-docs/40-PERFORMANCE.md`](dev-docs/40-PERFORMANCE.md))
 - Player data persistence (position sauvegardée en JSON)
 - World persistence (ChunkCache + LevelDB)
-- Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
-  23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), PMMP pour
-  le reste ; restent les drops lus dans la tuile et les effets : [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
+- Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
+  23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), table du
+  pack vanilla pour les doubles dalles data-driven, PMMP pour le reste. Conteneurs et blocs à tuile (lit, bannière,
+  pot de fleurs, cadre, pot décoré à tessons, bibliothèque sculptée) mesurés contre BDS par les suites
+  `casse-conteneurs` et `casse-tuiles` (25 harnais sur 26) ; reste l'étagère :
+  [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

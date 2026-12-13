@@ -180,6 +180,12 @@ pub trait Behavior: Sync + Send {
         false
     }
 
+    /// PMMP `onAttack` : clic gauche sur le bloc par un joueur (`creative` : en mode créatif) ; `true` arrête là le
+    /// geste (pas de cassage).
+    fn on_attack(&self, _w: &mut BlockWorld, _pos: [i32; 3], _id: u32, _creative: bool) -> bool {
+        false
+    }
+
     /// PMMP `onBreak` : retire le bloc (et ses autres parties).
     fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         w.remove(pos);
@@ -253,7 +259,8 @@ pub fn can_be_replaced(id: u32) -> bool {
 }
 
 /// PMMP `Tile::onBlockDestroyed` (`ContainerTrait::onBlockDestroyedHook`) : le contenu d'un conteneur tombe avec
-/// le bloc, sauf celui d'une boîte de Shulker, qui part dans l'objet lâché (`tile\ShulkerBox`) ; l'autre moitié
+/// le bloc, sauf celui d'une boîte de Shulker, qui part dans l'objet lâché (`tile\ShulkerBox`), puis celui du pot
+/// décoré et de la bibliothèque sculptée (`tiles::take_contents`) ; l'autre moitié
 /// d'un coffre double redevient simple (`tile\Chest::onBlockDestroyedHook`).
 pub fn on_tile_destroyed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     crate::station::chest::unpair(w, pos);
@@ -263,6 +270,14 @@ pub fn on_tile_destroyed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
             w.drop_item(super::world::center(pos), item);
         }
     }
+    for item in super::tiles::take_contents(w, pos, id) {
+        w.drop_item(super::world::center(pos), item);
+    }
+}
+
+/// PMMP `Block::onAttack`, appelé par `Player::attackBlock` avant le cassage.
+pub fn on_attack(w: &mut BlockWorld, pos: [i32; 3], id: u32, creative: bool) -> bool {
+    of(id).is_some_and(|b| b.on_attack(w, pos, id, creative))
 }
 
 pub fn on_break(w: &mut BlockWorld, pos: [i32; 3], id: u32) {

@@ -17,6 +17,7 @@ pub mod projectile_hit;
 pub mod redstone;
 pub mod server;
 pub mod state;
+pub mod tiles;
 pub mod updater;
 pub mod world;
 

@@ -2662,10 +2662,15 @@ fn apply_explosion(
             let id = cache.get_block(b[0], b[1], b[2]);
             if do_tile_drops && rand::Rng::gen::<f32>(&mut rng) < 1.0 / explosion.radius {
                 let tool = crate::block::entities::explosion_tool(id);
-                for item in crate::block_break::drop_stacks(id, &tool, &mut rng) {
+                let stacks =
+                    crate::block::tiles::drop_stacks(cache.block_entity(*b), id, &tool, &mut rng);
+                for item in stacks {
                     crate::explosion::merge_drop(&mut drops, crate::block::world::center(*b), item);
                 }
             }
+            // PMMP `Explosion::explodeB` : `Tile::onBlockDestroyed` (contenu des conteneurs) avant que le bloc parte.
+            let mut w = crate::block::world::BlockWorld::new(&mut cache);
+            crate::block::behavior::on_tile_destroyed(&mut w, *b, id);
             cache.set_block(b[0], b[1], b[2], air);
         }
         result.blocks_destroyed

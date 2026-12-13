@@ -361,7 +361,12 @@ scripts\dev\bds_capture\bds-capture.exe parity -only survie-outils,survie-vie,su
 | `survie-cultures` | `39-survie-cultures.json` | `randomTickSpeed` fixé le temps d'un harnais : champ de blé, cultures mûres, canne à sucre, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre labourée qui sèche, feu (posé, allumé au briquet, vitesses 0, 1 et 1000), glace et neige, rythme des ticks aléatoires |
 | `survie-regles` | `40-survie-regles.json` | une règle changée depuis la console par harnais, l'action qu'elle gouverne, puis la valeur par défaut remise (tableau ci-dessous) |
 
-Hors partie, `equipement-des-mobs` (`45-equipement-des-mobs.json`) pose chaque case d'équipement d'un zombie, d'une vache et d'un cheval par `/replaceitem entity` : réponses de la commande, `MobEquipment` et `MobArmourEquipment`.
+Hors partie, `casse-conteneurs` et `casse-tuiles` (`60-casse-conteneurs.json`, `61-casse-tuiles.json`) cassent
+en survie des conteneurs garnis et des blocs à tuile (lit, bannière, pot de fleurs, cadre, pot décoré, pot à
+tessons fabriqué à l'établi, bibliothèque sculptée, étagère, double dalle de béton) et comparent les objets
+lâchés ([`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 2 ter).
+
+Hors partie aussi, `equipement-des-mobs` (`45-equipement-des-mobs.json`) pose chaque case d'équipement d'un zombie, d'une vache et d'un cheval par `/replaceitem entity` : réponses de la commande, `MobEquipment` et `MobArmourEquipment`.
 
 Le client 1.26.65 ne passe que par NetherNet. Le tableau de la section « État » vient d'un lancement complet
 avec mc-rs en NetherNet, le 6 décembre 2026 : 190 harnais réussis sur 221. Un lancement précédent, quelques

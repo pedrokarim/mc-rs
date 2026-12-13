@@ -67,6 +67,7 @@ static FIRE: fire::Fire = fire::Fire;
 static SOUL_FIRE: fire::SoulFire = fire::SoulFire;
 static TNT: fire::Tnt = fire::Tnt;
 static FALLABLE: gravity::Fallable = gravity::Fallable;
+static DRAGON_EGG: gravity::DragonEgg = gravity::DragonEgg;
 static CONCRETE_POWDER: gravity::ConcretePowder = gravity::ConcretePowder;
 static ICE: snow::Ice = snow::Ice;
 static FROSTED_ICE: snow::FrostedIce = snow::FrostedIce;
@@ -83,6 +84,9 @@ static CHORUS_PLANT: connections::ChorusPlant = connections::ChorusPlant;
 
 /// Comportement d'un état (`short` : nom sans `minecraft:`).
 pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
+    if let Some(b) = super::tiles::behavior_for(short) {
+        return Some(b);
+    }
     if let Some(b) = ui::behavior_for(short) {
         return Some(b);
     }
@@ -133,7 +137,8 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "dirt" | "coarse_dirt" | "dirt_with_roots" => return Some(&DIRT),
         "farmland" => return Some(&FARMLAND),
         "grass_path" => return Some(&GRASS_PATH),
-        "sand" | "red_sand" | "gravel" | "dragon_egg" => return Some(&FALLABLE),
+        "sand" | "red_sand" | "gravel" => return Some(&FALLABLE),
+        "dragon_egg" => return Some(&DRAGON_EGG),
         s if s.ends_with("_concrete_powder") => return Some(&CONCRETE_POWDER),
         "ice" => return Some(&ICE),
         "frosted_ice" => return Some(&FROSTED_ICE),

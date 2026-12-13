@@ -9,7 +9,7 @@ Commencé le 2026-10-25.
 |---|---|
 | `InGamePacketHandler::handlePlayerActionFromData` (START_BREAK, CONTINUE_DESTROY_BLOCK, ABORT_BREAK, STOP_BREAK, CRACK_BREAK, PREDICT_DESTROY_BLOCK, `validateFacing`) | `connection/block_breaking.rs`, `handle_block_break_action` |
 | `InGamePacketHandler::syncBlocksNearby` (renvoi des blocs après un refus) | `sync_blocks_nearby` |
-| `Player::attackBlock` (portée de 100 blocs, spectateur, geste, feu éteint sur la face visée) | `attack_block` |
+| `Player::attackBlock` (portée de 100 blocs, spectateur, geste, `Block::onAttack`, feu éteint sur la face visée) | `attack_block`, `behavior::on_attack` (cadre garni) |
 | `Player::continueBreakBlock`, `stopBreakBlock` | CRACK_BREAK, `stop_break_block` |
 | `Player::breakBlock`, `canInteract` (portée 7 en survie, 13 en créatif, cible devant le joueur) | `break_block`, `can_interact` |
 | `SurvivalBlockBreakHandler` (vitesse, BLOCK_START_BREAK / BLOCK_BREAK_SPEED / BLOCK_STOP_BREAK, particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs) | `BlockBreakHandler`, `tick_block_break` (appelé à chaque tick de jeu) |
@@ -17,6 +17,7 @@ Commencé le 2026-10-25.
 | `BlockBreakInfo::isToolCompatible`, `getBreakTime` | `block_break.rs` |
 | `Tool::getMiningEfficiency`, `Sword` (×1,5), Efficacité (niveau² + 1) | `HeldTool::mining_efficiency` |
 | `Block::getDrops`, `getXpDropForTool` (Toucher de soie, outil incompatible) | `BreakProfile::drops`, `xp_drop` |
+| `getDropsForCompatibleTool` des blocs à tuile (`Bed`, `BaseBanner`, `FlowerPot`, `ItemFrame`, `ShulkerBox`), `Tile::onBlockDestroyed` | `block/tiles.rs` (`drop_stacks`, `take_contents`), `behavior::on_tile_destroyed` (§ 2 ter) |
 | `Item::onDestroyBlock` (usure 1, épée 2, cisailles toujours 1), `Durable::getUnbreakingDamageReduction` | `destroy_damage`, `unbreaking_reduction` |
 | `World::dropExperience`, `ExperienceOrb::splitIntoOrbSizes` | `main.rs`, `passive_entities::split_into_orb_sizes` |
 | `Entity::isUnderwater`, `Liquid::getFluidHeightPercent` | `is_underwater`, `liquids::water_height_percent` |
@@ -173,14 +174,47 @@ Constats :
   herbes ou fougères courtes), œuf de dragon, Fortune III sur le charbon (1 à 4 charbons à 37 / 23 / 20 / 20 %
   sur 272 tirages, conforme à la formule connue des minerais, 40 / 20 / 20 / 20 % ; ~55 % de 1 chez PMMP).
   Gravier : silex dans 11,4 % des cas (10 % attendus).
-- Restent sur PMMP (pas de table) : les états que `setblock` refuse (doubles dalles data-driven, chimie,
-  verres durcis, blocs obsolètes : 209 noms, listés dans `<relevé>.rejected.json`), ceux qui ne tiennent pas
-  seuls (moitié haute des portes, cœur de grinçant, soufre puissant), et ceux dont PMMP lit les drops dans la
-  tuile (lits, bannières, boîtes de Shulker, pot de fleurs, cadres, pupitre) : `/loot` ne voit que la tuile
-  par défaut d'un bloc posé par commande.
+- Les doubles dalles data-driven (béton, laine, calcite, briques de glace compactée et de neige : 37 noms) n'ont
+  pas de relevé, `setblock` les refuse. Leur table de butin est lue dans le pack vanilla de BDS
+  (`behavior_packs/vanilla*/loot_tables/blocks/`) par `scripts/dev/build_block_loot.py`, qui écrit
+  `data/block_loot_tables.json` : deux dalles, en une seule pile comme sur BDS (harnais
+  `casse-tuiles/double-dalle-de-beton`), avec l'outil requis par le profil.
+- Restent sur PMMP (pas de table) : les autres états que `setblock` refuse (chimie, verres durcis, blocs
+  obsolètes ; liste dans `<relevé>.rejected.json`) et ceux qui ne tiennent pas seuls (moitié haute des portes,
+  cœur de grinçant, soufre puissant). Les blocs dont l'objet lâché se lit dans la tuile passent par
+  `block::tiles` (§ 2 ter) : `/loot` ne voit que la tuile par défaut d'un bloc posé par commande.
 
-**À refaire à chaque changement de palette ou de version de BDS** : le test `bds_survey_covers_the_palette` et
+**À refaire à chaque changement de palette ou de version de BDS** : le test `bds_survey_covers_the_palette` et
 une assertion au chargement signalent un fichier périmé.
+
+## 2 ter. Tuiles et conteneurs : harnais `casse-conteneurs` et `casse-tuiles`
+
+Deux suites du banc de parité (`scripts/dev/bds_capture/harnesses/60-casse-conteneurs.json` et
+`61-casse-tuiles.json`) posent un bloc, le garnissent, puis le cassent en survie ; elles comparent les blocs et
+les objets lâchés (`AddItemActor`, ordre libre) entre BDS 1.26.70.3 et mc-rs.
+
+- Conteneurs (`casse-conteneurs`, 13 harnais) : coffre, coffre piégé, tonneau, entonnoir, distributeur,
+  dropper, fourneau, haut fourneau, fumoir, alambic, crafteur, coffre en cuivre, boîte de Shulker. Chacun est
+  rempli par `/replaceitem` (trois diamants, cinq lingots de fer). Le contenu part au sol à la casse
+  (`behavior::on_tile_destroyed`), sauf celui de la boîte de Shulker, qui reste dans l'objet
+  (`station::shulker::fill_drops`, avec `WasPickedUp` dans chaque objet comme BDS). Le coffre en cuivre (et ses
+  variantes cirées ou oxydées) est un coffre simple pour mc-rs : block entity `Chest` comme chez BDS, sans
+  appariement ni oxydation.
+- Blocs à tuile (`casse-tuiles`) : `block/tiles.rs`. La pose copie les données de l'objet dans la tuile
+  (`tiles::on_placed`, appelé par `station::on_placed`) ; `tiles::drop_stacks` remplace `block_break::drop_stacks`
+  partout où un bloc est cassé (joueur, `break_naturally`, explosions, `/setblock … destroy`, liquides).
+
+| Bloc | Relevé BDS | mc-rs |
+|---|---|---|
+| Lit | Les deux moitiés portent `color` ; casser le pied rend un lit de cette couleur (méta), sans état de bloc | `tiles::on_placed`, `drop_stacks` (le lit de paille rend le lit de sa tête) |
+| Bannière | Tuile `Base` (couleur), `Type`, `Patterns` ; l'objet lâché a la couleur en méta et la NBT `BlockEntityVersion`, `Type`, `Patterns` | `tiles::Banner` (pose debout ou murale, PMMP `FloorBanner`, `WallBanner`), `banner_drop` |
+| Pot de fleurs | La plante va dans le pot (`PlantBlock`, `update_bit`) ; casse : le pot et la plante | `tiles::FlowerPot` (PMMP `FlowerPot`) |
+| Cadre | Objet inséré (son 1040), tuile `Item`, `ItemDropChance`, `ItemRotation` ; le premier coup fait tomber l'objet (son 1043) et le cassage continue | `tiles::ItemFrame`, `Behavior::on_attack` |
+| Pot décoré | Objet glissé dedans (`animation` 2, son `block.decorated_pot.insert`) ; casse : le pot (`BlockEntityVersion`, `sherds`) et l'objet | `tiles::DecoratedPot`, `take_contents` |
+| Pot à tessons | Recette multiple de l'établi : tessons dans l'ordre de la grille (haut, gauche, droite, bas) ; la pose et la casse les gardent | `tiles::decorated_pot_craft` |
+| Bibliothèque sculptée | Livre rangé dans la case visée (`books_stored`, tuile `Items` de six cases) ; à la hache, seuls les livres tombent | `tiles::ChiseledBookshelf`, block entity `ChiseledBookshelf` |
+| Pupitre | Le premier coup fait tomber le livre, puis le pupitre tombe | `Lectern::on_attack`, `on_break` |
+
 
 ## 3. PMMP ou BDS : décisions
 
@@ -214,24 +248,34 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 - **Drops aléatoires** : tirés selon les fréquences observées sur BDS (§ 2 bis), pas selon la formule de BDS.
   Les probabilités rares (pomme des feuilles de chêne, 0,5 %) sont mal estimées avec 256 tirages ; la
   formule exacte serait à lire dans le binaire.
-- **Drops lus dans la tuile** (bannières, lits, pots de fleurs, cadres, pupitre, boîtes de Shulker) : repli
-  sur l'ancienne table `inventory::block_drop`. Le contenu des conteneurs (`Tile::onBlockDestroyed`) n'est
-  rendu que pour les fourneaux.
-- **États sans relevé de BDS** (§ 2 bis) : doubles dalles data-driven (leur table de butin est dans le pack
-  vanilla de BDS, `loot_tables/blocks/`, non encore lue), blocs de chimie, verres durcis, moitiés hautes de
-  portes, cœur de grinçant, soufre puissant : données de PMMP ou repli.
+- Étagère (`*_shelf`) : BDS rend l'objet posé dessus (son `place_item`, block entity `Shelf`) ; mc-rs n'a
+  ni l'interaction ni la tuile, l'étagère tombe seule (harnais `casse-tuiles/etagere`, en échec). Les cases
+  et le mode alimenté (échange de la rangée avec la barre d'inventaire) sont à relever sur BDS d'abord.
+- Plantes en pot hors de la liste de PMMP (pousses de cerisier et de chêne pâle, propagule, œillets) :
+  acceptées sans relevé (`shortcut:` dans `tiles::is_pottable`).
+- Pot décoré : une face de brique s'écrit `""` dans `sherds` comme chez Allay, non relevé ; le pot à
+  tessons brisé par un projectile non plus.
+- Coffre en cuivre : coffre simple, sans appariement en coffre double ni oxydation.
+- Panneaux : l'objet `*_sign` ne se pose pas (pas de bloc associé), donc pas de drop à mesurer.
+- **États sans relevé de BDS** (§ 2 bis) : blocs de chimie, verres durcis, moitiés hautes de portes, cœur de
+  grinçant, soufre puissant : données de PMMP ou repli.
 - **XP** : celle de PMMP, `/loot` ne la produisant pas.
-- **Réactions au clic** (`Block::onAttack` : bloc musical, œuf de dragon, minerai de redstone) : non portées.
+- **Réactions au clic** (`Block::onAttack`) : cadre, pupitre et œuf de dragon portés. L'œuf de dragon suit
+  PMMP (seize essais à ±16 et ±8 blocs, particule 2010) sans relevé, la destination étant aléatoire. Bloc musical
+  et minerai de redstone : rien chez PMMP au clic gauche, non relevés sur BDS.
 - **Usure** : `durability::apply_damage` range les dégâts dans la méta de l'item, alors que PMMP les écrit
   dans la NBT (`Damage`, méta réseau 0). Chantier à part, à vérifier avec le vrai client.
 - **Au sol** : mc-rs ne calcule pas les collisions du joueur ; l'état vient du drapeau `VerticalCollision`
   de PlayerAuthInput (PMMP : `Entity::checkGroundState`).
-- **Explosions** : `explosion.rs` ignore la résistance ; seule l'incassabilité est lue dans les profils.
 - **Vérification dans BDS** (Ghidra) : à faire une fois l'analyse du binaire terminée.
 
 ## 5. Tests
 
 `block_break::tests` (temps de cassage, outils, Efficacité, épée, soie, XP des minerais, décisions BDS,
 usure ; drops de BDS : couverture de la palette, items connus du registre, outil et rang, Fortune, silex du
-gravier, nombre de bougies), `item_extra_data::tests`, `liquids::tests::water_states_follow_liquid_depth` (ordre des états
+gravier, nombre de bougies ; doubles dalles du pack vanilla), `block::tiles::tests` (lit, bannière, pot de
+fleurs, recette du pot à tessons, cases de la bibliothèque sculptée), `item_extra_data::tests`, `liquids::tests::water_states_follow_liquid_depth` (ordre des états
 d'eau vérifié dans la palette), `passive_entities::tests::xp_splits_like_pmmp`.
+
+Banc de parité : suites `casse-conteneurs` et `casse-tuiles` (§ 2 ter), à lancer ensemble avec
+`bds-capture parity -only casse-conteneurs,casse-tuiles`.

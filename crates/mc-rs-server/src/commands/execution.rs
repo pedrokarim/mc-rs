@@ -2473,19 +2473,34 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
 
         // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
-        let (writes, broken_colors, bed_entities) = {
+        let drops = self.server_state.game_rules.bool("doTileDrops");
+        let (writes, broken_drops, bed_entities) = {
             let Ok(mut cache) = self.chunk_cache.lock() else {
                 return 0;
             };
-            // Couleur des lits cassés, lue avant que leur block entity parte.
             let writes = {
                 let mut grid = CacheGrid(&mut cache);
                 block_writes::apply(&mut grid, changes, batch, destroy)
             };
-            let broken_colors: Vec<i8> = writes
+            // Drops des blocs cassés, lus dans leur tuile avant qu'elle parte (lit : un seul, de sa couleur ; BDS :
+            // méta 14 pour un lit posé par commande).
+            let mut rng = rand::thread_rng();
+            let tool = crate::block_break::HeldTool::hand();
+            let broken_drops: Vec<Vec<ItemStack>> = writes
                 .broken
                 .iter()
-                .map(|b| bed::color(cache.block_entity(b.pos)))
+                .map(|b| {
+                    if drops {
+                        crate::block::tiles::drop_stacks(
+                            cache.block_entity(b.pos),
+                            b.previous,
+                            &tool,
+                            &mut rng,
+                        )
+                    } else {
+                        Vec::new()
+                    }
+                })
                 .collect();
             for &pos in &writes.removed_beds {
                 cache.remove_block_entity(pos);
@@ -2521,14 +2536,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                         .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
                 );
             }
-            (writes, broken_colors, bed_entities)
+            (writes, broken_drops, bed_entities)
         };
         if writes.entries.is_empty() {
             return writes.changed;
         }
-        let drops = self.server_state.game_rules.bool("doTileDrops");
-        let mut rng = rand::thread_rng();
-        for (broken, color) in writes.broken.iter().zip(broken_colors) {
+        for (broken, stacks) in writes.broken.iter().zip(broken_drops) {
             let pos = broken.pos;
             let center = [
                 pos[0] as f32 + 0.5,
@@ -2548,22 +2561,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                     self.broadcast_compressed(packet_id::LEVEL_EVENT, &event);
                 }
             }
-            if !drops {
-                continue;
-            }
-            let stacks = if bed::is_bed(broken.previous) {
-                // Un seul lit, de la couleur de son block entity (BDS : méta 14 pour un lit posé par commande).
-                crate::item_registry::network_id("minecraft:bed")
-                    .map(|id| {
-                        let mut stack = ItemStack::new(id, 1, 0);
-                        stack.meta = color as u32;
-                        vec![stack]
-                    })
-                    .unwrap_or_default()
-            } else {
-                let tool = crate::block_break::HeldTool::hand();
-                crate::block_break::drop_stacks(broken.previous, &tool, &mut rng)
-            };
             for stack in stacks {
                 self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(stack, center));
             }

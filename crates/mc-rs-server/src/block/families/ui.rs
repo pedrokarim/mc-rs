@@ -139,6 +139,7 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
     Some(match short {
         // Le coffre piégé est dans `redstone::sources::TrappedChest`, qui reprend ce comportement.
         "chest" => &CHEST,
+        s if s.ends_with("copper_chest") => &CHEST,
         "barrel" => &BARREL,
         s if s.ends_with("shulker_box") => &SHULKER_BOX,
         "ender_chest" => &ENDER_CHEST,

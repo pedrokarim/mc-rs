@@ -320,7 +320,8 @@ fn flow_into_block(
     }
     // Bloc `POPPED` : cassé avec ses drops (PMMP `World::useBreakOn` sans joueur), `BROKEN` : détruit.
     if id != BLOCKS.air && block_liquid::liquid_reaction(id) == LiquidReaction::Popped {
-        for drop in crate::block_break::drop_stacks(
+        for drop in crate::block::tiles::drop_stacks(
+            w.block_entity(target),
             id,
             &crate::block_break::HeldTool::hand(),
             &mut rand::thread_rng(),

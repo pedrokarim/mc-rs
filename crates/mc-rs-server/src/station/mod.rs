@@ -255,6 +255,7 @@ pub fn on_placed(
     item: &ItemStack,
     face: crate::block::facing::Facing,
 ) {
+    crate::block::tiles::on_placed(w, pos, item);
     let id = w.get(pos);
     if shulker::is_shulker_box(crate::block::state::name(id)) {
         shulker::copy_from_item(w, pos, item, face);

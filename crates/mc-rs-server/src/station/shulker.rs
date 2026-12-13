@@ -39,7 +39,12 @@ pub fn fill_drops(be: Option<&BlockEntity>, block: u32, drops: &mut [ItemStack])
         .iter()
         .enumerate()
         .filter(|(_, item)| !item.is_air())
-        .filter_map(|(slot, item)| item_compound(item, slot as u8).map(NbtTag::Compound))
+        .filter_map(|(slot, item)| item_compound(item, slot as u8))
+        .map(|mut tag| {
+            // BDS écrit `WasPickedUp` dans chaque objet de la liste (harnais `casse-conteneurs/boite-de-shulker`).
+            tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
+            NbtTag::Compound(tag)
+        })
         .collect();
     for drop in drops
         .iter_mut()

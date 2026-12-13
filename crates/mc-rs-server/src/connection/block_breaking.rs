@@ -328,6 +328,17 @@ impl Connection {
         let swing = crate::combat_packets::arm_swing(self.entity_runtime_id);
         self.broadcasts.push((packet_id::ANIMATE, swing));
 
+        // `Block::onAttack` (cadre garni et pupitre : l'objet tombe ; œuf de dragon : téléporté).
+        let creative = self.gamemode == 1;
+        let attacked = self.chunk_cache.lock().is_ok_and(|mut cache| {
+            let id = cache.get_block(pos[0], pos[1], pos[2]);
+            let mut w = crate::block::world::BlockWorld::new(&mut cache);
+            crate::block::behavior::on_attack(&mut w, pos, id, creative)
+        });
+        if attacked {
+            return true;
+        }
+
         // Feu sur la face visée : éteint (PMMP `BlockTypeTags::FIRE`).
         let side_pos = side(pos, face);
         let side_id = self
@@ -507,16 +518,23 @@ impl Connection {
 
         // `doTileDrops` à faux : rien ne tombe (banc de parité, `survie-regles/sans-drops-de-blocs`).
         // shortcut: l'XP des minerais reste lâchée avec la règle à faux, à mesurer sur BDS avec un minerai cassé
-        let mut drops = if finite_resources && self.game_rules.bool("doTileDrops") {
-            block_break::drop_stacks(target, &tool, &mut rand::thread_rng())
+        // Drops lus dans la tuile (lit, bannière, pot, cadre, boîte de Shulker…) : `block::tiles`.
+        let drops = if finite_resources && self.game_rules.bool("doTileDrops") {
+            match self.chunk_cache.lock() {
+                Ok(mut cache) => {
+                    let w = crate::block::world::BlockWorld::new(&mut cache);
+                    crate::block::tiles::drop_stacks(
+                        w.block_entity(pos),
+                        target,
+                        &tool,
+                        &mut rand::thread_rng(),
+                    )
+                }
+                Err(_) => Vec::new(),
+            }
         } else {
             Vec::new()
         };
-        // Boîte de Shulker : son contenu part dans l'objet lâché.
-        if let Ok(mut cache) = self.chunk_cache.lock() {
-            let w = crate::block::world::BlockWorld::new(&mut cache);
-            crate::station::shulker::fill_drops(w.block_entity(pos), target, &mut drops);
-        }
         let xp = if finite_resources {
             profile.xp_drop(&tool, &mut rand::thread_rng())
         } else {
