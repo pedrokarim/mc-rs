@@ -155,6 +155,9 @@ impl WorldState {
                 (LEVEL_EVENT_START_THUNDER, WEATHER_FULL_INTENSITY),
             ],
             (true, false) if self.is_thundering => vec![(LEVEL_EVENT_STOP_THUNDER, 0)],
+            // Pluie demandée sous la pluie : BDS 1.26.70.3 n'envoie rien (banc, `pluie-puis-nether` rejoué sur
+            // le même monde).
+            (true, false) if self.is_raining => Vec::new(),
             (true, false) => vec![(LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY)],
             (false, _) => vec![(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)],
         };
@@ -268,6 +271,15 @@ mod tests {
         assert!(weather.is_thunderstorm());
         advance_game_ticks(&mut weather, 1);
         assert!(!weather.is_thunderstorm());
+    }
+
+    #[test]
+    fn rain_during_rain_sends_nothing() {
+        let mut weather = WorldState::new(false, false);
+        weather.restore_weather(true, false);
+        assert!(weather.set_weather(true, false).is_empty());
+        assert!(weather.is_raining);
+        assert_eq!(weather.rain_level, 1.0);
     }
 
     #[test]

@@ -274,7 +274,8 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001
-  puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun.
+  puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun. Sous la pluie, `/weather rain`
+  n'envoie rien chez BDS 1.26.70.3 ; mc-rs renvoyait le 3001 (`pluie-puis-nether` rejoué sur le même monde).
 - `/tp` : `MovePlayer` en mode téléportation avec la position des yeux à 1,62 au-dessus des pieds, `OnGround`
   faux, cause 3 (commande) et type d'acteur source 1. mc-rs envoyait la position des pieds.
   Sans le verrou de PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route
