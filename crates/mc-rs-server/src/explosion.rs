@@ -172,6 +172,9 @@ pub fn breaks(id: u32) -> bool {
         && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
 }
 
+/// PMMP `Explosion::DEFAULT_FIRE_CHANCE` : chance de feu d'une explosion incendiaire, par bloc touché.
+pub const DEFAULT_FIRE_CHANCE: f32 = 1.0 / 3.0;
+
 /// PMMP `Explosion` : nombre de rayons par arête du cube et longueur d'un pas.
 const RAYS: i32 = 16;
 const STEP_LEN: f32 = 0.3;

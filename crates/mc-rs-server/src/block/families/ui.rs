@@ -6,7 +6,9 @@
 use super::oriented::{self, place_facing_opposite};
 use super::player_facing;
 use crate::block::bed;
-use crate::block::behavior::{Behavior, InteractContext, PlaceContext, Transaction, UiRequest};
+use crate::block::behavior::{
+    Behavior, InteractContext, ItemChange, PlaceContext, Transaction, UiRequest,
+};
 use crate::block::facing::Facing;
 use crate::block::physics;
 use crate::block::state;
@@ -155,6 +157,7 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
         "campfire" | "soul_campfire" => &crate::station::campfire::CAMPFIRE,
         "crafter" => &crate::station::crafter::CRAFTER,
         "bed" => &BED,
+        "respawn_anchor" => &RESPAWN_ANCHOR,
         _ => return None,
     })
 }
@@ -216,9 +219,12 @@ impl Behavior for Bed {
         let Some(player) = ctx.player else {
             return true;
         };
-        // shortcut: hors de l'Overworld le lit devrait exploser (dragonfly `Bed::Activate` ; PMMP n'a qu'un monde), à
-        // faire quand un bloc pourra déclencher une explosion
+        // Hors de l'Overworld, le lit explose (Allay `BlockBedBaseComponentImpl::onInteract`, dragonfly
+        // `Bed::Activate`), sauf si la règle `respawnBlocksExplode` est à faux.
         if w.dimension() != 0 {
+            if w.rules().respawn_blocks_explode {
+                explode(w, pos);
+            }
             return true;
         }
         let Some(other) = Self::other_half(w, pos, id) else {
@@ -276,6 +282,59 @@ impl Behavior for Bed {
         w.remove(pos);
     }
 }
+
+/// Explosion d'un bloc de réapparition utilisé hors de sa dimension : rayon 5, incendiaire.
+fn explode(w: &mut BlockWorld, pos: [i32; 3]) {
+    let hit = crate::block::entities::explode_block(
+        w,
+        pos,
+        crate::explosion::ExplosionSource::RespawnAnchor,
+    );
+    w.spawn(crate::block::world::EntityRequest::Explosion(hit));
+}
+
+/// Ancre de réapparition (PMMP `RespawnAnchor`, Allay `BlockRespawnAnchorBaseComponentImpl`) : la pierre lumineuse
+/// la charge (quatre charges au plus) ; chargée, elle explose hors du Nether. Relevé sur BDS 1.26.70.3 (harnais
+/// `survie-regles/ancre-explose` et `ancre-inerte`) : à `respawnBlocksExplode` faux, le clic ne fait rien.
+pub struct RespawnAnchor;
+
+const MAX_ANCHOR_CHARGES: i32 = 4;
+
+impl Behavior for RespawnAnchor {
+    fn on_interact(
+        &self,
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        id: u32,
+        ctx: &mut InteractContext,
+    ) -> bool {
+        let charges = state::get_int(id, "respawn_anchor_charge").unwrap_or(0);
+        if ctx.item_short() == "glowstone" && charges < MAX_ANCHOR_CHARGES {
+            if let Some(next) = state::with_int(id, "respawn_anchor_charge", charges + 1) {
+                w.set(pos, next);
+                w.sound("respawn_anchor.charge", crate::block::world::center(pos));
+                w.notify_redstone(pos);
+                ctx.item_change = ItemChange::Consume(1);
+            }
+            return true;
+        }
+        if charges == 0 || ctx.player.is_none() {
+            return false;
+        }
+        if w.dimension() != crate::dimensions::DimensionId::Nether as i32 {
+            if w.rules().respawn_blocks_explode {
+                explode(w, pos);
+            }
+            return true;
+        }
+        // shortcut: dans le Nether, l'ancre chargée devrait devenir le point de réapparition du joueur (message
+        // `tile.respawn_anchor.respawnSet`, une charge prise à chaque réapparition) ; à faire avec un harnais qui
+        // relève BDS dans le Nether
+        false
+    }
+}
+
+static RESPAWN_ANCHOR: RespawnAnchor = RespawnAnchor;
 
 #[cfg(test)]
 mod tests {

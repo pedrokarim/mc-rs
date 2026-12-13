@@ -2164,7 +2164,7 @@ fn send_block_effects(
             for conn in connections.values_mut() {
                 conn.take_block_entity_hit(hit);
             }
-            if let crate::block::entities::Damage::Explosion { center, size } = hit.damage {
+            if let crate::block::entities::Damage::Explosion { center, size, .. } = hit.damage {
                 explosions.push((hit.dimension, center, size / 2.0));
             }
         }
@@ -2229,6 +2229,16 @@ fn send_block_effects(
                 } => {
                     for conn in connections.values_mut() {
                         conn.receive_beacon_effects(out.dimension, position, radius, &effects);
+                    }
+                }
+                EntityRequest::Explosion(hit) => {
+                    for conn in connections.values_mut() {
+                        conn.take_block_entity_hit(&hit);
+                    }
+                    if let crate::block::entities::Damage::Explosion { center, size, .. } =
+                        hit.damage
+                    {
+                        explosions.push((hit.dimension, center, size / 2.0));
                     }
                 }
                 request => {
@@ -2633,6 +2643,9 @@ fn apply_explosion(
     // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
     let griefing = explosion.break_blocks
         && (mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper);
+    // Objets lâchés : une fois sur `rayon` par bloc cassé (BDS 1.26.70.3, creeper : 9 objets pour 24 blocs ;
+    // harnais `survie-regles/creeper-decroissance`).
+    let mut drops = Vec::new();
     let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
         let mut result = explosion.compute_result(|x, y, z| {
             Some(crate::explosion::blast_resistance(cache.get_block(x, y, z)))
@@ -2640,7 +2653,16 @@ fn apply_explosion(
         result
             .blocks_destroyed
             .retain(|b| crate::explosion::breaks(cache.get_block(b[0], b[1], b[2])));
+        let do_tile_drops = cache.block_updates.rules.do_tile_drops;
+        let mut rng = rand::thread_rng();
         for b in &result.blocks_destroyed {
+            let id = cache.get_block(b[0], b[1], b[2]);
+            if do_tile_drops && rand::Rng::gen::<f32>(&mut rng) < 1.0 / explosion.radius {
+                let tool = crate::block::entities::explosion_tool(id);
+                for item in crate::block_break::drop_stacks(id, &tool, &mut rng) {
+                    drops.push((crate::block::world::center(*b), item));
+                }
+            }
             cache.set_block(b[0], b[1], b[2], air);
         }
         result.blocks_destroyed
@@ -2707,6 +2729,16 @@ fn apply_explosion(
                 raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
             }
         }
+    }
+
+    for (position, item) in drops {
+        spawn_and_broadcast_item_entity(
+            "explosion",
+            connections,
+            raknet,
+            item_entities,
+            PendingItemEntitySpawn::with_scatter(item, position).with_dimension(dimension),
+        );
     }
 
     // 3) Dégâts radiaux aux joueurs de la dimension (knockback depuis le centre de l'explosion).

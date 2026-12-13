@@ -73,7 +73,18 @@ fn spawn_packets(subject: &Connection) -> Vec<(u32, Vec<u8>)> {
         (packet_id::ADD_PLAYER, subject.add_player_packet()),
         (packet_id::SET_ACTOR_DATA, subject.metadata_packet()),
     ];
-    packets.extend(subject.equipment_packets());
+    // BDS 1.26.70.3 n'envoie pas l'armure d'un joueur qui n'en porte pas (harnais `survie-regles/armure-visible`).
+    let bare = subject
+        .inventory
+        .armor
+        .iter()
+        .all(|slot| slot.item.is_air());
+    packets.extend(
+        subject
+            .equipment_packets()
+            .into_iter()
+            .filter(|(id, _)| !(bare && *id == packet_id::MOB_ARMOR_EQUIPMENT)),
+    );
     packets
 }
 

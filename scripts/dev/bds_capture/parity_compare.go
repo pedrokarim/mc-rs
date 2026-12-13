@@ -382,8 +382,36 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 		}
 	case "count":
 		return []any{fmt.Sprintf("%d paquet(s)", len(items))}
+	case "sum":
+		total := 0.0
+		for _, it := range items {
+			total += sumNumbers(it)
+		}
+		return []any{total}
 	}
 	return items
+}
+
+// sumNumbers : somme des nombres d'une valeur (champs gardés par Fields), pour l'ordre `sum`.
+func sumNumbers(v any) float64 {
+	switch x := v.(type) {
+	case map[string]any:
+		t := 0.0
+		for _, e := range x {
+			t += sumNumbers(e)
+		}
+		return t
+	case []any:
+		t := 0.0
+		for _, e := range x {
+			t += sumNumbers(e)
+		}
+		return t
+	}
+	if f, ok := number(v); ok {
+		return f
+	}
+	return 0
 }
 
 // rateObservation : pour chaque type de paquet, nombre par seconde et par entité distincte.

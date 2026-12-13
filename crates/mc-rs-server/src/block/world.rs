@@ -27,6 +27,13 @@ pub struct Rules {
     pub do_tile_drops: bool,
     /// Règle `tntExplodes`.
     pub tnt_explodes: bool,
+    /// Règle `tntExplosionDropDecay` : à vrai, un bloc cassé par la TNT ne lâche ses objets qu'une fois sur
+    /// `rayon` ; à faux (défaut), il les lâche toujours.
+    pub tnt_explosion_drop_decay: bool,
+    /// Règle `respawnBlocksExplode` : l'ancre de réapparition explose hors du Nether.
+    pub respawn_blocks_explode: bool,
+    /// Règle `projectilesCanBreakBlocks` : un projectile casse le pot décoré et la fleur de chorus qu'il touche.
+    pub projectiles_can_break_blocks: bool,
     /// Baisse de la lumière du ciel selon l'heure (PMMP `World::getSkyLightReduction`, 0 à 11).
     pub sky_light_reduction: u8,
     /// Angle du soleil en radians (vanilla `Level::getSunAngle`, 0 à midi ; capteur de lumière).
@@ -48,6 +55,9 @@ impl Default for Rules {
             do_fire_tick: true,
             do_tile_drops: true,
             tnt_explodes: true,
+            tnt_explosion_drop_decay: false,
+            respawn_blocks_explode: true,
+            projectiles_can_break_blocks: true,
             sky_light_reduction: 0,
             sun_angle: 0.0,
             raining: false,
@@ -82,6 +92,8 @@ pub enum EntityRequest {
         position: [f32; 3],
         motion: [f32; 3],
     },
+    /// Explosion d'un bloc (ancre de réapparition, lit) : dégâts et recul à infliger aux joueurs et aux mobs.
+    Explosion(super::entities::Hit),
     /// Effets d'une balise pour les joueurs à moins de `radius` blocs à l'horizontale (dragonfly
     /// `broadcastBeaconEffects`, toute la hauteur du monde).
     BeaconEffects {

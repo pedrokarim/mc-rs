@@ -10,6 +10,7 @@ use mc_rs_proto::packets::player::{
 use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 
 use super::behavior;
+use super::facing::Facing;
 use super::families::{fire, gravity};
 use super::physics;
 use super::state;
@@ -235,6 +236,7 @@ pub struct Broadcast {
 }
 
 /// Dégâts à infliger aux joueurs : par une explosion ou par un bloc qui tombe.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Hit {
     pub dimension: i32,
     /// L'entité qui frappe (TNT, bloc qui tombe), pour l'attaquant et le recul.
@@ -243,10 +245,16 @@ pub struct Hit {
     pub damage: Damage,
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub enum Damage {
     /// PMMP `Explosion::explodeB` : dégâts selon la distance au centre, sur `size` blocs (deux fois le rayon de
     /// l'explosion).
-    Explosion { center: [f32; 3], size: f32 },
+    /// `by_block` : l'explosion vient d'un bloc (ancre, lit), cause `BLOCK_EXPLOSION` sans attaquant.
+    Explosion {
+        center: [f32; 3],
+        size: f32,
+        by_block: bool,
+    },
     /// PMMP `FallingBlock::onHitGround` : entités dans la boîte du bloc à l'arrivée.
     FallingBlock { amount: f32 },
 }
@@ -255,7 +263,7 @@ impl Damage {
     /// Dégâts reçus par une entité dont les pieds sont en `feet`, `None` hors de portée.
     pub fn amount_at(&self, source: [f32; 3], feet: [f32; 3]) -> Option<f32> {
         match *self {
-            Damage::Explosion { center, size } => {
+            Damage::Explosion { center, size, .. } => {
                 let d = ((feet[0] - center[0]).powi(2)
                     + (feet[1] - center[1]).powi(2)
                     + (feet[2] - center[2]).powi(2))
@@ -412,11 +420,12 @@ impl BlockEntities {
                 });
                 vec![add]
             }
-            // Items, flèches et effets de balise : gérés par la boucle principale (entités et joueurs).
+            // Items, flèches, effets de balise et explosions : gérés par la boucle principale (entités et joueurs).
             EntityRequest::TakeItem { .. }
             | EntityRequest::ThrowItem { .. }
             | EntityRequest::Arrow { .. }
-            | EntityRequest::BeaconEffects { .. } => Vec::new(),
+            | EntityRequest::BeaconEffects { .. }
+            | EntityRequest::Explosion(_) => Vec::new(),
         };
         Broadcast { dimension, packets }
     }
@@ -626,7 +635,7 @@ fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) 
 /// Outil de l'explosion pour les drops (PMMP `Explosion::explodeB`) : les blocs qui se cassent à la pioche
 /// (`BlockBreakInfo::isExplosionHarvestable`) rendent les drops d'un outil compatible sans enchantement, les autres
 /// ceux de la main. BDS 1.26.66.1 : la pierre cassée par un wagonnet à TNT rend de la pierre taillée.
-fn explosion_tool(id: u32) -> HeldTool {
+pub(crate) fn explosion_tool(id: u32) -> HeldTool {
     use crate::block_break::tool_type;
     let harvestable =
         crate::block_break::profile(id).is_some_and(|p| p.tool_type & tool_type::PICKAXE != 0);
@@ -640,6 +649,10 @@ fn explosion_tool(id: u32) -> HeldTool {
     }
 }
 
+/// Explosion de TNT (bloc amorcé, wagonnet) : rien sans la règle `tntExplodes`, sinon `blast`. Les blocs cassés
+/// lâchent toujours leurs objets, une fois sur `rayon` avec `tntExplosionDropDecay` (BDS 1.26.70.3, cube de terre
+/// de 5 × 5 × 5 : 121 terres sur 121 blocs à faux, 29 à vrai ; harnais `survie-regles/tnt-sans-decroissance` et
+/// `tnt-decroissance`).
 pub(crate) fn explode(
     w: &mut BlockWorld,
     dim: i32,
@@ -656,6 +669,55 @@ pub(crate) fn explode(
         radius,
         ..crate::explosion::Explosion::new(crate::explosion::ExplosionSource::Tnt, middle)
     };
+    let drop_chance = if w.rules().tnt_explosion_drop_decay {
+        1.0 / radius
+    } else {
+        1.0
+    };
+    Some(blast(
+        w,
+        dim,
+        explosion,
+        source as u64,
+        Some(remove),
+        drop_chance,
+    ))
+}
+
+/// Explosion d'un bloc qui part avec elle (PMMP `RespawnAnchor::explode` : le bloc est remplacé par de l'air, puis
+/// une explosion incendiaire de `source` au centre du bloc). Relevé sur BDS 1.26.70.3 pour l'ancre (harnais
+/// `survie-regles/ancre-explose`) : particule de puissance 5, blocs cassés, feu, objets lâchés une fois sur `rayon`.
+pub(crate) fn explode_block(
+    w: &mut BlockWorld,
+    pos: [i32; 3],
+    source: crate::explosion::ExplosionSource,
+) -> Hit {
+    w.set(pos, BLOCKS.air);
+    let explosion = crate::explosion::Explosion {
+        fire_chance: crate::explosion::DEFAULT_FIRE_CHANCE,
+        ..crate::explosion::Explosion::new(source, center(pos))
+    };
+    let drop_chance = 1.0 / explosion.radius;
+    let dim = w.dimension();
+    let mut hit = blast(w, dim, explosion, u64::MAX, None, drop_chance);
+    if let Damage::Explosion { by_block, .. } = &mut hit.damage {
+        *by_block = true;
+    }
+    hit
+}
+
+/// PMMP `Explosion::explodeA` puis `explodeB` : rayons, particules, son, blocs cassés (la TNT touchée s'allume),
+/// objets lâchés avec la probabilité `drop_chance`, feu posé sur les blocs touchés dont le dessous porte, et les
+/// dégâts à infliger. `remove` retire l'entité qui explose, entre les particules et le son.
+fn blast(
+    w: &mut BlockWorld,
+    dim: i32,
+    explosion: crate::explosion::Explosion,
+    source_id: u64,
+    remove: Option<(u32, Vec<u8>)>,
+    drop_chance: f32,
+) -> Hit {
+    let middle = explosion.center;
     // Rayons de PMMP `Explosion::explodeA`. Depuis un liquide, aucun bloc ne casse : sa résistance (500) arrête
     // chaque rayon dès le bloc du centre (BDS 1.26.66.1 : wagonnet à TNT qui explose dans la lave, dalle intacte,
     // harnais `invocations/wagonnet-tnt-lave`).
@@ -663,10 +725,17 @@ pub(crate) fn explode(
         w.is_loaded([x, y, z])
             .then(|| crate::explosion::blast_resistance(w.get([x, y, z])))
     });
+    let fire: Vec<[i32; 3]> = std::mem::take(&mut result.fire_positions)
+        .into_iter()
+        .filter(|&pos| {
+            physics::support(w.get(Facing::Down.side(pos)), Facing::Up).is_full()
+                && (w.get(pos) == BLOCKS.air || crate::explosion::breaks(w.get(pos)))
+        })
+        .collect();
     result
         .blocks_destroyed
         .retain(|&pos| crate::explosion::breaks(w.get(pos)));
-    // Donnée de la particule : la puissance (4), relevée sur BDS 1.26.66.1 (harnais `evenements/explosion-de-tnt`).
+    // Donnée de la particule : la puissance (4), relevée sur BDS 1.26.66.1 (harnais `evenements/explosion-de-tnt`).
     w.level_event(
         LevelEvent::PARTICLE_EXPLODE,
         middle,
@@ -679,9 +748,10 @@ pub(crate) fn explode(
         &result.blocks_destroyed,
     );
     w.packet(packet_id::LEVEL_EVENT_GENERIC, blocks.encode());
-    w.packet(remove.0, remove.1);
+    if let Some(remove) = remove {
+        w.packet(remove.0, remove.1);
+    }
     w.sound(LevelSoundEvent::EXPLODE, middle);
-    let chance = 1.0 / explosion.radius;
     for pos in result.blocks_destroyed {
         let id = w.get(pos);
         if matches!(state::short_name(id), "tnt" | "underwater_tnt") {
@@ -689,7 +759,7 @@ pub(crate) fn explode(
             fire::Tnt::ignite(w, pos, fuse);
             continue;
         }
-        if w.rules().do_tile_drops && rand::random::<f32>() < chance {
+        if w.rules().do_tile_drops && rand::random::<f32>() < drop_chance {
             let tool = explosion_tool(id);
             let mut drops = crate::block_break::drop_stacks(id, &tool, &mut rand::thread_rng());
             crate::station::shulker::fill_drops(w.block_entity(pos), id, &mut drops);
@@ -701,15 +771,22 @@ pub(crate) fn explode(
         crate::block::behavior::on_tile_destroyed(w, pos, id);
         w.set(pos, BLOCKS.air);
     }
-    Some(Hit {
+    // PMMP `explodeB` : le bloc touché devient du feu si son dessous porte entièrement (lu avant la casse).
+    for pos in fire {
+        if w.get(pos) == BLOCKS.air {
+            w.set(pos, BLOCKS.get("minecraft:fire"));
+        }
+    }
+    Hit {
         dimension: dim,
-        source_id: source as u64,
+        source_id,
         source_position: middle,
         damage: Damage::Explosion {
             center: middle,
             size: explosion.radius * 2.0,
+            by_block: false,
         },
-    })
+    }
 }
 
 /// Sauvegarde avec le monde (`entity_storage`).
@@ -775,6 +852,7 @@ mod tests {
         let damage = Damage::Explosion {
             center: [0.5, y as f32 + 0.5, 0.5],
             size: 8.0,
+            by_block: false,
         };
         assert!(damage
             .amount_at([0.0; 3], [0.5, y as f32, 0.5])

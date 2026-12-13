@@ -137,20 +137,30 @@ impl Connection {
         let Some(damage) = hit.damage.amount_at(hit.source_position, feet) else {
             return;
         };
-        let (cause, actor_type) = match hit.damage {
-            Damage::Explosion { .. } => (DamageCause::EntityExplosion, "minecraft:tnt"),
-            Damage::FallingBlock { .. } => (DamageCause::FallingBlock, "minecraft:falling_block"),
+        let mut source = match hit.damage {
+            // PMMP `Explosion::explodeB` : un bloc qui explose ne donne pas d'attaquant.
+            Damage::Explosion { by_block: true, .. } => {
+                DamageSource::new(DamageCause::BlockExplosion, damage)
+            }
+            _ => {
+                let (cause, actor_type) = match hit.damage {
+                    Damage::Explosion { .. } => (DamageCause::EntityExplosion, "minecraft:tnt"),
+                    Damage::FallingBlock { .. } => {
+                        (DamageCause::FallingBlock, "minecraft:falling_block")
+                    }
+                };
+                let attacker = Attacker {
+                    runtime_id: hit.source_id,
+                    position: hit.source_position,
+                    kind: AttackerKind::Object {
+                        actor_type: actor_type.to_string(),
+                    },
+                };
+                DamageSource::by_entity(attacker, cause, damage, 0, 0)
+            }
         };
-        let attacker = Attacker {
-            runtime_id: hit.source_id,
-            position: hit.source_position,
-            kind: AttackerKind::Object {
-                actor_type: actor_type.to_string(),
-            },
-        };
-        let mut source = DamageSource::by_entity(attacker, cause, damage, 0, 0);
         self.attack(&mut source);
-        if let Damage::Explosion { center, size } = hit.damage {
+        if let Damage::Explosion { center, size, .. } = hit.damage {
             let d = [
                 feet[0] - center[0],
                 feet[1] - center[1],
@@ -1964,6 +1974,10 @@ impl Connection {
     }
 
     /// Fin de tick : métadonnées et équipement changés partent à tous ceux qui voient le joueur.
+    // shortcut: un seul MobArmorEquipment par tick, avec toute l'armure ; BDS 1.26.70.3 en envoie un par pièce
+    // changée, dans l'ordre des changements (plastron puis casque posés par deux `/replaceitem` : deux paquets ;
+    // `/clear` : casque retiré, puis plastron). À reprendre en suivant chaque écriture d'une case d'armure
+    // (harnais `survie-regles/armure-visible`)
     pub(crate) fn flush_player_state(&mut self) {
         self.announce_armor_changes();
         if self.player.metadata_dirty && self.is_in_game() {

@@ -193,9 +193,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   0xBB` (l'ancien 0x12B était un ID fantôme). Le 2026-10-25, l'UpdateAbilities envoyé à un joueur en survie
   est identique à celui de BDS 1.26.52.3 (hors identifiant d'entité). À reconfirmer si réapparition.
 - **Règles de jeu** : envoyées au client (40, comme BDS 1.26.70.3). Celles que le serveur applique sont mesurées contre
-  BDS par la suite `survie-regles` ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
-  `maxCommandChainLength`, `doInsomnia`, `respawnBlocksExplode`, `recipesUnlock`, `doLimitedCrafting`,
-  `projectilesCanBreakBlocks`, `tntExplosionDropDecay` et `invisibleArmor` (1.26.70, effet non relevé sur BDS)
+  BDS par la suite `survie-regles` (dont `projectilesCanBreakBlocks`, `tntExplosionDropDecay`, `respawnBlocksExplode` et
+  `invisibleArmor`, qui n'agit que chez le client) ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
+  `maxCommandChainLength`, `recipesUnlock` et `doLimitedCrafting`
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Règles de jeu »).
 - Écarts restants avec BDS et méthode de comparaison : [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md)
 

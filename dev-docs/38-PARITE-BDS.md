@@ -423,8 +423,8 @@ auprès des services de Minecraft (`xbox_auth.rs`), et la suite demande un accè
 
 ### Règles de jeu
 
-Les 39 règles de BDS partent au client dans StartGame, et une à une dans GameRulesChanged quand elles changent.
-Côté serveur, au 5 décembre 2026 :
+Les 40 règles de BDS 1.26.70.3 partent au client dans StartGame, et une à une dans GameRulesChanged quand elles
+changent. Côté serveur, au 13 décembre 2026 :
 
 | Règle | Harnais de `survie-regles` | Ce qui est mesuré |
 |---|---|---|
@@ -441,20 +441,37 @@ Côté serveur, au 5 décembre 2026 :
 | `doMobLoot` | `sans-butin` | vache tuée, ni objet ni orbe |
 | `doEntityDrops` | `kill-wagonnet` | BDS lâche quand même le wagonnet tué par `/kill` |
 | `tntExplodes` | `tnt-inerte` | la TNT alimentée reste un bloc |
+| `tntExplosionDropDecay` | `tnt-sans-decroissance`, `tnt-decroissance` | à faux, les 26 blocs d'un cube de terre autour de la TNT lâchent tous leur objet ; à vrai, un sur quatre (1/rayon), une trentaine sur 122 dans un cube de 5 × 5 × 5 |
 | `doFireTick` | `feu-sans-tick` | à la vitesse 100, le feu ne s'étend pas aux planches |
 | `mobGriefing` | `creeper-sans-degats` | le creeper explose sans casser de bloc |
 | `pvp` | `sans-pvp` | le coup du second joueur n'a pas d'effet |
 | `sendCommandFeedback` | `commandes-muettes` | ni réponse au joueur, ni sortie dans la console |
+| `projectilesCanBreakBlocks` | `projectiles-cassent`, `projectiles-sans-casse` | à vrai, la flèche (distributeur ou arc) et la boule de neige brisent le pot décoré (quatre briques, son `shatter_pot`) et la fleur de chorus, le trident casse la pointe de dripstone (la flèche non) ; à faux, rien ne casse. Au relevé, l'œuf et la charge de vent d'un distributeur brisent aussi le pot |
+| `respawnBlocksExplode` | `ancre-explose`, `ancre-inerte`, `lit-nether` | l'ancre chargée utilisée hors du Nether et le lit utilisé dans le Nether explosent (rayon 5, feu) ; à faux, le clic ne fait rien ; la pierre lumineuse charge l'ancre |
 | `showCoordinates`, `showDaysPlayed`, `locatorbar` | `regles-du-client`, `gamerule-joueur` | GameRulesChanged envoyé, la règle agit chez le client |
+| `invisibleArmor` | `armure-visible`, `armure-invisible` | BDS envoie les mêmes MobArmourEquipment à vrai et à faux : la règle n'agit que chez le client |
 | `randomTickSpeed` | suite `survie-cultures` | rythme des ticks aléatoires |
 
+Hors règle, `creeper-decroissance` mesure la décroissance des autres explosions : le creeper fait lâcher un bloc
+cassé sur trois (1/rayon), quelle que soit la règle. L'ancre et le lit lâchent aussi un bloc sur `rayon`.
+
 Appliquées sans harnais : `doWeatherCycle` (la météo change en plusieurs minutes de jeu),
-`playersSleepingPercentage`, `functionCommandLimit`. Seul le client se sert de `playerWaypoints`, `showTags`,
-`showBorderEffect` et `showRecipeMessages`. Restent sans effet dans mc-rs : `commandBlockOutput`,
-`commandBlocksEnabled` et `maxCommandChainLength` (mc-rs n'exécute pas les blocs de commande), `doInsomnia` (pas
-d'apparition de phantoms), `respawnBlocksExplode` (l'ancre de réapparition n'explose pas), `recipesUnlock`,
-`doLimitedCrafting`, `projectilesCanBreakBlocks`, `tntExplosionDropDecay` et `invisibleArmor`, ajoutée en 1.26.70
-(armure des joueurs masquée ; envoyée comme BDS, effet pas encore relevé).
+`playersSleepingPercentage`, `functionCommandLimit`, et `doInsomnia` : à faux, le compteur de temps sans repos
+reste à 1 et aucun phantom n'apparaît (`connection/sleep.rs`, `mob_spawner/phantom.rs`, d'après BDS 1.26.66.1).
+Un harnais demanderait trois jours de jeu sans dormir (72 000 ticks, une heure), aucune commande ne réglant ce
+compteur. Seul le client se sert de `playerWaypoints`, `showTags`, `showBorderEffect` et `showRecipeMessages`.
+Restent sans effet dans mc-rs : `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength` (mc-rs
+n'exécute pas les blocs de commande), `recipesUnlock` et `doLimitedCrafting`.
+
+Écarts relevés en chemin, laissés ouverts :
+
+- BDS regroupe les objets lâchés par une explosion en piles de 16 au plus (121 terres en 8 objets au sol), mc-rs
+  fait apparaître un objet par bloc. Les harnais d'explosion comparent donc la somme des objets (ordre `sum`).
+- Dans le Nether, l'ancre chargée ne devient pas encore le point de réapparition (shortcut dans
+  `block/families/ui.rs`).
+- Les tessons d'un pot ne sont pas gardés : brisé, il lâche toujours quatre briques.
+- mc-rs envoie un MobArmourEquipment par tick avec toute l'armure, BDS un par pièce changée, dans l'ordre des
+  changements (écart connu des deux harnais d'armure).
 
 ### Écarts de survie corrigés dans mc-rs
 
@@ -1087,6 +1104,10 @@ Lancement du 12 décembre 2026 :
 | `survie-regles` | 23 / 23 | |
 | refus (trois suites) | 6 / 6 | |
 
+Le 13 décembre 2026, `survie-regles` relancée seule avec dix harnais de plus (projectiles, décroissance des
+explosions, ancre et lit, armure) : 31 harnais réussis sur 33. Les deux échecs, `armure-visible` et
+`armure-invisible`, sont l'écart connu de l'envoi de l'armure (un paquet par tick chez mc-rs, un par pièce chez BDS).
+
 La régénération calée sur la règle de Java a fait passer `zombie-attaque`, `avant-depart`, `reconnexion` et
 `redemarrage`, qui échouaient d'un point de santé selon le lancement. En redstone passent de bout en bout contre
 BDS, au tick près ou à la tolérance dite : fil et puissance, répéteurs, torche, comparateur, boutons, plaques,
@@ -1488,6 +1509,16 @@ Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis l
 | `feu-sans-tick` | regles | réussi |  |
 | `creeper-sans-degats` | regles | réussi |  |
 | `sans-pvp` | regles | réussi |  |
+| `projectiles-cassent` | regles | réussi |  |
+| `projectiles-sans-casse` | regles | réussi |  |
+| `tnt-sans-decroissance` | regles | réussi |  |
+| `tnt-decroissance` | regles | réussi |  |
+| `creeper-decroissance` | regles | réussi |  |
+| `ancre-explose` | regles | réussi |  |
+| `ancre-inerte` | regles | réussi |  |
+| `lit-nether` | regles | réussi |  |
+| `armure-visible` | regles | **échoué** | écart connu : un MobArmourEquipment par tick chez mc-rs, un par pièce changée chez BDS |
+| `armure-invisible` | regles | **échoué** | écart connu : un MobArmourEquipment par tick chez mc-rs, un par pièce changée chez BDS |
 
 ### Détail des écarts
 

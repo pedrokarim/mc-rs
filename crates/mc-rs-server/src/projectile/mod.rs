@@ -935,7 +935,13 @@ impl Projectile {
                         continue;
                     }
                 }
-                HitObject::Block(block) => self.on_hit_block(block, events),
+                HitObject::Block(block) => {
+                    if self.on_hit_block(block, cache, events) {
+                        // Bloc cassé par le projectile : la flèche poursuit sa course (BDS 1.26.70.3, flèche qui
+                        // brise un pot puis se plante dans le mur derrière).
+                        break;
+                    }
+                }
             }
             self.on_ground = true;
             if self.motion == motion_before {
@@ -1233,11 +1239,24 @@ impl Projectile {
         false
     }
 
-    /// `Projectile::onHitBlock` et ses surcharges.
-    fn on_hit_block(&mut self, block: [i32; 3], events: &mut Vec<Event>) {
+    /// `Projectile::onHitBlock` et ses surcharges. `true` si le projectile a cassé le bloc et vole encore.
+    fn on_hit_block(
+        &mut self,
+        block: [i32; 3],
+        cache: &mut ChunkCache,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        // shortcut: les autres `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cloche, cible) ne
+        // sont pas branchés, à ajouter dans `block::projectile_hit` quand un harnais les mesurera
+        let broken = crate::block::projectile_hit::break_on_impact(
+            &mut crate::block::world::BlockWorld::new(cache),
+            block,
+            self.kind == ProjectileKind::Trident,
+        );
+        if broken && matches!(self.kind, ProjectileKind::Arrow | ProjectileKind::Trident) {
+            return true;
+        }
         self.block_hit = Some(block);
-        // shortcut: `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cloche, cible) appartient
-        // aux blocs, à brancher quand ils auront un crochet d'impact.
         match self.kind {
             ProjectileKind::Arrow => {
                 let payload = combat_packets::encode_actor_event(
@@ -1255,6 +1274,7 @@ impl Projectile {
             kind if kind.is_throwable() => self.despawn = true,
             _ => {}
         }
+        false
     }
 
     /// `Entity::updateMovement` : quoi diffuser à la fin du mouvement.

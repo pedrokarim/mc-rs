@@ -14,9 +14,16 @@ pub struct Attached;
 
 impl Behavior for Attached {
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-        let Some(rule) = block_attachment::attachment_rule(state::name(id)) else {
+        let Some(mut rule) = block_attachment::attachment_rule(state::name(id)) else {
             return;
         };
+        // Pointe de dripstone posée debout : elle tient sur le bloc du dessous (BDS 1.26.70.3, pointe sur un bloc
+        // de dripstone intacte au harnais `survie-regles/projectiles-cassent`).
+        if state::short_name(id) == "pointed_dripstone"
+            && state::get_bool(id, "hanging") == Some(false)
+        {
+            rule = block_attachment::AttachmentRule::NeedsBlockBelow;
+        }
         let get = |x: i32, y: i32, z: i32| w.get([x, y, z]);
         if !block_attachment::check_support(&get, pos[0], pos[1], pos[2], rule) {
             w.break_naturally(pos);

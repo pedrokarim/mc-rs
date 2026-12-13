@@ -13,6 +13,7 @@ pub mod facing;
 pub mod families;
 pub mod interact;
 pub mod physics;
+pub mod projectile_hit;
 pub mod redstone;
 pub mod server;
 pub mod state;
