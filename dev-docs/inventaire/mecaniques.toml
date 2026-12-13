@@ -14,12 +14,8 @@ game_rules_without_effect = [
   "commandBlockOutput",
   "commandBlocksEnabled",
   "maxCommandChainLength",
-  "doInsomnia",
-  "respawnBlocksExplode",
   "recipesUnlock",
   "doLimitedCrafting",
-  "projectilesCanBreakBlocks",
-  "tntExplosionDropDecay",
 ]
 
 # Effets que le client seul rend à l'écran : le serveur n'a qu'à les envoyer.
@@ -430,40 +426,43 @@ status = "à évaluer"
 group = "Mobs"
 name = "Apparition naturelle"
 status = "fait"
-detail = "ordre du tirage, groupes et densité lus dans le binaire de BDS ; rythme de nuit dans l'intervalle de BDS"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md ; REPRISE-mobs.md, rythme de nuit"
+detail = "ordre du tirage, groupes et densité lus dans le binaire de BDS ; rythme de nuit à 1,140 fois BDS (IC à 95 % de 0,823 à 1,595) ; slimes (formule des chunks vérifiée sur sept chunks de BDS), phantoms et chevaux zombies avec cavalier relevés sur BDS, taux des chevaux encore incertain (un seul couple chez mc-rs)"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Mesuré contre BDS ; slimes, phantoms, chevaux zombies)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Disparition des mobs loin des joueurs"
 status = "fait"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md"
+detail = "après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; de nuit en monde plat, un retrait par 62 s d'exposition contre 74 s chez BDS"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Disparition)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Déplacement au sol et navigation"
 status = "vérifié"
+detail = "formules de marche, de saut et de chute de BDS, vitesses médianes à 12 % près"
 evidence = "banc : mobs/cochons-errants"
 
 [[mechanic]]
 group = "Mobs"
 name = "Combat des monstres"
 status = "partiel"
-detail = "zombie et tir du squelette vérifiés ; squelette échoué au dernier lancement"
-evidence = "banc : survie-combat/zombie-attaque"
+detail = "coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière"
+evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Montures et cavaliers"
 status = "partiel"
-detail = "cavalier zombie sur cheval zombie mesuré contre BDS : portée du premier coup et recul comme BDS ; cadence des coups en poursuite et vitesse des chevaux encore différentes"
-evidence = "dev-docs/18-MOB-AI.md ; commit 98974df"
+detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md"
 
 [[mechanic]]
 group = "Mobs"
 name = "Collision entre entités"
-status = "absent"
-evidence = "AGENTS.md, État actuel"
+status = "fait"
+detail = "poussée entre mobs et par le joueur avec la formule de BDS (deux vaches à 0,2 bloc : 0,045 puis 0,078 bloc par tick) ; au deuxième tick, mc-rs applique encore le frottement de l'air à un mob qui vient d'apparaître (0,094 contre 0,078)"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Poussée entre mobs) ; test two_cows_part_like_on_bds"
 
 [[mechanic]]
 group = "Mobs"
@@ -476,39 +475,50 @@ evidence = "dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, 
 group = "Mobs"
 name = "Reproduction des animaux"
 status = "fait"
-evidence = "AGENTS.md, État actuel"
+detail = "cœurs, rapprochement des parents, naissance 60 ticks après le repas du second parent au centre du bloc d'un parent, orbes d'expérience ; le loup et le lama ne cherchent pas de partenaire"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Reproduction) ; dev-docs/07-ENTITY-SYSTEM.md (Animaux)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Apprivoisement (loup, chat, cheval, perroquet)"
-status = "à évaluer"
+status = "fait"
+detail = "ActorEvent 6 ou 7, drapeau TAMED, propriétaire et collier comme BDS ; cheval apprivoisé en le montant ; propriétaire gardé à la sauvegarde ; paquets Event de BDS (télémétrie) non envoyés"
+evidence = "dev-docs/07-ENTITY-SYSTEM.md (Animaux, Montures) ; crates/mc-rs-server/src/entity_interact/animals.rs"
 
 [[mechanic]]
 group = "Mobs"
 name = "Montures du joueur (cheval, cochon, arpenteur)"
-status = "à évaluer"
+status = "partiel"
+detail = "montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton"
+evidence = "dev-docs/07-ENTITY-SYSTEM.md (Montures, Inventaire des montures, Position des montures)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Équipement des mobs"
-status = "fait"
-evidence = "scripts/dev/bds_capture/harnesses/45-equipement-des-mobs.json"
+status = "vérifié"
+detail = "table minecraft:equipment de la définition, taux de BDS en normal (arme : 13 zombies sur 284 ; armure : 130 mobs sur 1 166)"
+evidence = "banc : equipement-des-mobs/zombie, equipement-des-mobs/vache, equipement-des-mobs/cheval (13 décembre) ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Équipement à l'apparition)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Combat du dragon de l'Ender"
-status = "à évaluer"
-evidence = "crates/mc-rs-server/src/dragon_fight_manager.rs"
+status = "partiel"
+detail = "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée"
+evidence = "dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; crates/mc-rs-server/src/dragon_fight_manager.rs"
 
 [[mechanic]]
 group = "Mobs"
 name = "Wither"
-status = "à évaluer"
+status = "absent"
+detail = "le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Présent dans le code, non mesuré ; Absent)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Golems (fer, neige) construits par le joueur"
-status = "à évaluer"
+status = "fait"
+detail = "citrouille qui complète une colonne de neige ou un T de fer : blocs retirés (LevelEvent 2021) puis AddActor du golem, comme BDS ; golem de fer réparé au lingot"
+evidence = "dev-docs/07-ENTITY-SYSTEM.md (Golems) ; crates/mc-rs-server/src/entity_interact/golems.rs"
 
 # ── Villages ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -516,23 +526,29 @@ status = "à évaluer"
 group = "Villages"
 name = "Vie des villageois (lits, postes, cloche)"
 status = "partiel"
-detail = "points d'intérêt partagés, cadence des postes ; restent mingle, priorité des postes, frontières et fusion des villages"
-evidence = "REPRISE.md, session villages"
+detail = "points d'intérêt partagés, rythme des prises (lit perdu repris en 3,83 à 7,85 s, BDS 4,05 à 8,84 s), recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 ; restent les frontières et la fusion des villages, et la reprise d'un lit dans un village (0,6 s contre 1,2 à 2,1 s)"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; commit bd0c7ee"
 
 [[mechanic]]
 group = "Villages"
 name = "Commerce avec les villageois"
-status = "à évaluer"
+status = "partiel"
+detail = "UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées"
+evidence = "dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; commit d8e7e42 ; crates/mc-rs-server/src/entity_interact/trading.rs"
 
 [[mechanic]]
 group = "Villages"
 name = "Raids et patrouilles de pillards"
-status = "à évaluer"
+status = "absent"
+detail = "la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu"
+evidence = "crates/mc-rs-server/src/mob_spawner.rs (test des règles sans MobKind) ; crates/mc-rs-server/src/connection/health.rs"
 
 [[mechanic]]
 group = "Villages"
 name = "Zombification et guérison des villageois"
-status = "à évaluer"
+status = "absent"
+detail = "un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Absent) ; dev-docs/07-ENTITY-SYSTEM.md (Absent)"
 
 # ── Dimensions ────────────────────────────────────────────────────────────────────────────────────
 
@@ -540,19 +556,35 @@ status = "à évaluer"
 group = "Dimensions"
 name = "Portail du Nether : cadre, allumage, aller"
 status = "vérifié"
-evidence = "banc : survie-nether/vers-le-nether"
+evidence = "banc : survie-nether/vers-le-nether, dimensions/portail-vers-le-nether"
 
 [[mechanic]]
 group = "Dimensions"
 name = "Retour du Nether"
-status = "partiel"
-detail = "survie-nether/retour échoué au dernier lancement complet, réussi seul après correction"
-evidence = "doc 38, Résultats"
+status = "vérifié"
+detail = "portail allumé dans le Nether, retour dans l'Overworld ; échoué au lancement complet du 6 décembre (gel au portail), corrigé par 9e37d9c"
+evidence = "banc : survie-nether/retour (suite survie-nether 4 sur 4, 13 décembre)"
+
+[[mechanic]]
+group = "Dimensions"
+name = "Changement de dimension par commande et à la mort"
+status = "vérifié"
+detail = "suite de paquets de BDS : ChangeDimension à la position des pieds, chunks, MovePlayer « reset », PlayerAction 14, météo de la dimension ; mort dans le Nether et réapparition dans l'Overworld"
+evidence = "banc : dimensions/pluie-puis-nether, dimensions/mort-dans-le-nether"
+
+[[mechanic]]
+group = "Dimensions"
+name = "Ancre de réapparition"
+status = "vérifié"
+detail = "chargée à la pierre lumineuse, point de réapparition dans le Nether, une charge prise à la réapparition, explosion hors du Nether (respawnBlocksExplode)"
+evidence = "banc : survie-regles/ancre-nether, survie-regles/ancre-explose"
 
 [[mechanic]]
 group = "Dimensions"
 name = "Portail de l'End et retour"
-status = "à évaluer"
+status = "fait"
+detail = "arrivée sur la plateforme d'obsidienne de BDS, sortie avec le générique la première fois puis la suite de paquets de BDS, portails de l'End du combat ; restent la salle du portail des forts (structures) et le délai de 20 ticks entre deux passages"
+evidence = "dev-docs/28-DIMENSIONS-SUIVIS.md (Portail de l'End, Sortie de l'End, Portails de l'End du combat)"
 
 # ── Réseau et serveur ─────────────────────────────────────────────────────────────────────────────
 

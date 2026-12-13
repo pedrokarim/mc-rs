@@ -21,7 +21,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Paquets | 223 | 37 | 87 | 0 | 94 | 5 | 56 % |
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
-| Règles de jeu | 40 | 1 | 30 | 0 | 0 | 9 | 78 % |
+| Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 6 | 91 | 20 | 0 | 14 | 74 % |
 | Blocs | 1493 | 0 | 881 | 0 | 612 | 0 | 59 % |
 | Objets | 525 | 0 | 72 | 0 | 436 | 17 | 14 % |
@@ -37,9 +37,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Combat | 9 | 4 | 1 | 2 | 2 | 0 | 56 % |
 | Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
 | Mécaniques : Postes de travail | 10 | 6 | 0 | 2 | 2 | 0 | 60 % |
-| Mécaniques : Mobs | 14 | 1 | 4 | 3 | 5 | 1 | 36 % |
-| Mécaniques : Villages | 4 | 0 | 0 | 1 | 3 | 0 | 0 % |
-| Mécaniques : Dimensions | 3 | 1 | 0 | 1 | 1 | 0 | 33 % |
+| Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
+| Mécaniques : Villages | 4 | 0 | 0 | 2 | 0 | 2 | 0 % |
+| Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 7 | 0 | 3 | 2 | 2 | 0 | 43 % |
 
 ## Éléments absents ou partiels
@@ -67,11 +67,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `recipesUnlock` (absent) : envoyée au client, sans effet sur le serveur
 - `doLimitedCrafting` (absent) : envoyée au client, sans effet sur le serveur
 - `maxCommandChainLength` (absent) : envoyée au client, sans effet sur le serveur
-- `doInsomnia` (absent) : envoyée au client, sans effet sur le serveur
 - `commandBlocksEnabled` (absent) : envoyée au client, sans effet sur le serveur
-- `respawnBlocksExplode` (absent) : envoyée au client, sans effet sur le serveur
-- `projectilesCanBreakBlocks` (absent) : envoyée au client, sans effet sur le serveur
-- `tntExplosionDropDecay` (absent) : envoyée au client, sans effet sur le serveur
 
 ### Entités
 
@@ -237,18 +233,19 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
-- `Combat des monstres` (partiel) : zombie et tir du squelette vérifiés ; squelette échoué au dernier lancement
-- `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie mesuré contre BDS : portée du premier coup et recul comme BDS ; cadence des coups en poursuite et vitesse des chevaux encore différentes
-- `Collision entre entités` (absent)
-- `Mobs volants` (partiel) : chauve-souris comme BDS ; abeilles, perroquets et autres volants approchés
+- `Combat des monstres` (partiel) : coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière
+- `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul
+- `Mobs volants` (partiel) : chauve-souris et abeille (vol, fleur, ruche, colère, piqûre) comme BDS ; perroquets et autres volants approchés
+- `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
+- `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée
+- `Wither` (absent) : le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS
 
 ### Mécaniques : Villages
 
-- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, cadence des postes ; restent mingle, priorité des postes, frontières et fusion des villages
-
-### Mécaniques : Dimensions
-
-- `Retour du Nether` (partiel) : survie-nether/retour échoué au dernier lancement complet, réussi seul après correction
+- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, rythme des prises (lit perdu repris en 3,83 à 7,85 s, BDS 4,05 à 8,84 s), recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 ; restent les frontières et la fusion des villages, et la reprise d'un lit dans un village (0,6 s contre 1,2 à 2,1 s)
+- `Commerce avec les villageois` (partiel) : UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées
+- `Raids et patrouilles de pillards` (absent) : la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu
+- `Zombification et guérison des villageois` (absent) : un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente
 
 ### Mécaniques : Réseau et serveur
 
