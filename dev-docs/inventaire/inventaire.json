@@ -1,25 +1,25 @@
 {
- "date": "2026-12-09",
- "samples": "1.26.60.5",
- "protocol": "v1.26.66",
+ "date": "2026-12-13",
+ "samples": "1.26.70.3",
+ "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 36,
-   "fait": 84,
+   "vérifié": 37,
+   "fait": 87,
    "partiel": 0,
    "à évaluer": 94,
-   "absent": 4
+   "absent": 5
   },
   "Commandes": {
-   "vérifié": 17,
-   "fait": 59,
+   "vérifié": 18,
+   "fait": 58,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
   },
   "Règles de jeu": {
    "vérifié": 1,
-   "fait": 29,
+   "fait": 30,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 9
@@ -33,31 +33,31 @@
   },
   "Blocs": {
    "vérifié": 0,
-   "fait": 859,
+   "fait": 881,
    "partiel": 0,
-   "à évaluer": 607,
+   "à évaluer": 612,
    "absent": 0
   },
   "Objets": {
    "vérifié": 0,
    "fait": 72,
    "partiel": 0,
-   "à évaluer": 435,
+   "à évaluer": 436,
    "absent": 17
   },
   "Recettes": {
    "vérifié": 0,
-   "fait": 1820,
+   "fait": 1872,
    "partiel": 0,
-   "à évaluer": 72,
+   "à évaluer": 74,
    "absent": 0
   },
   "Tables de butin": {
    "vérifié": 0,
-   "fait": 246,
+   "fait": 268,
    "partiel": 0,
-   "à évaluer": 32,
-   "absent": 31
+   "à évaluer": 37,
+   "absent": 33
   },
   "Échanges": {
    "vérifié": 0,
@@ -71,7 +71,7 @@
    "fait": 53,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 7
+   "absent": 8
   },
   "Biomes": {
    "vérifié": 0,
@@ -435,9 +435,9 @@
   {
    "domain": "Paquets",
    "id": "SetSpawnPosition (43)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (SET_SPAWN_POSITION)",
-   "evidence": ""
+   "evidence": "banc : survie-regles/ancre-nether"
   },
   {
    "domain": "Paquets",
@@ -876,8 +876,8 @@
   {
    "domain": "Paquets",
    "id": "UpdateBlockSynced (110)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
    "evidence": ""
   },
   {
@@ -1221,20 +1221,6 @@
    "id": "SyncActorProperty (165)",
    "status": "fait",
    "detail": "utilisé par le serveur (SYNC_ACTOR_PROPERTY)",
-   "evidence": ""
-  },
-  {
-   "domain": "Paquets",
-   "id": "AddVolumeEntityPacket (166)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
-  },
-  {
-   "domain": "Paquets",
-   "id": "RemoveVolumeEntityPacket (167)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
    "evidence": ""
   },
   {
@@ -1686,6 +1672,55 @@
    "evidence": ""
   },
   {
+   "domain": "Paquets",
+   "id": "Chat (361)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (CHAT)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "ClientboundOnlineMusicPlaybackResponse (363)",
+   "status": "à évaluer",
+   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "ServerboundRequestOnlineMusicPlayback (362)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (SERVERBOUND_REQUEST_ONLINE_MUSIC_PLAYBACK)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "PlayerToggleArmorVisibilityRequestPacket (364)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (PLAYER_TOGGLE_ARMOR_VISIBILITY_REQUEST)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "ClientboundMusicPlaybackFailure (365)",
+   "status": "à évaluer",
+   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "VirtualContainerOpen (366)",
+   "status": "à évaluer",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "evidence": ""
+  },
+  {
+   "domain": "Paquets",
+   "id": "VirtualContainerClose (367)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (VIRTUAL_CONTAINER_CLOSE)",
+   "evidence": ""
+  },
+  {
    "domain": "Commandes",
    "id": "aimassist",
    "status": "fait",
@@ -1730,9 +1765,9 @@
   {
    "domain": "Commandes",
    "id": "clearspawnpoint",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : survie-regles/ancre-nether"
   },
   {
    "domain": "Commandes",
@@ -2530,6 +2565,13 @@
    "id": "tntExplosionDropDecay",
    "status": "absent",
    "detail": "envoyée au client, sans effet sur le serveur",
+   "evidence": ""
+  },
+  {
+   "domain": "Règles de jeu",
+   "id": "invisibleArmor",
+   "status": "fait",
+   "detail": "appliquée",
    "evidence": ""
   },
   {
@@ -4431,6 +4473,13 @@
   },
   {
    "domain": "Blocs",
+   "id": "minecraft:brittle_ice",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
    "id": "minecraft:brown_candle",
    "status": "fait",
    "detail": "comportement codé ; drops relevés sur BDS",
@@ -4637,6 +4686,41 @@
    "id": "minecraft:calcite",
    "status": "à évaluer",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:calcite_double_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops repris de PMMP",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:calcite_pillar",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:calcite_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:calcite_stairs",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:calcite_wall",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
    "evidence": ""
   },
   {
@@ -4914,6 +4998,13 @@
   },
   {
    "domain": "Blocs",
+   "id": "minecraft:chiseled_packed_ice",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
    "id": "minecraft:chiseled_polished_blackstone",
    "status": "à évaluer",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
@@ -4943,6 +5034,13 @@
   {
    "domain": "Blocs",
    "id": "minecraft:chiseled_sandstone",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:chiseled_soulshale",
    "status": "à évaluer",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
    "evidence": ""
@@ -6240,13 +6338,6 @@
    "id": "minecraft:dirt_with_roots",
    "status": "fait",
    "detail": "comportement codé ; drops relevés sur BDS",
-   "evidence": ""
-  },
-  {
-   "domain": "Blocs",
-   "id": "minecraft:disc_press",
-   "status": "à évaluer",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP",
    "evidence": ""
   },
   {
@@ -9975,6 +10066,41 @@
   },
   {
    "domain": "Blocs",
+   "id": "minecraft:packed_ice_brick_double_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops repris de PMMP",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:packed_ice_brick_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:packed_ice_brick_stairs",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:packed_ice_brick_wall",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:packed_ice_bricks",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
    "id": "minecraft:packed_mud",
    "status": "à évaluer",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
@@ -10459,6 +10585,76 @@
   {
    "domain": "Blocs",
    "id": "minecraft:polished_blackstone_wall",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_brick_double_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops repris de PMMP",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_brick_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_brick_stairs",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_brick_wall",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_bricks",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_double_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops repris de PMMP",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_stairs",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:polished_calcite_wall",
    "status": "fait",
    "detail": "comportement codé ; drops relevés sur BDS",
    "evidence": ""
@@ -11474,8 +11670,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:respawn_anchor",
-   "status": "à évaluer",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
    "evidence": ""
   },
   {
@@ -11789,6 +11985,41 @@
   {
    "domain": "Blocs",
    "id": "minecraft:snow",
+   "status": "à évaluer",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:snow_brick_double_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops repris de PMMP",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:snow_brick_slab",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:snow_brick_stairs",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:snow_brick_wall",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Blocs",
+   "id": "minecraft:snow_bricks",
    "status": "à évaluer",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
    "evidence": ""
@@ -15883,6 +16114,13 @@
   },
   {
    "domain": "Objets",
+   "id": "minecraft:music_disc_flurry",
+   "status": "à évaluer",
+   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
+   "evidence": ""
+  },
+  {
+   "domain": "Objets",
    "id": "minecraft:music_disc_lava_chicken",
    "status": "à évaluer",
    "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
@@ -18410,6 +18648,13 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:brew_awkward_iceball_potion",
+   "status": "à évaluer",
+   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:brew_awkward_magma_cream",
    "status": "à évaluer",
    "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
@@ -18488,6 +18733,13 @@
   {
    "domain": "Recettes",
    "id": "minecraft:brew_fireresistance_redstone",
+   "status": "à évaluer",
+   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_freezing_redstone",
    "status": "à évaluer",
    "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
    "evidence": ""
@@ -19082,6 +19334,34 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:calcite_pillar",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:calcite_slab",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:calcite_stairs",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:calcite_wall",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:calibrated_sculk_sensor",
    "status": "fait",
    "detail": "shaped ; dans les recettes relevées sur BDS",
@@ -19573,6 +19853,13 @@
   {
    "domain": "Recettes",
    "id": "minecraft:chiseled_nether_bricks",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:chiseled_packed_ice",
    "status": "fait",
    "detail": "shaped ; dans les recettes relevées sur BDS",
    "evidence": ""
@@ -24619,6 +24906,34 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:packed_ice_brick_slab",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:packed_ice_brick_stairs",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:packed_ice_brick_wall",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:packed_ice_bricks",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:packed_mud",
    "status": "fait",
    "detail": "shapeless ; dans les recettes relevées sur BDS",
@@ -25040,6 +25355,62 @@
   {
    "domain": "Recettes",
    "id": "minecraft:polished_blackstone_wall",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_brick_slab",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_brick_stairs",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_brick_wall",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_bricks",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_slab",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_stairs",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:polished_calcite_wall",
    "status": "fait",
    "detail": "shaped ; dans les recettes relevées sur BDS",
    "evidence": ""
@@ -26418,6 +26789,34 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:snow_brick_slab",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:snow_brick_stairs",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:snow_brick_wall",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:snow_bricks",
+   "status": "fait",
+   "detail": "shaped ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:snow_layer",
    "status": "fait",
    "detail": "shaped ; dans les recettes relevées sur BDS",
@@ -27153,6 +27552,34 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:stonecutter_calcite_pillar_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_calcite_slab_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_calcite_stairs_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_calcite_wall_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:stonecutter_chiseled_cinnabar_from_cinnabar",
    "status": "fait",
    "detail": "shapeless ; dans les recettes relevées sur BDS",
@@ -27168,6 +27595,20 @@
   {
    "domain": "Recettes",
    "id": "minecraft:stonecutter_chiseled_nether_bricks_from_nether_brick",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_chiseled_packed_ice_from_packed_ice",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_chiseled_packed_ice_from_packed_ice_bricks",
    "status": "fait",
    "detail": "shapeless ; dans les recettes relevées sur BDS",
    "evidence": ""
@@ -27825,6 +28266,55 @@
   },
   {
    "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_slab_from_packed_ice",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_slab_from_packed_ice_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_stairs_from_packed_ice",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_stairs_from_packed_ice_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_wall_from_packed_ice",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_brick_wall_from_packed_ice_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_packed_ice_bricks_from_packed_ice",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
    "id": "minecraft:stonecutter_pink_concrete_slab_from_pink_concrete",
    "status": "fait",
    "detail": "shapeless ; dans les recettes relevées sur BDS",
@@ -27903,6 +28393,132 @@
   {
    "domain": "Recettes",
    "id": "minecraft:stonecutter_polished_bricks_from_blackstone",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_slab_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_slab_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_slab_from_polished_calcite_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_stairs_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_stairs_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_stairs_from_polished_calcite_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_wall_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_wall_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_brick_wall_from_polished_calcite_bricks",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_bricks_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_bricks_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_slab_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_slab_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_stairs_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_stairs_from_polished_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_wall_from_calcite",
+   "status": "fait",
+   "detail": "shapeless ; dans les recettes relevées sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:stonecutter_polished_calcite_wall_from_polished_calcite",
    "status": "fait",
    "detail": "shapeless ; dans les recettes relevées sur BDS",
    "evidence": ""
@@ -30758,6 +31374,55 @@
   },
   {
    "domain": "Tables de butin",
+   "id": "blocks/calcite_double_slab",
+   "status": "à évaluer",
+   "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/calcite_pillar",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/calcite_slab",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/calcite_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/calcite_wall",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/chiseled_packed_ice",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/chiseled_soulshale",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
    "id": "blocks/cyan_concrete_double_slab",
    "status": "à évaluer",
    "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
@@ -31094,6 +31759,41 @@
   },
   {
    "domain": "Tables de butin",
+   "id": "blocks/packed_ice_brick_double_slab",
+   "status": "à évaluer",
+   "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/packed_ice_brick_slab",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/packed_ice_brick_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/packed_ice_brick_wall",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/packed_ice_bricks",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
    "id": "blocks/pink_concrete_double_slab",
    "status": "à évaluer",
    "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
@@ -31130,6 +31830,76 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/pink_wool_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_brick_double_slab",
+   "status": "à évaluer",
+   "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_brick_slab",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_brick_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_brick_wall",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_bricks",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_double_slab",
+   "status": "à évaluer",
+   "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_slab",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/polished_calcite_wall",
    "status": "fait",
    "detail": "drops du bloc relevés sur BDS",
    "evidence": ""
@@ -31237,6 +32007,41 @@
    "id": "blocks/shelf_mushroom_growth_1",
    "status": "absent",
    "detail": "bloc absent de la palette",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/snow_brick_double_slab",
+   "status": "à évaluer",
+   "detail": "drops du bloc repris de PMMP, pas relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/snow_brick_slab",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/snow_brick_stairs",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/snow_brick_wall",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "blocks/snow_bricks",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
    "evidence": ""
   },
   {
@@ -32062,6 +32867,20 @@
    "domain": "Tables de butin",
    "id": "entities/frog",
    "status": "fait",
+   "detail": "",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "entities/frostbite",
+   "status": "absent",
+   "detail": "",
+   "evidence": ""
+  },
+  {
+   "domain": "Tables de butin",
+   "id": "entities/frostbite_ranged_equipment",
+   "status": "absent",
    "detail": "",
    "evidence": ""
   },
@@ -33113,6 +33932,13 @@
    "id": "minecraft:frog",
    "status": "absent",
    "detail": "règle lue, entité inconnue du serveur",
+   "evidence": ""
+  },
+  {
+   "domain": "Règles d'apparition",
+   "id": "minecraft:frostbite",
+   "status": "absent",
+   "detail": "règle absente des données",
    "evidence": ""
   },
   {

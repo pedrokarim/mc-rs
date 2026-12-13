@@ -1,7 +1,7 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-09, ne pas modifier à la
-main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.60.5, protocole au tag `v1.26.66`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-13, ne pas modifier à la
+main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.70.3, protocole au tag `v1.26.70`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
 
@@ -19,16 +19,16 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 218 | 36 | 84 | 0 | 94 | 4 | 55 % |
-| Commandes | 82 | 17 | 59 | 0 | 0 | 6 | 93 % |
-| Règles de jeu | 39 | 1 | 29 | 0 | 0 | 9 | 77 % |
+| Paquets | 223 | 37 | 87 | 0 | 94 | 5 | 56 % |
+| Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
+| Règles de jeu | 40 | 1 | 30 | 0 | 0 | 9 | 78 % |
 | Entités | 131 | 6 | 91 | 20 | 0 | 14 | 74 % |
-| Blocs | 1466 | 0 | 859 | 0 | 607 | 0 | 59 % |
-| Objets | 524 | 0 | 72 | 0 | 435 | 17 | 14 % |
-| Recettes | 1892 | 0 | 1820 | 0 | 72 | 0 | 96 % |
-| Tables de butin | 309 | 0 | 246 | 0 | 32 | 31 | 80 % |
+| Blocs | 1493 | 0 | 881 | 0 | 612 | 0 | 59 % |
+| Objets | 525 | 0 | 72 | 0 | 436 | 17 | 14 % |
+| Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
+| Tables de butin | 338 | 0 | 268 | 0 | 37 | 33 | 79 % |
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
-| Règles d'apparition | 60 | 0 | 53 | 0 | 0 | 7 | 88 % |
+| Règles d'apparition | 61 | 0 | 53 | 0 | 0 | 8 | 87 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
 | Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
@@ -47,6 +47,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Paquets
 
 - `PlayerHotbar (48)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
+- `UpdateBlockSynced (110)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `ClientCacheStatus (129)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `SetPlayerInventoryOptions (307)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `CameraAimAssistPresets (320)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
@@ -162,6 +163,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `chests/village/village_toolsmith` (absent)
 - `chests/village/village_weaponsmith` (absent)
 - `empty` (absent)
+- `entities/frostbite` (absent)
+- `entities/frostbite_ranged_equipment` (absent)
 
 ### Échanges
 
@@ -176,6 +179,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:axolotl` (absent) : règle lue, entité inconnue du serveur
 - `minecraft:camel_husk` (absent) : règle lue, entité inconnue du serveur
 - `minecraft:frog` (absent) : règle lue, entité inconnue du serveur
+- `minecraft:frostbite` (absent) : règle absente des données
 - `minecraft:nautilus` (absent) : règle lue, entité inconnue du serveur
 - `minecraft:parched` (absent) : règle lue, entité inconnue du serveur
 - `minecraft:pillager_patrol` (absent) : règle lue, entité inconnue du serveur
