@@ -20,6 +20,7 @@ lancement complet du banc de parité (bloc « parity » de `dev-docs/38-PARITE-B
 
 Sorties : `dev-docs/inventaire/inventaire.json` (tous les éléments), `dev-docs/40-INVENTAIRE-BDS.md`
 (synthèse) et `target/inventory/inventaire.html` (vue filtrable, hors dépôt).
+La page affiche aussi les chantiers en cours, déclarés par `en_cours.py` (voir ce script).
 
 usage : python scripts/dev/inventory/build_inventory.py [--no-dump]
   --no-dump : réutilise target/inventory/mcrs.json au lieu de relancer le test Rust.
@@ -604,7 +605,7 @@ def write_markdown(domains, meta):
 
 def write_html(domains, entries, meta):
     rows = "\n".join(
-        f'<tr data-domain="{html.escape(e["domain"])}" data-status="{e["status"]}">'
+        f'<tr data-domain="{html.escape(e["domain"])}" data-id="{html.escape(e["id"].lower())}" data-status="{e["status"]}">'
         f"<td>{html.escape(e['domain'])}</td><td><code>{html.escape(e['id'])}</code></td>"
         f'<td><span class="s s-{["vérifié", "fait", "partiel", "à évaluer", "absent"].index(e["status"])}">'
         f"{e['status']}</span></td><td>{html.escape(e['detail'])}</td><td>{html.escape(e['evidence'])}</td></tr>"
@@ -643,6 +644,13 @@ span.s-3 {{ color: var(--fg); }}
 .filters select, .filters input {{ font: inherit; padding: 4px 6px; min-width: 0; }}
 .detail td {{ word-break: break-word; }} code {{ word-break: break-all; }}
 .wrap {{ overflow-x: auto; overflow-y: hidden; }}
+#wip {{ margin: 24px 0 0; }} #wip h2 {{ font-size: 18px; margin: 0 0 8px; }}
+#wip ul {{ margin: 0; padding: 0 0 0 18px; }} #wip li {{ margin: 0 0 6px; overflow-wrap: anywhere; }}
+#wip button {{ font: inherit; padding: 0; border: 0; background: none; color: inherit; font-weight: 600;
+  text-decoration: underline; cursor: pointer; }}
+#wip .muted, #wip .when {{ color: var(--muted); }}
+span.wip {{ display: inline-block; margin: 0 0 0 6px; padding: 0 6px; border-radius: 3px; background: #2d6cb5; color: #fff;
+  white-space: nowrap; }}
 </style></head><body>
 <h1>Inventaire de BDS et état de mc-rs</h1>
 <p>{meta['date']} ; bedrock-samples {meta['samples']}, protocole {meta['protocol']} ; {len(entries)} éléments.</p>
@@ -650,30 +658,114 @@ span.s-3 {{ color: var(--fg); }}
 <tr><th>Domaine</th><th>Total</th>{''.join(f'<th>{s.capitalize()}</th>' for s in STATUSES)}<th>Répartition</th><th>Fait ou vérifié</th></tr>
 {summary}
 </table></div>
+<section id="wip"><h2>En cours</h2><div id="wip-list"></div></section>
 <div class="filters">
 <select id="d"><option value="">Tous les domaines</option>{options}</select>
-<select id="s"><option value="">Tous les états</option>{''.join(f'<option>{s}</option>' for s in STATUSES)}</select>
+<select id="s"><option value="">Tous les états</option>{''.join(f'<option>{s}</option>' for s in STATUSES)}<option value="wip">en cours</option></select>
 <input id="q" type="search" placeholder="Chercher un identifiant ou un détail">
 <span id="n"></span>
 </div>
 <div class="wrap"><table class="detail"><thead><tr><th>Domaine</th><th>Élément</th><th>État</th><th>Détail</th><th>Preuve</th></tr></thead>
 <tbody id="t">{rows}</tbody></table></div>
+<script src="en-cours.js"></script>
 <script>
 const rows = [...document.querySelectorAll('#t tr')];
 const d = document.getElementById('d'), s = document.getElementById('s'), q = document.getElementById('q');
 function apply() {{
   const text = q.value.toLowerCase(); let shown = 0;
   for (const r of rows) {{
-    const ok = (!d.value || r.dataset.domain === d.value) && (!s.value || r.dataset.status === s.value)
+    const status = s.value === 'wip' ? !!r.dataset.wip : !s.value || r.dataset.status === s.value;
+    const ok = (!d.value || r.dataset.domain === d.value) && status && (!focus || r.dataset.wip === focus)
       && (!text || r.textContent.toLowerCase().includes(text));
     r.hidden = !ok; shown += ok;
   }}
   document.getElementById('n').textContent = shown + ' ligne(s)';
 }}
-for (const el of [d, s, q]) el.addEventListener('input', apply);
-apply();
+for (const el of [d, s, q]) el.addEventListener('input', () => {{ focus = ''; apply(); }});
+{WIP_SCRIPT}
 </script></body></html>"""
     open(OUT_HTML, "w", encoding="utf-8", newline="\n").write(page)
+
+
+# Chantiers en cours : la page relit `en-cours.js` (écrit par `en_cours.py`) toutes les 30 secondes.
+WIP_SCRIPT = r"""
+let focus = '';
+function glob(p) {
+  const re = p.toLowerCase().replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp('^' + re + '$');
+}
+function when(iso) {
+  const t = new Date(iso);
+  return t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à '
+    + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function paint(state) {
+  for (const r of rows) {
+    delete r.dataset.wip;
+    r.querySelector('span.wip')?.remove();
+  }
+  const list = document.getElementById('wip-list');
+  list.replaceChildren();
+  const active = document.createElement('ul');
+  for (const c of state.active) {
+    let count = 0;
+    for (const p of c.patterns) {
+      const re = glob(p.pattern), dom = p.domain.toLowerCase();
+      for (const r of rows) {
+        if (r.dataset.wip || (dom && !r.dataset.domain.toLowerCase().includes(dom)) || !re.test(r.dataset.id)) continue;
+        r.dataset.wip = c.name;
+        const badge = document.createElement('span');
+        badge.className = 'wip';
+        badge.textContent = 'en cours';
+        badge.title = c.name;
+        r.children[2].append(badge);
+        count++;
+      }
+    }
+    const li = document.createElement('li');
+    const name = document.createElement('button');
+    name.textContent = c.name;
+    name.title = 'Afficher ses éléments';
+    name.onclick = () => { focus = c.name; d.value = ''; s.value = ''; q.value = ''; apply(); };
+    li.append(name, ` : ${count} élément(s), `);
+    const since = document.createElement('span');
+    since.className = 'when';
+    since.textContent = 'depuis le ' + when(c.since);
+    li.append(since);
+    if (c.note) li.append(`. ${c.note}`);
+    active.append(li);
+  }
+  if (state.active.length) list.append(active);
+  else {
+    const none = document.createElement('p');
+    none.textContent = 'Aucun chantier déclaré en ce moment.';
+    list.append(none);
+  }
+  if (state.finished.length) {
+    const head = document.createElement('p');
+    head.className = 'muted';
+    head.textContent = 'Terminés récemment :';
+    const done = document.createElement('ul');
+    for (const c of state.finished.slice(0, 5)) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = `${c.name}, terminé le ${when(c.until)}` + (c.note ? `. ${c.note}` : '');
+      done.append(li);
+    }
+    list.append(head, done);
+  }
+  apply();
+}
+function reload() {
+  const el = document.createElement('script');
+  el.src = 'en-cours.js?' + Date.now();
+  el.onload = () => { paint(window.IN_PROGRESS); el.remove(); };
+  el.onerror = () => { paint({ active: [], finished: [] }); el.remove(); };
+  document.head.append(el);
+}
+paint(window.IN_PROGRESS || { active: [], finished: [] });
+setInterval(reload, 30000);
+"""
 
 
 def main():
