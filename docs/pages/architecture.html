@@ -144,8 +144,9 @@ avancer le monde. Elle bat 100 fois par seconde ; une fois sur cinq, soit 20 fo
 elle fait un tick de jeu : mobs, blocs qui poussent, redstone, liquides, temps.</p>
 
 <ul>
-  <li>Le chargement et la génération des chunks partent sur des threads à part (les cœurs de la machine moins deux,
-  entre 1 et 4), pour ne pas bloquer la boucle.</li>
+  <li>Le chargement et la génération des chunks partent sur des threads à part (les threads de la machine moins
+  deux, au moins un), pour ne pas bloquer la boucle. Sur un monde neuf, la zone autour du point d'apparition est
+  générée dès le démarrage, comme le fait PocketMine-MP.</li>
   <li>Chaque connexion garde son état, de la prise de contact jusqu'au jeu : réseau, login, chiffrement, packs,
   apparition.</li>
   <li>Un watchdog surveille la boucle. Si elle cesse d'avancer, il écrit <code>logs/FREEZE-*.log</code> avec la

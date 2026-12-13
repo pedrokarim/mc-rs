@@ -166,7 +166,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Chat + 16 commandes avec tab-complete (/tp, /time, /weather, /gamemode, /stop, etc.)
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)
 - Cycle jour/nuit (20 minutes)
-- Chunk loading dynamique au déplacement
+- Chargement des chunks au niveau de BDS (banc `bds-capture genbench`, 12 décembre) : vue complète en 8,2 à 10,2 s
+  après la connexion sur un monde neuf (BDS 6,7 à 9,5 s), en 3,9 à 6,8 s après une téléportation (BDS 8,1 à
+  10,0 s). Reste le coût du générateur : [`dev-docs/40-PERFORMANCE.md`](dev-docs/40-PERFORMANCE.md)
 - Player data persistence (position sauvegardée en JSON)
 - World persistence (ChunkCache + LevelDB)
 - Cassage de blocs porté de PMMP (outil, vitesse, portée, XP, usure) ; drops **observés sur BDS** pour
