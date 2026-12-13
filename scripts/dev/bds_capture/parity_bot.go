@@ -103,6 +103,9 @@ type botSession struct {
 	enchantOptions []int32
 	// surv : état des étapes de survie (parity_survival.go).
 	surv survivalState
+	// actorData : dernière NBT reçue par BlockActorData pour chaque position (sous mu), base du texte de
+	// panneau que renvoie le bot (étape sign_text).
+	actorData map[protocol.BlockPos]map[string]any
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -445,6 +448,13 @@ func (b *botSession) handle(pk packet.Packet) {
 		for _, r := range p.MultiRecipes {
 			b.recipes[r.UUID.String()] = r.RecipeNetworkID
 		}
+		b.mu.Unlock()
+	case *packet.BlockActorData:
+		b.mu.Lock()
+		if b.actorData == nil {
+			b.actorData = map[protocol.BlockPos]map[string]any{}
+		}
+		b.actorData[p.Position] = p.NBTData
 		b.mu.Unlock()
 	case *packet.CommandOutput:
 		select {
@@ -1002,8 +1012,13 @@ func (b *botSession) toggleCrafterSlot(c [5]int32) {
 
 // useBlock clique l'item tenu sur la face d'un bloc par le PlayerAuthInput suivant (ItemInteractionData) et
 // attend qu'il soit parti, comme queueActions.
-func (b *botSession) useBlock(pos protocol.BlockPos, face int32) {
-	b.lookAt(faceCenter(pos, face))
+func (b *botSession) useBlock(pos protocol.BlockPos, face int32, at *[3]float32) {
+	corner := mgl32.Vec3{float32(pos[0]), float32(pos[1]), float32(pos[2])}
+	target := faceCenter(pos, face)
+	if at != nil {
+		target = corner.Add(mgl32.Vec3{at[0], at[1], at[2]})
+	}
+	b.lookAt(target)
 	// Le regard part d'abord dans quelques PlayerAuthInput : BDS vérifie le clic d'après la rotation déjà reçue.
 	time.Sleep(150 * time.Millisecond)
 	held := b.heldItem()
@@ -1017,7 +1032,7 @@ func (b *botSession) useBlock(pos protocol.BlockPos, face int32) {
 		HotBarSlot:       int32(b.held),
 		HeldItem:         held,
 		Position:         b.pos,
-		ClickedPosition:  faceCenter(pos, face).Sub(mgl32.Vec3{float32(pos[0]), float32(pos[1]), float32(pos[2])}),
+		ClickedPosition:  target.Sub(corner),
 		BlockRuntimeID:   clicked,
 		ClientPrediction: protocol.ClientPredictionSuccess,
 	}
@@ -1033,4 +1048,39 @@ func (b *botSession) useBlock(pos protocol.BlockPos, face int32) {
 		}
 	}
 	log.Printf("[%s] clic jamais envoyé, connexion perdue ?", b.target)
+}
+
+// editSign renvoie le texte d'une face de panneau comme le client à la fermeture de l'éditeur : BlockActorData
+// avec la NBT de la tuile reçue en dernier, dont seul le texte de la face éditée change (PMMP
+// `InGamePacketHandler::handleBlockActorData` lit FrontText, puis BackText si le recto n'a pas changé).
+func (b *botSession) editSign(pos protocol.BlockPos, back bool, text string) {
+	side := "FrontText"
+	if back {
+		side = "BackText"
+	}
+	b.mu.Lock()
+	nbt := map[string]any{}
+	for k, v := range b.actorData[pos] {
+		nbt[k] = v
+	}
+	b.mu.Unlock()
+	if len(nbt) == 0 {
+		nbt = map[string]any{"id": "Sign", "x": pos[0], "y": pos[1], "z": pos[2], "isMovable": byte(1)}
+	}
+	for _, key := range []string{"FrontText", "BackText"} {
+		face := map[string]any{}
+		if old, ok := nbt[key].(map[string]any); ok {
+			for k, v := range old {
+				face[k] = v
+			}
+		}
+		if _, ok := face["Text"]; !ok {
+			face["Text"] = ""
+		}
+		if key == side {
+			face["Text"] = text
+		}
+		nbt[key] = face
+	}
+	b.conn.WritePacket(&packet.BlockActorData{Position: pos, NBTData: nbt})
 }

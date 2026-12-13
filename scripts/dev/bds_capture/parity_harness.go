@@ -51,9 +51,11 @@ type step struct {
 	Place *[3]int32 `json:"place"`
 	// Même clic joint au PlayerAuthInput (ItemInteractionData), comme le client en mode serveur autoritaire :
 	// BDS n'ouvre un conteneur que par cette voie.
-	Use   *[3]int32 `json:"use"`
-	Face  int32     `json:"face"`
-	Ticks int       `json:"ticks"`
+	Use  *[3]int32 `json:"use"`
+	Face int32     `json:"face"`
+	// Point cliqué dans le bloc (0 à 1 sur chaque axe) ; absent : centre de la face.
+	At    *[3]float32 `json:"at"`
+	Ticks int         `json:"ticks"`
 	// Slot de barre tenu (0 à 8).
 	Hotbar *int `json:"hotbar"`
 	// Respawn après la mort.
@@ -85,6 +87,11 @@ type step struct {
 	// Connexion d'un joueur de plus, hors ligne (parity_join.go) : ses paquets reçus rejoignent ceux du joueur
 	// du banc, et l'issue (acceptée, refusée) est relevée.
 	Join *joinStep `json:"join"`
+	// Texte d'une face de panneau renvoyé par le client (BlockActorData) : position, verso si Back, texte
+	// (lignes séparées par \n).
+	SignText *[3]int32 `json:"sign_text"`
+	Back     bool      `json:"back"`
+	Text     string    `json:"text"`
 	// Ping RakNet hors connexion : relève les joueurs connectés et le maximum annoncés.
 	Ping bool `json:"ping"`
 }
@@ -141,6 +148,8 @@ func (s step) String() string {
 		return "ouverture de l'inventaire"
 	case s.CrafterSlot != nil:
 		return fmt.Sprintf("case du crafteur %v", *s.CrafterSlot)
+	case s.SignText != nil:
+		return fmt.Sprintf("texte du panneau %v", *s.SignText)
 	}
 	return "étape vide"
 }

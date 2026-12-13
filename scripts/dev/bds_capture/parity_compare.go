@@ -121,6 +121,16 @@ func (n *normalizer) tree(key string, v any) any {
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for k, e := range x {
+			if k == "LockedForEditingBy" {
+				out[k] = n.nbtEntityID(e)
+				continue
+			}
+			// Sons de bloc (pose, casse, coup, clic) : ExtraData porte l'état du bloc, en index de palette chez mc-rs et
+			// en empreinte chez BDS.
+			if k == "ExtraData" && blockSound(x["SoundType"]) && e != int64(-1) {
+				out[k] = n.value("NewBlockRuntimeID", e)
+				continue
+			}
 			out[k] = n.tree(k, e)
 		}
 		return out
@@ -132,6 +142,34 @@ func (n *normalizer) tree(key string, v any) any {
 		return out
 	}
 	return n.value(key, v)
+}
+
+// blockSound : son de LevelSoundEvent dont ExtraData est un état de bloc (-1 : sans bloc). Étagère (BDS 1.26.70.3) :
+// objet posé ou repris, échange simple ou avec la barre, alimentation, avec l'état d'avant le changement.
+func blockSound(t any) bool {
+	switch t {
+	case "place", "break", "hit", "item.use.on", "place_item", "single_swap", "multi_swap", "activate", "deactivate":
+		return true
+	}
+	return false
+}
+
+// nbtEntityID normalise un identifiant d'entité rangé dans une NBT (tag long, `LockedForEditingBy` d'un panneau) ;
+// -1, « personne », reste tel quel.
+func (n *normalizer) nbtEntityID(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return n.value("ActorUniqueID", v)
+	}
+	out := make(map[string]any, len(m))
+	for k, e := range m {
+		if x, ok := e.(int64); ok && x != -1 {
+			out[k] = n.value("ActorUniqueID", x)
+		} else {
+			out[k] = e
+		}
+	}
+	return out
 }
 
 // pathParts : « a.b.*.c » → ["a", "b", "*", "c"].

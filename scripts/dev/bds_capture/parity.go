@@ -490,7 +490,7 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		b.placeBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face)
 	case st.Use != nil:
 		p := *st.Use
-		b.useBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face)
+		b.useBlock(protocol.BlockPos{p[0], p[1], p[2]}, st.Face, st.At)
 	case st.Hotbar != nil:
 		b.selectHotbar(*st.Hotbar)
 	case st.Respawn:
@@ -537,6 +537,9 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.openInventory()
 	case st.CrafterSlot != nil:
 		b.toggleCrafterSlot(*st.CrafterSlot)
+	case st.SignText != nil:
+		p := *st.SignText
+		b.editSign(protocol.BlockPos{p[0], p[1], p[2]}, st.Back, st.Text)
 	default:
 		return "étape vide"
 	}
