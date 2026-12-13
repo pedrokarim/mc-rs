@@ -469,8 +469,8 @@ evidence = "AGENTS.md, État actuel"
 group = "Mobs"
 name = "Mobs volants"
 status = "partiel"
-detail = "chauve-souris et abeille (vol, fleur, ruche, colère, piqûre) comme BDS ; perroquets et autres volants approchés"
-evidence = "dev-docs/18-MOB-AI.md, Vol de la chauve-souris et Vol de l’abeille"
+detail = "chauve-souris, abeille (vol, fleur, ruche, colère, piqûre), perroquet sauvage (chute, vols) et vex (charge) comme BDS ; allay relevé mais pas porté, perroquet apprivoisé et autres volants approchés"
+evidence = "dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex"
 
 [[mechanic]]
 group = "Mobs"

@@ -244,6 +244,9 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     if kind == MobKind::Bee {
         return super::bee::behavior_group();
     }
+    if kind == MobKind::Parrot {
+        return super::parrot::behavior_group();
+    }
     let speed = kind.movement_speed();
     let target_kind = if kind == MobKind::ZombieHorse {
         MobKind::Zombie
@@ -254,6 +257,12 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
         NearestPlayerSensor::new(target_kind.sight_range(), 0.0, scan_interval(target_kind));
     if let Some(limit) = kind.hostile_below_brightness() {
         sensor = sensor.with_brightness_limit(limit);
+    }
+    if kind == MobKind::Vex {
+        // Yeux à 0,85 de la hauteur (0,8 bloc) : sur BDS, un muret de deux blocs entre le vex et le joueur l'empêche
+        // de prendre sa cible (`vex-wall`), un muret d'un bloc non (`vex-low`).
+        let sensor = sensor.with_eye_height(0.68);
+        return super::vex::behavior_group(vec![Box::new(sensor)]);
     }
     let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(sensor)];
     let roam = || -> Behavior {

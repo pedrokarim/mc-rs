@@ -360,6 +360,15 @@ tick que la sortie, colère des trois abeilles au même tick, une piqûre chacun
 24 à 55 s plus tard. Restent l’abri de nuit et de pluie, la ruche cassée, la pollinisation des cultures
 et la sauvegarde de la ruche de l’abeille.
 
+## Perroquet, vex et allay
+
+La [chute et les vols du perroquet](18-MOB-AI.md#perroquet) et la [charge du vex](18-MOB-AI.md#vex) sont
+relevés sur BDS 1.26.70.3 et rejoués sur mc-rs : chute du perroquet identique au paquet près, charge du vex
+identique (0,503 bloc par tick au contact, trois coups pour tuer le joueur). Restent : le tirage des vols du
+perroquet, le perroquet apprivoisé (pose sur l’épaule, non relevée), le vex derrière un muret plus haut que
+ses yeux (BDS ne charge pas, mc-rs charge quand il voit par-dessus) et l’[allay](18-MOB-AI.md#allay),
+relevé mais pas porté. L’imitation des monstres par le perroquet ne passe pas par le serveur.
+
 ## Chevaux zombies
 
 La règle `zombie_horse.json` de `vanilla_1.26.0/__brarchive/spawn_rules.brarchive` (BDS Windows
@@ -449,7 +458,7 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
 ## Présent dans le code, non mesuré
 
-- Mobs volants autres que la chauve-souris et l’abeille, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+- Mobs volants autres que la chauve-souris, l’abeille, le perroquet et le vex (allay, phantom, ghast, blaze), glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le

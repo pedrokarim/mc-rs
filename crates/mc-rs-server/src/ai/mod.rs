@@ -22,9 +22,11 @@ pub mod controller;
 pub mod executor;
 pub(crate) mod kinetic;
 pub mod memory;
+mod parrot;
 pub mod route;
 pub mod sensor;
 pub mod species;
+mod vex;
 
 use crate::entity::EntityBase;
 use crate::mob_entities::MobKind;

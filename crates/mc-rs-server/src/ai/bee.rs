@@ -2,7 +2,7 @@
 //! d'errance, fleurs, retour à la ruche, colère de groupe et piqûre.
 //!
 //! Le contrôleur fait tout le travail, comme celui de la chauve-souris : il choisit le point visé, déplace la boîte
-//! avec les collisions et dépose dans [`Memory::bee`] ce que seul le gestionnaire des mobs peut faire (entrer
+//! avec les collisions et dépose dans [`Memory::flight`] ce que seul le gestionnaire des mobs peut faire (entrer
 //! dans la ruche, prévenir les autres abeilles, renvoyer des métadonnées, mourir).
 
 use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
@@ -68,7 +68,7 @@ const ATTACK_REACH: f64 = 0.8;
 const PLAYER_HALF_WIDTH: f64 = 0.3;
 const PLAYER_HEIGHT: f64 = 1.8;
 /// Dégâts de la piqûre (`easy_attack`, `normal_attack`, `hard_attack` : 2).
-pub const STING_DAMAGE: f32 = 2.0;
+const STING_DAMAGE: f32 = 2.0;
 /// `countdown_to_perish` : mort 10 à 60 s après la piqûre. Relevé : 24,9, 54,7 et 55,1 s.
 const PERISH_TICKS: [u32; 2] = [200, 1200];
 
@@ -79,17 +79,17 @@ const SOUND_VALUE_KEY: u32 = 108;
 const SOUND_RANGE_KEY: u32 = 109;
 const SOUND_EVENT_KEY: u32 = 110;
 
-/// Ce que le contrôleur demande au gestionnaire des mobs, après son tick.
+/// Ce que le contrôleur d'un volant (abeille, perroquet, vex) demande au gestionnaire des mobs, après son tick.
 #[derive(Debug, Clone, PartialEq)]
-pub enum BeeRequest {
+pub enum FlightRequest {
     /// SetActorData des clés données ; avec les propriétés d'entité si `properties`.
     Sync { keys: Vec<u32>, properties: bool },
     /// Entrée dans la ruche `hive` (`minecraft:bee_returned_to_hive`), avec ou sans nectar.
     EnterHive { hive: [i32; 3], nectar: bool },
     /// Colère portée aux abeilles proches (`broadcastAnger`).
     BroadcastAnger { target: u64 },
-    /// Piqûre du joueur `target` (une seule, `attack_once`).
-    Sting { target: u64 },
+    /// Coup porté au joueur `target` : piqûre de l’abeille (une seule, `attack_once`), charge du vex.
+    Strike { target: u64, damage: f32 },
     /// Fin de `countdown_to_perish` (`hurt_on_condition`, cause `none`, 999 points).
     Perish,
 }
@@ -158,7 +158,7 @@ impl Controller for Bee {
         let speed = if let Some(left) = self.perish.as_mut() {
             *left = left.saturating_sub(1);
             if *left == 0 {
-                ctx.memory.bee.push(BeeRequest::Perish);
+                ctx.memory.flight.push(FlightRequest::Perish);
             }
             self.wander(ctx);
             PANIC_SPEED
@@ -170,7 +170,9 @@ impl Controller for Bee {
                 ctx.base.set_entity_flag(entity_flags::ANGRY, true);
                 set_target(ctx.base, Some(target));
                 keys.push(TARGET_KEY);
-                ctx.memory.bee.push(BeeRequest::BroadcastAnger { target });
+                ctx.memory
+                    .flight
+                    .push(FlightRequest::BroadcastAnger { target });
             }
             self.chase(ctx, target, &mut keys);
             ANGRY_SPEED
@@ -201,7 +203,9 @@ impl Controller for Bee {
             keys.insert(0, 0);
         }
         if !keys.is_empty() || properties {
-            ctx.memory.bee.push(BeeRequest::Sync { keys, properties });
+            ctx.memory
+                .flight
+                .push(FlightRequest::Sync { keys, properties });
         }
     }
 }
@@ -303,7 +307,7 @@ impl Bee {
         if distance(ctx.base, entry) >= HIVE_GOAL {
             return false;
         }
-        ctx.memory.bee.push(BeeRequest::EnterHive {
+        ctx.memory.flight.push(FlightRequest::EnterHive {
             hive: block,
             nectar: self.nectar,
         });
@@ -348,7 +352,10 @@ impl Bee {
             position[1] < feet[1] + PLAYER_HEIGHT && position[1] + f64::from(height) > feet[1];
         if horizontal <= half + PLAYER_HALF_WIDTH && vertical {
             // `attack_once` puis `countdown_to_perish` : plus de colère, `MARK_VARIANT` 1, fuite, mort à terme.
-            ctx.memory.bee.push(BeeRequest::Sting { target });
+            ctx.memory.flight.push(FlightRequest::Strike {
+                target,
+                damage: STING_DAMAGE,
+            });
             ctx.memory.aggro_target = None;
             ctx.memory.aggro_ticks = 0;
             self.angry = false;
@@ -416,7 +423,7 @@ impl Bee {
 }
 
 /// Déplace la boîte de `step` avec les collisions ; la vitesse gardée est le pas fait, à zéro sur un axe bloqué.
-fn move_box(
+pub(super) fn move_box(
     cache: &mut ChunkCache,
     base: &mut EntityBase,
     kind: crate::mob_entities::MobKind,
@@ -473,7 +480,7 @@ fn hover_point(cache: &ChunkCache, base: &EntityBase) -> [f64; 3] {
 }
 
 /// Dessus du premier bloc plein sous `y` dans la colonne, sur 24 blocs au plus.
-fn ground_below(cache: &ChunkCache, x: f64, y: f64, z: f64) -> Option<f64> {
+pub(super) fn ground_below(cache: &ChunkCache, x: f64, y: f64, z: f64) -> Option<f64> {
     let [bx, by, bz] = [x.floor() as i32, y.floor() as i32, z.floor() as i32];
     (0..24).map(|depth| by - depth).find_map(|block_y| {
         let id = cache.peek_block(bx, block_y, bz)?;

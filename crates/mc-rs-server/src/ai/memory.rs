@@ -86,8 +86,9 @@ pub struct Memory {
     pub routine: Option<Routine>,
     /// Ruche de l'abeille (`minecraft:home`), connue après en être sortie.
     pub home: Option<[i32; 3]>,
-    /// Demandes de l'abeille au gestionnaire des mobs, vidées après chaque tick (`ai::bee`).
-    pub bee: Vec<super::bee::BeeRequest>,
+    /// Demandes des volants qui se déplacent seuls (abeille, perroquet, vex) au gestionnaire des mobs, vidées après
+    /// chaque tick (`ai::bee`).
+    pub flight: Vec<super::bee::FlightRequest>,
 }
 
 /// Marche de l'emploi du temps : case visée (`None` une fois arrivé, le mob reste sur place) et vitesse.

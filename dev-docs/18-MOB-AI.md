@@ -192,6 +192,70 @@ Restent hors relevé : l’abri de la nuit et de la pluie (`shelter_detection`)
 (`hive_destroyed`), la pollinisation des cultures (`grows_crop`), la sortie d’une ruche enfumée, la
 reproduction et la sauvegarde de l’état de l’abeille (ruche, nectar, piqûre).
 
+## Perroquet
+
+Relevé sur BDS 1.26.70.3 (`parrot-wander`, un perroquet pendant 45 s, et `parrot-wander3`, trois perroquets
+à 24 blocs du joueur pendant 120 s). Code : `ai/parrot.rs`.
+
+Le perroquet tombe en battant des ailes : au tick qui suit un tick de chute, la vitesse verticale garde 0,6
+après la gravité (0,0784, 0,0932, 0,1018… jusqu’à 0,1142 bloc par tick). Au sol, il ne bouge pas : sur
+405 s de perroquet, BDS a fait deux vols, tous deux dans les 5 s qui suivent l’atterrissage. Un vol ôte
+`HAS_GRAVITY`, monte d’un bloc (0,04 bloc par tick, plus 0,02 à chaque tick), puis enchaîne deux étapes de 2 à
+9 blocs à 2,1 blocs du sol. En croisière, le pas horizontal garde 0,91 du précédent et gagne 0,0185 bloc (0,205
+au plus), le vertical garde 0,91 et gagne 0,011 fois l’écart à l’altitude visée. À la fin du vol, le perroquet
+retombe de la même façon qu’à l’apparition.
+
+| Mesure (`parrot-wander3`, 120 s) | BDS | mc-rs avant | mc-rs |
+|---|---:|---:|---:|
+| Pieds 9 ticks après l’apparition à −58 | −58,94 | en vol | −58,94 |
+| Altitude la plus basse | −60 | −60,7 (sous le sol) | −60 |
+| Altitude la plus haute | −57,9 | +109,3 | −58,0 |
+| Paquets de mouvement par perroquet | 35, 64 et 10 | 560 à 695 | 10, 10 et 10 |
+| Vols | 1 | vol permanent | 0 |
+
+mc-rs tire un vol une fois sur 4 000 ticks au sol, la moyenne relevée. Les deux vols de BDS ont suivi
+l’atterrissage : le tirage de `random_fly` se mesurera sur plusieurs dizaines de vols, avec des arbres
+(`can_land_on_trees`).
+
+Le perroquet apprivoisé n’est pas relevé : dans `parrot-tame`, chaque graine donnée après l’apprivoisement
+(réussi à la première) l’assoit ou le relève, et il finit assis. Il faudrait un scénario qui nourrit jusqu’au
+paquet `ActorEvent` 7, puis s’arrête. L’imitation ne passe pas par le serveur : avec un zombie à 10 blocs
+pendant 60 s la nuit (`parrot-imitate`), BDS n’envoie aucun son de perroquet, mc-rs non plus.
+
+## Vex
+
+Relevé sur BDS 1.26.70.3 (`vex-glass` : joueur derrière six blocs de verre ; `vex-wall` : muret de pierre
+de deux blocs ; `vex-low` : muret d’un bloc ; joueur en survie à 9 blocs). Code : `ai/vex.rs`.
+
+Les paquets de BDS suivent la commande de vol du vex de Java au millième : chaque tick ajoute 0,05 fois la
+vitesse vers le point voulu, le vex avance de ce pas sans collision, puis garde 0,91 de sa vitesse. Une charge
+vise les yeux du joueur à vitesse 1 (0,050, 0,095, 0,137… 0,503 bloc par tick au contact) ; l’errance vise un
+bloc d’air à ±7, ±5, ±7 blocs à vitesse 0,25 (0,13 bloc par tick au plus). Au point voulu, la vitesse est
+divisée par deux (0,503 puis 0,229). La charge lève le drapeau 43 (`CHARGING`) et le coup le baisse.
+
+| Mesure (`vex-low`) | BDS | mc-rs |
+|---|---:|---:|
+| Cible prise | 0,42 s | 0,47 s |
+| Coups (le troisième tue le joueur) | 1,78, 7,47 et 15,08 s | 1,87, 15,52 et 20,72 s |
+| Vitesse au contact | 0,503 bloc par tick | 0,503 bloc par tick |
+
+Avant, dans `vex-wall`, le vex de mc-rs avançait de 5 blocs par paquet et frappait une fois par seconde à
+travers le muret (1,54, 2,59 et 3,64 s).
+
+Derrière un muret de deux blocs, BDS prend et perd la cible toutes les 0,5 s pendant 25 s et ne charge jamais,
+même quand l’errance porte le vex à 6 blocs au-dessus du sol. Les yeux du vex de mc-rs sont à 0,68 bloc des
+pieds : au sol, le muret lui cache le joueur, mais il le voit dès que l’errance l’élève et charge à travers le
+muret (deux rejeux : aucun coup en 25 s, puis le joueur tué en 12 s). Derrière la cage de verre, BDS ne prend
+jamais la cible.
+
+## Allay
+
+Relevé sur BDS 1.26.70.3 (`allay-fetch`), pas encore porté : le joueur donne un bloc de terre à l’allay
+(`MobEquipment`, propriétaire en clé 5, son `ambient.tame` en clé 110) ; une terre lâchée à 11 blocs est
+ramassée 1,27 s plus tard (`TakeItemActor`), puis l’allay revient et la jette au joueur 1,94 s après
+(`AddItemActor`, ramassée par le joueur 0,4 s plus tard). Il plane ensuite autour du joueur à 1,2 bloc du sol.
+mc-rs le fait voler comme un volant générique : il monte de 12 blocs et ne ramasse rien.
+
 ## Eau (`mob_water.rs`)
 
 Relevé sur BDS avec `swim.json` (vache lâchée au fond d'un bassin de trois blocs, zombie lâché à la surface,

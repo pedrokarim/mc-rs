@@ -1333,7 +1333,7 @@ impl MobKind {
     /// Les aquatiques sont exclus (ils utilisent la physique de nage).
     /// Volant dont le contrôleur déplace lui-même la boîte avec les collisions (vol relevé sur BDS).
     pub fn flies_itself(self) -> bool {
-        matches!(self, Self::Bat | Self::Bee)
+        matches!(self, Self::Bat | Self::Bee | Self::Parrot | Self::Vex)
     }
 
     pub fn is_flying(self) -> bool {
@@ -1718,11 +1718,18 @@ impl MobEntity {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::NO_AI, false);
             mob.base.velocity[1] = -0.00001;
-        } else if kind == MobKind::Bee {
-            // AddActor de BDS 1.26.70.3 : CAN_FLY, HAS_COLLISION et HAS_GRAVITY ; la gravité tombe au premier tick
-            // (`ai::bee`).
+        } else if matches!(kind, MobKind::Bee | MobKind::Parrot) {
+            // AddActor de BDS 1.26.70.3 : CAN_FLY, HAS_COLLISION et HAS_GRAVITY ; chez l’abeille, la gravité tombe au premier tick
+            // (`ai::bee`), chez le perroquet pendant ses vols (`ai::parrot`).
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::NO_AI, false);
+        } else if kind == MobKind::Vex {
+            // AddActor de BDS 1.26.70.3 : ni gravité, ni collision, ni BREATHING (`physics` sans collision).
+            use mc_rs_proto::packets::player::entity_flags;
+            mob.base.set_entity_flag(entity_flags::NO_AI, false);
+            mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
+            mob.base.set_entity_flag(entity_flags::HAS_COLLISION, false);
+            mob.base.set_entity_flag(entity_flags::BREATHING, false);
         } else if kind.is_flying() {
             // Pas de gravité côté client (le mob plane).
             use mc_rs_proto::packets::player::entity_flags;
@@ -2173,7 +2180,7 @@ fn target_key(base: &crate::entity::EntityBase) -> i64 {
 /// animaux (regard), d'où le tri par profil.
 fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
     // L'abeille envoie sa cible elle-même, dans le SetActorData de la piqûre (`ai::bee`).
-    if matches!(kind, MobKind::Bat | MobKind::Bee) {
+    if matches!(kind, MobKind::Bat | MobKind::Bee | MobKind::Parrot) {
         return None;
     }
     match kind.ai_profile() {
@@ -2261,21 +2268,21 @@ impl MobEntityManager {
     fn apply_bee_requests(
         &mut self,
         cache: &mut ChunkCache,
-        requests: Vec<(u64, crate::ai::bee::BeeRequest)>,
+        requests: Vec<(u64, crate::ai::bee::FlightRequest)>,
         to_despawn: &mut Vec<u64>,
     ) {
-        use crate::ai::bee::{BeeRequest, ANGER_RANGE, ANGER_TICKS};
+        use crate::ai::bee::{FlightRequest, ANGER_RANGE, ANGER_TICKS};
         for (id, request) in requests {
             let Some(bee) = self.entities.get(&id) else {
                 continue;
             };
             match request {
-                BeeRequest::EnterHive { hive, nectar } => {
+                FlightRequest::EnterHive { hive, nectar } => {
                     if crate::mob_beehive::enter(cache, hive, bee.save_nbt(1), nectar) {
                         to_despawn.push(id);
                     }
                 }
-                BeeRequest::BroadcastAnger { target } => {
+                FlightRequest::BroadcastAnger { target } => {
                     let (center, dimension) = (bee.base.position, bee.base.dimension);
                     for (other, entity) in &self.entities {
                         let near = (0..3)
@@ -3144,10 +3151,10 @@ impl MobEntityManager {
                         entity.base.metadata_delta_packet(&[0]),
                     ));
                 }
-                for request in std::mem::take(&mut ai.memory.bee) {
-                    use crate::ai::bee::BeeRequest;
+                for request in std::mem::take(&mut ai.memory.flight) {
+                    use crate::ai::bee::FlightRequest;
                     match request {
-                        BeeRequest::Sync { keys, properties } => {
+                        FlightRequest::Sync { keys, properties } => {
                             let packet = if properties {
                                 entity.base.metadata_properties_packet(&keys)
                             } else {
@@ -3155,14 +3162,16 @@ impl MobEntityManager {
                             };
                             metadata_updates.push((entity.base.entity_unique_id, packet));
                         }
-                        BeeRequest::Sting { target } => attack_requests.push(AiEffect::Attack {
-                            attacker_runtime_id: entity_id,
-                            attacker_position: entity.base.position,
-                            target_runtime_id: target,
-                            damage: crate::ai::bee::STING_DAMAGE,
-                            kinetic: None,
-                        }),
-                        BeeRequest::Perish => {
+                        FlightRequest::Strike { target, damage } => {
+                            attack_requests.push(AiEffect::Attack {
+                                attacker_runtime_id: entity_id,
+                                attacker_position: entity.base.position,
+                                target_runtime_id: target,
+                                damage,
+                                kinetic: None,
+                            })
+                        }
+                        FlightRequest::Perish => {
                             damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
                         }
                         other => bee_requests.push((entity_id, other)),

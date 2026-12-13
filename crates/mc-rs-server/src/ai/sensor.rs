@@ -42,6 +42,8 @@ pub struct NearestPlayerSensor {
     period: u32,
     /// Luminosité (0 à 1) à partir de laquelle le mob ne prend plus de nouvelle cible (araignée neutre le jour).
     brightness_limit: Option<f32>,
+    /// Hauteur des yeux au-dessus des pieds, pour la ligne de vue (`must_see`).
+    eye_height: f32,
 }
 
 impl NearestPlayerSensor {
@@ -51,6 +53,7 @@ impl NearestPlayerSensor {
             min_range_sq: min_range * min_range,
             period: period.max(1),
             brightness_limit: None,
+            eye_height: DEFAULT_EYE_HEIGHT,
         }
     }
 
@@ -58,6 +61,12 @@ impl NearestPlayerSensor {
     /// hostile sous 0,49, neutre au-dessus). Une cible déjà prise est gardée.
     pub fn with_brightness_limit(mut self, limit: f32) -> Self {
         self.brightness_limit = Some(limit);
+        self
+    }
+
+    /// Yeux à `height` au-dessus des pieds (mob plus petit qu'un joueur).
+    pub fn with_eye_height(mut self, height: f32) -> Self {
+        self.eye_height = height;
         self
     }
 
@@ -98,9 +107,13 @@ impl NearestPlayerSensor {
     }
 }
 
-/// Ligne de vue des yeux du mob (≈ mi-hauteur) à ceux du joueur.
-fn sees(cache: &mut ChunkCache, pos: [f32; 3], player: &PlayerSnapshot) -> bool {
-    let eye = [pos[0], pos[1] + 1.4, pos[2]];
+// shortcut: yeux à 1,4 bloc pour tous les mobs sauf le vex ; à reprendre espèce par espèce en relevant sur BDS la
+// cible prise derrière un muret de la hauteur des yeux.
+const DEFAULT_EYE_HEIGHT: f32 = 1.4;
+
+/// Ligne de vue des yeux du mob à ceux du joueur.
+fn sees(cache: &mut ChunkCache, pos: [f32; 3], eye_height: f32, player: &PlayerSnapshot) -> bool {
+    let eye = [pos[0], pos[1] + eye_height, pos[2]];
     let target_eye = [
         player.position[0],
         player.position[1] + 1.62,
@@ -129,7 +142,7 @@ impl Sensor for NearestPlayerSensor {
             .and_then(|id| players.iter().find(|p| p.runtime_id == id))
             .filter(|p| self.in_range(pos, p).is_some());
         if let Some(player) = held {
-            if sees(chunk_cache, pos, player) {
+            if sees(chunk_cache, pos, self.eye_height, player) {
                 memory.target_unseen_ticks = 0;
                 return;
             }
@@ -148,7 +161,7 @@ impl Sensor for NearestPlayerSensor {
             let Some(dist_sq) = self.in_range(pos, player) else {
                 continue;
             };
-            if dist_sq < nearest_dist_sq && sees(chunk_cache, pos, player) {
+            if dist_sq < nearest_dist_sq && sees(chunk_cache, pos, self.eye_height, player) {
                 nearest_dist_sq = dist_sq;
                 memory.nearest_player = Some(player.runtime_id);
             }
