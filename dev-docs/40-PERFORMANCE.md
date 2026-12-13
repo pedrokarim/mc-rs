@@ -427,12 +427,61 @@ l'autre :
 La mémoire suit le nombre de chunks livrés (BDS : 941 Mio pour 18 674 chunks le 6 décembre). mimalloc comme
 allocateur ajoutait 8 % au débit de génération, et 900 Mio de plus en `vol-30` : écarté.
 
+### Coût du générateur `noise` (13 décembre)
+
+Mesure : le test ignoré `noise_generation_throughput` sur un thread, lancé épinglé sur un cœur performant
+(`start /b /wait /high /affinity 0x10`). Sans épinglage, Windows promène le thread entre cœurs performants et
+économes, et le même binaire passe de 14 à 28 s d'une passe à l'autre. `main` et la branche passent en
+alternance ; meilleure de trois passes, `main` génère les 797 chunks en 21,9 s (27,5 ms par chunk), la branche
+en 13,6 s (17,1 ms). L'empreinte 9b786c0ba28c3e97 ne change pas, et `generation_fingerprint` (autre graine,
+64 chunks) donne la même empreinte pour chaque chunk.
+
+Des chronomètres temporaires par phase donnaient au départ, sur un thread : terrain avant features 17,2 ms
+(remplissage et aquifères 6,3, densité au bloc 3,4, biome de surface 1,8, carvers 1,8, règles de surface 1,5),
+passe souterraine 5,0 (dont 2,1 pour la recherche du biome des chunks voisins), arbres 4,8 (dont 4,2 pour les
+coins des chunks voisins, calculés une seule fois puis repris par leur terrain), deep dark 2,4. Changements, avec
+la phase qu'ils touchent (machine chargée par une autre conversation pour une partie des passes) :
+
+- `aquifer.rs` : chaque bloc vide lisait douze sources dans une `HashMap`. Les cellules du chunk sont dans un
+  tableau, les autres restent dans la `HashMap`. Remplissage de 6,3 à 2,6-2,9 ms.
+- `noise_chunk.rs::density_values` : sous `dry`, la densité exacte n'est plus calculée dans une cellule dont la
+  borne basse est positive (de la pierre, quel que soit l'aquifère). De 3,4 à 1,6 ms. Le test
+  `cell_bounds_keep_density_sign` vérifie aussi que les vides gardent leur valeur exacte.
+- `climate.rs::find` : la recherche part de la distance à la feuille trouvée au dernier appel du thread
+  (`lastResult` de vanilla) et n'écarte que les sous-arbres strictement plus loin, ce qui garde le même biome
+  à égalité. Biomes 3D de 2,1 à 0,7 ms, biome de surface de 1,8 à 0,6.
+- `density.rs` : une fonction nommée sans nœud `interpolated` passe par un `cache_once`. `sloped_cheese` (entrée
+  du `range_choice` puis sa branche) et `entrances` (les deux branches) étaient calculés deux fois par coin.
+  Premier nœud `interpolated` (relief et grottes) de 4,2 à 3,0 ms. Le `min` et le `max` sautent aussi leur second
+  argument comme vanilla, avec la borne des bruits (2 par octave, `edgeValue(2.0)`) ; sans gain mesurable,
+  `5 · entrances` pouvant descendre vers -20.
+- `ore_features.rs` et `carver.rs` : les positions et les filons d'une règle de la passe souterraine, et les
+  segments des grottes en tunnels, ne dépendent que du chunk d'origine. Chacun des chunks voisins les retirait
+  (25 chunks d'origine par chunk pour les filons, 17 × 17 pour les grottes) ; ils sont gardés par chunk
+  d'origine. Les segments ont fait passer la meilleure passe de 14,7 à 13,6 s.
+- Plus petits, sous le bruit de mesure un par un : surface préliminaire partagée entre chunks voisins
+  (`dry_above` en lisait 225 cases par chunk, dont 16 propres), `twist` de MT19937 sans modulo, cases des donjons
+  classées par une table calculée une fois pour toute la palette.
+
+`bds-capture genbench`, binaires de `main` et de la branche en alternance (mc-rs seul), puis une passe complète
+avec BDS : après l'entrée en jeu du bot, la vue est complète en 3,0 et 3,1 s avec la branche, 4,0 et 4,1 s avec
+`main`, 4,7 s pour BDS dans la passe complète (1,9 à 3,6 s le 12 décembre). Vue complète depuis la connexion :
+7,7 à 8,7 s, contre 8,8 et 9,4 s. Téléportation : 4,2 et 4,4 s avec la branche, 3,9 et 5,9 s avec `main` ; la
+passe complète a donné 9,2 s à mc-rs et 8,1 s à BDS, cause non relevée (premier passage après le build).
+
+Sur 14 threads, chaque phase coûte environ 2,3 fois plus par chunk que sur un seul (fréquence en charge,
+deux threads par cœur performant et quatre cœurs économes sur ce processeur portable), et 13 % du temps des
+workers passe à attendre le terrain d'un voisin calculé par un autre. Débit mesuré au repos avant les deux
+derniers changements : 265 chunks/s, 5,2 fois un thread ; non remesuré depuis, la machine servant à une autre
+conversation.
+
 ## À reprendre
 
-Le coût du générateur. Un chunk `noise` coûte 57 ms de CPU sur un seul thread après la section « Générateur :
-recherche des biomes, coins et filons », et BDS en livre 20 à 40 % de plus avec moitié moins de CPU. Le reste
-est surtout le terrain avant features (coins de densité, remplissage et aquifères, carvers, ajustement aux
-structures), environ 30 ms par chunk, que les donjons font calculer pour les voisins avant leur génération.
+Le coût du générateur. Un chunk `noise` coûte 17 ms sur un thread (section « Coût du générateur `noise` »).
+Restent environ : coins de densité 3 ms (relief et grottes), remplissage et aquifères 2,6, passe souterraine 2,5
+(biomes 3D des voisins 1,0, filons 1,4), deep dark 1,6, carvers 1,5, structures des chunks voisins 1,3, règles
+de surface 1,2 (230 000 évaluations de règles par chunk, la pierre profonde surtout). Sur 14 threads, 13 % du
+temps se passe à attendre le terrain d'un voisin.
 
 Mobs. `update_route` et `in_water` sont traités par l'agent mobs (fusion du 6 décembre, 69f2800) : chaque bloc
 et colonne lu une fois par recherche A\*, une recherche ratée identique relancée seulement après 20 ticks, et
@@ -444,11 +493,8 @@ Remesuré ici, autre agent en cours sur la machine : 0,645 ms par appel, tick m
 Restent aussi :
 
 - Le chargement des chunks d'un joueur (section « Chargement des chunks vu du client, contre BDS ») : après
-  l'entrée en jeu, mc-rs met encore 3,8 à 4,7 s à remplir la vue, BDS 1,9 à 3,6 s. La génération en est la
-  limite. Un chunk `noise` coûte 27 ms sur un thread (`noise_generation_throughput`) : terrain avant features
-  environ 12 ms, passe souterraine 4,4, arbres 4,5, deep dark 2,2. Sur 14 threads, le débit n'est que 4 à 5 fois
-  celui d'un thread (6 cœurs performants à deux threads et 4 cœurs économes). Remesurer avec
-  `bds-capture genbench` après chaque changement.
+  l'entrée en jeu, mc-rs remplit la vue en 3,0 à 3,1 s, BDS en 1,9 à 4,7 s selon les passes. Remesurer avec
+  `bds-capture genbench` après chaque changement du générateur, et le débit sur 14 threads machine au repos.
 - Deux chunks chargés hors des workers dans une passe `vol-30` sur trois, cause non relevée : la passe
   suivante, avec capture de la pile d'appel, n'en a eu aucun.
 
