@@ -1,3 +1,6 @@
+# Version de Rust fixée, la même ici et dans la CI : une nouvelle stable peut ajouter des lints de clippy qui
+# cassent la CI sans aucun changement du code (13/12/2026, needless_range_loop). Monter cette version à la main,
+# après un passage de fmt, clippy et des tests.
 [toolchain]
-channel = "stable"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
