@@ -5,10 +5,10 @@
  "domains": {
   "Paquets": {
    "vérifié": 37,
-   "fait": 88,
+   "fait": 89,
    "partiel": 0,
    "à évaluer": 93,
-   "absent": 5
+   "absent": 4
   },
   "Commandes": {
    "vérifié": 18,
@@ -33,9 +33,9 @@
   },
   "Blocs": {
    "vérifié": 0,
-   "fait": 930,
+   "fait": 931,
    "partiel": 0,
-   "à évaluer": 563,
+   "à évaluer": 562,
    "absent": 0
   },
   "Objets": {
@@ -102,7 +102,7 @@
    "absent": 0
   },
   "Mécaniques : Joueur": {
-   "vérifié": 12,
+   "vérifié": 14,
    "fait": 0,
    "partiel": 5,
    "à évaluer": 1,
@@ -139,9 +139,9 @@
   "Mécaniques : Villages": {
    "vérifié": 0,
    "fait": 0,
-   "partiel": 2,
+   "partiel": 3,
    "à évaluer": 0,
-   "absent": 2
+   "absent": 1
   },
   "Mécaniques : Dimensions": {
    "vérifié": 4,
@@ -876,8 +876,8 @@
   {
    "domain": "Paquets",
    "id": "UpdateBlockSynced (110)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (UPDATE_BLOCK_SYNCED)",
    "evidence": ""
   },
   {
@@ -11726,8 +11726,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:scaffolding",
-   "status": "à évaluer",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS",
+   "status": "fait",
+   "detail": "comportement codé ; drops relevés sur BDS",
    "evidence": ""
   },
   {
@@ -35093,7 +35093,7 @@
    "domain": "Effets",
    "id": "minecraft:weakness",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_projectiles.rs",
+   "detail": "appliqué dans connection/health.rs, mob_projectiles.rs, zombification.rs",
    "evidence": ""
   },
   {
@@ -35527,8 +35527,8 @@
    "domain": "Mécaniques : Monde",
    "id": "Sauvegarde et rechargement du monde",
    "status": "vérifié",
-   "detail": "",
-   "evidence": "banc : survie-sauvegarde/redemarrage"
+   "detail": "joueur, coffres et blocs, règles de jeu (level.dat.json) et villages avec les points pris (clés VILLAGE_* de BDS) gardés au redémarrage",
+   "evidence": "banc : survie-sauvegarde/redemarrage, redemarrage/regles, redemarrage/village-redemarrage"
   },
   {
    "domain": "Mécaniques : Joueur",
@@ -35606,6 +35606,20 @@
    "status": "vérifié",
    "detail": "",
    "evidence": "banc : blocs/pose-terre"
+  },
+  {
+   "domain": "Mécaniques : Joueur",
+   "id": "Panneaux : pose, éditeur, texte, teintures, cire",
+   "status": "vérifié",
+   "detail": "toutes essences, debout, mural et suspendu ; clic accroupi ; pose par commande ; tuile renvoyée au chargement du chunk depuis le disque (la reconnexion sans redémarrage reste un écart, chunks gardés en mémoire)",
+   "evidence": "banc : panneaux/texte-sauvegarde, panneaux/accroupi-bloc ; doc 38, panneaux et étagères"
+  },
+  {
+   "domain": "Mécaniques : Joueur",
+   "id": "Étagères : cases, mode alimenté, comparateur",
+   "status": "vérifié",
+   "detail": "trois cases, échange avec la barre en mode alimenté, clic accroupi, sortie du comparateur (un bit par case occupée), tuile renvoyée au chargement du chunk depuis le disque",
+   "evidence": "banc : etageres/comparateur, etageres/accroupi-reprise ; doc 38, panneaux et étagères"
   },
   {
    "domain": "Mécaniques : Joueur",
@@ -35724,7 +35738,7 @@
    "id": "Fil, répéteurs, torches, comparateurs",
    "status": "vérifié",
    "detail": "",
-   "evidence": "banc : survie-redstone/comparateur"
+   "evidence": "banc : survie-redstone/comparateur, etageres/comparateur"
   },
   {
    "domain": "Mécaniques : Redstone",
@@ -35891,8 +35905,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Mobs volants",
    "status": "partiel",
-   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, vols, apprivoisement, épaule), vex (charge, cible gardée à 16 blocs) et allay (don, ramassage, lancer, suivi) comme BDS ; restent le chemin du perroquet qui suit, le bloc musical de l’allay, l’errance du vex sans cible, phantom, ghast et blaze",
-   "evidence": "dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay"
+   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze",
+   "evidence": "banc : volants (7 harnais, 15 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay"
   },
   {
    "domain": "Mécaniques : Mobs",
@@ -35947,8 +35961,8 @@
    "domain": "Mécaniques : Villages",
    "id": "Vie des villageois (lits, postes, cloche)",
    "status": "partiel",
-   "detail": "points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; restent la sauvegarde des villages et des points pris, l'ordre des postes de BDS, les golems et les chats comme habitants",
-   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages, Frontières des villages) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; scripts/dev/bds_capture/harnesses/66-villages.json"
+   "detail": "points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; villages et points pris gardés au redémarrage comme BDS, points libres oubliés (suite de parité redemarrage) ; restent l'ordre des postes de BDS, les golems et les chats comme habitants",
+   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages, Frontières des villages, Villages après un redémarrage) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; scripts/dev/bds_capture/harnesses/66-villages.json ; scripts/dev/bds_capture/harnesses/72-redemarrage.json"
   },
   {
    "domain": "Mécaniques : Villages",
@@ -35967,9 +35981,9 @@
   {
    "domain": "Mécaniques : Villages",
    "id": "Zombification et guérison des villageois",
-   "status": "absent",
-   "detail": "un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente",
-   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Absent) ; dev-docs/07-ENTITY-SYSTEM.md (Absent)"
+   "status": "partiel",
+   "detail": "zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; restent la remise appliquée aux prix, la sauvegarde des offres gardées et de la guérison, le noyé limité à l'eau et à la nuit",
+   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Zombification et guérison des villageois) ; dev-docs/07-ENTITY-SYSTEM.md (Zombification et guérison) ; scripts/dev/bds_capture/harnesses/73-zombification.json"
   },
   {
    "domain": "Mécaniques : Dimensions",

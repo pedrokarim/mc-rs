@@ -19,11 +19,11 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 37 | 88 | 0 | 93 | 5 | 56 % |
+| Paquets | 223 | 37 | 89 | 0 | 93 | 4 | 57 % |
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 6 | 91 | 20 | 0 | 14 | 74 % |
-| Blocs | 1493 | 0 | 930 | 0 | 563 | 0 | 62 % |
+| Blocs | 1493 | 0 | 931 | 0 | 562 | 0 | 62 % |
 | Objets | 525 | 0 | 72 | 0 | 436 | 17 | 14 % |
 | Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
 | Tables de butin | 338 | 0 | 268 | 0 | 37 | 33 | 79 % |
@@ -33,12 +33,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
 | Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
-| Mécaniques : Joueur | 18 | 12 | 0 | 5 | 1 | 0 | 67 % |
+| Mécaniques : Joueur | 20 | 14 | 0 | 5 | 1 | 0 | 70 % |
 | Mécaniques : Combat | 9 | 4 | 1 | 2 | 2 | 0 | 56 % |
 | Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
 | Mécaniques : Postes de travail | 10 | 6 | 0 | 2 | 2 | 0 | 60 % |
 | Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
-| Mécaniques : Villages | 4 | 0 | 0 | 2 | 0 | 2 | 0 % |
+| Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 7 | 0 | 3 | 2 | 2 | 0 | 43 % |
 
@@ -47,7 +47,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Paquets
 
 - `PlayerHotbar (48)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
-- `UpdateBlockSynced (110)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `ClientCacheStatus (129)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `SetPlayerInventoryOptions (307)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
 - `CameraAimAssistPresets (320)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
@@ -235,17 +234,17 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `Combat des monstres` (partiel) : coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière
 - `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul
-- `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, vols, apprivoisement, épaule), vex (charge, cible gardée à 16 blocs) et allay (don, ramassage, lancer, suivi) comme BDS ; restent le chemin du perroquet qui suit, le bloc musical de l’allay, l’errance du vex sans cible, phantom, ghast et blaze
+- `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée
 - `Wither` (absent) : le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS
 
 ### Mécaniques : Villages
 
-- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; restent la sauvegarde des villages et des points pris, l'ordre des postes de BDS, les golems et les chats comme habitants
+- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; villages et points pris gardés au redémarrage comme BDS, points libres oubliés (suite de parité redemarrage) ; restent l'ordre des postes de BDS, les golems et les chats comme habitants
 - `Commerce avec les villageois` (partiel) : UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées
 - `Raids et patrouilles de pillards` (absent) : la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu
-- `Zombification et guérison des villageois` (absent) : un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente
+- `Zombification et guérison des villageois` (partiel) : zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; restent la remise appliquée aux prix, la sauvegarde des offres gardées et de la guérison, le noyé limité à l'eau et à la nuit
 
 ### Mécaniques : Réseau et serveur
 
