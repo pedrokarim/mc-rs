@@ -2526,11 +2526,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             for &pos in &writes.removed_beds {
                 cache.remove_block_entity(pos);
             }
-            // Étagère posée par commande : tuile neuve, envoyée comme BDS (`block::shelf::on_command_set`).
+            // Étagère et panneau posés par commande : tuile neuve, envoyée comme BDS (`on_command_set`).
             {
                 let mut world = crate::block::world::BlockWorld::new(&mut cache);
                 for &(pos, _) in changes {
                     crate::block::shelf::on_command_set(&mut world, pos);
+                    crate::block::sign::on_command_set(&mut world, pos);
                 }
             }
             // Lit posé par commande : block entity rouge sur chaque moitié (BDS).

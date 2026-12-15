@@ -141,6 +141,7 @@ impl Connection {
             // seul `prepare_for_send` (encryption per-player) s'applique.
             // Fallback : autres algos (Snappy/None, rares) → compression per-player.
             let conn_zlib = matches!(self.compression_algo, CompressionAlgorithm::Zlib);
+            let mut refreshed = Vec::new();
             let ready = {
                 let mut cache = self.chunk_cache.lock().unwrap();
                 let (dx, dz) = (cx - self.last_chunk_x, cz - self.last_chunk_z);
@@ -148,11 +149,13 @@ impl Connection {
                 if !cache.request_chunk(cx, cz, priority) {
                     None
                 } else if conn_zlib {
+                    refreshed = refreshed_tiles(&mut cache, cx, cz);
                     let col = cache.get_chunk_mut(cx, cz);
                     Some(ReadyChunk::SharedZlib(
                         col.level_chunk_zlib_batch(self.current_dimension).to_vec(),
                     ))
                 } else {
+                    refreshed = refreshed_tiles(&mut cache, cx, cz);
                     let col = cache.get_chunk_mut(cx, cz);
                     Some(ReadyChunk::Payload {
                         sub_chunk_count: col.sub_chunk_count,
@@ -189,6 +192,19 @@ impl Connection {
                     );
                 }
             }
+            for (pos, nbt) in refreshed {
+                let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
+                writer.write_var_i32(pos[0]);
+                writer.write_var_i32(pos[1]);
+                writer.write_var_i32(pos[2]);
+                writer.write_raw(&nbt);
+                responses.push(
+                    self.encode_compressed_packet(
+                        packet_id::BLOCK_ACTOR_DATA,
+                        &writer.into_bytes(),
+                    ),
+                );
+            }
             self.sent_chunks.insert((cx, cz));
             self.chunks_streamed += 1;
             sent += 1;
@@ -219,4 +235,26 @@ impl Connection {
             ConnectionState::PreSpawn | ConnectionState::SpawnResponse | ConnectionState::InGame
         )
     }
+}
+
+/// Tuiles d'un chunk lu sur le disque à renvoyer après son premier envoi (`ChunkColumn::refresh_tiles`) : NBT
+/// réseau de chacune, la liste est vidée. BDS les envoie un ou deux ticks après le `LevelChunk`, ici juste après.
+// shortcut: renvoyées au seul joueur qui reçoit le chunk le premier, BDS les envoie à tous les joueurs proches ;
+// à reprendre si un harnais à deux joueurs le relève.
+fn refreshed_tiles(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    cx: i32,
+    cz: i32,
+) -> Vec<([i32; 3], Vec<u8>)> {
+    let col = cache.get_chunk_mut(cx, cz);
+    let positions = std::mem::take(&mut col.refresh_tiles);
+    positions
+        .into_iter()
+        .filter_map(|pos| {
+            col.block_entities
+                .iter()
+                .find(|be| be.position == pos)
+                .map(|be| (pos, be.network_nbt()))
+        })
+        .collect()
 }

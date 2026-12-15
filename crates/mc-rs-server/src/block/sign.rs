@@ -211,6 +211,30 @@ fn tile_mut<'a>(w: &'a mut BlockWorld, pos: [i32; 3]) -> &'a mut BlockEntity {
     w.block_entity_mut(pos).expect("tuile posée juste avant")
 }
 
+/// Une position a changé d'état : un panneau remplacé par un autre bloc (commande, piston) perd sa tuile, qui
+/// sinon resterait sauvegardée avec le chunk et serait renvoyée à son prochain chargement (`refresh_tiles`).
+pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
+    let new = w.get(pos);
+    if !is_sign(old) || (is_sign(new) && tile_kind(new) == tile_kind(old)) {
+        return;
+    }
+    if w.block_entity(pos).is_some_and(|be| be.kind.is_sign()) {
+        w.remove_block_entity(pos);
+    }
+}
+
+/// Panneau posé par commande (`/setblock`, `/fill`) : tuile neuve sans éditeur, envoyée deux fois comme BDS
+/// 1.26.70.3 (sonde de la suite `panneaux` : panneau debout et suspendu, même tuile que la pose sans texte).
+pub fn on_command_set(w: &mut BlockWorld, pos: [i32; 3]) {
+    let id = w.get(pos);
+    if !is_sign(id) {
+        return;
+    }
+    w.set_block_entity(new_tile(tile_kind(id), pos, NO_EDITOR));
+    w.send_block_entity(pos);
+    w.send_block_entity(pos);
+}
+
 /// Panneau posé par un joueur : tuile verrouillée pour lui et envoyée (PMMP `BaseSign::place`, puis la tuile créée
 /// avec le bloc). L'éditeur s'ouvre ensuite (`open_editor`).
 pub fn on_placed(w: &mut BlockWorld, pos: [i32; 3], editor: i64) {

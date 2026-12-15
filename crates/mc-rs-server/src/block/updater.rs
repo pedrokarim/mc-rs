@@ -260,6 +260,8 @@ fn state_changes(cache: &mut ChunkCache) {
         let mut world = BlockWorld::new(cache);
         crate::block::redstone::on_state_change(&mut world, pos, old);
         crate::block::container::on_state_change(&mut world, pos, old);
+        crate::block::sign::on_state_change(&mut world, pos, old);
+        crate::block::shelf::on_state_change(&mut world, pos, old);
     }
 }
 

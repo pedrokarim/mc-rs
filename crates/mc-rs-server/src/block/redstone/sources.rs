@@ -553,6 +553,9 @@ pub fn comparator_value(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
         }
         "beehive" | "bee_nest" => Some(state::get_int(id, "honey_level").unwrap_or(0) as u8),
         "lectern" => Some(super::lectern::comparator_value(w, pos)),
+        s if crate::block::shelf::is_shelf_name(s) => {
+            Some(crate::block::shelf::comparator_value(w, pos))
+        }
         s if super::consumers::is_copper_bulb(s) => {
             Some(if super::consumers::copper_bulb_lit(id) {
                 super::MAX_POWER

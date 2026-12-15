@@ -183,8 +183,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   mesuré par la suite `appui` (130 harnais sur 141, les 11 autres sont des écarts connus) :
   [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - Panneaux (toutes essences, debout, au mur, suspendus) et étagères mesurés contre BDS 1.26.70.3 par les suites
-  `panneaux` (35 harnais sur 36) et `etageres` (15 sur 15) : pose, éditeur et texte, cire, teinture et encres,
-  cases, mode alimenté, casse ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Panneaux et étagères »)
+  `panneaux` (42 harnais sur 42) et `etageres` (25 sur 25) : pose, éditeur et texte, cire, teinture et encres,
+  cases, mode alimenté, comparateur, clic accroupi, tuile renvoyée au
+  chargement du chunk, casse ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Panneaux et étagères »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

@@ -173,6 +173,37 @@ fn tile_mut<'a>(w: &'a mut BlockWorld, pos: [i32; 3]) -> &'a mut BlockEntity {
     w.block_entity_mut(pos).expect("tuile posée juste avant")
 }
 
+/// Valeur que lit un comparateur sur l'étagère en `pos` : un bit par case occupée, 1 à gauche, 2 au milieu, 4 à
+/// droite pour qui regarde la face avant. Relevé sur BDS 1.26.70.3 (sonde de la suite `etageres`, sept
+/// combinaisons) : la taille de la pile, l'objet et le mode alimenté ne comptent pas.
+pub fn comparator_value(w: &BlockWorld, pos: [i32; 3]) -> u8 {
+    let Some(be) = w
+        .block_entity(pos)
+        .filter(|be| be.kind == BlockEntityKind::Shelf)
+    else {
+        return 0;
+    };
+    be.items
+        .iter()
+        .take(SLOTS)
+        .enumerate()
+        .filter(|(_, item)| !item.is_air() && item.count > 0)
+        .fold(0, |bits, (slot, _)| bits | (1 << slot))
+}
+
+/// Une position a changé d'état : une étagère remplacée par un autre bloc perd sa tuile (voir
+/// [`crate::block::sign::on_state_change`]).
+pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
+    if !is_shelf(old) || is_shelf(w.get(pos)) {
+        return;
+    }
+    if w.block_entity(pos)
+        .is_some_and(|be| be.kind == BlockEntityKind::Shelf)
+    {
+        w.remove_block_entity(pos);
+    }
+}
+
 /// Étagère posée par commande : tuile neuve, envoyée deux fois comme BDS après `/setblock` (suite `etageres`).
 pub fn on_command_set(w: &mut BlockWorld, pos: [i32; 3]) {
     if !is_shelf(w.get(pos)) {
@@ -201,6 +232,7 @@ pub fn swap_with_hotbar(w: &mut BlockWorld, members: &[[i32; 3]], hotbar: &mut [
             std::mem::swap(&mut be.items[slot], &mut hotbar[bar]);
         }
         w.send_block_entity(pos);
+        w.update_around(pos);
     }
 }
 
@@ -230,8 +262,10 @@ impl Behavior for Shelf {
         update_power(w, pos, id);
     }
 
-    /// Allay `onInteract` : face avant, bande utile, sans se baisser. Alimentée, la chaîne s'échange avec la barre ;
-    /// sinon la case visée s'échange avec la pile tenue, ou en reçoit une copie en créatif.
+    /// Allay `onInteract` : face avant, bande utile. Alimentée, la chaîne s'échange avec la barre ; sinon la case
+    /// visée s'échange avec la pile tenue, ou en reçoit une copie en créatif. En se baissant, BDS 1.26.70.3 reprend
+    /// l'objet d'une main vide et ignore le clic d'un objet tenu (sonde de la suite `etageres`) : la règle
+    /// commune de [`crate::block::interact::interact`].
     fn on_interact(
         &self,
         w: &mut BlockWorld,
@@ -245,7 +279,7 @@ impl Behavior for Shelf {
         let Some(facing) = oriented::read_horizontal(id) else {
             return false;
         };
-        if player.sneaking || ctx.face != facing || !(0.25..=0.75).contains(&ctx.click[1]) {
+        if ctx.face != facing || !(0.25..=0.75).contains(&ctx.click[1]) {
             return false;
         }
         let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
@@ -260,6 +294,14 @@ impl Behavior for Shelf {
         } else {
             ctx.item.clone()
         };
+        // Main vide sur une case vide : rien, ni son ni tuile (BDS 1.26.70.3, harnais `main-vide-case-vide`).
+        let slot_empty = w
+            .block_entity(pos)
+            .and_then(|be| be.items.get(slot))
+            .is_none_or(|item| item.is_air() || item.count == 0);
+        if held.is_air() && slot_empty {
+            return true;
+        }
         let be = tile_mut(w, pos);
         let previous = std::mem::replace(&mut be.items[slot], held.clone());
         let sound = if !held.is_air() && !previous.is_air() && !player.creative {
@@ -272,6 +314,7 @@ impl Behavior for Shelf {
         }
         w.world_sound_with_data(sound, corner, id as i32);
         w.send_block_entity(pos);
+        w.update_around(pos);
         true
     }
 }
@@ -280,6 +323,7 @@ impl Behavior for Shelf {
 mod tests {
     use super::*;
     use crate::block::facing::Axis;
+    use crate::world::chunk_cache::ChunkCache;
 
     #[test]
     fn slots_follow_bds_clicks() {
@@ -290,6 +334,48 @@ mod tests {
         assert_eq!(slot_at(Facing::South, [0.83, 0.5, 1.0]), 2);
         assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.17]), 0);
         assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.83]), 2);
+    }
+
+    #[test]
+    fn comparator_reads_occupied_slots() {
+        // Sonde de la suite `etageres` sur BDS 1.26.70.3 : un bit par case occupée (gauche 1, milieu 2, droite 4),
+        // lu par un comparateur derrière l'étagère et transmis au fil.
+        use crate::block::testing::{block, flat_cache, ground, run, use_item};
+        use crate::world::block_registry::BLOCKS;
+        let mut cache = flat_cache("shelf-comparator");
+        let y = ground(&mut cache);
+        let shelf = state::with_str(
+            BLOCKS.get("minecraft:oak_shelf"),
+            "minecraft:cardinal_direction",
+            "south",
+        )
+        .unwrap();
+        let comparator = state::with_str(
+            BLOCKS.get("minecraft:unpowered_comparator"),
+            "minecraft:cardinal_direction",
+            "south",
+        )
+        .unwrap();
+        cache.set_block(0, y, -2, shelf);
+        cache.set_block(0, y, -3, comparator);
+        cache.set_block(0, y, -4, BLOCKS.get("minecraft:redstone_wire"));
+        run(&mut cache, 4);
+        let signal =
+            |cache: &ChunkCache| state::get_int(block(cache, [0, y, -4]), "redstone_signal");
+        assert_eq!(signal(&cache), Some(0));
+        for (x, expected) in [(0.17, 1), (0.83, 5), (0.5, 7)] {
+            use_item(
+                &mut cache,
+                "minecraft:diamond",
+                [0, y, -2],
+                Facing::South,
+                [x, 0.5, 1.0],
+                180.0,
+            )
+            .expect("case remplie");
+            run(&mut cache, 4);
+            assert_eq!(signal(&cache), Some(expected), "clic à x = {x}");
+        }
     }
 
     #[test]

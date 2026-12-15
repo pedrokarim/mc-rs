@@ -546,6 +546,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		b.closeWindow()
 	case st.Look != nil:
 		b.look(st.Look[0], st.Look[1])
+	case st.Sneak != nil:
+		return b.sneak(*st.Sneak)
 	case st.UseAir:
 		return b.useItemInAir()
 	case st.Release:

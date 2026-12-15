@@ -316,7 +316,7 @@ et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
 
 ### Panneaux et étagères
 
-Relevés sur BDS 1.26.70.3 par les suites `panneaux` (36 harnais) et `etageres` (15 harnais), portés dans
+Relevés sur BDS 1.26.70.3 par les suites `panneaux` (42 harnais) et `etageres` (25 harnais), portés dans
 `block/sign.rs`, `connection/signs.rs` et `block/shelf.rs`.
 
 Panneaux :
@@ -342,7 +342,9 @@ Panneaux :
   le lapis-lazuli et les fèves de cacao ne teignent pas ; la teinture noire remet le noir par défaut.
 - Casse : chaque panneau rend son objet. Sans appui, le debout, le mural et les suspendus au plafond tombent ; le
   suspendu au mur reste.
-- Écart connu (`texte-sauvegarde`) : après un redémarrage, BDS renvoie la tuile pendant l'envoi des chunks.
+- Accroupi : une main vide ouvre l'éditeur ; un bloc ou un panneau tenu se pose devant le panneau (un panneau
+  posé ouvre son propre éditeur) ; une teinture ouvre l'éditeur sans teindre.
+- Pose par commande : tuile neuve, sans texte ni éditeur (`LockedForEditingBy` -1), envoyée deux fois.
 
 Étagères :
 
@@ -351,11 +353,31 @@ Panneaux :
   état `Block`. `/setblock` envoie aussi la tuile deux fois.
 - Clic sur la face avant, hauteur 0,25 à 0,75, case par tiers de gauche à droite (Allay `calculateSlot`) :
   n'importe quel objet se pose, bloc compris, la pile entière. Son `place_item` pour une pose ou une reprise,
-  `single_swap` pour un échange, au coin du bloc. En créatif, l'objet tenu est copié.
+  `single_swap` pour un échange, au coin du bloc. En créatif, l'objet tenu est copié. Une main vide sur une
+  case vide ne fait rien (ni son ni tuile).
 - Alimentée (redstone) : `powered_bit`, son `activate` ou `deactivate` ; chaîne de trois étagères au plus de même
   orientation, `powered_shelf_type` 3 à gauche, 2 au milieu, 1 à droite. Un clic échange la chaîne avec la
   barre, alignée à droite (une étagère : cases 6 à 8), son `multi_swap`. Chaque changement d'état renvoie la tuile.
 - Casse : l'étagère et ses objets tombent (harnais `casse-tuiles/etagere`).
+- Comparateur : un bit par case occupée, 1 à gauche, 2 au milieu, 4 à droite pour qui regarde la face avant
+  (sept combinaisons) ; la taille de la pile, l'objet et le mode alimenté ne comptent pas.
+- Accroupi : une main vide reprend l'objet de la case visée ; un objet tenu ne se pose pas et ne s'échange pas,
+  même sur une étagère alimentée ; un bloc tenu se pose devant l'étagère.
+
+Tuiles relues sur le disque (panneaux et étagères) :
+
+- Quand un chunk est chargé depuis le disque (redémarrage, reconnexion, retour après une absence assez longue pour
+  qu'il ait été déchargé), BDS renvoie en `BlockActorData` la tuile de ses panneaux, panneaux suspendus et
+  étagères, une seule fois, un ou deux ticks après le `LevelChunk` (à l'arrivée du joueur, dans le tick qui suit
+  le `Respawn` d'état 1, même pour une tuile dont le chunk part plus tard). Rien pour les coffres, fours,
+  bannières et pots de fleurs, rien non plus quand un chunk resté en mémoire est renvoyé (téléportation et retour
+  après 4 s). mc-rs renvoie ces tuiles juste après le premier envoi du chunk lu sur le disque
+  (`ChunkColumn::refresh_tiles`), et retire la tuile d'un panneau ou d'une étagère que remplace un autre bloc.
+- Écart connu : mc-rs garde les chunks 30 s après le départ du joueur (PMMP) et toujours ceux du point
+  d'apparition ; BDS relit sur le disque ceux d'un joueur qui se reconnecte après 2 s. La reconnexion sans
+  redémarrage ne renvoie donc rien chez mc-rs.
+- Écart connu : `/setblock` d'un coffre, d'une bannière ou d'un pot de fleurs envoie leur tuile une fois chez BDS
+  (rien pour un four), pas chez mc-rs.
 
 ### Appui des blocs
 
@@ -403,6 +425,9 @@ Le 15 décembre 2026 : 130 harnais sur 141, les 11 échecs sont les écarts con
   harnais du Nether (`lit-nether`, `ancre-nether`, `pluie-puis-nether`) vidaient alors leur zone, sol compris,
   pour recevoir chaque bloc par `UpdateBlock`. Ils posent de nouveau le sol puis l'air au-dessus, et passent
   deux fois de suite sur le même monde.
+- Après un harnais où le bot casse une étagère (`casse-objets`, `casse-vide`), BDS casse aussitôt chaque étagère
+  posée par `/setblock` au même endroit pendant le reste de la session (événement 2001, objet au sol) ; mc-rs
+  la garde. Ces deux harnais sont donc les derniers de la suite `etageres`.
 
 ### Scénarios de `bds-capture scenario`
 

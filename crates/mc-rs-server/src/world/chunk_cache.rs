@@ -50,6 +50,28 @@ pub struct ChunkColumn {
     /// programmés quand les huit chunks voisins sont chargés ([`ChunkCache::release_generation_ticks`]),
     /// sauvegardés avec le chunk d'ici là.
     pub liquid_ticks: Vec<[i32; 3]>,
+    /// Tuiles à renvoyer en `BlockActorData` après le premier envoi du chunk à un joueur
+    /// ([`tiles_refreshed_on_load`]) ; vide pour un chunk généré.
+    pub refresh_tiles: Vec<[i32; 3]>,
+}
+
+/// Tuiles qu'un chunk lu sur le disque renvoie une fois en `BlockActorData`, peu après son envoi au joueur.
+/// Relevé sur BDS 1.26.70.3 (harnais `panneaux/texte-sauvegarde`, sondes de redémarrage, de reconnexion et
+/// d'absence) : panneaux, panneaux suspendus et étagères, à chaque chargement du chunk depuis le disque (après
+/// un redémarrage, une reconnexion, une absence assez longue pour qu'il soit déchargé), une seule fois même si
+/// le chunk est renvoyé ensuite ; jamais pour les coffres, fours, bannières et pots de fleurs.
+fn tiles_refreshed_on_load(block_entities: &[crate::block_entities::BlockEntity]) -> Vec<[i32; 3]> {
+    use crate::block_entities::BlockEntityKind;
+    block_entities
+        .iter()
+        .filter(|be| {
+            matches!(
+                be.kind,
+                BlockEntityKind::Sign | BlockEntityKind::HangingSign | BlockEntityKind::Shelf
+            )
+        })
+        .map(|be| be.position)
+        .collect()
 }
 
 impl ChunkColumn {
@@ -165,6 +187,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
 
     let sub_count = stored_sub_chunks.len() as u32;
     let (sub_chunks, _) = chunk_serializer::parse_chunk_payload(&payload, sub_count, BLOCKS.air);
+    let refresh_tiles = tiles_refreshed_on_load(&block_entities);
 
     Some(ChunkColumn {
         x: cx,
@@ -181,6 +204,7 @@ fn load_stored(storage_arc: &SharedStorage, dim: i32, cx: i32, cz: i32) -> Optio
         structure_mobs: Vec::new(),
         stored_actors: Vec::new(),
         liquid_ticks,
+        refresh_tiles,
     })
 }
 
@@ -233,6 +257,7 @@ fn generate(generator: &str, seed: u64, cx: i32, cz: i32) -> ChunkColumn {
         structure_mobs,
         stored_actors: Vec::new(),
         liquid_ticks,
+        refresh_tiles: Vec::new(),
     }
 }
 
@@ -1567,6 +1592,22 @@ mod tests {
     use super::*;
 
     const WORKER_TIMEOUT: Duration = Duration::from_secs(30);
+
+    #[test]
+    fn signs_and_shelves_are_refreshed_after_a_load() {
+        use crate::block_entities::{BlockEntity, BlockEntityKind};
+        let tiles = [
+            BlockEntity::new(BlockEntityKind::Sign, [0, 200, 2]),
+            BlockEntity::new(BlockEntityKind::Chest, [2, 200, 4]),
+            BlockEntity::new(BlockEntityKind::HangingSign, [5, 200, 4]),
+            BlockEntity::new(BlockEntityKind::Banner, [6, 200, 4]),
+            BlockEntity::new(BlockEntityKind::Shelf, [1, 200, -2]),
+        ];
+        assert_eq!(
+            tiles_refreshed_on_load(&tiles),
+            vec![[0, 200, 2], [5, 200, 4], [1, 200, -2]]
+        );
+    }
 
     /// Débit du générateur `noise` sur les 797 chunks d'une arrivée à la distance de vue 16, dans l'ordre où le
     /// joueur les demande, sur `GEN_THREADS` threads (14 par défaut, les workers d'une machine à 16 threads).

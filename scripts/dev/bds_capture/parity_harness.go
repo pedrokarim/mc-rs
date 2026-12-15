@@ -86,6 +86,9 @@ type step struct {
 	CrafterSlot *[5]int32 `json:"crafter_slot"`
 	// Regard [tangage, lacet] en degrés, tangage positif vers le bas.
 	Look *[2]float32 `json:"look"`
+	// Le joueur se baisse (true) ou se relève (false) : InputFlagStartSneaking ou InputFlagStopSneaking au
+	// PlayerAuthInput suivant, puis InputFlagSneaking et InputFlagSneakDown tant qu'il reste baissé.
+	Sneak *bool `json:"sneak"`
 	// Clic dans le vide avec l'objet tenu (PlayerAuthInput), puis relâchement (ReleaseItem) : tir à l'arc.
 	UseAir  bool `json:"use_air"`
 	Release bool `json:"release"`
@@ -145,6 +148,8 @@ func (s step) String() string {
 		return "fermeture de la fenêtre"
 	case s.Look != nil:
 		return fmt.Sprintf("regard %v", *s.Look)
+	case s.Sneak != nil:
+		return fmt.Sprintf("accroupi %v", *s.Sneak)
 	case s.UseAir:
 		return "clic dans le vide"
 	case s.Release:

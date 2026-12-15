@@ -103,6 +103,9 @@ type botSession struct {
 	enchantOptions []int32
 	// surv : état des étapes de survie (parity_survival.go).
 	surv survivalState
+	// sneaking : joueur baissé ; sneakEdge : changement à signaler au prochain PlayerAuthInput (étape sneak).
+	sneaking  bool
+	sneakEdge bool
 	// actorData : dernière NBT reçue par BlockActorData pour chaque position (sous mu), base du texte de
 	// panneau que renvoie le bot (étape sign_text).
 	actorData map[protocol.BlockPos]map[string]any
@@ -535,6 +538,18 @@ func (b *botSession) sendInput() bool {
 		pk.ItemInteractionData = protocol.Option(*b.useAir)
 		b.useAir = nil
 	}
+	if b.sneaking {
+		flags.Set(packet.InputFlagSneaking)
+		flags.Set(packet.InputFlagSneakDown)
+	}
+	if b.sneakEdge {
+		if b.sneaking {
+			flags.Set(packet.InputFlagStartSneaking)
+		} else {
+			flags.Set(packet.InputFlagStopSneaking)
+		}
+		b.sneakEdge = false
+	}
 	pk.InputData = flags
 	b.tick++
 	b.mu.Unlock()
@@ -625,6 +640,24 @@ func (b *botSession) look(pitch, yaw float32) {
 	b.mu.Lock()
 	b.pitch, b.yaw = pitch, yaw
 	b.mu.Unlock()
+}
+
+// sneak baisse ou relève le joueur et attend que le PlayerAuthInput qui le signale soit parti.
+func (b *botSession) sneak(on bool) string {
+	b.mu.Lock()
+	b.sneaking, b.sneakEdge = on, true
+	b.mu.Unlock()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+		b.mu.Lock()
+		sent := !b.sneakEdge
+		b.mu.Unlock()
+		if sent {
+			return ""
+		}
+	}
+	return "PlayerAuthInput du changement de posture non envoyé en 5 s"
 }
 
 // useItemInAir clique dans le vide avec l'objet tenu (début de tension d'un arc) et attend que le

@@ -209,6 +209,20 @@ evidence = "banc : blocs/pose-terre"
 
 [[mechanic]]
 group = "Joueur"
+name = "Panneaux : pose, éditeur, texte, teintures, cire"
+status = "vérifié"
+detail = "toutes essences, debout, mural et suspendu ; clic accroupi ; pose par commande ; tuile renvoyée au chargement du chunk depuis le disque (la reconnexion sans redémarrage reste un écart, chunks gardés en mémoire)"
+evidence = "banc : panneaux/texte-sauvegarde, panneaux/accroupi-bloc ; doc 38, panneaux et étagères"
+
+[[mechanic]]
+group = "Joueur"
+name = "Étagères : cases, mode alimenté, comparateur"
+status = "vérifié"
+detail = "trois cases, échange avec la barre en mode alimenté, clic accroupi, sortie du comparateur (un bit par case occupée), tuile renvoyée au chargement du chunk depuis le disque"
+evidence = "banc : etageres/comparateur, etageres/accroupi-reprise ; doc 38, panneaux et étagères"
+
+[[mechanic]]
+group = "Joueur"
 name = "Inventaire du joueur et transactions"
 status = "partiel"
 detail = "déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire"
@@ -313,7 +327,7 @@ evidence = "banc : commandes/effect"
 group = "Redstone"
 name = "Fil, répéteurs, torches, comparateurs"
 status = "vérifié"
-evidence = "banc : survie-redstone/comparateur"
+evidence = "banc : survie-redstone/comparateur, etageres/comparateur"
 
 [[mechanic]]
 group = "Redstone"
