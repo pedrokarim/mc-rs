@@ -110,7 +110,9 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 
 `world` est facultatif (valeurs ci-dessus par défaut ; `generator` vaut `noise` ou `flat` ; `transport` vaut
 `raknet` dans les suites où entre un joueur sans compte Xbox : mc-rs, qui exige un compte en NetherNet, est
-alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit ce joueur en NetherNet). Le
+alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit ce joueur en NetherNet ;
+`tick_distance` donne la distance de simulation de BDS en chunks, 4 par défaut, 8 dans la suite `villages`, dont
+les villages s'étendent sur plus de 64 blocs). Le
 `setup` est joué avant les harnais et n'est pas comparé.
 
 Étapes (une action par entrée) :
@@ -172,6 +174,7 @@ Observations (`compare`, une par entrée) :
 | `"position": true` | la position du joueur en fin de fenêtre |
 | `"changes": {"from": […], "to": […]}` | chaque changement de bloc de la région (`UpdateBlock`, entrées de la couche 0 des `UpdateSubChunkBlocks`) avec son tick de jeu compté depuis le premier changement de la région ; rangés par position puis par tick, `tolerance` en ticks |
 | `"census": {"from": […], "to": […]}` | le nombre de blocs de chaque état dans la région, à `tolerance` près (blocs soumis au hasard : stades d'un champ de blé, forme d'un arbre) ; avec `"names_only": true`, par nom de bloc, états ignorés |
+| `"claims": true` | les prises de points d'intérêt des villageois (lit, cloche, poste) et leurs colères : chaque rafale de particules (LevelEvent 2009, donnée 41 ou 40) devient « villageois (x, z) → bloc (x, z) », avec la colonne du villageois le plus proche des cinq premières particules (positions des AddActor et MoveActor) et celle du bloc posé par un `/setblock` du harnais le plus proche des cinq suivantes, les deux moitiés d'un lit comptant pour son pied. La moyenne des particules seule tombait parfois dans la colonne voisine : elles sont tirées au hasard autour du villageois, et BDS centre celles d'un lit sur la jonction de ses moitiés. Liste triée, sans l'heure ni l'ordre, que fixent les passages tirés au hasard des villageois (`parity_villages.go`) |
 
 Options des observations de paquets : `fields` (chemins gardés, `*` pour tout élément d'une liste), `ignore`
 (chemins retirés), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),

@@ -1,0 +1,553 @@
+{
+  "suite": "villages",
+  "description": "Frontières des villages, relevées sur BDS 1.26.70.3 dans les données VILLAGE_* qu'il sauvegarde : bornes, rattachement, fondation, migration, village sans lit. Villageois en cages de verre sur un monde plat, chaque harnais dans sa zone, à 400 blocs des autres ; la comparaison porte sur les prises (qui prend quel point) et les colères.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "tick_distance": 8
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "frontiere-portee",
+      "domain": "villages",
+      "description": "Rattachement à 64 blocs des bornes (lit ± 32, ± 12 en hauteur) : villageois sans lit à 96 et 97 blocs au nord, à 64 et 65 blocs au-dessus ; seuls ceux à 64 blocs rejoignent le village et prennent sa cloche.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 0.5 -60 48.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill -1 -60 -1 1 -59 1 glass"
+        },
+        {
+          "command": "/fill 0 -60 0 0 -59 0 air"
+        },
+        {
+          "command": "/fill -1 -60 95 1 -59 97 glass"
+        },
+        {
+          "command": "/fill 0 -60 96 0 -59 96 air"
+        },
+        {
+          "command": "/fill 3 -60 96 5 -59 98 glass"
+        },
+        {
+          "command": "/fill 4 -60 97 4 -59 97 air"
+        },
+        {
+          "command": "/fill 39 15 -1 41 18 1 glass"
+        },
+        {
+          "command": "/fill 40 16 0 40 17 0 air"
+        },
+        {
+          "command": "/fill -41 16 -1 -39 19 1 glass"
+        },
+        {
+          "command": "/fill -40 17 0 -40 18 0 air"
+        },
+        {
+          "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 3 -60 3 bell"
+        },
+        {
+          "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/summon villager 0.5 -60 96.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 4.5 -60 97.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 40.5 16 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager -39.5 17 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "6s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "frontiere-fondation",
+      "domain": "villages",
+      "description": "Un lit à 64 blocs des bornes ne fonde pas de village : découvert par un villageois hors de portée, il entre dans le village voisin, dont l'habitant sans lit le prend.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 400.5 -60 55.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 399 -60 -1 401 -59 1 glass"
+        },
+        {
+          "command": "/fill 400 -60 0 400 -59 0 air"
+        },
+        {
+          "command": "/fill 399 -60 9 401 -59 11 glass"
+        },
+        {
+          "command": "/fill 400 -60 10 400 -59 10 air"
+        },
+        {
+          "command": "/fill 399 -60 109 401 -59 111 glass"
+        },
+        {
+          "command": "/fill 400 -60 110 400 -59 110 air"
+        },
+        {
+          "command": "/setblock 403 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 400.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/summon villager 400.5 -60 10.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/setblock 403 -60 96 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 400.5 -60 110.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "frontiere-fondation-loin",
+      "domain": "villages",
+      "description": "Un lit à 67 blocs des bornes fonde un village, que son villageois rejoint au passage suivant pour y prendre le lit.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 800.5 -60 48.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 799 -60 -1 801 -59 1 glass"
+        },
+        {
+          "command": "/fill 800 -60 0 800 -59 0 air"
+        },
+        {
+          "command": "/fill 799 -60 96 801 -59 98 glass"
+        },
+        {
+          "command": "/fill 800 -60 97 800 -59 97 air"
+        },
+        {
+          "command": "/setblock 803 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 800.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/setblock 803 -60 99 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 800.5 -60 97.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "village-le-plus-proche",
+      "domain": "villages",
+      "description": "Villageois sans lit à portée de deux villages : il rejoint celui dont le centre des bornes est le plus proche et prend sa cloche.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 1200.5 -60 65.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 1199 -60 -1 1201 -59 1 glass"
+        },
+        {
+          "command": "/fill 1200 -60 0 1200 -59 0 air"
+        },
+        {
+          "command": "/fill 1199 -60 129 1201 -59 131 glass"
+        },
+        {
+          "command": "/fill 1200 -60 130 1200 -59 130 air"
+        },
+        {
+          "command": "/fill 1199 -60 49 1201 -59 51 glass"
+        },
+        {
+          "command": "/fill 1200 -60 50 1200 -59 50 air"
+        },
+        {
+          "command": "/setblock 1203 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 1203 -60 3 bell"
+        },
+        {
+          "command": "/setblock 1203 -60 130 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 1203 -60 127 bell"
+        },
+        {
+          "command": "/summon villager 1200.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 1200.5 -60 130.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "10s"
+        },
+        {
+          "command": "/summon villager 1200.5 -60 50.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "6s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "migration",
+      "domain": "villages",
+      "description": "Le fermier, seul habitant au moment de la prise du composteur, est téléporté dans un autre village : il le rejoint et rend son lit et son composteur, que l'habitant resté sans lit dans le premier village reprend.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 1600.5 -60 65.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 1599 -60 -1 1601 -59 1 glass"
+        },
+        {
+          "command": "/fill 1600 -60 0 1600 -59 0 air"
+        },
+        {
+          "command": "/fill 1599 -60 4 1601 -59 6 glass"
+        },
+        {
+          "command": "/fill 1600 -60 5 1600 -59 5 air"
+        },
+        {
+          "command": "/fill 1599 -60 129 1601 -59 131 glass"
+        },
+        {
+          "command": "/fill 1600 -60 130 1600 -59 130 air"
+        },
+        {
+          "command": "/fill 1604 -60 129 1606 -59 131 glass"
+        },
+        {
+          "command": "/fill 1605 -60 130 1605 -59 130 air"
+        },
+        {
+          "command": "/setblock 1603 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 1597 -60 3 composter"
+        },
+        {
+          "command": "/setblock 1603 -60 130 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 1600.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 1600.5 -60 130.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "10s"
+        },
+        {
+          "command": "/summon villager 1600.5 -60 5.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/tp @e[type=villager,x=1600.5,y=-60,z=0.5,r=1] 1605.5 -60 130.5"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "fusion",
+      "domain": "villages",
+      "description": "Deux villages proches ne fusionnent pas : l'habitant sans lit du premier passe au second, plus proche, et y prend le lit libre ; un lit posé entre les deux entre dans le second.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 2000.5 -60 48.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 1999 -60 -1 2001 -59 1 glass"
+        },
+        {
+          "command": "/fill 2000 -60 0 2000 -59 0 air"
+        },
+        {
+          "command": "/fill 1999 -60 51 2001 -59 53 glass"
+        },
+        {
+          "command": "/fill 2000 -60 52 2000 -59 52 air"
+        },
+        {
+          "command": "/fill 1999 -60 96 2001 -59 98 glass"
+        },
+        {
+          "command": "/fill 2000 -60 97 2000 -59 97 air"
+        },
+        {
+          "command": "/setblock 2003 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 2000.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/summon villager 2000.5 -60 52.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/setblock 2003 -60 97 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 2000.5 -60 97.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/setblock 2003 -60 66 bed [\"direction\"=3]"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "village-sans-lit",
+      "domain": "villages",
+      "description": "Le village disparaît avec son dernier lit ; l'habitant rend cloche et poste, puis refonde un village avec un nouveau lit et reprend lit, cloche et composteur.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 2400.5 -60 0.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 2399 -60 -1 2401 -59 1 glass"
+        },
+        {
+          "command": "/fill 2400 -60 0 2400 -59 0 air"
+        },
+        {
+          "command": "/setblock 2403 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 2403 -60 3 bell"
+        },
+        {
+          "command": "/setblock 2400 -60 3 composter"
+        },
+        {
+          "command": "/summon villager 2400.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "10s"
+        },
+        {
+          "command": "/setblock 2403 -60 0 air"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/setblock 2403 -60 -3 bed [\"direction\"=3]"
+        },
+        {
+          "wait": "17s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    },
+    {
+      "name": "lit-perdu-dans-un-village",
+      "domain": "villages",
+      "description": "Dans un village de deux habitants, celui dont le lit est cassé se fâche et reprend un lit posé à côté (BDS : 0,31 à 3,31 s, sur une grille de 10 ticks).",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 2800.5 -60 20.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 2799 -60 -1 2801 -59 1 glass"
+        },
+        {
+          "command": "/fill 2800 -60 0 2800 -59 0 air"
+        },
+        {
+          "command": "/fill 2799 -60 39 2801 -59 41 glass"
+        },
+        {
+          "command": "/fill 2800 -60 40 2800 -59 40 air"
+        },
+        {
+          "command": "/setblock 2802 -60 1 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 2800.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/setblock 2843 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 2800.5 -60 40.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/setblock 2802 -60 1 air"
+        },
+        {
+          "command": "/setblock 2804 -60 -3 bed [\"direction\"=3]"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "compare": [
+        {
+          "claims": true
+        }
+      ]
+    }
+  ]
+}

@@ -322,6 +322,11 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 		}
 		return prefix(diffRates(rateObservation(c, ref.packets, rf, rt, ref.norm), rateObservation(c, mine.packets, mf, mt, mine.norm), tol))
 	}
+	if c.Claims {
+		var diffs []string
+		diffTrees(toAny(claimObservation(h, ref.packets, rf, rt)), toAny(claimObservation(h, mine.packets, mf, mt)), "", &diffs, c.tolerance())
+		return prefix(diffs)
+	}
 	if c.Changes != nil {
 		var diffs []string
 		diffTrees(toAny(changeObservation(c, ref.packets, rf, rt, ref.norm)), toAny(changeObservation(c, mine.packets, mf, mt, mine.norm)), "", &diffs, c.tolerance())

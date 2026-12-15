@@ -209,6 +209,8 @@ type compareSpec struct {
 	Attributes []string `json:"attributes"`
 	// Position du joueur (yeux) en fin de harnais.
 	Position bool `json:"position"`
+	// Prises de points d'intérêt et colères des villageois pendant le harnais, sans leur ordre (parity_villages.go).
+	Claims bool `json:"claims"`
 }
 
 type region struct {
@@ -247,6 +249,8 @@ func (c compareSpec) label() string {
 		return "attributs"
 	case c.Position:
 		return "position"
+	case c.Claims:
+		return "prises des villageois"
 	}
 	return "?"
 }

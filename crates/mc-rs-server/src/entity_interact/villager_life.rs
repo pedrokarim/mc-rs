@@ -29,6 +29,8 @@
 mod mingle;
 mod poi;
 
+pub(crate) use poi::Villages;
+
 use std::collections::BTreeMap;
 
 use rand::seq::SliceRandom;
@@ -514,7 +516,15 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
             continue;
         };
         residents.sort_unstable_by_key(|(id, _)| *id);
-        poi::update(ctx.mobs, &cache_guard, &mut residents, game_tick);
+        let mut villages = ctx.mobs.villages.remove(&dimension).unwrap_or_default();
+        poi::update(
+            ctx.mobs,
+            &mut villages,
+            &cache_guard,
+            &mut residents,
+            game_tick,
+        );
+        ctx.mobs.villages.insert(dimension, villages);
         for (id, outcome) in &mut residents {
             if let Some(mob) = ctx.mobs.get_mut(*id) {
                 update_schedule(mob, &cache_guard, time, outcome);

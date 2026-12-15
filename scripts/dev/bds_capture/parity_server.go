@@ -34,6 +34,9 @@ type worldConfig struct {
 	OnlineMode bool `json:"online_mode"`
 	// BDS visible sur le réseau local (enable-lan-visibility) : sans elle, il ne répond pas au ping RakNet.
 	LanVisibility bool `json:"lan_visibility"`
+	// Distance de simulation de BDS, en chunks (tick-distance) ; 0 garde 4. Les villages s'étendent sur plus
+	// de 64 blocs : la suite villages simule 8 chunks autour du joueur.
+	TickDistance int `json:"tick_distance"`
 }
 
 func (w worldConfig) withDefaults() worldConfig {
@@ -241,6 +244,9 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 	}
 	if w.MaxPlayers > 0 {
 		values["max-players"] = fmt.Sprint(w.MaxPlayers)
+	}
+	if w.TickDistance > 0 {
+		values["tick-distance"] = fmt.Sprint(w.TickDistance)
 	}
 	if w.Generator == "flat" {
 		values["level-type"] = "FLAT"

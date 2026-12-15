@@ -2117,6 +2117,8 @@ pub struct MobEntityManager {
     /// Ruches suivies, par dimension, avec leur orientation : une ruche qui disparaît libère ses abeilles en colère
     /// (`mob_beehive::watch`).
     pub(crate) hives: HashMap<(i32, [i32; 3]), i32>,
+    /// Villages de chaque dimension : bornes et points d'intérêt (`entity_interact::villager_life`).
+    pub(crate) villages: HashMap<i32, crate::entity_interact::villager_life::Villages>,
     /// Difficulté du monde, pour le retrait des monstres et l'équipement des mobs invoqués par un sort.
     pub difficulty: i32,
 }
@@ -2263,6 +2265,7 @@ impl MobEntityManager {
             corpses: Vec::new(),
             fangs: Vec::new(),
             hives: HashMap::new(),
+            villages: HashMap::new(),
             difficulty: 2,
         }
     }

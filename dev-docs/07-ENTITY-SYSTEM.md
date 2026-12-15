@@ -58,7 +58,7 @@ montures, vie des villageois, secousse des bateaux). Les formats des paquets ajo
 | `animals.rs` | nourrir, soigner, faire grandir, apprivoiser, assis et debout, tondre, traire, teindre, nommer, laisse, selle et coffre, naissances |
 | `riding.rs` | monter, descendre, position de la monture, wagonnet sur rails, cheval qui se cabre |
 | `trading.rs` | offres, écran, échange, expérience et niveaux, marchand ambulant |
-| `villager_life.rs` | vie des villageois : lits, cloches et postes de travail, métier, emploi du temps, sommeil, réapprovisionnement, Régénération de la montée de niveau |
+| `villager_life.rs` | vie des villageois : villages (bornes, rattachement, migration), lits, cloches et postes de travail, métier, emploi du temps, sommeil, réapprovisionnement, Régénération de la montée de niveau |
 | `objects.rs` | pose et casse des bateaux, wagonnets et porte-armures, véhicules détruits par des dégâts |
 | `armor_stand.rs` | habillage du porte-armure, coup et casse |
 | `paintings.rs` | pose, chute et casse des peintures, apparition selon la distance |
@@ -168,12 +168,21 @@ rejouée sur mc-rs avec les mêmes scénarios (`villager_life.rs`).
   n'a jamais commercé perd son métier (index 2 à 0) ; celui qui a commercé le garde et reprend un poste
   du même métier.
 - Rythme des prises (BDS 1.26.70.3, `cx-lostbed`, `cx-deep`) : un passage du `dweller` a lieu deux ticks
-  après l'apparition, puis toutes les 3 à 5 s. Chaque passage prend parmi les points vus au passage
-  précédent, puis cherche les nouveaux points : un lit posé n'est jamais pris avant 3,5 s. Une perte ne
+  après l'apparition, puis toutes les 3 à 5 s. Les lits libres d'un village sont donnés toutes les
+  10 ticks au premier habitant sans lit ; un villageois seul fonde le village au passage qui découvre le
+  lit et n'en devient habitant qu'au passage suivant : un lit posé n'est jamais pris avant 3,5 s. Une perte ne
   relance pas le compte. Après une casse suivie d'un nouveau lit au même tick, BDS prend le lit en 4,05 à
   8,84 s (24 relevés, moyenne 5,58 s) et mc-rs en 3,83 à 7,85 s (moyenne 5,81 s). Un lit posé après 8 s
   sans lit est pris en 3,57 à 7,42 s chez BDS (14 relevés, moyenne 5,77 s) et en 4,23 à 8,15 s chez mc-rs
   (moyenne 5,94 s). Vers le bas, un lit est pris 4 blocs sous les pieds, jamais à 5, 6, 8, 12 ni 16.
+- Villages (BDS 1.26.70.3, suite de parité `villages`) : un lit hors de portée de tout village en fonde un,
+  borné à ± 32 blocs à l'horizontale et ± 12 en hauteur autour du lit, puis étendu jusqu'à chaque point
+  pris. Un villageois rejoint le village dont les bornes sont à 64 blocs ou moins de lui, et parmi plusieurs
+  celui dont le centre est le plus proche ; un point découvert à 64 blocs ou moins d'un village y entre. Un
+  habitant qui trouve un village plus proche le rejoint et rend lit, cloche et poste ; loin de tout village,
+  il garde le sien. Deux villages proches ne fusionnent pas. Le village disparaît avec son dernier lit, et
+  ses habitants rendent cloche et poste sans perdre leur métier. Détails et relevés :
+  [19-MOB-SYSTEM-ETAT-DES-LIEUX](19-MOB-SYSTEM-ETAT-DES-LIEUX.md), « Frontières des villages ».
 - Poste de travail tiré au hasard parmi les postes libres découverts : BDS ne suit ni la distance, ni la
   position, ni l'ordre de pose. Deux passes identiques de `cx-jobs-a` donnent deux postes différents, et
   sur 20 tours à deux postes (`cx-jobs-pairs`), le plus éloigné est pris 14 fois.

@@ -526,8 +526,8 @@ evidence = "dev-docs/07-ENTITY-SYSTEM.md (Golems) ; crates/mc-rs-server/src/enti
 group = "Villages"
 name = "Vie des villageois (lits, postes, cloche)"
 status = "partiel"
-detail = "points d'intérêt partagés, rythme des prises (lit perdu repris en 3,83 à 7,85 s, BDS 4,05 à 8,84 s), recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 ; restent les frontières et la fusion des villages, et la reprise d'un lit dans un village (0,6 s contre 1,2 à 2,1 s)"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; commit bd0c7ee"
+detail = "points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; restent la sauvegarde des villages et des points pris, l'ordre des postes de BDS, les golems et les chats comme habitants"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages, Frontières des villages) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; scripts/dev/bds_capture/harnesses/66-villages.json"
 
 [[mechanic]]
 group = "Villages"

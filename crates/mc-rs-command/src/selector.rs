@@ -310,13 +310,20 @@ pub enum SelectorParseError {
     Semantic(SelectorError),
 }
 
-/// Identifiant d'entité complet : `pig` → `minecraft:pig`.
+/// Identifiant d'entité complet : `pig` → `minecraft:pig`. Les noms de commande `villager` et
+/// `zombie_villager` désignent chez BDS les entités `_v2` : `@e[type=villager]` vise les villageois invoqués
+/// par `/summon villager` (BDS 1.26.70.3, suite de parité `villages`).
 pub fn normalize_type(name: &str) -> String {
     let lower = name.to_ascii_lowercase();
-    if lower.contains(':') {
+    let full = if lower.contains(':') {
         lower
     } else {
         format!("minecraft:{lower}")
+    };
+    match full.as_str() {
+        "minecraft:villager" => "minecraft:villager_v2".to_string(),
+        "minecraft:zombie_villager" => "minecraft:zombie_villager_v2".to_string(),
+        _ => full,
     }
 }
 
@@ -1059,6 +1066,26 @@ mod tests {
         assert_eq!(ids("@e"), vec![1, 3, 2, 4, 5]);
         assert_eq!(ids("@n[type=!player]"), vec![3]);
         assert_eq!(ids("@initiator"), Vec::<u64>::new());
+    }
+
+    #[test]
+    fn villager_command_names_select_the_v2_entities() {
+        let villager = SelectorEntity::new(7, "minecraft:villager_v2", [0.0, 64.0, 0.0]);
+        let zombie = SelectorEntity::new(8, "minecraft:zombie_villager_v2", [0.0, 64.0, 0.0]);
+        let world = World(vec![villager, zombie]);
+        let resolve = |sel: &str| {
+            parse_selector(sel)
+                .unwrap()
+                .unwrap()
+                .resolve(&origin(), &world, &mut |_| 0)
+                .into_iter()
+                .map(|e| e.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(resolve("@e[type=villager]"), vec![7]);
+        assert_eq!(resolve("@e[type=minecraft:villager_v2]"), vec![7]);
+        assert_eq!(resolve("@e[type=zombie_villager]"), vec![8]);
+        assert_eq!(resolve("@e[type=!villager]"), vec![8]);
     }
 
     #[test]

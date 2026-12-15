@@ -67,7 +67,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Poussée entre mobs | formule de BDS : deux vaches à 0,2 bloc s'écartent de 0,045, 0,078, 0,109, 0,142 puis 0,173 bloc par tick, premier écart des cochons (0,1 bloc) et des moutons (0,8 bloc) identique ; rejouée sur mc-rs, un écart au deuxième tick (ci-dessous) | `mob_push.rs` |
 | Poussée par le joueur | le mob reçoit la poussée du joueur qui le chevauche (boîte 0,6 × 1,8, spectateur exclu) : vache à 0,2 bloc écartée de 0,045, 0,074, 0,096 puis 0,118 bloc par tick, comme chez BDS ; le serveur ne pousse pas le joueur, BDS non plus | `mob_push.rs` |
 | Son d'alerte | `mob.warning` au tick de jeu qui suit la prise de cible (métadonnée 6), à 0,85 fois la hauteur du mob, pour tous les mobs qui attaquent | `mob_entities.rs` |
-| Vie des villageois | les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. Rythme des prises, boîte de recherche, choix des postes et rassemblement par deux relevés sur BDS 1.26.70.3. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs`, `entity_interact/villager_life/mingle.rs` |
+| Vie des villageois | villages à bornes, rattachement, fondation, migration et disparition comme BDS 1.26.70.3. Les habitants se partagent les points d’intérêt qu’ils découvrent. Un seul habitant peut réserver chaque lit ou poste. La cloche est commune. Rythme des prises, boîte de recherche, choix des postes et rassemblement par deux relevés sur BDS 1.26.70.3. L’emploi du temps, le sommeil et le réapprovisionnement sont décrits dans [07-ENTITY-SYSTEM](07-ENTITY-SYSTEM.md#vie-des-villageois) | `entity_interact/villager_life.rs`, `entity_interact/villager_life/poi.rs`, `entity_interact/villager_life/mingle.rs` |
 | Disparition | après 30 s sans coup, une chance sur 800 par tick au-delà de 32 blocs, tout de suite au-delà de 44 ; animaux compris ; la nuit sur un monde plat, un retrait par 74 s d'exposition chez BDS, 62 s chez mc-rs ; mobs invoqués jamais | `mob_entities.rs` |
 
 ## Chute lente
@@ -192,9 +192,10 @@ Relevés du 13 décembre sur une copie de BDS 1.26.70.3, rejoués sur mc-rs avec
 `cx-lostbed` enferme un villageois seul et déplace son lit 38 fois. Quand le lit est cassé et qu’un autre
 est posé au même tick, BDS prend le nouveau en 4,05 à 8,84 s (24 cycles, moyenne 5,58 s). Quand le lit est
 posé après 8 s sans lit, il le prend en 3,57 à 7,42 s (14 cycles, moyenne 5,77 s). La perte ne change
-donc rien au délai, et un lit posé n’est jamais pris avant 3,5 s. Chaque passage du `dweller` (3 à 5 s)
-prend parmi les points vus au passage précédent, puis cherche : la prise vient au passage qui suit la
-découverte. mc-rs relançait le compte à la perte et prenait le lit au passage qui le découvrait. Rejeu
+donc rien au délai, et un lit posé n’est jamais pris avant 3,5 s. Chaque passage du `dweller` dure 3 à 5 s
+et la prise vient au passage qui suit la découverte : le village disparaît avec son seul lit, le nouveau lit
+en fonde un autre au passage qui le découvre, et le villageois le rejoint au passage suivant (« Frontières des
+villages » ci-dessous). mc-rs relançait le compte à la perte et prenait le lit au passage qui le découvrait. Rejeu
 après correction : 3,83 à 7,85 s (moyenne 5,81 s) et 4,23 à 8,15 s (moyenne 5,94 s). Le premier passage
 a lieu deux ticks après l’apparition : BDS prend le premier lit 3,22 à 5,01 s après l’invocation, mc-rs
 3,63 s (8,17 s avant ce décalage, quand le lit arrivait juste après le premier passage).
@@ -219,6 +220,85 @@ cloche, et se regardent (écart de lacet de 0 à 4°). Un villageois est allé r
 promenade et nouvelle paire environ 18 s après la séparation. mc-rs restait à moins de 2 blocs de la
 cloche. Rejeu après correction : paires à 1,5 à 1,7 bloc, à 5,5 à 6,9 blocs de la cloche, regard exact,
 arrêts de 31,1 à 38,4 s, puis nouvelle paire après le répit de 10 s.
+
+### Frontières des villages (BDS 1.26.70.3)
+
+Relevés du 14 décembre sur une copie de BDS 1.26.70.3, villageois en cages de verre sur un monde plat, distance de
+simulation de 8 chunks. BDS sauvegarde chaque village sous `VILLAGE_<dimension>_<id>_INFO` (bornes `X0` à `Z1`),
+`_DWELLERS` (habitants et dernière position) et `_POI` (points pris, par habitant). Les scénarios `v-*` arrêtent
+BDS au moment voulu, puis ces clés sont lues dans la base du monde.
+
+Bornes. Un village naît autour d’un lit : de x − 32 à x + 32, de y − 12 à y + 12 et de z − 32 à z + 32
+(`v-bounds`). Elles s’étendent ensuite jusqu’à chaque point pris, sans marge : un lit pris à x = 43 porte la
+borne à 43 (`v-two`). Une cloche ou un poste déjà dans les bornes ne les change pas.
+
+Rattachement. Un villageois rejoint le village dont les bornes sont à 64 blocs ou moins de lui sur chaque axe.
+Bornes à z = 32 : le villageois à z = 96 rejoint, celui à z = 97 non (`join96`, `join97`). Bornes portées à
+z = 40 par un lit pris : 104 rejoint (`grow104`). En hauteur, 64 blocs au-dessus rejoint et 65 non (`vert`). La
+distance part du villageois et non de son lit : à z = 97 avec un lit à z = 94, il reste seul (`pos97`). Entre
+deux villages à portée, il prend celui dont le centre des bornes est le plus proche. Dans `closest`, il est à
+20 blocs des bornes et 100 du centre du premier, à 40 et 72 du second, et rejoint le second ; dans `closest2`
+et `merge`, il rejoint le plus proche, qu’il soit le plus ancien ou le plus récent.
+
+Fondation. Un lit libre découvert hors de tout village fonde un village quand aucun village n’a ses bornes à
+64 blocs ou moins de ce lit : à 67 blocs, nouveau village (`found99`) ; à 64, aucun (`found96`). Ce lit entre
+alors dans le village voisin, même découvert par un villageois qui n’en est pas habitant : dans `found96m`, un
+habitant sans lit le prend, les bornes s’étendent jusqu’à lui et le villageois qui l’avait découvert, à 110,
+rejoint le village. Le fondateur n’est pas habitant du village qu’il fonde : il le rejoint à son passage
+suivant. Avec la disparition du village (plus bas), c’est ce qui place la prise d’un villageois seul au passage
+qui suit la découverte (`cx-lostbed`).
+
+Attribution des lits. Les lits libres sont donnés dans l’ordre où ils sont entrés dans le village, au premier
+habitant sans lit qui passe, qu’il les ait découverts ou non. Dans `v-two`, `join96` et `closest`, le premier à
+passer prend le lit du fondateur et le fondateur celui d’un autre. Un nouveau venu prend un lit libre dès son
+rattachement (`join96` : 0,07 s après son apparition). Dans un village de quatre, la reprise d’un lit perdu prend
+0,31 à 3,31 s, moyenne 1,62 s (`relit`, deux séries de 12 cycles), toujours 0,31 s plus un multiple de 0,5 s :
+BDS donne les lits sur une grille de 10 ticks. Les 1,2 à 2,1 s de `cx-allocation` entrent dans cette plage.
+
+Migration (`can_migrate` du composant `minecraft:dweller`). À chaque passage, l’habitant cherche le village le
+plus proche à portée et, s’il en change, rend son lit, sa cloche et son poste. Dans `overlap`, un habitant sans
+lit du premier village passe au second, fondé à 45 blocs de lui, et y prend le lit libre. Dans `tpmig2` et
+`tpjob`, un habitant téléporté dans un autre village le rejoint : son lit reste libre dans l’ancien, et
+l’habitant resté reprend le composteur du fermier 2 s plus tard. Loin de tout autre village, il garde le sien :
+téléporté à 150 blocs pendant 60 s, il reste habitant et garde son lit (`leave3`, comme `cx-membership`).
+
+Fusion. BDS ne fusionne pas deux villages proches. Dans `merge`, `overlap` et `v-two`, des villages dont les
+bornes sont à 48 et 58 blocs l’un de l’autre restent distincts en fin de relevé, chacun avec ses habitants et
+ses lits ; un lit posé entre les deux entre dans le plus proche.
+
+Disparition. Le village disparaît dès que son dernier lit est cassé, même avec une cloche et un poste pris
+(`die`, `die2`). L’habitant rend cloche et poste et garde son métier. Avec un nouveau lit, il refonde un village,
+puis reprend le lit, la cloche 0,52 s après et le composteur 1,5 s après, sans changer de variante (`die3`).
+
+Rejeu des mêmes scénarios sur mc-rs, le 15 décembre : `join96`, `join97`, `found96`, `found99`, `grow104`,
+`closest`, `closest2`, `overlap`, `merge`, `tpmig`, `tpjob`, `leave2`, `die3`, `vert` et `v-two` donnent les mêmes
+villages, les mêmes prises et les mêmes habitants que BDS, à l’ordre de passage près quand plusieurs villageois
+apparaissent ensemble. Premières prises entre 3,2 et 5,2 s après l’apparition, BDS entre 3,1 et 4,9 s. Dans
+`relit`, mc-rs reprend le lit perdu en 0,75 à 2,26 s (moyenne 1,29 s) et 0,25 à 1,76 s (moyenne 0,80 s), sur la
+même grille de 10 ticks, contre une moyenne de 1,62 s pour BDS : chez mc-rs, le lit posé est découvert au
+passage du premier des quatre habitants, alors que le relevé de BDS correspond à deux habitants qui cherchent.
+Aucun critère mesuré ne dit lesquels (les quatre ont un lit, une cloche et un poste, sauf celui qui a perdu
+son lit) ; l’écart reste ouvert.
+
+Avec ce registre, les scénarios `cx-*` des sections précédentes, rejoués le 15 décembre, gardent leurs résultats.
+`cx-allocation` prend les lits dans l’ordre de BDS, le premier à 3,76 s, puis la cloche commune et les postes en
+deux vagues espacées de 30 ticks. Les trois lits de `cx-membership` ont les mêmes propriétaires que sur BDS,
+au même tick, 0,26 s après le repère (BDS 1,33 s). `cx-scarce` donne un lit, une cloche commune, trois postes
+dont deux à des villageois sans lit, puis la deuxième cloche 1,30 s après la commande (BDS 1,44 s). Seul
+le lit à 4 blocs est pris dans `cx-deep` (7,27 s, BDS 7,29 s). Dans `cx-lostbed`, le lit perdu est repris en 4,30 à
+8,80 s (moyenne 5,97 s) et le lit posé après 8 s en 3,79 à 8,29 s (moyenne 5,93 s). Dans `cx-jobs-pairs`, le poste
+le plus éloigné est pris 12 fois sur 20 (BDS 14). `cx-mingle` forme toujours des paires à 1,5 à 1,8 bloc qui se
+regardent, pour 31 à 34 s, mais une paire s’arrête à 1,0 à 1,6 bloc de la cloche et une autre à 11 à 17 blocs,
+contre 4 à 7 blocs sur BDS. Le point de rencontre n’est pas réglé : écart ouvert dans `mingle.rs`.
+
+La suite de parité `villages` (`harnesses/66-villages.json`) reprend ces relevés en huit harnais : portée de
+rattachement, fondation à 64 et 67 blocs, village le plus proche, migration, absence de fusion, village sans lit et
+reprise d’un lit perdu dans un village. mc-rs les passe tous le 15 décembre.
+
+mc-rs garde désormais un registre des villages par dimension (`MobEntityManager::villages`,
+`entity_interact/villager_life/poi.rs`) : bornes, points dans l’ordre d’enregistrement, habitants rattachés par
+leur `dweller`, avec les règles ci-dessus. Le registre reste en mémoire, comme les lits, cloches et postes des
+villageois, que `mob_storage` ne sauvegarde pas (commentaire `shortcut:`).
 
 ## Apparition naturelle des slimes
 
@@ -435,9 +515,11 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
 - Villages : l’ordre de prise des postes de BDS vient d’un conteneur interne, mc-rs le remplace par un
-  tirage uniforme (`cx-jobs-pairs`). Dans un village, la reprise d’un lit perdu prend 1,2 à 2,1 s chez
-  BDS et 0,6 s chez mc-rs (`cx-allocation`). Les frontières entre villages et leur fusion restent à
-  mesurer.
+  tirage uniforme (`cx-jobs-pairs`). La reprise d’un lit perdu dans un village prend en moyenne 1,05 s contre
+  1,62 s chez BDS (`relit`). Les villages ne sont pas sauvegardés (BDS les garde sous `VILLAGE_*`), et ni les
+  golems ni les chats n’y sont rattachés comme habitants. Non mesurés : le village qui reçoit un point
+  découvert par un habitant loin du sien (mc-rs : le plus proche à portée du point) et la fin d’un village
+  dont tous les habitants sont morts.
 - Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de
