@@ -224,12 +224,10 @@ pub fn swap_with_hotbar(w: &mut BlockWorld, members: &[[i32; 3]], hotbar: &mut [
             continue;
         }
         let be = tile_mut(w, pos);
-        for slot in 0..SLOTS {
-            let bar = offset + i * SLOTS + slot;
-            if bar >= hotbar.len() {
-                break;
-            }
-            std::mem::swap(&mut be.items[slot], &mut hotbar[bar]);
+        // La chaîne s'arrête au bout de la barre : `zip` coupe là où l'ancien `break` coupait.
+        let bar = hotbar.iter_mut().skip(offset + i * SLOTS);
+        for (item, held) in be.items.iter_mut().take(SLOTS).zip(bar) {
+            std::mem::swap(item, held);
         }
         w.send_block_entity(pos);
         w.update_around(pos);
@@ -334,6 +332,28 @@ mod tests {
         assert_eq!(slot_at(Facing::South, [0.83, 0.5, 1.0]), 2);
         assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.17]), 0);
         assert_eq!(slot_at(Facing::West, [0.0, 0.5, 0.83]), 2);
+    }
+
+    #[test]
+    fn two_shelves_swap_the_last_six_hotbar_slots() {
+        // Allay `performMultiSwap` : deux étagères en chaîne prennent les cases 3 à 8, la première les cases 3 à 5.
+        use crate::block::testing::{flat_cache, ground};
+        use crate::world::block_registry::BLOCKS;
+        let mut cache = flat_cache("shelf-hotbar-swap");
+        let y = ground(&mut cache);
+        let shelf = BLOCKS.get("minecraft:oak_shelf");
+        let members = [[0, y, -2], [1, y, -2]];
+        for pos in members {
+            cache.set_block(pos[0], pos[1], pos[2], shelf);
+        }
+        let mut hotbar: [ItemStack; 9] =
+            std::array::from_fn(|slot| ItemStack::new(slot as i32 + 1, 1, 0));
+        let mut world = BlockWorld::new(&mut cache);
+        swap_with_hotbar(&mut world, &members, &mut hotbar);
+        let ids = |items: &[ItemStack]| items.iter().map(|item| item.id).collect::<Vec<_>>();
+        assert_eq!(ids(&hotbar), [1, 2, 3, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(ids(&tile_mut(&mut world, members[0]).items), [4, 5, 6]);
+        assert_eq!(ids(&tile_mut(&mut world, members[1]).items), [7, 8, 9]);
     }
 
     #[test]
