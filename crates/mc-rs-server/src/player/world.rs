@@ -329,10 +329,13 @@ impl World<'_> {
         let durable = crate::durability::durable_info(held.id);
         let is_trident = super::items::item_name(&held) == Some("minecraft:trident");
         let is_mace = mace::is_mace(super::items::item_name(&held));
+        let spear = super::items::item_name(&held).and_then(crate::durability::spear_info);
         let attack_points = if is_trident {
             trident::MELEE_DAMAGE
         } else if is_mace {
             mace::ATTACK_POINTS
+        } else if let Some(spear) = spear {
+            spear.attack_points() as f32
         } else {
             durable.map_or(1, |d| d.attack_points()) as f32
         };
@@ -561,6 +564,8 @@ impl World<'_> {
                     attacker.damage_held_item(durable.attack_wear());
                 } else if is_mace {
                     attacker.damage_held_item(mace::ATTACK_WEAR);
+                } else if spear.is_some() {
+                    attacker.damage_held_item(crate::durability::SPEAR_ATTACK_WEAR);
                 }
                 attacker.hunger.exhaust(&mut attacker.attributes, 0.1);
             }

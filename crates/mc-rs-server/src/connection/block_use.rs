@@ -90,6 +90,10 @@ impl Connection {
                 self.try_form_end_portal_frame(interaction, responses);
                 return;
             }
+            "minecraft:fire_charge" => {
+                self.light_fire_charge(interaction);
+                return;
+            }
             "minecraft:firework_rocket" => {
                 self.launch_firework_on_block(interaction);
                 return;
@@ -110,7 +114,7 @@ impl Connection {
             }
             _ => {}
         }
-        if self.try_use_bucket(interaction, responses) {
+        if self.try_use_bucket(interaction, responses) || self.try_fill_bottle(interaction) {
             return;
         }
         // Bateau, wagonnet, porte-armure : entités posées par `entity_interact`.

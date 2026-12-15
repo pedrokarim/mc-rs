@@ -115,6 +115,10 @@ alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit c
 les villages s'étendent sur plus de 64 blocs). Le
 `setup` est joué avant les harnais et n'est pas comparé.
 
+Un harnais peut aussi avoir sa propre mise en place, `prepare` : mêmes étapes, jouées avant l'ouverture de sa
+fenêtre et suivies de 600 ms d'attente. Ce qu'elles provoquent (son de `/give`, entités tuées, blocs posés par
+`/fill`) ne compte pas, et le premier paquet comparé est celui du geste mesuré.
+
 Étapes (une action par entrée) :
 
 | Étape | Effet |
@@ -186,7 +190,10 @@ Options des observations de paquets : `fields` (chemins gardés, `*` pour tout 
 aléatoires du monde loin de l'action),
 `actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus ; `minecraft:item` pour les objets au sol, d'après les `AddItemActor`), `window` (`login` pour la
 connexion), `each` (chaque élément d'une liste du paquet devient une valeur, par exemple `Commands`),
-`names` (ordre des types de paquets, contenu ignoré) et `order` : `sequence` (défaut, même suite),
+`names` (ordre des types de paquets, contenu ignoré), `present` (paquets où tous les champs de `fields` existent :
+BDS envoie les métadonnées d'une entité par morceaux), `bits` (chemin d'un entier vers les numéros de bits gardés,
+`{"EntityMetadata.0": [8, 30]}` : la valeur devient la liste de ces bits levés, sans les drapeaux qui ne relèvent
+pas du harnais) et `order` : `sequence` (défaut, même suite),
 `any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté),
 `first`, `last`, `count`.
 
@@ -422,6 +429,80 @@ devant le `bottom` d'un échafaudage et la tolérance d'un tick ne jouait plus.
 
 Le 15 décembre 2026 : 21 harnais sur 21. Les suites qui comparent `changes` donnent `survie-redstone` 34 sur 34
 (34 avant le changement de tri) et `appui` 133 sur 141 (130 avant, les trois échafaudages passent).
+
+### Usage des objets
+
+Suite `objets` (`75-objets.json`, 335 harnais), écrite par `scripts/dev/items_usage_suite.py` à partir de
+[`inventaire/objets.toml`](inventaire/objets.toml) : les 436 objets de l'inventaire qui ne sont ni des blocs ni des
+œufs d'apparition, rangés en 19 catégories d'usage. Le script vérifie le classement contre les composants de
+l'ItemRegistry de BDS (`minecraft:food`, `minecraft:seed`, `bundle_interaction`, `kinetic_weapon`, `throwable`) ; les
+objets sans composant d'usage sont rangés à la main. Elle se lance seule et écrit son tableau dans
+[`inventaire/banc-objets.md`](inventaire/banc-objets.md), que `build_inventory.py` lit pour l'état des objets :
+`scripts\dev\bds_capture\bds-capture.exe parity -only objets -report dev-docs/inventaire/banc-objets.md`.
+
+Chaque objet a un harnais `pile-*` (douze objets par harnais, `/give` de 17 exemplaires ou de 2 pour ceux qui ne
+s'empilent pas : réponse, son, inventaire). Les 111 ingrédients ont en plus un harnais `ramassage-*` (neuf objets
+jetés d'une seule demande de pile, puis ramassés) ; les autres ont le geste de leur catégorie : repas, plantation,
+lancer, port d'une pièce d'armure, clic sur un bloc ou une entité, coup, clic dans le vide.
+
+Mise en place, dans le champ `prepare` de chaque harnais :
+
+- le joueur revient sur la plateforme : le fruit de chorus l'avait envoyé hors de la pierre, 133 blocs plus bas
+  chez BDS, et tous les harnais suivants cliquaient hors de portée ;
+- les entités sont tuées deux fois à 200 ms d'écart : l'objet lâché par un wagonnet tué au tick suivant était
+  ramassé après le `/clear` et prenait la case de l'objet donné ;
+- un repas suit 8 s de Faim au niveau 256, qui vident la jauge et la saturation. Une faim seulement entamée
+  dépendait du tick où tombaient les commandes, jusqu'à 11 points d'écart d'un lancement à l'autre ;
+- chaque pioche casse sa propre pierre, à l'ouest du joueur, prédiction envoyée au pas où le cassage finit.
+  Quand BDS finit un cassage avant la prédiction du client, il garde le cassage en cours et détruit tout bloc posé
+  ensuite à la même place : panneaux, bûches, citrouille et rails des harnais suivants disparaissaient ;
+- le mouton est d'abord teint en rouge (en bleu pour la teinture rouge) : sa laine d'apparition est tirée au hasard ;
+- le cochon qui reçoit la selle, la laisse ou l'étiquette est immobilisé par Lenteur 255 : celui de BDS sortait
+  parfois de portée avant le clic. Seul le drapeau ou le champ que l'objet change est comparé ;
+- les objets jetés sont ramassés sur deux cases, une seconde chacune : la vitesse du jet est tirée au hasard et
+  un objet passait parfois la case unique de départ.
+
+Le banc a deux options de plus pour ces comparaisons (« Ajouter un harnais ») : `present`, pour les métadonnées
+envoyées par morceaux, et `bits`, pour ne garder que le drapeau d'entité que l'objet change (mc-rs pose NO_AI sur ses
+mobs et BDS lève Moving quand le mob marche).
+
+Corrigé dans mc-rs :
+
+- taille des piles relevée pour les 436 objets (`stack_sizes.rs`) : bateaux à coffre, lances, disques, sacs, motifs
+  de bannière, armures de cheval et de nautile, harnais, soupes à 1 ; seau vide, coussins, panneaux de peuplier,
+  bannière, boule de glace et œufs bleu et brun à 16 ; support d'armure et cristal de l'End à 64 ;
+- `/give` joue `pop` aux yeux du joueur, écrit `Type` 0 sur la bannière et l'usure de l'armure de loup ; noms
+  `Ice Ball`, `Repeater` et du disque `flurry` repris de BDS 1.26.70.3 ;
+- objets ramassés dans le même tick : dans l'ordre de leur création ;
+- nourriture : saturation et effets du composant `minecraft:food` de BDS (pomme de terre cuite, carotte, algue
+  séchée, baies lumineuses, porc et saumon crus, poisson-globe, œil d'araignée, ragoût suspect au coquelicot) ;
+- lancers à la main : œufs bleu et brun lançables, boule de neige 0,1 bloc sous les yeux, sons `disappeared`,
+  `throw` et `reappeared` portés par le projectile, fioles relevées de 20° et lancées à 0,5 (fiole d'expérience
+  comprise), type `minecraft:lingering_potion`, son `land` à l'impact (`glass` chez PMMP) ;
+- lance : dégâts et durabilité des composants de BDS, un point d'usure par coup (la charge n'est pas portée) ;
+- totem : Régénération II 45 s, Absorption II 5 s, Résistance au feu I 40 s, dans cet ordre ;
+- houe et hache sans son pour le joueur, rayon de miel aussi ; citrouille taillée avec `pumpkin.carve` et sans
+  graines quand `doTileDrops` est à faux ; carapace de tortue avec le son du cuir ;
+- boule de feu posée sur un bloc, fiole remplie dans l'eau, bateaux de peuplier (variante 10), wagonnets à TNT, à
+  entonnoir et à bloc de commande posés sur un rail.
+
+Le 15 décembre 2026 : 234 harnais sur 335. Dans l'inventaire, les 436 objets « à évaluer » deviennent 220 « vérifié »
+(pile et usage identiques à BDS), 184 « fait » (ingrédients : pile, jet et ramassage identiques) et 104 « partiel » ;
+un harnais qui groupe plusieurs objets ne compte un échec que contre les objets que son détail nomme.
+
+Écarts restants (objets « partiel » dans l'inventaire) :
+
+- absents de mc-rs : sacs (identifiant `bundle_id` du `/give` et usage), carte remplie (`map_uuid`), harnais du
+  ghast heureux, coussins, disques et juke-box, seaux à créature (poissons, axolotl, têtard, cube de soufre), seau
+  de neige poudreuse, clés des épreuves et coffre-fort, boule de glace et charge de vent lancées, accélération de
+  la carotte et du champignon sur un bâton ;
+- sons absents : armure de loup portée, aimantation de la boussole, carte vide, canne à pêche, arbalète, trident ;
+- fusée ramassée sans sa NBT `FireworksItem`, pinceau sans progression, ficelle posée, gousse de sarracénie (la
+  terre labourée redevient de la terre), âge tiré au hasard des lianes de baies lumineuses, effet de la fiole
+  inquiétante, effets du ragoût suspect autres que le coquelicot.
+- intermittents : après neuf objets ramassés dans le même tick, il manque parfois un objet dans l'inventaire que
+  le bot tient pour mc-rs, alors que mc-rs a envoyé ses neuf `TakeItemActor` et ses `InventorySlot` dans l'ordre (un ou
+  deux harnais `ramassage-*` par passe complète, jamais les mêmes, cause non trouvée) ; BDS refuse parfois la laisse au cochon immobilisé.
 
 ### Redémarrage du serveur
 

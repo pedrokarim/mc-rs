@@ -28,7 +28,10 @@ type harness struct {
 	Domain      string `json:"domain"`
 	Description string `json:"description"`
 	// Écart connu, expliqué dans le rapport à côté du résultat (domaine d'un autre chantier, choix assumé).
-	Known   string        `json:"known"`
+	Known string `json:"known"`
+	// Mise en place propre au harnais, jouée avant l'ouverture de sa fenêtre (suivie de 600 ms d'attente) :
+	// entités tuées, inventaire vidé, blocs posés, objets donnés, sans que leurs paquets comptent.
+	Prepare []step        `json:"prepare"`
 	Steps   []step        `json:"steps"`
 	Compare []compareSpec `json:"compare"`
 	// Attente après la dernière étape avant de fermer la fenêtre d'observation (défaut 1 s).
@@ -181,6 +184,11 @@ type compareSpec struct {
 	Fields []string `json:"fields"`
 	// Champs retirés avant comparaison.
 	Ignore []string `json:"ignore"`
+	// Champ entier → numéros de bits gardés : la valeur devient la liste de ces bits levés (drapeaux d'entité
+	// `EntityMetadata.0` réduits à ceux que le harnais mesure).
+	Bits map[string][]int `json:"bits"`
+	// Écarte les paquets où un champ de Fields manque (métadonnées envoyées par morceaux).
+	Present bool `json:"present"`
 	// Filtre : chemin → valeur attendue après normalisation (`"EntityRuntimeID": "$self"`).
 	Where map[string]any `json:"where"`
 	// Filtre : paquets dont le champ Position (bloc) est dans la région, pour écarter les mises à jour

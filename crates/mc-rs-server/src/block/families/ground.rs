@@ -26,10 +26,15 @@ pub fn item_use_on_sound(w: &mut BlockWorld, pos: [i32; 3], block: u32) {
     w.block_sound("item.use.on", pos, block);
 }
 
-/// Outil utilisé sur le bloc : usure d'un point, son, nouveau bloc.
+/// Outil utilisé sur le bloc : usure d'un point, son, nouveau bloc. BDS 1.26.70.3 n'envoie le son au joueur que
+/// pour la pelle (chemin) : la houe ne le joue que chez le client (suite `objets`, `outil-*_hoe`).
+// shortcut: le son de la houe est retiré pour tous, seul le joueur qui agit est mesuré ; à relever avec un second
+// joueur (`player2`) pour savoir si BDS l'envoie aux autres.
 fn till(w: &mut BlockWorld, pos: [i32; 3], new: u32, ctx: &mut InteractContext) {
     ctx.item_change = ItemChange::Damage(1);
-    item_use_on_sound(w, pos, new);
+    if is_shovel(ctx) {
+        item_use_on_sound(w, pos, new);
+    }
     w.set(pos, new);
 }
 

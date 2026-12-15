@@ -1,4 +1,5 @@
-//! Noms et identifiants relevés sur BDS 1.26.66.1 (`data/command_names.json`, produit par
+//! Noms et identifiants relevés sur BDS 1.26.66.1, noms d'items complétés sur 1.26.70.3 par les harnais `pile-*`
+//! de la suite `objets` (`data/command_names.json`, produit par
 //! `scripts/dev/bds_command_names.py`) : nom anglais des items (`/give`), clé des blocs
 //! (`/testforblock`), effets et enchantements (identifiant, clé, niveau maximal, items acceptés,
 //! enchantements incompatibles).

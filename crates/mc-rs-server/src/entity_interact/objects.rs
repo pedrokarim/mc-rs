@@ -13,10 +13,11 @@ use super::state::{keys, set_meta, types, VEHICLE_INTEGRITY};
 use super::Ctx;
 use crate::mob_entities::{MobEntity, MobKind};
 
-/// Bois des bateaux, dans l'ordre de leur variante (clé 2).
-const BOAT_WOODS: [&str; 10] = [
+/// Bois des bateaux, dans l'ordre de leur variante (clé 2) ; peuplier en 10 sur BDS 1.26.70.3 (suite `objets`,
+/// `pose-d-entite-poplar_boat`).
+const BOAT_WOODS: [&str; 11] = [
     "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "bamboo", "cherry",
-    "pale_oak",
+    "pale_oak", "poplar",
 ];
 /// Perte d'intégrité par coup de poing (BDS : 40 → 30). Casse sous zéro, comme Java
 /// (`Boat.hurt` : dégâts cumulés au-delà de 40).
@@ -30,6 +31,10 @@ pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
     match name {
         "minecart" => return Some((MobKind::Minecart, 0)),
         "chest_minecart" => return Some((MobKind::ChestMinecart, 0)),
+        // Posés sur un rail par BDS 1.26.70.3 comme le wagonnet (suite `objets`, `pose-d-entite-*_minecart`).
+        "tnt_minecart" => return Some((MobKind::TntMinecart, 0)),
+        "hopper_minecart" => return Some((MobKind::HopperMinecart, 0)),
+        "command_block_minecart" => return Some((MobKind::CommandBlockMinecart, 0)),
         "armor_stand" => return Some((MobKind::ArmorStand, 0)),
         _ => {}
     }
@@ -129,7 +134,11 @@ pub fn place_request(
         .unwrap_or("");
     let center = |x: i32, y: i32, z: i32| [x as f32 + 0.5, y as f32, z as f32 + 0.5];
     let position = match kind {
-        MobKind::Minecart | MobKind::ChestMinecart => {
+        MobKind::Minecart
+        | MobKind::ChestMinecart
+        | MobKind::TntMinecart
+        | MobKind::HopperMinecart
+        | MobKind::CommandBlockMinecart => {
             if !clicked.ends_with("rail") {
                 return None;
             }

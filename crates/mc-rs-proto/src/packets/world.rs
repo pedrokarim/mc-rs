@@ -1467,6 +1467,8 @@ impl LevelSoundEvent {
     pub const HIT: &'static str = "hit";
     pub const BREAK: &'static str = "break";
     pub const PLACE: &'static str = "place";
+    pub const LAND: &'static str = "land";
+    pub const PUMPKIN_CARVE: &'static str = "pumpkin.carve";
     pub const AMBIENT: &'static str = "ambient";
     pub const DEATH: &'static str = "death";
     pub const HURT: &'static str = "hurt";

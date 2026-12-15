@@ -127,10 +127,51 @@ pub fn durable_info(item_network_id: i32) -> Option<DurableInfo> {
     tool_info_by_name(crate::item_registry::item_name_by_id(item_network_id)?)
 }
 
+/// Lance : bonus de dégâts (`minecraft:damage`) et durabilité (`minecraft:durability`), composants de
+/// l'ItemRegistry de BDS 1.26.70.3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpearInfo {
+    pub damage: u32,
+    pub max_durability: u32,
+}
+
+impl SpearInfo {
+    /// Dégâts d'un coup simple : 1, plus le bonus du composant (épée en fer : 1 + 6).
+    pub fn attack_points(&self) -> u32 {
+        1 + self.damage
+    }
+}
+
+/// Usure d'une lance par coup simple, relevée sur BDS 1.26.70.3 (suite `objets`, `lance-*`).
+pub const SPEAR_ATTACK_WEAR: u32 = 1;
+
+/// Lance de nom `name`, `None` pour tout autre objet.
+// shortcut: seul le coup simple est porté ; la charge (composant `minecraft:kinetic_weapon`) reste à faire
+// quand le banc saura tenir l'objet en courant.
+pub fn spear_info(name: &str) -> Option<SpearInfo> {
+    let (damage, max_durability) = match name {
+        "minecraft:wooden_spear" => (1, 60),
+        "minecraft:stone_spear" => (2, 130),
+        "minecraft:copper_spear" => (2, 190),
+        "minecraft:iron_spear" => (3, 250),
+        "minecraft:golden_spear" => (1, 30),
+        "minecraft:diamond_spear" => (4, 1560),
+        "minecraft:netherite_spear" => (5, 2030),
+        _ => return None,
+    };
+    Some(SpearInfo {
+        damage,
+        max_durability,
+    })
+}
+
 /// Durabilité maximale d'un objet d'après son nom, `None` s'il n'est pas durable.
 pub fn max_durability_by_name(name: &str) -> Option<u32> {
     if let Some(info) = tool_info_by_name(name) {
         return Some(info.tier.max_durability());
+    }
+    if let Some(spear) = spear_info(name) {
+        return Some(spear.max_durability);
     }
     if let Some(armor) = crate::armor::armor_info_by_name(name) {
         return Some(armor.max_durability);
@@ -150,6 +191,8 @@ pub fn max_durability_by_name(name: &str) -> Option<u32> {
         "minecraft:warped_fungus_on_a_stick" => 101,
         "minecraft:mace" => 501,
         "minecraft:brush" => 65,
+        // Durable chez BDS 1.26.70.3 (`Damage` 0 au /give, suite `objets`, `pile-36`) ; Bedrock 64, + 1.
+        "minecraft:wolf_armor" => 65,
         _ => return None,
     })
 }

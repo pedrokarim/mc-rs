@@ -78,7 +78,7 @@ fn same_stack(a: &ItemStack, b: &ItemStack) -> bool {
 }
 
 /// `Item::pop` : retire un exemplaire, l'air quand il n'en reste plus.
-fn popped(item: &ItemStack) -> ItemStack {
+pub(super) fn popped(item: &ItemStack) -> ItemStack {
     if item.count <= 1 {
         return ItemStack::AIR;
     }
@@ -109,7 +109,7 @@ impl Connection {
         self.gamemode == 1
     }
 
-    fn held_item(&self) -> ItemStack {
+    pub(super) fn held_item(&self) -> ItemStack {
         self.inventory.slots[self.inventory.held_slot as usize]
             .item
             .clone()
@@ -320,11 +320,13 @@ impl Connection {
                 UseResult::Success
             }
             ItemUse::Throw(throw) => {
-                // `ProjectileItem::onClickAir`.
-                let mut projectile = Projectile::new(
+                // `ProjectileItem::onClickAir` ; sons portés par le projectile, comme chez BDS.
+                let mut projectile = Projectile::thrown_by_hand(
                     throw.kind,
+                    throw.linger,
                     to_f64(self.position),
-                    projectile::direction(self.yaw, self.pitch).map(|c| c * throw.force),
+                    projectile::direction(self.yaw, self.pitch - throw.lift)
+                        .map(|c| c * throw.force),
                     self.yaw,
                     self.pitch,
                     self.entity_runtime_id,
@@ -333,10 +335,6 @@ impl Connection {
                 projectile.potion = item.meta as u16;
                 projectile.linger = throw.linger;
                 self.player.launched.push(projectile);
-                self.broadcast_sound_all(LevelSoundEvent::player_sound(
-                    LevelSoundEvent::THROW,
-                    self.feet_position(),
-                ));
                 *item = popped(item);
                 UseResult::Success
             }

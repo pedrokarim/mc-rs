@@ -16,7 +16,9 @@ Ce que le moteur de BDS fait sans données (redstone, liquides, faim, raids…) 
 
 L'état de chaque élément vient du code de mc-rs, interrogé par le test ignoré `inventory_dump`
 (comportement enregistré par état de bloc, types de mobs et d'entités), de ses données, et du dernier
-lancement complet du banc de parité (bloc « parity » de `dev-docs/38-PARITE-BDS.md`) pour « vérifié ».
+lancement complet du banc de parité (bloc « parity » de `dev-docs/38-PARITE-BDS.md`, et des rapports de suites
+lancées seules gardés dans `dev-docs/inventaire/banc-<suite>.md`) pour « vérifié ». Les objets sont classés par
+usage dans `dev-docs/inventaire/objets.toml`.
 
 Sorties : `dev-docs/inventaire/inventaire.json` (tous les éléments), `dev-docs/40-INVENTAIRE-BDS.md`
 (synthèse) et `target/inventory/inventaire.html` (vue filtrable, hors dépôt).
@@ -45,6 +47,7 @@ SRC = os.path.join(SERVER, "src")
 TARGET = os.path.join(ROOT, "target", "inventory")
 DUMP = os.path.join(TARGET, "mcrs.json")
 MECHANICS = os.path.join(ROOT, "dev-docs", "inventaire", "mecaniques.toml")
+ITEM_CLASSES = os.path.join(ROOT, "dev-docs", "inventaire", "objets.toml")
 OUT_JSON = os.path.join(ROOT, "dev-docs", "inventaire", "inventaire.json")
 OUT_MD = os.path.join(ROOT, "dev-docs", "40-INVENTAIRE-BDS.md")
 OUT_HTML = os.path.join(TARGET, "inventaire.html")
@@ -142,22 +145,41 @@ def run_dump():
 
 
 def bench():
-    """Harnais réussis au dernier lancement écrit dans la doc 38, avec ce qu'ils exercent."""
-    doc = open(os.path.join(ROOT, "dev-docs", "38-PARITE-BDS.md"), encoding="utf-8").read()
-    block = doc[doc.index("<!-- parity:début") : doc.index("<!-- parity:fin")]
+    """Harnais du dernier lancement, avec ce qu'ils exercent : le tableau complet de la doc 38, puis les suites
+    lancées seules dont le rapport est gardé dans `dev-docs/inventaire/banc-<suite>.md` (`bds-capture parity
+    -only <suite> -report …`)."""
+    reports = [os.path.join(ROOT, "dev-docs", "38-PARITE-BDS.md")]
+    reports += sorted(glob.glob(os.path.join(ROOT, "dev-docs", "inventaire", "banc-*.md")))
     results = {}
-    for suite, body in re.findall(r"### Suite `([^`]+)`([\s\S]*?)(?=### Suite|$)", block):
-        for name, state in re.findall(r"^\| `([^`]+)` \| [^|]+ \| ([^|]+) \|", body, re.M):
-            results[(suite, name)] = "réussi" in state
+    # Détail de chaque échec (bloc `text` sous `#### suite/harnais`) : un harnais qui groupe plusieurs objets
+    # n'est retenu contre un objet que si le détail le nomme (`concerns`).
+    details = {}
+    for path in reports:
+        doc = open(path, encoding="utf-8").read()
+        block = doc[doc.index("<!-- parity:début") : doc.index("<!-- parity:fin")]
+        for suite, body in re.findall(r"### Suite `([^`]+)`([\s\S]*?)(?=### Suite|$)", block):
+            for name, state, gap in re.findall(r"^\| `([^`]+)` \| [^|]+ \| ([^|]+) \| (.*) \|$", body, re.M):
+                results[(suite, name)] = ("réussi" in state, gap.strip())
+        for suite, name, text in re.findall(r"^#### `([^`/]+)/([^`]+)`[\s\S]*?```text\n([\s\S]*?)```", block, re.M):
+            details[(suite, name)] = text
     harnesses = []
     for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "dev", "bds_capture", "harnesses", "*.json"))):
         spec = read_json(path)
         for h in spec.get("harnesses", []):
-            passed = results.get((spec["suite"], h["name"]))
-            commands = [s["command"] for s in h.get("steps", []) if isinstance(s, dict) and "command" in s]
+            passed, gap = results.get((spec["suite"], h["name"]), (None, ""))
+            steps = h.get("prepare", []) + h.get("steps", [])
+            commands = [s["command"] for s in steps if isinstance(s, dict) and "command" in s]
             packets = {p for c in h.get("compare", []) for p in c.get("packets", [])}
             harnesses.append(
-                {"suite": spec["suite"], "name": h["name"], "passed": passed, "commands": commands, "packets": packets}
+                {
+                    "suite": spec["suite"],
+                    "name": h["name"],
+                    "passed": passed,
+                    "gap": gap,
+                    "detail": details.get((spec["suite"], h["name"]), ""),
+                    "commands": commands,
+                    "packets": packets,
+                }
             )
     return harnesses
 
@@ -348,10 +370,67 @@ def blocks(dump):
     return out
 
 
-def items(dump):
-    """Objets qui ne sont pas des blocs. Les œufs d'apparition suivent leur mob ; pour les autres, aucune requête
-    au code ne dit encore si leur usage est fait (citer le nom ne prouve rien) : ils restent à évaluer."""
+def given(h):
+    """Objets donnés par les `/give` d'un harnais, sans `minecraft:`."""
+    out = set()
+    for c in h["commands"]:
+        parts = c.lstrip("/").split()
+        if len(parts) > 2 and parts[0] == "give":
+            out.add(parts[2].removeprefix("minecraft:"))
+    return out
+
+
+def item_usage(harnesses):
+    """État de chaque objet classé dans `objets.toml`, d'après la suite `objets` : harnais `pile-*` (pile reçue),
+    `ramassage-*` (objet jeté puis ramassé), et harnais d'usage nommés d'après la catégorie de l'objet. Un objet
+    donné en appoint par un harnais d'une autre catégorie (flèches de l'arc, os du loup) n'y gagne rien."""
+    categories = tomllib.load(open(ITEM_CLASSES, "rb"))["category"]
+    suite = [h for h in harnesses if h["suite"] == "objets"]
+    out = {}
+    for cat in categories:
+        for name in cat["items"]:
+            piles = [h for h in suite if h["name"].startswith("pile-") and name in given(h)]
+            if cat["gesture"] == "ramassage":
+                uses = [h for h in suite if h["name"].startswith("ramassage-") and name in given(h)]
+            else:
+                uses = [h for h in suite if h["name"].startswith(cat["id"] + "-") and name in given(h)]
+            out["minecraft:" + name] = (cat, piles, uses)
+    return out
+
+
+def concerns(h, name):
+    """Vrai si l'échec du harnais `h` vaut pour l'objet `name`. Un harnais `pile-*` ou `ramassage-*` groupe
+    plusieurs objets : son échec ne compte que pour ceux que son détail nomme (`minecraft:<objet>`), ou pour tous
+    s'il n'en nomme aucun (nom d'objet de la réponse d'une commande, nombre de paquets)."""
+    if not h["name"].startswith(("pile-", "ramassage-")):
+        return True
+    named = {n for n in given(h) if re.search(rf"minecraft:{re.escape(n)}\b", h["detail"])}
+    return name in named or not named
+
+
+def item_status(name, cat, piles, uses):
+    """(état, détail, preuve) d'un objet classé."""
+    kind = cat["name"].lower()
+    ran = piles + uses
+    if not ran or any(h["passed"] is None for h in ran):
+        return "à évaluer", f"{kind} : suite objets pas encore lancée", ""
+    failed = [h for h in ran if not h["passed"] and concerns(h, name)]
+    if failed:
+        gaps = " ; ".join(f"{h['name']} : {h['gap'][:160]}" for h in failed)
+        return "partiel", f"{kind}, écart avec BDS ({gaps})", ", ".join(proof(h) for h in failed)
+    evidence = ", ".join(proof(h) for h in ran)
+    if not uses:
+        return "partiel", f"{kind} : pile identique à BDS, usage non mesuré ({cat['gesture']})", evidence
+    if cat["gesture"] == "ramassage":
+        return "fait", f"{kind} : pile, jet et ramassage identiques à BDS", evidence
+    return "vérifié", f"{kind} : pile et usage identiques à BDS", evidence
+
+
+def items(dump, harnesses):
+    """Objets qui ne sont pas des blocs. Les œufs d'apparition suivent leur mob ; les autres sont classés par usage
+    dans `objets.toml` et mesurés par la suite `objets` du banc (`scripts/dev/items_usage_suite.py`)."""
     block_names = {b["name"] for b in vanilla_data("blocks")}
+    usage = item_usage(harnesses)
     out = []
     for i in vanilla_data("items"):
         name = i["name"]
@@ -362,7 +441,10 @@ def items(dump):
             status = "fait" if mob in dump["mobs"] else "absent"
             out.append(item("Objets", name, status, "œuf d'apparition"))
             continue
-        out.append(item("Objets", name, "à évaluer", "usage à vérifier (matériau sans usage, ou usage propre)"))
+        if name in usage:
+            out.append(item("Objets", name, *item_status(name.removeprefix("minecraft:"), *usage[name])))
+            continue
+        out.append(item("Objets", name, "à évaluer", "absent de dev-docs/inventaire/objets.toml"))
     return out
 
 
@@ -786,7 +868,7 @@ def main():
         + game_rules(mechanics, harnesses)
         + entities(dump, sources, harnesses)
         + blocks(dump)
-        + items(dump)
+        + items(dump, harnesses)
         + recipes()
         + loot_tables(dump)
         + trading()

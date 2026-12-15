@@ -1,0 +1,212 @@
+# Usage des objets : classement des objets de l'inventaire (domaine Objets) qui ne sont ni des blocs ni des
+# œufs d'apparition.
+#
+# Lu par `scripts/dev/items_usage_suite.py`, qui en tire la suite de banc `objets`
+# (`scripts/dev/bds_capture/harnesses/75-objets.json`), et par `scripts/dev/inventory/build_inventory.py`, qui
+# donne à chaque objet son état d'après les harnais de cette suite.
+#
+# Chaque catégorie : `id`, `name`, `gesture` (geste joué par le banc), `source` (d'où vient le classement), `items`
+# (identifiants sans `minecraft:`). Les catégories prises dans les composants de l'ItemRegistry de BDS 1.26.70.3
+# (`crates/mc-rs-server/data/vanilla_items.nbt`) sont vérifiées par le générateur : un objet qui a le composant
+# doit être dans la catégorie. BDS ne décrit par composants que 81 objets ; les autres sont classés à la main.
+#
+# Gestes : `ramassage` (objet jeté puis ramassé), `pile` (seulement la pile reçue par /give), `repas`,
+# `plantation`, `coup` (attaque d'une entité ou tir), `lancer` (clic dans le vide), `equiper` (clic dans le vide qui
+# porte l'objet), `sur-bloc`, `sur-entite`, `dans-le-vide`. Tout objet passe aussi par un harnais `pile-*` : /give
+# d'une pile de plus que sa taille maximale attendue, inventaire comparé.
+
+[[category]]
+id = "ingredient"
+name = "Ingrédient sans usage propre"
+gesture = "ramassage"
+source = "à la main : aucun composant d'usage dans l'ItemRegistry de BDS ; sert à fabriquer, brasser, échanger ou forger"
+items = ["amethyst_shard", "angler_pottery_sherd", "archer_pottery_sherd", "armadillo_scute", "arms_up_pottery_sherd",
+  "arrow", "blade_pottery_sherd", "blaze_powder", "blaze_rod", "bolt_armor_trim_smithing_template", "bone", "book",
+  "bordure_indented_banner_pattern", "bowl", "breeze_rod", "brewer_pottery_sherd", "brick", "burn_pottery_sherd",
+  "charcoal", "clay_ball", "coal", "coast_armor_trim_smithing_template", "copper_ingot", "copper_nugget",
+  "creeper_banner_pattern", "danger_pottery_sherd", "diamond", "disc_fragment_5", "dragon_breath",
+  "dune_armor_trim_smithing_template", "echo_shard", "emerald", "enchanted_book", "explorer_pottery_sherd",
+  "eye_armor_trim_smithing_template", "feather", "fermented_spider_eye", "field_masoned_banner_pattern",
+  "firework_star", "flint", "flow_armor_trim_smithing_template", "flow_banner_pattern", "flow_pottery_sherd",
+  "flower_banner_pattern", "friend_pottery_sherd", "ghast_tear", "glistering_melon_slice", "globe_banner_pattern",
+  "glowstone_dust", "gold_ingot", "gold_nugget", "gunpowder", "guster_banner_pattern", "guster_pottery_sherd",
+  "heart_of_the_sea", "heart_pottery_sherd", "heartbreak_pottery_sherd", "host_armor_trim_smithing_template",
+  "howl_pottery_sherd", "iron_ingot", "iron_nugget", "lapis_lazuli", "leather", "magma_cream", "miner_pottery_sherd",
+  "mojang_banner_pattern", "mourner_pottery_sherd", "nautilus_shell", "nether_star", "netherbrick", "netherite_ingot",
+  "netherite_scrap", "netherite_upgrade_smithing_template", "paper", "phantom_membrane", "piglin_banner_pattern",
+  "plenty_pottery_sherd", "popped_chorus_fruit", "prismarine_crystals", "prismarine_shard", "prize_pottery_sherd",
+  "quartz", "rabbit_foot", "rabbit_hide", "raiser_armor_trim_smithing_template", "raw_copper", "raw_gold", "raw_iron",
+  "resin_brick", "rib_armor_trim_smithing_template", "scrape_pottery_sherd", "sentry_armor_trim_smithing_template",
+  "shaper_armor_trim_smithing_template", "sheaf_pottery_sherd", "shelter_pottery_sherd", "shulker_shell",
+  "silence_armor_trim_smithing_template", "skull_banner_pattern", "skull_pottery_sherd", "slime_ball",
+  "snort_pottery_sherd", "snout_armor_trim_smithing_template", "spire_armor_trim_smithing_template", "stick", "sugar",
+  "tide_armor_trim_smithing_template", "turtle_scute", "vex_armor_trim_smithing_template",
+  "ward_armor_trim_smithing_template", "wayfinder_armor_trim_smithing_template", "wild_armor_trim_smithing_template"]
+
+[[category]]
+id = "affichage"
+name = "Objet dont l'usage est rendu par le client"
+gesture = "ramassage"
+source = "aucun composant d'usage ; l'horloge, les boussoles, la carte remplie et le livre à écrire s'affichent chez le client"
+items = ["clock", "filled_map", "lodestone_compass", "recovery_compass", "writable_book"]
+
+[[category]]
+id = "nourriture"
+name = "Nourriture"
+gesture = "repas"
+source = "composant minecraft:food de l'ItemRegistry de BDS"
+items = ["apple", "baked_potato", "beef", "beetroot_soup", "bread", "carrot", "chicken", "chorus_fruit", "cod",
+  "cooked_beef", "cooked_chicken", "cooked_cod", "cooked_mutton", "cooked_porkchop", "cooked_rabbit", "cooked_salmon",
+  "cookie", "dried_kelp", "enchanted_golden_apple", "glow_berries", "golden_apple", "golden_carrot", "honey_bottle",
+  "melon_slice", "mushroom_stew", "mutton", "poisonous_potato", "porkchop", "potato", "pufferfish", "pumpkin_pie",
+  "rabbit", "rabbit_stew", "rotten_flesh", "salmon", "spider_eye", "suspicious_stew", "sweet_berries",
+  "tropical_fish"]
+
+[[category]]
+id = "graine"
+name = "Graine"
+gesture = "plantation"
+source = "composant minecraft:seed sans minecraft:food"
+items = ["beetroot_seeds", "melon_seeds", "pitcher_pod", "pumpkin_seeds", "torchflower_seeds", "wheat_seeds"]
+
+[[category]]
+id = "sac"
+name = "Sac"
+gesture = "pile"
+source = "composants minecraft:bundle_interaction et minecraft:storage_item"
+items = ["black_bundle", "blue_bundle", "brown_bundle", "bundle", "cyan_bundle", "gray_bundle", "green_bundle",
+  "light_blue_bundle", "light_gray_bundle", "lime_bundle", "magenta_bundle", "orange_bundle", "pink_bundle",
+  "purple_bundle", "red_bundle", "white_bundle", "yellow_bundle"]
+
+[[category]]
+id = "lance"
+name = "Lance"
+gesture = "coup"
+source = "composant minecraft:kinetic_weapon"
+items = ["copper_spear", "diamond_spear", "golden_spear", "iron_spear", "netherite_spear", "stone_spear",
+  "wooden_spear"]
+
+[[category]]
+id = "projectile"
+name = "Objet qu'on lance"
+gesture = "lancer"
+source = "composant minecraft:throwable, ou objet lancé au clic dans le vide sans composant (boule de neige, œuf, perle, fiole, potions jetables, œil de l'Ender)"
+items = ["blue_egg", "brown_egg", "egg", "ender_eye", "ender_pearl", "experience_bottle", "ice_ball",
+  "lingering_potion", "snowball", "splash_potion", "wind_charge"]
+
+[[category]]
+id = "armure"
+name = "Armure portée"
+gesture = "equiper"
+source = "pièce d'armure ou élytres : se porte au clic dans le vide"
+items = ["chainmail_boots", "chainmail_chestplate", "chainmail_helmet", "chainmail_leggings", "copper_boots",
+  "copper_chestplate", "copper_helmet", "copper_leggings", "diamond_boots", "diamond_chestplate", "diamond_helmet",
+  "diamond_leggings", "elytra", "golden_boots", "golden_chestplate", "golden_helmet", "golden_leggings", "iron_boots",
+  "iron_chestplate", "iron_helmet", "iron_leggings", "leather_boots", "leather_chestplate", "leather_helmet",
+  "leather_leggings", "netherite_boots", "netherite_chestplate", "netherite_helmet", "netherite_leggings",
+  "turtle_helmet"]
+
+[[category]]
+id = "equipement-de-monture"
+name = "Équipement d'une monture"
+gesture = "sur-entite"
+source = "armure de cheval, de loup ou de nautile, harnais, selle"
+items = ["black_harness", "blue_harness", "brown_harness", "copper_horse_armor", "copper_nautilus_armor",
+  "cyan_harness", "diamond_horse_armor", "diamond_nautilus_armor", "golden_horse_armor", "golden_nautilus_armor",
+  "gray_harness", "green_harness", "iron_horse_armor", "iron_nautilus_armor", "leather_horse_armor",
+  "light_blue_harness", "light_gray_harness", "lime_harness", "magenta_harness", "netherite_horse_armor",
+  "netherite_nautilus_armor", "orange_harness", "pink_harness", "purple_harness", "red_harness", "saddle",
+  "white_harness", "wolf_armor", "yellow_harness"]
+
+[[category]]
+id = "outil"
+name = "Outil"
+gesture = "sur-bloc"
+source = "pioche, hache, pelle, houe, cisailles, briquet, pinceau"
+items = ["brush", "copper_axe", "copper_hoe", "copper_pickaxe", "copper_shovel", "diamond_axe", "diamond_hoe",
+  "diamond_pickaxe", "diamond_shovel", "flint_and_steel", "golden_axe", "golden_hoe", "golden_pickaxe",
+  "golden_shovel", "iron_axe", "iron_hoe", "iron_pickaxe", "iron_shovel", "netherite_axe", "netherite_hoe",
+  "netherite_pickaxe", "netherite_shovel", "shears", "stone_axe", "stone_hoe", "stone_pickaxe", "stone_shovel",
+  "wooden_axe", "wooden_hoe", "wooden_pickaxe", "wooden_shovel"]
+
+[[category]]
+id = "arme"
+name = "Arme"
+gesture = "coup"
+source = "épée, masse, arc, arbalète, trident, bouclier"
+items = ["bow", "copper_sword", "crossbow", "diamond_sword", "golden_sword", "iron_sword", "mace", "netherite_sword",
+  "shield", "stone_sword", "trident", "wooden_sword"]
+
+[[category]]
+id = "seau"
+name = "Seau"
+gesture = "sur-bloc"
+source = "seau vide, seaux de liquide, de lait et de créature"
+items = ["axolotl_bucket", "bucket", "cod_bucket", "lava_bucket", "milk_bucket", "powder_snow_bucket",
+  "pufferfish_bucket", "salmon_bucket", "sulfur_cube_bucket", "tadpole_bucket", "tropical_fish_bucket",
+  "water_bucket"]
+
+[[category]]
+id = "pose-d-entite"
+name = "Objet qui pose une entité"
+gesture = "sur-bloc"
+source = "bateaux, radeaux, chariots, support d'armure, peinture, cristal de l'End, coussins"
+items = ["acacia_boat", "acacia_chest_boat", "armor_stand", "bamboo_chest_raft", "bamboo_raft", "birch_boat",
+  "birch_chest_boat", "black_cushion", "blue_cushion", "brown_cushion", "cherry_boat", "cherry_chest_boat",
+  "chest_minecart", "command_block_minecart", "cyan_cushion", "dark_oak_boat", "dark_oak_chest_boat", "end_crystal",
+  "gray_cushion", "green_cushion", "hopper_minecart", "jungle_boat", "jungle_chest_boat", "light_blue_cushion",
+  "light_gray_cushion", "lime_cushion", "magenta_cushion", "mangrove_boat", "mangrove_chest_boat", "minecart",
+  "oak_boat", "oak_chest_boat", "orange_cushion", "painting", "pale_oak_boat", "pale_oak_chest_boat", "pink_cushion",
+  "poplar_boat", "poplar_chest_boat", "purple_cushion", "red_cushion", "spruce_boat", "spruce_chest_boat",
+  "tnt_minecart", "white_cushion", "yellow_cushion"]
+
+[[category]]
+id = "pose-de-bloc"
+name = "Objet qui pose un bloc"
+gesture = "sur-bloc"
+source = "panneaux, bannière, comparateur, répéteur, redstone, ficelle, canne à sucre, fèves de cacao"
+items = ["acacia_sign", "bamboo_sign", "banner", "birch_sign", "cherry_sign", "cocoa_beans", "comparator",
+  "crimson_sign", "dark_oak_sign", "jungle_sign", "mangrove_sign", "oak_sign", "pale_oak_sign", "poplar_sign",
+  "redstone", "repeater", "spruce_sign", "string", "sugar_cane", "warped_sign"]
+
+[[category]]
+id = "disque"
+name = "Disque"
+gesture = "sur-bloc"
+source = "disque posé dans un juke-box"
+items = ["music_disc_11", "music_disc_13", "music_disc_5", "music_disc_blocks", "music_disc_bounce", "music_disc_cat",
+  "music_disc_chirp", "music_disc_creator", "music_disc_creator_music_box", "music_disc_far", "music_disc_flurry",
+  "music_disc_lava_chicken", "music_disc_mall", "music_disc_mellohi", "music_disc_otherside", "music_disc_pigstep",
+  "music_disc_precipice", "music_disc_relic", "music_disc_stal", "music_disc_strad", "music_disc_tears",
+  "music_disc_wait", "music_disc_ward"]
+
+[[category]]
+id = "teinture"
+name = "Teinture"
+gesture = "sur-entite"
+source = "teinture appliquée à un mouton"
+items = ["black_dye", "blue_dye", "brown_dye", "cyan_dye", "gray_dye", "green_dye", "light_blue_dye",
+  "light_gray_dye", "lime_dye", "magenta_dye", "orange_dye", "pink_dye", "purple_dye", "red_dye", "white_dye",
+  "yellow_dye"]
+
+[[category]]
+id = "sur-entite"
+name = "Objet qu'on utilise sur une entité"
+gesture = "sur-entite"
+source = "étiquette, laisse, cannes à carotte et à champignon"
+items = ["carrot_on_a_stick", "lead", "name_tag", "warped_fungus_on_a_stick"]
+
+[[category]]
+id = "sur-bloc"
+name = "Objet qu'on utilise sur un bloc"
+gesture = "sur-bloc"
+source = "poudre d'os, rayon de miel, fiole vide, boussole, clés d'épreuve, fusée, poches d'encre, boule de feu"
+items = ["bone_meal", "compass", "fire_charge", "firework_rocket", "glass_bottle", "glow_ink_sac", "honeycomb",
+  "ink_sac", "ominous_trial_key", "trial_key"]
+
+[[category]]
+id = "dans-le-vide"
+name = "Objet qu'on utilise dans le vide"
+gesture = "dans-le-vide"
+source = "corne de chèvre, longue-vue, carte vierge, potion, fiole sinistre, canne à pêche, totem"
+items = ["empty_map", "fishing_rod", "goat_horn", "ominous_bottle", "potion", "spyglass", "totem_of_undying"]

@@ -188,6 +188,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   `panneaux` (42 harnais sur 42) et `etageres` (25 sur 25) : pose, éditeur et texte, cire, teinture et encres,
   cases, mode alimenté, comparateur, clic accroupi, tuile renvoyée au
   chargement du chunk, casse ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Panneaux et étagères »)
+- Usage des 436 objets qui ne sont ni des blocs ni des œufs d'apparition mesuré contre BDS 1.26.70.3 par la suite
+  `objets` (234 harnais sur 335) : taille des piles, `/give`, ramassage, repas, lancers, pose, clics sur un bloc ou une
+  entité. Classement par usage dans `dev-docs/inventaire/objets.toml`, écarts restants (sacs, disques, coussins, seaux à
+  créature, clés des épreuves…) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Usage des objets »
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

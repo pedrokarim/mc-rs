@@ -139,17 +139,19 @@ const BOWL: &str = "minecraft:bowl";
 const GLASS_BOTTLE: &str = "minecraft:glass_bottle";
 
 /// Objets consommables, valeurs des classes `Food` et `ConsumableItem` de PMMP. Noms de Bedrock
-/// (`cooked_beef` pour `Steak`, `cod` pour `RawFish`, `tropical_fish` pour `Clownfish`).
+/// (`cooked_beef` pour `Steak`, `cod` pour `RawFish`, `tropical_fish` pour `Clownfish`). Saturation
+/// alignée sur le composant `minecraft:food` de l'ItemRegistry de BDS 1.26.70.3 (faim × modificateur × 2 ;
+/// pomme de terre cuite, carotte, algue séchée, baies lumineuses, porc cru, saumon cru différaient de PMMP).
 const CONSUMABLES: &[(&str, Consumable)] = &[
     ("minecraft:apple", Consumable::food(4, 2.4)),
-    ("minecraft:baked_potato", Consumable::food(5, 7.2)),
+    ("minecraft:baked_potato", Consumable::food(5, 6.0)),
     ("minecraft:beetroot", Consumable::food(1, 1.2)),
     (
         "minecraft:beetroot_soup",
         Consumable::food(6, 7.2).residue(BOWL),
     ),
     ("minecraft:bread", Consumable::food(5, 6.0)),
-    ("minecraft:carrot", Consumable::food(3, 4.8)),
+    ("minecraft:carrot", Consumable::food(3, 3.6)),
     (
         "minecraft:chorus_fruit",
         Consumable::food(4, 2.4)
@@ -167,9 +169,9 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
     ("minecraft:cookie", Consumable::food(2, 0.4)),
     (
         "minecraft:dried_kelp",
-        Consumable::food(1, 0.6).use_ticks(16),
+        Consumable::food(1, 0.2).use_ticks(16),
     ),
-    ("minecraft:glow_berries", Consumable::food(2, 0.4)),
+    ("minecraft:glow_berries", Consumable::food(2, 1.2)),
     ("minecraft:golden_apple", Consumable::food(4, 9.6).always()),
     (
         "minecraft:enchanted_golden_apple",
@@ -201,9 +203,9 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
     ("minecraft:chicken", Consumable::food(2, 1.2)),
     ("minecraft:cod", Consumable::food(2, 0.4)),
     ("minecraft:mutton", Consumable::food(2, 1.2)),
-    ("minecraft:porkchop", Consumable::food(3, 0.6)),
+    ("minecraft:porkchop", Consumable::food(3, 1.8)),
     ("minecraft:rabbit", Consumable::food(3, 1.8)),
-    ("minecraft:salmon", Consumable::food(2, 0.2)),
+    ("minecraft:salmon", Consumable::food(2, 0.4)),
     ("minecraft:rotten_flesh", Consumable::food(4, 0.8)),
     ("minecraft:spider_eye", Consumable::food(2, 3.2)),
     ("minecraft:cooked_beef", Consumable::food(8, 12.8)),
@@ -308,6 +310,9 @@ pub struct Throw {
     pub force: f64,
     /// Potion persistante (`SplashPotion::$linger`).
     pub linger: bool,
+    /// Degrés ajoutés vers le haut au regard du lanceur : 20 pour les fioles (potions jetables, fiole
+    /// d'expérience), relevé sur BDS 1.26.70.3 (suite `objets`, `projectile-*`).
+    pub lift: f32,
 }
 
 fn throwable(name: &str) -> Option<Throw> {
@@ -315,16 +320,24 @@ fn throwable(name: &str) -> Option<Throw> {
         kind,
         force,
         linger: false,
+        lift: 0.0,
+    };
+    let flask = |kind| Throw {
+        lift: 20.0,
+        ..throw(kind, 0.5)
     };
     Some(match name {
         "minecraft:snowball" => throw(ProjectileKind::Snowball, 1.5),
-        "minecraft:egg" => throw(ProjectileKind::Egg, 1.5),
+        "minecraft:egg" | "minecraft:blue_egg" | "minecraft:brown_egg" => {
+            throw(ProjectileKind::Egg, 1.5)
+        }
         "minecraft:ender_pearl" => throw(ProjectileKind::EnderPearl, 1.5),
-        "minecraft:experience_bottle" => throw(ProjectileKind::ExperienceBottle, 0.7),
-        "minecraft:splash_potion" => throw(ProjectileKind::SplashPotion, 0.5),
+        // BDS 1.26.70.3 lance la fiole d'expérience à 0,5 comme les potions (PMMP : 0,7, sans relèvement).
+        "minecraft:experience_bottle" => flask(ProjectileKind::ExperienceBottle),
+        "minecraft:splash_potion" => flask(ProjectileKind::SplashPotion),
         "minecraft:lingering_potion" => Throw {
             linger: true,
-            ..throw(ProjectileKind::SplashPotion, 0.5)
+            ..flask(ProjectileKind::SplashPotion)
         },
         _ => return None,
     })
@@ -363,16 +376,18 @@ pub fn consumption_effects(name: &str, meta: u32, rng: &mut impl Rng) -> Vec<Eff
         "minecraft:poisonous_potato" if rng.gen_range(0..=100) > 40 => {
             vec![effect(E::Poison, 100, 0)]
         }
+        // Composant `minecraft:food` de l'ItemRegistry de BDS 1.26.70.3 (PMMP comptait les niveaux à partir de 1).
         "minecraft:pufferfish" => vec![
+            effect(E::Poison, 1200, 1),
+            effect(E::Nausea, 300, 0),
             effect(E::Hunger, 300, 2),
-            effect(E::Poison, 1200, 3),
-            effect(E::Nausea, 300, 1),
         ],
         // `mt_rand(0, 9) < 3`.
         "minecraft:chicken" if rng.gen_range(0..=9) < 3 => vec![effect(E::Hunger, 600, 0)],
         // `Utils::getRandomFloat() <= 0.8`.
         "minecraft:rotten_flesh" if rng.gen::<f32>() <= 0.8 => vec![effect(E::Hunger, 600, 0)],
-        "minecraft:spider_eye" => vec![effect(E::Poison, 80, 0)],
+        // 5 s chez BDS 1.26.70.3 (composant `minecraft:food`), 4 s chez PMMP.
+        "minecraft:spider_eye" => vec![effect(E::Poison, 100, 0)],
         "minecraft:suspicious_stew" => suspicious_stew_effects(meta),
         "minecraft:potion" | "minecraft:splash_potion" | "minecraft:lingering_potion" => {
             potion_effects(meta)
@@ -384,8 +399,10 @@ pub fn consumption_effects(name: &str, meta: u32, rng: &mut impl Rng) -> Vec<Eff
 /// `SuspiciousStewType::getEffects`, méta = `SuspiciousStewTypeIds`.
 pub fn suspicious_stew_effects(meta: u32) -> Vec<EffectInstance> {
     use EffectKind as E;
+    // shortcut: seule la variante 0 (coquelicot) est relevée sur BDS 1.26.70.3 (5 s au lieu des 4 s de PMMP) ; les
+    // autres gardent PMMP, à relever avec un harnais par variante de `/give @s suspicious_stew 1 <méta>`.
     let (kind, duration) = match meta {
-        0 => (E::NightVision, 80),
+        0 => (E::NightVision, 100),
         1 => (E::JumpBoost, 80),
         2 => (E::Weakness, 140),
         3 => (E::Blindness, 120),
@@ -513,15 +530,15 @@ pub fn potion_effects(meta: u32) -> Vec<EffectInstance> {
 }
 
 /// Son d'équipement d'une pièce (`ArmorMaterial::getEquipSound`, `VanillaArmorMaterialsInputs`),
-/// nom de LevelSoundEvent. La tortue a le son générique ; les élytres, le leur (dragonfly
-/// `sound.EquipItem`).
+/// nom de LevelSoundEvent. La carapace de tortue a le son du cuir chez BDS 1.26.70.3 (suite `objets`,
+/// `armure-autres` ; générique chez PMMP) ; les élytres, le leur (dragonfly `sound.EquipItem`).
 pub fn armor_equip_sound(name: &str) -> &'static str {
     use mc_rs_proto::packets::world::LevelSoundEvent as S;
     let short = name.strip_prefix("minecraft:").unwrap_or(name);
     let material = short.split('_').next().unwrap_or("");
     match material {
         "elytra" => S::ARMOR_EQUIP_ELYTRA,
-        "leather" => S::ARMOR_EQUIP_LEATHER,
+        "leather" | "turtle" => S::ARMOR_EQUIP_LEATHER,
         "chainmail" => S::ARMOR_EQUIP_CHAIN,
         "copper" => S::ARMOR_EQUIP_COPPER,
         "iron" => S::ARMOR_EQUIP_IRON,
@@ -625,7 +642,7 @@ mod tests {
         );
         assert_eq!(
             armor_equip_sound("minecraft:turtle_helmet"),
-            "armor.equip_generic"
+            "armor.equip_leather"
         );
         assert_eq!(armor_equip_sound("minecraft:elytra"), "armor.equip_elytra");
     }

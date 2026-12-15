@@ -2140,6 +2140,15 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             self.raknet
                 .send_to_session(&addr, packet, Reliability::ReliableOrdered, true);
         }
+        // BDS 1.26.70.3 joue `pop` aux yeux du joueur servi, sans acteur (suite `objets`, harnais `pile-*`).
+        let (eyes, unique_id) = (connection.position, connection.entity_unique_id);
+        let pop = mc_rs_proto::packets::world::LevelSoundEvent::non_actor(
+            mc_rs_proto::packets::world::LevelSoundEvent::POP,
+            eyes,
+        )
+        .encode();
+        self.send_compressed(addr, packet_id::LEVEL_SOUND_EVENT, &pop);
+        self.send_to_viewers(unique_id, packet_id::LEVEL_SOUND_EVENT, &pop);
         // Ce qui ne rentre pas est perdu : BDS n'envoie aucun AddItemActor après un /give qui
         // dépasse la place libre (relevé, suite probe).
         Ok(())

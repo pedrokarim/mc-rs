@@ -2,7 +2,6 @@
 //! cire et hache sur le cuivre (PMMP `CopperTrait::onInteract`), cisailles sur une citrouille
 //! (`Pumpkin::onInteract`). La houe et la pelle sont dans `ground` (herbe, terre).
 
-use super::ground::item_use_on_sound;
 use crate::block::behavior::{InteractContext, ItemChange};
 use crate::block::state;
 use crate::block::world::{center, BlockWorld};
@@ -63,9 +62,10 @@ pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut Interac
 
     if is_axe && !short.starts_with("stripped_") {
         if let Some(stripped) = state::convert(id, &format!("minecraft:stripped_{short}")) {
+            // BDS 1.26.70.3 n'envoie pas de son au joueur qui écorce (suite `objets`, `outil-*_axe`).
+            // shortcut: son retiré pour tous, seul le joueur qui agit est mesuré ; à relever avec `player2`.
             ctx.item_change = ItemChange::Damage(1);
             w.set(pos, stripped);
-            item_use_on_sound(w, pos, stripped);
             return true;
         }
     }
@@ -79,8 +79,9 @@ pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut Interac
                     ..copper
                 },
             ) {
+                // Pas de son pour le joueur qui cire chez BDS 1.26.70.3 (suite `objets`, `sur-bloc-honeycomb`).
+                // shortcut: son retiré pour tous, seul le joueur qui agit est mesuré ; à relever avec `player2`.
                 w.set(pos, waxed);
-                w.sound("copper.wax.on", center(pos));
                 ctx.item_change = ItemChange::Consume(1);
                 return true;
             }
@@ -123,7 +124,15 @@ pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut Interac
         if let Some(carved) = carved {
             ctx.item_change = ItemChange::Damage(1);
             w.set(pos, carved);
-            if let Some(seeds) = crate::item_registry::network_id("minecraft:pumpkin_seeds") {
+            // Son au centre du bloc, sans état ni entité (BDS 1.26.70.3, suite `objets`, `outil-shears`).
+            w.world_sound(
+                mc_rs_proto::packets::world::LevelSoundEvent::PUMPKIN_CARVE,
+                center(pos),
+            );
+            // Pas de graines avec `doTileDrops` à faux chez BDS 1.26.70.3 (suite `objets`, `outil-shears`).
+            let seeds = crate::item_registry::network_id("minecraft:pumpkin_seeds")
+                .filter(|_| w.rules().do_tile_drops);
+            if let Some(seeds) = seeds {
                 w.drop_item(
                     center(pos),
                     mc_rs_proto::packets::player::ItemStack {

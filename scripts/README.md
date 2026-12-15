@@ -51,7 +51,11 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   élément dans mc-rs (`dev-docs/40-INVENTAIRE-BDS.md`, `dev-docs/inventaire/inventaire.json`, page
   `target/inventory/inventaire.html`). Lance le test ignoré `dump_capabilities` qui interroge le code ;
   `--no-dump` reprend l'export précédent. Les mécaniques sans liste officielle sont dans
-  `dev-docs/inventaire/mecaniques.toml`, à tenir à la main.
+  `dev-docs/inventaire/mecaniques.toml`, à tenir à la main. L'état des objets vient de leur classement par usage
+  (`dev-docs/inventaire/objets.toml`) et des résultats de la suite `objets` (`dev-docs/inventaire/banc-objets.md`).
+- `dev/items_usage_suite.py` : écrit la suite `objets` du banc de parité
+  (`dev/bds_capture/harnesses/75-objets.json`) à partir de `dev-docs/inventaire/objets.toml`, après avoir vérifié
+  le classement contre les composants de l'ItemRegistry de BDS (`crates/mc-rs-server/data/vanilla_items.nbt`).
 
 ## Observation de BDS (`dev/`)
 

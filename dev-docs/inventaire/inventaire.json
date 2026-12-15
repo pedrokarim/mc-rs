@@ -4,8 +4,8 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 37,
-   "fait": 89,
+   "vérifié": 40,
+   "fait": 86,
    "partiel": 0,
    "à évaluer": 93,
    "absent": 4
@@ -25,11 +25,11 @@
    "absent": 5
   },
   "Entités": {
-   "vérifié": 6,
-   "fait": 91,
-   "partiel": 20,
+   "vérifié": 8,
+   "fait": 89,
+   "partiel": 21,
    "à évaluer": 0,
-   "absent": 14
+   "absent": 13
   },
   "Blocs": {
    "vérifié": 0,
@@ -39,10 +39,10 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 0,
-   "fait": 72,
-   "partiel": 0,
-   "à évaluer": 436,
+   "vérifié": 220,
+   "fait": 184,
+   "partiel": 104,
+   "à évaluer": 0,
    "absent": 17
   },
   "Recettes": {
@@ -309,9 +309,9 @@
   {
    "domain": "Paquets",
    "id": "AddPainting (22)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (ADD_PAINTING)",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-painting"
   },
   {
    "domain": "Paquets",
@@ -365,9 +365,9 @@
   {
    "domain": "Paquets",
    "id": "MobArmorEquipment (32)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_ARMOR_EQUIPMENT)",
-   "evidence": ""
+   "evidence": "banc : objets/equipement-de-monture-copper_horse_armor"
   },
   {
    "domain": "Paquets",
@@ -407,9 +407,9 @@
   {
    "domain": "Paquets",
    "id": "SetActorData (39)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_ACTOR_DATA)",
-   "evidence": ""
+   "evidence": "banc : objets/equipement-de-monture-saddle"
   },
   {
    "domain": "Paquets",
@@ -2955,9 +2955,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:horse",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : objets/equipement-de-monture-copper_horse_armor"
   },
   {
    "domain": "Entités",
@@ -2969,8 +2969,8 @@
   {
    "domain": "Entités",
    "id": "minecraft:ice_ball",
-   "status": "absent",
-   "detail": "",
+   "status": "partiel",
+   "detail": "citée dans le code, sans type d'entité propre",
    "evidence": ""
   },
   {
@@ -3165,9 +3165,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:sheep",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : objets/teinture-black_dye"
   },
   {
    "domain": "Entités",
@@ -13945,23 +13945,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:acacia_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/pose-d-entite-acacia_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:acacia_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/pose-d-entite-acacia_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:acacia_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/pose-de-bloc-acacia_sign"
   },
   {
    "domain": "Objets",
@@ -13973,37 +13973,37 @@
   {
    "domain": "Objets",
    "id": "minecraft:amethyst_shard",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:angler_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:apple",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/nourriture-apple"
   },
   {
    "domain": "Objets",
    "id": "minecraft:archer_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:armadillo_scute",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
@@ -14015,30 +14015,30 @@
   {
    "domain": "Objets",
    "id": "minecraft:armor_stand",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/pose-d-entite-armor_stand"
   },
   {
    "domain": "Objets",
    "id": "minecraft:arms_up_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:arrow",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:axolotl_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-axolotl_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-axolotl_bucket"
   },
   {
    "domain": "Objets",
@@ -14050,37 +14050,37 @@
   {
    "domain": "Objets",
    "id": "minecraft:baked_potato",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/nourriture-baked_potato"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bamboo_chest_raft",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-d-entite-bamboo_chest_raft"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bamboo_raft",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-d-entite-bamboo_raft"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bamboo_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-de-bloc-bamboo_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:banner",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-de-bloc-banner"
   },
   {
    "domain": "Objets",
@@ -14099,93 +14099,93 @@
   {
    "domain": "Objets",
    "id": "minecraft:beef",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/nourriture-beef"
   },
   {
    "domain": "Objets",
    "id": "minecraft:beetroot_seeds",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/graine-beetroot_seeds"
   },
   {
    "domain": "Objets",
    "id": "minecraft:beetroot_soup",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/nourriture-beetroot_soup"
   },
   {
    "domain": "Objets",
    "id": "minecraft:birch_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-d-entite-birch_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:birch_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-d-entite-birch_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:birch_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : objets/pose-de-bloc-birch_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:black_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-02 : inventaire : [19] : BDS = \"fenêtre 0, slot 19 : minecraft:black_bundle x1 (nbt map[bundle_id:0])\", mc-rs = \"fenêtre 0, slot 19 : minecraft:black_bundle x1\" (2 é)",
+   "evidence": "banc : objets/pile-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:black_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-black_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-black_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:black_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/teinture-black_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:black_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-black_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blade_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blaze_powder",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blaze_rod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/ramassage-01"
   },
   {
    "domain": "Objets",
@@ -14197,37 +14197,37 @@
   {
    "domain": "Objets",
    "id": "minecraft:blue_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-03 : inventaire : [8] : BDS = \"fenêtre 0, slot 8 : minecraft:blue_bundle x1 (nbt map[bundle_id:2])\", mc-rs = \"fenêtre 0, slot 8 : minecraft:blue_bundle x1\" (2 écarts)",
+   "evidence": "banc : objets/pile-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blue_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-blue_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blue_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/teinture-blue_dye, banc : objets/teinture-red_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blue_egg",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/projectile-blue_egg"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blue_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-blue_harness"
   },
   {
    "domain": "Objets",
@@ -14239,65 +14239,65 @@
   {
    "domain": "Objets",
    "id": "minecraft:bolt_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bone",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bone_meal",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/sur-bloc-bone_meal"
   },
   {
    "domain": "Objets",
    "id": "minecraft:book",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bordure_indented_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bow",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/arme-bow"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bowl",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bread",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/nourriture-bread"
   },
   {
    "domain": "Objets",
    "id": "minecraft:breeze_rod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
@@ -14309,79 +14309,79 @@
   {
    "domain": "Objets",
    "id": "minecraft:brewer_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-04 : inventaire : [12] : BDS = \"fenêtre 0, slot 12 : minecraft:brown_bundle x1 (nbt map[bundle_id:4])\", mc-rs = \"fenêtre 0, slot 12 : minecraft:brown_bundle x1\" (2 é)",
+   "evidence": "banc : objets/pile-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-brown_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-brown_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/teinture-brown_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_egg",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/projectile-brown_egg"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-brown_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brush",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]\", mc-rs = \"2 200 0 minecraft:suspicious_sand[brushe)",
+   "evidence": "banc : objets/outil-brush"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/seau-bucket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = \"fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])\", mc-rs = \"fenêtre 0, slot 9 : minecraft:bundle x1\" (2 écarts))",
+   "evidence": "banc : objets/pile-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:burn_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/ramassage-02"
   },
   {
    "domain": "Objets",
@@ -14400,16 +14400,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:carrot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/nourriture-carrot, banc : objets/nourriture-plante-carrot"
   },
   {
    "domain": "Objets",
    "id": "minecraft:carrot_on_a_stick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
+   "evidence": "banc : objets/sur-entite-carrot_on_a_stick"
   },
   {
    "domain": "Objets",
@@ -14428,72 +14428,72 @@
   {
    "domain": "Objets",
    "id": "minecraft:chainmail_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/armure-chainmail"
   },
   {
    "domain": "Objets",
    "id": "minecraft:chainmail_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/armure-chainmail"
   },
   {
    "domain": "Objets",
    "id": "minecraft:chainmail_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/armure-chainmail"
   },
   {
    "domain": "Objets",
    "id": "minecraft:chainmail_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/armure-chainmail"
   },
   {
    "domain": "Objets",
    "id": "minecraft:charcoal",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cherry_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/pose-d-entite-cherry_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cherry_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/pose-d-entite-cherry_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cherry_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/pose-de-bloc-cherry_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:chest_minecart",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/pose-d-entite-chest_minecart"
   },
   {
    "domain": "Objets",
    "id": "minecraft:chicken",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/nourriture-chicken"
   },
   {
    "domain": "Objets",
@@ -14505,58 +14505,58 @@
   {
    "domain": "Objets",
    "id": "minecraft:chorus_fruit",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/nourriture-chorus_fruit"
   },
   {
    "domain": "Objets",
    "id": "minecraft:clay_ball",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:clock",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "objet dont l'usage est rendu par le client : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:coal",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:coast_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-06, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cocoa_beans",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/pose-de-bloc-cocoa_beans"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cod"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cod_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-cod_bucket"
   },
   {
    "domain": "Objets",
@@ -14568,100 +14568,100 @@
   {
    "domain": "Objets",
    "id": "minecraft:command_block_minecart",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/pose-d-entite-command_block_minecart"
   },
   {
    "domain": "Objets",
    "id": "minecraft:comparator",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/pose-de-bloc-comparator"
   },
   {
    "domain": "Objets",
    "id": "minecraft:compass",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))",
+   "evidence": "banc : objets/sur-bloc-compass"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_beef",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_beef"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_chicken",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_chicken"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_cod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_cod"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_mutton",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_mutton"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_porkchop",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_porkchop"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_rabbit",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/nourriture-cooked_rabbit"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cooked_salmon",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/nourriture-cooked_salmon"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cookie",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/nourriture-cookie"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/outil-copper_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/armure-copper"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/armure-copper"
   },
   {
    "domain": "Objets",
@@ -14673,79 +14673,79 @@
   {
    "domain": "Objets",
    "id": "minecraft:copper_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/armure-copper"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/outil-copper_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/equipement-de-monture-copper_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_ingot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/armure-copper"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_nautilus_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/equipement-de-monture-copper_nautilus_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_nugget",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-08, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/outil-copper_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/outil-copper_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/lance-copper_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:copper_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/arme-copper_sword"
   },
   {
    "domain": "Objets",
@@ -14764,9 +14764,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:creeper_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
@@ -14778,170 +14778,170 @@
   {
    "domain": "Objets",
    "id": "minecraft:crimson_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/pose-de-bloc-crimson_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:crossbow",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "arme, écart avec BDS (arme-crossbow : LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs (3 écarts))",
+   "evidence": "banc : objets/arme-crossbow"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cyan_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = \"fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])\", mc-rs = \"fenêtre 0, slot 14 : minecraft:cyan_bundle x1\" (2 éca)",
+   "evidence": "banc : objets/pile-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cyan_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-cyan_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-cyan_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cyan_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/teinture-cyan_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cyan_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-cyan_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:danger_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:dark_oak_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/pose-d-entite-dark_oak_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:dark_oak_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/pose-d-entite-dark_oak_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:dark_oak_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/pose-de-bloc-dark_oak_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/ramassage-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/outil-diamond_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/armure-diamond"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/armure-diamond"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/armure-diamond"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/outil-diamond_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/equipement-de-monture-diamond_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/armure-diamond"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_nautilus_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-10, banc : objets/equipement-de-monture-diamond_nautilus_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/outil-diamond_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/outil-diamond_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/lance-diamond_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:diamond_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/arme-diamond_sword"
   },
   {
    "domain": "Objets",
    "id": "minecraft:disc_fragment_5",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
@@ -14960,16 +14960,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:dragon_breath",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:dried_kelp",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/nourriture-dried_kelp"
   },
   {
    "domain": "Objets",
@@ -14981,23 +14981,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:dune_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:echo_shard",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:egg",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/projectile-egg"
   },
   {
    "domain": "Objets",
@@ -15009,44 +15009,44 @@
   {
    "domain": "Objets",
    "id": "minecraft:elytra",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/armure-autres"
   },
   {
    "domain": "Objets",
    "id": "minecraft:emerald",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-11, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:empty_map",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (3 écarts))",
+   "evidence": "banc : objets/dans-le-vide-empty_map"
   },
   {
    "domain": "Objets",
    "id": "minecraft:enchanted_book",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:enchanted_golden_apple",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/nourriture-enchanted_golden_apple"
   },
   {
    "domain": "Objets",
    "id": "minecraft:end_crystal",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/pose-d-entite-end_crystal"
   },
   {
    "domain": "Objets",
@@ -15058,16 +15058,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:ender_eye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/projectile-ender_eye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:ender_pearl",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/projectile-ender_pearl"
   },
   {
    "domain": "Objets",
@@ -15093,121 +15093,121 @@
   {
    "domain": "Objets",
    "id": "minecraft:experience_bottle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/projectile-experience_bottle"
   },
   {
    "domain": "Objets",
    "id": "minecraft:explorer_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:eye_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))",
+   "evidence": "banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:feather",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))",
+   "evidence": "banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:field_masoned_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:filled_map",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet dont l'usage est rendu par le client, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\"  ; ramassage-13 : objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {\"long\":-4294967181} (2 écarts))",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:fire_charge",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/sur-bloc-fire_charge"
   },
   {
    "domain": "Objets",
    "id": "minecraft:firework_rocket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\" )",
+   "evidence": "banc : objets/pile-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:firework_star",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\"  ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {\"compound\":{\"FireworkColor\":{\"byte_array\":[0]},\"FireworkFade\":{\"byte_a)",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:fishing_rod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-fishing_rod : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
+   "evidence": "banc : objets/dans-le-vide-fishing_rod"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flint",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flint_and_steel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/outil-flint_and_steel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flow_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flow_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flow_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:flower_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
@@ -15219,9 +15219,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:friend_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
@@ -15247,44 +15247,44 @@
   {
    "domain": "Objets",
    "id": "minecraft:ghast_tear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:glass_bottle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/sur-bloc-glass_bottle"
   },
   {
    "domain": "Objets",
    "id": "minecraft:glistering_melon_slice",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:globe_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:glow_berries",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=12]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
+   "evidence": "banc : objets/nourriture-plante-glow_berries"
   },
   {
    "domain": "Objets",
    "id": "minecraft:glow_ink_sac",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/sur-bloc-glow_ink_sac"
   },
   {
    "domain": "Objets",
@@ -15296,16 +15296,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:glowstone_dust",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:goat_horn",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/dans-le-vide-goat_horn"
   },
   {
    "domain": "Objets",
@@ -15317,170 +15317,170 @@
   {
    "domain": "Objets",
    "id": "minecraft:gold_ingot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gold_nugget",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_apple",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/nourriture-golden_apple"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/outil-golden_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/armure-golden"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_carrot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/nourriture-golden_carrot"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/armure-golden"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/armure-golden"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/outil-golden_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/equipement-de-monture-golden_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/armure-golden"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_nautilus_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/equipement-de-monture-golden_nautilus_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/outil-golden_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/outil-golden_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/lance-golden_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:golden_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-15, banc : objets/arme-golden_sword"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gray_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1\" (4 écart)",
+   "evidence": "banc : objets/pile-16"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gray_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-gray_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gray_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/teinture-gray_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gray_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-gray_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1\" (4 écart)",
+   "evidence": "banc : objets/pile-16"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-green_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-green_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/teinture-green_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)",
+   "evidence": "banc : objets/equipement-de-monture-green_harness"
   },
   {
    "domain": "Objets",
@@ -15492,23 +15492,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:gunpowder",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:guster_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
    "id": "minecraft:guster_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/ramassage-06"
   },
   {
    "domain": "Objets",
@@ -15520,23 +15520,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:heart_of_the_sea",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:heart_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:heartbreak_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
@@ -15548,23 +15548,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:honey_bottle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/nourriture-honey_bottle"
   },
   {
    "domain": "Objets",
    "id": "minecraft:honeycomb",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/sur-bloc-honeycomb"
   },
   {
    "domain": "Objets",
    "id": "minecraft:hopper_minecart",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/pose-d-entite-hopper_minecart"
   },
   {
    "domain": "Objets",
@@ -15576,16 +15576,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:host_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:howl_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
@@ -15597,37 +15597,37 @@
   {
    "domain": "Objets",
    "id": "minecraft:ice_ball",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on lance, écart avec BDS (projectile-ice_ball : entités créées : 1 valeur(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/projectile-ice_ball"
   },
   {
    "domain": "Objets",
    "id": "minecraft:ink_sac",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/sur-bloc-ink_sac"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/outil-iron_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/armure-iron"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/armure-iron"
   },
   {
    "domain": "Objets",
@@ -15639,254 +15639,254 @@
   {
    "domain": "Objets",
    "id": "minecraft:iron_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/armure-iron"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/outil-iron_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/equipement-de-monture-iron_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_ingot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/armure-iron"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_nautilus_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/equipement-de-monture-iron_nautilus_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_nugget",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/outil-iron_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/outil-iron_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/lance-iron_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:iron_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/arme-iron_sword"
   },
   {
    "domain": "Objets",
    "id": "minecraft:jungle_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-18, banc : objets/pose-d-entite-jungle_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:jungle_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/pose-d-entite-jungle_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:jungle_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/pose-de-bloc-jungle_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lapis_lazuli",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lava_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/seau-lava_bucket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lead",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/sur-entite-lead"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/ramassage-07"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/armure-leather"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/armure-leather"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/armure-leather"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/equipement-de-monture-leather_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:leather_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/armure-leather"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-19 : inventaire : [19] : BDS = \"fenêtre 0, slot 19 : minecraft:light_blue_bundle x1 (nbt map[bundle_id:14])\", mc-rs = \"fenêtre 0, slot 19 : minecraft:light_blue_bund)",
+   "evidence": "banc : objets/pile-19"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-light_blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-light_blue_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/teinture-light_blue_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-light_blue_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle )",
+   "evidence": "banc : objets/pile-20"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-light_gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-light_gray_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/teinture-light_gray_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-light_gray_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle )",
+   "evidence": "banc : objets/pile-20"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-lime_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-lime_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/teinture-lime_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-lime_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lingering_potion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/projectile-lingering_potion"
   },
   {
    "domain": "Objets",
@@ -15898,51 +15898,51 @@
   {
    "domain": "Objets",
    "id": "minecraft:lodestone_compass",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "objet dont l'usage est rendu par le client : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:mace",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/arme-mace"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magenta_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-21 : inventaire : [3] : BDS = \"fenêtre 0, slot 3 : minecraft:magenta_bundle x1 (nbt map[bundle_id:20])\", mc-rs = \"fenêtre 0, slot 3 : minecraft:magenta_bundle x1\" (2)",
+   "evidence": "banc : objets/pile-21"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magenta_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-magenta_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-magenta_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magenta_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/teinture-magenta_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magenta_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-magenta_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magma_cream",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
@@ -15954,65 +15954,65 @@
   {
    "domain": "Objets",
    "id": "minecraft:mangrove_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/pose-d-entite-mangrove_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:mangrove_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/pose-d-entite-mangrove_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:mangrove_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/pose-de-bloc-mangrove_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:melon_seeds",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/graine-melon_seeds"
   },
   {
    "domain": "Objets",
    "id": "minecraft:melon_slice",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/nourriture-melon_slice"
   },
   {
    "domain": "Objets",
    "id": "minecraft:milk_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/seau-milk_bucket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:minecart",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/pose-d-entite-minecart"
   },
   {
    "domain": "Objets",
    "id": "minecraft:miner_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
    "id": "minecraft:mojang_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
@@ -16024,9 +16024,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:mourner_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
@@ -16038,191 +16038,191 @@
   {
    "domain": "Objets",
    "id": "minecraft:mushroom_stew",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/nourriture-mushroom_stew"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_11",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_11 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_13",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_13 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_5",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_5 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_5"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_blocks",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_blocks : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_blocks"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_bounce",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_bounce : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_bounce"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_cat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_cat : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_cat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_chirp",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_chirp : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_chirp"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_creator",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_creator : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_creator"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_creator_music_box",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_creator_music_box : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_creator_music_box"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_far",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_far : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_far"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_flurry",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_flurry : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_flurry"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_lava_chicken",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_lava_chicken : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_lava_chicken"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_mall",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_mall : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_mall"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_mellohi",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_mellohi : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_mellohi"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_otherside",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_otherside : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_otherside"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_pigstep",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_pigstep : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_pigstep"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_precipice",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_precipice : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_precipice"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_relic",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_relic : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_relic"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_stal",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_stal : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_stal"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_strad",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_strad : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_strad"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_tears",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_tears : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_tears"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_wait",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_wait : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_wait"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_ward",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "disque, écart avec BDS (disque-music_disc_ward : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/disque-music_disc_ward"
   },
   {
    "domain": "Objets",
    "id": "minecraft:mutton",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/nourriture-mutton"
   },
   {
    "domain": "Objets",
    "id": "minecraft:name_tag",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/sur-entite-name_tag"
   },
   {
    "domain": "Objets",
    "id": "minecraft:nautilus_shell",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
@@ -16234,142 +16234,142 @@
   {
    "domain": "Objets",
    "id": "minecraft:nether_star",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherbrick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/outil-netherite_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_boots",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/armure-netherite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_chestplate",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/armure-netherite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/armure-netherite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/outil-netherite_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_horse_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/equipement-de-monture-netherite_horse_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_ingot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_leggings",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/armure-netherite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_nautilus_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/equipement-de-monture-netherite_nautilus_armor"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/outil-netherite_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_scrap",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/ramassage-08"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/outil-netherite_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/lance-netherite_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-25, banc : objets/arme-netherite_sword"
   },
   {
    "domain": "Objets",
    "id": "minecraft:netherite_upgrade_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:oak_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-d-entite-oak_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:oak_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-d-entite-oak_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:oak_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-de-bloc-oak_sign"
   },
   {
    "domain": "Objets",
@@ -16381,72 +16381,72 @@
   {
    "domain": "Objets",
    "id": "minecraft:ominous_bottle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-ominous_bottle : MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/dans-le-vide-ominous_bottle"
   },
   {
    "domain": "Objets",
    "id": "minecraft:ominous_trial_key",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-ominous_trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=1,vault_state=\\\"active\\\"]\", mc-rs = \"2 200 0)",
+   "evidence": "banc : objets/sur-bloc-ominous_trial_key"
   },
   {
    "domain": "Objets",
    "id": "minecraft:orange_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-26 : inventaire : [9] : BDS = \"fenêtre 0, slot 9 : minecraft:orange_bundle x1 (nbt map[bundle_id:22])\", mc-rs = \"fenêtre 0, slot 9 : minecraft:orange_bundle x1\" (2 é)",
+   "evidence": "banc : objets/pile-26"
   },
   {
    "domain": "Objets",
    "id": "minecraft:orange_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-orange_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-orange_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:orange_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/teinture-orange_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:orange_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-orange_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:painting",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-d-entite-painting"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pale_oak_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-d-entite-pale_oak_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pale_oak_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/pose-d-entite-pale_oak_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pale_oak_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/pose-de-bloc-pale_oak_sign"
   },
   {
    "domain": "Objets",
@@ -16458,9 +16458,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:paper",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
@@ -16479,9 +16479,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:phantom_membrane",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
@@ -16500,9 +16500,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:piglin_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
@@ -16528,51 +16528,51 @@
   {
    "domain": "Objets",
    "id": "minecraft:pink_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-27 : inventaire : [8] : BDS = \"fenêtre 0, slot 8 : minecraft:pink_bundle x1 (nbt map[bundle_id:24])\", mc-rs = \"fenêtre 0, slot 8 : minecraft:pink_bundle x1\" (2 écart)",
+   "evidence": "banc : objets/pile-27"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pink_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-pink_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-pink_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pink_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/teinture-pink_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pink_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)",
+   "evidence": "banc : objets/equipement-de-monture-pink_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pitcher_pod",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "graine, écart avec BDS (graine-pitcher_pod : blocs [1 198 -1] → [3 202 1] : [21] : BDS = \"2 199 0 minecraft:farmland[moisturized_amount=0]\", mc-rs = \"2 199 0 minecraft:dirt\")",
+   "evidence": "banc : objets/graine-pitcher_pod"
   },
   {
    "domain": "Objets",
    "id": "minecraft:plenty_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:poisonous_potato",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/nourriture-poisonous_potato"
   },
   {
    "domain": "Objets",
@@ -16584,93 +16584,93 @@
   {
    "domain": "Objets",
    "id": "minecraft:poplar_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/pose-d-entite-poplar_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:poplar_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/pose-d-entite-poplar_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:poplar_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/pose-de-bloc-poplar_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:popped_chorus_fruit",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:porkchop",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/nourriture-porkchop"
   },
   {
    "domain": "Objets",
    "id": "minecraft:potato",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/nourriture-potato, banc : objets/nourriture-plante-potato"
   },
   {
    "domain": "Objets",
    "id": "minecraft:potion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/dans-le-vide-potion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:powder_snow_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-powder_snow_bucket : blocs [1 198 -1] → [3 202 1] : [21] : BDS = \"2 199 0 minecraft:powder_snow\", mc-rs = \"2 199 0 minecraft:air\" (4 écarts))",
+   "evidence": "banc : objets/seau-powder_snow_bucket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:prismarine_crystals",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:prismarine_shard",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:prize_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/ramassage-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pufferfish",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/nourriture-pufferfish"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pufferfish_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-pufferfish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-pufferfish_bucket"
   },
   {
    "domain": "Objets",
@@ -16682,72 +16682,72 @@
   {
    "domain": "Objets",
    "id": "minecraft:pumpkin_pie",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/nourriture-pumpkin_pie"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pumpkin_seeds",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/graine-pumpkin_seeds"
   },
   {
    "domain": "Objets",
    "id": "minecraft:purple_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-29 : inventaire : [4] : BDS = \"fenêtre 0, slot 4 : minecraft:purple_bundle x1 (nbt map[bundle_id:26])\", mc-rs = \"fenêtre 0, slot 4 : minecraft:purple_bundle x1\" (2 é)",
+   "evidence": "banc : objets/pile-29"
   },
   {
    "domain": "Objets",
    "id": "minecraft:purple_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-purple_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-purple_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:purple_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/teinture-purple_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:purple_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-purple_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:quartz",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:rabbit",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/nourriture-rabbit"
   },
   {
    "domain": "Objets",
    "id": "minecraft:rabbit_foot",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:rabbit_hide",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
@@ -16759,16 +16759,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:rabbit_stew",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/nourriture-rabbit_stew"
   },
   {
    "domain": "Objets",
    "id": "minecraft:raiser_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
@@ -16780,114 +16780,114 @@
   {
    "domain": "Objets",
    "id": "minecraft:raw_copper",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:raw_gold",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:raw_iron",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:recovery_compass",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "objet dont l'usage est rendu par le client : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:red_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-30 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:red_bundle x1 (nbt map[bundle_id:28])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:red_bundle x1\" (2 écarts))",
+   "evidence": "banc : objets/pile-30"
   },
   {
    "domain": "Objets",
    "id": "minecraft:red_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-red_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-red_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:red_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/teinture-black_dye, banc : objets/teinture-blue_dye, banc : objets/teinture-brown_dye, banc : objets/teinture-cyan_dye, banc : objets/teinture-gray_dye, banc : objets/teinture-green_dye, banc : objets/teinture-light_blue_dye, banc : objets/teinture-light_gray_dye, banc : objets/teinture-lime_dye, banc : objets/teinture-magenta_dye, banc : objets/teinture-orange_dye, banc : objets/teinture-pink_dye, banc : objets/teinture-purple_dye, banc : objets/teinture-red_dye, banc : objets/teinture-white_dye, banc : objets/teinture-yellow_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:red_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-red_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:redstone",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/pose-de-bloc-redstone"
   },
   {
    "domain": "Objets",
    "id": "minecraft:repeater",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/pose-de-bloc-repeater"
   },
   {
    "domain": "Objets",
    "id": "minecraft:resin_brick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:rib_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-10"
   },
   {
    "domain": "Objets",
    "id": "minecraft:rotten_flesh",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/nourriture-rotten_flesh"
   },
   {
    "domain": "Objets",
    "id": "minecraft:saddle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/equipement-de-monture-saddle"
   },
   {
    "domain": "Objets",
    "id": "minecraft:salmon",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/nourriture-salmon"
   },
   {
    "domain": "Objets",
    "id": "minecraft:salmon_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-salmon_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-salmon_bucket"
   },
   {
    "domain": "Objets",
@@ -16899,37 +16899,37 @@
   {
    "domain": "Objets",
    "id": "minecraft:scrape_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sentry_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:shaper_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sheaf_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:shears",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/outil-shears"
   },
   {
    "domain": "Objets",
@@ -16941,23 +16941,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:shelter_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:shield",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/arme-shield"
   },
   {
    "domain": "Objets",
    "id": "minecraft:shulker_shell",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
@@ -16969,9 +16969,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:silence_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
@@ -16997,23 +16997,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:skull_banner_pattern",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:skull_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:slime_ball",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
@@ -17032,16 +17032,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:snort_pottery_sherd",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
    "id": "minecraft:snout_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
@@ -17053,16 +17053,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:snowball",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/projectile-snowball"
   },
   {
    "domain": "Objets",
    "id": "minecraft:spider_eye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/nourriture-spider_eye"
   },
   {
    "domain": "Objets",
@@ -17074,44 +17074,44 @@
   {
    "domain": "Objets",
    "id": "minecraft:spire_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
    "id": "minecraft:splash_potion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/projectile-splash_potion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:spruce_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-32, banc : objets/pose-d-entite-spruce_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:spruce_chest_boat",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/pose-d-entite-spruce_chest_boat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:spruce_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/pose-de-bloc-spruce_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:spyglass",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/dans-le-vide-spyglass"
   },
   {
    "domain": "Objets",
@@ -17123,51 +17123,51 @@
   {
    "domain": "Objets",
    "id": "minecraft:stick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/outil-stone_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/outil-stone_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/outil-stone_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/outil-stone_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/lance-stone_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:stone_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/arme-stone_sword"
   },
   {
    "domain": "Objets",
@@ -17186,30 +17186,30 @@
   {
    "domain": "Objets",
    "id": "minecraft:string",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose un bloc, écart avec BDS (pose-de-bloc-string : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:trip_wire[attached_bit=0,disarmed_bit=0,minecraft:connection_east=0,minecraft:connection_north=0,)",
+   "evidence": "banc : objets/pose-de-bloc-string"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sugar",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sugar_cane",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/pose-de-bloc-sugar_cane"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sulfur_cube_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-sulfur_cube_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (7 écarts))",
+   "evidence": "banc : objets/seau-sulfur_cube_bucket"
   },
   {
    "domain": "Objets",
@@ -17221,23 +17221,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:suspicious_stew",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "nourriture, écart avec BDS (nourriture-suspicious_stew : MobEffect : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
+   "evidence": "banc : objets/nourriture-suspicious_stew"
   },
   {
    "domain": "Objets",
    "id": "minecraft:sweet_berries",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/nourriture-sweet_berries, banc : objets/nourriture-plante-sweet_berries"
   },
   {
    "domain": "Objets",
    "id": "minecraft:tadpole_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-tadpole_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-tadpole_bucket"
   },
   {
    "domain": "Objets",
@@ -17249,30 +17249,30 @@
   {
    "domain": "Objets",
    "id": "minecraft:tide_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
    "id": "minecraft:tnt_minecart",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/pose-d-entite-tnt_minecart"
   },
   {
    "domain": "Objets",
    "id": "minecraft:torchflower_seeds",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/graine-torchflower_seeds"
   },
   {
    "domain": "Objets",
    "id": "minecraft:totem_of_undying",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/dans-le-vide-totem_of_undying"
   },
   {
    "domain": "Objets",
@@ -17284,30 +17284,30 @@
   {
    "domain": "Objets",
    "id": "minecraft:trial_key",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"ejecting\\\"]\", mc-rs = \"2 200)",
+   "evidence": "banc : objets/sur-bloc-trial_key"
   },
   {
    "domain": "Objets",
    "id": "minecraft:trident",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "arme, écart avec BDS (arme-trident : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (4 écarts))",
+   "evidence": "banc : objets/arme-trident"
   },
   {
    "domain": "Objets",
    "id": "minecraft:tropical_fish",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/nourriture-tropical_fish"
   },
   {
    "domain": "Objets",
    "id": "minecraft:tropical_fish_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "seau, écart avec BDS (seau-tropical_fish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
+   "evidence": "banc : objets/seau-tropical_fish_bucket"
   },
   {
    "domain": "Objets",
@@ -17319,16 +17319,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:turtle_helmet",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "armure portée : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/armure-autres"
   },
   {
    "domain": "Objets",
    "id": "minecraft:turtle_scute",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
@@ -17340,9 +17340,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:vex_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/ramassage-12"
   },
   {
    "domain": "Objets",
@@ -17375,9 +17375,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:ward_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
@@ -17389,79 +17389,79 @@
   {
    "domain": "Objets",
    "id": "minecraft:warped_fungus_on_a_stick",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/sur-entite-warped_fungus_on_a_stick"
   },
   {
    "domain": "Objets",
    "id": "minecraft:warped_sign",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/pose-de-bloc-warped_sign"
   },
   {
    "domain": "Objets",
    "id": "minecraft:water_bucket",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/seau-water_bucket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wayfinder_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wheat_seeds",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/graine-wheat_seeds"
   },
   {
    "domain": "Objets",
    "id": "minecraft:white_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-35 : inventaire : [15] : BDS = \"fenêtre 0, slot 15 : minecraft:white_bundle x1 (nbt map[bundle_id:30])\", mc-rs = \"fenêtre 0, slot 15 : minecraft:white_bundle x1\" (2 )",
+   "evidence": "banc : objets/pile-35"
   },
   {
    "domain": "Objets",
    "id": "minecraft:white_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-white_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-white_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:white_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/teinture-white_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:white_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-white_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wild_armor_trim_smithing_template",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wind_charge",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qu'on lance, écart avec BDS (projectile-wind_charge : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (12 écarts))",
+   "evidence": "banc : objets/projectile-wind_charge"
   },
   {
    "domain": "Objets",
@@ -17487,9 +17487,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:wolf_armor",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : inventaire : [1] : BDS = \"fenêtre 0, slot 1 : minecraft:bone x60\", mc-rs = \"fenêtre 0, slot 1 : minecraft:bone x63\")",
+   "evidence": "banc : objets/equipement-de-monture-wolf_armor"
   },
   {
    "domain": "Objets",
@@ -17501,79 +17501,79 @@
   {
    "domain": "Objets",
    "id": "minecraft:wooden_axe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/outil-wooden_axe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wooden_hoe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/outil-wooden_hoe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wooden_pickaxe",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/outil-wooden_pickaxe"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wooden_shovel",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/outil-wooden_shovel"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wooden_spear",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/lance-wooden_spear"
   },
   {
    "domain": "Objets",
    "id": "minecraft:wooden_sword",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/arme-wooden_sword"
   },
   {
    "domain": "Objets",
    "id": "minecraft:writable_book",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "objet dont l'usage est rendu par le client : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/ramassage-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:yellow_bundle",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "sac, écart avec BDS (pile-37 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:yellow_bundle x1 (nbt map[bundle_id:32])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:yellow_bundle x1\" (2 é)",
+   "evidence": "banc : objets/pile-37"
   },
   {
    "domain": "Objets",
    "id": "minecraft:yellow_cushion",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-yellow_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
+   "evidence": "banc : objets/pose-d-entite-yellow_cushion"
   },
   {
    "domain": "Objets",
    "id": "minecraft:yellow_dye",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "teinture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-37, banc : objets/teinture-yellow_dye"
   },
   {
    "domain": "Objets",
    "id": "minecraft:yellow_harness",
-   "status": "à évaluer",
-   "detail": "usage à vérifier (matériau sans usage, ou usage propre)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "evidence": "banc : objets/equipement-de-monture-yellow_harness"
   },
   {
    "domain": "Objets",

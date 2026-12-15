@@ -1261,6 +1261,11 @@ async fn main() {
                     );
                 }
 
+                // BDS ramasse les objets d'un même tick dans l'ordre de leur création : neuf objets jetés puis
+                // ramassés ensemble retrouvent leurs cases (suite `objets`, harnais `ramassage-*`).
+                item_tick_result
+                    .pickup_candidates
+                    .sort_by_key(|pickup| pickup.entity_runtime_id);
                 for pickup in item_tick_result.pickup_candidates {
                     let Some(entity) = item_entities
                         .all()

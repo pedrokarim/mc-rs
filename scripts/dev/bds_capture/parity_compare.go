@@ -387,8 +387,14 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			for _, ig := range c.Ignore {
 				dropPath(e, pathParts(ig))
 			}
+			if c.Present && !allPresent(e, keep) {
+				continue
+			}
 			if len(keep) > 0 {
 				e = keepPaths(e, keep)
+			}
+			for path, bits := range c.Bits {
+				maskBits(e, pathParts(path), bits)
 			}
 			if len(c.Packets) > 1 {
 				e = map[string]any{p.name: e}
@@ -717,4 +723,59 @@ func (r *region) contains(t any) bool {
 		}
 	}
 	return true
+}
+
+// allPresent : tous les chemins gardés existent dans la valeur.
+func allPresent(t any, keep [][]string) bool {
+	for _, k := range keep {
+		if _, ok := lookup(t, k); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// maskBits remplace l'entier au chemin par la liste des bits demandés qui y sont levés.
+func maskBits(t any, path []string, bits []int) {
+	if len(path) == 0 {
+		return
+	}
+	parent := t
+	if len(path) > 1 {
+		var ok bool
+		if parent, ok = lookup(t, path[:len(path)-1]); !ok {
+			return
+		}
+	}
+	m, ok := parent.(map[string]any)
+	if !ok {
+		return
+	}
+	key := path[len(path)-1]
+	v, ok := m[key]
+	if !ok {
+		return
+	}
+	var n uint64
+	switch x := v.(type) {
+	case int64:
+		n = uint64(x)
+	case uint64:
+		n = x
+	case float64:
+		n = uint64(int64(x))
+	case int:
+		n = uint64(x)
+	case int32:
+		n = uint64(x)
+	default:
+		return
+	}
+	set := []any{}
+	for _, b := range bits {
+		if n&(1<<uint(b)) != 0 {
+			set = append(set, int64(b))
+		}
+	}
+	m[key] = set
 }

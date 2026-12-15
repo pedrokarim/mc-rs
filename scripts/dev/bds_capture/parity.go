@@ -419,6 +419,15 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 	}
 	time.Sleep(time.Second)
 	for _, h := range s.Harnesses {
+		for i, st := range h.Prepare {
+			id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/%s/prepare/%d", s.Suite, h.Name, i)))
+			if inc := playStep(b, server, st, id); inc != "" {
+				run.steps[h.Name] = append(run.steps[h.Name], "préparation : "+inc)
+			}
+		}
+		if len(h.Prepare) > 0 {
+			time.Sleep(600 * time.Millisecond)
+		}
 		start := b.ms()
 		for i, st := range h.Steps {
 			id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/%s/%d", s.Suite, h.Name, i)))

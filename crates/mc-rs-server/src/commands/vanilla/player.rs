@@ -403,6 +403,12 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
             nbt.insert("Damage".to_string(), mc_rs_nbt::NbtTag::Int(data));
         });
     }
+    if identifier == "minecraft:banner" {
+        // BDS 1.26.70.3 donne la bannière avec `Type` 0 (suite `objets`, `pile-02`).
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| {
+            nbt.insert("Type".to_string(), mc_rs_nbt::NbtTag::Int(0));
+        });
+    }
     Some(stack)
 }
 

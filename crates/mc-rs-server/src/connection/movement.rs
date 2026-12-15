@@ -377,6 +377,40 @@ impl Connection {
         }
     }
 
+    /// Boule de feu sur un bloc : feu sur la face cliquée, une boule consommée (PMMP `FireCharge::onInteractBlock`).
+    /// BDS 1.26.70.3 n'envoie pas de son au joueur (suite `objets`, `sur-bloc-fire_charge`).
+    // shortcut: pas de portail du Nether allumé par la boule de feu ni de son pour les autres joueurs ; à relever sur
+    // BDS avec un cadre d'obsidienne et un second joueur.
+    pub(super) fn light_fire_charge(&mut self, interaction: &ItemInteractionData) {
+        let [cx, cy, cz] = interaction.block_position;
+        let target = match interaction.face {
+            0 => [cx, cy - 1, cz],
+            1 => [cx, cy + 1, cz],
+            2 => [cx, cy, cz - 1],
+            3 => [cx, cy, cz + 1],
+            4 => [cx - 1, cy, cz],
+            5 => [cx + 1, cy, cz],
+            _ => return,
+        };
+        let lit = self.chunk_cache.lock().is_ok_and(|mut cache| {
+            let mut w = crate::block::world::BlockWorld::new(&mut cache);
+            if w.get(target) != BLOCKS.air {
+                return false;
+            }
+            let fire = crate::block::families::fire::with_connections(
+                &w,
+                target,
+                BLOCKS.get("minecraft:fire"),
+            );
+            w.set(target, fire);
+            true
+        });
+        if lit && self.has_finite_resources() {
+            let item = self.held_item();
+            self.set_held_item(super::item_use::popped(&item));
+        }
+    }
+
     /// Eye of ender sur un cadre `end_portal_frame` : forme le portail End si
     /// l'anneau de 12 cadres est complet, et diffuse les 9 blocs `end_portal`. (DIM-H)
     pub(super) fn try_form_end_portal_frame(

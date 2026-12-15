@@ -528,9 +528,11 @@ impl Connection {
         // Human : le totem a empêché la mort.
         if source.modifier(DamageModifier::Totem) < 0.0 {
             self.clear_effects();
-            self.add_effect(EffectInstance::new(EffectKind::Regeneration, 40 * 20, 1));
-            self.add_effect(EffectInstance::new(EffectKind::FireResistance, 40 * 20, 1));
+            // Effets, ordre et niveaux relevés sur BDS 1.26.70.3 (suite `objets`, `dans-le-vide-totem_of_undying`) :
+            // Régénération II 45 s, Absorption II 5 s, Résistance au feu I 40 s (PMMP : 40 s et niveau II).
+            self.add_effect(EffectInstance::new(EffectKind::Regeneration, 45 * 20, 1));
             self.add_effect(EffectInstance::new(EffectKind::Absorption, 5 * 20, 1));
+            self.add_effect(EffectInstance::new(EffectKind::FireResistance, 40 * 20, 0));
             self.broadcast_actor_event(actor_event::CONSUME_TOTEM, 0);
             let sound = LevelEvent {
                 event_id: LevelEvent::SOUND_TOTEM,

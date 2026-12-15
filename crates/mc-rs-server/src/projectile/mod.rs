@@ -247,6 +247,10 @@ pub struct Projectile {
     hidden_until_moved: bool,
     /// Projectile de `/summon` (`Projectile::summoned`) : invisible à l'apparition, puis visible au tick suivant.
     summoned: bool,
+    /// Lancé à la main (`Projectile::thrown_by_hand`) : son `reappeared` au deuxième tick.
+    thrown: bool,
+    /// Paquets envoyés juste après l'AddActor, dans une seconde diffusion (les sons du lancer).
+    after_spawn: Vec<(u32, Vec<u8>)>,
 }
 
 /// `Location::getDirectionVector` en double précision.
@@ -431,7 +435,62 @@ impl Projectile {
             reappears: kind == ProjectileKind::Arrow,
             hidden_until_moved: false,
             summoned: false,
+            thrown: false,
+            after_spawn: Vec::new(),
         }
+    }
+
+    /// Lancer à la main d'un objet (`ProjectileItem::onClickAir`), relevé sur BDS 1.26.70.3 (suite `objets`,
+    /// harnais `projectile-*`) : l'entité part de `eyes`, 0,1 bloc plus bas pour la boule de neige. Le projectile
+    /// porte ses sons, avec son type et son identifiant : `disappeared` 0,125 bloc au-dessus de lui et `throw`
+    /// 0,15 bloc devant les yeux et 0,3 bloc plus bas (0,2 pour l'œuf) dans le tick de l'AddActor, puis
+    /// `reappeared` au centre de sa boîte au deuxième tick.
+    #[allow(clippy::too_many_arguments)]
+    pub fn thrown_by_hand(
+        kind: ProjectileKind,
+        linger: bool,
+        eyes: Vec3,
+        motion: Vec3,
+        yaw: f32,
+        pitch: f32,
+        owner: u64,
+        dimension: i32,
+    ) -> Self {
+        let drop = if kind == ProjectileKind::Snowball {
+            0.1
+        } else {
+            0.0
+        };
+        let start = [eyes[0], eyes[1] - drop, eyes[2]];
+        let mut projectile = Self::new(kind, start, motion, yaw, pitch, owner, dimension);
+        projectile.thrown = true;
+        projectile.linger = linger;
+        let mut disappeared = start;
+        disappeared[1] += projectile.disappeared_height();
+        let (sin, cos) = f64::from(yaw).to_radians().sin_cos();
+        let below = if kind == ProjectileKind::Egg {
+            0.2
+        } else {
+            0.3
+        };
+        let throw = [eyes[0] - sin * 0.15, eyes[1] - below, eyes[2] + cos * 0.15];
+        for (sound, at) in [
+            (LevelSoundEvent::DISAPPEARED, disappeared),
+            (LevelSoundEvent::THROW, throw),
+        ] {
+            let payload = LevelSoundEvent::actor_sound(
+                sound,
+                to_f32(at),
+                projectile.actor_type(),
+                projectile.unique_id,
+                false,
+            )
+            .encode();
+            projectile
+                .after_spawn
+                .push((packet_id::LEVEL_SOUND_EVENT, payload));
+        }
+        projectile
     }
 
     /// Projectile de `/summon` aux pieds donnés, immobile, sans lanceur, sous l'identifiant réservé par la commande.
@@ -469,7 +528,7 @@ impl Projectile {
         let sound = LevelSoundEvent::actor_sound(
             LevelSoundEvent::DISAPPEARED,
             to_f32(position),
-            self.kind.actor_type(),
+            self.actor_type(),
             self.unique_id,
             false,
         )
@@ -645,11 +704,21 @@ impl Projectile {
         out
     }
 
+    /// Type réseau : `minecraft:lingering_potion` pour une potion persistante, comme chez BDS 1.26.70.3 (suite
+    /// `objets`, `projectile-lingering_potion`).
+    fn actor_type(&self) -> &'static str {
+        if self.linger && self.kind == ProjectileKind::SplashPotion {
+            "minecraft:lingering_potion"
+        } else {
+            self.kind.actor_type()
+        }
+    }
+
     /// L'entité réseau dans son état courant (AddActor, MoveActorAbsolute, SetActorMotion).
     fn base(&self) -> EntityBase {
         let mut base = EntityBase::new(
-            self.kind.actor_type(),
-            self.kind.actor_type(),
+            self.actor_type(),
+            self.actor_type(),
             "",
             to_f32(self.position),
             Vec::new(),
@@ -673,6 +742,20 @@ impl Projectile {
             id,
             payload,
         });
+    }
+
+    /// Son `land` d'une fiole qui se brise, au type et à l'identifiant du projectile, là où il touche (BDS
+    /// 1.26.70.3, suite `objets`, `projectile-splash_potion` et `projectile-experience_bottle` ; `glass` chez PMMP).
+    fn land_sound(&self, events: &mut Vec<Event>) {
+        let payload = LevelSoundEvent::actor_sound(
+            LevelSoundEvent::LAND,
+            to_f32(self.position),
+            self.actor_type(),
+            self.unique_id,
+            false,
+        )
+        .encode();
+        self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
     fn sound(&self, events: &mut Vec<Event>, sound: &'static str) {
@@ -769,7 +852,7 @@ impl Projectile {
             let payload = LevelSoundEvent::actor_sound(
                 LevelSoundEvent::REAPPEARED,
                 to_f32(self.position),
-                self.kind.actor_type(),
+                self.actor_type(),
                 -1,
                 false,
             )
@@ -778,6 +861,19 @@ impl Projectile {
         }
         if self.summoned && self.ticks_lived == ARROW_REAPPEARED_TICKS {
             self.summoned_tick(events);
+        }
+        if self.thrown && self.ticks_lived == ARROW_REAPPEARED_TICKS {
+            let mut center = self.position;
+            center[1] += self.kind.size().1 / 2.0;
+            let payload = LevelSoundEvent::actor_sound(
+                LevelSoundEvent::REAPPEARED,
+                to_f32(center),
+                self.actor_type(),
+                self.unique_id,
+                false,
+            )
+            .encode();
+            self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
         }
     }
 
@@ -788,7 +884,7 @@ impl Projectile {
         let payload = LevelSoundEvent::actor_sound(
             LevelSoundEvent::REAPPEARED,
             to_f32(center),
-            self.kind.actor_type(),
+            self.actor_type(),
             self.unique_id,
             false,
         )
@@ -1020,7 +1116,7 @@ impl Projectile {
                 let payload = LevelSoundEvent::actor_sound(
                     LevelSoundEvent::BOW_HIT,
                     to_f32(self.position),
-                    self.kind.actor_type(),
+                    self.actor_type(),
                     -1,
                     false,
                 )
@@ -1082,7 +1178,7 @@ impl Projectile {
                     LevelEvent::PARTICLE_SPLASH,
                     DEFAULT_SPLASH_COLOR as i32,
                 );
-                self.sound(events, LevelSoundEvent::GLASS);
+                self.land_sound(events);
                 let amount = rand::thread_rng().gen_range(3..=11);
                 events.push(Event::DropXp {
                     dimension: self.dimension,
@@ -1120,7 +1216,7 @@ impl Projectile {
                 bottle << 16 | PARTICLE_ITEM_BREAK,
             );
         }
-        self.sound(events, LevelSoundEvent::GLASS);
+        self.land_sound(events);
 
         if self.linger {
             let floor = self.position.map(f64::floor);
@@ -1541,6 +1637,10 @@ impl ProjectileManager {
         if !launched.is_empty() {
             for projectile in launched.iter_mut().filter(|p| !p.hidden_until_moved) {
                 sync(world, projectile);
+                if !projectile.after_spawn.is_empty() {
+                    projectile.pending = std::mem::take(&mut projectile.after_spawn);
+                    sync(world, projectile);
+                }
             }
             self.projectiles.append(&mut launched);
         }

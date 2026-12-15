@@ -180,12 +180,39 @@ impl Connection {
             .push((packet_id::LEVEL_SOUND_EVENT, payload));
     }
 
+    /// Fiole vide cliquée sur de l'eau (bloc d'eau ou bloc gorgé d'eau) : une fiole du tas devient une fiole
+    /// d'eau, sans son pour le joueur (BDS 1.26.70.3, suite `objets`, `sur-bloc-glass_bottle`).
+    // shortcut: le créatif garde la fiole vide comme le seau, et la visée d'une eau derrière un bloc n'est pas
+    // tracée ; à relever sur BDS en créatif et en visant l'eau à travers des herbes.
+    pub(super) fn try_fill_bottle(&mut self, interaction: &ItemInteractionData) -> bool {
+        let held = &self.inventory.slots[self.inventory.held_slot as usize].item;
+        if crate::item_registry::item_name_by_id(held.id) != Some("minecraft:glass_bottle") {
+            return false;
+        }
+        let pos = interaction.block_position;
+        let water = self.chunk_cache.lock().is_ok_and(|mut cache| {
+            let is_water = |id| Liquid::from_id(id).is_some_and(|l| l.kind == Kind::Water);
+            is_water(cache.get_block(pos[0], pos[1], pos[2]))
+                || is_water(cache.get_liquid(pos[0], pos[1], pos[2]))
+        });
+        if water {
+            self.swap_one_held("minecraft:potion");
+        }
+        water
+    }
+
     /// Survie : un seau du tas tenu devient `content` (PMMP `pop()` + objet rendu) ; en créatif, rien ne change.
     fn swap_held_bucket(&mut self, content: Content) {
+        self.swap_one_held(bucket_name(content));
+    }
+
+    /// Survie : un exemplaire du tas tenu devient l'objet `name`, rangé dans l'inventaire (ou lâché s'il est plein)
+    /// quand il en reste d'autres ; en créatif, rien ne change.
+    fn swap_one_held(&mut self, name: &str) {
         if self.gamemode != 0 {
             return;
         }
-        let Some(new_id) = crate::item_registry::network_id(bucket_name(content)) else {
+        let Some(new_id) = crate::item_registry::network_id(name) else {
             return;
         };
         let slot = self.inventory.held_slot as usize;
