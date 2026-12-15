@@ -1,0 +1,98 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "fill 29 -57 -2 33 -56 2 oak_leaves"
+ },
+ {
+  "cmd": "fill 30 -55 -1 32 -55 1 oak_leaves"
+ },
+ {
+  "cmd": "fill 31 -60 0 31 -56 0 oak_log"
+ },
+ {
+  "cmd": "summon parrot 28.5 -60 0.5"
+ },
+ {
+  "cmd": "summon parrot 20.5 -60 20.5"
+ },
+ {
+  "cmd": "fill 1 -57 26 5 -56 30 oak_leaves"
+ },
+ {
+  "cmd": "fill 2 -55 27 4 -55 29 oak_leaves"
+ },
+ {
+  "cmd": "fill 3 -60 28 3 -56 28 oak_log"
+ },
+ {
+  "cmd": "summon parrot 0.5 -60 28.5"
+ },
+ {
+  "cmd": "summon parrot -19.5 -60 20.5"
+ },
+ {
+  "cmd": "fill -27 -57 -2 -23 -56 2 oak_leaves"
+ },
+ {
+  "cmd": "fill -26 -55 -1 -24 -55 1 oak_leaves"
+ },
+ {
+  "cmd": "fill -25 -60 0 -25 -56 0 oak_log"
+ },
+ {
+  "cmd": "summon parrot -27.5 -60 0.5"
+ },
+ {
+  "cmd": "summon parrot -19.5 -60 -19.5"
+ },
+ {
+  "cmd": "fill 1 -57 -30 5 -56 -26 oak_leaves"
+ },
+ {
+  "cmd": "fill 2 -55 -29 4 -55 -27 oak_leaves"
+ },
+ {
+  "cmd": "fill 3 -60 -28 3 -56 -28 oak_log"
+ },
+ {
+  "cmd": "summon parrot 0.5 -60 -27.5"
+ },
+ {
+  "cmd": "summon parrot 20.5 -60 -19.5"
+ },
+ {
+  "mark": "start"
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "mark": "end"
+ }
+]

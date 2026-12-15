@@ -468,8 +468,8 @@ evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Poussée entre mobs) ; tes
 group = "Mobs"
 name = "Mobs volants"
 status = "partiel"
-detail = "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, vols, apprivoisement, épaule), vex (charge, cible gardée à 16 blocs) et allay (don, ramassage, lancer, suivi) comme BDS ; restent le chemin du perroquet qui suit, le bloc musical de l’allay, l’errance du vex sans cible, phantom, ghast et blaze"
-evidence = "dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay"
+detail = "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze"
+evidence = "banc : volants (7 harnais, 15 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay"
 
 [[mechanic]]
 group = "Mobs"

@@ -625,7 +625,12 @@ func scenario(args []string) {
 		if len(f.From) == 3 {
 			st.fallOnTeleport = true
 			st.mu.Unlock()
-			run(fmt.Sprintf("tp @a[name=Steve] %g %g %g", f.From[0], f.From[1], f.From[2]))
+			// Le joueur de BDS porte le nom de son compte Xbox : `@a` le désigne, le bot y est seul.
+			who := "@a[name=Steve]"
+			if !*offline {
+				who = "@a"
+			}
+			run(fmt.Sprintf("tp %s %g %g %g", who, f.From[0], f.From[1], f.From[2]))
 			for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(2 * time.Millisecond) {
 				st.mu.Lock()
 				started := st.falling

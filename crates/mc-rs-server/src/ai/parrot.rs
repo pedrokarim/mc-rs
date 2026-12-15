@@ -41,10 +41,19 @@ const LEG_REACHED: f64 = 1.0;
 const LEGS: u32 = 2;
 const LEG_RANGE: [f64; 2] = [2.0, 9.0];
 
-// shortcut: BDS a fait deux vols en 405 s de perroquet au sol (scénarios `parrot-wander*`), les deux dans les 5 s
-// après l'atterrissage ; le tirage de `random_fly` n'est pas connu, mc-rs tire une chance sur 4 000 par tick
-// (même moyenne). À reprendre avec un relevé de plusieurs dizaines de vols, arbres compris (`can_land_on_trees`).
-const FLIGHT_CHANCE: u32 = 4000;
+/// Tirage de `random_fly`, relevé sur BDS 1.26.70.3 (`volants_parrot_cycles` et `volants_parrot_range` : 96
+/// perroquets posés au sol à l'apparition, 150 décollages, `flyers_report.py hazard`) : la chance de décoller dépend
+/// du temps passé au sol. Après l'apparition, 0,38 décollage par seconde pendant 5 s, puis 0,18 ; après un
+/// atterrissage, 0,19 par seconde pendant 3 s, puis 0,05. Au bout de 12 s au sol, le perroquet ne s'envole plus (un
+/// seul décollage en 263 s de perroquets au sol au-delà, aucun en 20 min de `volants_parrot_flights`). Chances par
+/// tick : 1 sur 53, 1 sur 110, 1 sur 105, 1 sur 400.
+const FIRST_FLIGHT_CHANCE: u32 = 53;
+const FIRST_EARLY_TICKS: u32 = 100;
+const FIRST_LATE_CHANCE: u32 = 110;
+const LANDED_FLIGHT_CHANCE: u32 = 105;
+const LANDED_EARLY_TICKS: u32 = 60;
+const LATE_FLIGHT_CHANCE: u32 = 400;
+const GROUNDED_TICKS: u32 = 240;
 
 /// Pas d'un tick sous lequel MOVING tombe (comme l'abeille).
 const MOVING_STEP: f64 = 0.02;
@@ -78,6 +87,11 @@ struct Parrot {
     tamed_ticks: u32,
     /// Vol vers le propriétaire (`follow_owner`) en cours.
     following: bool,
+    /// Ticks passés au sol depuis l'apparition ou le dernier atterrissage, et si un vol a déjà eu lieu.
+    grounded_ticks: u32,
+    has_flown: bool,
+    /// Sur une épaule au tick précédent.
+    riding: bool,
 }
 
 pub(super) fn behavior_group() -> BehaviorGroup {
@@ -92,6 +106,9 @@ pub(super) fn behavior_group() -> BehaviorGroup {
             falling: false,
             tamed_ticks: 0,
             following: false,
+            grounded_ticks: 0,
+            has_flown: false,
+            riding: false,
         })],
         false,
     )
@@ -116,9 +133,15 @@ impl Controller for Parrot {
         let owner = tamed.then(|| owner_runtime(ctx)).flatten();
         if let Some(player) = ctx.memory.shoulder {
             if self.ride(ctx, player) {
+                self.riding = true;
                 self.sync(ctx, flags, flags_before);
                 return;
             }
+        }
+        if std::mem::take(&mut self.riding) {
+            // Descendu de l'épaule : `find_mount` repart de son délai de 100 ticks (relevé `volants_shoulder3` :
+            // remonté 7,0 s après une chute du joueur, sans que le joueur bouge).
+            self.tamed_ticks = 0;
         }
         let sitting = ctx.base.has_entity_flag(entity_flags::SITTING);
         if tamed {
@@ -155,8 +178,13 @@ impl Controller for Parrot {
         match &mut self.state {
             State::Perched => {
                 let on_ground = ctx.base.on_ground;
+                if on_ground {
+                    self.grounded_ticks = self.grounded_ticks.saturating_add(1);
+                }
                 // Apprivoisé, il perd `random_fly` (groupe `parrot_wild`).
-                if !tamed && on_ground && rng.gen_range(0..FLIGHT_CHANCE) == 0 {
+                if !tamed && on_ground && self.takes_off(&mut rng) {
+                    self.has_flown = true;
+                    self.grounded_ticks = 0;
                     self.state = State::TakeOff {
                         top: position[1] + TAKEOFF_HEIGHT,
                     };
@@ -225,6 +253,18 @@ impl Controller for Parrot {
 }
 
 impl Parrot {
+    /// Tirage de `random_fly` du tick, selon le temps passé au sol.
+    fn takes_off(&self, rng: &mut impl Rng) -> bool {
+        let chance = match (self.has_flown, self.grounded_ticks) {
+            (_, t) if t > GROUNDED_TICKS => return false,
+            (false, t) if t <= FIRST_EARLY_TICKS => FIRST_FLIGHT_CHANCE,
+            (false, _) => FIRST_LATE_CHANCE,
+            (true, t) if t <= LANDED_EARLY_TICKS => LANDED_FLIGHT_CHANCE,
+            (true, _) => LATE_FLIGHT_CHANCE,
+        };
+        rng.gen_range(0..chance) == 0
+    }
+
     /// Sur l'épaule de `player` : le perroquet suit sa position réseau. `false` s'il en descend (joueur parti ou
     /// mort).
     fn ride(&mut self, ctx: &mut ControlCtx, player: u64) -> bool {
@@ -301,6 +341,28 @@ fn leg_target(ctx: &ControlCtx, position: [f64; 3], rng: &mut impl Rng) -> [f64;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_flight_after_twelve_seconds_grounded() {
+        let mut parrot = Parrot {
+            started: true,
+            state: State::Perched,
+            velocity: [0.0; 3],
+            falling: false,
+            tamed_ticks: 0,
+            following: false,
+            grounded_ticks: GROUNDED_TICKS + 1,
+            has_flown: true,
+            riding: false,
+        };
+        let mut rng = rand::thread_rng();
+        assert!((0..10_000).all(|_| !parrot.takes_off(&mut rng)));
+        // Juste après l'apparition, environ un décollage par 53 ticks.
+        parrot.grounded_ticks = 1;
+        parrot.has_flown = false;
+        let flights = (0..53_000).filter(|_| parrot.takes_off(&mut rng)).count();
+        assert!((800..1200).contains(&flights), "{flights}");
+    }
 
     /// Chute relevée sur BDS : 0,0784, 0,0932, 0,1018, 0,1069 puis 0,1142 bloc par tick.
     #[test]

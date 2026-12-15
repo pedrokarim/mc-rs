@@ -137,6 +137,8 @@ les villages s'étendent sur plus de 64 blocs). Le
 | `{"fall": true}` | chute du joueur, gravité du client appliquée à chaque `PlayerAuthInput` jusqu'au premier bloc plein |
 | `{"eat": true}` | repas : clic dans le vide, puis jusqu'à 2,6 s d'attente : le serveur termine l'usage (`CompletedUsingItem`, BDS au bout de 32 ticks pour la nourriture), sinon un second clic dans le vide le termine (PMMP `consumeHeldItem`) |
 | `{"attack": "minecraft:zombie"}` | coup sur l'entité de ce type la plus proche : regard, survol (`Interact`), puis transaction d'attaque |
+| `{"interact": "minecraft:allay"}` | même geste en clic droit (transaction d'interaction) : don d'un objet à l'allay |
+| `{"tame": "minecraft:parrot"}` | clics droits sur l'entité de ce type la plus proche, un toutes les 0,5 s, jusqu'à l'apprivoisement (`ActorEvent` 7), 40 au plus ; le nombre de clics varie d'un serveur à l'autre, pas le résultat |
 | `{"reconnect": "2s"}` | déconnexion, pause, reconnexion du même compte ; les paquets suivants restent dans la même fenêtre |
 | `{"restart": true}` | `stop` à la console, attente de la fin du processus, relance sur le même monde, reconnexion |
 | `{"player2": {étape}}` | étape jouée par « Survivant2 », second joueur hors ligne connecté à sa première étape ; seuls les paquets du premier joueur sont comparés |
@@ -174,6 +176,7 @@ Observations (`compare`, une par entrée) :
 | `"position": true` | la position du joueur en fin de fenêtre |
 | `"changes": {"from": […], "to": […]}` | chaque changement de bloc de la région (`UpdateBlock`, entrées de la couche 0 des `UpdateSubChunkBlocks`) avec son tick de jeu compté depuis le premier changement de la région ; rangés par position puis par tick, `tolerance` en ticks |
 | `"census": {"from": […], "to": […]}` | le nombre de blocs de chaque état dans la région, à `tolerance` près (blocs soumis au hasard : stades d'un champ de blé, forme d'un arbre) ; avec `"names_only": true`, par nom de bloc, états ignorés |
+| `"motion": {"actor_type": "minecraft:parrot", "stat": "flights"}` | le mouvement des entités d'un type, d'après leurs `AddActor` et `MoveActor`, à `tolerance` près (relative, 0,3 par défaut) : `flights`, décollages par minute et par entité (pieds 0,2 bloc au-dessus de leur altitude de repos, vol fini après une seconde sans bouger, silence entre deux paquets compris : mc-rs n'envoie rien pour un perroquet posé) ; `far`, part du temps passée à plus de `radius` blocs du point d'apparition ; `spread`, distance horizontale moyenne entre le point d'apparition et la dernière position ; `first_link`, secondes jusqu'au premier `SetActorLink` qui implique le type (`parity_motion.go`). Les valeurs des deux serveurs vont au journal, accord compris |
 | `"claims": true` | les prises de points d'intérêt des villageois (lit, cloche, poste) et leurs colères : chaque rafale de particules (LevelEvent 2009, donnée 41 ou 40) devient « villageois (x, z) → bloc (x, z) », avec la colonne du villageois le plus proche des cinq premières particules (positions des AddActor et MoveActor) et celle du bloc posé par un `/setblock` du harnais le plus proche des cinq suivantes, les deux moitiés d'un lit comptant pour son pied. La moyenne des particules seule tombait parfois dans la colonne voisine : elles sont tirées au hasard autour du villageois, et BDS centre celles d'un lit sur la jonction de ses moitiés. Liste triée, sans l'heure ni l'ordre, que fixent les passages tirés au hasard des villageois (`parity_villages.go`) |
 | `"mingle": true` | le rassemblement des villageois autour de la cloche posée par un `/setblock` du harnais : chaque fin de marche d'au moins un demi-bloc (villageois immobile pendant 1 s) est un arrêt en paire si un autre villageois est à moins de 2,2 blocs, sinon un arrêt seul. Résumé comparé : au moins deux arrêts seuls à 6,5 à 7 blocs de la cloche, écart médian dans les paires, et distance médiane à la cloche du plus éloigné des deux villageois de chaque paire (celui qui attendait). Les marches sont tirées au hasard des deux côtés, et avant d'entrer au village les villageois de BDS errent : une liste d'arrêts, une médiane de tous les arrêts seuls ou « toutes les paires près de la cloche » changeaient d'un lancement à l'autre (`parity_mingle.go`) |
 
@@ -441,6 +444,9 @@ toutes essences et des étagères, les éditent ou les garnissent, puis les cass
 
 Hors partie aussi, `equipement-des-mobs` (`45-equipement-des-mobs.json`) pose chaque case d'équipement d'un zombie, d'une vache et d'un cheval par `/replaceitem entity` : réponses de la commande, `MobEquipment` et `MobArmourEquipment`.
 
+Hors partie enfin, `volants` (`68-volants.json`) invoque des perroquets, des vex et des allays dans un monde plat : vols des perroquets sauvages et errance des vex comparés par l'observation `motion`, perroquet apprivoisé sur l'épaule (chute, retour, redémarrage du serveur, mort), réserve de l'allay lâchée à la mort, lancers un par un et retour au bloc musical ([`18-MOB-AI.md`](18-MOB-AI.md), Perroquet, Vex, Allay). Après le redémarrage, le harnais de l'épaule remet les règles de jeu depuis la console : mc-rs ne les garde pas d'un démarrage à l'autre (elles
+repartent des valeurs vanilla et de `server.toml`), BDS si.
+
 Le client 1.26.65 ne passe que par NetherNet. Le tableau de la section « État » vient d'un lancement complet
 avec mc-rs en NetherNet, le 6 décembre 2026 : 190 harnais réussis sur 221. Un lancement précédent, quelques
 heures plus tôt sur `main` c309e50 (vingt suites), avait laissé quatre échecs (`casse-pierre-main-nue`,
@@ -448,7 +454,7 @@ heures plus tôt sur `main` c309e50 (vingt suites), avait laissé quatre échecs
 `cultures-mures`, qui échouait dans les deux transports du côté de BDS (blé au stade 5 ou 6 après 15 s à
 `randomTickSpeed` 1000, contre 7 chez mc-rs) et passe sur le dernier lancement.
 
-Les étapes propres à ces suites (`fall`, `eat`, `attack`, `reconnect`, `restart`, `player2`, `chat`) sont dans
+Les étapes propres à ces suites (`fall`, `eat`, `attack`, `interact`, `tame`, `reconnect`, `restart`, `player2`, `chat`) sont dans
 le tableau des étapes, plus haut. Le bot suit les entités (`AddActor`, `AddPlayer`, mouvements), répond à
 `ChangeDimension` comme le client (écran de chargement avec l'identifiant reçu, puis `PlayerAction` de fin de changement de dimension) et retient
 l'identifiant de pile des objets que le serveur annonce par `InventoryTransaction` (objets ramassés, `/give`) :

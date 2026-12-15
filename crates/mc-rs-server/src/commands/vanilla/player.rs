@@ -779,7 +779,8 @@ fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> O
 /// mob a les deux mains, les quatre pièces d'armure et le corps (une vache prend un casque, un zombie une
 /// armure de cheval) ; le numéro de case est ignoré (`slot.armor.head 3` réussit) ; `keep` sur une case
 /// occupée donne `failed`, comme pour un joueur ; `slot.hotbar` et `slot.inventory` donnent
-/// `commands.generic.exception`.
+/// `commands.generic.exception`, sauf `slot.inventory` sur l'allay, sa réserve d'une case (BDS 1.26.70.3, relevé
+/// `volants_allay2`).
 // shortcut: les autres emplacements (selle, coffre, `slot.equippable`) et les entités qui ne sont pas des mobs
 // suivis (porte-armure, wagonnet) répondent `failed`, à relever sur BDS avant de les brancher.
 /// `failed` : paramètres de `commands.replaceitem.failed` (emplacement, case, nombre, nom de l'objet).
@@ -792,7 +793,9 @@ fn replace_mob_item(
     stack: &ItemStack,
 ) -> bool {
     let slot_type = failed[0].as_str();
-    if matches!(slot_type, "slot.hotbar" | "slot.inventory") {
+    if matches!(slot_type, "slot.hotbar" | "slot.inventory")
+        && env.rt.mob_slot_item(target.id, slot_type).is_none()
+    {
         cx.out.error("commands.generic.exception", Vec::new());
         return false;
     }

@@ -1,0 +1,218 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "cmd": "clear @a"
+ },
+ {
+  "cmd": "give @a wheat_seeds 64"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "hold": 0
+ },
+ {
+  "cmd": "summon parrot 1.5 -60 0.5"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "feed"
+ },
+ {
+  "feed_until_tamed": {
+   "type": "minecraft:parrot",
+   "tries": 40,
+   "interval": 0.4
+  }
+ },
+ {
+  "mark": "tamed"
+ },
+ {
+  "wait": 12
+ },
+ {
+  "cmd": "gamemode survival @a"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "sneak"
+ },
+ {
+  "input": {
+   "move": [
+    0,
+    0
+   ],
+   "flags": [
+    27,
+    8,
+    9
+   ],
+   "seconds": 1
+  }
+ },
+ {
+  "input": {
+   "move": [
+    0,
+    0
+   ],
+   "flags": [
+    28
+   ],
+   "seconds": 0.1
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "fall_1_25"
+ },
+ {
+  "fall": {
+   "from": [
+    0.5,
+    -58.75,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "fall_2_5"
+ },
+ {
+  "fall": {
+   "from": [
+    0.5,
+    -57.5,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "damage"
+ },
+ {
+  "cmd": "damage @a 1"
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "water"
+ },
+ {
+  "cmd": "setblock 0 -60 0 water"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "cmd": "setblock 0 -60 0 air"
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "fall_4"
+ },
+ {
+  "fall": {
+   "from": [
+    0.5,
+    -56,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "cmd": "gamemode creative @a"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "fly"
+ },
+ {
+  "input": {
+   "move": [
+    0,
+    0
+   ],
+   "flags": [
+    42
+   ],
+   "seconds": 0.1
+  }
+ },
+ {
+  "wait": 2
+ },
+ {
+  "input": {
+   "move": [
+    0,
+    0
+   ],
+   "flags": [
+    43
+   ],
+   "seconds": 0.1
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "final"
+ },
+ {
+  "wait": 5
+ },
+ {
+  "mark": "end"
+ }
+]

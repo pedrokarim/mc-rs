@@ -1,0 +1,176 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "gamemode creative @a"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "cmd": "clear @a"
+ },
+ {
+  "cmd": "give @a dirt 64"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "hold": 0
+ },
+ {
+  "mark": "reserve"
+ },
+ {
+  "cmd": "summon allay -20.5 -58 -20.5 0 0 minecraft:entity_spawned Reserve"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "replaceitem entity @e[name=Reserve] slot.inventory 0 cobblestone 5"
+ },
+ {
+  "cmd": "replaceitem entity @e[name=Reserve] slot.weapon.mainhand 0 stone 1"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "kill"
+ },
+ {
+  "cmd": "kill @e[name=Reserve]"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "cmd": "kill @e[type=item]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "libre"
+ },
+ {
+  "cmd": "summon allay 2.5 -59 0.5 0 0 minecraft:entity_spawned Libre"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "setblock 14 -60 0 noteblock"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "play"
+ },
+ {
+  "cmd": "setblock 14 -60 1 redstone_block"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "mark": "give"
+ },
+ {
+  "use_on": "minecraft:allay"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "mark": "drop"
+ },
+ {
+  "cmd": "setblock 8 -61 0 dirt"
+ },
+ {
+  "cmd": "loot spawn 8.5 -60 0.5 mine 8 -61 0"
+ },
+ {
+  "wait": 8
+ },
+ {
+  "cmd": "kill @e[name=Libre]"
+ },
+ {
+  "cmd": "kill @e[type=item]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "loin"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 30.5"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "cmd": "summon allay 2.5 -59 30.5 0 0 minecraft:entity_spawned Loin"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "use_on": "minecraft:allay"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "setblock 14 -60 30 noteblock"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "play2"
+ },
+ {
+  "cmd": "setblock 14 -60 31 redstone_block"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "mark": "tp_allay"
+ },
+ {
+  "cmd": "tp @e[name=Loin] -12.5 -58 30.5"
+ },
+ {
+  "wait": 15
+ },
+ {
+  "mark": "end"
+ }
+]

@@ -2289,7 +2289,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn mob_slot_item(&self, entity_id: u64, slot_type: &str) -> Option<Option<ItemStack>> {
-        let mut equipment = self.mob_entities.get(entity_id)?.equipment.clone();
+        let mob = self.mob_entities.get(entity_id)?;
+        if slot_type == "slot.inventory" {
+            // La réserve d'une case de l'allay (`minecraft:inventory`).
+            return (mob.kind == crate::mob_entities::MobKind::Allay)
+                .then(|| mob.state.chest_items.first().cloned());
+        }
+        let mut equipment = mob.equipment.clone();
         equipment.slot_mut(slot_type).map(|item| item.take())
     }
 
@@ -2297,6 +2303,17 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let Some(mob) = self.mob_entities.get_mut(entity_id) else {
             return false;
         };
+        if slot_type == "slot.inventory" {
+            if mob.kind != crate::mob_entities::MobKind::Allay {
+                return false;
+            }
+            mob.state.chest_items = if item.is_air() {
+                Vec::new()
+            } else {
+                vec![item]
+            };
+            return true;
+        }
         let Some(slot) = mob.equipment.slot_mut(slot_type) else {
             return false;
         };

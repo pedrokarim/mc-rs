@@ -322,6 +322,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 		}
 		return prefix(diffRates(rateObservation(c, ref.packets, rf, rt, ref.norm), rateObservation(c, mine.packets, mf, mt, mine.norm), tol))
 	}
+	if c.Motion != nil {
+		return prefix(diffMotion(c, ref.packets, mine.packets, rf, rt, mf, mt))
+	}
 	if c.Claims {
 		var diffs []string
 		diffTrees(toAny(claimObservation(h, ref.packets, rf, rt)), toAny(claimObservation(h, mine.packets, mf, mt)), "", &diffs, c.tolerance())
@@ -511,6 +514,10 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.eat()
 	case st.Attack != "":
 		return b.attackEntity(st.Attack)
+	case st.Interact != "":
+		return b.interactEntity(st.Interact)
+	case st.Tame != "":
+		return b.tameEntity(st.Tame)
 	case st.Reconnect != "":
 		d, err := time.ParseDuration(st.Reconnect)
 		if err != nil {

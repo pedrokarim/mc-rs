@@ -106,6 +106,8 @@ pub struct PlayerState {
     pub fire_ticks: i32,
     /// Distance de chute (`Entity::$fallDistance`).
     pub fall_distance: f32,
+    /// Chute de plus de 2 blocs depuis le dernier tick des mobs : les perroquets descendent de ses épaules.
+    pub shoulder_drop: bool,
     /// Réserve d'air en ticks et état « respire » (`Living::$breathTicks`, `$breathing`).
     pub air_ticks: i32,
     pub breathing: bool,
@@ -181,6 +183,7 @@ impl Default for PlayerState {
             no_damage_ticks: 0,
             fire_ticks: 0,
             fall_distance: 0.0,
+            shoulder_drop: false,
             air_ticks: MAX_AIR_TICKS,
             breathing: true,
             freeze_ticks: 0,

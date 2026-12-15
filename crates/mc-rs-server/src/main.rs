@@ -988,7 +988,7 @@ async fn main() {
                 let phase = crate::timings::phase("block_effects");
                 // Les explosions amorcent les wagonnets à TNT à portée (`tnt_minecart.rs`) et détruisent orbes et
                 // objets au sol (`object_entities.rs`).
-                for (dimension, center, radius) in send_block_effects(
+                let effects = send_block_effects(
                     &worlds,
                     &mut connections,
                     &mut raknet,
@@ -996,7 +996,11 @@ async fn main() {
                     &mut projectiles,
                     &mut block_entities,
                     world_gametick_fired,
-                ) {
+                );
+                for (dimension, position) in effects.notes {
+                    crate::entity_interact::allay::hear_note(&mut mob_entities, dimension, position);
+                }
+                for (dimension, center, radius) in effects.explosions {
                     tnt_minecarts.on_explosion(dimension, center, radius);
                     crate::object_entities::blast(
                         dimension,
@@ -1480,6 +1484,13 @@ async fn main() {
                             },
                         })
                         .collect();
+                if game_tick {
+                    for conn in connections.values_mut().filter(|c| c.current_dimension == tick_dim) {
+                        if std::mem::take(&mut conn.player.shoulder_drop) {
+                            mob_entities.drop_shoulders(conn.entity_runtime_id);
+                        }
+                    }
+                }
                 // IA et physique des mobs au tick de jeu (20 par seconde), comme Bedrock.
                 // Le soleil ne brûle les morts-vivants que dans l'Overworld.
                 let mob_tick_result = match dim_cache_arc.lock() {
@@ -1628,6 +1639,28 @@ async fn main() {
                         );
                     }
                     for corpse in tick_result.corpses_removed {
+                        // Monture d'un perroquet d'épaule : le joueur lui-même, qui ne figure pas dans ses entités
+                        // visibles. Destinataires relevés avant le retrait du corps, qui l'en ôte.
+                        let shoulder_viewers: Vec<SocketAddr> = corpse
+                            .dismount
+                            .as_ref()
+                            .filter(|link| {
+                                connections
+                                    .values()
+                                    .any(|c| c.entity_unique_id == link.ridden_unique_id)
+                            })
+                            .map(|link| {
+                                connections
+                                    .iter()
+                                    .filter(|(_, c)| {
+                                        c.is_in_game()
+                                            && (c.entity_unique_id == link.ridden_unique_id
+                                                || c.visible_entities.contains(&corpse.unique))
+                                    })
+                                    .map(|(addr, _)| *addr)
+                                    .collect()
+                            })
+                            .unwrap_or_default();
                         broadcast_entity_remove_culled(
                             &mut connections,
                             &mut raknet,
@@ -1635,13 +1668,24 @@ async fn main() {
                             &corpse.remove,
                         );
                         if let Some(link) = corpse.dismount {
-                            broadcast_entity_packet_culled(
-                                &mut connections,
-                                &mut raknet,
-                                link.ridden_unique_id,
-                                packet_id::SET_ACTOR_LINK,
-                                &mc_rs_proto::packets::entity::SetActorLink { link }.encode(),
-                            );
+                            let ridden = link.ridden_unique_id;
+                            let payload = mc_rs_proto::packets::entity::SetActorLink { link }.encode();
+                            if shoulder_viewers.is_empty() {
+                                broadcast_entity_packet_culled(
+                                    &mut connections,
+                                    &mut raknet,
+                                    ridden,
+                                    packet_id::SET_ACTOR_LINK,
+                                    &payload,
+                                );
+                            }
+                            for addr in &shoulder_viewers {
+                                if let Some(conn) = connections.get_mut(addr) {
+                                    let pkt = conn.encode_compressed_packet(packet_id::SET_ACTOR_LINK, &payload);
+                                    let prep = conn.prepare_for_send(pkt);
+                                    raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
+                                }
+                            }
                         }
                         if let Some((position, xp)) = corpse.xp {
                             spawn_and_broadcast_xp_orb(
@@ -2093,8 +2137,15 @@ fn broadcast_xp_orb(
     }
 }
 
+/// Ce que `send_block_effects` laisse à la boucle : explosions des entités de blocs (dimension, centre, rayon) et
+/// blocs musicaux joués (dimension, position), que les allays entendent.
+struct BlockEffects {
+    explosions: Vec<(i32, [f32; 3], f32)>,
+    notes: Vec<(i32, [i32; 3])>,
+}
+
 /// Envoie aux joueurs de chaque dimension ce que les blocs ont produit (blocs changés, sons, particules) et
-/// fait apparaître les drops. Renvoie les explosions des entités de blocs (dimension, centre, rayon).
+/// fait apparaître les drops.
 fn send_block_effects(
     worlds: &crate::world::worlds::Worlds,
     connections: &mut HashMap<SocketAddr, Connection>,
@@ -2103,8 +2154,9 @@ fn send_block_effects(
     projectiles: &mut crate::projectile::ProjectileManager,
     block_entities: &mut crate::block::entities::BlockEntities,
     game_tick: bool,
-) -> Vec<(i32, [f32; 3], f32)> {
+) -> BlockEffects {
     let mut explosions = Vec::new();
+    let mut notes = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
     if game_tick {
@@ -2180,6 +2232,7 @@ fn send_block_effects(
                         out.dimension,
                     ));
                 }
+                EntityRequest::NoteHeard { position } => notes.push((out.dimension, position)),
                 EntityRequest::BeaconEffects {
                     position,
                     radius,
@@ -2215,7 +2268,7 @@ fn send_block_effects(
             );
         }
     }
-    explosions
+    BlockEffects { explosions, notes }
 }
 
 /// Envoie des paquets à tous les joueurs en jeu d'une dimension.

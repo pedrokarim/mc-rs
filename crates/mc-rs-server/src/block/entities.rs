@@ -425,6 +425,7 @@ impl BlockEntities {
             | EntityRequest::ThrowItem { .. }
             | EntityRequest::Projectile { .. }
             | EntityRequest::BeaconEffects { .. }
+            | EntityRequest::NoteHeard { .. }
             | EntityRequest::Explosion(_) => Vec::new(),
         };
         Broadcast { dimension, packets }

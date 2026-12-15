@@ -1,0 +1,323 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "gamemode survival @a"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot 6.5 -60 0.5"
+ },
+ {
+  "cmd": "summon parrot 7.5 -60 7.5"
+ },
+ {
+  "cmd": "summon parrot 0.5 -60 12.5"
+ },
+ {
+  "cmd": "summon parrot -9.5 -60 9.5"
+ },
+ {
+  "cmd": "summon parrot -15.5 -60 0.5"
+ },
+ {
+  "cmd": "summon parrot -12.5 -60 -12.5"
+ },
+ {
+  "cmd": "summon parrot -0.5 -60 -19.5"
+ },
+ {
+  "cmd": "summon parrot 15.5 -60 -15.5"
+ },
+ {
+  "mark": "c0"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot 4.5 -60 3.5"
+ },
+ {
+  "cmd": "summon parrot 0.5 -60 9.5"
+ },
+ {
+  "cmd": "summon parrot -7.5 -60 9.5"
+ },
+ {
+  "cmd": "summon parrot -13.5 -60 1.5"
+ },
+ {
+  "cmd": "summon parrot -12.5 -60 -10.5"
+ },
+ {
+  "cmd": "summon parrot -1.5 -60 -17.5"
+ },
+ {
+  "cmd": "summon parrot 12.5 -60 -15.5"
+ },
+ {
+  "cmd": "summon parrot 21.5 -60 -1.5"
+ },
+ {
+  "mark": "c1"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot 1.5 -60 5.5"
+ },
+ {
+  "cmd": "summon parrot -5.5 -60 8.5"
+ },
+ {
+  "cmd": "summon parrot -11.5 -60 2.5"
+ },
+ {
+  "cmd": "summon parrot -11.5 -60 -8.5"
+ },
+ {
+  "cmd": "summon parrot -2.5 -60 -15.5"
+ },
+ {
+  "cmd": "summon parrot 10.5 -60 -14.5"
+ },
+ {
+  "cmd": "summon parrot 19.5 -60 -3.5"
+ },
+ {
+  "cmd": "summon parrot 17.5 -60 12.5"
+ },
+ {
+  "mark": "c2"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot -3.5 -60 5.5"
+ },
+ {
+  "cmd": "summon parrot -9.5 -60 2.5"
+ },
+ {
+  "cmd": "summon parrot -10.5 -60 -6.5"
+ },
+ {
+  "cmd": "summon parrot -3.5 -60 -13.5"
+ },
+ {
+  "cmd": "summon parrot 8.5 -60 -13.5"
+ },
+ {
+  "cmd": "summon parrot 17.5 -60 -4.5"
+ },
+ {
+  "cmd": "summon parrot 17.5 -60 10.5"
+ },
+ {
+  "cmd": "summon parrot 5.5 -60 21.5"
+ },
+ {
+  "mark": "c3"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot -5.5 -60 2.5"
+ },
+ {
+  "cmd": "summon parrot -9.5 -60 -4.5"
+ },
+ {
+  "cmd": "summon parrot -4.5 -60 -11.5"
+ },
+ {
+  "cmd": "summon parrot 6.5 -60 -12.5"
+ },
+ {
+  "cmd": "summon parrot 15.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 16.5 -60 7.5"
+ },
+ {
+  "cmd": "summon parrot 6.5 -60 18.5"
+ },
+ {
+  "cmd": "summon parrot -9.5 -60 19.5"
+ },
+ {
+  "mark": "c4"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot -5.5 -60 -2.5"
+ },
+ {
+  "cmd": "summon parrot -4.5 -60 -9.5"
+ },
+ {
+  "cmd": "summon parrot 4.5 -60 -11.5"
+ },
+ {
+  "cmd": "summon parrot 12.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 14.5 -60 5.5"
+ },
+ {
+  "cmd": "summon parrot 7.5 -60 16.5"
+ },
+ {
+  "cmd": "summon parrot -7.5 -60 18.5"
+ },
+ {
+  "cmd": "summon parrot -20.5 -60 9.5"
+ },
+ {
+  "mark": "c5"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot -2.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 2.5 -60 -9.5"
+ },
+ {
+  "cmd": "summon parrot 10.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 13.5 -60 3.5"
+ },
+ {
+  "cmd": "summon parrot 7.5 -60 13.5"
+ },
+ {
+  "cmd": "summon parrot -4.5 -60 17.5"
+ },
+ {
+  "cmd": "summon parrot -17.5 -60 9.5"
+ },
+ {
+  "cmd": "summon parrot -21.5 -60 -5.5"
+ },
+ {
+  "mark": "c6"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "cmd": "kill @e[type=parrot]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon parrot 1.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 8.5 -60 -5.5"
+ },
+ {
+  "cmd": "summon parrot 11.5 -60 2.5"
+ },
+ {
+  "cmd": "summon parrot 7.5 -60 11.5"
+ },
+ {
+  "cmd": "summon parrot -2.5 -60 15.5"
+ },
+ {
+  "cmd": "summon parrot -14.5 -60 10.5"
+ },
+ {
+  "cmd": "summon parrot -19.5 -60 -3.5"
+ },
+ {
+  "cmd": "summon parrot -12.5 -60 -18.5"
+ },
+ {
+  "mark": "c7"
+ },
+ {
+  "wait": 30
+ },
+ {
+  "mark": "end"
+ }
+]

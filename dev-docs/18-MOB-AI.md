@@ -232,9 +232,23 @@ retombe de la même façon qu’à l’apparition.
 | Paquets de mouvement par perroquet | 35, 64 et 10 | 560 à 695 | 10, 10 et 10 |
 | Vols | 1 | vol permanent | 0 |
 
-mc-rs tire un vol une fois sur 4 000 ticks au sol, la moyenne relevée. Les deux vols de BDS ont suivi
-l’atterrissage : le tirage de `random_fly` se mesurera sur plusieurs dizaines de vols, avec des arbres
-(`can_land_on_trees`).
+Tirage des vols (`volants_parrot_cycles` et `volants_parrot_range` : perroquets sauvages invoqués par vagues à 5 à
+27 blocs du joueur, 96 posés au sol à l’apparition, 150 décollages ; `flyers_report.py hazard`). La chance de
+décoller dépend du temps passé au sol depuis l’apparition ou le dernier atterrissage, pas de la distance au joueur :
+
+| Temps au sol | Après l’apparition | Après un atterrissage |
+|---|---:|---:|
+| 0 à 1 s | 0,31 par s | aucun (le vol précédent finit encore) |
+| 1 à 3 s | 0,46 par s | 0,19 par s |
+| 3 à 5 s | 0,33 par s | 0,05 par s |
+| 5 à 12 s | 0,18 par s | 0,04 par s |
+| au-delà de 12 s | aucun en 72 s | un en 191 s |
+
+Sur 20 min de `volants_parrot_flights`, aucun perroquet n’a décollé après 25 s. mc-rs tire par tick une chance sur
+53 pendant les 5 premières secondes après l’apparition, une sur 110 jusqu’à 12 s, une sur 105 dans les 3 s qui
+suivent un atterrissage, une sur 400 jusqu’à 12 s, puis plus rien. Le harnais `volants/perroquet-vols` (24
+perroquets, 40 s) compare les décollages par minute et par perroquet à 35 % près : BDS 2,20 et 2,69, mc-rs 1,96 et
+2,15 aux deux passes du 15 décembre.
 
 Perroquet apprivoisé (`ptame`, graines données jusqu’à l’ActorEvent 7 par l’étape `feed_until_tamed` du banc) :
 chaque graine donne l’ActorEvent 57 (donnée : identifiant de l’objet décalé de 16 bits) puis 6 ou 7 ; à la réussite,
@@ -252,11 +266,32 @@ SetActorLink de type 1 demandé par le passager. Il y reste quand le joueur s’
 | Vol au hasard une fois apprivoisé | aucun | à 4,4 s | aucun |
 | Sur l’épaule après la téléportation à 6 blocs | 7,04 s | jamais | 2,10 s |
 
-mc-rs vole droit vers le joueur. BDS hésite : un décollage d’un demi-bloc retombe aussitôt, le perroquet reste 1,2 s
-au sol, puis vole par étapes d’un à deux blocs (0,17 bloc par tick au plus, freinage entre deux étapes), retombe à
-côté du joueur et monte sur l’épaule pendant la chute. Restent ces étapes (le chemin de `follow_owner`), la
-descente de l’épaule (ni l’accroupissement ni le saut du bot ne la déclenchent) et la sauvegarde du perroquet
-posé.
+Descente de l’épaule (`volants_shoulder2`, `volants_shoulder3`) : le perroquet descend quand la distance de chute du
+joueur dépasse 2 blocs (chutes de 2,03, 2,05, 2,11 et 2,2 blocs : il descend ; 0,75 et 1,25 : il reste), au tick où
+elle les dépasse, même en l’air (chute de 4 blocs). BDS envoie un SetActorLink de type 0, ni immédiat, demandé par le
+passager. Ni l’accroupissement, ni un coup, ni l’eau, ni le vol en créatif ne le font descendre. Tué sur l’épaule,
+il disparaît (RemoveActor) puis BDS retire le lien, cette fois immédiat. mc-rs lève l’indicateur à la même distance
+(`SHOULDER_DROP_FALL`, `connection/health.rs`).
+
+Sauvegarde (`bds_actors.py` sur le monde de BDS après `volants_shoulder3`) : le perroquet posé est sauvegardé à la
+position de l’épaule, avec son propriétaire et les groupes `parrot_tame` et `parrot_riding_player` (sans
+`parrot_wild` ni `parrot_not_riding_player`) ; le joueur garde `LeftShoulderRiderID` et `LinksTag`. Au retour du
+joueur, BDS envoie l’AddActor du perroquet (clé 56 à zéro), puis après le PlayStatus 3 la clé 56 du siège et le
+SetActorLink de type 1. mc-rs sauvegarde les mêmes groupes et remonte le perroquet sur l’épaule du joueur dont
+l’identifiant unique est son propriétaire ; sans ce joueur, le perroquet reste immobile.
+
+| Mesure (harnais `volants/perroquet-epaule`) | BDS | mc-rs |
+|---|---|---|
+| Liens, dans l’ordre : montée, descente après la chute de 2,5 blocs, remontée, montée au retour du joueur, retrait à la mort | 1, 0, 1, 1, 0 immédiat | identiques |
+| Chute de 1,25 bloc | reste sur l’épaule | reste sur l’épaule |
+| Remontée après la descente | 7,0 à 21,3 s sur 8 relevés (médiane 17,3 s) | 6,1 s |
+
+Reste le chemin de `follow_owner`, qui explique l’écart de la remontée. mc-rs vole droit vers le joueur. BDS va
+d’un nœud de chemin à l’autre, environ 1,9 bloc à chaque étape (0,16 bloc par tick au plus, la vitesse retombe à
+0,03 à chaque nœud). Il peut s’arrêter à 4,5 blocs du joueur et retomber au sol ; `find_mount` le fait repartir
+quelques secondes plus tard, et il ne monte sur l’épaule qu’après s’être posé à côté du joueur (relevé
+`volants/perroquet-epaule` de BDS : arrêt à 4,5 blocs, 4,1 s au sol, puis montée en 3,6 s). Le délai entre la
+téléportation du joueur et le départ du perroquet varie de 0,1 à 5 s d’un relevé à l’autre.
 
 L’imitation des monstres ne passe pas par le serveur : avec un zombie à 10 blocs pendant 60 s la nuit
 (`parrot-imitate`), BDS n’envoie aucun son de perroquet, mc-rs non plus.
@@ -290,9 +325,11 @@ une charge annulée, aucun coup en 25 s. mc-rs reproduit ce va-et-vient quand so
 pertes dans un rejeu de `vex-low`) ; quand son errance le fait passer à travers le muret, il voit le joueur et frappe
 (deux rejeux de `vex-wall` sur deux, coups à 12,7 et 18,5 s).
 
-Reste l’errance sans cible : dans la cage de verre (`vex-glass`), le vex de BDS a passé 64 % du temps à plus de 16
-blocs du joueur, celui de mc-rs 0 % dans un rejeu et 68 % dans l’autre. Il faudrait une dizaine de relevés de BDS
-pour comparer les deux tirages.
+Errance sans cible (`volants_vex_wander` : huit vex invoqués à 20 blocs d’un joueur en créatif, 180 s) : après
+180 s, les vex de BDS sont à 37,1 blocs en moyenne de leur point d’apparition, ceux de mc-rs à 52,9. Le harnais
+`volants/vex-errance` (16 vex, 120 s) compare cette distance à 30 % près. Il a réussi aux trois passes du 15
+décembre, sans changement du code (dernière passe : 27,5 blocs chez BDS, 33,5 chez mc-rs) : l’écart de `volants_vex_wander` reste dans le tirage, huit vex ne suffisent
+pas à le séparer du hasard.
 
 ## Allay
 
@@ -326,9 +363,28 @@ gravité.
 | Arrivée auprès du propriétaire après la téléportation | 3,3 s | ne suit pas | 3,1 s |
 | Hauteur des pieds en vol stationnaire (sol à −60) | −58,9 à −57,4 | monte de 12 blocs | −58,1 à −56,2 |
 
-Restent : le bloc musical (`stay_near_noteblock`, `go_and_give_items_to_noteblock`), l’immunité aux coups du
-propriétaire, la réserve, qui n’est ni sauvegardée ni lâchée à la mort, et le texte de bouton de BDS après le
-don (`action.interact.opencontainer`, mc-rs garde `action.interact.allay`).
+Réserve (`volants_allay`, `volants_allay2`, `bds_actors.py`) : l’allay a un inventaire d’une case. BDS le
+sauvegarde dans `ChestItems` (case 0, toujours écrite, vide comprise) ; l’objet donné par le joueur est dans
+`Mainhand` avec `WasPickedUp`. À la mort, l’allay lâche sa réserve et l’objet donné ; un objet tenu posé par
+`/replaceitem` ne tombe pas. `/replaceitem entity … slot.inventory 0` remplit la réserve.
+
+Bloc musical (`volants_allay2`) : un bloc musical qui joue à moins de 16 blocs du centre du bloc devient le bloc
+préféré de l’allay pendant 30 s (600 ticks). Avec des objets ramassés, l’allay les porte au bloc et les lance à
+moins de 3 blocs de son centre, vers un point 2,34 blocs au-dessus du bloc, et ne les rapporte plus au joueur ;
+il garde l’objet donné. Sans rien à porter, `stay_near_noteblock` le ramène vers le bloc (vitesse 8, jusqu’à 0,62
+bloc par tick) dès qu’il en est à plus de 16 blocs, jusqu’à 4 blocs (3,4 blocs du centre relevés), puis il erre
+autour. À 10 blocs du bloc, il ne bouge pas. Chaque lancer, vers le joueur comme vers le bloc, part un objet à la
+fois (deux terres lâchées ensemble : deux lancers à 0,06 s d’écart).
+
+| Mesure (harnais `volants`) | BDS | mc-rs |
+|---|---|---|
+| Mort avec 5 pierres en réserve et une roche posée par `/replaceitem` | 5 pierres | 5 pierres |
+| Mort avec une terre donnée | 1 terre | 1 terre |
+| Deux terres ramassées, lancées au joueur | deux lancers à 0,06 s | deux lancers à 0,05 s |
+| Retour au bloc musical, distance moyenne au point d’apparition (`allay-bloc-musical`) | 6,4 blocs | 8,7 blocs |
+
+Restent l’immunité aux coups du propriétaire, le son `item_thrown` (BDS l’a joué pour 3 lancers sur 11) et le
+texte de bouton de BDS après le don (`action.interact.opencontainer`, mc-rs garde `action.interact.allay`).
 
 ## Eau (`mob_water.rs`)
 

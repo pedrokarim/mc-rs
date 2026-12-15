@@ -711,3 +711,68 @@ fn bds_world_entities() {
     println!("{loaded} acteurs relus sur {total} ; non relus : {unknown:?}");
     assert!(total > 0);
 }
+
+/// Allay : la réserve d'une case (`ChestItems`, case 0, écrite même vide) et l'objet donné par le joueur
+/// (`WasPickedUp` 1), comme la sauvegarde de BDS 1.26.70.3 relevée par `volants_allay2`.
+#[test]
+fn allay_reserve_round_trip() {
+    let mut allay = MobEntity::spawn(MobKind::Allay, [2.5, -59.0, 0.5]);
+    let empty = allay.save_nbt(3);
+    let NbtTag::List(slots) = empty.get("ChestItems").expect("ChestItems écrit vide") else {
+        panic!("ChestItems n'est pas une liste");
+    };
+    assert_eq!(slots.len(), 1);
+
+    allay.state.chest_items = vec![stack("minecraft:cobblestone", 5)];
+    allay.equipment.mainhand = Some(stack("minecraft:dirt", 1));
+    allay.state.owner = Some(7);
+    let c = allay.save_nbt(3);
+    let NbtTag::List(hand) = c.get("Mainhand").unwrap() else {
+        panic!("Mainhand n'est pas une liste");
+    };
+    let NbtTag::Compound(hand) = &hand[0] else {
+        panic!("case de main vide");
+    };
+    assert!(matches!(hand.get("WasPickedUp"), Some(NbtTag::Byte(1))));
+    let back = MobEntity::load_nbt(&c, 0).unwrap();
+    let ids = |items: &[ItemStack]| items.iter().map(|i| (i.id, i.count)).collect::<Vec<_>>();
+    assert_eq!(ids(&back.state.chest_items), ids(&allay.state.chest_items));
+
+    // À la mort : la réserve en une pile, et l'objet donné par le joueur.
+    let mut dead = back;
+    let drops = crate::entity_interact::entity_inventory::take_on_death(&mut dead);
+    assert_eq!(
+        ids(&drops),
+        vec![
+            (item_id("minecraft:cobblestone"), 5),
+            (item_id("minecraft:dirt"), 1)
+        ]
+    );
+    // Objet mis en main par `/replaceitem` (sans propriétaire) : il reste.
+    let mut commanded = MobEntity::spawn(MobKind::Allay, [2.5, -59.0, 0.5]);
+    commanded.equipment.mainhand = Some(stack("minecraft:stone", 1));
+    assert!(crate::entity_interact::entity_inventory::take_on_death(&mut commanded).is_empty());
+}
+
+/// Perroquet posé sur une épaule : sauvegardé avec `+minecraft:parrot_riding_player` et relu avec son
+/// propriétaire comme joueur à rejoindre (relevé `volants_shoulder`).
+#[test]
+fn shoulder_parrot_round_trip() {
+    let mut parrot = MobEntity::spawn(MobKind::Parrot, [0.4, -58.38, 0.1]);
+    crate::entity_interact::animals::set_tamed(&mut parrot, -4294967295);
+    parrot.state.shoulder_owner = Some(-4294967295);
+    let c = parrot.save_nbt(3);
+    let NbtTag::List(groups) = c.get("definitions").expect("groupes écrits") else {
+        panic!("definitions n'est pas une liste");
+    };
+    assert!(groups
+        .iter()
+        .any(|g| matches!(g, NbtTag::String(s) if s == "+minecraft:parrot_riding_player")));
+    let back = MobEntity::load_nbt(&c, 0).unwrap();
+    assert_eq!(back.state.shoulder_owner, Some(-4294967295));
+
+    // Perroquet apprivoisé au sol : rien à rejoindre.
+    parrot.state.shoulder_owner = None;
+    let back = MobEntity::load_nbt(&parrot.save_nbt(3), 0).unwrap();
+    assert_eq!(back.state.shoulder_owner, None);
+}

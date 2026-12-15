@@ -184,6 +184,9 @@ pub struct MobState {
     pub allay: super::allay::AllayState,
     /// Ruche de l'abeille (`HomePos`), recopiée de sa mémoire après chaque tick pour la sauvegarde.
     pub hive: Option<[i32; 3]>,
+    /// Perroquet sur l'épaule d'un joueur : son identifiant unique, gardé dans la sauvegarde (groupe
+    /// `parrot_riding_player`) pour qu'il y remonte à son retour.
+    pub shoulder_owner: Option<i64>,
 }
 
 impl MobState {

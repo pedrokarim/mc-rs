@@ -117,6 +117,12 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   `dev/bds_capture/scenarios/` joués sur BDS et sur mc-rs (`mobs_movement.json`, `mobs_step.json` : vitesse,
   recul, chute, saut, paquets par seconde ; `mobs_spawn.json` : groupes apparus par espèce, surface et grotte,
   nuit et jour). Chiffres et méthode : [`../dev-docs/18-MOB-AI.md`](../dev-docs/18-MOB-AI.md).
+- `dev/flyers_report.py flights|track|distance|hazard <préfixe>…` : bilan des scénarios de mobs volants
+  (`dev/bds_capture/scenarios/volants_*.json`) : vols des perroquets sauvages, trajectoire d'un mob, distance au
+  joueur, taux de décollage selon le temps passé au sol. Chiffres : [`../dev-docs/18-MOB-AI.md`](../dev-docs/18-MOB-AI.md).
+- `dev/bds_actors.py <dossier du monde> [type…]` : acteurs (`actorprefix`) et joueurs (`player_server_*`) d'un monde de BDS
+  en SNBT, pour relever ce que BDS sauvegarde (réserve de l'allay, perroquet sur l'épaule). Demande `amulet-leveldb`
+  et `amulet-nbt`.
 - `dev/bds_pe_index.py` : index des sections, imports et descripteurs RTTI d'un exécutable PE (peu utile sur
   BDS, qui n'a presque pas de RTTI).
 - `dev/ghidra/` : scripts Ghidra pour lire le binaire de BDS (fonctions qui utilisent une chaîne, méthodes

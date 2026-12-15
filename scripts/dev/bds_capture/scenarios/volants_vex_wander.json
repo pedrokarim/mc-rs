@@ -1,0 +1,65 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "gamemode creative @a"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "cmd": "summon vex 20.5 -50 0.5"
+ },
+ {
+  "cmd": "summon vex 14.5 -50 14.5"
+ },
+ {
+  "cmd": "summon vex 0.5 -50 20.5"
+ },
+ {
+  "cmd": "summon vex -14.5 -50 14.5"
+ },
+ {
+  "cmd": "summon vex -19.5 -50 0.5"
+ },
+ {
+  "cmd": "summon vex -14.5 -50 -14.5"
+ },
+ {
+  "cmd": "summon vex -0.5 -50 -19.5"
+ },
+ {
+  "cmd": "summon vex 14.5 -50 -14.5"
+ },
+ {
+  "mark": "start"
+ },
+ {
+  "wait": 180
+ },
+ {
+  "mark": "end"
+ }
+]

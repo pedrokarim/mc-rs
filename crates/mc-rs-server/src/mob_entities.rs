@@ -2365,8 +2365,25 @@ impl MobEntityManager {
             mc_rs_proto::packets::packet_id::SET_ACTOR_LINK,
             shoulder_link(player, unique, kind),
         ));
+        entity.state.shoulder_owner = Some(crate::player_registry::unique_id_of(player));
         if let Some(ai) = self.ai.get_mut(&parrot) {
             ai.memory.shoulder = Some(player);
+        }
+    }
+
+    /// Chute de plus de 2 blocs du joueur `player` : les perroquets de ses épaules en descendent au tick suivant
+    /// (SetActorLink de retrait, comme BDS).
+    pub fn drop_shoulders(&mut self, player: u64) {
+        for (id, ai) in &mut self.ai {
+            if ai.memory.shoulder == Some(player) {
+                ai.memory.shoulder = None;
+                if let Some(parrot) = self.entities.get_mut(id) {
+                    parrot.state.shoulder_owner = None;
+                }
+                ai.memory
+                    .flight
+                    .push(crate::ai::bee::FlightRequest::Dismount { player });
+            }
         }
     }
 
@@ -2450,6 +2467,12 @@ impl MobEntityManager {
                 FlightRequest::Mount { player } => self.mount_shoulder(id, player, packets),
                 FlightRequest::Dismount { player } => {
                     let unique = bee.base.entity_unique_id;
+                    if let Some(parrot) = self.entities.get_mut(&id) {
+                        parrot.state.shoulder_owner = None;
+                    }
+                    let Some(bee) = self.entities.get(&id) else {
+                        continue;
+                    };
                     let link = shoulder_link(
                         player,
                         unique,
@@ -2895,7 +2918,21 @@ impl MobEntityManager {
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
             use crate::entity_interact::mob_riding;
-            rider_dismount = mob_riding::rider_death_link(self, &entity);
+            rider_dismount = mob_riding::rider_death_link(self, &entity).or_else(|| {
+                // Perroquet tué sur une épaule : BDS 1.26.70.3 envoie, après le RemoveActor du corps, le retrait du
+                // lien, immédiat et demandé par le passager (harnais `volants/perroquet-epaule`).
+                entity
+                    .state
+                    .shoulder_owner
+                    .map(|player| mc_rs_proto::packets::entity::EntityLink {
+                        ridden_unique_id: player,
+                        rider_unique_id: entity.base.entity_unique_id,
+                        link_type: mc_rs_proto::packets::entity::link_type::REMOVE,
+                        immediate: true,
+                        rider_initiated: true,
+                        vehicle_angular_velocity: 0.0,
+                    })
+            });
             horse_dismount = mob_riding::horse_death_link(self, &entity);
             // Division du slime au retrait du corps (`split_slime`).
             if entity.kind.is_slime() && entity.slime_size > 1 {
@@ -3260,6 +3297,32 @@ impl MobEntityManager {
                 || entity.state.sleeping()
             {
                 continue;
+            }
+            // Perroquet sauvegardé sur une épaule, ou dont le joueur s'est reconnecté (nouvel identifiant
+            // d'exécution) : il attend son propriétaire sans bouger, puis remonte à sa place. Relevé `volants_shoulder`
+            // (BDS 1.26.70.3) : après un redémarrage, SetActorData de la clé 56 puis SetActorLink de type 1 dès que
+            // le joueur est en jeu.
+            if let Some(owner) = entity.state.shoulder_owner {
+                let carrier = players
+                    .iter()
+                    .find(|p| crate::player_registry::unique_id_of(p.runtime_id) == owner);
+                let riding = self.ai.get(&entity_id).and_then(|ai| ai.memory.shoulder);
+                match carrier {
+                    None => continue,
+                    Some(p) if riding != Some(p.runtime_id) => {
+                        if let Some(ai) = self.ai.get_mut(&entity_id) {
+                            ai.memory.shoulder = None;
+                        }
+                        bee_requests.push((
+                            entity_id,
+                            crate::ai::bee::FlightRequest::Mount {
+                                player: p.runtime_id,
+                            },
+                        ));
+                        continue;
+                    }
+                    Some(_) => {}
+                }
             }
             // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA. Pendant un sort, l'évocateur
             // reste sur place (`mob_spells`).

@@ -62,9 +62,14 @@ type step struct {
 	Respawn bool `json:"respawn"`
 	// Étapes de survie (parity_survival.go) : chute jusqu'au sol, repas de l'objet tenu, attaque de l'entité
 	// la plus proche d'un type, reconnexion après une pause (durée Go), redémarrage du serveur sur le même monde.
-	Fall      bool   `json:"fall"`
-	Eat       bool   `json:"eat"`
-	Attack    string `json:"attack"`
+	Fall   bool   `json:"fall"`
+	Eat    bool   `json:"eat"`
+	Attack string `json:"attack"`
+	// Interact : clic droit sur l'entité la plus proche de ce type (même geste que attack).
+	Interact string `json:"interact"`
+	// Tame : clics droits répétés sur l'entité la plus proche de ce type (graine au perroquet) jusqu'à
+	// l'apprivoisement (ActorEvent 7), 40 clics au plus.
+	Tame      string `json:"tame"`
 	Reconnect string `json:"reconnect"`
 	Restart   bool   `json:"restart"`
 	// Étape jouée par un second joueur hors ligne (connecté à sa première étape), et message de chat.
@@ -122,6 +127,10 @@ func (s step) String() string {
 		return "repas"
 	case s.Attack != "":
 		return "attaque " + s.Attack
+	case s.Interact != "":
+		return "clic sur " + s.Interact
+	case s.Tame != "":
+		return "apprivoisement de " + s.Tame
 	case s.Reconnect != "":
 		return "reconnexion après " + s.Reconnect
 	case s.Restart:
@@ -213,6 +222,8 @@ type compareSpec struct {
 	Claims bool `json:"claims"`
 	// Arrêts des villageois autour de la cloche pendant le harnais, résumés (parity_mingle.go).
 	Mingle bool `json:"mingle"`
+	// Motion : statistique des trajectoires d'un type d'entité (parity_motion.go).
+	Motion *motionSpec `json:"motion"`
 }
 
 type region struct {
@@ -255,6 +266,8 @@ func (c compareSpec) label() string {
 		return "prises des villageois"
 	case c.Mingle:
 		return "rassemblement des villageois"
+	case c.Motion != nil:
+		return "mouvement " + c.Motion.ActorType + " (" + c.Motion.Stat + ")"
 	}
 	return "?"
 }

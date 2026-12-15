@@ -39,17 +39,49 @@ const FOLLOW_START: f32 = 16.0;
 const FOLLOW_STOP: f32 = 4.0;
 /// Clé du son d'ambiance (`ambient_sound_interval`) : `ambient.tame` tant qu'il tient un objet.
 const SOUND_EVENT_KEY: u32 = 110;
+/// Bloc musical aimé : relevé `volants_allay` (BDS 1.26.70.3), l'allay qui entend une note lance au bloc ce qu'il
+/// ramasse pendant 30 s après la dernière note entendue, puis revient à son propriétaire.
+const NOTE_LIKED_TICKS: u32 = 600;
+/// Portée d'écoute de la note (`vibration_listener`, 16 blocs).
+const NOTE_HEARING: f32 = 16.0;
+/// `stay_near_noteblock` : départ au-delà de 16 blocs, arrêt à 4, vitesse 8.
+const NOTE_STAY_START: f32 = 16.0;
+const NOTE_STAY_STOP: f32 = 4.0;
+/// Lancer au bloc musical : 17 lancers relevés à 0,8 à 2,7 blocs du centre du bloc, vers le centre du bloc en x et z,
+/// visée 2,34 blocs au-dessus de sa face inférieure (de 1,9 à 2,7 selon le lancer), à 0,2 bloc par tick.
+const NOTE_REACH: f32 = 3.0;
+const NOTE_AIM: f32 = 2.34;
 
 /// État de l'allay porté par `MobState`.
-// shortcut: la réserve (`chest_items[0]`) n'est ni sauvegardée ni lâchée à la mort, et le bloc musical
-// (`stay_near_noteblock`, `go_and_give_items_to_noteblock`) n'est pas porté ; à reprendre avec un relevé de BDS
-// sur un allay tué en portant des objets et sur un allay près d'un bloc musical joué.
 #[derive(Clone, Debug, Default)]
 pub struct AllayState {
     /// Ticks restants de `pickup_item_delay`.
     pub cooldown: u32,
     /// `follow_owner` en cours.
     pub following: bool,
+    /// Bloc musical entendu et ticks restants avant de l'oublier.
+    pub liked_note: Option<[i32; 3]>,
+    pub note_ticks: u32,
+    /// `stay_near_noteblock` en cours.
+    pub staying: bool,
+}
+
+/// Une note jouée en `position` : les allays de la dimension à 16 blocs ou moins aiment ce bloc pour 30 s.
+pub fn hear_note(
+    mobs: &mut crate::mob_entities::MobEntityManager,
+    dimension: i32,
+    position: [i32; 3],
+) {
+    let center = position.map(|v| v as f32 + 0.5);
+    for mob in mobs.all_mut() {
+        if mob.kind == MobKind::Allay
+            && mob.base.dimension == dimension
+            && distance(mob.base.position, center) <= NOTE_HEARING
+        {
+            mob.state.allay.liked_note = Some(position);
+            mob.state.allay.note_ticks = NOTE_LIKED_TICKS;
+        }
+    }
 }
 
 /// Le clic donne l'objet tenu à un allay qui n'a rien, ou reprend celui de l'allay les mains vides.
@@ -123,6 +155,10 @@ enum Goal {
     Fetch(u64),
     /// Rendre ce qu'il porte au propriétaire (adresse du joueur).
     Give(SocketAddr),
+    /// Lancer ce qu'il porte au bloc musical aimé (`go_and_give_items_to_noteblock`).
+    GiveNote([i32; 3]),
+    /// Rejoindre le bloc musical aimé (`stay_near_noteblock`).
+    StayNote([i32; 3]),
     /// Rejoindre le propriétaire.
     Follow(SocketAddr),
 }
@@ -158,7 +194,16 @@ fn tick_allay(ctx: &mut Ctx, id: u64) {
     );
     let state = &mut mob.state.allay;
     state.cooldown = state.cooldown.saturating_sub(1);
-    let (cooldown, following) = (state.cooldown, state.following);
+    state.note_ticks = state.note_ticks.saturating_sub(1);
+    if state.note_ticks == 0 {
+        state.liked_note = None;
+    }
+    let (cooldown, following, staying, note) = (
+        state.cooldown,
+        state.following,
+        state.staying,
+        state.liked_note,
+    );
     let (position, dimension) = (mob.base.position, mob.base.dimension);
     let stash = mob
         .state
@@ -189,13 +234,20 @@ fn tick_allay(ctx: &mut Ctx, id: u64) {
                 .then(|| nearest_item(ctx, liked, stash.as_ref(), position, dimension))
                 .flatten();
             let distance = distance(position, eyes);
-            match fetch {
-                Some(item) => Goal::Fetch(item),
-                None if stash.is_some() => Goal::Give(addr),
-                None if distance > FOLLOW_START || (following && distance > FOLLOW_STOP) => {
+            let note_distance = note.map(|n| self::distance(position, n.map(|v| v as f32 + 0.5)));
+            match (fetch, note, note_distance) {
+                (Some(item), _, _) => Goal::Fetch(item),
+                (None, Some(note), _) if stash.is_some() => Goal::GiveNote(note),
+                (None, None, _) if stash.is_some() => Goal::Give(addr),
+                (None, Some(note), Some(d))
+                    if d > NOTE_STAY_START || (staying && d > NOTE_STAY_STOP) =>
+                {
+                    Goal::StayNote(note)
+                }
+                _ if distance > FOLLOW_START || (following && distance > FOLLOW_STOP) => {
                     Goal::Follow(addr)
                 }
-                None => Goal::Hover,
+                _ => Goal::Hover,
             }
         }
     };
@@ -218,9 +270,21 @@ fn tick_allay(ctx: &mut Ctx, id: u64) {
                 return;
             };
             if distance(position, eyes) < THROW_REACH {
-                throw_to(ctx, id, eyes);
+                let feet = eyes[1] - crate::connection::PLAYER_EYE_HEIGHT;
+                throw_to(ctx, id, [eyes[0], feet + THROW_AIM, eyes[2]]);
             }
             Some(routine_to(eyes, OWNER_SPEED, None))
+        }
+        Goal::GiveNote(note) => {
+            let center = note.map(|v| v as f32 + 0.5);
+            if distance(position, center) < NOTE_REACH {
+                throw_to(ctx, id, [center[0], note[1] as f32 + NOTE_AIM, center[2]]);
+            }
+            Some(routine_to(center, OWNER_SPEED, None))
+        }
+        Goal::StayNote(note) => {
+            let center = note.map(|v| v as f32 + 0.5);
+            Some(routine_to(center, OWNER_SPEED, Some(NOTE_STAY_STOP)))
         }
         Goal::Follow(addr) => {
             let eyes = ctx.connections.get(&addr).map(|c| c.position);
@@ -229,6 +293,7 @@ fn tick_allay(ctx: &mut Ctx, id: u64) {
     };
     if let Some(mob) = ctx.mobs.get_mut(id) {
         mob.state.allay.following = matches!(goal, Goal::Follow(_));
+        mob.state.allay.staying = matches!(goal, Goal::StayNote(_));
     }
     ctx.mobs.set_routine(id, routine);
 }
@@ -339,24 +404,34 @@ fn max_stack(item: &ItemStack) -> u16 {
     crate::item_registry::item_name_by_id(item.id).map_or(64, crate::stack_sizes::max_stack_size)
 }
 
-/// Lancer vers le joueur de tout ce que l'allay porte, puis `pickup_item_delay`. Aucun son relevé sur BDS.
-fn throw_to(ctx: &mut Ctx, id: u64, eyes: [f32; 3]) {
+/// Lancer d'un objet de la réserve, puis `pickup_item_delay`. BDS lance un objet par tick tant que la réserve
+/// n'est pas vide (relevé `volants_allay` : deux terres lancées à un tick d'écart, deux entités d'un objet).
+// shortcut: BDS joue `item_thrown` pour 3 lancers sur 11 relevés, règle non trouvée ; mc-rs n'en joue aucun, à reprendre
+// avec un relevé de plusieurs dizaines de lancers.
+fn throw_to(ctx: &mut Ctx, id: u64, aim_at: [f32; 3]) {
     let Some(mob) = ctx.mobs.get_mut(id) else {
         return;
     };
-    let Some(item) = mob.state.chest_items.pop().filter(|item| !item.is_air()) else {
+    let Some(stack) = mob
+        .state
+        .chest_items
+        .first_mut()
+        .filter(|item| !item.is_air())
+    else {
         return;
     };
-    mob.state.chest_items.clear();
+    let item = ItemStack {
+        count: 1,
+        ..stack.clone()
+    };
+    stack.count -= 1;
+    if stack.count == 0 {
+        mob.state.chest_items.clear();
+    }
     mob.state.allay.cooldown = PICKUP_COOLDOWN;
     let [x, y, z] = mob.base.position;
     let from = [x, y + THROW_HEIGHT, z];
-    let feet = eyes[1] - crate::connection::PLAYER_EYE_HEIGHT;
-    let aim = [
-        eyes[0] - from[0],
-        feet + THROW_AIM - from[1],
-        eyes[2] - from[2],
-    ];
+    let aim: [f32; 3] = std::array::from_fn(|axis| aim_at[axis] - from[axis]);
     let length = aim.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
     let spawn = PendingItemEntitySpawn {
         item,

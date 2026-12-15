@@ -28,6 +28,9 @@ use crate::player::damage::{
 use crate::player::{blocks, WorldRequest, EYE_HEIGHT, MAX_AIR_TICKS, MAX_DEAD_TICKS};
 use crate::player::{PlayerState, MAX_FREEZE_TICKS};
 
+/// Chute qui fait descendre les perroquets des épaules.
+const SHOULDER_DROP_FALL: f32 = 2.0;
+
 /// Largeur et hauteur de la boîte du joueur (PMMP `Human::getInitialSizeInfo`, 0.6 × 1.8).
 const PLAYER_WIDTH: f32 = 0.6;
 const PLAYER_HEIGHT: f32 = 1.8;
@@ -1785,6 +1788,11 @@ impl Connection {
         // distance accumulée, y compris si l'effet expire avant l'atterrissage.
         if self.player.effects.has(EffectKind::SlowFalling) {
             self.player.fall_distance = 0.0;
+        }
+        // Relevés `volants_shoulder2` et `volants_shoulder3` (BDS 1.26.70.3) : les perroquets quittent l'épaule
+        // dès que la chute dépasse 2 blocs (2,03, 2,05 et 2,11 oui, 1,25 non), en l'air ou à l'atterrissage.
+        if self.player.fall_distance > SHOULDER_DROP_FALL {
+            self.player.shoulder_drop = true;
         }
         if self.on_ground && self.player.fall_distance > 0.0 {
             self.on_hit_ground();

@@ -42,6 +42,8 @@ type survivalState struct {
 	second *botSession
 	// Repas terminé par le serveur (CompletedUsingItem, BDS) depuis le début de l'étape eat.
 	mealCompleted bool
+	// Entité apprivoisée (ActorEvent 7) depuis le début de l'étape tame.
+	tamed uint64
 }
 
 type survEntity struct {
@@ -61,6 +63,10 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 	switch p := pk.(type) {
 	case *packet.CompletedUsingItem:
 		b.surv.mealCompleted = true
+	case *packet.ActorEvent:
+		if p.EventType == packet.ActorEventTamingSucceeded {
+			b.surv.tamed = p.EntityRuntimeID
+		}
 	case *packet.AddActor:
 		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position, unique: p.EntityUniqueID}
 	case *packet.AddPlayer:
@@ -275,6 +281,36 @@ func (b *botSession) eat() string {
 // attackEntity frappe l'entité la plus proche du type donné avec l'objet tenu : regard vers elle, survol
 // (Interact « mouse over »), puis transaction d'attaque, comme scenario.go.
 func (b *botSession) attackEntity(kind string) string {
+	return b.clickEntity(kind, protocol.UseItemOnEntityActionAttack, "attaque")
+}
+
+// interactEntity : même geste en clic droit (transaction d'interaction) : don à un allay, graine au perroquet.
+func (b *botSession) interactEntity(kind string) string {
+	return b.clickEntity(kind, protocol.UseItemOnEntityActionInteract, "clic")
+}
+
+// tameEntity : graines données une à une à l'entité la plus proche du type jusqu'à son apprivoisement, comme
+// l'étape feed_until_tamed des scénarios (le tirage diffère d'un serveur à l'autre, pas le résultat).
+func (b *botSession) tameEntity(kind string) string {
+	b.mu.Lock()
+	b.surv.tamed = 0
+	b.mu.Unlock()
+	for try := 1; try <= 40; try++ {
+		if msg := b.interactEntity(kind); msg != "" {
+			return msg
+		}
+		time.Sleep(400 * time.Millisecond)
+		b.mu.Lock()
+		tamed := b.surv.tamed
+		b.mu.Unlock()
+		if tamed != 0 {
+			return ""
+		}
+	}
+	return "apprivoisement : " + kind + " toujours sauvage après 40 clics"
+}
+
+func (b *botSession) clickEntity(kind string, action int32, label string) string {
 	b.mu.Lock()
 	var rid uint64
 	var target mgl32.Vec3
@@ -289,7 +325,7 @@ func (b *botSession) attackEntity(kind string) string {
 	}
 	b.mu.Unlock()
 	if rid == 0 {
-		return "attaque : aucune entité " + kind + " connue"
+		return label + " : aucune entité " + kind + " connue"
 	}
 	center := target.Add(mgl32.Vec3{0, 0.9, 0})
 	b.lookAt(center)
@@ -302,7 +338,7 @@ func (b *botSession) attackEntity(kind string) string {
 	pos, slot := b.pos, b.held
 	b.mu.Unlock()
 	b.conn.WritePacket(&packet.InventoryTransaction{TransactionData: &protocol.UseItemOnEntityTransactionData{
-		TargetEntityRuntimeID: rid, ActionType: protocol.UseItemOnEntityActionAttack, HotBarSlot: int32(slot),
+		TargetEntityRuntimeID: rid, ActionType: action, HotBarSlot: int32(slot),
 		HeldItem: held, Position: pos, ClickedPosition: center,
 	}})
 	return ""

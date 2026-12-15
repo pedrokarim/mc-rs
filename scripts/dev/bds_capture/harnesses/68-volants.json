@@ -1,0 +1,566 @@
+{
+  "suite": "volants",
+  "description": "Perroquet, vex et allay mesurés contre BDS 1.26.70.3 : vols du perroquet sauvage, épaule (chute, retour, redémarrage), errance du vex, réserve et bloc musical de l'allay. Monde plat, joueur en créatif.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "perroquet-vols",
+      "domain": "mobs-volants",
+      "description": "Tirage de random_fly : 24 perroquets sauvages posés à 6 à 22 blocs du joueur, 40 s. Relevé : 0,38 décollage par seconde au sol pendant 5 s après l'apparition, puis 0,18 ; 0,19 pendant 3 s après un atterrissage, puis 0,05 ; aucun au-delà de 12 s au sol.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/summon parrot 6.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 10.5 -60 3.5"
+        },
+        {
+          "command": "/summon parrot 12.5 -60 7.5"
+        },
+        {
+          "command": "/summon parrot 13.5 -60 13.5"
+        },
+        {
+          "command": "/summon parrot 11.5 -60 19.5"
+        },
+        {
+          "command": "/summon parrot 2.5 -60 8.5"
+        },
+        {
+          "command": "/summon parrot 0.5 -60 12.5"
+        },
+        {
+          "command": "/summon parrot -3.5 -60 15.5"
+        },
+        {
+          "command": "/summon parrot -9.5 -60 17.5"
+        },
+        {
+          "command": "/summon parrot -5.5 -60 6.5"
+        },
+        {
+          "command": "/summon parrot -10.5 -60 6.5"
+        },
+        {
+          "command": "/summon parrot -15.5 -60 4.5"
+        },
+        {
+          "command": "/summon parrot -5.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot -9.5 -60 -2.5"
+        },
+        {
+          "command": "/summon parrot -11.5 -60 -6.5"
+        },
+        {
+          "command": "/summon parrot -12.5 -60 -12.5"
+        },
+        {
+          "command": "/summon parrot -10.5 -60 -18.5"
+        },
+        {
+          "command": "/summon parrot -1.5 -60 -7.5"
+        },
+        {
+          "command": "/summon parrot 0.5 -60 -11.5"
+        },
+        {
+          "command": "/summon parrot 4.5 -60 -14.5"
+        },
+        {
+          "command": "/summon parrot 10.5 -60 -16.5"
+        },
+        {
+          "command": "/summon parrot 6.5 -60 -5.5"
+        },
+        {
+          "command": "/summon parrot 11.5 -60 -6.5"
+        },
+        {
+          "command": "/summon parrot 16.5 -60 -3.5"
+        },
+        {
+          "wait": "40s"
+        }
+      ],
+      "compare": [
+        {
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "flights"
+          },
+          "tolerance": 0.35
+        }
+      ]
+    },
+    {
+      "name": "vex-errance",
+      "domain": "mobs-volants",
+      "description": "Vex sans cible (joueur en créatif) : 16 vex invoqués à 20 blocs, à 10 blocs du sol, 120 s ; distance finale moyenne à leur point d'apparition.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/summon vex 20.5 -50 0.5"
+        },
+        {
+          "command": "/summon vex 18.5 -50 8.5"
+        },
+        {
+          "command": "/summon vex 14.5 -50 14.5"
+        },
+        {
+          "command": "/summon vex 8.5 -50 18.5"
+        },
+        {
+          "command": "/summon vex 0.5 -50 20.5"
+        },
+        {
+          "command": "/summon vex -7.5 -50 18.5"
+        },
+        {
+          "command": "/summon vex -13.5 -50 14.5"
+        },
+        {
+          "command": "/summon vex -17.5 -50 8.5"
+        },
+        {
+          "command": "/summon vex -19.5 -50 0.5"
+        },
+        {
+          "command": "/summon vex -17.5 -50 -7.5"
+        },
+        {
+          "command": "/summon vex -13.5 -50 -13.5"
+        },
+        {
+          "command": "/summon vex -7.5 -50 -17.5"
+        },
+        {
+          "command": "/summon vex 0.5 -50 -19.5"
+        },
+        {
+          "command": "/summon vex 8.5 -50 -17.5"
+        },
+        {
+          "command": "/summon vex 14.5 -50 -13.5"
+        },
+        {
+          "command": "/summon vex 18.5 -50 -7.5"
+        },
+        {
+          "wait": "120s"
+        }
+      ],
+      "compare": [
+        {
+          "motion": {
+            "actor_type": "minecraft:vex",
+            "stat": "spread"
+          },
+          "tolerance": 0.3
+        }
+      ]
+    },
+    {
+      "name": "allay-reserve-mort",
+      "domain": "mobs-volants",
+      "description": "Allay tué avec 5 pierres taillées dans sa réserve (/replaceitem slot.inventory) et une pierre en main posée par commande : seule la réserve tombe, en une pile.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon allay 4.5 -59 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/replaceitem entity @e[type=allay] slot.inventory 0 cobblestone 5"
+        },
+        {
+          "command": "/replaceitem entity @e[type=allay] slot.weapon.mainhand 0 stone 1"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=allay]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages.*.Message"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.ItemType.NetworkID",
+            "Item.Stack.Count"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "allay-don-mort",
+      "domain": "mobs-volants",
+      "description": "Allay tué avec l'objet que le joueur lui a donné : l'objet tombe (BDS le marque WasPickedUp).",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon allay 2.5 -59 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "interact": "minecraft:allay"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=allay]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.ItemType.NetworkID",
+            "Item.Stack.Count"
+          ],
+          "order": "any"
+        }
+      ]
+    },
+    {
+      "name": "allay-lancer-un-par-un",
+      "domain": "mobs-volants",
+      "description": "Allay qui tient de la terre : deux terres au sol, il les ramasse et les rend au joueur une par une (un AddItemActor d'un objet par lancer).",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon allay 2.5 -59 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "interact": "minecraft:allay"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s -6.5 -60 0.5"
+        },
+        {
+          "command": "/setblock 8 -61 0 dirt"
+        },
+        {
+          "command": "/loot spawn 8.5 -60 0.5 mine 8 -61 0"
+        },
+        {
+          "command": "/loot spawn 8.5 -60 0.5 mine 8 -61 0"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/kill @e[type=allay]"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "any",
+          "label": "objets lancés, un par un"
+        }
+      ]
+    },
+    {
+      "name": "allay-bloc-musical",
+      "domain": "mobs-volants",
+      "description": "Allay qui a entendu un bloc musical, téléporté à 26 blocs : stay_near_noteblock le ramène à 4 blocs du bloc (vitesse 8), puis il erre autour.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/setblock 14 -60 1 air"
+        },
+        {
+          "command": "/setblock 14 -60 0 noteblock"
+        },
+        {
+          "command": "/summon allay 2.5 -59 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "interact": "minecraft:allay"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock 14 -60 1 redstone_block"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @e[type=allay] -12.5 -58 0.5"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/setblock 14 -60 1 air"
+        }
+      ],
+      "compare": [
+        {
+          "motion": {
+            "actor_type": "minecraft:allay",
+            "stat": "spread"
+          },
+          "tolerance": 0.3,
+          "label": "allay revenu au bloc musical (distance au point d'apparition)"
+        }
+      ]
+    },
+    {
+      "name": "perroquet-epaule",
+      "domain": "mobs-volants",
+      "description": "Perroquet apprivoisé : le joueur à 10 blocs, il le rejoint et monte sur son épaule. Une chute de 1,25 bloc ne le fait pas descendre, une chute de 2,5 blocs si (au-delà de 2 blocs) ; le joueur de nouveau à 10 blocs, il remonte. Au redémarrage, il est sauvegardé avec le groupe parrot_riding_player et remonte sur l'épaule au retour du joueur (SetActorData 56 puis SetActorLink de type 1) ; tué sur l'épaule, son lien est retiré après le RemoveActor du corps.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 10.5 -60 0.5"
+        },
+        {
+          "wait": "15s"
+        },
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/tp @s 10.5 -58.75 0.5"
+        },
+        {
+          "fall": true
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 10.5 -57.5 0.5"
+        },
+        {
+          "fall": true
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 20.5 -60 0.5"
+        },
+        {
+          "wait": "15s"
+        },
+        {
+          "restart": true
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        },
+        {
+          "console": "gamerule randomTickSpeed 0"
+        },
+        {
+          "console": "time set 6000"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/gamemode creative @s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "SetActorLink"
+          ],
+          "fields": [
+            "EntityLink.Type",
+            "EntityLink.Immediate",
+            "EntityLink.RiderInitiated"
+          ]
+        },
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:parrot",
+          "fields": [
+            "EntityMetadata.56"
+          ],
+          "order": "set"
+        }
+      ]
+    }
+  ]
+}

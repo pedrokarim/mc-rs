@@ -103,6 +103,8 @@ pub enum EntityRequest {
         radius: i32,
         effects: Vec<crate::effects::EffectInstance>,
     },
+    /// Note jouée par un bloc musical : les allays proches l'entendent (`entity_interact::allay::hear_note`).
+    NoteHeard { position: [i32; 3] },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.

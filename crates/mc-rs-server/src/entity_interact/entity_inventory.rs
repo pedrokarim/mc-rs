@@ -393,6 +393,18 @@ pub fn unpack_loot(mob: &mut MobEntity) {
 /// Objets que lâche la monture à sa mort : selle, corps, coffre et son contenu. Les retire de la
 /// monture.
 pub fn take_on_death(mob: &mut MobEntity) -> Vec<ItemStack> {
+    if mob.kind == MobKind::Allay {
+        // Relevé `volants_allay2` (BDS 1.26.70.3) : l'allay lâche sa réserve en une pile, et l'objet en main
+        // quand un joueur le lui a donné ; un objet mis en main par `/replaceitem` reste.
+        let mut drops: Vec<ItemStack> = std::mem::take(&mut mob.state.chest_items)
+            .into_iter()
+            .filter(|item| !item.is_air())
+            .collect();
+        if mob.state.owner.is_some() {
+            drops.extend(mob.equipment.mainhand.take().filter(|item| !item.is_air()));
+        }
+        return drops;
+    }
     if mob.kind == MobKind::HopperMinecart {
         return std::mem::take(&mut mob.state.chest_items)
             .into_iter()

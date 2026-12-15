@@ -31,6 +31,7 @@ pub fn play(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
     let instrument = physics::note_instrument(w.side(pos, Facing::Down)) as i32;
     let pitch = pitch(w, pos) as i32;
     w.sound_with_data("note", center(pos), (instrument << 8) | pitch);
+    w.spawn(crate::block::world::EntityRequest::NoteHeard { position: pos });
     true
 }
 

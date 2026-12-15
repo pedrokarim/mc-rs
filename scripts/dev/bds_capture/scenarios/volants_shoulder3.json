@@ -1,0 +1,166 @@
+[
+ {
+  "cmd": "gamerule doMobSpawning false"
+ },
+ {
+  "cmd": "gamerule doDaylightCycle false"
+ },
+ {
+  "cmd": "gamerule doWeatherCycle false"
+ },
+ {
+  "cmd": "gamerule randomTickSpeed 0"
+ },
+ {
+  "cmd": "time set 6000"
+ },
+ {
+  "cmd": "gamemode creative @a"
+ },
+ {
+  "cmd": "tp @a 0.5 -60 0.5"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "cmd": "kill @e[type=!player]"
+ },
+ {
+  "cmd": "clear @a"
+ },
+ {
+  "cmd": "give @a wheat_seeds 64"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "hold": 0
+ },
+ {
+  "cmd": "summon parrot 1.5 -60 0.5"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "feed"
+ },
+ {
+  "feed_until_tamed": {
+   "type": "minecraft:parrot",
+   "tries": 40,
+   "interval": 0.4
+  }
+ },
+ {
+  "mark": "follow1"
+ },
+ {
+  "cmd": "tp @a 7.5 -60 0.5"
+ },
+ {
+  "wait": 15
+ },
+ {
+  "cmd": "gamemode survival @a"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "mark": "fall_2_05"
+ },
+ {
+  "fall": {
+   "from": [
+    7.5,
+    -57.95,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "fall_2_2"
+ },
+ {
+  "fall": {
+   "from": [
+    7.5,
+    -57.8,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "follow2"
+ },
+ {
+  "cmd": "tp @a 13.5 -60 0.5"
+ },
+ {
+  "wait": 15
+ },
+ {
+  "mark": "fall_2_35"
+ },
+ {
+  "fall": {
+   "from": [
+    13.5,
+    -57.65,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "follow3"
+ },
+ {
+  "cmd": "tp @a 19.5 -60 0.5"
+ },
+ {
+  "wait": 15
+ },
+ {
+  "mark": "fall_2_2b"
+ },
+ {
+  "fall": {
+   "from": [
+    19.5,
+    -57.8,
+    0.5
+   ],
+   "floor": -60
+  }
+ },
+ {
+  "wait": 10
+ },
+ {
+  "mark": "follow4"
+ },
+ {
+  "cmd": "tp @a 25.5 -60 0.5"
+ },
+ {
+  "wait": 15
+ },
+ {
+  "mark": "end"
+ }
+]

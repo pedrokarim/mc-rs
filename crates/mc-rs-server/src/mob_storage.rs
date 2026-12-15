@@ -44,6 +44,11 @@ const SAVED_ATTRIBUTES: [&str; 3] = [
     "minecraft:horse.jump_strength",
 ];
 
+/// Objet en main donné par un joueur (allay qui a un propriétaire).
+fn given_by_player(mob: &MobEntity) -> bool {
+    mob.kind == MobKind::Allay && mob.state.owner.is_some() && mob.equipment.mainhand.is_some()
+}
+
 impl MobEntity {
     /// Le mob est sauvegardé avec le monde (le dragon de l'End est géré par le combat, à part).
     pub(crate) fn saved_with_world(&self) -> bool {
@@ -93,6 +98,27 @@ impl MobEntity {
         );
         self.save_variants(&mut c);
         self.save_links(&mut c, start);
+        if self.kind == MobKind::Parrot && self.state.shoulder_owner.is_some() {
+            // Perroquet sur une épaule, sauvegardé par BDS 1.26.70.3 (relevé `volants_shoulder`) avec ses groupes :
+            // c'est `parrot_riding_player` qui le fait remonter sur l'épaule de son propriétaire au retour.
+            const COLORS: [&str; 5] = ["red", "blue", "green", "cyan", "silver"];
+            let variant = state::meta_int(&self.base, keys::VARIANT).unwrap_or(0);
+            let color = COLORS.get(variant as usize).copied().unwrap_or("red");
+            let groups = [
+                "+minecraft:parrot".to_owned(),
+                format!("+minecraft:parrot_{color}"),
+                "+minecraft:parrot_adult".to_owned(),
+                "-minecraft:parrot_wild".to_owned(),
+                "+minecraft:parrot_tame".to_owned(),
+                "-minecraft:parrot_not_riding_player".to_owned(),
+                "+minecraft:parrot_riding_player".to_owned(),
+            ];
+            put(
+                &mut c,
+                "definitions",
+                NbtTag::List(groups.into_iter().map(NbtTag::String).collect()),
+            );
+        }
         if self.zombie_rider {
             // cx-chevaux-definitions-bds : le groupe du cavalier survit à la descente de selle.
             put(
@@ -234,6 +260,21 @@ impl MobEntity {
             .collect();
         put(c, "Attributes", NbtTag::List(attributes));
         put(c, "Air", NbtTag::Short(self.air));
+        if self.kind == MobKind::Allay {
+            // Réserve de l'allay (`minecraft:inventory` d'une case) : sauvegarde de BDS 1.26.70.3, la case est
+            // écrite même vide.
+            let stack = self
+                .state
+                .chest_items
+                .first()
+                .cloned()
+                .unwrap_or(ItemStack::AIR);
+            put(
+                c,
+                "ChestItems",
+                NbtTag::List(vec![n::chest_slot(0, &stack)]),
+            );
+        }
         let eq = &self.equipment;
         let armor = eq
             .armor
@@ -242,11 +283,12 @@ impl MobEntity {
             .chain([n::slot(eq.body.as_ref())])
             .collect();
         put(c, "Armor", NbtTag::List(armor));
-        put(
-            c,
-            "Mainhand",
-            NbtTag::List(vec![n::slot(eq.mainhand.as_ref())]),
-        );
+        let mut mainhand = n::slot(eq.mainhand.as_ref());
+        if let (NbtTag::Compound(item), true) = (&mut mainhand, given_by_player(self)) {
+            // Objet donné par le joueur à l'allay : BDS 1.26.70.3 le marque ramassé (relevé `volants_allay2`).
+            put(item, "WasPickedUp", NbtTag::Byte(1));
+        }
+        put(c, "Mainhand", NbtTag::List(vec![mainhand]));
         put(
             c,
             "Offhand",
@@ -443,6 +485,12 @@ impl MobEntity {
         });
         self.persistence_required =
             (self.natural.is_some() || self.zombie_rider) && n::flag(c, "Persistent");
+        if self.kind == MobKind::Allay {
+            self.state.chest_items = n::read_chest(c, 1, 0)
+                .into_iter()
+                .filter(|item| !item.is_air())
+                .collect();
+        }
         for tag in n::list(c, "Attributes") {
             let NbtTag::Compound(t) = tag else {
                 continue;
@@ -612,6 +660,12 @@ impl MobEntity {
             let color = self.state.color;
             crate::entity_interact::animals::set_tamed(self, owner);
             self.state.color = color;
+            let riding = n::list(c, "definitions").iter().any(|tag| {
+                matches!(tag, NbtTag::String(group) if group == "+minecraft:parrot_riding_player")
+            });
+            if self.kind == MobKind::Parrot && riding && owner != -1 {
+                self.state.shoulder_owner = Some(owner);
+            }
         }
         let s = &self.state;
         let flags = [

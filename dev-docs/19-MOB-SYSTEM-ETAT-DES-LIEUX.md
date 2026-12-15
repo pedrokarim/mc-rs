@@ -488,8 +488,18 @@ identique (0,503 bloc par tick au contact, trois coups pour tuer le joueur). Le 
 - le vex : cible cherchée à 70 blocs et gardée à 16, comme BDS ; reste l’errance sans cible, que BDS
   éloigne plus souvent du joueur.
 
-Restent le tirage des vols du perroquet sauvage, la descente de l’épaule et la sauvegarde du perroquet posé.
-L’imitation des monstres par le perroquet ne passe pas par le serveur.
+Le 15 décembre, suite `volants` du banc (`harnesses/68-volants.json`, 7 harnais sur 7) :
+- perroquet : tirage des vols selon le temps passé au sol (150 décollages relevés), descente de l’épaule au-delà
+  de 2 blocs de chute, sauvegarde du perroquet posé et retour sur l’épaule au retour du joueur, lien retiré à sa
+  mort ;
+- vex : errance sans cible dans la tolérance du banc (16 vex, 120 s), sans changement du code ;
+- allay : réserve sauvegardée (`ChestItems`) et lâchée à la mort avec l’objet donné, `/replaceitem
+  slot.inventory`, bloc musical (dépôt des objets au bloc, retour vers le bloc), un objet par lancer.
+
+Reste surtout le chemin de `follow_owner` : le perroquet de BDS suit son maître de nœud en nœud et remonte sur
+l’épaule 7 à 21 s après en être descendu, celui de mc-rs vole droit et remonte en 6 s. Restent aussi l’immunité
+de l’allay aux coups de son propriétaire et son son `item_thrown`. L’imitation des monstres par le perroquet ne
+passe pas par le serveur.
 
 ## Chevaux zombies
 
