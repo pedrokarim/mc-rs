@@ -2243,6 +2243,8 @@ pub struct Corpse {
     pub xp: Option<([f32; 3], u32)>,
     /// Slime qui se divise au retrait du corps : espèce, position de la mort, taille des enfants.
     split: Option<(MobKind, [f32; 3], u8)>,
+    /// Mob qui apparaît à la place du corps (villageois relevé en zombie-villageois, zombie-villageois guéri).
+    pub replacement: Option<Box<crate::zombification::Replacement>>,
 }
 
 impl Default for MobEntityManager {
@@ -2598,6 +2600,68 @@ impl MobEntityManager {
     /// Insère un mob déjà préparé (bateau posé, villageois converti…) avec son IA.
     pub fn insert(&mut self, entity: MobEntity) {
         self.insert_with_ai(entity);
+    }
+
+    /// Remplace le corps du mob `runtime_id`, mort à ce tick, par `replacement` au bout de `ticks` ticks.
+    /// Faux s'il n'y a pas de corps.
+    pub fn replace_corpse(
+        &mut self,
+        runtime_id: u64,
+        replacement: crate::zombification::Replacement,
+        ticks: u32,
+    ) -> bool {
+        let Some(corpse) = self
+            .corpses
+            .iter_mut()
+            .find(|c| c.unique == runtime_id as i64)
+        else {
+            return false;
+        };
+        corpse.ticks = ticks;
+        corpse.replacement = Some(Box::new(replacement));
+        true
+    }
+
+    /// Guérisons des zombies-villageois de la dimension (`zombification`) : son « remedy », décompte, puis
+    /// villageois rendu par le chemin des corps (RemoveActor, puis AddActor et son « unfect »).
+    fn tick_cures(&mut self, chunk_cache: &mut ChunkCache, sounds: &mut Vec<(i32, Vec<u8>)>) {
+        use crate::zombification::{self, CureTick};
+        let dimension = chunk_cache.dimension();
+        let ids: Vec<u64> = self
+            .entities
+            .iter()
+            .filter(|(_, e)| e.base.dimension == dimension && e.state.cure.is_some())
+            .map(|(&id, _)| id)
+            .collect();
+        for id in ids {
+            let Some(mob) = self.entities.get_mut(&id) else {
+                continue;
+            };
+            match zombification::tick_cure(mob, chunk_cache) {
+                CureTick::Wait => {}
+                CureTick::Remedy(bytes) => sounds.push((dimension, bytes)),
+                CureTick::Done => {
+                    self.ai.remove(&id);
+                    let Some(zombie) = self.entities.remove(&id) else {
+                        continue;
+                    };
+                    let replacement = zombification::Replacement {
+                        mob: zombification::cured_villager(&zombie),
+                        sound: Some(zombification::unfect_sound(&zombie)),
+                    };
+                    self.corpses.push(Corpse {
+                        unique: id as i64,
+                        dimension,
+                        remove: zombie.remove_packet(),
+                        dismount: None,
+                        ticks: 1,
+                        xp: None,
+                        split: None,
+                        replacement: Some(Box::new(replacement)),
+                    });
+                }
+            }
+        }
     }
 
     /// Soigne un mob (golem de fer réparé, effets) ; renvoie l'UpdateAttributes à diffuser.
@@ -2999,6 +3063,7 @@ impl MobEntityManager {
                 ticks: if vehicle { 1 } else { CORPSE_TICKS },
                 xp: None,
                 split: slime_split,
+                replacement: None,
             });
         }
         let update_attributes_packet = if !died {
@@ -3111,6 +3176,31 @@ impl MobEntityManager {
         let mut viewer_packets = Vec::new();
         let mut bee_requests = Vec::new();
         let ids = self.entities.keys().copied().collect::<Vec<_>>();
+        // Joueurs, plus les villageois et marchands vivants de la dimension : cibles des espèces qui les chassent
+        // (`ai::species::villager_target`).
+        let dimension = chunk_cache.dimension();
+        let hunted: Vec<PlayerSnapshot> = players
+            .iter()
+            .copied()
+            .chain(
+                self.entities
+                    .values()
+                    .filter(|e| {
+                        e.base.dimension == dimension
+                            && matches!(e.kind, MobKind::Villager | MobKind::WanderingTrader)
+                            && e.health() > 0.0
+                    })
+                    .map(|e| PlayerSnapshot {
+                        runtime_id: e.base.entity_runtime_id,
+                        position: e.base.position,
+                        gamemode: 0,
+                        alive: true,
+                        held_item: 0,
+                        look_dir: [0.0, 0.0, 1.0],
+                        mob: true,
+                    }),
+            )
+            .collect();
         // Effets de statut (`mob_effects`), un tick de jeu pour chaque mob.
         for id in &ids {
             let Some(entity) = self.entities.get_mut(id) else {
@@ -3351,10 +3441,15 @@ impl MobEntityManager {
                 let bat_flags = [entity_flags::RESTING, entity_flags::MOVING];
                 let before_bat = (entity.kind == MobKind::Bat)
                     .then(|| bat_flags.map(|bit| entity.base.has_entity_flag(bit)));
+                let targets = if crate::ai::species::villager_target(entity.kind).is_some() {
+                    &hunted
+                } else {
+                    players
+                };
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
-                    players,
+                    targets,
                     chunk_cache,
                     &mut attack_requests,
                 );
@@ -3772,6 +3867,7 @@ impl MobEntityManager {
         metadata_updates.append(&mut spells.metadata);
         damage_requests.append(&mut spells.damage);
 
+        self.tick_cures(chunk_cache, &mut sounds);
         // Corps des mobs morts de cette dimension, retirés à la fin de l'animation de mort.
         let dimension = chunk_cache.dimension();
         let mut corpses_removed = Vec::new();
@@ -4221,6 +4317,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
 
         // Avant d'être frappé : le loup ne cible pas le joueur.
@@ -4778,6 +4875,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [1.0, 0.0, 0.0],
+            mob: false,
         }];
         for _ in 0..20 {
             mobs.tick(&mut cache, &players, true);
@@ -4792,6 +4890,31 @@ mod tests {
             far = far.max(x(&mobs));
         }
         assert!(far > before + 0.3, "recul : {before} -> {far}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Un zombie vise et frappe le villageois proche, sans joueur dans le monde (`ai::species::villager_target`).
+    #[test]
+    fn zombie_hunts_a_villager() {
+        let (mut cache, dir) = temp_cache("zombie-hunts-villager");
+        for x in -6..=6 {
+            for z in -6..=6 {
+                cache.set_block(x, 63, z, BLOCKS.stone);
+            }
+        }
+        let mut mobs = MobEntityManager::new();
+        mobs.spawn(MobKind::Zombie, [3.5, 64.0, 0.5]);
+        let villager = mobs
+            .spawn(MobKind::Villager, [0.5, 64.0, 0.5])
+            .base
+            .entity_runtime_id;
+        let struck = (0..200).any(|_| {
+            mobs.tick(&mut cache, &[], false)
+                .attack_requests
+                .iter()
+                .any(|e| matches!(e, crate::ai::AiEffect::Attack { target_runtime_id, .. } if *target_runtime_id == villager))
+        });
+        assert!(struck, "le zombie n'a pas frappé le villageois");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -4816,6 +4939,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [1.0, 0.0, 0.0],
+            mob: false,
         }];
         let warning = |bytes: &[u8]| {
             bytes

@@ -177,6 +177,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         };
         group.tick(
             &mut memory,

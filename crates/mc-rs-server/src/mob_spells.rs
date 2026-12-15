@@ -825,6 +825,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let first = mobs.tick(&mut cache, &players, true);
         assert!(mobs.get(evoker).unwrap().spell.casting());

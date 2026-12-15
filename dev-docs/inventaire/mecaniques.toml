@@ -561,9 +561,9 @@ evidence = "crates/mc-rs-server/src/mob_spawner.rs (test des règles sans MobKin
 [[mechanic]]
 group = "Villages"
 name = "Zombification et guérison des villageois"
-status = "absent"
-detail = "un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Absent) ; dev-docs/07-ENTITY-SYSTEM.md (Absent)"
+status = "partiel"
+detail = "zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; restent la remise appliquée aux prix, la sauvegarde des offres gardées et de la guérison, le noyé limité à l'eau et à la nuit"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Zombification et guérison des villageois) ; dev-docs/07-ENTITY-SYSTEM.md (Zombification et guérison) ; scripts/dev/bds_capture/harnesses/73-zombification.json"
 
 # ── Dimensions ────────────────────────────────────────────────────────────────────────────────────
 

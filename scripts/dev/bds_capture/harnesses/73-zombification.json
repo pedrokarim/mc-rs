@@ -1,0 +1,532 @@
+{
+  "suite": "zombification",
+  "description": "Villageois tué par un zombie et zombie-villageois guéri, relevés sur BDS 1.26.70.3 : chance de conversion selon la difficulté, ce que garde le zombie-villageois, début et fin de la guérison par une pomme d’or sous Faiblesse.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "tick_distance": 8
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "time set 18000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "conversion-difficile",
+      "domain": "villageois",
+      "description": "En difficile, un villageois tué par un zombie se relève toujours en zombie-villageois, deux ticks après sa mort, avec son métier, son niveau maximal et son expérience. Villageois mis à 1 point de vie, un coup suffit.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/difficulty hard"
+        },
+        {
+          "command": "/time set 18000"
+        },
+        {
+          "command": "/tp @s 3000.5 -60 -6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 2998 -60 -2 3014 -57 2 air"
+        },
+        {
+          "command": "/fill 2999 -60 -1 3002 -58 1 glass"
+        },
+        {
+          "command": "/fill 3000 -60 0 3001 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3000.5 -60 0.5 0 0 minecraft:become_librarian"
+        },
+        {
+          "command": "/fill 3003 -60 -1 3006 -58 1 glass"
+        },
+        {
+          "command": "/fill 3004 -60 0 3005 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3004.5 -60 0.5 0 0 minecraft:become_librarian"
+        },
+        {
+          "command": "/fill 3007 -60 -1 3010 -58 1 glass"
+        },
+        {
+          "command": "/fill 3008 -60 0 3009 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3008.5 -60 0.5 0 0 minecraft:become_librarian"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/damage @e[type=villager] 19"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon zombie 3001.5 -60 0.5"
+        },
+        {
+          "command": "/summon zombie 3005.5 -60 0.5"
+        },
+        {
+          "command": "/summon zombie 3009.5 -60 0.5"
+        },
+        {
+          "wait": "6s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "zombie-villageois apparu",
+          "packets": [
+            "AddActor"
+          ],
+          "where": {
+            "EntityType": "minecraft:zombie_villager_v2"
+          },
+          "fields": [
+            "EntityType",
+            "EntityMetadata.2",
+            "EntityMetadata.102",
+            "EntityMetadata.103"
+          ],
+          "order": "any"
+        },
+        {
+          "label": "villageois morts",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:villager_v2",
+          "where": {
+            "EventType": 3
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "conversion-facile",
+      "domain": "villageois",
+      "description": "En facile, le villageois tué par un zombie meurt sans se relever (0 sur 8 chez BDS).",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/difficulty easy"
+        },
+        {
+          "command": "/time set 18000"
+        },
+        {
+          "command": "/tp @s 3100.5 -60 -6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 3098 -60 -2 3114 -57 2 air"
+        },
+        {
+          "command": "/fill 3099 -60 -1 3102 -58 1 glass"
+        },
+        {
+          "command": "/fill 3100 -60 0 3101 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3100.5 -60 0.5 0 0 minecraft:become_farmer"
+        },
+        {
+          "command": "/fill 3103 -60 -1 3106 -58 1 glass"
+        },
+        {
+          "command": "/fill 3104 -60 0 3105 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3104.5 -60 0.5 0 0 minecraft:become_farmer"
+        },
+        {
+          "command": "/fill 3107 -60 -1 3110 -58 1 glass"
+        },
+        {
+          "command": "/fill 3108 -60 0 3109 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3108.5 -60 0.5 0 0 minecraft:become_farmer"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/damage @e[type=villager] 19"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon zombie 3101.5 -60 0.5"
+        },
+        {
+          "command": "/summon zombie 3105.5 -60 0.5"
+        },
+        {
+          "command": "/summon zombie 3109.5 -60 0.5"
+        },
+        {
+          "wait": "6s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "aucun zombie-villageois",
+          "packets": [
+            "AddActor"
+          ],
+          "where": {
+            "EntityType": "minecraft:zombie_villager_v2"
+          },
+          "order": "count"
+        },
+        {
+          "label": "villageois morts",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:villager_v2",
+          "where": {
+            "EventType": 3
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "conversion-bebe",
+      "domain": "villageois",
+      "description": "Un petit villageois tué en difficile devient un petit zombie-villageois (drapeau BABY, échelle 0,5).",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/difficulty hard"
+        },
+        {
+          "command": "/time set 18000"
+        },
+        {
+          "command": "/tp @s 3200.5 -60 -6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 3198 -60 -2 3210 -57 2 air"
+        },
+        {
+          "command": "/fill 3199 -60 -1 3202 -58 1 glass"
+        },
+        {
+          "command": "/fill 3200 -60 0 3201 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3200.5 -60 0.5 0 0 minecraft:entity_born"
+        },
+        {
+          "command": "/fill 3203 -60 -1 3206 -58 1 glass"
+        },
+        {
+          "command": "/fill 3204 -60 0 3205 -59 0 air"
+        },
+        {
+          "command": "/summon villager 3204.5 -60 0.5 0 0 minecraft:entity_born"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/damage @e[type=villager] 19"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon zombie 3201.5 -60 0.5"
+        },
+        {
+          "command": "/summon zombie 3205.5 -60 0.5"
+        },
+        {
+          "wait": "6s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "petit zombie-villageois",
+          "packets": [
+            "AddActor"
+          ],
+          "where": {
+            "EntityType": "minecraft:zombie_villager_v2"
+          },
+          "fields": [
+            "EntityType",
+            "EntityMetadata.38"
+          ],
+          "order": "any"
+        },
+        {
+          "label": "villageois morts",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:villager_v2",
+          "where": {
+            "EventType": 3
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "guerison-debut",
+      "domain": "villageois",
+      "description": "Pomme d’or donnée à un zombie-villageois sous Faiblesse : Faiblesse remplacée par Force (clé 131 de 36 à 10) dans le même SetActorData que les drapeaux SHAKING et TRANSFORMING (non comparés : mc-rs pose NO_AI sur tous ses mobs), puis le son « remedy » au tick suivant.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/difficulty normal"
+        },
+        {
+          "command": "/time set 18000"
+        },
+        {
+          "command": "/tp @s 3300.5 -60 -6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 3296 -60 -6 3304 -56 6 air"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 3299 -60 -1 3301 -58 1 glass"
+        },
+        {
+          "command": "/setblock 3300 -60 0 air"
+        },
+        {
+          "command": "/setblock 3300 -59 0 air"
+        },
+        {
+          "command": "/setblock 3300 -60 -1 air"
+        },
+        {
+          "command": "/summon zombie_villager 3300.5 -60 0.5 0 0 minecraft:become_cleric"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @e[type=zombie_villager] weakness 300 0"
+        },
+        {
+          "command": "/give @s golden_apple 1"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/tp @s 3300.5 -60 -1.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "interact": "minecraft:zombie_villager_v2"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "Faiblesse visible",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:zombie_villager_v2",
+          "where": {
+            "EntityMetadata.131": 36
+          },
+          "fields": [
+            "EntityMetadata.131"
+          ],
+          "order": "count"
+        },
+        {
+          "label": "Faiblesse remplacée par Force avec les drapeaux",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:zombie_villager_v2",
+          "where": {
+            "EntityMetadata.131": 10
+          },
+          "fields": [
+            "EntityMetadata.131"
+          ],
+          "order": "count"
+        },
+        {
+          "label": "son remedy",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "SoundType": "remedy"
+          },
+          "fields": [
+            "SoundType",
+            "EntityType",
+            "Position"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "guerison-fin",
+      "domain": "villageois",
+      "description": "Au bout de 180 à 300 s, le zombie-villageois guéri redevient un villageois du même métier, avec les remises de guérison (clés 114 et 115 à −25 et −20), et le son « unfect ».",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/difficulty normal"
+        },
+        {
+          "command": "/time set 18000"
+        },
+        {
+          "command": "/tp @s 3400.5 -60 -6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 3396 -60 -6 3404 -56 6 air"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 3399 -60 -1 3401 -58 1 glass"
+        },
+        {
+          "command": "/setblock 3400 -60 0 air"
+        },
+        {
+          "command": "/setblock 3400 -59 0 air"
+        },
+        {
+          "command": "/setblock 3400 -60 -1 air"
+        },
+        {
+          "command": "/summon zombie_villager 3400.5 -60 0.5 0 0 minecraft:become_cleric"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @e[type=zombie_villager] weakness 300 0"
+        },
+        {
+          "command": "/give @s golden_apple 1"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/tp @s 3400.5 -60 -1.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "interact": "minecraft:zombie_villager_v2"
+        },
+        {
+          "wait": "305s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "villageois rendu",
+          "packets": [
+            "AddActor"
+          ],
+          "where": {
+            "EntityType": "minecraft:villager_v2"
+          },
+          "fields": [
+            "EntityType",
+            "EntityMetadata.2",
+            "EntityMetadata.114",
+            "EntityMetadata.115"
+          ]
+        },
+        {
+          "label": "son unfect",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "SoundType": "unfect"
+          },
+          "fields": [
+            "SoundType",
+            "EntityType"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -576,6 +576,36 @@ coups dans les huit premières secondes de poursuite. BDS en porte six et dépla
 le joueur côté serveur lors du recul. [Mesures en salle et paramètres de
 la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 
+## Zombification et guérison des villageois
+
+Relevé sur BDS 1.26.70.3 par deux sondes, puis rejoué par la suite de parité `zombification`
+(`73-zombification.json`). Code : `mob_vs_mob.rs`, `zombification.rs`, `ai/species.rs` (`villager_target`).
+
+Le zombie, la momie et le noyé visent les villageois et les marchands ambulants à 35 blocs (20 pour le noyé) sans
+les voir ; le zombie-villageois les range avec les joueurs. Le coup suit le chemin des dégâts des mobs : 3 points
+par coup, quelle que soit la difficulté (sept coups pour tuer un villageois en facile, normal et difficile), sans
+orbe d'expérience puisque le tueur n'est pas un joueur.
+
+Un villageois tué par un mob de la famille `zombie` se relève en zombie-villageois selon la difficulté : jamais
+en facile (0 sur 8), une fois sur deux en normal (5 sur 10), toujours en difficile (8 adultes et 4 petits).
+La mort se joue comme d'habitude (ActorEvent 3, équipement vidé), puis deux ticks plus tard BDS retire le corps et
+envoie l'AddActor du zombie-villageois dans le même lot, à la même place et tourné de la même façon, sans son
+« spawn ». Le zombie-villageois garde le métier (clé 2), le type de biome (43), le niveau maximal (102),
+l'expérience (103), l'apparence (104) et l'âge (BABY, échelle 0,5) ; mc-rs garde aussi ses offres pour la guérison.
+
+La guérison demande l'effet Faiblesse et une pomme d'or (bouton `action.interact.cure`, pomme consommée en
+survie). Faiblesse est remplacée par Force dans la clé 131 (36 puis 10), sans paquet MobEffect, dans le même
+SetActorData que les drapeaux SHAKING (40) et TRANSFORMING (55) ; le son « remedy » part au tick suivant, au
+centre du mob. Douze guérisons ont duré de 192 à 297 s, dans les 180 à 300 s de la définition (100 s plus un
+tirage entre 80 et 200 s). Les barreaux de fer à moins de 4 blocs n'ont pas changé la durée de façon mesurable
+(239 s en moyenne avec, 246 s sans) : la définition ne les fait jouer qu'à un tick sur cent. Au terme, le
+zombie-villageois est retiré, le villageois apparaît avec le même métier, les clés 114 et 115 à −25 et −20
+(remises de guérison) et le son « unfect » du zombie-villageois.
+
+Restent : la remise appliquée aux prix (aucun villageois guéri n'a ouvert d'écran d'échange pendant la sonde),
+la sauvegarde des données gardées et de la guérison en cours, le noyé qui ne vise un villageois que dans l'eau
+ou la nuit, et les golems et bébés tortues comme cibles des zombies.
+
 ## Écarts mesurés qui restent
 
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
@@ -631,11 +661,9 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 ## Absent
 
 - Sept règles d’apparition sans `MobKind` (voir 18-MOB-AI).
-- Guérison du villageois zombie (faiblesse puis pomme d'or), qui peut maintenant s'appuyer sur les effets
-  des mobs.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
   seulement le joueur),
-  `nearest_attackable_target` hors joueurs, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
+  `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
   `mount_pathing`.
 - Hitbox en plusieurs parties (dragon, wither), portes dans la recherche
   de route.

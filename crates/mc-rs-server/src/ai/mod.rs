@@ -51,6 +51,9 @@ pub struct PlayerSnapshot {
     pub held_item: i32,
     /// Vecteur de visée du joueur (normalisé) — pour le creaking (figé au regard).
     pub look_dir: [f32; 3],
+    /// Cible qui est un mob (villageois, marchand) et non un joueur : pas de mode de jeu, et la vue n'est
+    /// exigée que si l'espèce qui la cherche l'exige (`must_see` de `nearest_attackable_target`).
+    pub mob: bool,
 }
 
 impl PlayerSnapshot {
@@ -623,6 +626,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         };
         let creative = PlayerSnapshot {
             gamemode: 1,

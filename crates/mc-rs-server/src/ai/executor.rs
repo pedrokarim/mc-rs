@@ -1776,6 +1776,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
         exec.on_start(&mut memory, &mut base);
@@ -1817,6 +1818,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
 
@@ -1913,6 +1915,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut looks = Vec::new();
         for _ in 0..6 {
@@ -1978,6 +1981,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
         let mut alive = true;
@@ -2013,6 +2017,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
         for _ in 0..10 {
@@ -2086,6 +2091,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [-1.0, 0.0, 0.0],
+            mob: false,
         }];
         {
             let mut ctx = ExecCtx {
@@ -2105,6 +2111,7 @@ mod tests {
         // Même joueur mais regardant ailleurs (+X) → le creaking fonce.
         let away = vec![PlayerSnapshot {
             look_dir: [1.0, 0.0, 0.0],
+            mob: false,
             ..watching[0]
         }];
         let mut ctx = ExecCtx {
@@ -2134,6 +2141,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
         for _ in 0..4 {
@@ -2166,6 +2174,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut effects = Vec::new();
         for _ in 0..4 {
@@ -2202,6 +2211,7 @@ mod tests {
             alive: true,
             held_item: wheat,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         {
             let mut ctx = ExecCtx {
@@ -2240,6 +2250,7 @@ mod tests {
         let empty = vec![PlayerSnapshot {
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
             ..holding[0]
         }];
         let mut ctx = ExecCtx {

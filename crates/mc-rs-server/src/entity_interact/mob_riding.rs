@@ -526,6 +526,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         };
         let hit = (0..100).find_map(|_| {
             mobs.tick(&mut cache, &[player], false)

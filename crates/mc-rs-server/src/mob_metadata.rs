@@ -117,6 +117,17 @@ fn typed_nbt(v: &serde_json::Value) -> Option<NbtTag> {
 /// apparaît : laisse (37), 0 chez BDS et -1 chez mc-rs.
 const TEMPLATE_WINS: [u32; 1] = [37];
 
+/// Drapeaux propres à l'individu relevé, retirés du modèle : le zombie-villageois de `mobs_summon.json` était un
+/// petit (BABY), alors qu'un zombie-villageois invoqué est adulte 95 fois sur 100 (`minecraft:entity_spawned`).
+// shortcut: les modèles du dauphin, de l'ocelot et du loup portent aussi BABY, à vérifier sur BDS (invocation
+// sans événement) avant de le leur retirer ; le têtard, toujours petit, le garde.
+fn individual_flags(identifier: &str) -> i64 {
+    match identifier {
+        "minecraft:zombie_villager_v2" => mc_rs_proto::packets::player::entity_flags::BABY,
+        _ => 0,
+    }
+}
+
 /// Complète les métadonnées `metadata` d'un mob `identifier` par le modèle de BDS : chaque clé absente
 /// est ajoutée, les drapeaux du modèle s'ajoutent à ceux déjà posés, et les clés que BDS n'envoie pas
 /// (84, texte du score) sont retirées.
@@ -125,11 +136,12 @@ pub fn apply(identifier: &str, metadata: &mut Vec<(u32, u32, MetadataValue)>) {
         return;
     };
     metadata.retain(|(k, _, _)| template.iter().any(|(key, _, _)| key == k));
+    let individual = individual_flags(identifier);
     for (key, ty, value) in template {
         match metadata.iter_mut().find(|(k, _, _)| k == key) {
             Some((_, _, MetadataValue::Long(mine))) if FLAG_KEYS.contains(key) => {
                 if let MetadataValue::Long(bds) = value {
-                    *mine |= *bds;
+                    *mine |= if *key == 0 { *bds & !individual } else { *bds };
                 }
             }
             Some(entry) if TEMPLATE_WINS.contains(key) => entry.2 = value.clone(),

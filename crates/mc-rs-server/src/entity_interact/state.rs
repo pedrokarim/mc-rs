@@ -100,6 +100,33 @@ pub enum Profession {
     Nitwit = 14,
 }
 
+impl Profession {
+    /// Métier d'une variante (clé 2), celle du villageois comme celle du zombie-villageois.
+    pub fn from_variant(variant: i32) -> Option<Self> {
+        use Profession::*;
+        const ALL: [Profession; 15] = [
+            Unskilled,
+            Farmer,
+            Fisherman,
+            Shepherd,
+            Fletcher,
+            Librarian,
+            Cartographer,
+            Cleric,
+            Armorer,
+            Weaponsmith,
+            Toolsmith,
+            Butcher,
+            Leatherworker,
+            Mason,
+            Nitwit,
+        ];
+        usize::try_from(variant)
+            .ok()
+            .and_then(|i| ALL.get(i).copied())
+    }
+}
+
 /// Données de commerce d'un villageois ou d'un marchand ambulant.
 #[derive(Clone, Debug)]
 pub struct VillagerData {
@@ -187,6 +214,13 @@ pub struct MobState {
     /// Perroquet sur l'épaule d'un joueur : son identifiant unique, gardé dans la sauvegarde (groupe
     /// `parrot_riding_player`) pour qu'il y remonte à son retour.
     pub shoulder_owner: Option<i64>,
+    /// Zombie-villageois né d'un villageois : ses données de commerce, rendues à la guérison
+    /// (`keep_level`, voir `crate::zombification`).
+    // shortcut: ni ces données ni la guérison en cours ne sont sauvegardées (mob_storage), à ajouter avec la
+    // sauvegarde des villageois.
+    pub former_villager: Option<Box<VillagerData>>,
+    /// Guérison en cours (pomme d'or donnée sous Faiblesse).
+    pub cure: Option<crate::zombification::Cure>,
 }
 
 impl MobState {
@@ -293,6 +327,11 @@ impl MobState {
                     let variant = rng.gen_range(0..if kind == MobKind::Cat { 11 } else { 5 });
                     set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(variant));
                 }
+            }
+            // Sans métier tant qu'un événement ne lui en donne pas (BDS 1.26.70.3 : variante 0 pour un petit
+            // zombie-villageois, le modèle de `mob_metadata` porte celle de l'individu relevé).
+            MobKind::ZombieVillager => {
+                set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(0));
             }
             MobKind::Villager | MobKind::WanderingTrader => {
                 let wandering = kind == MobKind::WanderingTrader;

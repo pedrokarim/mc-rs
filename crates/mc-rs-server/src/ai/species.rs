@@ -238,6 +238,21 @@ fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
     Some((start + edges, stop + edges))
 }
 
+/// Villageois et marchand ambulant comme cibles (`entity_types` de `nearest_attackable_target`, bedrock-samples
+/// 1.26.70.3) : `max_dist` et `must_see`. Zombie et momie les cherchent à 35 blocs sans les voir, le noyé à 20 ; le
+/// zombie-villageois `_v2` les range avec les joueurs, à 35 blocs, et les voit donc comme il voit un joueur.
+// shortcut: pillard, vindicateur, évocateur, ravageur et vex visent aussi les villageois, à ajouter avec les raids.
+// shortcut: le noyé ne vise un villageois que dans l'eau ou la nuit, et aucun de ces zombies ne vise encore les
+// golems ni les bébés tortues, à ajouter quand les mobs se battront entre eux hors des villageois.
+pub fn villager_target(kind: MobKind) -> Option<(f64, bool)> {
+    match kind {
+        MobKind::Zombie | MobKind::Husk => Some((35.0, false)),
+        MobKind::Drowned => Some((20.0, false)),
+        MobKind::ZombieVillager => Some((35.0, true)),
+        _ => None,
+    }
+}
+
 /// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
@@ -263,6 +278,9 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
         NearestPlayerSensor::new(target_kind.sight_range(), 0.0, scan_interval(target_kind));
     if let Some(limit) = kind.hostile_below_brightness() {
         sensor = sensor.with_brightness_limit(limit);
+    }
+    if let Some((max_dist, must_see)) = villager_target(kind) {
+        sensor = sensor.with_mob_targets(max_dist, must_see);
     }
     if kind == MobKind::Vex {
         // Yeux à 0,85 de la hauteur (0,8 bloc) : sur BDS, un muret de deux blocs entre le vex et le joueur l'empêche

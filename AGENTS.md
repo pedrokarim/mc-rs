@@ -194,9 +194,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   Combat comme BDS : armure des mobs, 10 ticks d'invulnérabilité avec recul, séquence de mort et orbe d'XP,
   zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper, sorcière, pillard,
   araignée, slime, enderman, eau, reproduction, inventaire des montures, poussée entre entités,
-  villageois (lits, postes, rassemblement, frontières et migration entre villages), chauve-souris, abeille,
-  perroquet (vols, épaule), vex et allay (réserve, bloc musical). Restent le chemin du perroquet qui suit son maître,
-  le phantom, le ghast et le blaze : [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
+  villageois (lits, postes, rassemblement, frontières et migration entre villages, zombification et guérison),
+  chauve-souris, abeille, perroquet (vols, épaule), vex et allay (réserve, bloc musical). Restent le chemin du
+  perroquet qui suit son maître, le phantom, le ghast et le blaze :
+  [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
   [`dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 
 ### Bugs connus

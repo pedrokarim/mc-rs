@@ -262,6 +262,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         let mut changes = Vec::new();
         for _ in 0..STAY_WITH_NECTAR - 1 {
@@ -300,6 +301,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }];
         watch(&mut mobs, &mut cache, &players);
         assert_eq!(mobs.count(), 0);

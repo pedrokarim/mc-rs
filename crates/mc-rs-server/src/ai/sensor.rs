@@ -51,6 +51,15 @@ pub struct NearestPlayerSensor {
     /// Cible tenue contrôlée à chaque tick, nouvelle cible cherchée toutes les `period` ticks : compte des ticks
     /// depuis le dernier balayage (`None` : tout se fait toutes les `period` ticks).
     scan_clock: Option<u32>,
+    /// Cibles qui sont des mobs (villageois, marchand) ; `None` : le mob les ignore.
+    mob_targets: Option<MobTargets>,
+}
+
+/// Entrée de `entity_types` de `nearest_attackable_target` pour des mobs : `max_dist` et `must_see`.
+#[derive(Debug, Clone, Copy)]
+struct MobTargets {
+    range_sq: f64,
+    must_see: bool,
 }
 
 impl NearestPlayerSensor {
@@ -64,7 +73,18 @@ impl NearestPlayerSensor {
             forget_ticks: FORGET_TICKS,
             keep_range_sq: None,
             scan_clock: None,
+            mob_targets: None,
         }
+    }
+
+    /// Prend aussi pour cible les mobs que lui passe le tick (`PlayerSnapshot::mob`), jusqu'à `max_dist`, vus ou
+    /// non selon `must_see` (zombie : villageois et marchand à 35 blocs, sans les voir).
+    pub fn with_mob_targets(mut self, max_dist: f64, must_see: bool) -> Self {
+        self.mob_targets = Some(MobTargets {
+            range_sq: max_dist * max_dist,
+            must_see,
+        });
+        self
     }
 
     /// Cible cherchée loin (`max_dist`) mais gardée seulement à moins de `range` (`follow_range`), contrôlée à
@@ -98,14 +118,24 @@ impl NearestPlayerSensor {
 impl NearestPlayerSensor {
     /// Distance² au joueur s'il est une cible valide à portée.
     fn in_range(&self, pos: [f32; 3], player: &PlayerSnapshot) -> Option<f64> {
-        if !player.is_attackable() {
+        let range_sq = if player.mob {
+            self.mob_targets.filter(|_| player.alive)?.range_sq
+        } else if player.is_attackable() {
+            self.range_sq
+        } else {
             return None;
-        }
+        };
         let dx = (player.position[0] - pos[0]) as f64;
         let dy = (player.position[1] - pos[1]) as f64;
         let dz = (player.position[2] - pos[2]) as f64;
         let dist_sq = dx * dx + dy * dy + dz * dz;
-        (dist_sq >= self.min_range_sq && dist_sq <= self.range_sq).then_some(dist_sq)
+        (dist_sq >= self.min_range_sq && dist_sq <= range_sq).then_some(dist_sq)
+    }
+
+    /// Ligne de vue exigée vers cette cible, et dégagée ?
+    fn visible(&self, cache: &mut ChunkCache, pos: [f32; 3], target: &PlayerSnapshot) -> bool {
+        let blind = target.mob && self.mob_targets.is_some_and(|t| !t.must_see);
+        blind || sees(cache, pos, self.eye_height, target)
     }
 
     /// La luminosité au bloc des pieds interdit-elle de prendre une cible ?
@@ -169,7 +199,7 @@ impl Sensor for NearestPlayerSensor {
                     .is_some_and(|dist_sq| self.keep_range_sq.is_none_or(|keep| dist_sq <= keep))
             });
         if let Some(player) = held {
-            if sees(chunk_cache, pos, self.eye_height, player) {
+            if self.visible(chunk_cache, pos, player) {
                 memory.target_unseen_ticks = 0;
                 return;
             }
@@ -195,7 +225,7 @@ impl Sensor for NearestPlayerSensor {
             let Some(dist_sq) = self.in_range(pos, player) else {
                 continue;
             };
-            if dist_sq < nearest_dist_sq && sees(chunk_cache, pos, self.eye_height, player) {
+            if dist_sq < nearest_dist_sq && self.visible(chunk_cache, pos, player) {
                 nearest_dist_sq = dist_sq;
                 memory.nearest_player = Some(player.runtime_id);
             }
@@ -228,6 +258,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         }
     }
 

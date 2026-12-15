@@ -499,6 +499,7 @@ fn use_entity(ctx: &mut Ctx, addr: SocketAddr, target: u64, click: [f32; 3]) {
         Action::Trade => trading::open(ctx, addr, target),
         Action::Repair => golems::repair(ctx, addr, target),
         Action::Allay => allay::on_interact(ctx, addr, target),
+        Action::Cure => crate::zombification::on_cure(ctx, addr, target),
     }
     // La montée, l'armure posée et l'allay animent le bras au milieu de leurs paquets, comme BDS.
     if !matches!(

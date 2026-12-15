@@ -207,6 +207,7 @@ mod tests {
             alive: true,
             held_item: 0,
             look_dir: [0.0, 0.0, 1.0],
+            mob: false,
         };
         for expected in [0.745, 0.819, 0.915, 1.033, 1.170, 1.326] {
             mobs.push_entities(0, std::slice::from_ref(&player));

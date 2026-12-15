@@ -205,6 +205,19 @@ rejouée sur mc-rs avec les mêmes scénarios (`villager_life.rs`).
 - `/summon villager` sans événement tire l'apparence, un petit une fois sur vingt et le métier parmi
   quatorze ; `minecraft:become_<métier>` donne le métier.
 
+### Zombification et guérison
+
+Un villageois tué par un zombie, une momie, un noyé ou un zombie-villageois se relève en zombie-villageois
+(jamais en facile, une fois sur deux en normal, toujours en difficile), deux ticks après sa mort. Pomme d'or
+donnée à un zombie-villageois sous Faiblesse : tremblements, Force, son « remedy », puis villageois rendu au bout
+de 180 à 300 s avec son métier et ses offres. Détails et mesures : 19-MOB-SYSTEM-ETAT-DES-LIEUX,
+« Zombification et guérison des villageois » ; code : `zombification.rs`, `mob_vs_mob.rs`.
+
+`/summon zombie_villager` suit `zombie_villager_v2.json` : petit 500 fois sur 10 000 sans événement, métier tiré
+parmi quinze et apparence parmi six pour l'adulte, `minecraft:become_cleric` pour le prêtre,
+`minecraft:entity_born` et `minecraft:as_baby` pour un petit. `/summon villager … minecraft:entity_born` donne un
+petit.
+
 ### Golems
 
 La citrouille qui complète un golem retire ses blocs (LevelEvent 2021, particules sans son, sur
@@ -367,10 +380,14 @@ Chacun porte un commentaire `shortcut:` dans le code :
 - recherche limitée à 4 blocs sous les pieds, plus bas non relevé (fond du monde plat) ;
 - lits, cloches et postes ne sont pas sauvegardés : un villageois relu les cherche de nouveau ;
 - seuls les animaux passifs cherchent leur partenaire, pas le loup ni le lama.
+- le villageois guéri porte les remises de guérison (clés 114 et 115), mais les prix de ses offres ne les
+  appliquent pas : aucun villageois guéri n'a ouvert d'écran d'échange pendant la sonde de BDS ;
+- les offres gardées par un zombie-villageois et une guérison en cours ne sont pas sauvegardées ;
+- le petit zombie-villageois chevaucheur est invoqué sans monture ;
+- le nombre de lits et de barreaux qui accélèrent la guérison est borné à 4 (rayon), non mesuré.
 
 ## Absent
 
-- Guérison du villageois zombie.
 - Wagonnets à entonnoir, à TNT et à bloc de commande.
 - Paquets Event de BDS (télémétrie, succès).
 - Bateau mené par le serveur comme sur BDS, si le suivi du client se révèle faux sur un vrai

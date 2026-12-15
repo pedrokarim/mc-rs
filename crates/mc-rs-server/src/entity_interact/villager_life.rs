@@ -257,10 +257,22 @@ pub fn set_profession(mob: &mut MobEntity, profession: Profession) -> Vec<u32> {
 
 /// Sans événement, l'invocation d'un villageois joue `minecraft:entity_spawned`, qui fait un petit une
 /// fois sur vingt (poids 5 contre 95). À tirer avant l'apparition.
+///
+/// `minecraft:entity_born` (et `minecraft:as_baby` du zombie-villageois) donne toujours un petit. Le
+/// zombie-villageois invoqué sans événement est petit 500 fois sur 10 000 (425 petits et 75 petits
+/// chevaucheurs, `zombie_villager_v2.json`).
+// shortcut: le petit zombie-villageois chevaucheur (`jockey`) est invoqué sans monture, à faire avec les
+// chevaucheurs des zombies.
 pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> bool {
-    kind == MobKind::Villager
-        && matches!(event, None | Some("minecraft:entity_spawned"))
-        && rng.gen_range(0..100) < 5
+    match (kind, event) {
+        (MobKind::Villager | MobKind::ZombieVillager, Some("minecraft:entity_born")) => true,
+        (MobKind::ZombieVillager, Some("minecraft:as_baby")) => true,
+        (MobKind::Villager, None | Some("minecraft:entity_spawned")) => rng.gen_range(0..100) < 5,
+        (MobKind::ZombieVillager, None | Some("minecraft:entity_spawned")) => {
+            rng.gen_range(0..10_000) < 500
+        }
+        _ => false,
+    }
 }
 
 /// Événement d'apparition d'un villageois invoqué (`/summon villager … <événement>`). Sans événement, BDS
@@ -268,6 +280,10 @@ pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> 
 /// quatorze (dix villageois invoqués sur BDS 1.26.66.1 : dix adultes, neuf métiers différents, clé 102
 /// à 4). Un événement `minecraft:become_<métier>` remplace ce tirage (apparence 0).
 pub fn apply_spawn_event(mob: &mut MobEntity, event: Option<&str>, rng: &mut impl Rng) {
+    if mob.kind == MobKind::ZombieVillager {
+        zombie_villager_spawn_event(mob, event, rng);
+        return;
+    }
     if mob.kind != MobKind::Villager {
         return;
     }
@@ -287,6 +303,47 @@ pub fn apply_spawn_event(mob: &mut MobEntity, event: Option<&str>, rng: &mut imp
         }
     }
 }
+
+/// Événement d'apparition d'un zombie-villageois invoqué (`zombie_villager_v2.json`) : sans événement,
+/// `minecraft:entity_spawned` tire pour l'adulte un métier parmi quinze de même poids (sans métier et simplet
+/// compris), puis `minecraft:add_biome_and_skin` une apparence parmi six ; `minecraft:become_cleric` donne le
+/// métier de prêtre (variante 7 relevée sur BDS 1.26.70.3, apparence 0).
+fn zombie_villager_spawn_event(mob: &mut MobEntity, event: Option<&str>, rng: &mut impl Rng) {
+    let profession = match event {
+        None | Some("minecraft:entity_spawned") => {
+            let skin = MetadataValue::Int(rng.gen_range(0..6));
+            set_meta(&mut mob.base, keys::SKIN_ID, types::INT, skin);
+            if mob.baby {
+                return;
+            }
+            ZOMBIE_SPAWN_PROFESSIONS[rng.gen_range(0..ZOMBIE_SPAWN_PROFESSIONS.len())]
+        }
+        // Seul événement de métier de la définition.
+        Some("minecraft:become_cleric") => Profession::Cleric,
+        Some(_) => return,
+    };
+    let variant = MetadataValue::Int(profession as i32);
+    set_meta(&mut mob.base, keys::VARIANT, types::INT, variant);
+}
+
+/// Tirage de `minecraft:entity_spawned` du zombie-villageois adulte : les quinze métiers, même poids.
+const ZOMBIE_SPAWN_PROFESSIONS: [Profession; 15] = [
+    Profession::Unskilled,
+    Profession::Nitwit,
+    Profession::Farmer,
+    Profession::Fisherman,
+    Profession::Shepherd,
+    Profession::Fletcher,
+    Profession::Librarian,
+    Profession::Cartographer,
+    Profession::Cleric,
+    Profession::Armorer,
+    Profession::Weaponsmith,
+    Profession::Toolsmith,
+    Profession::Butcher,
+    Profession::Leatherworker,
+    Profession::Mason,
+];
 
 /// Nuage de cinq particules du villageois. Autour du villageois : ±largeur à l'horizontale, de 1 à
 /// 1 + hauteur au-dessus des pieds (relevé : −0,57 à +0,55 et 1,25 à 2,87 pour un villageois de 0,6 × 1,9) ;

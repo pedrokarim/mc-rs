@@ -35,6 +35,8 @@ pub enum Action {
     Repair,
     /// Donner un objet à l'allay ou le lui reprendre (`allay.rs`).
     Allay,
+    /// Pomme d'or donnée à un zombie-villageois sous Faiblesse (`crate::zombification`).
+    Cure,
 }
 
 impl Action {
@@ -59,6 +61,7 @@ impl Action {
             Action::OpenInventory => "action.interact.opencontainer",
             Action::Trade => "action.interact.trade",
             Action::Allay => "action.interact.allay",
+            Action::Cure => "action.interact.cure",
             Action::Repair => "action.interact.repair",
         }
     }
@@ -253,6 +256,9 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
     }
 
     match kind {
+        MobKind::ZombieVillager => {
+            return crate::zombification::can_cure(mob, held).then_some(Action::Cure);
+        }
         MobKind::Allay => {
             let hand = mob.equipment.mainhand.as_ref();
             return (!clicker.sneaking && super::allay::can_interact(clicker.held, hand))

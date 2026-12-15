@@ -492,7 +492,7 @@
     {
       "name": "lit-perdu-dans-un-village",
       "domain": "villages",
-      "description": "Dans un village de deux habitants, celui dont le lit est cassé se fâche et reprend un lit posé à côté (BDS : 0,31 à 3,31 s, sur une grille de 10 ticks).",
+      "description": "Dans un village de deux habitants qui ont chacun leur lit, celui dont le lit est cassé se fâche et reprend un lit posé à côté (BDS : 0,31 à 3,31 s, sur une grille de 10 ticks). Le second habitant a son propre lit près de lui : sans lit, il pouvait prendre le lit posé à la place du premier, au hasard de leur passage.",
       "steps": [
         {
           "command": "/kill @e[type=villager]"
@@ -525,13 +525,13 @@
           "wait": "8s"
         },
         {
-          "command": "/setblock 2843 -60 0 bed [\"direction\"=3]"
+          "command": "/setblock 2802 -60 41 bed [\"direction\"=3]"
         },
         {
           "command": "/summon villager 2800.5 -60 40.5 0 0 minecraft:become_unskilled"
         },
         {
-          "wait": "6s"
+          "wait": "8s"
         },
         {
           "command": "/setblock 2802 -60 1 air"

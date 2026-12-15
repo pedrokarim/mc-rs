@@ -105,6 +105,7 @@ pub mod mob_push;
 pub mod mob_spawner;
 pub mod mob_spells;
 pub mod mob_teleport;
+pub mod mob_vs_mob;
 pub mod mob_water;
 #[allow(dead_code)]
 pub mod mob_xp;
@@ -169,6 +170,7 @@ pub mod watchdog;
 mod world;
 mod world_clock;
 pub mod xbox_auth;
+pub mod zombification;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -1499,6 +1501,7 @@ async fn main() {
                                 let (sp, cp) = c.pitch.to_radians().sin_cos();
                                 [-sy * cp, -sp, cy * cp]
                             },
+                            mob: false,
                         })
                         .collect();
                 if game_tick {
@@ -1551,6 +1554,20 @@ async fn main() {
                                         packet_id::ACTOR_EVENT,
                                         &swing,
                                     );
+                                }
+                                // Cible qui est un mob (villageois visé par un zombie) : coup porté au mob.
+                                if mob_entities.get(target_runtime_id).is_some() {
+                                    crate::mob_vs_mob::strike(
+                                        &mut mob_entities,
+                                        &mut connections,
+                                        &mut raknet,
+                                        &mut item_entities,
+                                        attacker_runtime_id,
+                                        target_runtime_id,
+                                        damage,
+                                        difficulty,
+                                    );
+                                    continue;
                                 }
                                 let (fire, effect) = if kinetic.is_none() {
                                     (
@@ -1703,6 +1720,16 @@ async fn main() {
                                     raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
                                 }
                             }
+                        }
+                        // Villageois relevé en zombie-villageois, zombie-villageois guéri : le remplaçant apparaît
+                        // juste après le RemoveActor, comme chez BDS.
+                        if let Some(replacement) = corpse.replacement {
+                            crate::zombification::spawn_replacement(
+                                &mut connections,
+                                &mut raknet,
+                                &mut mob_entities,
+                                *replacement,
+                            );
                         }
                         if let Some((position, xp)) = corpse.xp {
                             spawn_and_broadcast_xp_orb(
@@ -2566,7 +2593,9 @@ fn apply_mob_hit_broadcast(
         }
         // XP : uniquement si tué par un joueur (pas feu/chute), comme vanilla, et pas avec doMobLoot à faux (BDS
         // 1.26.66.1 ne lâche alors aucun orbe : harnais `survie-combat/squelette`).
-        if attacker_runtime_id.is_some() && mob_entities.mob_loot {
+        let by_player = attacker_runtime_id
+            .is_some_and(|id| connections.values().any(|c| c.entity_runtime_id == id));
+        if by_player && mob_entities.mob_loot {
             if let Some((stype, _)) = info {
                 use rand::Rng as _;
                 let (min, max) = crate::mob_xp::mob_xp_drop(stype);
