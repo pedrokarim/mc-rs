@@ -546,8 +546,11 @@ sur mc-rs, contre 5 au passage précédent et 8 sur BDS. Aucun phantom ni slime 
 dans ces trois fenêtres.
 
 Le filtre `is_snow_covered` vaut toujours faux. Le spawner tire 5 % de bébés
-pour tous les animaux. Sept règles attendent un `MobKind` (axolotl, chameau momifié, grenouille, nautile,
-parched, patrouille de pillards et cube de soufre).
+pour tous les animaux. Depuis le 15 décembre 2026, l'axolotl, le chameau momifié, la grenouille, le frostbite,
+le nautile, le parched et le cube de soufre ont un `MobKind`, et leurs règles (`spawn_rules.json`, refait sur
+bedrock-samples 1.26.70.3) sont tirées comme les autres. Seule la patrouille de pillards reste sans mob : ce
+n'est pas une espèce, mais un groupe lancé par l'événement `minecraft:pillager_patrols_event`
+(`mob_event_filter`), que le spawner ignore encore.
 
 L’événement de troupeau `minecraft:spawn_adult_with_rider` crée un cheval zombie adulte et un
 zombie équipé via `minecraft:spawn_as_rider`. Le spawner utilise le système commun de monture.

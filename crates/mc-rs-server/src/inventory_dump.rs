@@ -63,6 +63,27 @@ mod tests {
             .collect();
         summonable.sort_unstable();
 
+        // Identifiant vanilla que `/summon` accepte sous un autre type réseau (`villager` → `villager_v2`).
+        let aliases: serde_json::Map<String, serde_json::Value> =
+            crate::entities_vanilla::all_identifiers()
+                .into_iter()
+                .filter_map(|id| {
+                    let kind = MobKind::parse(id)?;
+                    (kind.actor_type() != id.as_str())
+                        .then(|| (id.clone(), kind.actor_type().into()))
+                })
+                .collect();
+
+        // Œuf d'apparition → type réseau de l'espèce qui en sort.
+        let eggs: serde_json::Map<String, serde_json::Value> =
+            crate::spawn_egg_list::all_spawn_eggs()
+                .iter()
+                .filter_map(|(egg, entity)| {
+                    let kind = MobKind::parse(entity)?;
+                    Some(((*egg).to_owned(), kind.actor_type().into()))
+                })
+                .collect();
+
         // Nom vanilla → type interne, pour que le script cherche où le code lit chaque type.
         let effects: serde_json::Map<String, serde_json::Value> = EffectKind::all_names()
             .iter()
@@ -104,6 +125,8 @@ mod tests {
             "blocks": blocks,
             "mobs": mobs,
             "summon_kinds": summonable,
+            "aliases": aliases,
+            "eggs": eggs,
             "effects": effects,
             "enchantments": enchantments,
         });

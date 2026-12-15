@@ -303,6 +303,32 @@ impl MobState {
                         .push((HAS_COMMAND_BLOCK, types::BYTE, MetadataValue::Byte(1)));
                 }
             }
+            MobKind::Cushion => {
+                // AddActor de BDS 1.26.70.3 (`entites/invocation-cushion`) : aucun attribut, aucun drapeau
+                // (ni gravité ni collision), variante 15.
+                // shortcut: coussin sans siège (`minecraft:rideable`), ni couleurs, ni casse ; à reprendre quand l'expérience qui le fait poser sera relevée.
+                base.attributes.clear();
+                set_flags(base, 0);
+                set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(15));
+            }
+            MobKind::Npc => {
+                // AddActor de BDS 1.26.70.3 (`entites/invocation-npc`) : nommé « NPC », vie sans plafond (maximum
+                // de 3,4e38).
+                // shortcut: PNJ sans dialogue (`minecraft:npc`, NpcRequest, NpcDialogue) ; à reprendre avec le chantier des commandes et du mode Éducation.
+                set_meta(
+                    base,
+                    keys::NAME,
+                    types::STRING,
+                    MetadataValue::String("NPC".to_string()),
+                );
+                if let Some(health) = base
+                    .attributes
+                    .iter_mut()
+                    .find(|a| a.name == "minecraft:health")
+                {
+                    health.max = f32::MAX;
+                }
+            }
             MobKind::ArmorStand => {
                 state.integrity = super::armor_stand::SPAWN_INTEGRITY;
                 // Ni IA ni respiration côté client : seulement collision et gravité (BDS).
@@ -361,6 +387,15 @@ impl MobState {
                     MetadataValue::Int(0),
                 );
                 state.villager = Some(data);
+            }
+            MobKind::SkeletonHorse => {
+                // skeleton_horse.json de bedrock-samples 1.26.70.3 : vitesse fixe (0,2), saut tiré entre 0,4 et 1 ;
+                // AddActor de BDS 1.26.70.3 (`entites/invocation-skeleton_horse`) : le saut précède les trois
+                // attributs de frottement, rebond et traînée, comme chez le cheval zombie.
+                // shortcut: cheval squelette sans piège à éclairs ni cavaliers squelettes (`minecraft:skeleton_trap`), ni monte ; à reprendre avec l'orage qui le fait apparaître.
+                let jump = attribute("minecraft:horse.jump_strength", rng.gen_range(0.4..1.0));
+                let at = base.attributes.len().saturating_sub(3);
+                base.attributes.insert(at, jump);
             }
             _ => {}
         }

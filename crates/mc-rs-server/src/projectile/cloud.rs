@@ -167,6 +167,7 @@ impl EffectCloud {
     }
 
     /// `Entity::syncNetworkData` puis `AreaEffectCloud::syncNetworkData`.
+    // shortcut: métadonnées de PMMP (20 clés) ; l'AddActor de BDS 1.26.70.3 en a 40, drapeaux et clé 63 compris (`entites/source-lingering_potion`), à reprendre avec un harnais qui compare le nuage.
     fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
         let flags = entity_flags::HAS_GRAVITY
             | entity_flags::CAN_SHOW_NAMETAG

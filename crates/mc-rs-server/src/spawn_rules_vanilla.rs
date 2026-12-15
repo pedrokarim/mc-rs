@@ -319,9 +319,9 @@ mod tests {
         assert!(all().count() >= 60, "{} règles", all().count());
         let zombie = for_entity("minecraft:zombie").expect("zombie");
         assert_eq!(zombie.population, Population::Monster);
-        // Deux conditions depuis 1.26.60 : grottes de soufre (poids 55) et partout ailleurs.
-        assert_eq!(zombie.conditions.len(), 2);
-        let c = &zombie.conditions[1];
+        // Trois conditions en 1.26.70 : grottes de soufre et grottes de glace (poids 55), puis partout ailleurs.
+        assert_eq!(zombie.conditions.len(), 3);
+        let c = &zombie.conditions[2];
         assert!(c.surface && c.underground && !c.underwater);
         assert_eq!(c.weight, 100);
         assert_eq!(c.herd, (2, 4));

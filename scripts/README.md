@@ -37,6 +37,12 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   `crates/mc-rs-server/data/item_id_upgrade_schema.json` (migration des anciens identifiants d’items).
 - `dev/build_mob_definitions.py` : ce que l’IA des mobs lit dans `.reference/bedrock-samples/behavior_pack/entities`
   (vitesse, comportements, résistance au recul, taille…) → `crates/mc-rs-server/data/mob_definitions.json`.
+- `dev/build_entities.py` : identifiants, familles, vie, attaque et échelle des entités de bedrock-samples (composants
+  de base, sans les groupes) : `crates/mc-rs-server/data/entities.json`, que `/summon` consulte pour savoir ce qui
+  s’invoque. À lancer depuis `scripts/dev`.
+- `dev/build_mob_metadata.py <capture.jsonl> <marques.txt> <version>` : modèles de métadonnées et d’attributs de
+  l’AddActor de chaque mob, relevés sur BDS par le scénario `mobs_summon.json` (`mob_metadata_bds.json`) ;
+  `--merge` ne refait que les types donnés, d’après une passe du banc.
 - `dev/build_spawn_rules.py` : règles d’apparition naturelle de `.reference/bedrock-samples/behavior_pack/spawn_rules`,
   toutes les conditions de chaque mob → `crates/mc-rs-server/data/spawn_rules.json`.
 
@@ -46,6 +52,9 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   mc-rs (19132) et BDS (19133).
 - `dev/udp_proxy.py` : relais UDP 19133 → 19132, pour contourner la restriction de boucle locale des
   applications UWP quand le client tourne sur la même machine.
+
+- `dev/entities_suite.py` : écrit la suite de parité `entites` (`bds_capture/harnesses/76-entites.json`) :
+  `/summon`, œufs, refus de `/summon` et entités créées par leur source, comparés à BDS.
 
 - `dev/inventory/build_inventory.py [--no-dump]` : inventaire de tout ce que contient BDS et état de chaque
   élément dans mc-rs (`dev-docs/40-INVENTAIRE-BDS.md`, `dev-docs/inventaire/inventaire.json`, page

@@ -179,6 +179,10 @@ impl FishingHook {
         self.motion = self.next_motion(cache, in_water);
         let hit = self.apply_motion(cache, targets);
         self.age += 1;
+        if self.age == 1 {
+            // Étiquette visible dès le premier tick (voir `metadata`).
+            self.metadata_dirty = true;
+        }
         if self.age > MAX_AGE {
             self.despawn = true;
         }
@@ -466,9 +470,15 @@ impl FishingHook {
 
     /// Allay `PacketEncoder::addEntityMetadata` : propriétaire et entité accrochée (-1 si aucune).
     fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
-        let flags = entity_flags::HAS_GRAVITY
-            | entity_flags::CAN_SHOW_NAMETAG
-            | entity_flags::HAS_COLLISION;
+        // BDS 1.26.70.3 (`entites/source-fishing_hook`) : AddActor invisible et sans étiquette, puis l'étiquette
+        // au tick suivant, comme les projectiles invoqués.
+        // shortcut: drapeau MOVING (bit 34) du premier SetActorData de BDS non envoyé, à reprendre avec une suite qui compare les SetActorData de l'hameçon.
+        let shown = if self.age == 0 {
+            entity_flags::INVISIBLE
+        } else {
+            entity_flags::CAN_SHOW_NAMETAG
+        };
+        let flags = entity_flags::HAS_GRAVITY | shown | entity_flags::HAS_COLLISION;
         let mut metadata = vec![
             (meta::FLAGS, meta::TYPE_LONG, MetadataValue::Long(flags)),
             (

@@ -185,7 +185,8 @@ Observations (`compare`, une par entrée) :
 | `"mingle": true` | le rassemblement des villageois autour de la cloche posée par un `/setblock` du harnais : chaque fin de marche d'au moins un demi-bloc (villageois immobile pendant 1 s) est un arrêt en paire si un autre villageois est à moins de 2,2 blocs, sinon un arrêt seul. Résumé comparé : au moins deux arrêts seuls à 6,5 à 7 blocs de la cloche, écart médian dans les paires, et distance médiane à la cloche du plus éloigné des deux villageois de chaque paire (celui qui attendait). Les marches sont tirées au hasard des deux côtés, et avant d'entrer au village les villageois de BDS errent : une liste d'arrêts, une médiane de tous les arrêts seuls ou « toutes les paires près de la cloche » changeaient d'un lancement à l'autre (`parity_mingle.go`) |
 
 Options des observations de paquets : `fields` (chemins gardés, `*` pour tout élément d'une liste), `ignore`
-(chemins retirés), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),
+(chemins retirés), `mask` (bits effacés d'un entier des deux côtés, chemin vers masque : `{"EntityMetadata.0": 65536}`
+retire NO_AI, que mc-rs pose sur ses mobs et BDS non), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),
 `within` (paquets dont le champ `Position` est dans une région `from`/`to`, pour écarter les mises à jour
 aléatoires du monde loin de l'action),
 `actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus ; `minecraft:item` pour les objets au sol, d'après les `AddItemActor`), `window` (`login` pour la
@@ -503,6 +504,38 @@ un harnais qui groupe plusieurs objets ne compte un échec que contre les objets
 - intermittents : après neuf objets ramassés dans le même tick, il manque parfois un objet dans l'inventaire que
   le bot tient pour mc-rs, alors que mc-rs a envoyé ses neuf `TakeItemActor` et ses `InventorySlot` dans l'ordre (un ou
   deux harnais `ramassage-*` par passe complète, jamais les mêmes, cause non trouvée) ; BDS refuse parfois la laisse au cochon immobilisé.
+
+### Entités et mobs
+
+Suite `entites` (`76-entites.json`, 58 harnais, écrite par `scripts/dev/entities_suite.py`) : `/summon` de chaque
+mob ajouté (axolotl, chameau momifié, golem de cuivre, grenouille, frostbite, happy ghast, nautile et nautile zombie,
+PNJ, parched, cheval squelette, cube de soufre, têtard, lama de marchand) et des alias `villager` et
+`zombie_villager` ; leur œuf d'apparition, plus ceux de l'évocateur et du poisson tropical, dont le lien vers
+l'entité était faux ; le coussin et la boule de glace ; le refus de `/summon` pour les seize entités que BDS ne crée
+pas ainsi (`agent`, `player`, projectiles et objets) ; les entités créées par leur source : hameçon, potion
+persistante, petite boule de feu du blaze, boule de feu du ghast, balle du shulker, charge du breeze, crâne du
+wither. Chaque harnais compare la réponse de la commande (dont le nom du mob dans celle du `/kill`) et l'AddActor :
+type, position, attributs, métadonnées.
+
+Les valeurs que BDS tire au hasard sortent de la comparaison : variante, couleur, métier, apparence, vie du lama
+de marchand, saut du cheval squelette, motif du poisson tropical ; DOOR_BREAKER (une fois sur dix, `mask`) et le
+cheval squelette petit (une fois sur cinq, `mask` sur BABY). NO_AI est masqué partout (écart connu, mc-rs le pose sur
+ses mobs). La position des deux petits cubes de soufre dépend des sauts du parent avant le `/kill`.
+
+Relevés sur BDS 1.26.70.3 et portés :
+- aucun AddActor de mob ne porte BREATHING, golems, blaze et PNJ compris ; mc-rs le levait chez ceux qui ne respirent
+  pas ;
+- l'échelle (clé 38) et l'absence de gravité viennent du modèle de l'espèce : poisson tropical 1,3, poisson-globe et
+  wither squelette 1,2, chat 0,8, lapin 0,6, sans gravité pour les poissons, les volants et le coussin ;
+- les projectiles invoqués, les charges des mobs, l'hameçon et la potion persistante partent invisibles et sans
+  étiquette, qui arrive au tick suivant ; la balle du shulker part sans HAS_COLLISION ; la potion persistante a son
+  propre type (`minecraft:lingering_potion`), le wither tire `minecraft:wither_skull` ;
+- le cube de soufre moyen laisse deux petits (variante 1, BABY, 4 PV, boîte 0,49) au retrait du corps, au centre du
+  bloc ; le petit cheval squelette a sa boîte de 1,96 × 2,24 ;
+- les modèles de métadonnées (`mob_metadata_bds.json`) sont refaits sur BDS 1.26.70.3 : clé 126 à 620, clé 142.
+
+Le 15 décembre 2026 : 58 harnais sur 58. Les tirs de mob (`source-`) commencent par remettre le joueur à sa place :
+le souffle de la boule de feu du ghast l'emportait hors de portée du shulker et du breeze du harnais suivant.
 
 ### Redémarrage du serveur
 

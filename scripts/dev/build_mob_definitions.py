@@ -103,7 +103,8 @@ def damage(comp):
     if isinstance(d, list):
         return d
     if isinstance(d, dict):
-        return [d.get("range_min"), d.get("range_max")]
+        # `range_min`/`range_max` jusqu'à 1.26.60, `min`/`max` depuis 1.26.70 (zoglin).
+        return [d.get("range_min", d.get("min")), d.get("range_max", d.get("max"))]
     return d
 
 
@@ -203,6 +204,35 @@ def biome_filter(filters):
             return None
         out.append([t["value"], op in ("==", "equals")])
     return out
+
+
+def door_breaker_chance(ent):
+    """Chance que `minecraft:entity_spawned` ajoute le groupe qui porte `minecraft:annotation.break_door` (drapeau
+    DOOR_BREAKER de l'AddActor) : poids de son entrée dans le `randomize` qui la contient."""
+    groups = {
+        name
+        for name, group in ent.get("component_groups", {}).items()
+        if "minecraft:annotation.break_door" in group
+    }
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            choices = node.get("randomize")
+            if isinstance(choices, list):
+                total = sum(c.get("weight", 1) for c in choices)
+                for c in choices:
+                    added = (c.get("add") or {}).get("component_groups", [])
+                    if groups & set(added) and total:
+                        found.append(c.get("weight", 1) / total)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk((ent.get("events") or {}).get("minecraft:entity_spawned"))
+    return found[0] if found else None
 
 
 def property_steps(ent, names, baby, event="minecraft:entity_spawned"):
@@ -325,6 +355,8 @@ def main():
             "follow_range": first_value(comps.get("minecraft:follow_range")),
             "knockback_resistance": first_value(comps.get("minecraft:knockback_resistance")),
             "burns_in_daylight": "minecraft:burns_in_daylight" in comps,
+            # Chance du drapeau DOOR_BREAKER à l'apparition (zombies, frostbite : 0,1).
+            "door_breaker_chance": door_breaker_chance(ent),
             "despawn": "minecraft:despawn" in comps,
             "persistent": "minecraft:persistent" in comps,
             "physics": comps.get("minecraft:physics"),
@@ -350,6 +382,12 @@ def main():
                 "movement": first_value(baby.get("minecraft:movement")),
                 "scale": first_value(baby.get("minecraft:scale")),
             }
+            # Boîte propre au petit, seulement quand un groupe du petit la déclare (cheval squelette : 1,96 × 2,24).
+            for g in baby_groups:
+                own = ent["component_groups"][g].get("minecraft:collision_box")
+                if own:
+                    entry["baby"]["width"] = own.get("width")
+                    entry["baby"]["height"] = own.get("height")
         out["entities"][ident] = entry
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

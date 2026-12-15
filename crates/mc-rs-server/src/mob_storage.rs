@@ -454,7 +454,7 @@ impl MobEntity {
     }
 
     fn load_variants(&mut self, c: &NbtCompound) {
-        if self.kind.is_slime() {
+        if self.kind.has_sizes() {
             if let Some(size) = n::byte(c, "Size").filter(|s| *s > 0) {
                 self.apply_slime_size(size as u8);
             }

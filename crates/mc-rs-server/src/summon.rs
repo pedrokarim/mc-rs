@@ -46,6 +46,7 @@ impl SummonKind {
             "minecraft:xp_orb" => Self::XpOrb,
             "minecraft:arrow" => Self::Projectile(ProjectileKind::Arrow),
             "minecraft:snowball" => Self::Projectile(ProjectileKind::Snowball),
+            "minecraft:ice_ball" => Self::Projectile(ProjectileKind::IceBall),
             "minecraft:egg" => Self::Projectile(ProjectileKind::Egg),
             "minecraft:xp_bottle" => Self::Projectile(ProjectileKind::ExperienceBottle),
             "minecraft:splash_potion" => Self::Projectile(ProjectileKind::SplashPotion),

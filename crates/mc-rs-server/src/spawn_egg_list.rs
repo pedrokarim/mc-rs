@@ -24,7 +24,7 @@ pub fn all_spawn_eggs() -> &'static [(&'static str, &'static str)] {
         ("minecraft:ender_dragon_spawn_egg", "minecraft:ender_dragon"),
         ("minecraft:enderman_spawn_egg", "minecraft:enderman"),
         ("minecraft:endermite_spawn_egg", "minecraft:endermite"),
-        ("minecraft:evoker_spawn_egg", "minecraft:evoker"),
+        ("minecraft:evoker_spawn_egg", "minecraft:evocation_illager"),
         ("minecraft:fox_spawn_egg", "minecraft:fox"),
         ("minecraft:frog_spawn_egg", "minecraft:frog"),
         ("minecraft:ghast_spawn_egg", "minecraft:ghast"),
@@ -72,7 +72,7 @@ pub fn all_spawn_eggs() -> &'static [(&'static str, &'static str)] {
         ("minecraft:trader_llama_spawn_egg", "minecraft:trader_llama"),
         (
             "minecraft:tropical_fish_spawn_egg",
-            "minecraft:tropical_fish",
+            "minecraft:tropicalfish",
         ),
         ("minecraft:turtle_spawn_egg", "minecraft:turtle"),
         ("minecraft:vex_spawn_egg", "minecraft:vex"),
@@ -98,13 +98,23 @@ pub fn all_spawn_eggs() -> &'static [(&'static str, &'static str)] {
             "minecraft:zombie_villager",
         ),
         (
-            "minecraft:zombified_piglin_spawn_egg",
-            "minecraft:zombified_piglin",
+            "minecraft:zombie_pigman_spawn_egg",
+            "minecraft:zombie_pigman",
         ),
         ("minecraft:armadillo_spawn_egg", "minecraft:armadillo"),
         ("minecraft:breeze_spawn_egg", "minecraft:breeze"),
         ("minecraft:bogged_spawn_egg", "minecraft:bogged"),
         ("minecraft:creaking_spawn_egg", "minecraft:creaking"),
+        ("minecraft:camel_husk_spawn_egg", "minecraft:camel_husk"),
+        ("minecraft:copper_golem_spawn_egg", "minecraft:copper_golem"),
+        ("minecraft:frostbite_spawn_egg", "minecraft:frostbite"),
+        ("minecraft:nautilus_spawn_egg", "minecraft:nautilus"),
+        ("minecraft:parched_spawn_egg", "minecraft:parched"),
+        ("minecraft:sulfur_cube_spawn_egg", "minecraft:sulfur_cube"),
+        (
+            "minecraft:zombie_nautilus_spawn_egg",
+            "minecraft:zombie_nautilus",
+        ),
     ]
 }
 
@@ -125,5 +135,21 @@ mod tests {
             entity_for_egg("minecraft:zombie_spawn_egg"),
             Some("minecraft:zombie")
         );
+    }
+
+    /// Chaque œuf de la liste est un objet du registre et fait sortir une espèce connue : l'évocateur, le poisson
+    /// tropical et le piglin zombifié pointaient vers des noms que `MobKind::parse` ne lisait pas.
+    #[test]
+    fn every_egg_is_an_item_and_spawns_a_known_kind() {
+        for (egg, entity) in all_spawn_eggs() {
+            assert!(
+                crate::item_registry::network_id(egg).is_some(),
+                "{egg} absent du registre des objets"
+            );
+            assert!(
+                crate::mob_entities::MobKind::parse(entity).is_some(),
+                "{egg} : {entity} n'est pas une espèce connue"
+            );
+        }
     }
 }

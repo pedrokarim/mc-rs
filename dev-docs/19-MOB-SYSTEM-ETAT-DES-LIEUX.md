@@ -606,6 +606,24 @@ Restent : la remise appliquée aux prix (aucun villageois guéri n'a ouvert d'�
 la sauvegarde des données gardées et de la guérison en cours, le noyé qui ne vise un villageois que dans l'eau
 ou la nuit, et les golems et bébés tortues comme cibles des zombies.
 
+## Mobs ajoutés en 1.26.70
+
+Le 15 décembre 2026, quatorze mobs ont reçu un `MobKind` (`mob_entities.rs`) : axolotl, chameau momifié, golem de
+cuivre, grenouille, frostbite, happy ghast, nautile, nautile zombie, PNJ, parched, cheval squelette, cube de soufre,
+têtard et lama de marchand, plus le coussin comme objet. Taille, vie, vitesse et profil d'IA viennent de leur
+définition de bedrock-samples 1.26.70.3 ; les métadonnées et les attributs de l'AddActor, du relevé de BDS 1.26.70.3
+(`mob_metadata_bds.json`, refait le même jour pour les 91 types). La suite `entites` compare leur invocation et leur
+œuf à BDS ([`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Entités et mobs »).
+
+Mesuré : réponse de `/summon` et de `/kill`, AddActor (type, position, attributs, métadonnées), division du cube de
+soufre moyen en deux petits à sa mort, petit cheval squelette une fois sur cinq avec sa boîte, DOOR_BREAKER tiré une
+fois sur dix chez les zombies, le noyé, la momie, le zombie-villageois et le frostbite.
+
+Non mesuré : les comportements. Ces mobs suivent le profil de leur catégorie (passif, neutre, mêlée, arc, volant)
+sans les comportements propres à l'espèce : langue de la grenouille, jeu mort de l'axolotl, transport par le happy
+ghast, cube de soufre qui absorbe un bloc, golem de cuivre qui range les coffres, piège à éclairs du cheval
+squelette, caravane du lama de marchand.
+
 ## Écarts mesurés qui restent
 
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
@@ -660,7 +678,11 @@ ou la nuit, et les golems et bébés tortues comme cibles des zombies.
 
 ## Absent
 
-- Sept règles d’apparition sans `MobKind` (voir 18-MOB-AI).
+- Patrouille de pillards : règle d’apparition sans `MobKind`, l’événement qui la lance n’est pas porté (voir
+  18-MOB-AI).
+- Crachat du lama et du lama de marchand (`llama_spit`), caravane du lama de marchand ; objet d’une cage
+  d’épreuve sinistre (`ominous_item_spawner`), avec les cages d’épreuve.
+- PNJ sans dialogue ; coussin sans siège ni couleurs ; tir des têtes latérales du wither (crâne bleu).
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
   seulement le joueur),
   `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,

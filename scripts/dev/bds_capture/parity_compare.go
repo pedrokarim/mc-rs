@@ -204,6 +204,28 @@ func dropPath(v any, parts []string) {
 	}
 }
 
+// maskPath efface les bits `bits` de l'entier au bout du chemin.
+func maskPath(v any, parts []string, bits int64) {
+	m, ok := v.(map[string]any)
+	if !ok || len(parts) == 0 {
+		return
+	}
+	e, ok := m[parts[0]]
+	if !ok {
+		return
+	}
+	if len(parts) > 1 {
+		maskPath(e, parts[1:], bits)
+		return
+	}
+	switch x := e.(type) {
+	case int64:
+		m[parts[0]] = x &^ bits
+	case float64:
+		m[parts[0]] = float64(int64(x) &^ bits)
+	}
+}
+
 // keepPaths ne garde que les chemins donnés (les listes sont traversées).
 func keepPaths(v any, paths [][]string) any {
 	m, ok := v.(map[string]any)
@@ -389,6 +411,9 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			}
 			if c.Present && !allPresent(e, keep) {
 				continue
+			}
+			for path, bits := range c.Mask {
+				maskPath(e, pathParts(path), bits)
 			}
 			if len(keep) > 0 {
 				e = keepPaths(e, keep)

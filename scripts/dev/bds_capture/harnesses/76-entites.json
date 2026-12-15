@@ -1,0 +1,2536 @@
+{
+ "suite": "entites",
+ "description": "Entités et mobs ajoutés ou reliés par le chantier « Entités et mobs manquants » : /summon, œufs d'apparition, refus de /summon, entités créées par leur source. Produite par scripts/dev/entities_suite.py.",
+ "world": {
+  "generator": "flat",
+  "gamemode": "creative"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "gamerule doEntityDrops false"
+  },
+  {
+   "console": "time set 18000"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/tp @s 0.5 -60 0.5"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "invocation-axolotl",
+   "domain": "entites",
+   "description": "/summon axolotl à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon axolotl 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=axolotl]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:axolotl",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-axolotl",
+   "domain": "entites",
+   "description": "Œuf axolotl_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s axolotl_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=axolotl]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:axolotl",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-camel_husk",
+   "domain": "entites",
+   "description": "/summon camel_husk à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon camel_husk 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=camel_husk]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:camel_husk",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-camel_husk",
+   "domain": "entites",
+   "description": "Œuf camel_husk_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s camel_husk_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=camel_husk]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:camel_husk",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-copper_golem",
+   "domain": "entites",
+   "description": "/summon copper_golem à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon copper_golem 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=copper_golem]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:copper_golem",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-copper_golem",
+   "domain": "entites",
+   "description": "Œuf copper_golem_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s copper_golem_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=copper_golem]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:copper_golem",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-frog",
+   "domain": "entites",
+   "description": "/summon frog à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon frog 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=frog]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:frog",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-frog",
+   "domain": "entites",
+   "description": "Œuf frog_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s frog_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=frog]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:frog",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-frostbite",
+   "domain": "entites",
+   "description": "/summon frostbite à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon frostbite 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=frostbite]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:frostbite",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.92": 32768,
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-frostbite",
+   "domain": "entites",
+   "description": "Œuf frostbite_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s frostbite_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=frostbite]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:frostbite",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.92": 32768,
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-happy_ghast",
+   "domain": "entites",
+   "description": "/summon happy_ghast à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon happy_ghast 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=happy_ghast]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:happy_ghast",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-happy_ghast",
+   "domain": "entites",
+   "description": "Œuf happy_ghast_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s happy_ghast_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=happy_ghast]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:happy_ghast",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-nautilus",
+   "domain": "entites",
+   "description": "/summon nautilus à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon nautilus 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=nautilus]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:nautilus",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-nautilus",
+   "domain": "entites",
+   "description": "Œuf nautilus_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s nautilus_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=nautilus]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:nautilus",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-npc",
+   "domain": "entites",
+   "description": "/summon npc à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon npc 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=npc]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:npc",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.104"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-parched",
+   "domain": "entites",
+   "description": "/summon parched à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon parched 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=parched]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:parched",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-parched",
+   "domain": "entites",
+   "description": "Œuf parched_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s parched_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=parched]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:parched",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-skeleton_horse",
+   "domain": "entites",
+   "description": "/summon skeleton_horse à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon skeleton_horse 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=skeleton_horse]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:skeleton_horse",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.38",
+      "EntityMetadata.53",
+      "EntityMetadata.54",
+      "Attributes.*.Value"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-skeleton_horse",
+   "domain": "entites",
+   "description": "Œuf skeleton_horse_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s skeleton_horse_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=skeleton_horse]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:skeleton_horse",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.38",
+      "EntityMetadata.53",
+      "EntityMetadata.54",
+      "Attributes.*.Value"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-sulfur_cube",
+   "domain": "entites",
+   "description": "/summon sulfur_cube à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon sulfur_cube 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=sulfur_cube]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:sulfur_cube",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "Position"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-sulfur_cube",
+   "domain": "entites",
+   "description": "Œuf sulfur_cube_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s sulfur_cube_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=sulfur_cube]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:sulfur_cube",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "Position"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-tadpole",
+   "domain": "entites",
+   "description": "/summon tadpole à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon tadpole 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=tadpole]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:tadpole",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-tadpole",
+   "domain": "entites",
+   "description": "Œuf tadpole_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s tadpole_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=tadpole]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:tadpole",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-trader_llama",
+   "domain": "entites",
+   "description": "/summon trader_llama à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon trader_llama 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=trader_llama]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:trader_llama",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.3",
+      "EntityMetadata.75",
+      "Attributes.*.Value",
+      "Attributes.*.Max"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-trader_llama",
+   "domain": "entites",
+   "description": "Œuf trader_llama_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s trader_llama_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=trader_llama]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:trader_llama",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.3",
+      "EntityMetadata.75",
+      "Attributes.*.Value",
+      "Attributes.*.Max"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-zombie_nautilus",
+   "domain": "entites",
+   "description": "/summon zombie_nautilus à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon zombie_nautilus 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=zombie_nautilus]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:zombie_nautilus",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-zombie_nautilus",
+   "domain": "entites",
+   "description": "Œuf zombie_nautilus_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s zombie_nautilus_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=zombie_nautilus]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:zombie_nautilus",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-villager",
+   "domain": "entites",
+   "description": "/summon villager à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon villager 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=villager]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:villager_v2",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.43",
+      "EntityMetadata.68",
+      "EntityMetadata.102",
+      "EntityMetadata.104"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-villager",
+   "domain": "entites",
+   "description": "Œuf villager_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s villager_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:villager_v2",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.43",
+      "EntityMetadata.68",
+      "EntityMetadata.102",
+      "EntityMetadata.104"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-zombie_villager",
+   "domain": "entites",
+   "description": "/summon zombie_villager à quatre blocs du joueur : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon zombie_villager 4.5 -60 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=zombie_villager]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:zombie_villager_v2",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.43",
+      "EntityMetadata.68",
+      "EntityMetadata.102",
+      "EntityMetadata.104"
+     ],
+     "mask": {
+      "EntityMetadata.92": 32768,
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-zombie_villager",
+   "domain": "entites",
+   "description": "Œuf zombie_villager_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s zombie_villager_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=zombie_villager_v2]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:zombie_villager_v2",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.43",
+      "EntityMetadata.68",
+      "EntityMetadata.102",
+      "EntityMetadata.104"
+     ],
+     "mask": {
+      "EntityMetadata.92": 32768,
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-evoker",
+   "domain": "entites",
+   "description": "Œuf evoker_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s evoker_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:evocation_illager",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "oeuf-tropical_fish",
+   "domain": "entites",
+   "description": "Œuf tropical_fish_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s tropical_fish_spawn_egg 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "use": [
+      4,
+      -61,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=tropicalfish]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:tropicalfish",
+     "fields": [
+      "EntityType",
+      "Position",
+      "Attributes",
+      "EntityMetadata"
+     ],
+     "tolerance": 0.01,
+     "ignore": [
+      "EntityMetadata.2",
+      "EntityMetadata.3",
+      "EntityMetadata.43",
+      "EntityMetadata.82"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    }
+   ]
+  },
+  {
+   "name": "invocation-ice_ball",
+   "domain": "entites",
+   "description": "/summon ice_ball en l'air : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon ice_ball 4.5 -55 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:ice_ball",
+     "fields": [
+      "EntityType",
+      "Position",
+      "EntityMetadata.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "invocation-cushion",
+   "domain": "entites",
+   "description": "/summon cushion en l'air : réponse et AddActor.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon cushion 4.5 -55 0.5"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    },
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:cushion",
+     "fields": [
+      "EntityType",
+      "Position",
+      "EntityMetadata.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-agent",
+   "domain": "entites",
+   "description": "/summon agent : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon agent 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-area_effect_cloud",
+   "domain": "entites",
+   "description": "/summon area_effect_cloud : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon area_effect_cloud 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-breeze_wind_charge_projectile",
+   "domain": "entites",
+   "description": "/summon breeze_wind_charge_projectile : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon breeze_wind_charge_projectile 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-dragon_fireball",
+   "domain": "entites",
+   "description": "/summon dragon_fireball : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon dragon_fireball 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-eye_of_ender_signal",
+   "domain": "entites",
+   "description": "/summon eye_of_ender_signal : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon eye_of_ender_signal 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-fireball",
+   "domain": "entites",
+   "description": "/summon fireball : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon fireball 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-fishing_hook",
+   "domain": "entites",
+   "description": "/summon fishing_hook : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon fishing_hook 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-lingering_potion",
+   "domain": "entites",
+   "description": "/summon lingering_potion : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon lingering_potion 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-llama_spit",
+   "domain": "entites",
+   "description": "/summon llama_spit : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon llama_spit 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-ominous_item_spawner",
+   "domain": "entites",
+   "description": "/summon ominous_item_spawner : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon ominous_item_spawner 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-player",
+   "domain": "entites",
+   "description": "/summon player : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon player 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-shulker_bullet",
+   "domain": "entites",
+   "description": "/summon shulker_bullet : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon shulker_bullet 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-small_fireball",
+   "domain": "entites",
+   "description": "/summon small_fireball : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon small_fireball 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-tripod_camera",
+   "domain": "entites",
+   "description": "/summon tripod_camera : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon tripod_camera 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-wither_skull",
+   "domain": "entites",
+   "description": "/summon wither_skull : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon wither_skull 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refus-wither_skull_dangerous",
+   "domain": "entites",
+   "description": "/summon wither_skull_dangerous : BDS refuse (entité qui n'est pas invocable).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/summon wither_skull_dangerous 4.5 -60 0.5"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "source-fishing_hook",
+   "domain": "entites",
+   "description": "fishing_rod utilisé dans le vide : AddActor de fishing_hook.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s fishing_rod 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "look": [
+      0,
+      0
+     ]
+    },
+    {
+     "use_air": true
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "look": [
+      0,
+      0
+     ]
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:fishing_hook",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "source-lingering_potion",
+   "domain": "entites",
+   "description": "lingering_potion utilisé dans le vide : AddActor de lingering_potion.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s lingering_potion 1"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "look": [
+      -30,
+      0
+     ]
+    },
+    {
+     "use_air": true
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "look": [
+      0,
+      0
+     ]
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:lingering_potion",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "source-small_fireball",
+   "domain": "entites",
+   "description": "blaze qui tire : AddActor de small_fireball.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/tp @s 0.5 -60 0.5"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "command": "/effect @s resistance 30 255 true"
+    },
+    {
+     "command": "/summon blaze 8.5 -60 0.5"
+    },
+    {
+     "wait": "8s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:small_fireball",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ],
+     "order": "first"
+    }
+   ]
+  },
+  {
+   "name": "source-fireball",
+   "domain": "entites",
+   "description": "ghast qui tire : AddActor de fireball.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/tp @s 0.5 -60 0.5"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "command": "/effect @s resistance 30 255 true"
+    },
+    {
+     "command": "/summon ghast 14.5 -56 0.5"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:fireball",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ],
+     "order": "first"
+    }
+   ]
+  },
+  {
+   "name": "source-shulker_bullet",
+   "domain": "entites",
+   "description": "shulker qui tire : AddActor de shulker_bullet.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/tp @s 0.5 -60 0.5"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "command": "/effect @s resistance 30 255 true"
+    },
+    {
+     "command": "/summon shulker 6.5 -60 0.5"
+    },
+    {
+     "wait": "8s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:shulker_bullet",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ],
+     "order": "first"
+    }
+   ]
+  },
+  {
+   "name": "source-breeze_wind_charge_projectile",
+   "domain": "entites",
+   "description": "breeze qui tire : AddActor de breeze_wind_charge_projectile.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/tp @s 0.5 -60 0.5"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "command": "/effect @s resistance 30 255 true"
+    },
+    {
+     "command": "/summon breeze 8.5 -60 0.5"
+    },
+    {
+     "wait": "8s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:breeze_wind_charge_projectile",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ],
+     "order": "first"
+    }
+   ]
+  },
+  {
+   "name": "source-wither_skull",
+   "domain": "entites",
+   "description": "wither qui tire : AddActor de wither_skull.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/tp @s 0.5 -60 0.5"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "command": "/effect @s resistance 30 255 true"
+    },
+    {
+     "command": "/summon wither 12.5 -58 0.5"
+    },
+    {
+     "command": "/summon cow 8.5 -60 4.5"
+    },
+    {
+     "wait": "14s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:wither_skull",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.0"
+     ],
+     "order": "first"
+    }
+   ]
+  }
+ ]
+}

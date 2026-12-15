@@ -309,12 +309,45 @@ def game_rules(mechanics, harnesses):
     return out
 
 
+# Entités de la liste vanilla que BDS 1.26.70.3 ne crée pas en jeu normal (définition `is_summonable` faux et aucune
+# source hors Education Edition) : « fait » quand mc-rs refuse `/summon` comme BDS
+# (harnais `entites/refus-*`).
+NEVER_CREATED = {
+    "minecraft:agent": "agent du Code Builder (Education Edition) : BDS ne le crée pas, /summon refusé",
+    "minecraft:tripod_camera": "appareil photo (Education Edition) : BDS ne le crée pas, /summon refusé",
+}
+
+
+# Entités sans type dans mc-rs parce que leur mécanique manque, ou en partie seulement : (état, détail).
+MISSING_MECHANIC = {
+    "minecraft:llama_spit": ("absent", "crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)"),
+    "minecraft:ominous_item_spawner": ("absent", "objet d'une cage d'épreuve sinistre : cages d'épreuve non portées"),
+    "minecraft:area_effect_cloud": (
+        "partiel",
+        "nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)",
+    ),
+    "minecraft:dragon_fireball": (
+        "partiel",
+        "boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS",
+    ),
+    "minecraft:wither_skull_dangerous": (
+        "partiel",
+        "crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans "
+        "ai/species.rs)",
+    ),
+}
+
+
 def entities(dump, sources, harnesses):
     server_text = "\n".join(sources.values())
     # Projectiles qui ont un type propre. Les charges tirées par les mobs (`Charge`) restent « citées » : leur
     # trajet n'a pas de référence BDS (raccourci noté dans projectile/mod.rs).
     body = function_bodies(sources["crates/mc-rs-server/src/projectile/mod.rs"], ["actor_type"])
     projectiles = set(re.findall(r'Self::[A-Za-z]+ => "(minecraft:[a-z_]+)"', body))
+    # Entités qui ont leur propre module (`pub const ACTOR_TYPE` : œil de l'Ender).
+    for path, text in sources.items():
+        if path.startswith("crates/mc-rs-server/src/projectile/"):
+            projectiles |= set(re.findall(r'pub const ACTOR_TYPE: &str = "(minecraft:[a-z_]+)"', text))
     summoned = {}
     for h in passing(harnesses):
         for c in h["commands"]:
@@ -322,11 +355,30 @@ def entities(dump, sources, harnesses):
             if len(parts) > 1 and parts[0] == "summon":
                 ident = parts[1] if ":" in parts[1] else f"minecraft:{parts[1]}"
                 summoned.setdefault(ident, h)
+    # Suite `entites` (scripts/dev/entities_suite.py) : création comparée à BDS par `/summon` (`invocation-`), par
+    # la source de l'entité (`source-` : canne à pêche, tir d'un mob…) ou refus de `/summon` (`refus-`).
+    entity_bench = {}
+    for h in passing(harnesses):
+        if h["suite"] == "entites":
+            for prefix in ("invocation-", "source-", "refus-"):
+                if h["name"].startswith(prefix):
+                    entity_bench.setdefault((prefix, "minecraft:" + h["name"][len(prefix) :]), h)
     out = []
     for e in vanilla_data("entities"):
         ident = e["name"]
         mob = dump["mobs"].get(ident)
-        if mob is not None:
+        created = entity_bench.get(("source-", ident)) or entity_bench.get(("invocation-", ident))
+        if ident in NEVER_CREATED:
+            refusal = entity_bench.get(("refus-", ident))
+            status = "fait" if refusal else "absent"
+            out.append(item("Entités", ident, status, NEVER_CREATED[ident], proof(refusal) if refusal else ""))
+            continue
+        if ident in dump.get("aliases", {}):
+            status, detail = "fait", f"/summon crée {dump['aliases'][ident]}, comme BDS"
+        elif ident == "minecraft:player":
+            status, detail = "fait", "le joueur (connexion), pas un mob : /summon player refusé comme chez BDS"
+            created = entity_bench.get(("refus-", ident))
+        elif mob is not None:
             if mob["ai_profile"] == "Inert":
                 status, detail = "fait", "entité sans IA (objet), créée et sauvegardée"
             else:
@@ -335,12 +387,18 @@ def entities(dump, sources, harnesses):
             status, detail = "fait", "entité non vivante que /summon crée"
         elif ident in projectiles:
             status, detail = "fait", "projectile lancé par le joueur (projectile/mod.rs)"
+        elif created:
+            status, detail = "fait", "entité créée par sa source (objet du joueur, tir d'un mob)"
+        elif ident in MISSING_MECHANIC:
+            status, detail = MISSING_MECHANIC[ident]
         elif f'"{ident}"' in server_text:
             status, detail = "partiel", "citée dans le code, sans type d'entité propre"
         else:
             status, detail = "absent", ""
         evidence = ""
-        if status == "fait" and ident in summoned:
+        if status == "fait" and created:
+            status, evidence = "vérifié", proof(created)
+        elif status == "fait" and ident in summoned:
             status, evidence = "vérifié", proof(summoned[ident])
         out.append(item("Entités", ident, status, detail, evidence))
     return out
@@ -431,15 +489,27 @@ def items(dump, harnesses):
     dans `objets.toml` et mesurés par la suite `objets` du banc (`scripts/dev/items_usage_suite.py`)."""
     block_names = {b["name"] for b in vanilla_data("blocks")}
     usage = item_usage(harnesses)
+    # Œufs utilisés sur le sol par la suite `entites` (harnais `oeuf-<œuf sans _spawn_egg>`).
+    egg_bench = {
+        h["name"].removeprefix("oeuf-"): h
+        for h in passing(harnesses)
+        if h["suite"] == "entites" and h["name"].startswith("oeuf-")
+    }
     out = []
     for i in vanilla_data("items"):
         name = i["name"]
         if name in block_names:
             continue
         if name.endswith("_spawn_egg"):
-            mob = name.removesuffix("_spawn_egg")
-            status = "fait" if mob in dump["mobs"] else "absent"
-            out.append(item("Objets", name, status, "œuf d'apparition"))
+            # Espèce que l'œuf fait sortir (`spawn_egg_list.rs`) : `evoker_spawn_egg` donne `evocation_illager`.
+            mob = dump.get("eggs", {}).get(name)
+            egg_proof = egg_bench.get(name.removeprefix("minecraft:").removesuffix("_spawn_egg"))
+            if mob is None:
+                out.append(item("Objets", name, "absent", "œuf d'apparition"))
+            elif egg_proof:
+                out.append(item("Objets", name, "vérifié", f"œuf d'apparition de {mob}", proof(egg_proof)))
+            else:
+                out.append(item("Objets", name, "fait", f"œuf d'apparition de {mob}"))
             continue
         if name in usage:
             out.append(item("Objets", name, *item_status(name.removeprefix("minecraft:"), *usage[name])))
@@ -504,6 +574,13 @@ def trading():
     return out
 
 
+# Règles qui ne décrivent pas une espèce mais un groupe lancé par un événement du monde.
+SPAWN_EVENTS = {
+    "minecraft:pillager_patrol": "patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière "
+    "et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`",
+}
+
+
 def spawn_rules(dump):
     have = set(read_json(os.path.join(DATA, "spawn_rules.json")))
     out = []
@@ -512,6 +589,8 @@ def spawn_rules(dump):
         ident = j["minecraft:spawn_rules"]["description"]["identifier"]
         if ident not in have:
             out.append(item("Règles d'apparition", ident, "absent", "règle absente des données"))
+        elif ident in SPAWN_EVENTS:
+            out.append(item("Règles d'apparition", ident, "absent", SPAWN_EVENTS[ident]))
         elif ident not in dump["mobs"]:
             out.append(item("Règles d'apparition", ident, "absent", "règle lue, entité inconnue du serveur"))
         else:

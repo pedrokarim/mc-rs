@@ -11,6 +11,11 @@ passager. Les clés propres à un individu (variante, couleur, taille d'un béb�
 exemplaire ; mc-rs les remplace par les siennes.
 
 usage : python scripts/dev/build_mob_metadata.py <capture>_s2c.jsonl <capture>_marks.txt [version de BDS]
+        python scripts/dev/build_mob_metadata.py --merge <bds_s2c.jsonl> <bds_windows.json> <version> <type>...
+
+`--merge` relit une suite du banc de parité (`run/parity/results/<suite>/`, `bds_s2c.bin` décodé avec
+`-typed -metatypes`) : pour chaque type demandé, le premier AddActor de ce type dans une fenêtre de harnais
+`invocation-<nom>` remplace l'entrée du fichier, les autres entrées restent.
 """
 import json
 import os
@@ -38,7 +43,74 @@ def value(go_type, v):
     return v
 
 
+def entry(p):
+    metadata = []
+    for key in sorted(p["EntityMetadata"], key=int):
+        e = p["EntityMetadata"][key]
+        if not isinstance(e, dict) or "t" not in e:
+            raise SystemExit("capture décodée sans -metatypes")
+        metadata.append([int(key), WIRE_TYPE[e["t"]], value(e["t"], e["v"])])
+    attributes = [[a["Name"], a["Min"], a["Value"], a["Max"]] for a in p["Attributes"]]
+    return {"metadata": metadata, "attributes": attributes}
+
+
+BABY = 1 << 11
+# Clés qui changent avec l'âge : drapeaux (BABY), échelle, boîte de collision.
+AGE_KEYS = (0, 38, 53, 54)
+
+
+def keep_adult(entities):
+    """Un type relevé sur un petit (événement `entity_spawned` tiré au hasard) garde les clés d'âge et les
+    attributs de l'adulte de l'entrée précédente du fichier : mc-rs ajoute les drapeaux du modèle aux siens, un
+    BABY du modèle ferait naître tous les mobs du type petits."""
+    if not os.path.exists(OUT):
+        return
+    previous = json.load(open(OUT, encoding="utf-8"))["entities"]
+    for ident, e in entities.items():
+        flags = next((m[2] for m in e["metadata"] if m[0] == 0), 0)
+        old = previous.get(ident)
+        if not flags & BABY or old is None:
+            continue
+        old_flags = next((m[2] for m in old["metadata"] if m[0] == 0), 0)
+        if old_flags & BABY:
+            print(f"{ident} : relevé sur un petit, aucune entrée d'adulte à garder", file=sys.stderr)
+            continue
+        ages = {m[0]: m for m in old["metadata"] if m[0] in AGE_KEYS}
+        e["metadata"] = [ages.get(m[0], m) if m[0] in AGE_KEYS else m for m in e["metadata"]]
+        e["attributes"] = old["attributes"]
+        print(f"{ident} : relevé sur un petit, clés d'âge de l'adulte gardées", file=sys.stderr)
+
+
+def merge(capture, windows_path, version, types):
+    windows = json.load(open(windows_path, encoding="utf-8"))["windows"]
+    out = json.load(open(OUT, encoding="utf-8"))
+    wanted = {t if ":" in t else f"minecraft:{t}" for t in types}
+    found = {}
+    for line in open(capture, encoding="utf-8"):
+        d = json.loads(line)
+        if d["name"] != "AddActor" or d["packet"]["EntityType"] not in wanted:
+            continue
+        ident = d["packet"]["EntityType"]
+        for name, w in windows.items():
+            if name.startswith("invocation-") and w[0] <= d["ms"] <= w[1] and ident not in found:
+                found[ident] = entry(d["packet"])
+    missing = wanted - set(found)
+    if missing:
+        raise SystemExit(f"aucun AddActor pour {sorted(missing)}")
+    out["entities"].update(found)
+    if f"BDS {version}" not in out["source"]:
+        out["source"] += f" ; {', '.join(sorted(found))} : BDS {version}, suite du banc `entites`"
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(out, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        f.write("\n")
+    print(f"{len(found)} entités fusionnées -> {OUT}")
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--merge":
+        if len(sys.argv) < 6:
+            raise SystemExit(__doc__)
+        return merge(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     capture, marks_path = sys.argv[1], sys.argv[2]
@@ -75,6 +147,7 @@ def main():
             metadata.append([int(key), WIRE_TYPE[entry["t"]], value(entry["t"], entry["v"])])
         attributes = [[a["Name"], a["Min"], a["Value"], a["Max"]] for a in p["Attributes"]]
         out["entities"][ident] = {"metadata": metadata, "attributes": attributes}
+    keep_adult(out["entities"])
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         f.write("\n")

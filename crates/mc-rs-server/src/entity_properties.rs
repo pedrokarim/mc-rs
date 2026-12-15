@@ -200,9 +200,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn thirteen_types_like_bds() {
-        // BDS 1.26.66.1 envoie 13 SyncActorProperty à la connexion.
-        assert_eq!(sync_payloads().len(), 13);
+    fn fourteen_types_like_bds() {
+        // BDS 1.26.70.3 envoie 14 SyncActorProperty à la connexion (13 en 1.26.66.1), relevé du 15 décembre 2026.
+        assert_eq!(sync_payloads().len(), 14);
         let cow = mob_definitions::properties("minecraft:cow").expect("vache");
         let names: Vec<_> = cow.list.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(

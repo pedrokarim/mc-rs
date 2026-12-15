@@ -591,24 +591,13 @@ mod tests {
 
     #[test]
     fn spawn_rules_without_a_mob_kind() {
-        // Règles dont l'entité n'existe pas dans mc-rs : ces espèces n'apparaissent jamais. La
-        // patrouille de pillards est un groupe d'événement ; les autres sont à ajouter à `MobKind`.
+        // Règles dont l'entité n'existe pas dans mc-rs : la patrouille de pillards, groupe lancé par
+        // l'événement `minecraft:pillager_patrols_event` (`mob_event_filter`), n'est pas une espèce.
         let unknown: Vec<&str> = rules::all()
             .map(|(id, _)| id)
             .filter(|id| MobKind::parse(id).is_none())
             .collect();
-        assert_eq!(
-            unknown,
-            [
-                "minecraft:axolotl",
-                "minecraft:camel_husk",
-                "minecraft:frog",
-                "minecraft:nautilus",
-                "minecraft:parched",
-                "minecraft:pillager_patrol",
-                "minecraft:sulfur_cube",
-            ]
-        );
+        assert_eq!(unknown, ["minecraft:pillager_patrol"]);
     }
 
     #[test]
@@ -626,9 +615,10 @@ mod tests {
 
     #[test]
     fn zombie_permutes_into_zombie_villager() {
+        // Condition « partout ailleurs », la dernière (soufre et glace avant elle).
         let permute = &rules::for_entity("minecraft:zombie")
             .expect("zombie")
-            .conditions[1]
+            .conditions[2]
             .permute;
         let mut rng = rand::thread_rng();
         let villagers = (0..4000)

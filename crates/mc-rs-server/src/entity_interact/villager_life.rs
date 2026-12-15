@@ -271,6 +271,11 @@ pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> 
         (MobKind::ZombieVillager, None | Some("minecraft:entity_spawned")) => {
             rng.gen_range(0..10_000) < 500
         }
+        // skeleton_horse.json de bedrock-samples 1.26.70.3 : petit 9 fois sur 45 (36 adultes) ; un petit relevé sur BDS
+        // (`entites/invocation-skeleton_horse`).
+        (MobKind::SkeletonHorse, None | Some("minecraft:entity_spawned")) => {
+            rng.gen_range(0..45) < 9
+        }
         _ => false,
     }
 }

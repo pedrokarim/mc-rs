@@ -71,6 +71,16 @@ pub fn mob_max_hp(entity_type: &str) -> f32 {
         "minecraft:armadillo" => 12.0,
         "minecraft:happy_ghast" => 20.0,
         "minecraft:creaking" => 1.0,
+        // bedrock-samples 1.26.70.3 (`minecraft:health`), valeurs de l'AddActor de BDS (`mob_metadata_bds.json`).
+        "minecraft:frostbite" => 24.0,
+        "minecraft:parched" => 16.0,
+        "minecraft:camel_husk" => 32.0,
+        "minecraft:copper_golem" => 12.0,
+        "minecraft:nautilus" | "minecraft:zombie_nautilus" => 15.0,
+        "minecraft:skeleton_horse" | "minecraft:trader_llama" => 15.0,
+        "minecraft:sulfur_cube" => 8.0,
+        "minecraft:tadpole" => 6.0,
+        "minecraft:npc" => 20.0,
         // Villagers
         "minecraft:villager" => 20.0,
         "minecraft:wandering_trader" => 20.0,

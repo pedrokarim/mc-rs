@@ -75,6 +75,12 @@ pub struct WeightedSet {
 pub struct BabyDefinition {
     pub movement: Option<f32>,
     pub scale: Option<f32>,
+    /// Boîte déclarée par un groupe du petit (`minecraft:collision_box`), envoyée telle quelle dans l'AddActor
+    /// par BDS 1.26.70.3 (cheval squelette : 1,96 × 2,24).
+    #[serde(default)]
+    pub width: Option<f32>,
+    #[serde(default)]
+    pub height: Option<f32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,6 +96,9 @@ pub struct Definition {
     /// Composant `minecraft:despawn` présent chez l'adulte apparu naturellement.
     #[serde(default)]
     pub despawn: bool,
+    /// Chance que `minecraft:entity_spawned` ajoute `minecraft:annotation.break_door` (zombies, frostbite : 0,1).
+    #[serde(default)]
+    pub door_breaker_chance: Option<f64>,
     /// Table de l'équipement tiré à l'apparition (`minecraft:skeleton_gear`), dans
     /// `data/loot_tables/entities.json`.
     pub equipment: Option<String>,

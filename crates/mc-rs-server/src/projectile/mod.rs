@@ -105,6 +105,9 @@ pub enum ProjectileKind {
     ExperienceBottle,
     SplashPotion,
     Trident,
+    /// Boule de glace du frostbite (`ice_ball.json` de bedrock-samples 1.26.70.3 : gravité 0,03, aucun dégât,
+    /// recul, disparaît au contact).
+    IceBall,
     /// Charge tirée par un mob (boule de feu du ghast et du blaze, balle du shulker, charge de vent du
     /// breeze, crâne du wither, boule du dragon) : trajet droit, sans gravité ni traînée, dégâts fixes,
     /// disparaît au premier contact.
@@ -123,6 +126,7 @@ impl ProjectileKind {
             Self::ExperienceBottle => "minecraft:xp_bottle",
             Self::SplashPotion => "minecraft:splash_potion",
             Self::Trident => "minecraft:thrown_trident",
+            Self::IceBall => "minecraft:ice_ball",
             Self::Charge(actor_type) => actor_type,
         }
     }
@@ -141,7 +145,7 @@ impl ProjectileKind {
             Self::Arrow | Self::SplashPotion => 0.05,
             Self::ExperienceBottle => 0.07,
             Self::Trident => 0.1,
-            Self::Snowball | Self::Egg | Self::EnderPearl => 0.03,
+            Self::Snowball | Self::Egg | Self::EnderPearl | Self::IceBall => 0.03,
             Self::Charge(_) => 0.0,
         }
     }
@@ -172,6 +176,7 @@ impl ProjectileKind {
                 | Self::EnderPearl
                 | Self::ExperienceBottle
                 | Self::SplashPotion
+                | Self::IceBall
                 | Self::Charge(_)
         )
     }
@@ -381,6 +386,28 @@ enum Event {
 }
 
 impl Projectile {
+    /// Type d'entité envoyé au client : la potion persistante est une potion jetable de mc-rs, mais BDS
+    /// 1.26.70.3 l'envoie sous son propre type (`entites/source-lingering_potion`, `objets/projectile-lingering_potion`).
+    pub fn actor_type(&self) -> &'static str {
+        if self.kind == ProjectileKind::SplashPotion && self.linger {
+            "minecraft:lingering_potion"
+        } else {
+            self.kind.actor_type()
+        }
+    }
+
+    /// AddActor invisible et sans étiquette, l'étiquette arrivant au tick suivant. Relevé sur BDS 1.26.70.3 pour les
+    /// projectiles invoqués, les charges des mobs (`entites/source-wither_skull`, `source-small_fireball`) et la
+    /// potion persistante lancée par le joueur (`entites/source-lingering_potion`).
+    // shortcut: boule de neige, œuf, perle, fiole d'expérience et flèche lancées par le joueur gardent l'étiquette dès l'AddActor, faute de relevé ; à reprendre avec une suite qui compare leurs drapeaux.
+    fn starts_hidden(&self) -> bool {
+        self.summoned
+            || matches!(
+                self.kind,
+                ProjectileKind::Charge(_) | ProjectileKind::SplashPotion
+            )
+    }
+
     /// Projectile lancé depuis `position` (les yeux du lanceur).
     pub fn new(
         kind: ProjectileKind,
@@ -625,15 +652,15 @@ impl Projectile {
     /// `Entity::syncNetworkData` et ses surcharges (flèche, potion, trident).
     fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
         let (width, height) = self.kind.size();
-        let mut flags = entity_flags::HAS_GRAVITY
-            | entity_flags::CAN_SHOW_NAMETAG
-            | entity_flags::HAS_COLLISION;
-        if self.summoned {
-            if self.ticks_lived == 0 {
-                flags = (flags & !entity_flags::CAN_SHOW_NAMETAG) | entity_flags::INVISIBLE;
-            } else if length_squared(self.motion) != 0.0 {
-                flags |= entity_flags::MOVING;
-            }
+        let mut flags = entity_flags::HAS_GRAVITY | entity_flags::CAN_SHOW_NAMETAG;
+        // BDS 1.26.70.3 (`entites/source-shulker_bullet`) : la balle du shulker part sans HAS_COLLISION.
+        if self.kind != ProjectileKind::Charge("minecraft:shulker_bullet") {
+            flags |= entity_flags::HAS_COLLISION;
+        }
+        if self.starts_hidden() && self.ticks_lived == 0 {
+            flags = (flags & !entity_flags::CAN_SHOW_NAMETAG) | entity_flags::INVISIBLE;
+        } else if self.summoned && length_squared(self.motion) != 0.0 {
+            flags |= entity_flags::MOVING;
         }
         if self.no_client_predictions {
             flags |= entity_flags::NO_AI;
@@ -702,16 +729,6 @@ impl Projectile {
             ));
         }
         out
-    }
-
-    /// Type réseau : `minecraft:lingering_potion` pour une potion persistante, comme chez BDS 1.26.70.3 (suite
-    /// `objets`, `projectile-lingering_potion`).
-    fn actor_type(&self) -> &'static str {
-        if self.linger && self.kind == ProjectileKind::SplashPotion {
-            "minecraft:lingering_potion"
-        } else {
-            self.kind.actor_type()
-        }
     }
 
     /// L'entité réseau dans son état courant (AddActor, MoveActorAbsolute, SetActorMotion).
@@ -1187,7 +1204,8 @@ impl Projectile {
                 });
             }
             ProjectileKind::SplashPotion => self.splash(object, result, cache, events),
-            ProjectileKind::Trident | ProjectileKind::Charge(_) => {}
+            // shortcut: particules « iceballbreak » de la boule de glace au contact non relevées sur BDS, à reprendre avec un tir du frostbite mesuré.
+            ProjectileKind::Trident | ProjectileKind::IceBall | ProjectileKind::Charge(_) => {}
         }
     }
 
@@ -1427,6 +1445,10 @@ impl Projectile {
             self.despawn = true;
         }
         self.ticks_lived += 1;
+        if self.ticks_lived == 1 && !self.summoned && self.starts_hidden() {
+            // Étiquette du premier tick (`starts_hidden`) ; l'invoqué passe par `summoned_tick`.
+            self.metadata_dirty = true;
+        }
         if self.kind == ProjectileKind::Arrow {
             if self.block_hit.is_some() {
                 self.collide_ticks += 1;
@@ -1508,7 +1530,7 @@ impl ProjectileManager {
                 let (width, height) = p.kind.size();
                 crate::object_entities::ObjectEntity {
                     runtime_id: p.runtime_id(),
-                    actor_type: p.kind.actor_type(),
+                    actor_type: p.actor_type(),
                     position: to_f32(p.position),
                     dimension: p.dimension,
                     size: [width as f32, height as f32],

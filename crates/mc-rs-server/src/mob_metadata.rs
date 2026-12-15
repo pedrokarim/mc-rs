@@ -1,9 +1,9 @@
 //! Métadonnées d'AddActor de chaque mob, relevées sur BDS.
 //!
-//! BDS 1.26.66.1 envoie de 61 à 78 métadonnées dans l'AddActor d'un mob (air, intervalle des cris,
+//! BDS 1.26.66.1 envoyait de 61 à 78 métadonnées dans l'AddActor d'un mob (air, intervalle des cris,
 //! boîte de collision, multiplicateur de chute, drapeaux du type comme CAN_WALK ou CAN_CLIMB…) ; mc-rs
 //! n'en écrivait que 10. Le modèle de chaque type est lu dans `data/mob_metadata_bds.json`
-//! (`scripts/dev/build_mob_metadata.py`, scénario `mobs_summon.json`) ; les clés que mc-rs pose
+//! (`scripts/dev/build_mob_metadata.py`, scénario `mobs_summon.json`, relevé sur BDS 1.26.70.3 le 2026-12-15) ; les clés que mc-rs pose
 //! lui-même (nom, taille, échelle, variante, couleur…) gardent leur valeur, les drapeaux des deux
 //! côtés s'additionnent.
 
@@ -114,13 +114,19 @@ fn typed_nbt(v: &serde_json::Value) -> Option<NbtTag> {
 }
 
 /// Clés que mc-rs pose pour toute entité vivante mais dont BDS donne une autre valeur à un mob qui
-/// apparaît : laisse (37), 0 chez BDS et -1 chez mc-rs.
-const TEMPLATE_WINS: [u32; 1] = [37];
+/// apparaît : laisse (37), 0 chez BDS et -1 chez mc-rs ; échelle (38), 1 chez mc-rs et propre à l'espèce chez BDS
+/// 1.26.70.3 (poisson tropical 1,3, poisson-globe et wither squelette 1,2, chat 0,8, lapin 0,6). L'échelle d'un
+/// petit est posée après (`MobEntity::spawn_baby`).
+const TEMPLATE_WINS: [u32; 2] = [37, 38];
 
-/// Drapeaux propres à l'individu relevé, retirés du modèle : le zombie-villageois de `mobs_summon.json` était un
-/// petit (BABY), alors qu'un zombie-villageois invoqué est adulte 95 fois sur 100 (`minecraft:entity_spawned`).
-// shortcut: les modèles du dauphin, de l'ocelot et du loup portent aussi BABY, à vérifier sur BDS (invocation
-// sans événement) avant de le leur retirer ; le têtard, toujours petit, le garde.
+/// Drapeaux de toute entité vivante de mc-rs que BDS n'envoie pas pour certains types : HAS_GRAVITY, absent de
+/// l'AddActor des poissons, des volants et du coussin chez BDS 1.26.70.3. Retirés quand le modèle ne les a pas.
+const TEMPLATE_CLEARS: i64 = mc_rs_proto::packets::player::entity_flags::HAS_GRAVITY;
+
+/// Drapeaux propres à l'individu relevé, retirés du modèle. Depuis le relevé de BDS 1.26.70.3, le générateur garde
+/// les clés d'âge d'un adulte quand l'individu tiré était un petit (`build_mob_metadata.py`, `keep_adult`) ; le
+/// zombie-villageois de 1.26.66.1 était un petit, la règle reste pour un modèle refait sans entrée d'adulte. Le
+/// têtard, toujours petit, garde BABY.
 fn individual_flags(identifier: &str) -> i64 {
     match identifier {
         "minecraft:zombie_villager_v2" => mc_rs_proto::packets::player::entity_flags::BABY,
@@ -141,7 +147,11 @@ pub fn apply(identifier: &str, metadata: &mut Vec<(u32, u32, MetadataValue)>) {
         match metadata.iter_mut().find(|(k, _, _)| k == key) {
             Some((_, _, MetadataValue::Long(mine))) if FLAG_KEYS.contains(key) => {
                 if let MetadataValue::Long(bds) = value {
-                    *mine |= if *key == 0 { *bds & !individual } else { *bds };
+                    if *key == 0 {
+                        *mine = (*mine & !(TEMPLATE_CLEARS & !*bds)) | (*bds & !individual);
+                    } else {
+                        *mine |= *bds;
+                    }
                 }
             }
             Some(entry) if TEMPLATE_WINS.contains(key) => entry.2 = value.clone(),
@@ -155,6 +165,24 @@ pub fn apply(identifier: &str, metadata: &mut Vec<(u32, u32, MetadataValue)>) {
 mod tests {
     use super::*;
     use mc_rs_proto::packets::player::entity_flags;
+
+    #[test]
+    fn tropical_fish_takes_bds_scale_and_drops_gravity() {
+        let mut meta = crate::entity::living_metadata(0.4, 0.4, None);
+        apply("minecraft:tropicalfish", &mut meta);
+        let get = |k: u32| {
+            meta.iter()
+                .find(|(key, _, _)| *key == k)
+                .map(|e| e.2.clone())
+        };
+        // AddActor de BDS 1.26.70.3 : échelle 1,3, ni gravité.
+        assert_eq!(get(38), Some(MetadataValue::Float(1.3)));
+        let Some(MetadataValue::Long(flags)) = get(0) else {
+            panic!("drapeaux");
+        };
+        assert_eq!(flags & entity_flags::HAS_GRAVITY, 0);
+        assert_ne!(flags & entity_flags::HAS_COLLISION, 0);
+    }
 
     #[test]
     fn zombie_gets_bds_keys_and_flags() {

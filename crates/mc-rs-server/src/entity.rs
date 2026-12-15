@@ -124,6 +124,22 @@ impl EntityBase {
         false
     }
 
+    /// Lève ou baisse le drapeau d'entité numéro `flag` (64 et plus) dans le second mot de drapeaux (clé 92, Long),
+    /// ajouté s'il manque. Renvoie `true` si la valeur a changé.
+    pub fn set_flag_two(&mut self, flag: u32, on: bool) -> bool {
+        let bit = 1_i64 << (flag - 64);
+        let current = self
+            .metadata
+            .iter()
+            .find_map(|(k, _, v)| match (k, v) {
+                (92, MetadataValue::Long(f)) => Some(*f),
+                _ => None,
+            })
+            .unwrap_or(0);
+        let new = if on { current | bit } else { current & !bit };
+        self.set_metadata(92, 7, MetadataValue::Long(new))
+    }
+
     /// Le flag d'entité `bit` est-il levé (clé 0) ?
     pub fn has_entity_flag(&self, bit: i64) -> bool {
         self.metadata.iter().any(|(key, _, value)| {

@@ -189,6 +189,9 @@ type compareSpec struct {
 	Bits map[string][]int `json:"bits"`
 	// Écarte les paquets où un champ de Fields manque (métadonnées envoyées par morceaux).
 	Present bool `json:"present"`
+	// Bits effacés d'un champ entier avant comparaison, des deux côtés : chemin → masque
+	// (`"EntityMetadata.0": 65536` pour un drapeau qu'un écart connu sépare de BDS).
+	Mask map[string]int64 `json:"mask"`
 	// Filtre : chemin → valeur attendue après normalisation (`"EntityRuntimeID": "$self"`).
 	Where map[string]any `json:"where"`
 	// Filtre : paquets dont le champ Position (bloc) est dans la région, pour écarter les mises à jour

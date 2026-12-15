@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-16",
  "samples": "1.26.70.3",
  "protocol": "v1.26.70",
  "domains": {
@@ -25,11 +25,11 @@
    "absent": 5
   },
   "Entités": {
-   "vérifié": 8,
-   "fait": 89,
-   "partiel": 21,
+   "vérifié": 40,
+   "fait": 86,
+   "partiel": 3,
    "à évaluer": 0,
-   "absent": 13
+   "absent": 2
   },
   "Blocs": {
    "vérifié": 0,
@@ -39,11 +39,11 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 220,
+   "vérifié": 237,
    "fait": 184,
    "partiel": 104,
    "à évaluer": 0,
-   "absent": 17
+   "absent": 0
   },
   "Recettes": {
    "vérifié": 0,
@@ -68,10 +68,10 @@
   },
   "Règles d'apparition": {
    "vérifié": 0,
-   "fait": 53,
+   "fait": 60,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 8
+   "absent": 1
   },
   "Biomes": {
    "vérifié": 0,
@@ -2577,9 +2577,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:agent",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "fait",
+   "detail": "agent du Code Builder (Education Edition) : BDS ne le crée pas, /summon refusé",
+   "evidence": "banc : entites/refus-agent"
   },
   {
    "domain": "Entités",
@@ -2592,7 +2592,7 @@
    "domain": "Entités",
    "id": "minecraft:area_effect_cloud",
    "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
+   "detail": "nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)",
    "evidence": ""
   },
   {
@@ -2619,9 +2619,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:axolotl",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-axolotl"
   },
   {
    "domain": "Entités",
@@ -2640,9 +2640,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:blaze",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « FlyingShooter »",
-   "evidence": ""
+   "evidence": "banc : entites/source-small_fireball"
   },
   {
    "domain": "Entités",
@@ -2661,16 +2661,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:breeze",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Bow »",
-   "evidence": ""
+   "evidence": "banc : entites/source-breeze_wind_charge_projectile"
   },
   {
    "domain": "Entités",
    "id": "minecraft:breeze_wind_charge_projectile",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-breeze_wind_charge_projectile"
   },
   {
    "domain": "Entités",
@@ -2682,9 +2682,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:camel_husk",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Neutral »",
+   "evidence": "banc : entites/invocation-camel_husk"
   },
   {
    "domain": "Entités",
@@ -2738,9 +2738,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:copper_golem",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-copper_golem"
   },
   {
    "domain": "Entités",
@@ -2766,9 +2766,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:cushion",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité sans IA (objet), créée et sauvegardée",
+   "evidence": "banc : entites/invocation-cushion"
   },
   {
    "domain": "Entités",
@@ -2788,7 +2788,7 @@
    "domain": "Entités",
    "id": "minecraft:dragon_fireball",
    "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
+   "detail": "boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS",
    "evidence": ""
   },
   {
@@ -2857,16 +2857,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:eye_of_ender_signal",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "projectile lancé par le joueur (projectile/mod.rs)",
+   "evidence": "banc : entites/refus-eye_of_ender_signal"
   },
   {
    "domain": "Entités",
    "id": "minecraft:fireball",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-fireball"
   },
   {
    "domain": "Entités",
@@ -2878,9 +2878,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:fishing_hook",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-fishing_hook"
   },
   {
    "domain": "Entités",
@@ -2892,23 +2892,23 @@
   {
    "domain": "Entités",
    "id": "minecraft:frog",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-frog"
   },
   {
    "domain": "Entités",
    "id": "minecraft:frostbite",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Melee »",
+   "evidence": "banc : entites/invocation-frostbite"
   },
   {
    "domain": "Entités",
    "id": "minecraft:ghast",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « FlyingShooter »",
-   "evidence": ""
+   "evidence": "banc : entites/source-fireball"
   },
   {
    "domain": "Entités",
@@ -2934,9 +2934,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:happy_ghast",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Flying »",
+   "evidence": "banc : entites/invocation-happy_ghast"
   },
   {
    "domain": "Entités",
@@ -2969,9 +2969,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:ice_ball",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité non vivante que /summon crée",
+   "evidence": "banc : entites/invocation-ice_ball"
   },
   {
    "domain": "Entités",
@@ -2990,9 +2990,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:lingering_potion",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-lingering_potion"
   },
   {
    "domain": "Entités",
@@ -3005,7 +3005,7 @@
    "domain": "Entités",
    "id": "minecraft:llama_spit",
    "status": "absent",
-   "detail": "",
+   "detail": "crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)",
    "evidence": ""
   },
   {
@@ -3039,16 +3039,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:nautilus",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-nautilus"
   },
   {
    "domain": "Entités",
    "id": "minecraft:npc",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité sans IA (objet), créée et sauvegardée",
+   "evidence": "banc : entites/invocation-npc"
   },
   {
    "domain": "Entités",
@@ -3061,7 +3061,7 @@
    "domain": "Entités",
    "id": "minecraft:ominous_item_spawner",
    "status": "absent",
-   "detail": "",
+   "detail": "objet d'une cage d'épreuve sinistre : cages d'épreuve non portées",
    "evidence": ""
   },
   {
@@ -3074,9 +3074,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:parched",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Bow »",
+   "evidence": "banc : entites/invocation-parched"
   },
   {
    "domain": "Entités",
@@ -3123,9 +3123,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:player",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "le joueur (connexion), pas un mob : /summon player refusé comme chez BDS",
+   "evidence": "banc : entites/refus-player"
   },
   {
    "domain": "Entités",
@@ -3172,16 +3172,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:shulker",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Bow »",
-   "evidence": ""
+   "evidence": "banc : entites/source-shulker_bullet"
   },
   {
    "domain": "Entités",
    "id": "minecraft:shulker_bullet",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-shulker_bullet"
   },
   {
    "domain": "Entités",
@@ -3200,9 +3200,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:skeleton_horse",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-skeleton_horse"
   },
   {
    "domain": "Entités",
@@ -3214,9 +3214,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:small_fireball",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-small_fireball"
   },
   {
    "domain": "Entités",
@@ -3277,16 +3277,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:sulfur_cube",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-sulfur_cube"
   },
   {
    "domain": "Entités",
    "id": "minecraft:tadpole",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Passive »",
+   "evidence": "banc : entites/invocation-tadpole"
   },
   {
    "domain": "Entités",
@@ -3312,16 +3312,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:trader_llama",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Neutral »",
+   "evidence": "banc : entites/invocation-trader_llama"
   },
   {
    "domain": "Entités",
    "id": "minecraft:tripod_camera",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "fait",
+   "detail": "appareil photo (Education Edition) : BDS ne le crée pas, /summon refusé",
+   "evidence": "banc : entites/refus-tripod_camera"
   },
   {
    "domain": "Entités",
@@ -3347,9 +3347,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:villager",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "/summon crée minecraft:villager_v2, comme BDS",
+   "evidence": "banc : entites/invocation-villager"
   },
   {
    "domain": "Entités",
@@ -3396,9 +3396,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:wither",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « FlyingShooter »",
-   "evidence": ""
+   "evidence": "banc : entites/source-wither_skull"
   },
   {
    "domain": "Entités",
@@ -3410,15 +3410,15 @@
   {
    "domain": "Entités",
    "id": "minecraft:wither_skull",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : entites/source-wither_skull"
   },
   {
    "domain": "Entités",
    "id": "minecraft:wither_skull_dangerous",
    "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
+   "detail": "crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans ai/species.rs)",
    "evidence": ""
   },
   {
@@ -3466,9 +3466,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:zombie_nautilus",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "mob, IA « Melee »",
+   "evidence": "banc : entites/invocation-zombie_nautilus"
   },
   {
    "domain": "Entités",
@@ -3480,9 +3480,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:zombie_villager",
-   "status": "partiel",
-   "detail": "citée dans le code, sans type d'entité propre",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "/summon crée minecraft:zombie_villager_v2, comme BDS",
+   "evidence": "banc : entites/invocation-zombie_villager"
   },
   {
    "domain": "Entités",
@@ -13967,7 +13967,7 @@
    "domain": "Objets",
    "id": "minecraft:allay_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:allay",
    "evidence": ""
   },
   {
@@ -14009,7 +14009,7 @@
    "domain": "Objets",
    "id": "minecraft:armadillo_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:armadillo",
    "evidence": ""
   },
   {
@@ -14043,9 +14043,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:axolotl_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:axolotl",
+   "evidence": "banc : entites/oeuf-axolotl"
   },
   {
    "domain": "Objets",
@@ -14086,14 +14086,14 @@
    "domain": "Objets",
    "id": "minecraft:bat_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:bat",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:bee_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:bee",
    "evidence": ""
   },
   {
@@ -14191,7 +14191,7 @@
    "domain": "Objets",
    "id": "minecraft:blaze_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:blaze",
    "evidence": ""
   },
   {
@@ -14233,7 +14233,7 @@
    "domain": "Objets",
    "id": "minecraft:bogged_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:bogged",
    "evidence": ""
   },
   {
@@ -14303,7 +14303,7 @@
    "domain": "Objets",
    "id": "minecraft:breeze_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:breeze",
    "evidence": ""
   },
   {
@@ -14386,15 +14386,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:camel_husk_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:camel_husk",
+   "evidence": "banc : entites/oeuf-camel_husk"
   },
   {
    "domain": "Objets",
    "id": "minecraft:camel_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:camel",
    "evidence": ""
   },
   {
@@ -14415,14 +14415,14 @@
    "domain": "Objets",
    "id": "minecraft:cat_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:cat",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:cave_spider_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:cave_spider",
    "evidence": ""
   },
   {
@@ -14499,7 +14499,7 @@
    "domain": "Objets",
    "id": "minecraft:chicken_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:chicken",
    "evidence": ""
   },
   {
@@ -14562,7 +14562,7 @@
    "domain": "Objets",
    "id": "minecraft:cod_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:cod",
    "evidence": ""
   },
   {
@@ -14666,9 +14666,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:copper_golem_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:copper_golem",
+   "evidence": "banc : entites/oeuf-copper_golem"
   },
   {
    "domain": "Objets",
@@ -14751,14 +14751,14 @@
    "domain": "Objets",
    "id": "minecraft:cow_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:cow",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:creaking_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:creaking",
    "evidence": ""
   },
   {
@@ -14772,7 +14772,7 @@
    "domain": "Objets",
    "id": "minecraft:creeper_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:creeper",
    "evidence": ""
   },
   {
@@ -14947,14 +14947,14 @@
    "domain": "Objets",
    "id": "minecraft:dolphin_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:dolphin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:donkey_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:donkey",
    "evidence": ""
   },
   {
@@ -14975,7 +14975,7 @@
    "domain": "Objets",
    "id": "minecraft:drowned_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:drowned",
    "evidence": ""
   },
   {
@@ -15003,7 +15003,7 @@
    "domain": "Objets",
    "id": "minecraft:elder_guardian_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:elder_guardian",
    "evidence": ""
   },
   {
@@ -15052,7 +15052,7 @@
    "domain": "Objets",
    "id": "minecraft:ender_dragon_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:ender_dragon",
    "evidence": ""
   },
   {
@@ -15073,22 +15073,22 @@
    "domain": "Objets",
    "id": "minecraft:enderman_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:enderman",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:endermite_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:endermite",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:evoker_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:evocation_illager",
+   "evidence": "banc : entites/oeuf-evoker"
   },
   {
    "domain": "Objets",
@@ -15213,7 +15213,7 @@
    "domain": "Objets",
    "id": "minecraft:fox_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:fox",
    "evidence": ""
   },
   {
@@ -15226,22 +15226,22 @@
   {
    "domain": "Objets",
    "id": "minecraft:frog_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:frog",
+   "evidence": "banc : entites/oeuf-frog"
   },
   {
    "domain": "Objets",
    "id": "minecraft:frostbite_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:frostbite",
+   "evidence": "banc : entites/oeuf-frostbite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:ghast_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:ghast",
    "evidence": ""
   },
   {
@@ -15290,7 +15290,7 @@
    "domain": "Objets",
    "id": "minecraft:glow_squid_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:glow_squid",
    "evidence": ""
   },
   {
@@ -15311,7 +15311,7 @@
    "domain": "Objets",
    "id": "minecraft:goat_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:goat",
    "evidence": ""
   },
   {
@@ -15486,7 +15486,7 @@
    "domain": "Objets",
    "id": "minecraft:guardian_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:guardian",
    "evidence": ""
   },
   {
@@ -15513,9 +15513,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:happy_ghast_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:happy_ghast",
+   "evidence": "banc : entites/oeuf-happy_ghast"
   },
   {
    "domain": "Objets",
@@ -15542,7 +15542,7 @@
    "domain": "Objets",
    "id": "minecraft:hoglin_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:hoglin",
    "evidence": ""
   },
   {
@@ -15570,7 +15570,7 @@
    "domain": "Objets",
    "id": "minecraft:horse_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:horse",
    "evidence": ""
   },
   {
@@ -15591,7 +15591,7 @@
    "domain": "Objets",
    "id": "minecraft:husk_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:husk",
    "evidence": ""
   },
   {
@@ -15633,7 +15633,7 @@
    "domain": "Objets",
    "id": "minecraft:iron_golem_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:iron_golem",
    "evidence": ""
   },
   {
@@ -15892,7 +15892,7 @@
    "domain": "Objets",
    "id": "minecraft:llama_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:llama",
    "evidence": ""
   },
   {
@@ -15948,7 +15948,7 @@
    "domain": "Objets",
    "id": "minecraft:magma_cube_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:magma_cube",
    "evidence": ""
   },
   {
@@ -16018,7 +16018,7 @@
    "domain": "Objets",
    "id": "minecraft:mooshroom_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:mooshroom",
    "evidence": ""
   },
   {
@@ -16032,7 +16032,7 @@
    "domain": "Objets",
    "id": "minecraft:mule_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:mule",
    "evidence": ""
   },
   {
@@ -16227,9 +16227,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:nautilus_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:nautilus",
+   "evidence": "banc : entites/oeuf-nautilus"
   },
   {
    "domain": "Objets",
@@ -16375,7 +16375,7 @@
    "domain": "Objets",
    "id": "minecraft:ocelot_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:ocelot",
    "evidence": ""
   },
   {
@@ -16452,7 +16452,7 @@
    "domain": "Objets",
    "id": "minecraft:panda_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:panda",
    "evidence": ""
   },
   {
@@ -16465,15 +16465,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:parched_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:parched",
+   "evidence": "banc : entites/oeuf-parched"
   },
   {
    "domain": "Objets",
    "id": "minecraft:parrot_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:parrot",
    "evidence": ""
   },
   {
@@ -16487,14 +16487,14 @@
    "domain": "Objets",
    "id": "minecraft:phantom_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:phantom",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:pig_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:pig",
    "evidence": ""
   },
   {
@@ -16508,21 +16508,21 @@
    "domain": "Objets",
    "id": "minecraft:piglin_brute_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:piglin_brute",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:piglin_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:piglin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:pillager_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:pillager",
    "evidence": ""
   },
   {
@@ -16578,7 +16578,7 @@
    "domain": "Objets",
    "id": "minecraft:polar_bear_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:polar_bear",
    "evidence": ""
   },
   {
@@ -16676,7 +16676,7 @@
    "domain": "Objets",
    "id": "minecraft:pufferfish_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:pufferfish",
    "evidence": ""
   },
   {
@@ -16753,7 +16753,7 @@
    "domain": "Objets",
    "id": "minecraft:rabbit_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:rabbit",
    "evidence": ""
   },
   {
@@ -16774,7 +16774,7 @@
    "domain": "Objets",
    "id": "minecraft:ravager_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:ravager",
    "evidence": ""
   },
   {
@@ -16893,7 +16893,7 @@
    "domain": "Objets",
    "id": "minecraft:salmon_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:salmon",
    "evidence": ""
   },
   {
@@ -16935,7 +16935,7 @@
    "domain": "Objets",
    "id": "minecraft:sheep_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:sheep",
    "evidence": ""
   },
   {
@@ -16963,7 +16963,7 @@
    "domain": "Objets",
    "id": "minecraft:shulker_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:shulker",
    "evidence": ""
   },
   {
@@ -16977,21 +16977,21 @@
    "domain": "Objets",
    "id": "minecraft:silverfish_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:silverfish",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:skeleton_horse_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:skeleton_horse",
+   "evidence": "banc : entites/oeuf-skeleton_horse"
   },
   {
    "domain": "Objets",
    "id": "minecraft:skeleton_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:skeleton",
    "evidence": ""
   },
   {
@@ -17019,14 +17019,14 @@
    "domain": "Objets",
    "id": "minecraft:slime_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:slime",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:sniffer_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:sniffer",
    "evidence": ""
   },
   {
@@ -17047,7 +17047,7 @@
    "domain": "Objets",
    "id": "minecraft:snow_golem_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:snow_golem",
    "evidence": ""
   },
   {
@@ -17068,7 +17068,7 @@
    "domain": "Objets",
    "id": "minecraft:spider_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:spider",
    "evidence": ""
   },
   {
@@ -17117,7 +17117,7 @@
    "domain": "Objets",
    "id": "minecraft:squid_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:squid",
    "evidence": ""
   },
   {
@@ -17173,14 +17173,14 @@
    "domain": "Objets",
    "id": "minecraft:stray_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:stray",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:strider_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:strider",
    "evidence": ""
   },
   {
@@ -17214,9 +17214,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:sulfur_cube_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:sulfur_cube",
+   "evidence": "banc : entites/oeuf-sulfur_cube"
   },
   {
    "domain": "Objets",
@@ -17242,9 +17242,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tadpole_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:tadpole",
+   "evidence": "banc : entites/oeuf-tadpole"
   },
   {
    "domain": "Objets",
@@ -17277,9 +17277,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:trader_llama_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:trader_llama",
+   "evidence": "banc : entites/oeuf-trader_llama"
   },
   {
    "domain": "Objets",
@@ -17312,9 +17312,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tropical_fish_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:tropicalfish",
+   "evidence": "banc : entites/oeuf-tropical_fish"
   },
   {
    "domain": "Objets",
@@ -17334,7 +17334,7 @@
    "domain": "Objets",
    "id": "minecraft:turtle_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:turtle",
    "evidence": ""
   },
   {
@@ -17348,28 +17348,28 @@
    "domain": "Objets",
    "id": "minecraft:vex_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:vex",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:villager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:villager_v2",
+   "evidence": "banc : entites/oeuf-villager"
   },
   {
    "domain": "Objets",
    "id": "minecraft:vindicator_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:vindicator",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wandering_trader_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:wandering_trader",
    "evidence": ""
   },
   {
@@ -17383,7 +17383,7 @@
    "domain": "Objets",
    "id": "minecraft:warden_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:warden",
    "evidence": ""
   },
   {
@@ -17467,21 +17467,21 @@
    "domain": "Objets",
    "id": "minecraft:witch_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:witch",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wither_skeleton_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:wither_skeleton",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wither_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:wither",
    "evidence": ""
   },
   {
@@ -17495,7 +17495,7 @@
    "domain": "Objets",
    "id": "minecraft:wolf_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:wolf",
    "evidence": ""
   },
   {
@@ -17579,43 +17579,43 @@
    "domain": "Objets",
    "id": "minecraft:zoglin_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:zoglin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_horse_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:zombie_horse",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_nautilus_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:zombie_nautilus",
+   "evidence": "banc : entites/oeuf-zombie_nautilus"
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_pigman_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:zombie_pigman",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_spawn_egg",
    "status": "fait",
-   "detail": "œuf d'apparition",
+   "detail": "œuf d'apparition de minecraft:zombie",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_villager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:zombie_villager_v2",
+   "evidence": "banc : entites/oeuf-zombie_villager"
   },
   {
    "domain": "Recettes",
@@ -33804,8 +33804,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:axolotl",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -33846,8 +33846,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:camel_husk",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -33930,15 +33930,15 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frog",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frostbite",
-   "status": "absent",
-   "detail": "règle absente des données",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34014,8 +34014,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:nautilus",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34035,8 +34035,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:parched",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34078,7 +34078,7 @@
    "domain": "Règles d'apparition",
    "id": "minecraft:pillager_patrol",
    "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "detail": "patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`",
    "evidence": ""
   },
   {
@@ -34161,8 +34161,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:sulfur_cube",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {

@@ -75,6 +75,9 @@ const SEEDS: &[&str] = &[
     "minecraft:pumpkin_seeds",
 ];
 
+/// Drapeau DOOR_BREAKER (`EntityDataFlagDoorBreaker` de gophertunnel, 79) : second mot de drapeaux, clé 92.
+const DOOR_BREAKER_FLAG: u32 = 79;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MobKind {
     // Hostiles mêlée
@@ -162,7 +165,26 @@ pub enum MobKind {
     Bee,
     // Nether
     Strider,
+    // Ajoutés le 2026-12-15 (chantier « Entités et mobs manquants ») : définitions de bedrock-samples 1.26.70.3,
+    // métadonnées et attributs relevés sur BDS (`mob_metadata_bds.json`).
+    Axolotl,
+    CamelHusk,
+    CopperGolem,
+    Frog,
+    Frostbite,
+    HappyGhast,
+    Nautilus,
+    ZombieNautilus,
+    Npc,
+    Parched,
+    SkeletonHorse,
+    SulfurCube,
+    Tadpole,
+    TraderLlama,
     // Objets (montures et décor)
+    /// Coussin (`cushion.json`, 1.26.60) : siège posé, sans gravité ni attributs ; BDS 1.26.70.3 le crée par
+    /// `/summon` (variante 15, « White Cushion »).
+    Cushion,
     Boat,
     ChestBoat,
     Minecart,
@@ -253,6 +275,20 @@ impl MobKind {
         Self::Allay,
         Self::Bee,
         Self::Strider,
+        Self::Axolotl,
+        Self::CamelHusk,
+        Self::CopperGolem,
+        Self::Frog,
+        Self::Frostbite,
+        Self::HappyGhast,
+        Self::Nautilus,
+        Self::ZombieNautilus,
+        Self::Npc,
+        Self::Parched,
+        Self::SkeletonHorse,
+        Self::SulfurCube,
+        Self::Tadpole,
+        Self::TraderLlama,
         Self::Boat,
         Self::ChestBoat,
         Self::Minecart,
@@ -261,6 +297,7 @@ impl MobKind {
         Self::HopperMinecart,
         Self::CommandBlockMinecart,
         Self::ArmorStand,
+        Self::Cushion,
     ];
 
     fn desc(self) -> MobDesc {
@@ -840,6 +877,7 @@ impl MobKind {
                 0.3,
                 WHEAT
             ),
+            // shortcut: le lama et le lama de marchand ne ripostent pas (crachat `llama_spit`, `minecraft:shooter` de leur définition) et le lama de marchand ne suit pas de caravane ; à reprendre avec un relevé de BDS où le joueur frappe un lama.
             Self::Llama => d!(
                 "minecraft:llama",
                 "Llama",
@@ -1155,6 +1193,17 @@ impl MobKind {
                 0.0,
                 &[]
             ),
+            Self::Cushion => d!(
+                "minecraft:cushion",
+                "White Cushion",
+                0.999,
+                0.249,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
             Self::ArmorStand => d!(
                 "minecraft:armor_stand",
                 "Armor Stand",
@@ -1220,6 +1269,160 @@ impl MobKind {
                 0.0,
                 0.25,
                 &["minecraft:dandelion", "minecraft:poppy"]
+            ),
+            Self::Axolotl => d!(
+                "minecraft:axolotl",
+                "Axolotl",
+                0.75,
+                0.42,
+                Passive,
+                Passive,
+                2.0,
+                0.1,
+                &["minecraft:tropical_fish_bucket"]
+            ),
+            Self::CamelHusk => d!(
+                "minecraft:camel_husk",
+                "Camel Husk",
+                1.7,
+                2.375,
+                Neutral,
+                Neutral,
+                0.0,
+                0.09,
+                &["minecraft:rabbit_foot"]
+            ),
+            Self::CopperGolem => d!(
+                "minecraft:copper_golem",
+                "Copper Golem",
+                0.6,
+                0.98,
+                Passive,
+                Passive,
+                0.0,
+                0.2,
+                &[]
+            ),
+            Self::Frog => d!(
+                "minecraft:frog",
+                "Frog",
+                0.5,
+                0.55,
+                Passive,
+                Passive,
+                0.0,
+                0.1,
+                &["minecraft:slime_ball"]
+            ),
+            Self::Frostbite => d!(
+                "minecraft:frostbite",
+                "Frostbite",
+                0.6,
+                1.9,
+                Hostile,
+                Melee,
+                3.0,
+                0.21,
+                &[]
+            ),
+            Self::HappyGhast => d!(
+                "minecraft:happy_ghast",
+                "Happy Ghast",
+                4.0,
+                4.0,
+                Passive,
+                Flying,
+                0.0,
+                0.016,
+                &["minecraft:snowball"]
+            ),
+            Self::Nautilus => d!(
+                "minecraft:nautilus",
+                "Nautilus",
+                0.875,
+                0.95,
+                Passive,
+                Passive,
+                3.0,
+                0.15,
+                &["minecraft:pufferfish", "minecraft:pufferfish_bucket"]
+            ),
+            Self::ZombieNautilus => d!(
+                "minecraft:zombie_nautilus",
+                "Zombie Nautilus",
+                0.875,
+                0.95,
+                Hostile,
+                Melee,
+                3.0,
+                0.15,
+                &["minecraft:pufferfish", "minecraft:pufferfish_bucket"]
+            ),
+            Self::Npc => d!(
+                "minecraft:npc",
+                "NPC",
+                0.6,
+                2.1,
+                Object,
+                Inert,
+                0.0,
+                0.0,
+                &[]
+            ),
+            Self::Parched => d!(
+                "minecraft:parched",
+                "Parched",
+                0.6,
+                1.9,
+                Hostile,
+                Bow,
+                0.0,
+                0.25,
+                &[]
+            ),
+            Self::SkeletonHorse => d!(
+                "minecraft:skeleton_horse",
+                "Skeleton Horse",
+                1.4,
+                1.6,
+                Passive,
+                Passive,
+                0.0,
+                0.2,
+                &[]
+            ),
+            Self::SulfurCube => d!(
+                "minecraft:sulfur_cube",
+                "Sulfur Cube",
+                0.98,
+                0.98,
+                Passive,
+                Passive,
+                0.0,
+                0.4,
+                &[]
+            ),
+            Self::Tadpole => d!(
+                "minecraft:tadpole",
+                "Tadpole",
+                0.8,
+                0.6,
+                Passive,
+                Passive,
+                0.0,
+                0.1,
+                &["minecraft:slime_ball"]
+            ),
+            Self::TraderLlama => d!(
+                "minecraft:trader_llama",
+                "Trader Llama",
+                0.9,
+                1.87,
+                Neutral,
+                Neutral,
+                0.0,
+                0.25,
+                &["minecraft:hay_block"]
             ),
         }
     }
@@ -1313,6 +1516,12 @@ impl MobKind {
         matches!(self, Self::Slime | Self::MagmaCube)
     }
 
+    /// Mob dont la taille vient d'un groupe de sa définition (VARIANT, boîte, vie, vitesse) et qui se divise à
+    /// la mort : slime, cube de magma et cube de soufre.
+    pub fn has_sizes(self) -> bool {
+        self.is_slime() || self == Self::SulfurCube
+    }
+
     /// Mob aquatique (nage en 3D dans l'eau, gravité hors de l'eau).
     pub fn is_aquatic(self) -> bool {
         matches!(
@@ -1326,6 +1535,10 @@ impl MobKind {
                 | Self::TropicalFish
                 | Self::Guardian
                 | Self::ElderGuardian
+                | Self::Axolotl
+                | Self::Nautilus
+                | Self::ZombieNautilus
+                | Self::Tadpole
         )
     }
 
@@ -1418,6 +1631,8 @@ impl MobKind {
                 | Self::Stray
                 | Self::Bogged
                 | Self::ZombieHorse
+                | Self::Frostbite
+                | Self::ZombieNautilus
         )
     }
 
@@ -1515,7 +1730,14 @@ impl MobKind {
         // hybride stérile ; le tatou et le perroquet ne se reproduisent pas.
         if matches!(
             self,
-            Self::Mule | Self::Armadillo | Self::Parrot | Self::ZombieHorse
+            Self::Mule
+                | Self::Armadillo
+                | Self::Parrot
+                | Self::ZombieHorse
+                | Self::CamelHusk
+                | Self::HappyGhast
+                | Self::Tadpole
+                | Self::ZombieNautilus
         ) {
             return false;
         }
@@ -1710,10 +1932,26 @@ impl MobEntity {
             // `minecraft:entity_spawned` : petite, moyenne ou grande, une chance sur trois chacune.
             let size = [1u8, 2, 4][rand::Rng::gen_range(&mut rand::thread_rng(), 0..3)];
             mob.apply_slime_size(size);
+        } else if kind == MobKind::SulfurCube {
+            // sulfur_cube.json de bedrock-samples 1.26.70.3, `minecraft:entity_spawned` : petit 5 fois sur 100,
+            // moyen sinon.
+            let small = rand::Rng::gen_bool(&mut rand::thread_rng(), 0.05);
+            mob.apply_slime_size(if small { 1 } else { 2 });
         }
-        // BDS envoie l'AddActor sans BREATHING et lève le drapeau dans un SetActorData au premier tick, hors de
-        // l'eau (`mob_water::breathe`).
-        if kind.breathable().is_some() {
+        // DOOR_BREAKER (drapeau 79, bit 15 de la clé 92) : tiré à l'apparition comme `minecraft:entity_spawned`,
+        // relevé sur BDS 1.26.70.3 (`entites/invocation-frostbite`, `invocation-zombie_villager`).
+        // shortcut: drapeau seul, le mob ne casse pas les portes et le tirage n'est pas gardé dans la sauvegarde ; à reprendre avec les portes dans la recherche de route.
+        if let Some(chance) =
+            crate::mob_definitions::get(kind.actor_type()).and_then(|d| d.door_breaker_chance)
+        {
+            if rand::Rng::gen_bool(&mut rand::thread_rng(), chance.clamp(0.0, 1.0)) {
+                mob.base.set_flag_two(DOOR_BREAKER_FLAG, true);
+            }
+        }
+        // BDS envoie l'AddActor sans BREATHING (les 91 types relevés sur BDS 1.26.70.3, golems, blaze et PNJ
+        // compris) et lève le drapeau dans un SetActorData au premier tick, hors de l'eau, chez les mobs qui
+        // respirent (`mob_water::breathe`).
+        {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::BREATHING, false);
         }
@@ -1762,7 +2000,7 @@ impl MobEntity {
     /// Vie maximale de la définition vanilla, tirée dans ses bornes (chevaux, ânes…) ; les slimes gardent
     /// celle de leur taille. Seule la vie change : vitesses, absorption et autres attributs restent.
     pub fn roll_health(&mut self) {
-        if self.kind.is_slime() {
+        if self.kind.has_sizes() {
             return;
         }
         let Some((min, max)) = crate::entities_vanilla::health_range(self.kind.actor_type()) else {
@@ -1883,8 +2121,13 @@ impl MobEntity {
     /// Applique la taille d'un slime, comme BDS 1.26.66.1 (`special.json`) : VARIANT (clé 2) = taille,
     /// échelle 1, boîte (53, 54), vie et vitesse du groupe de la taille.
     fn apply_slime_size(&mut self, size: u8) {
-        use mc_rs_proto::packets::player::MetadataValue;
+        use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
         self.slime_size = size;
+        if self.kind == MobKind::SulfurCube {
+            // Le petit cube de soufre est un petit (`minecraft:ageable`) : BABY chez BDS 1.26.70.3, échelle 1.
+            self.baby = size == 1;
+            self.base.set_entity_flag(entity_flags::BABY, size == 1);
+        }
         self.base
             .set_metadata(2, 2, MetadataValue::Int(i32::from(size)));
         let Some(def) = self.size_definition() else {
@@ -1919,6 +2162,15 @@ impl MobEntity {
         mob.baby = true;
         mob.base.set_entity_flag(entity_flags::BABY, true);
         mob.base.set_scale(0.5);
+        if let Some(baby) =
+            crate::mob_definitions::get(kind.actor_type()).and_then(|d| d.baby.as_ref())
+        {
+            if let (Some(width), Some(height)) = (baby.width, baby.height) {
+                use mc_rs_proto::packets::player::MetadataValue;
+                mob.base.set_metadata(53, 3, MetadataValue::Float(width));
+                mob.base.set_metadata(54, 3, MetadataValue::Float(height));
+            }
+        }
         mob.roll_properties(&[]);
         mob
     }
@@ -2527,10 +2779,16 @@ impl MobEntityManager {
     }
 
     /// Division d'un slime mort, relevée sur BDS 1.26.66.1 (`special.json`) : au retrait du corps, 2 à
-    /// 4 enfants de la taille moitié, tous au centre du bloc où il est mort (y compris en hauteur).
+    /// 4 enfants de la taille moitié, tous au centre du bloc où il est mort (y compris en hauteur). Le cube de
+    /// soufre moyen en laisse deux petits (BDS 1.26.70.3, `entites/invocation-sulfur_cube` et `oeuf-sulfur_cube`).
     fn split_slime(&mut self, kind: MobKind, death: [f32; 3], size: u8, dimension: i32) {
         let position = death.map(|v| v.floor() + 0.5);
-        for _ in 0..rand::Rng::gen_range(&mut rand::thread_rng(), 2..=4) {
+        let count = if kind == MobKind::SulfurCube {
+            2
+        } else {
+            rand::Rng::gen_range(&mut rand::thread_rng(), 2..=4)
+        };
+        for _ in 0..count {
             let child = self.spawn_slime(kind, position, size);
             self.set_dimension(child.base.entity_runtime_id, dimension);
         }
@@ -2999,7 +3257,7 @@ impl MobEntityManager {
             });
             horse_dismount = mob_riding::horse_death_link(self, &entity);
             // Division du slime au retrait du corps (`split_slime`).
-            if entity.kind.is_slime() && entity.slime_size > 1 {
+            if entity.kind.has_sizes() && entity.slime_size > 1 {
                 slime_split = Some((entity.kind, entity.base.position, entity.slime_size / 2));
             }
             // Butin de la taille pour un slime (seul le petit slime lâche des boules de slime).
@@ -4493,6 +4751,49 @@ mod tests {
                 .unwrap_or(false),
             "la laine a repoussé (plus tondu)"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn skeleton_horse_foal_takes_its_own_box() {
+        use mc_rs_proto::packets::player::MetadataValue;
+        // AddActor d'un petit cheval squelette de BDS 1.26.70.3 : échelle 0,5, boîte 1,96 × 2,24.
+        let foal = MobEntity::spawn_baby(MobKind::SkeletonHorse, [0.5, 64.0, 0.5]);
+        let get = |k: u32| {
+            foal.base
+                .metadata
+                .iter()
+                .find(|(key, _, _)| *key == k)
+                .map(|e| e.2.clone())
+        };
+        assert_eq!(get(38), Some(MetadataValue::Float(0.5)));
+        assert_eq!(get(53), Some(MetadataValue::Float(1.96)));
+        assert_eq!(get(54), Some(MetadataValue::Float(2.24)));
+    }
+
+    #[test]
+    fn sulfur_cube_leaves_two_small_cubes() {
+        use mc_rs_proto::packets::player::entity_flags;
+        let (mut cache, dir) = temp_cache("sulfur-split");
+        let mut mobs = MobEntityManager::new();
+        let cube = mobs.spawn_slime(MobKind::SulfurCube, [4.5, -60.0, 0.5], 2);
+        assert_eq!(cube.box_size(), (0.98, 0.98));
+        assert!(!cube.base.has_entity_flag(entity_flags::BABY));
+        let id = cube.base.entity_runtime_id;
+        let _ = mobs.apply_attack(id, 100.0, None, DamageCause::EntityAttack, None);
+        for _ in 0..super::CORPSE_TICKS {
+            mobs.tick(&mut cache, &[], true);
+        }
+        // BDS 1.26.70.3 : deux petits (variante 1, BABY, 4 PV, boîte 0,49) au retrait du corps.
+        let children: Vec<_> = mobs.all().collect();
+        assert_eq!(children.len(), 2);
+        for child in &children {
+            assert_eq!(child.slime_size, 1);
+            assert_eq!(child.health(), 4.0);
+            assert_eq!(child.box_size(), (0.49, 0.49));
+            assert!(child.base.has_entity_flag(entity_flags::BABY));
+            assert_eq!(child.base.position, [4.5, -59.5, 0.5]);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
