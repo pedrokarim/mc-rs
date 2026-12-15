@@ -1,6 +1,6 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-13, ne pas modifier à la
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-15, ne pas modifier à la
 main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.70.3, protocole au tag `v1.26.70`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
@@ -23,7 +23,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 6 | 91 | 20 | 0 | 14 | 74 % |
-| Blocs | 1493 | 0 | 937 | 0 | 556 | 0 | 63 % |
+| Blocs | 1493 | 0 | 930 | 0 | 563 | 0 | 62 % |
 | Objets | 525 | 0 | 72 | 0 | 436 | 17 | 14 % |
 | Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
 | Tables de butin | 338 | 0 | 268 | 0 | 37 | 33 | 79 % |
@@ -242,7 +242,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Villages
 
-- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, rythme des prises (lit perdu repris en 3,83 à 7,85 s, BDS 4,05 à 8,84 s), recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 ; restent les frontières et la fusion des villages, et la reprise d'un lit dans un village (0,6 s contre 1,2 à 2,1 s)
+- `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement par deux autour de la cloche, emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; restent la sauvegarde des villages et des points pris, l'ordre des postes de BDS, les golems et les chats comme habitants
 - `Commerce avec les villageois` (partiel) : UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées
 - `Raids et patrouilles de pillards` (absent) : la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu
 - `Zombification et guérison des villageois` (absent) : un villageois tué par un zombie ne devient pas zombie ; guérison par faiblesse et pomme d'or absente
