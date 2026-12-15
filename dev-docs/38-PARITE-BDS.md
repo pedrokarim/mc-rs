@@ -423,6 +423,39 @@ devant le `bottom` d'un échafaudage et la tolérance d'un tick ne jouait plus.
 Le 15 décembre 2026 : 21 harnais sur 21. Les suites qui comparent `changes` donnent `survie-redstone` 34 sur 34
 (34 avant le changement de tri) et `appui` 133 sur 141 (130 avant, les trois échafaudages passent).
 
+### Redémarrage du serveur
+
+Suite `redemarrage` (`72-redemarrage.json`, 7 harnais, relevés du 15 décembre 2026 sur BDS 1.26.70.3) : règles de
+jeu et village gardés par un arrêt du serveur par sa console puis une relance sur le même monde.
+
+- Règles (`regles`) : six règles changées par `/gamerule` et quatre par la console reviennent toutes dans le
+  StartGame de la reconnexion, `doDaylightCycle` compris, que le `server.toml` du banc met à vrai pour mc-rs.
+- Village : un fermier prend lit, cloche et composteur, un second villageois prend un lit à 25 blocs puis meurt.
+  À l'arrêt, BDS écrit `VILLAGE_Overworld_<uuid>_INFO` (bornes), `_DWELLERS` (le fermier, son `UniqueID` et sa
+  position), `_POI` (pour chaque villageois, ses points pris dans l'ordre lit, cloche, poste) et `_PLAYERS`. Le lit
+  libre n'y est pas : BDS ne sauvegarde que les points pris. Il relit le village sous un nouvel uuid.
+- Après la relance, le fermier ne reprend rien et garde ses points : casser son lit puis son composteur le fâche
+  deux fois (`village-redemarrage`, `village-pertes`).
+- Un villageois invoqué à 53 blocs du lit libre rejoint le village (il entre dans `_DWELLERS`) mais ne prend ni
+  le lit, oublié, ni la cloche (`village-nouveau-venu`). Un autre, à 7 blocs de la cloche, ne la prend pas non
+  plus : la cloche tenue depuis le redémarrage n'est pas partagée, même redécouverte (`village-voisin`). Un
+  troisième, à 6 blocs du lit libre, le redécouvre, et le lit va au premier habitant sans lit, le villageois
+  invoqué à 53 blocs (`village-lit-libre`).
+- Sans ce dernier lit, le village meurt avec le lit du fermier, et le composteur est rendu sans colère (premier
+  relevé, avant l'ajout de `village-lit-libre`).
+
+mc-rs écrit et relit les mêmes clés (`entity_storage/villages.rs`) : bornes, habitants sous l'`UniqueID` de leur
+NBT, points pris par chacun. Un habitant relu reprend ses points en revenant dans le monde, un habitant qui part
+avec son chunk les garde ; les points tenus comptent pour la vie du village et ne vont à personne d'autre
+(`entity_interact/villager_life/poi.rs`). Il n'écrit pas les champs de BDS qu'il ne lit pas (`Tick`, `BDTime`,
+`Capacity`…), ni `_PLAYERS`. Non relevés : les noms de dimension du Nether et de l'End dans les clés, et la colère
+du premier détenteur de la cloche quand elle est cassée après une relance (mc-rs ne le fâche pas).
+
+Le 15 décembre 2026, avant ces changements, mc-rs ne passait que `village-avant` et `village-pertes` : règles
+revenues aux valeurs de `server.toml`, fermier qui reprenait tout après la relance, cloche donnée aux nouveaux
+venus. Après : 7 harnais sur 7, et `villages`, `rassemblement`, `survie-sauvegarde`, `survie-regles` et
+`volants` rejoués sans régression.
+
 ### Limites du banc
 
 - Le bot joue le client comme `scenario.go` : il acquitte chaque `MovePlayer` par le drapeau
@@ -607,6 +640,13 @@ Un harnais demanderait trois jours de jeu sans dormir (72 000 ticks, une heure),
 compteur. Seul le client se sert de `playerWaypoints`, `showTags`, `showBorderEffect` et `showRecipeMessages`.
 Restent sans effet dans mc-rs : `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength` (mc-rs
 n'exécute pas les blocs de commande), `recipesUnlock` et `doLimitedCrafting`.
+
+Les règles sont gardées avec le monde, comme chez BDS, qui les écrit dans le `level.dat` et les relit à chaque
+démarrage ; son `server.properties` n'a aucune clé pour elles. mc-rs les écrit dans
+`worlds/<monde>/level.dat.json` (champ `game_rules`) à chaque `/gamerule` et à l'arrêt. Les clés `pvp`,
+`do_daylight_cycle` et `do_weather_cycle` de `server.toml` ne donnent que les règles d'un monde qui n'en a pas
+encore de sauvegardées, comme `level-seed` chez BDS. Harnais `redemarrage/regles` (plus haut, « Redémarrage du
+serveur »).
 
 Écarts relevés en chemin, laissés ouverts :
 

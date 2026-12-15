@@ -1,14 +1,17 @@
 //! Persistance des métadonnées du monde dans `worlds/<name>/level.dat.json`.
 //!
-//! Conserve la graine, le générateur, l’heure, la météo, le spawn et la difficulté du monde.
+//! Conserve la graine, le générateur, l’heure, la météo, le spawn, la difficulté et les règles de jeu du monde.
 //! Format JSON simple (pas de NBT comme Bedrock vanilla, pour simplicité).
 //!
 //! Chargé au boot du monde (si présent) → restaure le state.
 //! Sauvé périodiquement + au shutdown.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use crate::game_rules::GameRuleValue;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LevelData {
@@ -21,10 +24,11 @@ pub struct LevelData {
     pub world_spawn: Option<[f32; 3]>,
     #[serde(default)]
     pub difficulty: Option<i32>,
-    #[serde(default)]
-    pub do_daylight_cycle: bool,
-    #[serde(default)]
-    pub do_weather_cycle: bool,
+    /// Règles de jeu, sous leur nom réseau. Absentes (monde créé avant leur sauvegarde, ou neuf), les règles
+    /// partent des valeurs de BDS et de `server.toml`. Les anciens champs `do_daylight_cycle` et
+    /// `do_weather_cycle`, jamais relus, sont ignorés à la lecture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_rules: Option<BTreeMap<String, GameRuleValue>>,
     #[serde(default)]
     pub is_raining: bool,
     #[serde(default)]
@@ -53,6 +57,13 @@ impl LevelData {
 
     pub fn save_difficulty(world_dir: &Path, difficulty: i32) -> std::io::Result<()> {
         Self::update(world_dir, |data| data.difficulty = Some(difficulty))
+    }
+
+    pub fn save_game_rules(
+        world_dir: &Path,
+        rules: &crate::game_rules::GameRules,
+    ) -> std::io::Result<()> {
+        Self::update(world_dir, |data| data.game_rules = Some(rules.saved()))
     }
 
     fn update(world_dir: &Path, update: impl FnOnce(&mut Self)) -> std::io::Result<()> {
@@ -89,8 +100,7 @@ mod tests {
             time: 6000,
             world_spawn: Some([0.5, 65.0, 0.5]),
             difficulty: Some(2),
-            do_daylight_cycle: true,
-            do_weather_cycle: false,
+            game_rules: None,
             is_raining: false,
             is_thundering: false,
             last_played_unix: 1234567890,
@@ -107,15 +117,22 @@ mod tests {
         // Les anciens fichiers portent spawn_x/y/z et pas de world_spawn : spawn calculé sur le terrain.
         std::fs::write(
             LevelData::path_for_world(&tmp),
-            r#"{"seed":1,"generator":"noise","time":0,"spawn_x":0.5,"spawn_y":64.0,"spawn_z":0.5}"#,
+            r#"{"seed":1,"generator":"noise","time":0,"spawn_x":0.5,"spawn_y":64.0,"spawn_z":0.5,"do_daylight_cycle":true}"#,
         )
         .unwrap();
         let legacy = LevelData::load(&tmp).unwrap();
         assert_eq!(legacy.world_spawn, None);
         assert_eq!(legacy.difficulty, None);
+        assert_eq!(legacy.game_rules, None);
         LevelData::save_world_spawn(&tmp, Some([1.0, 2.0, 3.0])).unwrap();
         LevelData::save_difficulty(&tmp, 0).unwrap();
+        let mut rules = crate::game_rules::GameRules::vanilla_defaults();
+        rules.set("pvp", GameRuleValue::Bool(false));
+        LevelData::save_game_rules(&tmp, &rules).unwrap();
         let loaded = LevelData::load(&tmp).unwrap();
+        let saved = loaded.game_rules.as_ref().unwrap();
+        assert_eq!(saved.get("pvp"), Some(&GameRuleValue::Bool(false)));
+        assert_eq!(saved.len(), 40);
         assert_eq!(loaded.world_spawn, Some([1.0, 2.0, 3.0]));
         assert_eq!(loaded.difficulty, Some(0));
         assert_eq!(loaded.generator, "noise");

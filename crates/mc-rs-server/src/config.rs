@@ -57,14 +57,16 @@ gamemode = "survival"
 # Difficulté : "peaceful", "easy", "normal", "hard"
 difficulty = "normal"
 
-# Activer le PvP entre joueurs : valeur de départ de la règle de jeu pvp, relue à chaque
-# démarrage ; /gamerule pvp la change ensuite jusqu'à l'arrêt du serveur.
+# Les trois clés suivantes donnent les règles de jeu d'un monde neuf. Ensuite, comme chez BDS, les
+# règles sont gardées dans le monde (worlds/<monde>/level.dat.json) et se changent par /gamerule.
+
+# Activer le PvP entre joueurs : règle pvp
 pvp = true
 
-# Activer le cycle jour/nuit (journées de 20 minutes) : règle doDaylightCycle au démarrage
+# Activer le cycle jour/nuit (journées de 20 minutes) : règle doDaylightCycle
 do_daylight_cycle = true
 
-# Activer les changements de météo (pluie, orage) : règle doWeatherCycle au démarrage
+# Activer les changements de météo (pluie, orage) : règle doWeatherCycle
 do_weather_cycle = false
 
 [logging]

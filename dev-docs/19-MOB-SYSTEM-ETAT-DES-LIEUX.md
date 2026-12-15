@@ -329,8 +329,31 @@ reprise d’un lit perdu dans un village. mc-rs les passe tous le 15 décembre.
 
 mc-rs garde désormais un registre des villages par dimension (`MobEntityManager::villages`,
 `entity_interact/villager_life/poi.rs`) : bornes, points dans l’ordre d’enregistrement, habitants rattachés par
-leur `dweller`, avec les règles ci-dessus. Le registre reste en mémoire, comme les lits, cloches et postes des
-villageois, que `mob_storage` ne sauvegarde pas (commentaire `shortcut:`).
+leur `dweller`, avec les règles ci-dessus. Il est sauvegardé avec le monde (section suivante).
+
+### Villages après un redémarrage (BDS 1.26.70.3)
+
+Relevés du 15 décembre, suite de parité `redemarrage` (`harnesses/72-redemarrage.json`) : un fermier avec lit,
+cloche et composteur, un lit libre à 25 blocs, arrêt de BDS par sa console puis relance sur le même monde. BDS
+écrit à l’arrêt les clés `VILLAGE_Overworld_<uuid>_INFO` (bornes `X0` à `Z1`), `_DWELLERS` (l’`UniqueID` et la
+dernière position de chaque habitant), `_POI` (pour chaque villageois, ses points pris dans l’ordre lit, cloche, poste,
+un composé vide pour un point qu’il n’a pas) et `_PLAYERS`. Les points libres n’y sont pas. À la relance, il
+reprend le village sous un nouvel uuid, avec ses bornes et ses habitants.
+
+- Le fermier garde lit, cloche et poste sans nouvelle prise ; il se fâche quand on casse son lit, puis son
+  composteur (`village-redemarrage`, `village-pertes`).
+- Un villageois qui arrive rejoint le village mais n’y trouve ni le lit libre, oublié, ni la cloche
+  (`village-nouveau-venu`) ; vue à 7 blocs, la cloche du fermier ne lui est pas donnée non plus
+  (`village-voisin`). Le lit libre redécouvert par un autre villageois rentre dans le village et va au premier
+  habitant sans lit (`village-lit-libre`).
+- Si le lit du fermier est le dernier lit connu du village, le village meurt avec lui et le composteur est rendu
+  sans colère.
+
+mc-rs écrit les mêmes clés à chaque sauvegarde et les relit à l’ouverture du monde
+(`entity_storage/villages.rs`). Les points pris relus restent à leur habitant (`held` du village) : ils comptent
+pour la vie du village, ne sont donnés à personne d’autre et ne rentrent pas dans le village quand un villageois
+les redécouvre. Un habitant les reprend quand son NBT est relu, retrouvé par l’`UniqueID` de `_DWELLERS`, et les
+garde quand il part avec son chunk. Les sept harnais passent sur mc-rs.
 
 ## Apparition naturelle des slimes
 
@@ -558,10 +581,10 @@ la charge](18-MOB-AI.md#charge-du-cheval-zombie).
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
 - Villages : l’ordre de prise des postes de BDS vient d’un conteneur interne, mc-rs le remplace par un
   tirage uniforme (`cx-jobs-pairs`). La reprise d’un lit perdu dans un village prend en moyenne 1,05 s contre
-  1,62 s chez BDS (`relit`). Les villages ne sont pas sauvegardés (BDS les garde sous `VILLAGE_*`), et ni les
-  golems ni les chats n’y sont rattachés comme habitants. Non mesurés : le village qui reçoit un point
-  découvert par un habitant loin du sien (mc-rs : le plus proche à portée du point) et la fin d’un village
-  dont tous les habitants sont morts.
+  1,62 s chez BDS (`relit`). Ni les golems ni les chats ne sont rattachés aux villages comme habitants.
+  Non mesurés : le village qui reçoit un point découvert par un habitant loin du sien (mc-rs : le plus
+  proche à portée du point), la fin d’un village dont tous les habitants sont morts, et, après un redémarrage,
+  la colère du premier détenteur de la cloche quand elle est cassée (mc-rs ne le fâche pas).
 - Poussée de deux vaches invoquées à 0,2 bloc, rejouée sur mc-rs : 0,045, 0,094, 0,121 puis 0,151 bloc par
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de

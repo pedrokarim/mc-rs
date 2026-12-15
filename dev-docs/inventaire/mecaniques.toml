@@ -133,7 +133,8 @@ evidence = "doc 38, suite chunks ; roadmap.html"
 group = "Monde"
 name = "Sauvegarde et rechargement du monde"
 status = "vérifié"
-evidence = "banc : survie-sauvegarde/redemarrage"
+detail = "joueur, coffres et blocs, règles de jeu (level.dat.json) et villages avec les points pris (clés VILLAGE_* de BDS) gardés au redémarrage"
+evidence = "banc : survie-sauvegarde/redemarrage, redemarrage/regles, redemarrage/village-redemarrage"
 
 # ── Joueur ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -540,8 +541,8 @@ evidence = "dev-docs/07-ENTITY-SYSTEM.md (Golems) ; crates/mc-rs-server/src/enti
 group = "Villages"
 name = "Vie des villageois (lits, postes, cloche)"
 status = "partiel"
-detail = "points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; restent la sauvegarde des villages et des points pris, l'ordre des postes de BDS, les golems et les chats comme habitants"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages, Frontières des villages) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; scripts/dev/bds_capture/harnesses/66-villages.json"
+detail = "points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; villages et points pris gardés au redémarrage comme BDS, points libres oubliés (suite de parité redemarrage) ; restent l'ordre des postes de BDS, les golems et les chats comme habitants"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intérêt des villages, Frontières des villages, Villages après un redémarrage) ; dev-docs/07-ENTITY-SYSTEM.md (Vie des villageois) ; scripts/dev/bds_capture/harnesses/66-villages.json ; scripts/dev/bds_capture/harnesses/72-redemarrage.json"
 
 [[mechanic]]
 group = "Villages"

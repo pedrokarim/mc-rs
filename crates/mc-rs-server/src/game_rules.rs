@@ -6,9 +6,13 @@
 //! Les noms sont en camelCase sur le réseau ; la recherche reste insensible à
 //! la casse (`/gamerule keepinventory`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-#[derive(Debug, Clone, PartialEq)]
+use serde::{Deserialize, Serialize};
+
+/// Valeur d'une règle ; en JSON (`level.dat.json`), le booléen ou le nombre seul.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
 pub enum GameRuleValue {
     Bool(bool),
     Int(i32),
@@ -109,6 +113,27 @@ impl GameRules {
         }
     }
 
+    /// Toutes les règles sous leur nom réseau, pour `level.dat.json` : BDS garde les règles dans le
+    /// `level.dat` du monde et les relit au démarrage (suite de parité `redemarrage`).
+    pub fn saved(&self) -> BTreeMap<String, GameRuleValue> {
+        self.iter()
+            .map(|(name, value)| (name.to_string(), value.clone()))
+            .collect()
+    }
+
+    /// Reprend les règles sauvegardées avec le monde. Une règle inconnue ou d'un autre type que la
+    /// règle de BDS du même nom est ignorée et garde sa valeur.
+    pub fn restore(&mut self, saved: &BTreeMap<String, GameRuleValue>) {
+        for (name, value) in saved {
+            let same_type = self.get(name).is_some_and(|current| {
+                std::mem::discriminant(current) == std::mem::discriminant(value)
+            });
+            if same_type {
+                self.set(name, value.clone());
+            }
+        }
+    }
+
     /// `(nom réseau, valeur)`, dans l'ordre de BDS.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &GameRuleValue)> {
         self.rules
@@ -181,6 +206,30 @@ mod tests {
         let mut r = GameRules::vanilla_defaults();
         r.set("pvp", GameRuleValue::Bool(false));
         assert!(!r.bool("pvp"));
+    }
+
+    #[test]
+    fn saved_rules_round_trip_through_json() {
+        let mut r = GameRules::vanilla_defaults();
+        r.set("keepInventory", GameRuleValue::Bool(true));
+        r.set("randomTickSpeed", GameRuleValue::Int(7));
+        let json = serde_json::to_string(&r.saved()).unwrap();
+        assert!(json.contains("\"keepInventory\":true"));
+        assert!(json.contains("\"randomTickSpeed\":7"));
+        let mut restored = GameRules::vanilla_defaults();
+        restored.restore(&serde_json::from_str(&json).unwrap());
+        assert!(restored.bool("keepinventory"));
+        assert_eq!(restored.int("randomtickspeed"), 7);
+    }
+
+    #[test]
+    fn restore_ignores_unknown_rules_and_wrong_types() {
+        let mut r = GameRules::vanilla_defaults();
+        let saved = serde_json::from_str(r#"{"pvp":3,"noSuchRule":true,"spawnRadius":4}"#).unwrap();
+        r.restore(&saved);
+        assert!(r.bool("pvp"));
+        assert_eq!(r.int("spawnRadius"), 4);
+        assert_eq!(r.iter().count(), 40);
     }
 
     #[test]

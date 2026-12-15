@@ -33,6 +33,8 @@ type harness struct {
 	Compare []compareSpec `json:"compare"`
 	// Attente après la dernière étape avant de fermer la fenêtre d'observation (défaut 1 s).
 	Settle string `json:"settle"`
+	// Blocs posés par les harnais précédents de la suite (parity_villages.go), lus avant tout filtre `-only`.
+	earlierBlocks []poiBlock
 }
 
 // step : une action, un seul des champs principaux renseigné.
@@ -322,6 +324,11 @@ func loadSuites(dir string, only []string) ([]*suite, error) {
 		}
 		s.file = filepath.Base(f)
 		s.World = s.World.withDefaults()
+		var earlier []poiBlock
+		for i := range s.Harnesses {
+			s.Harnesses[i].earlierBlocks = earlier
+			earlier = append(earlier[:len(earlier):len(earlier)], harnessBlocks(s.Harnesses[i])...)
+		}
 		if len(only) > 0 {
 			var kept []harness
 			for _, h := range s.Harnesses {

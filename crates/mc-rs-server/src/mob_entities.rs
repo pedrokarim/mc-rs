@@ -11,7 +11,7 @@ use crate::world::chunk_cache::ChunkCache;
 
 /// Sauvegarde du mob dans le monde (`entity_storage`).
 #[path = "mob_storage.rs"]
-mod storage;
+pub(crate) mod storage;
 
 /// Catégorie de comportement d'un mob.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

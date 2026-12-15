@@ -1,0 +1,134 @@
+{
+  "suite": "redemarrage",
+  "description": "État du monde gardé par un redémarrage du serveur, relevé sur BDS 1.26.70.3 : règles de jeu changées par /gamerule et par la console, village avec ses lits, sa cloche et son poste. Monde plat, joueur en créatif, villageois en cages de verre.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "tick_distance": 8
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "time set 6000"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "regles",
+      "domain": "sauvegarde",
+      "description": "Règles changées par /gamerule (keepInventory, pvp, showCoordinates, doFireTick, playersSleepingPercentage, spawnRadius) et par la console (doDaylightCycle, doWeatherCycle, doMobSpawning, randomTickSpeed), puis redémarrage : le StartGame de la reconnexion porte les valeurs changées, y compris celles que server.toml fixe autrement dans mc-rs.",
+      "steps": [
+        {"command": "/gamerule keepInventory true"},
+        {"command": "/gamerule pvp false"},
+        {"command": "/gamerule showCoordinates true"},
+        {"command": "/gamerule doFireTick false"},
+        {"command": "/gamerule playersSleepingPercentage 50"},
+        {"command": "/gamerule spawnRadius 3"},
+        {"wait": "1s"},
+        {"restart": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"packets": ["StartGame"], "fields": ["GameRules"]}
+      ]
+    },
+    {
+      "name": "village-avant",
+      "domain": "villages",
+      "description": "Village avant le redémarrage : le fermier en (0, 0) prend le lit (3, 0), la cloche (3, 3) et le composteur (-3, 0) ; un second villageois en (25, 0) prend le lit (28, 0) et la cloche, puis meurt : son lit reste libre, enregistré dans le village.",
+      "steps": [
+        {"command": "/tp @s 0.5 -60 20.5"},
+        {"wait_chunks": 4},
+        {"command": "/fill -1 -60 -1 1 -59 1 glass"},
+        {"command": "/fill 0 -60 0 0 -59 0 air"},
+        {"command": "/fill 24 -60 -1 26 -59 1 glass"},
+        {"command": "/fill 25 -60 0 25 -59 0 air"},
+        {"command": "/fill -26 -60 -1 -24 -59 1 glass"},
+        {"command": "/fill -25 -60 0 -25 -59 0 air"},
+        {"command": "/setblock 3 -60 0 bed [\"direction\"=3]"},
+        {"command": "/setblock 3 -60 3 bell"},
+        {"command": "/setblock -3 -60 0 composter"},
+        {"command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"},
+        {"wait": "10s"},
+        {"command": "/setblock 28 -60 0 bed [\"direction\"=3]"},
+        {"command": "/summon villager 25.5 -60 0.5 0 0 minecraft:become_unskilled"},
+        {"wait": "10s"},
+        {"command": "/kill @e[type=villager,x=25.5,y=-60,z=0.5,r=2]"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    },
+    {
+      "name": "village-redemarrage",
+      "domain": "villages",
+      "description": "Redémarrage, puis 12 s : le fermier ne reprend rien, il garde son lit, sa cloche et son poste.",
+      "steps": [
+        {"restart": true},
+        {"wait": "12s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    },
+    {
+      "name": "village-nouveau-venu",
+      "domain": "villages",
+      "description": "Villageois invoqué en (-25, 0), à 53 blocs du lit libre (28, 0) et à 28 de la cloche, hors de sa portée de découverte (15 blocs) : il rejoint le village relu (VILLAGE_*_DWELLERS) mais ne prend rien. BDS ne sauvegarde que les points pris : le lit libre est oublié, la cloche reste au fermier seul.",
+      "steps": [
+        {"command": "/summon villager -24.5 -60 0.5 0 0 minecraft:become_unskilled"},
+        {"wait": "12s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    },
+    {
+      "name": "village-voisin",
+      "domain": "villages",
+      "description": "Villageois invoqué en (10, 0), à 7 blocs de la cloche et des points du fermier, à 18 du lit libre (28, 0) : la cloche tenue par le fermier depuis le redémarrage n'est pas partagée, même redécouverte ; il ne prend rien.",
+      "steps": [
+        {"command": "/fill 9 -60 -1 11 -59 1 glass"},
+        {"command": "/fill 10 -60 0 10 -59 0 air"},
+        {"command": "/summon villager 10.5 -60 0.5 0 0 minecraft:become_unskilled"},
+        {"wait": "12s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    },
+    {
+      "name": "village-lit-libre",
+      "domain": "villages",
+      "description": "Villageois invoqué en (22, 0), à 6 blocs du lit libre (28, 0) et à plus de 15 des points du fermier : il redécouvre le lit, qui rentre dans le village et va au premier habitant sans lit, le villageois en (-25, 0).",
+      "steps": [
+        {"command": "/fill 21 -60 -1 23 -59 1 glass"},
+        {"command": "/fill 22 -60 0 22 -59 0 air"},
+        {"command": "/summon villager 22.5 -60 0.5 0 0 minecraft:become_unskilled"},
+        {"wait": "12s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    },
+    {
+      "name": "village-pertes",
+      "domain": "villages",
+      "description": "Lit puis composteur du fermier cassés après le redémarrage : il se fâche à chaque perte, preuve qu'il les tenait encore. Sans le lit repris en (28, 0), le village meurt avec le lit du fermier et le composteur est rendu sans colère (relevé avant l'ajout de village-lit-libre).",
+      "steps": [
+        {"command": "/setblock 3 -60 0 air"},
+        {"wait": "8s"},
+        {"command": "/setblock -3 -60 0 air"},
+        {"wait": "8s"}
+      ],
+      "compare": [
+        {"claims": true}
+      ]
+    }
+  ]
+}

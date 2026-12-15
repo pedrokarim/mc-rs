@@ -147,6 +147,18 @@ impl ServerState {
         }
     }
 
+    /// Change une règle de jeu et l'écrit tout de suite dans `level.dat.json`, comme la difficulté.
+    pub fn set_game_rule(&mut self, name: &str, value: crate::game_rules::GameRuleValue) {
+        self.game_rules.set(name, value);
+        let world_dir = crate::config::world_dir(&self.world_name);
+        if let Err(error) = LevelData::save_game_rules(&world_dir, &self.game_rules) {
+            warn!(
+                "Règles de jeu non enregistrées dans {} : {error}",
+                world_dir.display()
+            );
+        }
+    }
+
     pub fn is_op(&self, name: &str) -> bool {
         self.persistent.ops.contains(&normalize_name(name))
     }

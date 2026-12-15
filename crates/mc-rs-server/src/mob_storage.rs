@@ -764,14 +764,14 @@ const PROFESSIONS: [(Profession, &str); 13] = [
     (Profession::Mason, "mason"),
 ];
 
-fn profession_name(p: Profession) -> Option<&'static str> {
+pub(crate) fn profession_name(p: Profession) -> Option<&'static str> {
     PROFESSIONS
         .iter()
         .find(|(q, _)| *q == p)
         .map(|(_, name)| *name)
 }
 
-fn profession_from_name(name: &str) -> Option<Profession> {
+pub(crate) fn profession_from_name(name: &str) -> Option<Profession> {
     PROFESSIONS
         .iter()
         .find(|(_, n)| *n == name)

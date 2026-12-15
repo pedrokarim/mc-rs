@@ -141,19 +141,25 @@ func claimObservation(h harness, pks []decodedPacket, from, to uint64) []any {
 		return fmt.Sprintf("(%d, %d)", int(math.Floor(x)), int(math.Floor(z)))
 	}
 	// Bloc posé le plus proche des particules (distance au centre de sa colonne la plus proche), à moins de deux
-	// blocs ; à défaut, la colonne de leur moyenne.
+	// blocs : un bloc du harnais, à défaut un bloc posé par un harnais précédent de la suite (lit posé avant un
+	// redémarrage, pris après), à défaut la colonne de leur moyenne.
 	blockColumn := func(points [][3]float32) string {
 		x, z := mean(points)
-		best, label := 4.0, columnOf(x, z)
-		for _, b := range blocks {
-			for _, c := range b.cells {
-				dx, dz := float64(c[0])+0.5-x, float64(c[1])+0.5-z
-				if d := dx*dx + dz*dz; d < best {
-					best, label = d, b.label
+		for _, set := range [][]poiBlock{blocks, h.earlierBlocks} {
+			best, label := 4.0, ""
+			for _, b := range set {
+				for _, c := range b.cells {
+					dx, dz := float64(c[0])+0.5-x, float64(c[1])+0.5-z
+					if d := dx*dx + dz*dz; d < best {
+						best, label = d, b.label
+					}
 				}
 			}
+			if label != "" {
+				return label
+			}
 		}
-		return label
+		return columnOf(x, z)
 	}
 	// Colonne du villageois le plus proche des particules, à moins de deux blocs ; à défaut, celle de leur moyenne.
 	villagerColumn := func(b *burst, points [][3]float32) string {

@@ -210,7 +210,8 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - **Règles de jeu** : envoyées au client (40, comme BDS 1.26.70.3). Celles que le serveur applique sont mesurées contre
   BDS par la suite `survie-regles` (dont `projectilesCanBreakBlocks`, `tntExplosionDropDecay`, `respawnBlocksExplode` et
   `invisibleArmor`, qui n'agit que chez le client) ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
-  `maxCommandChainLength`, `recipesUnlock` et `doLimitedCrafting`
+  `maxCommandChainLength`, `recipesUnlock` et `doLimitedCrafting`. Comme chez BDS, les règles sont gardées avec le
+  monde (`level.dat.json`) ; les clés de `server.toml` ne fixent que celles d'un monde neuf (suite `redemarrage`)
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Règles de jeu »).
 - Écarts restants avec BDS et méthode de comparaison : [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md)
 

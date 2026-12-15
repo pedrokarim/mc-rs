@@ -236,16 +236,23 @@ async fn main() {
     let (world_seed, new_world) = config.resolve_world_seed(&world_dir);
     let mut server_state = ServerState::load(&config, world_seed, level.as_ref());
     let conn_config = config.connection_config(world_seed, server_state.slots.clone());
-    // Règles de départ lues dans server.toml : BDS n'a que la règle de jeu, PocketMine-MP que la clé
-    // `pvp` ; mc-rs applique la règle, que la clé fixe à chaque démarrage.
-    for (rule, on) in [
-        ("pvp", config.gameplay.pvp),
-        ("doDayLightCycle", config.gameplay.do_daylight_cycle),
-        ("doWeatherCycle", config.gameplay.do_weather_cycle),
-    ] {
-        server_state
-            .game_rules
-            .set(rule, crate::game_rules::GameRuleValue::Bool(on));
+    // Règles de jeu : BDS les garde dans le level.dat du monde et les relit à chaque démarrage, sans clé de
+    // server.properties pour les changer (suite de parité `redemarrage`). Les clés `pvp`, `do_daylight_cycle`
+    // et `do_weather_cycle` de server.toml ne donnent que les valeurs de départ d'un monde qui n'a pas encore
+    // de règles sauvegardées, comme `level-seed` chez BDS ; ensuite, `/gamerule` les change.
+    match level.as_ref().and_then(|data| data.game_rules.as_ref()) {
+        Some(saved) => server_state.game_rules.restore(saved),
+        None => {
+            for (rule, on) in [
+                ("pvp", config.gameplay.pvp),
+                ("doDayLightCycle", config.gameplay.do_daylight_cycle),
+                ("doWeatherCycle", config.gameplay.do_weather_cycle),
+            ] {
+                server_state
+                    .game_rules
+                    .set(rule, crate::game_rules::GameRuleValue::Bool(on));
+            }
+        }
     }
     let plugin_manager = Arc::new(Mutex::new(PluginManager::load_from_dir(
         std::path::Path::new(&config.plugins.directory),
@@ -437,8 +444,8 @@ async fn main() {
         }
     }
     let mut world_state = WorldState::new(
-        config.gameplay.do_daylight_cycle,
-        config.gameplay.do_weather_cycle,
+        server_state.game_rules.bool("doDayLightCycle"),
+        server_state.game_rules.bool("doWeatherCycle"),
     );
     // Nuit passée en dormant (`sleep.rs`).
     let mut sleep_clock = crate::sleep::SleepClock::default();
@@ -457,6 +464,17 @@ async fn main() {
 
     // Les 3 mondes (overworld / nether / end) partageant une seule LevelDB.
     let worlds = crate::world::worlds::Worlds::new(&world_dir, world_seed, &config.world.generator);
+    // Villages sauvegardés avec le monde (`entity_storage::villages`).
+    if let Some(storage) = worlds
+        .overworld()
+        .lock()
+        .ok()
+        .and_then(|cache| cache.storage())
+    {
+        if let Ok(mut storage) = storage.lock() {
+            mob_entities.villages = crate::entity_storage::villages::load(&mut storage);
+        }
+    }
     // Combat de l'ender dragon : état du `DragonFight` de BDS, sauvegardé avec le monde.
     let mut dragon_fight = crate::dragon_fight_manager::DragonFightManager::load(
         Some(&world_dir),
@@ -646,8 +664,7 @@ async fn main() {
                 time: world_state.time,
                 world_spawn: server_state.world_spawn,
                 difficulty: Some(server_state.effective_difficulty()),
-                do_daylight_cycle: world_state.do_daylight_cycle,
-                do_weather_cycle: world_state.do_weather_cycle,
+                game_rules: Some(server_state.game_rules.saved()),
                 is_raining: world_state.is_raining,
                 is_thundering: world_state.is_thundering,
                 last_played_unix: std::time::SystemTime::now()

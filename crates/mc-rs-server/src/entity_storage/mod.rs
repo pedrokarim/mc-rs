@@ -24,6 +24,7 @@
 pub mod keys;
 pub mod nbt;
 mod objects;
+pub mod villages;
 
 use std::collections::{HashMap, HashSet};
 
@@ -202,8 +203,12 @@ pub fn spawn_loaded(cache: &mut ChunkCache, e: &mut Entities) -> Spawned {
                 .map(|b| out.broadcasts.push(b))
                 .is_some(),
             _ => match MobEntity::load_nbt(&actor.nbt, dimension) {
-                Some(mob) => {
+                Some(mut mob) => {
                     if let Some(saved) = nbt::long(&actor.nbt, "UniqueID") {
+                        // Habitant d'un village : il reprend ses points (`villages.rs`).
+                        if let Some(villages) = e.mobs.villages.get_mut(&dimension) {
+                            villages.restore_dweller(saved, &mut mob);
+                        }
                         index.loaded.insert(saved, mob.base.entity_runtime_id);
                         for link in nbt::list(&actor.nbt, "LinksTag") {
                             let mc_rs_nbt::NbtTag::Compound(l) = link else {
@@ -299,11 +304,13 @@ pub fn save_all(worlds: &Worlds, e: &Entities, wait: bool) {
             c,
         ));
     }
+    let villages = villages::records(e.mobs, |unique| keys::qualified_id(start, unique));
     let job = Box::new(move || {
         let Ok(mut storage) = storage.lock() else {
             warn!("LevelDB empoisonnée : entités non sauvegardées");
             return;
         };
+        villages::write(&mut storage, villages);
         let written = write(&mut storage, live);
         if written > 0 {
             info!("{written} entités sauvegardées");
@@ -349,8 +356,15 @@ pub fn unload_chunks(
         .filter(|m| m.saved_with_world() && inside(chunk_of(m.base.dimension, m.base.position)))
         .map(|m| m.base.entity_runtime_id)
         .collect();
-    for mob in leaving.into_iter().filter_map(|id| e.mobs.remove(id)) {
+    for id in leaving {
+        let Some(mob) = e.mobs.remove(id) else {
+            continue;
+        };
         let chunk = chunk_of(mob.base.dimension, mob.base.position);
+        // Un habitant qui part avec son chunk garde ses points jusqu'à son retour.
+        if let Some(villages) = e.mobs.villages.get_mut(&mob.base.dimension) {
+            villages.stash_dweller(keys::qualified_id(start, mob.base.entity_unique_id), &mob);
+        }
         push(chunk, mob.base.entity_unique_id, mob.save_nbt(start));
     }
     let leaving: Vec<(u64, NbtCompound)> = e

@@ -29,7 +29,7 @@
 mod mingle;
 mod poi;
 
-pub(crate) use poi::Villages;
+pub(crate) use poi::{Kind as PoiKind, Point as PoiPoint, SavedDweller, SavedVillage, Villages};
 
 use std::collections::BTreeMap;
 

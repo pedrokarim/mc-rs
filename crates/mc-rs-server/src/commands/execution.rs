@@ -1678,7 +1678,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         if !type_ok {
             return Err(format!("Value type doesn't match rule '{name}'"));
         }
-        self.server_state.game_rules.set(&key, value.clone());
+        self.server_state.set_game_rule(&key, value.clone());
         // Chaque joueur garde sa copie des règles (lue par `connection/health.rs`).
         for connection in self.connections.values_mut() {
             connection.game_rules.set(&key, value.clone());
