@@ -1,0 +1,149 @@
+{
+  "suite": "rassemblement",
+  "description": "Rassemblement des villageois autour de la cloche (minecraft:behavior.mingle), relevé sur BDS 1.26.70.3 : à 9000, heure figée, les villageois d'un village marchent vers la cloche et s'arrêtent à 6,7 à 6,8 blocs de son centre ; un villageois qui attend marche jusqu'à 1,8 bloc d'un autre. La comparaison résume les arrêts (parity_mingle.go) : au moins deux arrêts seuls à 6,5 à 7 blocs de la cloche, écart médian dans les paires, distance médiane à la cloche du plus éloigné des deux villageois de chaque paire ; tolérance d'un bloc : d'un lancement à l'autre, BDS donne 5,84 à 6,94 blocs pour le villageois qui attend et 1,21 à 1,79 bloc d'écart, les villageois se bousculant dans les paires ; mc-rs avant correction donnait 8,57 blocs et aucune arrivée à la cloche.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "time set 9000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "quatre-villageois",
+      "domain": "villages",
+      "description": "Scénario cx-mingle : une cloche, quatre lits à 5 blocs en diagonale, quatre villageois à 8 blocs de la cloche ; 100 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 0.5 -60 -14.5"
+        },
+        {
+          "wait_chunks": 3
+        },
+        {
+          "command": "/setblock 0 -60 0 bell"
+        },
+        {
+          "command": "/setblock 5 -60 5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock -5 -60 5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 5 -60 -5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock -5 -60 -5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 8.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager -9.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 0.5 -60 8.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 0.5 -60 -9.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "100s"
+        }
+      ],
+      "compare": [
+        {
+          "mingle": true,
+          "tolerance": 1.0
+        }
+      ]
+    },
+    {
+      "name": "six-villageois",
+      "domain": "villages",
+      "description": "Six lits et six villageois de 10 à 23 blocs de la cloche ; 110 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=villager]"
+        },
+        {
+          "command": "/tp @s 400.5 -60 -14.5"
+        },
+        {
+          "wait_chunks": 3
+        },
+        {
+          "command": "/setblock 400 -60 0 bell"
+        },
+        {
+          "command": "/setblock 405 -60 5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 395 -60 5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 405 -60 -5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 395 -60 -5 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 409 -60 9 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/setblock 391 -60 -9 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 410.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 389.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 400.5 -60 10.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 400.5 -60 -11.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 416.5 -60 16.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "command": "/summon villager 383.5 -60 -17.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "110s"
+        }
+      ],
+      "compare": [
+        {
+          "mingle": true,
+          "tolerance": 1.0
+        }
+      ]
+    }
+  ]
+}

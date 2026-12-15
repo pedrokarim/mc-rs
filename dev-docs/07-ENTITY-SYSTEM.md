@@ -189,13 +189,12 @@ rejouée sur mc-rs avec les mêmes scénarios (`villager_life.rs`).
 - Emploi du temps de `villager_v2.json` (travail, rassemblement, maison, lit ; petit et simplet à part),
   avec le délai de `minecraft:scheduler` (0 à 10 s). Le villageois marche vers son poste, sa cloche ou
   son lit.
-- Rassemblement (`minecraft:behavior.mingle`, BDS 1.26.70.3, `cx-mingle`) : les villageois de la même
-  cloche se mettent par deux, à 1,8 bloc l'un de l'autre et à 4 à 7 blocs de la cloche, et se regardent.
-  Le partenaire n'est pas le plus proche (un villageois a rejoint un habitant à 17 blocs en passant
-  devant deux autres). Arrêts de 29,3 à 34,6 s auprès du partenaire (`duration` 30), promenade, puis
-  nouvelle paire environ 18 s après la séparation (`cooldown_time` 10). mc-rs tire le partenaire parmi
-  les villageois libres de la même cloche, s'arrête à moins de 2 blocs, regarde le partenaire 30 s puis
-  laisse 10 s de répit ; sans partenaire, le villageois va vers la cloche.
+- Rassemblement (`minecraft:behavior.mingle`, BDS 1.26.70.3, `cx-mingle` et la suite de parité `rassemblement`) :
+  un villageois du village marche vers la cloche et coupe sa marche à 7 blocs de son centre ; il glisse jusqu'à
+  6,7 à 6,8 blocs et attend. Un villageois qui attend prend le plus proche des autres qui attendent à la même
+  cloche et marche jusqu'à 2 blocs de lui (arrêt à 1,7 à 1,9 bloc) ; l'autre reste sur place et se tourne vers
+  lui. Arrêts de 29,3 à 34,6 s auprès du partenaire (`duration` 30), promenade pendant le répit
+  (`cooldown_time` 10), puis retour à la cloche. Le choix du partenaire ne repose que sur trois relevés.
 - Coucher à moins de 1,6 bloc du lit : position au centre de la tête reculée de 0,625 vers le pied,
   0,6 au-dessus du bloc, lacet `direction × 90 + 180`, index 53 à 1, 54 à 0,3 et drapeau 76. Réveil
   au tick où l'emploi du temps quitte le lit : 0,5 au-dessus d'une case libre sur le côté de la tête,

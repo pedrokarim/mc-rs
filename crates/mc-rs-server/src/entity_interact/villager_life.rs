@@ -58,8 +58,6 @@ const BED_REACH_SQ: f64 = 1.6 * 1.6;
 /// Distance (carrée, horizontale) au centre du poste sous laquelle le villageois y est arrivé (BDS
 /// s'arrête à 1,26 bloc du composteur).
 const WORK_REACH_SQ: f64 = 1.3 * 1.3;
-/// Distance (carrée) à la cloche du rassemblement (`minecraft:behavior.mingle`, `mingle_distance` 2).
-const GATHER_REACH_SQ: f64 = 2.0 * 2.0;
 /// Multiplicateurs de vitesse des comportements de l'emploi du temps (`villager_v2.json`).
 const WORK_SPEED: f32 = 0.5;
 const SLEEP_SPEED: f32 = 0.6;
@@ -683,16 +681,29 @@ fn routine(
         Activity::Work => (vec![data.workstation?], WORK_REACH_SQ, WORK_SPEED),
         Activity::Gather => match data.life.mingle {
             mingle::Mingle::Cooldown { .. } => return None,
-            mingle::Mingle::Partner { at, .. } => {
+            mingle::Mingle::Partner { at, walker, .. } => {
                 let eye = f64::from(crate::ai::controller::eye_height(mob.kind));
+                // Celui qui attendait le premier marche vers l'autre ; l'autre reste sur place et le regarde.
                 return Some(crate::ai::memory::Routine {
-                    target: Some(at),
+                    target: walker.then_some(at),
                     speed: speed(MINGLE_SPEED),
                     look: Some([at[0], at[1] + eye, at[2]]),
-                    stop_sq: Some(mingle::REACH_SQ),
+                    stop_sq: walker.then_some(mingle::REACH_SQ),
                 });
             }
-            mingle::Mingle::Free => (vec![data.bell?], GATHER_REACH_SQ, MINGLE_SPEED),
+            mingle::Mingle::Free | mingle::Mingle::Waiting { .. } => {
+                let bell = data.bell?;
+                // Arrivé à 7 blocs du centre de la cloche : la marche s'arrête, il glisse puis attend.
+                if mingle::at_bell(feet.map(f64::from), bell) {
+                    return Some(crate::ai::memory::Routine {
+                        target: None,
+                        speed: speed(MINGLE_SPEED),
+                        look: None,
+                        stop_sq: None,
+                    });
+                }
+                (vec![bell], 0.0, MINGLE_SPEED)
+            }
         },
         Activity::Bed => {
             let head = data.bed?;

@@ -211,6 +211,8 @@ type compareSpec struct {
 	Position bool `json:"position"`
 	// Prises de points d'intérêt et colères des villageois pendant le harnais, sans leur ordre (parity_villages.go).
 	Claims bool `json:"claims"`
+	// Arrêts des villageois autour de la cloche pendant le harnais, résumés (parity_mingle.go).
+	Mingle bool `json:"mingle"`
 }
 
 type region struct {
@@ -251,6 +253,8 @@ func (c compareSpec) label() string {
 		return "position"
 	case c.Claims:
 		return "prises des villageois"
+	case c.Mingle:
+		return "rassemblement des villageois"
 	}
 	return "?"
 }

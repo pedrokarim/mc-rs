@@ -1,16 +1,14 @@
 //! Rassemblement des villageois (`minecraft:behavior.mingle` de `villager_v2.json` : `duration` 30,
 //! `cooldown_time` 10, `mingle_distance` 2, partenaire `minecraft:villager_v2`).
 //!
-//! Relevé sur BDS 1.26.70.3 (`cx-mingle` : quatre villageois, quatre lits et une cloche, heure 9000 figée) :
-//! les villageois ne restent pas à la cloche. Ils se mettent par deux, à 1,8 bloc l'un de l'autre et à 4
-//! à 7 blocs de la cloche, et se regardent (écart de lacet de 0 à 4°). Le partenaire n'est pas le plus
-//! proche : un villageois est allé retrouver un habitant à 17 blocs en passant devant deux autres. Arrêts
-//! auprès du partenaire : 29,3, 34,4 et 34,6 s, puis promenade, et nouvelle paire environ 18 s après la
-//! séparation.
+//! Relevé sur BDS 1.26.70.3 (`cx-mingle`, puis des scénarios à deux, quatre et six villageois, lits à l'écart de
+//! la cloche) : un villageois du village marche vers la cloche et coupe sa marche à 7 blocs de son centre (il
+//! glisse jusqu'à 6,7 à 6,8 blocs, 21 arrêts relevés). Il y attend un partenaire. Un villageois qui attend
+//! prend le plus proche des autres qui attendent, marche jusqu'à 2 blocs de lui (il s'arrête à 1,74 à 1,87 bloc)
+//! pendant que l'autre reste sur place et se tourne vers lui ; celui qui attendait le premier se déplace. Arrêts
+//! auprès du partenaire : 29,3, 34,4 et 34,6 s, puis promenade, et retour à la cloche après le répit.
 
 use std::collections::BTreeMap;
-
-use rand::seq::SliceRandom;
 
 use super::{Activity, Outcome};
 use crate::mob_entities::{MobEntityManager, MobKind};
@@ -21,21 +19,34 @@ const DURATION: u64 = 600;
 const COOLDOWN: u64 = 200;
 /// Distance horizontale (carrée) à laquelle les deux partenaires s'arrêtent (`mingle_distance`).
 pub(super) const REACH_SQ: f64 = 2.0 * 2.0;
+/// Distance horizontale (carrée) au centre de la cloche sous laquelle le villageois est arrivé au rassemblement :
+/// BDS coupe la marche à 7 blocs (relevé : dernier pas complet à 7,00, arrêt à 6,7 à 6,8 après la glissade).
+const BELL_REACH_SQ: f64 = 7.0 * 7.0;
 
 /// État du rassemblement d'un villageois.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) enum Mingle {
-    /// Cherche un partenaire, et marche vers la cloche en attendant.
+    /// Marche vers la cloche.
     #[default]
     Free,
-    /// Marche vers le partenaire ou parle avec lui depuis le tick `met`.
+    /// Arrivé près de la cloche au tick `since`, attend un partenaire.
+    Waiting { since: u64 },
+    /// Partenaire choisi ; `walker` : ce villageois marche vers lui (l'autre reste sur place). Parle avec lui
+    /// depuis le tick `met`.
     Partner {
         id: u64,
         at: [f64; 3],
         met: Option<u64>,
+        walker: bool,
     },
     /// Répit : aucune cible, le villageois se promène.
     Cooldown { until: u64 },
+}
+
+/// Le villageois est à moins de 7 blocs (horizontaux) du centre de la cloche.
+pub(super) fn at_bell(pos: [f64; 3], bell: [i32; 3]) -> bool {
+    let centre = [f64::from(bell[0]) + 0.5, 0.0, f64::from(bell[2]) + 0.5];
+    horizontal_sq(pos, centre) <= BELL_REACH_SQ
 }
 
 struct Snapshot {
@@ -49,8 +60,8 @@ fn horizontal_sq(a: [f64; 3], b: [f64; 3]) -> f64 {
     (a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)
 }
 
-/// Fait avancer les paires d'un tick de jeu, puis forme les nouvelles : partenaires tirés au hasard parmi les
-/// villageois libres de la même cloche.
+/// Fait avancer les paires d'un tick de jeu, puis forme les nouvelles : chaque villageois qui attend à la cloche,
+/// du plus ancien au plus récent, prend le plus proche des autres qui attendent à la même cloche.
 pub(super) fn update(mobs: &mut MobEntityManager, residents: &[(u64, Outcome)], tick: u64) {
     let mut snapshots = BTreeMap::new();
     for (id, _) in residents {
@@ -74,12 +85,25 @@ pub(super) fn update(mobs: &mut MobEntityManager, residents: &[(u64, Outcome)], 
 
     let mut next: BTreeMap<u64, Mingle> = BTreeMap::new();
     for (&id, me) in &snapshots {
+        let arrival = |since: Option<u64>| match me.bell {
+            Some(bell) if at_bell(me.pos, bell) => Mingle::Waiting {
+                since: since.unwrap_or(tick),
+            },
+            _ => Mingle::Free,
+        };
         let state = if !me.gathering {
             Mingle::Free
         } else {
             match me.state {
-                Mingle::Cooldown { until } if tick >= until => Mingle::Free,
-                Mingle::Partner { id: other, met, .. } => {
+                Mingle::Cooldown { until } if tick >= until => arrival(None),
+                Mingle::Free => arrival(None),
+                Mingle::Waiting { since } => arrival(Some(since)),
+                Mingle::Partner {
+                    id: other,
+                    met,
+                    walker,
+                    ..
+                } => {
                     let partner = snapshots.get(&other).filter(|p| {
                         p.gathering
                             && matches!(p.state, Mingle::Partner { id: back, .. } if back == id)
@@ -93,6 +117,7 @@ pub(super) fn update(mobs: &mut MobEntityManager, residents: &[(u64, Outcome)], 
                                 id: other,
                                 at: p.pos,
                                 met,
+                                walker,
                             }
                         }
                         _ => Mingle::Cooldown {
@@ -122,31 +147,47 @@ pub(super) fn update(mobs: &mut MobEntityManager, residents: &[(u64, Outcome)], 
         }
     }
 
-    let mut free: BTreeMap<[i32; 3], Vec<u64>> = BTreeMap::new();
+    let mut waiting: BTreeMap<[i32; 3], Vec<(u64, u64)>> = BTreeMap::new();
     for (&id, state) in &next {
-        let me = &snapshots[&id];
-        if let (true, Some(bell), Mingle::Free) = (me.gathering, me.bell, state) {
-            free.entry(bell).or_default().push(id);
+        if let (Some(bell), Mingle::Waiting { since }) = (snapshots[&id].bell, state) {
+            waiting.entry(bell).or_default().push((*since, id));
         }
     }
-    let mut rng = rand::thread_rng();
-    for (_, mut group) in free {
-        group.shuffle(&mut rng);
-        for &[a, b] in group.as_chunks::<2>().0 {
+    for (_, mut group) in waiting {
+        group.sort_unstable();
+        let mut taken = vec![false; group.len()];
+        for i in 0..group.len() {
+            if taken[i] {
+                continue;
+            }
+            let me = group[i].1;
+            let pos = snapshots[&me].pos;
+            let partner = (0..group.len())
+                .filter(|&j| j != i && !taken[j])
+                .min_by(|&a, &b| {
+                    let d = |j: usize| horizontal_sq(pos, snapshots[&group[j].1].pos);
+                    d(a).total_cmp(&d(b))
+                });
+            let Some(j) = partner else { continue };
+            taken[i] = true;
+            taken[j] = true;
+            let other = group[j].1;
             next.insert(
-                a,
+                me,
                 Mingle::Partner {
-                    id: b,
-                    at: snapshots[&b].pos,
+                    id: other,
+                    at: snapshots[&other].pos,
                     met: None,
+                    walker: true,
                 },
             );
             next.insert(
-                b,
+                other,
                 Mingle::Partner {
-                    id: a,
-                    at: snapshots[&a].pos,
+                    id: me,
+                    at: pos,
                     met: None,
+                    walker: false,
                 },
             );
         }
@@ -193,39 +234,65 @@ mod tests {
         update(mobs, &residents, tick);
     }
 
-    /// Paire de la même cloche, conversation de 30 s depuis la rencontre, puis 10 s de répit pour les deux.
+    fn set_x(mobs: &mut MobEntityManager, id: u64, x: f32) {
+        mobs.get_mut(id).unwrap().base.position = [x, -60.0, 0.5];
+    }
+
+    /// Arrivée à 7 blocs de la cloche, partenaire le plus proche pris par celui qui attendait le premier, qui
+    /// marche seul ; conversation de 30 s depuis la rencontre, puis 10 s de répit pour les deux.
     #[test]
-    fn pairs_talk_for_thirty_seconds_then_rest() {
+    fn first_waiting_walks_to_nearest_then_both_rest() {
         let mut mobs = MobEntityManager::new();
         let bell = [0, -60, 0];
         let a = villager(&mut mobs, 0.5, bell);
         let b = villager(&mut mobs, 12.5, bell);
+        let c = villager(&mut mobs, -12.5, bell);
         let other_village = villager(&mut mobs, 3.5, [40, -60, 0]);
-        let ids = [a, b, other_village];
+        let ids = [a, b, c, other_village];
         tick(&mut mobs, &ids, 1);
-        assert!(matches!(state(&mobs, a), Mingle::Partner { id, met: None, .. } if id == b));
-        assert!(matches!(state(&mobs, b), Mingle::Partner { id, met: None, .. } if id == a));
+        assert_eq!(state(&mobs, a), Mingle::Waiting { since: 1 });
+        assert_eq!(state(&mobs, b), Mingle::Free);
+        // Le villageois d'une autre cloche, à 36 blocs de la sienne, y marche ; il n'est jamais pris ici.
         assert_eq!(state(&mobs, other_village), Mingle::Free);
 
-        mobs.get_mut(b).unwrap().base.position = [2.0, -60.0, 0.5];
+        // b à 6,9 blocs du centre de la cloche, c à 6 : a prend c, le plus proche, et marche vers lui.
+        set_x(&mut mobs, b, 7.4);
+        set_x(&mut mobs, c, -5.5);
         tick(&mut mobs, &ids, 2);
         assert!(matches!(
             state(&mobs, a),
-            Mingle::Partner { met: Some(2), .. }
+            Mingle::Partner { id, met: None, walker: true, .. } if id == c
         ));
-        tick(&mut mobs, &ids, 2 + DURATION - 1);
-        assert!(matches!(state(&mobs, a), Mingle::Partner { .. }));
-        tick(&mut mobs, &ids, 2 + DURATION);
+        assert!(matches!(
+            state(&mobs, c),
+            Mingle::Partner { id, met: None, walker: false, .. } if id == a
+        ));
+        assert_eq!(state(&mobs, b), Mingle::Waiting { since: 2 });
+
+        set_x(&mut mobs, a, -3.6);
+        tick(&mut mobs, &ids, 3);
+        assert!(matches!(
+            state(&mobs, a),
+            Mingle::Partner { met: Some(3), .. }
+        ));
+        tick(&mut mobs, &ids, 3 + DURATION - 1);
+        assert!(matches!(state(&mobs, c), Mingle::Partner { .. }));
+        tick(&mut mobs, &ids, 3 + DURATION);
         let rest = Mingle::Cooldown {
-            until: 2 + DURATION + COOLDOWN,
+            until: 3 + DURATION + COOLDOWN,
         };
         assert_eq!(state(&mobs, a), rest);
-        assert_eq!(state(&mobs, b), rest);
-        tick(&mut mobs, &ids, 2 + DURATION + COOLDOWN);
-        assert!(matches!(state(&mobs, a), Mingle::Partner { id, .. } if id == b));
+        assert_eq!(state(&mobs, c), rest);
+        // b, seul à attendre, reste sans partenaire.
+        assert_eq!(state(&mobs, b), Mingle::Waiting { since: 2 });
+        tick(&mut mobs, &ids, 3 + DURATION + COOLDOWN);
+        assert!(matches!(
+            state(&mobs, b),
+            Mingle::Partner { walker: true, .. }
+        ));
 
         // Fin du rassemblement : plus de partenaire.
-        mobs.get_mut(a)
+        mobs.get_mut(b)
             .unwrap()
             .state
             .villager
@@ -233,8 +300,7 @@ mod tests {
             .unwrap()
             .life
             .activity = Activity::Work;
-        tick(&mut mobs, &ids, 2 + DURATION + COOLDOWN + 1);
-        assert_eq!(state(&mobs, a), Mingle::Free);
-        assert!(matches!(state(&mobs, b), Mingle::Cooldown { .. }));
+        tick(&mut mobs, &ids, 3 + DURATION + COOLDOWN + 1);
+        assert_eq!(state(&mobs, b), Mingle::Free);
     }
 }

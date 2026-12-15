@@ -215,11 +215,43 @@ rejeu de `cx-allocation` garde l’ordre des lits de BDS, la cloche commune et l
 
 `cx-mingle` fige l’heure à 9000 avec quatre villageois, quatre lits et une cloche. Les villageois de BDS
 ne restent pas à la cloche : ils se mettent par deux, à 1,8 bloc l’un de l’autre et à 4 à 7 blocs de la
-cloche, et se regardent (écart de lacet de 0 à 4°). Un villageois est allé retrouver un habitant à
-17 blocs en passant devant deux autres. Arrêts auprès du partenaire : 29,3, 34,4 et 34,6 s, puis
-promenade et nouvelle paire environ 18 s après la séparation. mc-rs restait à moins de 2 blocs de la
-cloche. Rejeu après correction : paires à 1,5 à 1,7 bloc, à 5,5 à 6,9 blocs de la cloche, regard exact,
-arrêts de 31,1 à 38,4 s, puis nouvelle paire après le répit de 10 s.
+cloche, et se regardent (écart de lacet de 0 à 4°). Arrêts auprès du partenaire : 29,3, 34,4 et 34,6 s, puis
+promenade et nouvelle paire environ 18 s après la séparation. La manière dont ils choisissent leur place est
+décrite dans « Rassemblement autour de la cloche » ci-dessous.
+
+### Rassemblement autour de la cloche (BDS 1.26.70.3)
+
+Relevés du 15 décembre sur une copie de BDS 1.26.70.3, heure figée à 9000 : `cx-mingle` trois fois, puis des
+scénarios à un, deux, quatre et six villageois, dont deux avec les lits à 28 blocs pour dégager le chemin de la
+cloche. Les particules des prises datent l’entrée au village : avant, les villageois errent (arrêts à 2 à 6 blocs
+de la cloche, sans rapport avec le rassemblement), ce qui brouillait le premier relevé.
+
+- Un villageois du village marche vers la cloche et coupe sa marche quand il passe à 7 blocs de son centre :
+  dernier pas complet à 7,00, puis il glisse et s’arrête à 6,69 à 6,80 blocs (21 arrêts, de toutes les
+  directions). Il attend sur place.
+- Un villageois qui attend part vers un autre au moment où celui-ci arrive à la cloche, et s’arrête à 1,73 à
+  1,87 bloc de lui ; l’autre reste sur place et se tourne vers lui. Le marcheur est celui qui attendait le
+  premier (six cas sur sept ; dans le septième, les deux sont arrivés au même tick). Un villageois encore en marche
+  n’est jamais pris, même à 1 bloc.
+- Quand plusieurs attendent, le plus proche est pris (deux cas, dont un à 0,1 bloc près). Un villageois seul ne
+  bouge pas ; à deux, une paire a mis 40 s à se former, une autre ne s’est pas formée en 40 s : ces deux relevés
+  restent inexpliqués.
+
+mc-rs reproduit ces règles dans `villager_life/mingle.rs` : arrivée à 7 blocs du centre de la cloche, attente,
+puis le plus ancien à attendre marche jusqu’à 2 blocs du plus proche des autres qui attendent, qui reste sur place.
+Avant, les deux partenaires étaient tirés au hasard dès le début du rassemblement et marchaient l’un vers l’autre
+où qu’ils soient : arrêts seuls à moins de 2 blocs de la cloche, paires à 1,47 bloc, deuxièmes paires à 14 et
+22 blocs de la cloche. Trois rejeux de `cx-mingle` après correction : arrêts à la cloche à 6,73 à 6,89 blocs,
+paires à 1,2 à 1,8 bloc, à 4 à 7 blocs de la cloche, conversations de 30 à 31 s.
+
+La suite de parité `rassemblement` (`harnesses/69-rassemblement.json`, observation `mingle` de
+`parity_mingle.go`) rejoue quatre et six villageois. Elle résume les arrêts, puisque les marches sont tirées au
+hasard des deux côtés : au moins deux arrêts seuls à 6,5 à 7 blocs de la cloche, écart médian dans les paires,
+distance médiane à la cloche du plus éloigné des deux villageois de chaque paire. D’un lancement à l’autre, BDS
+donne 5,84 à 6,94 blocs pour cette distance et 1,21 à 1,79 bloc d’écart, d’où une tolérance d’un bloc ; mc-rs
+avant correction donnait 8,57 blocs et aucune arrivée à la cloche. mc-rs passe les deux harnais aux deux lancements
+faits avec cette tolérance le 15 décembre ; avec 0,6 bloc, l’un des deux lancements échouait sur les 5,84 blocs
+de BDS.
 
 ### Frontières des villages (BDS 1.26.70.3)
 
@@ -287,9 +319,9 @@ au même tick, 0,26 s après le repère (BDS 1,33 s). `cx-scarce` donne un lit, 
 dont deux à des villageois sans lit, puis la deuxième cloche 1,30 s après la commande (BDS 1,44 s). Seul
 le lit à 4 blocs est pris dans `cx-deep` (7,27 s, BDS 7,29 s). Dans `cx-lostbed`, le lit perdu est repris en 4,30 à
 8,80 s (moyenne 5,97 s) et le lit posé après 8 s en 3,79 à 8,29 s (moyenne 5,93 s). Dans `cx-jobs-pairs`, le poste
-le plus éloigné est pris 12 fois sur 20 (BDS 14). `cx-mingle` forme toujours des paires à 1,5 à 1,8 bloc qui se
-regardent, pour 31 à 34 s, mais une paire s’arrête à 1,0 à 1,6 bloc de la cloche et une autre à 11 à 17 blocs,
-contre 4 à 7 blocs sur BDS. Le point de rencontre n’est pas réglé : écart ouvert dans `mingle.rs`.
+le plus éloigné est pris 12 fois sur 20 (BDS 14). `cx-mingle` forme des paires à 1,5 à 1,8 bloc qui se
+regardent, pour 31 à 34 s ; leur place autour de la cloche, réglée ensuite, est décrite dans « Rassemblement
+autour de la cloche ».
 
 La suite de parité `villages` (`harnesses/66-villages.json`) reprend ces relevés en huit harnais : portée de
 rattachement, fondation à 64 et 67 blocs, village le plus proche, migration, absence de fusion, village sans lit et
