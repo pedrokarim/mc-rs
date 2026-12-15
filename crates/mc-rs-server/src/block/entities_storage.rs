@@ -117,6 +117,8 @@ impl BlockEntities {
             dimension,
             body,
             block,
+            landing: None,
+            remove_in: None,
         });
         Some(Broadcast {
             dimension,
@@ -147,6 +149,7 @@ mod tests {
             EntityRequest::FallingBlock {
                 position: [15, -25, 0],
                 block: BLOCKS.get("minecraft:sand"),
+                unique_id: crate::player_registry::next_entity_id(),
             },
         );
         let saved = entities.saved(1);

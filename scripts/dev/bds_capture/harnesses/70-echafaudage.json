@@ -1,0 +1,1543 @@
+{
+  "suite": "echafaudage",
+  "description": "Échafaudage (pose par commande et par le joueur, stabilité, chute, casse en chaîne, chute du joueur) et restes de l'appui (joueur qui casse l'appui, piston). Changements comparés à un tick près.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -24 198 -14 24 199 14 stone"
+    },
+    {
+      "command": "/fill -24 200 -14 24 215 14 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/setblock -22 202 -4 stone"
+    },
+    {
+      "command": "/setblock -22 203 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -22 204 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -22 205 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -18 200 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -18 201 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -18 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -18 203 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -14 200 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -14 201 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -14 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -14 203 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -10 200 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -10 201 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -10 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -9 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -8 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -7 202 -4 scaffolding"
+    },
+    {
+      "command": "/setblock -22 200 4 stone"
+    },
+    {
+      "command": "/setblock -22 201 4 torch"
+    },
+    {
+      "command": "/setblock -18 201 4 jungle_log"
+    },
+    {
+      "command": "/setblock -17 201 4 cocoa [\"direction\"=1]"
+    },
+    {
+      "command": "/setblock -11 200 4 stone"
+    },
+    {
+      "command": "/setblock -11 201 4 torch"
+    },
+    {
+      "command": "/setblock -12 200 4 piston [\"facing_direction\"=4]"
+    },
+    {
+      "command": "/setblock -3 200 4 torch"
+    },
+    {
+      "command": "/setblock -4 200 4 piston [\"facing_direction\"=4]"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "commande-sol",
+      "domain": "blocs",
+      "description": "/setblock -22 200 -10 scaffolding sur le sol de pierre.",
+      "steps": [
+        {
+          "command": "/setblock -22 200 -10 scaffolding"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -23,
+              199,
+              -11
+            ],
+            "to": [
+              -21,
+              202,
+              -9
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "commande-colonne",
+      "domain": "blocs",
+      "description": "Colonne de quatre échafaudages posée par /setblock en (-19, 200 à 203, -10).",
+      "steps": [
+        {
+          "command": "/setblock -19 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -19 201 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -19 202 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -19 203 -10 scaffolding"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -20,
+              199,
+              -11
+            ],
+            "to": [
+              -18,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "commande-bras",
+      "domain": "blocs",
+      "description": "Colonne de quatre échafaudages en (-16, 200 à 203, -10), puis bras de huit vers l'est au sommet, un par commande : stabilité de chaque bloc du bras, et le huitième tombe-t-il ?",
+      "steps": [
+        {
+          "command": "/setblock -16 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -16 201 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -16 202 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -16 203 -10 scaffolding"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/setblock -15 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -14 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -13 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -12 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -11 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -10 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -9 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/setblock -8 203 -10 scaffolding"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -17,
+              199,
+              -11
+            ],
+            "to": [
+              -7,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              -17,
+              199,
+              -11
+            ],
+            "to": [
+              -7,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 0.01
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "joueur-sol",
+      "domain": "blocs",
+      "description": "Échafaudage posé par le joueur sur le dessus du sol en (-4, 199, -10).",
+      "steps": [
+        {
+          "command": "/tp @s -1.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -4,
+            199,
+            -10
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -5,
+              199,
+              -11
+            ],
+            "to": [
+              -3,
+              202,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "joueur-dessus",
+      "domain": "blocs",
+      "description": "Colonne de deux échafaudages en (-1, 200 à 201, -10) ; le joueur clique le dessus de la colonne avec un échafaudage.",
+      "steps": [
+        {
+          "command": "/setblock -1 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock -1 201 -10 scaffolding"
+        },
+        {
+          "command": "/tp @s 1.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            -1,
+            201,
+            -10
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -2,
+              199,
+              -11
+            ],
+            "to": [
+              0,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "joueur-dessus-bas",
+      "domain": "blocs",
+      "description": "Colonne de trois échafaudages en (2, 200 à 202, -10) ; le joueur clique le dessus du bloc du bas, couvert par celui du dessus.",
+      "steps": [
+        {
+          "command": "/setblock 2 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock 2 201 -10 scaffolding"
+        },
+        {
+          "command": "/setblock 2 202 -10 scaffolding"
+        },
+        {
+          "command": "/tp @s 4.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            2,
+            200,
+            -10
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              1,
+              199,
+              -11
+            ],
+            "to": [
+              3,
+              206,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "joueur-cote",
+      "domain": "blocs",
+      "description": "Échafaudage en (6, 200, -10) ; le joueur, à l'est, clique sa face est avec un échafaudage.",
+      "steps": [
+        {
+          "command": "/setblock 6 200 -10 scaffolding"
+        },
+        {
+          "command": "/tp @s 9.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            6,
+            200,
+            -10
+          ],
+          "face": 5
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              199,
+              -11
+            ],
+            "to": [
+              8,
+              202,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "joueur-cote-ouest",
+      "domain": "blocs",
+      "description": "Colonne de deux échafaudages en (10, 200 à 201, -10) ; le joueur, à l'est, clique la face est du bloc du haut.",
+      "steps": [
+        {
+          "command": "/setblock 10 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock 10 201 -10 scaffolding"
+        },
+        {
+          "command": "/tp @s 13.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            10,
+            201,
+            -10
+          ],
+          "face": 5
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              9,
+              199,
+              -11
+            ],
+            "to": [
+              12,
+              203,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              9,
+              199,
+              -11
+            ],
+            "to": [
+              12,
+              203,
+              -9
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "joueur-air",
+      "domain": "blocs",
+      "description": "Le joueur pose un échafaudage contre la face est d'une pierre en l'air en (14, 203, -10).",
+      "steps": [
+        {
+          "command": "/setblock 14 203 -10 stone"
+        },
+        {
+          "command": "/tp @s 17.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            14,
+            203,
+            -10
+          ],
+          "face": 5
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              13,
+              199,
+              -11
+            ],
+            "to": [
+              16,
+              204,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              13,
+              199,
+              -11
+            ],
+            "to": [
+              16,
+              204,
+              -9
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "joueur-cote-couvert",
+      "domain": "blocs",
+      "description": "Deux échafaudages côte à côte en (18 et 19, 200, -10) ; le joueur, à l'est, clique la face est de celui de l'ouest, couverte par l'autre.",
+      "steps": [
+        {
+          "command": "/setblock 18 200 -10 scaffolding"
+        },
+        {
+          "command": "/setblock 19 200 -10 scaffolding"
+        },
+        {
+          "command": "/tp @s 22.5 200 -9.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 scaffolding 16"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "place": [
+            18,
+            200,
+            -10
+          ],
+          "face": 5
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              199,
+              -11
+            ],
+            "to": [
+              21,
+              202,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "sable-tombe",
+      "domain": "blocs",
+      "description": "/setblock 22 204 -10 sand en l'air : le sable tombe sur le sol.",
+      "steps": [
+        {
+          "command": "/setblock 22 204 -10 sand"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              21,
+              199,
+              -11
+            ],
+            "to": [
+              23,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              21,
+              199,
+              -11
+            ],
+            "to": [
+              23,
+              205,
+              -9
+            ]
+          },
+          "tolerance": 0.01
+        }
+      ],
+      "settle": "2s"
+    },
+    {
+      "name": "chute-appui",
+      "domain": "blocs",
+      "description": "Colonne de trois échafaudages sur une pierre en (-22, 202, -4), puis la pierre est retirée par /setblock air.",
+      "steps": [
+        {
+          "command": "/setblock -22 202 -4 air"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -23,
+              199,
+              -5
+            ],
+            "to": [
+              -21,
+              206,
+              -3
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              -23,
+              199,
+              -5
+            ],
+            "to": [
+              -21,
+              206,
+              -3
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "casse-bas",
+      "domain": "blocs",
+      "description": "Colonne de quatre échafaudages en (-18, 200 à 203, -4) ; le joueur casse celui du bas à la main.",
+      "steps": [
+        {
+          "command": "/tp @s -15.5 200 -3.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 dirt 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            -18,
+            200,
+            -4
+          ],
+          "face": 5,
+          "ticks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -18,
+              202,
+              -4
+            ],
+            "to": [
+              -18,
+              205,
+              -4
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              -19,
+              199,
+              -5
+            ],
+            "to": [
+              -17,
+              205,
+              -3
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "casse-milieu",
+      "domain": "blocs",
+      "description": "Colonne de quatre échafaudages en (-14, 200 à 203, -4) ; le joueur casse le deuxième.",
+      "steps": [
+        {
+          "command": "/tp @s -11.5 200 -3.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 dirt 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            -14,
+            201,
+            -4
+          ],
+          "face": 5,
+          "ticks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -14,
+              203,
+              -4
+            ],
+            "to": [
+              -14,
+              205,
+              -4
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              -15,
+              199,
+              -5
+            ],
+            "to": [
+              -13,
+              205,
+              -3
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "casse-bras",
+      "domain": "blocs",
+      "description": "Colonne de trois échafaudages en (-10, 200 à 202, -4) et bras de trois vers l'est au sommet ; le joueur casse le bas de la colonne.",
+      "steps": [
+        {
+          "command": "/tp @s -8.5 200 -1.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 dirt 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            -10,
+            200,
+            -4
+          ],
+          "face": 3,
+          "ticks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -11,
+              202,
+              -4
+            ],
+            "to": [
+              -6,
+              204,
+              -4
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "within": {
+            "from": [
+              -11,
+              199,
+              -5
+            ],
+            "to": [
+              -6,
+              204,
+              -3
+            ]
+          },
+          "tolerance": 0.01
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "chute-sur-echafaudage",
+      "domain": "survie",
+      "description": "Colonne de quatre échafaudages en (-3, 200 à 203, -4) ; le joueur tombe de dix blocs sur son sommet : dégâts de chute ?",
+      "steps": [
+        {
+          "command": "/setblock -3 200 -4 scaffolding"
+        },
+        {
+          "command": "/setblock -3 201 -4 scaffolding"
+        },
+        {
+          "command": "/setblock -3 202 -4 scaffolding"
+        },
+        {
+          "command": "/setblock -3 203 -4 scaffolding"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/tp @s -2.5 214 -3.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "fall": true
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "attributes": [
+            "minecraft:health"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "joueur-casse-appui",
+      "domain": "blocs",
+      "description": "Torche sur une pierre en (-22, 201, 4) ; le joueur casse la pierre (pioche) : la torche tombe un tick après la casse chez BDS, disparaît au suivant.",
+      "steps": [
+        {
+          "command": "/tp @s -19.5 200 4.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_pickaxe 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            -22,
+            200,
+            4
+          ],
+          "face": 5,
+          "ticks": 8
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -23,
+              199,
+              3
+            ],
+            "to": [
+              -21,
+              202,
+              5
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        }
+      ]
+    },
+    {
+      "name": "joueur-casse-appui-cacao",
+      "domain": "blocs",
+      "description": "Cacao accroché à une bûche de jungle en (-18, 201, 4) ; le joueur casse la bûche à la hache.",
+      "steps": [
+        {
+          "command": "/tp @s -19.5 200 4.5"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_axe 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "break": [
+            -18,
+            201,
+            4
+          ],
+          "face": 4,
+          "ticks": 8
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              200,
+              3
+            ],
+            "to": [
+              -16,
+              202,
+              5
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        }
+      ]
+    },
+    {
+      "name": "piston-appui",
+      "domain": "blocs",
+      "description": "Torche sur une pierre en (-11, 201, 4) ; un piston à l'ouest, alimenté, pousse la pierre : la torche tombe.",
+      "steps": [
+        {
+          "command": "/setblock -13 200 4 redstone_block"
+        },
+        {
+          "wait": "1500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -11,
+              200,
+              4
+            ],
+            "to": [
+              -10,
+              201,
+              4
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "2s"
+    },
+    {
+      "name": "piston-bloc-accroche",
+      "domain": "blocs",
+      "description": "Torche posée directement devant un piston en (-3, 200, 4), sur le sol : le piston la casse en poussant.",
+      "steps": [
+        {
+          "command": "/setblock -5 200 4 redstone_block"
+        },
+        {
+          "wait": "1500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -3,
+              200,
+              4
+            ],
+            "to": [
+              -3,
+              200,
+              4
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "2s"
+    },
+    {
+      "name": "projectile-pot",
+      "domain": "blocs",
+      "description": "Flèche invoquée trois blocs au-dessus d'un pot décoré en (4, 200, 4) : elle tombe sur le pot, qui casse (règle projectilesCanBreakBlocks).",
+      "steps": [
+        {
+          "command": "/setblock 4 200 4 decorated_pot"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon arrow 4.5 204 4.5"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position"
+          ],
+          "where": {
+            "EventType": 2001
+          }
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.Count"
+          ],
+          "order": "sum"
+        }
+      ],
+      "settle": "2s"
+    }
+  ]
+}

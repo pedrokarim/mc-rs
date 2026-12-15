@@ -160,13 +160,62 @@ graines ou canne à sucre sur le sol, cacao contre la pierre) renvoie les mêmes
 
 Ticks comparés à un tick près : BDS met à jour les voisins pendant la commande, mc-rs au tick de jeu suivant.
 Écarts connus : âge tiré au hasard des lianes des cavernes, pleureuses et tordues (et bloc envoyé deux fois),
-échafaudage (`bottom` = 1 et stabilité calculée chez BDS, pas de comportement dans mc-rs), eau des plantes
-aquatiques qui gorge le bloc de lumière chez BDS (pas encore d'eau qui gorge un bloc en coulant dans mc-rs).
-Bloc cassé par le joueur (`casse-vitesses/vitesses-23`, cacao accroché à la citrouille cassée) : BDS envoie la
-particule du cacao un tick après la casse et le retire au tick suivant ; mc-rs prévient les voisins au tick qui
-suit la casse et retire le cacao dans ce tick, 50 ms plus tôt que BDS. La suite ne compare pas ces blocs.
+eau des plantes aquatiques qui gorge le bloc de lumière chez BDS (pas encore d'eau qui gorge un bloc en coulant
+dans mc-rs). Une torche sans direction posée par `/setblock` sur un bloc plein est tournée vers le haut et envoyée
+deux fois (`command_torch_state`) ; contre un mur seulement, non relevé.
+
+**Appui cassé par le joueur** (suite `echafaudage`, `joueur-casse-appui`, `joueur-casse-appui-cacao`,
+`casse-*`). BDS renvoie au joueur, dans le tick de la casse, le bloc et celui du dessus, ce dernier déjà dans son
+nouvel état (`bottom` d'un échafaudage, `on_broken_below`). Le changement du monde, la particule du bloc qui perd
+son appui et les objets du bloc cassé partent au tick de jeu suivant, le bloc accroché disparaît au tick d'après.
+La règle de l'action + 50 ms ne vaut que pour les commandes : quel que soit le moment de la casse dans le tick,
+mc-rs prévient les voisins au tick suivant et retire le bloc au tick d'après. Un bloc instantané (échafaudage,
+torche à la main) est cassé dès le StartBreak, avec le 3600 dans le même paquet. Reste un écart : mc-rs envoie
+les objets du bloc cassé tout de suite, BDS au tick suivant.
+
+**Piston et projectile.** Le bloc posé sur un bloc poussé reçoit sa particule au tick où les blocs partent et
+disparaît au tick suivant (`piston-appui`). Un bloc fragile juste devant le piston reçoit sa particule au tick où
+le piston démarre et disparaît au départ des blocs (`piston-bloc-accroche`). Un pot décoré touché par une flèche
+montre sa particule au tick de l'impact, puis disparaît, lâche ses briques et joue `shatter_pot` au tick suivant
+(`projectile-pot`, `PopKind::ShatterPot`). Fleur de chorus et pointe de dripstone cassées par un projectile
+tombent encore d'un coup, non relevées.
+
 Non relevés : `/fill` (traité comme `/setblock`), lichen à une seule face sans appui, fil de déclenchement posé
-sur un bloc plein, chute des blocs cassés par un piston ou un projectile (en une fois, comme avant).
+sur un bloc plein.
+
+## 1 quinquies. Échafaudage et blocs qui tombent
+
+Suite `echafaudage` (`70-echafaudage.json`, 21 harnais, écrite par un script de génération), relevée sur BDS
+1.26.70.3. Les règles sont dans `block/families/scaffolding.rs` ; PMMP n'a pas d'échafaudage.
+
+**États.** `stability` (0 à 7) est la distance à l'appui, calculée comme dans l'édition Java : 0 sur un bloc à
+face supérieure pleine, celle de l'échafaudage du dessous, sinon un de plus que le moins stable des quatre voisins,
+au plus 7. `bottom` vaut 1 quand ni un échafaudage ni une face pleine ne le porte. `stability_check` passe à 1
+deux ticks après la pose.
+
+**Pose.** Le joueur pose l'état calculé, envoyé au tick suivant avec le son de pose. Un clic sur le dessus d'un
+échafaudage couvert par un autre pose le nouveau au premier bloc libre au-dessus de la colonne ; un clic sur une
+face de côté couverte ne pose rien. `/setblock` pose l'état demandé avec `bottom` recalculé, puis, si l'état
+calculé diffère, l'envoie deux fois dans le même tick. À la vérification, un échafaudage à 7 tombe en entité.
+
+**Voisin qui change.** `bottom` suit tout de suite. Une stabilité qui devient 7 fait tomber le bloc comme un bloc
+sans appui : particule au tick du changement, puis au tick suivant la stabilité 7, l'air et un échafaudage lâché.
+Une colonne sans appui tombe ainsi bloc par bloc, un tick par bloc. Une autre stabilité est posée au tick suivant
+et se propage d'un bloc par tick dans un bras.
+
+**Blocs qui tombent** (sable, gravier, poudre de béton, enclume, œuf de dragon, échafaudage). Un bloc sans appui
+part deux ticks après le changement. BDS envoie le bloc devenu air dans un `UpdateBlockSynced` (paquet 110,
+transition 1, identifiant de l'entité), puis l'AddActor : l'entité part de la base du bloc plus 0,5 (position
+réseau), fait un pas avant l'AddActor et un second dans le même tick. Le frottement de l'air s'applique avant la
+gravité (`motion × 0,98 − 0,04`), au contraire de PMMP. Le bloc se pose au tick qui suit celui où l'entité touche
+le sol, lié à l'entité (transition 2), et l'entité disparaît trois ticks plus tard. Un échafaudage qui arrive
+envoie l'état tombé avec `bottom` recalculé, puis l'état calculé deux fois, la seconde liée à l'entité.
+
+**Le joueur.** Une chute de dix blocs sur un échafaudage ne fait aucun dégât (`chute-sur-echafaudage`). Monter,
+descendre et s'accroupir dans l'échafaudage se jouent chez le client et ne sont pas relevés.
+
+Écart vu en passant : un piston qui pousse une pierre portant une torche pousse quatre ticks après le bloc de
+redstone chez BDS, deux ou trois chez mc-rs ; le harnais compare à partir de la poussée.
 
 ## 2. Données : `data/block_break.json`
 
@@ -363,7 +412,9 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 - **Cassage vu par les autres joueurs** : particule et son de coup tous les 5 ticks, son de casse, comme PMMP ;
   non relevé sur BDS avec deux joueurs.
-- **Appui** : écarts connus et cas non relevés de la suite `appui` (§ 1 quater).
+- **Appui** : écarts connus et cas non relevés de la suite `appui` (§ 1 quater) ; objets du bloc cassé par le
+  joueur envoyés un tick plus tôt que BDS.
+- **Échafaudage** : `/fill` garde le `bottom` demandé, montée et descente du joueur non relevées (§ 1 quinquies).
 - **Cassage, cas non relevés** : prédiction sans StartBreak (refusée par mc-rs hors bloc instantané,
   `shortcut:` dans `prediction_too_early`), StopBreak sans prédiction et AbortBreak (arrêtent le cassage,
   comme PMMP) ; le bot ne sait pas encore envoyer ces séquences. Épée avec Efficacité : `/enchant` la refuse,

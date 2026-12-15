@@ -1813,6 +1813,11 @@ impl Connection {
             Some("minecraft:bed") if !self.is_sneaking => self.player.fall_distance *= 0.5,
             Some("minecraft:hay_block") => self.player.fall_distance *= 0.2,
             Some("minecraft:slime") if !self.is_sneaking => self.player.fall_distance = 0.0,
+            // BDS 1.26.70.3 : une chute de dix blocs sur un échafaudage ne fait aucun dégât
+            // (`echafaudage/chute-sur-echafaudage`).
+            // shortcut: seule l'arrivée sur le dessus est relevée ; montée, descente et joueur accroupi dans
+            // l'échafaudage se jouent chez le client, distance de chute non remise à zéro en grimpant
+            Some("minecraft:scaffolding") => self.player.fall_distance = 0.0,
             _ => {}
         }
         // Terre labourée piétinée (`Farmland::onEntityLand`, système de blocs).

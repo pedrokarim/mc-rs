@@ -79,14 +79,25 @@ pub struct PendingPop {
     pub pos: [i32; 3],
     /// État vu à la particule : un bloc d'un autre type entre-temps ne tombe plus.
     pub id: u32,
-    /// Plante aquatique hors de l'eau : remplacée par une source d'eau.
-    pub leaves_water: bool,
+    /// Ce qui reste et ce qui tombe au retrait.
+    pub kind: PopKind,
     /// Tick où le bloc est retiré. BDS traite commandes et actions des joueurs au début de son tick, y décide la
     /// chute et retire le bloc au tick suivant, 50 ms après l'action. mc-rs les traite à leur arrivée et ne décide
     /// la chute qu'au tick de jeu suivant : le bloc est retiré au tick le plus proche de l'action + 50 ms, celui-ci
     /// si l'action date d'au moins 25 ms, sinon le suivant. Une chute en chaîne, décidée pendant un tick, attend
     /// le tick suivant.
     pub due: u64,
+}
+
+/// Fin d'une chute en deux temps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopKind {
+    /// Objets du bloc cassé à la main, comportement `on_break`.
+    Natural,
+    /// Plante aquatique hors de l'eau : remplacée par une source d'eau.
+    ToWater,
+    /// Pot décoré brisé par un projectile : ses faces et son contenu, son `shatter_pot`.
+    ShatterPot,
 }
 
 /// Demi-période d'un tick de jeu : au-delà, un changement fait entre deux ticks est plus près du tick en cours que
@@ -283,7 +294,10 @@ fn neighbour_updates(cache: &mut ChunkCache) {
             let pair = by_command
                 .then(|| super::support::command_pair_partner(changed, changed_id))
                 .flatten();
-            let external = if updates.external.contains(&changed) {
+            // Seul un bloc changé par commande fait tomber ses voisins au tick le plus proche de l'action + 50 ms. Un
+            // bloc cassé par le joueur prévient ses voisins au tick suivant, qui tombent au tick d'après, où que la
+            // casse arrive dans le tick (`echafaudage/joueur-casse-appui`, `joueur-casse-appui-cacao`).
+            let external = if by_command && updates.external.contains(&changed) {
                 EXTERNAL_UPDATE
             } else {
                 0

@@ -616,6 +616,15 @@ impl Piston {
         arm.state = if extending { 1 } else { 3 };
         arm.step = Step::Started;
         arm.attached = plan.moves;
+        // BDS 1.26.70.3 envoie la particule d'un bloc fragile devant le piston au tick où celui-ci démarre, et le
+        // retire au tick suivant, avec les blocs qui partent (`echafaudage/piston-bloc-accroche`).
+        for &broken in &plan.breaks {
+            let id = w.get(broken);
+            if id != BLOCKS.air {
+                let event = mc_rs_proto::packets::world::LevelEvent::PARTICLE_DESTROY;
+                w.level_event(event, crate::block::world::center(broken), id as i32);
+            }
+        }
         arm.breaks = plan.breaks;
         store(w, pos, &arm, true);
         w.schedule(pos, 1);
@@ -628,9 +637,10 @@ impl Piston {
         let movement = if extending { push } else { push.opposite() };
         let head = push.side(pos);
         // BDS 1.26.66.1 casse les blocs fragiles au tick où les autres partent (une torche devant le bloc poussé
-        // devient directement `moving_block`), pas au tick où le piston reçoit la puissance.
+        // devient directement `moving_block`), pas au tick où le piston reçoit la puissance ; la particule est
+        // partie au pas précédent.
         for &broken in &arm.breaks {
-            w.break_naturally_now(broken);
+            w.destroy_naturally(broken);
         }
         let mut carried = Vec::with_capacity(arm.attached.len());
         for &from in &arm.attached {

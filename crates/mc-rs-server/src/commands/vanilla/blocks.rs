@@ -105,6 +105,8 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let block = crate::block::support::command_state(block);
     let below = env.rt.world_block_at(pos[0], pos[1] - 1, pos[2]);
     let block = crate::block::support::command_trip_wire(block, below);
+    let block = crate::block::families::scaffolding::command_state(block, below);
+    let block = crate::block::families::attached::command_torch_state(block, below);
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
     // `destroy` réussit toujours, même sur un bloc identique ou de l'air (relevé sur BDS).
@@ -156,6 +158,8 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     };
     let block = crate::block::support::command_state(block);
+    // shortcut: un échafaudage posé par `/fill` garde le `bottom` demandé (seul `/setblock` est relevé, suite
+    // `echafaudage`), à relever sur BDS si un harnais en pose par `/fill`
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let filter = parsed.text("replaceTileName").map(|name| {
         (

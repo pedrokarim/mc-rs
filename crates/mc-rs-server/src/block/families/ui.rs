@@ -91,7 +91,7 @@ impl Behavior for Ui {
     /// PMMP `Anvil` utilise `FallableTrait` ; la meule sans appui tombe en objet (dragonfly `NeighbourUpdateTick`).
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         match self.placement {
-            Placement::Anvil => super::gravity::start_falling(w, pos, id),
+            Placement::Anvil => super::gravity::queue_fall(w, pos),
             Placement::Grindstone => {
                 let support = match state::get_str(id, "attachment") {
                     Some("hanging") => Facing::Up,
@@ -104,6 +104,12 @@ impl Behavior for Ui {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if matches!(self.placement, Placement::Anvil) {
+            super::gravity::start_falling(w, pos, id);
         }
     }
 }

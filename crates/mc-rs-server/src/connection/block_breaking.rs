@@ -465,6 +465,13 @@ impl Connection {
         );
         if f64::from(break_speed) < 1.0 - PROGRESS_EPSILON {
             self.send_crack_effects(pos, target, face, break_speed, responses);
+        } else if self.break_block(pos, responses) {
+            // Bloc instantané : BDS 1.26.70.3 le casse au StartBreak, avec le 3600 (`echafaudage/casse-bas`,
+            // échafaudage cassé à la main : 3600 et particule de destruction dans le même paquet).
+            self.sync_server_break(pos, responses);
+        } else {
+            self.replace_block_break_handler(None, responses);
+            self.sync_blocks_nearby(pos, Some(face), responses);
         }
         true
     }
@@ -685,6 +692,7 @@ impl Connection {
         if let Ok(mut cache) = self.chunk_cache.lock() {
             let mut world = crate::block::world::BlockWorld::new(&mut cache);
             crate::block::behavior::on_break(&mut world, pos, target);
+            crate::block::families::scaffolding::on_broken_below(&mut world, pos);
             crate::block::families::snow::on_player_break(
                 &mut world,
                 pos,

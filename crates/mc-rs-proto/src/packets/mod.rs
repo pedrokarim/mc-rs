@@ -36,6 +36,7 @@ pub mod packet_id {
     pub const TAKE_ITEM_ACTOR: u32 = 0x11;
     pub const MOVE_ACTOR_ABSOLUTE: u32 = 0x12;
     pub const MOVE_ACTOR_DELTA: u32 = 0x6F;
+    pub const UPDATE_BLOCK_SYNCED: u32 = 0x6E;
     pub const MOVE_PLAYER: u32 = 0x13;
     pub const UPDATE_BLOCK: u32 = 0x15;
     pub const UPDATE_ATTRIBUTES: u32 = 0x1D;

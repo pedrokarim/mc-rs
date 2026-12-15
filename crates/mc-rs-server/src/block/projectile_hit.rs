@@ -17,9 +17,11 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
     let id = w.get(pos);
     match state::short_name(id) {
         "decorated_pot" => {
-            shatter_pot(w, pos, id);
+            w.shatter_pot(pos);
             true
         }
+        // shortcut: fleur de chorus et pointe de dripstone cassées d'un coup, seul le pot est relevé en deux temps
+        // (`echafaudage/projectile-pot`), à relever sur BDS avec une fleur de chorus touchée
         "chorus_flower" => {
             w.break_naturally_now(pos);
             true
@@ -32,15 +34,14 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
     }
 }
 
-/// Pot brisé (BDS : particule de destruction, quatre briques, son `shatter_pot` au coin du bloc avec son état) :
+/// Pot brisé (BDS 1.26.70.3, `echafaudage/projectile-pot` : particule de destruction au tick de l'impact, puis au
+/// tick suivant le bloc retiré, quatre briques, son `shatter_pot` au coin du bloc avec son état) :
 /// il lâche ses quatre faces, un tesson pour une face décorée et une brique pour une face nue, puis l'objet qu'il
 /// contenait. Les tessons sont ceux de l'entité de bloc (`sherds`, posés par les structures) ; une face vide
 /// (`""`) ou `minecraft:brick` est une brique, comme le pot sans tesson relevé sur BDS.
 // shortcut: le pot à tessons brisé par un projectile n'est pas relevé sur BDS (la fabrication et la pose gardent les
 // tessons depuis `tiles::decorated_pot_craft`), à faire dans un harnais qui fabrique le pot puis tire dessus
-fn shatter_pot(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-    use mc_rs_proto::packets::world::LevelEvent;
-    w.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
+pub fn finish_shatter(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     let (faces, content) = match w.block_entity(pos) {
         Some(be) => (
             pot_faces(&be.extra_nbt),
@@ -81,7 +82,7 @@ fn pot_faces(nbt: &mc_rs_nbt::NbtCompound) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::block::testing::{flat_cache, ground};
+    use crate::block::testing::{flat_cache, ground, run};
     use crate::world::block_registry::BLOCKS;
 
     #[test]
@@ -111,6 +112,9 @@ mod tests {
             [0, y, 0],
             false
         ));
+        // Particule tout de suite, pot retiré au tick suivant.
+        assert_eq!(cache.get_block(0, y, 0), pot);
+        run(&mut cache, 1);
         assert_eq!(cache.get_block(0, y, 0), BLOCKS.air);
         assert_eq!(cache.block_updates.effects.drops.len(), 4);
         // La pointe de dripstone ne casse que sous le trident.
@@ -146,6 +150,7 @@ mod tests {
             [0, y, 0],
             false
         ));
+        run(&mut cache, 1);
         let names: Vec<&str> = cache
             .block_updates
             .effects

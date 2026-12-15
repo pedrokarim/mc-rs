@@ -12,7 +12,7 @@ use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 use rand::Rng;
 
 use super::facing::Facing;
-use super::updater::BlockUpdates;
+use super::updater::{BlockUpdates, PopKind};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 
@@ -72,7 +72,12 @@ impl Default for Rules {
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntityRequest {
     /// Bloc soumis à la gravité qui commence à tomber (PMMP `FallableTrait::onNearbyBlockChange`).
-    FallingBlock { position: [i32; 3], block: u32 },
+    /// `unique_id` : identifiant de l'entité, déjà envoyé avec le bloc devenu air (`UpdateBlockSynced`).
+    FallingBlock {
+        position: [i32; 3],
+        block: u32,
+        unique_id: i64,
+    },
     /// TNT allumée (PMMP `TNT::ignite`) : `fuse` en ticks de jeu.
     PrimedTnt {
         position: [f32; 3],
@@ -112,6 +117,12 @@ pub enum EntityRequest {
 pub struct Effects {
     /// Blocs écrits (première couche), dans l'ordre : position et état écrit.
     pub changed: Vec<([i32; 3], u32)>,
+    /// Écritures de `changed` liées à une entité qui tombe : indice, identifiant de l'entité, transition
+    /// (`UpdateBlockSynced::BLOCK_TO_ENTITY` ou `ENTITY_TO_BLOCK`).
+    pub synced: Vec<(usize, u64, u64)>,
+    /// Indices de `changed` envoyés même s'ils répètent l'écriture qui précède à cette position : BDS renvoie
+    /// l'état d'un échafaudage dans le tick où il le calcule (`Self::resend`).
+    pub repeated: Vec<usize>,
     /// Positions dont le liquide de la seconde couche a changé.
     pub liquid_changed: Vec<[i32; 3]>,
     /// Paquets à diffuser tels quels (sons, particules) : identifiant et charge utile.
@@ -219,6 +230,33 @@ impl<'a> BlockWorld<'a> {
         self.updates().effects.changed.push((pos, id));
         if had_liquid && self.get_liquid(pos) == BLOCKS.air {
             self.updates().effects.liquid_changed.push(pos);
+        }
+    }
+
+    /// Écrit le bloc comme [`Self::set`], lié à l'entité qui tombe `entity` (`UpdateBlockSynced`).
+    pub fn set_synced(&mut self, pos: [i32; 3], id: u32, entity: u64, transition: u64) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        self.set(pos, id);
+        let effects = &mut self.updates().effects;
+        let index = effects.changed.len() - 1;
+        effects.synced.push((index, entity, transition));
+    }
+
+    /// Renvoie l'état actuel du bloc aux joueurs, sans rien écrire, même s'il vient de partir dans ce tick ;
+    /// `synced` : lié à une entité qui tombe (identifiant, transition).
+    pub fn resend(&mut self, pos: [i32; 3], synced: Option<(u64, u64)>) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        let id = self.get(pos);
+        let effects = &mut self.updates().effects;
+        let index = effects.changed.len();
+        effects.changed.push((pos, id));
+        effects.repeated.push(index);
+        if let Some((entity, transition)) = synced {
+            effects.synced.push((index, entity, transition));
         }
     }
 
@@ -512,15 +550,21 @@ impl<'a> BlockWorld<'a> {
     /// Bloc qui tombe faute d'appui : particule de destruction tout de suite, bloc retiré et objets lâchés au tick
     /// suivant, comme BDS 1.26.70.3 (`super::updater::PendingPop`).
     pub fn break_naturally(&mut self, pos: [i32; 3]) {
-        self.pop(pos, false);
+        self.pop(pos, PopKind::Natural);
+    }
+
+    /// Pot décoré brisé par un projectile : particule tout de suite, le reste au tick suivant
+    /// (`super::projectile_hit`).
+    pub fn shatter_pot(&mut self, pos: [i32; 3]) {
+        self.pop(pos, PopKind::ShatterPot);
     }
 
     /// Plante aquatique hors de l'eau : tombe comme [`Self::break_naturally`] et laisse une source d'eau.
     pub fn pop_to_water(&mut self, pos: [i32; 3]) {
-        self.pop(pos, true);
+        self.pop(pos, PopKind::ToWater);
     }
 
-    fn pop(&mut self, pos: [i32; 3], leaves_water: bool) {
+    fn pop(&mut self, pos: [i32; 3], kind: PopKind) {
         let id = self.get(pos);
         if id == BLOCKS.air || self.updates().pending_pops.iter().any(|p| p.pos == pos) {
             return;
@@ -534,17 +578,14 @@ impl<'a> BlockWorld<'a> {
         } else {
             updates.now()
         };
-        updates.pending_pops.push(super::updater::PendingPop {
-            pos,
-            id,
-            leaves_water,
-            due,
-        });
+        updates
+            .pending_pops
+            .push(super::updater::PendingPop { pos, id, kind, due });
         // Les deux moitiés d'une plante double tombent ensemble, chacune avec sa particule (BDS 1.26.70.3,
         // `appui/hautes-herbes`, `tournesol`) ; une porte tombe moitié par moitié (`appui/porte`).
         if let Some(other) = super::support::double_plant_partner(pos, id) {
             if super::state::same_type(self.get(other), id) {
-                self.pop(other, false);
+                self.pop(other, PopKind::Natural);
             }
         }
     }
@@ -552,10 +593,15 @@ impl<'a> BlockWorld<'a> {
     /// Fin de la chute d'un bloc (`super::updater::PendingPop`) : objets, comportement `on_break`, eau laissée.
     pub fn remove_popped(&mut self, pop: super::updater::PendingPop) {
         let (pos, id) = (pop.pos, pop.id);
+        if pop.kind == PopKind::ShatterPot {
+            super::projectile_hit::finish_shatter(self, pos, id);
+            return;
+        }
         let drops = self.natural_drops(pos, id);
-        if pop.leaves_water {
+        if pop.kind == PopKind::ToWater {
             self.set(pos, BLOCKS.water);
         } else {
+            super::families::scaffolding::before_pop(self, pos, id);
             super::behavior::on_break(self, pos, id);
         }
         for drop in drops {
@@ -572,6 +618,15 @@ impl<'a> BlockWorld<'a> {
             return;
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
+        self.destroy_naturally(pos);
+    }
+
+    /// [`Self::break_naturally_now`] sans la particule, déjà envoyée (bloc fragile devant un piston).
+    pub fn destroy_naturally(&mut self, pos: [i32; 3]) {
+        let id = self.get(pos);
+        if id == BLOCKS.air {
+            return;
+        }
         let drops = self.natural_drops(pos, id);
         super::behavior::on_break(self, pos, id);
         for drop in drops {

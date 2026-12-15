@@ -11,6 +11,7 @@ pub mod note;
 pub mod openable;
 pub mod oriented;
 pub mod plants;
+pub mod scaffolding;
 pub mod snow;
 pub mod switches;
 pub mod tools;
@@ -52,6 +53,7 @@ static SWEET_BERRY_BUSH: crops::SweetBerryBush = crops::SweetBerryBush;
 static COCOA: crops::Cocoa = crops::Cocoa;
 static SAPLING: plants::Sapling = plants::Sapling;
 static SUGARCANE: plants::Sugarcane = plants::Sugarcane;
+static SCAFFOLDING: scaffolding::Scaffolding = scaffolding::Scaffolding;
 static CACTUS: plants::Cactus = plants::Cactus;
 static BAMBOO: plants::Bamboo = plants::Bamboo;
 static BAMBOO_SAPLING: plants::BambooSapling = plants::BambooSapling;
@@ -129,6 +131,7 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "sweet_berry_bush" => return Some(&SWEET_BERRY_BUSH),
         "cocoa" => return Some(&COCOA),
         "reeds" => return Some(&SUGARCANE),
+        "scaffolding" => return Some(&SCAFFOLDING),
         "cactus" => return Some(&CACTUS),
         "bamboo" => return Some(&BAMBOO),
         "bamboo_sapling" => return Some(&BAMBOO_SAPLING),

@@ -392,10 +392,36 @@ mur, poses du joueur au sol et contre un mur. Les changements de blocs sont comp
   l'eau.
 - Un bloc qui perd son appui envoie la particule tout de suite et disparaît au tick suivant ; une porte tombe
   moitié par moitié, une plante double d'un coup.
-- Écarts connus : âge des lianes tiré au hasard par BDS, échafaudage, eau qui gorge un bloc en coulant.
+- Écarts connus : âge des lianes tiré au hasard par BDS, eau qui gorge un bloc en coulant.
 
-Le 15 décembre 2026 : 130 harnais sur 141, les 11 échecs sont les écarts connus. `survie-redstone` (34 sur
-34) vérifie que les fils posés par un même `/fill` se raccordent toujours.
+Le 15 décembre 2026 : 133 harnais sur 141, les 8 échecs sont les écarts connus. `survie-redstone` (34 sur
+34) vérifie que les fils posés par un même `/fill` se raccordent toujours. Les harnais qui posent par commande
+le bloc puis son voisin restent sensibles à la phase du tick de BDS : `crochet` et `champignon-carmin` ont
+chacun échoué une fois de deux ticks sur un passage, puis réussi.
+
+### Échafaudage
+
+Suite `echafaudage` (`70-echafaudage.json`, 21 harnais, écrite par un script de génération) : échafaudages
+posés par `/setblock` (sol, colonne, bras de huit) et par le joueur (sol, dessus, dessus d'une colonne, côtés,
+en l'air, face couverte), colonne dont on retire l'appui, casse par le joueur (bas, milieu, pied d'un bras),
+sable qui tombe, chute du joueur sur un échafaudage. S'y ajoutent les restes de l'appui : appui cassé par le
+joueur (torche, cacao), poussé par un piston (pierre sous une torche, torche devant le piston) et pot brisé par
+une flèche. Règles : [`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 1 quater et § 1 quinquies.
+
+Les colonnes, pistons et appuis des harnais de casse et de piston sont posés dans le `setup` de la suite. Le
+premier changement d'un harnais est alors la casse ou la poussée, et les ticks ne dépendent plus du moment où BDS
+applique une commande (jusqu'à 47 ms après sa réception). Le bot renvoie sa prédiction de casse à son propre
+rythme, et la réponse du serveur (bloc cassé, bloc du dessus, et les deux devant la face visée) arrive avant ou
+après le retrait selon la phase du tick : les harnais `casse-*` ne comparent les changements qu'au-dessus de ces
+blocs, et comparent les particules à part.
+
+Depuis le 15 décembre 2026, la comparaison `changes` garde l'ordre de réception des états d'une même position au
+même tick (`orderChanges` dans `parity_changes.go`, test `TestOrderChangesKeepsReceptionOrderWithinTick`). Elle
+les rangeait par nom de bloc : quand mc-rs envoyait dans le même tick ce que BDS étale sur deux, l'air passait
+devant le `bottom` d'un échafaudage et la tolérance d'un tick ne jouait plus.
+
+Le 15 décembre 2026 : 21 harnais sur 21. Les suites qui comparent `changes` donnent `survie-redstone` 34 sur 34
+(34 avant le changement de tri) et `appui` 133 sur 141 (130 avant, les trois échafaudages passent).
 
 ### Limites du banc
 

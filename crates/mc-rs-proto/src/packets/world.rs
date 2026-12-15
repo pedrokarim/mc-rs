@@ -580,6 +580,43 @@ impl UpdateBlock {
     }
 }
 
+// ── UpdateBlockSynced (S→C, 0x6E) ──
+
+/// Bloc changé avec la transition bloc ↔ entité qui l'accompagne (Mojang `UpdateBlockSyncedPacket`, gophertunnel
+/// `update_block_synced.go`) : BDS 1.26.70.3 l'envoie quand un bloc devient une entité qui tombe (échafaudage, banc
+/// de parité, suite `echafaudage`).
+pub struct UpdateBlockSynced {
+    pub position: [i32; 3],
+    pub runtime_id: u32,
+    pub flags: u32,
+    pub layer: u32,
+    /// Entité qui tombe, d'où vient ou où va le bloc.
+    pub entity_unique_id: u64,
+    /// `BLOCK_TO_ENTITY` ou `ENTITY_TO_BLOCK`.
+    pub transition: u64,
+}
+
+impl UpdateBlockSynced {
+    /// Le bloc devient une entité qui tombe.
+    pub const BLOCK_TO_ENTITY: u64 = 1;
+    /// L'entité qui tombe redevient un bloc.
+    pub const ENTITY_TO_BLOCK: u64 = 2;
+
+    pub fn encode(&self) -> Vec<u8> {
+        use crate::io::ProtoWriter;
+        let mut w = ProtoWriter::with_capacity(32);
+        w.write_var_i32(self.position[0]);
+        w.write_var_i32(self.position[1]);
+        w.write_var_i32(self.position[2]);
+        w.write_var_u32(self.runtime_id);
+        w.write_var_u32(self.flags);
+        w.write_var_u32(self.layer);
+        w.write_var_u64(self.entity_unique_id);
+        w.write_var_u64(self.transition);
+        w.into_bytes()
+    }
+}
+
 // ── UpdateSubChunkBlocks (S→C, 172) ──
 
 /// Un bloc changé dans un sous-chunk (Mojang `UpdateSubChunkNetworkBlockInfo`).

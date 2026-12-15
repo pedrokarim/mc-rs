@@ -161,7 +161,13 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
         let mut skip = Vec::new();
         let mut groups: Vec<([i32; 3], Vec<BlockWrite>)> = Vec::new();
         let mut predicted_sent = std::collections::HashSet::new();
-        for &(pos, runtime_id) in &effects.changed {
+        for (index, &(pos, runtime_id)) in effects.changed.iter().enumerate() {
+            let synced = effects
+                .synced
+                .iter()
+                .find(|(i, ..)| *i == index)
+                .map(|&(_, entity, transition)| (entity, transition));
+            let repeated = synced.is_some() || effects.repeated.contains(&index);
             // Bloc prédit par un client : envoyé seul, dans son état final, sauf à ce client.
             if effects.predicted.iter().any(|(p, _)| *p == pos) {
                 if predicted_sent.insert(pos) {
@@ -176,18 +182,31 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
                 continue;
             }
             let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
+            let write = BlockWrite {
+                pos,
+                runtime_id,
+                synced,
+            };
             match groups.iter_mut().find(|(o, _)| *o == origin) {
                 Some((_, writes)) => {
-                    if writes.last() != Some(&(pos, runtime_id)) {
-                        writes.push((pos, runtime_id));
+                    let same = writes
+                        .last()
+                        .is_some_and(|w| w.pos == pos && w.runtime_id == runtime_id);
+                    if repeated || !same {
+                        writes.push(write);
                     }
                 }
-                None => groups.push((origin, vec![(pos, runtime_id)])),
+                None => groups.push((origin, vec![write])),
             }
         }
         for (origin, writes) in groups {
-            if let [(pos, runtime_id)] = writes[..] {
-                packets.push(update_block(pos, runtime_id, 0));
+            if let [write] = writes[..] {
+                packets.push(match write.synced {
+                    Some((entity, transition)) => {
+                        update_block_synced(write.pos, write.runtime_id, entity, transition)
+                    }
+                    None => update_block(write.pos, write.runtime_id, 0),
+                });
             } else {
                 packets.push(sub_chunk_blocks(origin, &writes));
             }
@@ -213,21 +232,26 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
     out
 }
 
-/// Bloc écrit : position et état.
-type BlockWrite = ([i32; 3], u32);
+/// Bloc écrit : position, état, et l'entité qui tombe liée à l'écriture (identifiant, transition).
+#[derive(Clone, Copy)]
+struct BlockWrite {
+    pos: [i32; 3],
+    runtime_id: u32,
+    synced: Option<(u64, u64)>,
+}
 
 fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
     let standard = writes
         .iter()
-        .map(
-            |&(position, runtime_id)| mc_rs_proto::packets::world::SubChunkBlockChange {
-                position,
-                runtime_id,
-                flags: 3,
-                synced_entity_unique_id: mc_rs_proto::packets::world::NO_SYNCED_ENTITY,
-                synced_type: 0,
-            },
-        )
+        .map(|write| mc_rs_proto::packets::world::SubChunkBlockChange {
+            position: write.pos,
+            runtime_id: write.runtime_id,
+            flags: 3,
+            synced_entity_unique_id: write
+                .synced
+                .map_or(mc_rs_proto::packets::world::NO_SYNCED_ENTITY, |(e, _)| e),
+            synced_type: write.synced.map_or(0, |(_, t)| t as u32),
+        })
         .collect();
     let payload = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
         sub_chunk_origin: origin,
@@ -237,6 +261,27 @@ fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
     .encode();
     (
         mc_rs_proto::packets::packet_id::UPDATE_SUB_CHUNK_BLOCKS,
+        payload,
+    )
+}
+
+fn update_block_synced(
+    position: [i32; 3],
+    runtime_id: u32,
+    entity: u64,
+    transition: u64,
+) -> (u32, Vec<u8>) {
+    let payload = mc_rs_proto::packets::world::UpdateBlockSynced {
+        position,
+        runtime_id,
+        flags: 3,
+        layer: 0,
+        entity_unique_id: entity,
+        transition,
+    }
+    .encode();
+    (
+        mc_rs_proto::packets::packet_id::UPDATE_BLOCK_SYNCED,
         payload,
     )
 }

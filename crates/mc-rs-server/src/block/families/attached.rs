@@ -71,6 +71,39 @@ pub fn torch_facing(id: u32) -> Option<Facing> {
     })
 }
 
+/// Torche concernée par la pose de `/setblock` relevée sur BDS 1.26.70.3 (ni de redstone, ni des âmes).
+// shortcut: seule la torche sur un bloc plein est relevée (sans appui, elle tombe : `appui/torche`) ; torche sans
+// direction contre un mur seulement, et torches de redstone et des âmes, à relever sur BDS
+fn command_torch(id: u32) -> bool {
+    let short = state::short_name(id);
+    state::has(id, "torch_facing_direction") && !short.contains("redstone") && short != "soul_torch"
+}
+
+/// État posé par `/setblock` pour une torche sans direction (`unknown`) sur un bloc qui la tient : BDS la pose
+/// tournée vers le haut (`echafaudage/piston-appui`, `joueur-casse-appui`).
+pub fn command_torch_state(id: u32, below: u32) -> u32 {
+    if !command_torch(id)
+        || state::get_str(id, "torch_facing_direction") != Some("unknown")
+        || !crate::block::physics::support(below, Facing::Up).has_center_support()
+    {
+        return id;
+    }
+    state::with_str(id, "torch_facing_direction", "top").unwrap_or(id)
+}
+
+/// Mise à jour d'une torche posée par `/setblock` sur un bloc qui la tient : BDS la renvoie une seconde fois dans
+/// le tick de la pose. Renvoie `false` pour la mise à jour ordinaire (torche sans appui, qui tombe).
+pub fn command_placed_torch(w: &mut BlockWorld, pos: [i32; 3], id: u32) -> bool {
+    let Some(facing) = torch_facing(id) else {
+        return false;
+    };
+    if !command_torch(id) || facing != Facing::Up || !Torch::supported(w, pos, Facing::Down) {
+        return false;
+    }
+    w.resend(pos, None);
+    true
+}
+
 /// Torches (toutes couleurs, de redstone, sous-marine) : PMMP `Torch`.
 pub struct Torch;
 

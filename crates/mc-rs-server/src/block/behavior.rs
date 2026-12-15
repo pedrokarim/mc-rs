@@ -305,6 +305,15 @@ pub fn on_nearby_block_change(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
 /// autres blocs gardent la mise à jour de PMMP.
 pub fn on_command_placed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     use super::support::{command_placement, leave_water, CommandPlacement};
+    if super::families::scaffolding::is_scaffolding(id) {
+        super::families::scaffolding::on_command_placed(w, pos, id);
+        return;
+    }
+    if state::has(id, "torch_facing_direction")
+        && super::families::attached::command_placed_torch(w, pos, id)
+    {
+        return;
+    }
     match command_placement(state::short_name(id)) {
         Some(CommandPlacement::Stays) => {}
         Some(CommandPlacement::LeavesWater) => leave_water(w, pos),

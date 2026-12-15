@@ -232,6 +232,7 @@ fn links_and_short_lived_entities_survive_a_restart() {
             crate::block::world::EntityRequest::FallingBlock {
                 position: [15, -25, 0],
                 block: crate::world::block_registry::BLOCKS.get("minecraft:sand"),
+                unique_id: crate::player_registry::next_entity_id(),
             },
         );
         worlds.overworld().lock().unwrap().get_chunk(0, 0);

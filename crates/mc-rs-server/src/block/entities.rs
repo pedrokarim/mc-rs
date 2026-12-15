@@ -55,6 +55,9 @@ struct Body {
     on_ground: bool,
     fall_distance: f32,
     sent: [f32; 3],
+    /// Frottement de l'air avant la gravité, comme le bloc qui tombe de BDS 1.26.70.3 : `motion × 0,98 − 0,04`
+    /// (`echafaudage/sable-tombe`, écarts entre positions successives). PMMP applique la gravité d'abord.
+    drag_first: bool,
 }
 
 impl Body {
@@ -70,6 +73,7 @@ impl Body {
             on_ground: false,
             fall_distance: 0.0,
             sent: position,
+            drag_first: false,
         }
     }
 
@@ -79,15 +83,22 @@ impl Body {
     // de PMMP (une dalle arrête la chute un demi-bloc trop haut), à remplacer quand mc-rs aura la physique des
     // entités de PMMP
     fn step(&mut self, w: &BlockWorld) -> Option<f32> {
+        self.step_with(|p| physics::is_solid(w.get(block_of(p))))
+    }
+
+    fn step_with(&mut self, solid: impl Fn([f32; 3]) -> bool) -> Option<f32> {
         let mut friction = 1.0 - DRAG;
-        self.motion[1] = (self.motion[1] - GRAVITY) * friction;
+        self.motion[1] = if self.drag_first {
+            self.motion[1] * friction - GRAVITY
+        } else {
+            (self.motion[1] - GRAVITY) * friction
+        };
         if self.on_ground {
             friction *= GROUND_FRICTION;
         }
         self.motion[0] *= friction;
         self.motion[2] *= friction;
 
-        let solid = |p: [f32; 3]| physics::is_solid(w.get(block_of(p)));
         for axis in [0, 2] {
             let mut next = self.position;
             next[axis] += self.motion[axis];
@@ -227,7 +238,14 @@ struct FallingBlock {
     dimension: i32,
     body: Body,
     block: u32,
+    /// Arrivée décidée au tick où l'entité touche le sol : bloc à poser et position, posé au tick suivant.
+    landing: Option<(Option<u32>, [i32; 3])>,
+    /// Ticks avant le RemoveActor, une fois le bloc posé.
+    remove_in: Option<u32>,
 }
+
+/// Ticks entre la pose du bloc arrivé et le RemoveActor de l'entité, BDS 1.26.70.3 (`echafaudage/sable-tombe`).
+const REMOVE_AFTER_LANDING: u32 = 3;
 
 /// Paquets à envoyer aux joueurs d'une dimension.
 pub struct Broadcast {
@@ -398,14 +416,23 @@ impl BlockEntities {
                 fuse,
                 works_underwater,
             ),
-            EntityRequest::FallingBlock { position, block } => {
-                // PMMP `FallableTrait` : `Location` au centre du bloc, au niveau de sa base.
+            EntityRequest::FallingBlock {
+                position,
+                block,
+                unique_id,
+            } => {
+                // BDS 1.26.70.3 (`echafaudage/sable-tombe`) : position réseau partie de la base du bloc plus 0,5, et
+                // deux pas dans le tick où l'entité apparaît, l'un avant l'AddActor, l'autre dans un mouvement
+                // envoyé juste après. Rien ne l'arrête dans ces deux pas : le bloc du dessous peut être remplacé.
                 let at = [
                     position[0] as f32 + 0.5,
-                    position[1] as f32,
+                    position[1] as f32 + 0.5 - NETWORK_OFFSET,
                     position[2] as f32 + 0.5,
                 ];
-                let body = Body::new(at, [0.0, 0.0, 0.0]);
+                let mut body = Body::with_id(unique_id, at, [0.0, 0.0, 0.0]);
+                body.drag_first = true;
+                body.step_with(|_| false);
+                body.sent = body.position;
                 // PMMP `FallingBlock::syncNetworkData` : VARIANT = identifiant réseau de l'état.
                 let flags = entity_flags::HAS_GRAVITY | entity_flags::HAS_COLLISION;
                 let metadata = vec![
@@ -413,12 +440,16 @@ impl BlockEntities {
                     (2, 2, MetadataValue::Int(block as i32)),
                 ];
                 let add = body.add_packet("minecraft:falling_block", metadata);
+                body.step_with(|_| false);
+                let moved = body.move_packet();
                 self.falling.push(FallingBlock {
                     dimension,
                     body,
                     block,
+                    landing: None,
+                    remove_in: None,
                 });
-                vec![add]
+                std::iter::once(add).chain(moved).collect()
             }
             // Items, flèches, effets de balise et explosions : gérés par la boucle principale (entités et joueurs).
             EntityRequest::TakeItem { .. }
@@ -558,6 +589,28 @@ impl BlockEntities {
                 continue;
             }
             let falling = &mut self.falling[i];
+            // Bloc posé : l'entité reste jusqu'au RemoveActor.
+            if let Some(left) = falling.remove_in.as_mut() {
+                *left -= 1;
+                if *left == 0 {
+                    packets.push(falling.body.remove_packet());
+                    self.falling.swap_remove(i);
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
+            // Arrivée décidée au tick précédent : le bloc se pose.
+            if let Some((block, pos)) = falling.landing {
+                if block.is_some_and(|block| land(&mut w, falling, pos, block)) {
+                    falling.remove_in = Some(REMOVE_AFTER_LANDING);
+                    i += 1;
+                } else {
+                    packets.push(falling.body.remove_packet());
+                    self.falling.swap_remove(i);
+                }
+                continue;
+            }
             let hit_ground = falling.body.step(&w);
             packets.extend(falling.body.move_packet());
             let mut block = Some(falling.block);
@@ -580,13 +633,23 @@ impl BlockEntities {
             let pos = block_of([p[0] - half, p[1] + SIZE, p[2] - half]);
             let target = gravity::tick_falling(&w, pos, falling.block);
             let gone = block.is_none() || falling.body.in_void(dim);
-            if gone || falling.body.on_ground || target.is_some() {
+            if gone {
                 let falling = self.falling.swap_remove(i);
                 packets.push(falling.body.remove_packet());
-                if let Some(block) = block.filter(|_| !gone) {
-                    land(&mut w, &falling, pos, target.unwrap_or(block));
+            } else if let Some(target) = target {
+                // Poudre de béton arrivée près de l'eau : posée tout de suite.
+                if land(&mut w, falling, pos, target) {
+                    falling.remove_in = Some(REMOVE_AFTER_LANDING);
+                    i += 1;
+                } else {
+                    packets.push(falling.body.remove_packet());
+                    self.falling.swap_remove(i);
                 }
             } else {
+                if falling.body.on_ground {
+                    // BDS 1.26.70.3 pose le bloc au tick qui suit celui où l'entité touche le sol.
+                    falling.landing = Some((block, pos));
+                }
                 i += 1;
             }
         }
@@ -601,8 +664,9 @@ impl BlockEntities {
 }
 
 /// PMMP `FallingBlock::entityBaseTick` à l'arrivée : le bloc se pose s'il le peut, sinon il tombe en item avec le
-/// son de casse.
-fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) {
+/// son de casse ; renvoie `true` s'il s'est posé. BDS 1.26.70.3 envoie le bloc posé lié à l'entité
+/// (`UpdateBlockSynced`, entité vers bloc).
+fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) -> bool {
     let landed_off_grid = falling.body.on_ground
         && (falling.body.position[1] - falling.body.position[1].floor()).abs() > 0.001;
     if !behavior::can_be_replaced(w.get(pos)) || !w.is_loaded(pos) || landed_off_grid {
@@ -615,14 +679,25 @@ fn land(w: &mut BlockWorld, falling: &FallingBlock, pos: [i32; 3], result: u32) 
             w.drop_item(falling.body.position, drop);
         }
         w.block_sound("break", pos, result);
-        return;
+        return false;
     }
-    w.set(pos, result);
+    let entity = falling.body.unique_id as u64;
+    if crate::block::families::scaffolding::is_scaffolding(result) {
+        crate::block::families::scaffolding::land(w, pos, result, entity);
+    } else {
+        w.set_synced(
+            pos,
+            result,
+            entity,
+            mc_rs_proto::packets::world::UpdateBlockSynced::ENTITY_TO_BLOCK,
+        );
+    }
     if falling.body.on_ground {
         if let Some(event) = gravity::land_level_event(result) {
             w.level_event(event, center(pos), 0);
         }
     }
+    true
 }
 
 /// PMMP `Explosion::explodeA` puis `explodeB` pour une TNT (rayon 4) : particules et son, TNT voisines amorcées
@@ -816,7 +891,7 @@ mod tests {
         let sand = BLOCKS.get("minecraft:sand");
         cache.set_block(0, y + 10, 0, sand);
         let mut entities = BlockEntities::new();
-        run(&mut cache, 1);
+        run(&mut cache, 3);
         spawn_requests(&mut cache, &mut entities);
         assert_eq!(entities.len(), 1);
         for _ in 0..100 {

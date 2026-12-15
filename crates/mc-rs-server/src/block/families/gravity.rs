@@ -8,22 +8,50 @@ use crate::block::state;
 use crate::block::world::{BlockWorld, EntityRequest};
 use crate::world::block_registry::BLOCKS;
 
+/// Ticks entre le changement qui retire l'appui et la chute : BDS 1.26.70.3 fait tomber un sable posé en l'air par
+/// `/setblock` deux ticks plus tard (`echafaudage/sable-tombe`), comme l'édition Java (`getDelayAfterPlace`).
+const FALL_DELAY: u64 = 2;
+
+/// Rien de solide dessous : la chute est programmée (`FALL_DELAY`), puis faite par [`start_falling`].
+pub fn queue_fall(w: &mut BlockWorld, pos: [i32; 3]) {
+    if behavior::can_be_replaced(w.side(pos, Facing::Down)) {
+        w.schedule(pos, FALL_DELAY);
+    }
+}
+
 /// PMMP `FallableTrait::onNearbyBlockChange` : si le bloc du dessous peut être remplacé, le bloc part en chute.
 pub fn start_falling(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     if behavior::can_be_replaced(w.side(pos, Facing::Down)) {
-        w.set(pos, BLOCKS.air);
-        w.spawn(EntityRequest::FallingBlock {
-            position: pos,
-            block: id,
-        });
+        fall(w, pos, id);
     }
+}
+
+/// Le bloc devient une entité qui tombe : BDS 1.26.70.3 envoie l'air lié à l'entité (`UpdateBlockSynced`, bloc
+/// vers entité), puis l'entité (`echafaudage/sable-tombe`).
+pub fn fall(w: &mut BlockWorld, pos: [i32; 3], block: u32) {
+    let unique_id = crate::player_registry::next_entity_id();
+    w.set_synced(
+        pos,
+        BLOCKS.air,
+        unique_id as u64,
+        mc_rs_proto::packets::world::UpdateBlockSynced::BLOCK_TO_ENTITY,
+    );
+    w.spawn(EntityRequest::FallingBlock {
+        position: pos,
+        block,
+        unique_id,
+    });
 }
 
 /// Bloc qui ne fait que tomber (sable, gravier).
 pub struct Fallable;
 
 impl Behavior for Fallable {
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        queue_fall(w, pos);
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         start_falling(w, pos, id);
     }
 }
@@ -32,7 +60,11 @@ impl Behavior for Fallable {
 pub struct DragonEgg;
 
 impl Behavior for DragonEgg {
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        queue_fall(w, pos);
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         start_falling(w, pos, id);
     }
 
@@ -121,6 +153,12 @@ impl Behavior for ConcretePowder {
                 w.form(pos, concrete);
             }
         } else {
+            queue_fall(w, pos);
+        }
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if !has_adjacent_water(w, pos) {
             start_falling(w, pos, id);
         }
     }
@@ -195,11 +233,17 @@ mod tests {
         let sand = BLOCKS.get("minecraft:sand");
         cache.set_block(0, y + 3, 0, sand);
         run(&mut cache, 1);
+        assert_eq!(
+            block(&cache, [0, y + 3, 0]),
+            sand,
+            "chute deux ticks plus tard"
+        );
+        run(&mut cache, 2);
         assert_eq!(block(&cache, [0, y + 3, 0]), BLOCKS.air);
         let spawned = cache.block_updates.take_effects().entities;
         assert!(spawned.iter().any(|e| matches!(
             e,
-            EntityRequest::FallingBlock { position, block } if *position == [0, y + 3, 0] && *block == sand
+            EntityRequest::FallingBlock { position, block, .. } if *position == [0, y + 3, 0] && *block == sand
         )));
 
         // Posé sur le sol, il reste.
@@ -224,7 +268,7 @@ mod tests {
         let pos = [3, y + 1, 0];
         cache.set_block(3, y, 0, BLOCKS.water);
         cache.set_block(pos[0], pos[1], pos[2], powder);
-        run(&mut cache, 1);
+        run(&mut cache, 3);
         assert_eq!(block(&cache, pos), BLOCKS.air);
     }
 
