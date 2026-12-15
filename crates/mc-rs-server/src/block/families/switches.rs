@@ -304,7 +304,7 @@ mod tests {
         );
         // Sol retiré : le levier tombe.
         cache.set_block(0, y - 1, 0, BLOCKS.air);
-        run(&mut cache, 1);
+        run(&mut cache, 2);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
     }
 }

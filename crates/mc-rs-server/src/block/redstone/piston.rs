@@ -630,7 +630,7 @@ impl Piston {
         // BDS 1.26.66.1 casse les blocs fragiles au tick où les autres partent (une torche devant le bloc poussé
         // devient directement `moving_block`), pas au tick où le piston reçoit la puissance.
         for &broken in &arm.breaks {
-            w.break_naturally(broken);
+            w.break_naturally_now(broken);
         }
         let mut carried = Vec::with_capacity(arm.attached.len());
         for &from in &arm.attached {
@@ -814,7 +814,7 @@ impl Behavior for ArmCollision {
         let base = push_face(id).opposite().side(pos);
         let base_id = w.get(base);
         if is_piston(base_id) && push_face(base_id) == push_face(id) {
-            w.break_naturally(base);
+            w.break_naturally_now(base);
         }
     }
 }

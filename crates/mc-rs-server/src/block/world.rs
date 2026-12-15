@@ -507,15 +507,79 @@ impl<'a> BlockWorld<'a> {
         self.updates().effects.entities.push(request);
     }
 
-    /// PMMP `World::useBreakOn($pos)` sans joueur ni item : particules et son de destruction, comportement
-    /// `on_break` du bloc, drops à la main (règle `doTileDrops`).
+    /// Bloc qui tombe faute d'appui : particule de destruction tout de suite, bloc retiré et objets lâchés au tick
+    /// suivant, comme BDS 1.26.70.3 (`super::updater::PendingPop`).
     pub fn break_naturally(&mut self, pos: [i32; 3]) {
+        self.pop(pos, false);
+    }
+
+    /// Plante aquatique hors de l'eau : tombe comme [`Self::break_naturally`] et laisse une source d'eau.
+    pub fn pop_to_water(&mut self, pos: [i32; 3]) {
+        self.pop(pos, true);
+    }
+
+    fn pop(&mut self, pos: [i32; 3], leaves_water: bool) {
+        let id = self.get(pos);
+        if id == BLOCKS.air || self.updates().pending_pops.iter().any(|p| p.pos == pos) {
+            return;
+        }
+        self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
+        let updates = self.updates();
+        let due = if updates.immediate_pops {
+            updates.tick
+        } else if updates.in_tick {
+            updates.tick + 1
+        } else {
+            updates.now()
+        };
+        updates.pending_pops.push(super::updater::PendingPop {
+            pos,
+            id,
+            leaves_water,
+            due,
+        });
+        // Les deux moitiés d'une plante double tombent ensemble, chacune avec sa particule (BDS 1.26.70.3,
+        // `appui/hautes-herbes`, `tournesol`) ; une porte tombe moitié par moitié (`appui/porte`).
+        if let Some(other) = super::support::double_plant_partner(pos, id) {
+            if super::state::same_type(self.get(other), id) {
+                self.pop(other, false);
+            }
+        }
+    }
+
+    /// Fin de la chute d'un bloc (`super::updater::PendingPop`) : objets, comportement `on_break`, eau laissée.
+    pub fn remove_popped(&mut self, pop: super::updater::PendingPop) {
+        let (pos, id) = (pop.pos, pop.id);
+        let drops = self.natural_drops(pos, id);
+        if pop.leaves_water {
+            self.set(pos, BLOCKS.water);
+        } else {
+            super::behavior::on_break(self, pos, id);
+        }
+        for drop in drops {
+            self.drop_item(center(pos), drop);
+        }
+    }
+
+    /// PMMP `World::useBreakOn($pos)` sans joueur ni item, en une fois : particules et son de destruction,
+    /// comportement `on_break` du bloc, drops à la main (règle `doTileDrops`). Pour les blocs cassés par un piston
+    /// ou un projectile, dont la chute n'est pas relevée en deux temps.
+    pub fn break_naturally_now(&mut self, pos: [i32; 3]) {
         let id = self.get(pos);
         if id == BLOCKS.air {
             return;
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
-        let drops = if self.rules().do_tile_drops {
+        let drops = self.natural_drops(pos, id);
+        super::behavior::on_break(self, pos, id);
+        for drop in drops {
+            self.drop_item(center(pos), drop);
+        }
+    }
+
+    /// Objets lâchés par un bloc cassé à la main, selon `doTileDrops`.
+    fn natural_drops(&self, pos: [i32; 3], id: u32) -> Vec<ItemStack> {
+        if self.rules().do_tile_drops {
             super::tiles::drop_stacks(
                 self.block_entity(pos),
                 id,
@@ -524,10 +588,6 @@ impl<'a> BlockWorld<'a> {
             )
         } else {
             Vec::new()
-        };
-        super::behavior::on_break(self, pos, id);
-        for drop in drops {
-            self.drop_item(center(pos), drop);
         }
     }
 

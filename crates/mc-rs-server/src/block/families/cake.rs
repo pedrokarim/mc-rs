@@ -197,7 +197,7 @@ mod tests {
         assert_eq!(state::get_bool(block(&cache, pos), "lit"), Some(true));
         // Sans rien dessous, le gâteau tombe en morceaux.
         cache.set_block(0, y - 1, 0, BLOCKS.air);
-        run(&mut cache, 1);
+        run(&mut cache, 2);
         assert_eq!(block(&cache, pos), BLOCKS.air);
     }
 }

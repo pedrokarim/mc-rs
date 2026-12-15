@@ -21,11 +21,11 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
             true
         }
         "chorus_flower" => {
-            w.break_naturally(pos);
+            w.break_naturally_now(pos);
             true
         }
         "pointed_dripstone" if trident => {
-            w.break_naturally(pos);
+            w.break_naturally_now(pos);
             true
         }
         _ => false,

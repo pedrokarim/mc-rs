@@ -32,7 +32,6 @@
     {
       "name": "casse-terre-main-nue",
       "domain": "blocs",
-      "known": "Blocs : BDS renvoie plusieurs fois l'air du bloc cassé et de ses voisins (9 UpdateBlock) ; mc-rs n'envoie que le bloc cassé, comme PMMP.",
       "description": "La terre posée est cassée à la main (0,75 s), l'item tombe et est ramassé : le joueur passe sur le bloc cassé, où l'objet est à sa portée quel que soit son point de chute, puis revient.",
       "settle": "3s",
       "steps": [
@@ -45,6 +44,8 @@
       ],
       "compare": [
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [0, 197, -2], "to": [4, 202, 2]}},
+        {"packets": ["LevelEvent"], "fields": ["EventType", "Position"]},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "Position"]},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack"]},
         {"blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
         {"inventory": true}

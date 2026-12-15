@@ -1,7 +1,6 @@
 //! Glace et neige : glace qui fond près d'une lumière (PMMP `Ice`), glace givrée des bottes Semelles givrantes
 //! (`FrostedIce`), couche de neige qui s'empile et fond (`SnowLayer`).
 
-use super::gravity;
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::Facing;
 use crate::block::physics;
@@ -99,10 +98,9 @@ impl FrostedIce {
 }
 
 impl Behavior for FrostedIce {
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
-        let delay = w.rand_range(20, 40) as u64;
-        w.schedule(pos, delay);
-    }
+    // Pas de `on_nearby_block_change` (PMMP y programme le vieillissement) : chez BDS 1.26.70.3, un voisin qui change
+    // ne fait pas vieillir la glace, même à côté d'un bloc de lumière 15 (`appui/glace-givree`,
+    // `appui/glace-givree-appui`) ; seuls les ticks aléatoires la font fondre.
 
     fn ticks_randomly(&self, _id: u32) -> bool {
         true
@@ -166,9 +164,8 @@ impl Behavior for SnowLayer {
         true
     }
 
-    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-        gravity::start_falling(w, pos, id);
-    }
+    // Pas de `on_nearby_block_change` (PMMP la fait tomber comme du sable) : chez BDS 1.26.70.3, une couche de
+    // neige reste en l'air quand un voisin ou le bloc du dessous change (`appui/neige`, `appui/neige-appui`).
 
     fn ticks_randomly(&self, _id: u32) -> bool {
         true

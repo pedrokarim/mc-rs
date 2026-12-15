@@ -2466,8 +2466,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             }
             fn set(&mut self, pos: [i32; 3], id: u32) {
                 self.0.set_block(pos[0], pos[1], pos[2], id);
+                // BDS ne met à jour que les voisins du bloc posé (`block::support`) ; un liquide posé ne coule
+                // pas avant un changement de ses voisins.
                 if crate::liquid_flow::Liquid::from_id(id).is_some() {
                     self.0.block_updates.no_self_update.insert(pos);
+                } else {
+                    self.0.block_updates.command_placed.insert(pos);
                 }
             }
         }

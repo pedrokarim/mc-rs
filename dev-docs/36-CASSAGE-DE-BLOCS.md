@@ -12,7 +12,7 @@ Commencé le 2026-10-25.
 | `Player::attackBlock` (portée de 100 blocs, spectateur, geste, `Block::onAttack`, feu éteint sur la face visée) | `attack_block`, `behavior::on_attack` (cadre garni) |
 | `Player::continueBreakBlock`, `stopBreakBlock` | CRACK_BREAK, `stop_break_block` |
 | `Player::breakBlock`, `canInteract` (portée 7 en survie, 13 en créatif, cible devant le joueur) | `break_block`, `can_interact` |
-| `SurvivalBlockBreakHandler` (vitesse, BLOCK_START_BREAK / BLOCK_BREAK_SPEED / BLOCK_STOP_BREAK, particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs) ; progression et fin du cassage comme BDS (§ 1 ter) | `BlockBreakHandler`, `advance_block_break` (à chaque PlayerAuthInput), `tick_block_break` (effets, à chaque tick de jeu) |
+| `SurvivalBlockBreakHandler` (vitesse, BLOCK_START_BREAK / BLOCK_BREAK_SPEED / BLOCK_STOP_BREAK, particule et son de coup tous les 5 ticks pour les autres joueurs, arrêt au-delà de 16 blocs) ; progression, fin du cassage et paquets comme BDS (§ 1 ter) | `BlockBreakHandler`, `advance_block_break` (à chaque PlayerAuthInput), `tick_block_break` (effets, à chaque tick de jeu) |
 | `World::useBreakOn` (air, incassable en survie, spectateur, aventure sans `CanDestroy`, drops et XP seulement avec ressources finies, BlockBreakEvent) | `use_break_on` |
 | `BlockBreakInfo::isToolCompatible`, `getBreakTime` | `block_break.rs` |
 | `Tool::getMiningEfficiency`, Efficacité (niveau² + 1) ; épée et cisailles selon BDS (§ 1 bis) | `HeldTool::mining_speed`, `SpeedGroup` |
@@ -52,10 +52,7 @@ python scripts/dev/break_speed_suite.py duration run/parity-casse/results/casse-
 
 Avec les règles ci-dessous, la vitesse prédite par `block_break.json` et `block_break.rs` est celle de BDS au
 point près dans 949 cas sur 950 (le dernier : un cacao tombé faute d'appui chez BDS). mc-rs envoie les mêmes
-valeurs, sauf pour les blocs qu'il fait tomber à la pose : `/setblock` d'une échelle, d'un bambou, d'un cacao,
-d'une stalactite ou d'un chorus sans appui les garde chez BDS (échelle orientée 3), alors que mc-rs pose
-l'échelle orientée 0 et la fait tomber 20 ms plus tard ; le harnais n'a alors rien à casser (écart de pose,
-hors du cassage, à reprendre avec les règles d'appui des blocs). Dureté, outil requis et rangs de
+valeurs, blocs sans appui compris depuis que `/setblock` les pose comme BDS (§ 1 quater). Dureté, outil requis et rangs de
 `block_break.json` concordent avec BDS sur tous les cas. Les écarts venaient
 des règles d'outil et des effets, qui suivent désormais celles de l'édition Java :
 
@@ -103,6 +100,73 @@ serveur casse aussi le bloc à ce pas quand la prédiction arrive plus tard.
 mc-rs fait de même : `advance_block_break` avance la progression à chaque PlayerAuthInput, avant ses actions,
 et casse le bloc à 1 ; `PREDICT_DESTROY_BLOCK` sous 1 renvoie ces 4 blocs (`sync_predicted_break`) et marque le
 cassage, que le StopBreak suivant n'arrête plus. La progression est cumulée en `f64`, à 10⁻⁶ près.
+
+### Paquets du cassage
+
+Relevés sur BDS 1.26.70.3 (`blocs/casse-terre-main-nue`, `casse-pierre-pioche`, `casse-creatif`, `casse-duree`)
+et repris par mc-rs :
+
+- à chaque pas de progression sous 1, StartBreak compris : `LevelEvent` 3603 + face (particules de fissure sur
+  la face visée, donnée = état du bloc, position = centre du bloc), puis 3602 (vitesse × 65 535) ; le pas qui
+  casse le bloc n'en envoie pas (`send_crack_effects`) ;
+- au StopBreak : 3601 en (0, 0, 0), que le bloc soit cassé ou non ;
+- clic sur de l'air (bloc tombé juste avant, `casse-vitesses/vitesses-23`) : 3600 à 0, sans fissures ni
+  vitesse ;
+- quand le serveur casse le bloc lui-même (progression à 1, ou StartBreak en créatif, où BDS casse aussitôt) :
+  `UpdateBlock` du bloc et de celui du dessus, deux fois, avec la particule 2001, puis le bloc encore une fois
+  au tick suivant (`sync_server_break`). Une prédiction acceptée n'envoie que ce dernier ;
+- ni particule de coup (2014) ni son de coup ou de casse au joueur qui casse : son client les joue. mc-rs les
+  garde pour les autres joueurs, au rythme de PMMP (`shortcut:` dans `tick_block_break`, non relevé avec deux
+  joueurs).
+
+## 1 quater. Appui des blocs
+
+Suite `appui` (`67-appui.json`, 141 harnais) : chaque bloc à appui est posé par `/setblock` en l'air, loin de
+tout bloc, puis un bloc de lumière (sans appui ni comportement) est posé à côté ou du côté de l'appui. D'autres
+harnais posent des états explicites, une échelle contre un mur, et des blocs par le joueur sur le sol ou contre
+un mur. Les règles qui en sortent sont dans `block/support.rs` et `block/updater.rs`.
+
+**Pose par commande.** BDS ne met à jour que les voisins du bloc posé, pas le bloc lui-même : échelle, bambou,
+cacao, stalactite, chorus, liane, tapis, fleurs, pousses, cultures, champignons, plaques de pression, lanternes,
+cloche, portes, bougies, coraux et la plupart des blocs à appui restent en l'air (`CommandPlacement::Stays`).
+Quelques blocs vérifient leur appui à la pose et tombent aussitôt : bouton, torches, rails, crochet, bannières,
+cadre, plantes doubles ; mc-rs garde pour eux la mise à jour de PMMP. Le cornichon de mer, le varech, l'herbe
+marine et les éventails de corail tombent et laissent une source d'eau, qui coule. `/setblock` d'une porte ou
+d'une plante double pose aussi la moitié haute, et les deux moitiés ne se mettent pas à jour l'une l'autre : la
+porte reste en l'air. Les blocs d'un même `/fill` se mettent à jour entre eux (fils de redstone raccordés,
+`survie-redstone/plaque`).
+
+**États posés.** Une échelle demandée vers le bas ou le haut regarde le sud (3), une liane sans face les prend
+toutes (15), lichen, veine de sculk et grappe de résine sans face les prennent toutes (63), le cadre par défaut
+regarde l'est (5), le fil de déclenchement en l'air est suspendu même demandé non suspendu. Feu de camp, chaudron
+et fil de déclenchement sont renvoyés une seconde fois au tick suivant, sans cause connue.
+
+**Voisin qui change.** La particule de destruction part au tick du changement, le bloc disparaît et lâche ses
+objets au tick suivant, où ses voisins sont prévenus à leur tour (`PendingPop`) : la moitié haute d'une porte
+tombe un tick après la basse. BDS traite commandes et actions des joueurs au début de son tick ; mc-rs les traite
+à leur arrivée et ne met à jour les voisins qu'au tick de jeu suivant. Pour garder les 50 ms de BDS entre
+l'action et le retrait du bloc, mc-rs retire le bloc au tick le plus proche de l'action + 50 ms. Les deux moitiés d'une plante double tombent ensemble. Un bloc de lumière ne
+tient rien. Levier, torche des âmes, améthystes, grande foliole et stalagmite ne réagissent qu'au changement de
+leur appui (`support_side_only`). Couche de neige, bougies, stalactite, feu de camp, chaudron, barre de l'End,
+paratonnerre, glace givrée, pot décoré et fil de déclenchement ne tombent jamais, même quand leur appui change ;
+la glace givrée ne vieillit pas non plus (PMMP programme son vieillissement, BDS non). Un corail vivant sans
+appui tombe quatre ticks après le changement. Lichen, veine de sculk et grappe de résine : un tick après le
+changement, BDS écrit pour chaque face sans appui l'état d'origine privé de cette seule face (haut, bas, ouest,
+nord, sud, est) ; un lichen à six faces en l'air reçoit six états et garde 31.
+
+**Pose par le joueur.** Les poses acceptées concordent. Une pose refusée (échelle, liane, cacao, bambou, baies,
+graines ou canne à sucre sur le sol, cacao contre la pierre) renvoie les mêmes blocs qu'une pose réussie
+(`sync_used_blocks`). Un pissenlit ne se pose que sur de la terre ou de la boue (PMMP `Flower`).
+
+Ticks comparés à un tick près : BDS met à jour les voisins pendant la commande, mc-rs au tick de jeu suivant.
+Écarts connus : âge tiré au hasard des lianes des cavernes, pleureuses et tordues (et bloc envoyé deux fois),
+échafaudage (`bottom` = 1 et stabilité calculée chez BDS, pas de comportement dans mc-rs), eau des plantes
+aquatiques qui gorge le bloc de lumière chez BDS (pas encore d'eau qui gorge un bloc en coulant dans mc-rs).
+Bloc cassé par le joueur (`casse-vitesses/vitesses-23`, cacao accroché à la citrouille cassée) : BDS envoie la
+particule du cacao un tick après la casse et le retire au tick suivant ; mc-rs prévient les voisins au tick qui
+suit la casse et retire le cacao dans ce tick, 50 ms plus tôt que BDS. La suite ne compare pas ces blocs.
+Non relevés : `/fill` (traité comme `/setblock`), lichen à une seule face sans appui, fil de déclenchement posé
+sur un bloc plein, chute des blocs cassés par un piston ou un projectile (en une fois, comme avant).
 
 ## 2. Données : `data/block_break.json`
 
@@ -297,12 +361,9 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 ## 4. Ce qui manque encore
 
-- **Cassage, paquets** : BDS envoie à chaque tick un `LevelEvent` 3602 (vitesse) et un 3607 pendant le
-  cassage ; mc-rs garde le rythme de PMMP (3602 au changement de vitesse, particule 2014 tous les 5 ticks).
-- **Cassage, blocs renvoyés à la casse** : au moment où il casse le bloc, BDS renvoie le bloc et celui du
-  dessus deux fois, puis le bloc encore un tick plus tard ; mc-rs n'envoie que le bloc (écart de
-  `blocs/casse-terre-main-nue`). Après une prédiction refusée ou tardive, les deux envoient les 4 blocs de BDS
-  (`sync_predicted_break`).
+- **Cassage vu par les autres joueurs** : particule et son de coup tous les 5 ticks, son de casse, comme PMMP ;
+  non relevé sur BDS avec deux joueurs.
+- **Appui** : écarts connus et cas non relevés de la suite `appui` (§ 1 quater).
 - **Cassage, cas non relevés** : prédiction sans StartBreak (refusée par mc-rs hors bloc instantané,
   `shortcut:` dans `prediction_too_early`), StopBreak sans prédiction et AbortBreak (arrêtent le cassage,
   comme PMMP) ; le bot ne sait pas encore envoyer ces séquences. Épée avec Efficacité : `/enchant` la refuse,

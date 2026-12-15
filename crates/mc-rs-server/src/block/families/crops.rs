@@ -613,7 +613,7 @@ mod tests {
         assert!((2..=5).contains(&grown), "{grown}");
         // La terre labourée retirée : le blé tombe.
         cache.set_block(0, y - 1, 0, BLOCKS.get("minecraft:dirt"));
-        run(&mut cache, 1);
+        run(&mut cache, 2);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
     }
 
@@ -683,7 +683,7 @@ mod tests {
         assert_eq!(state::name(id), "minecraft:cocoa");
         assert_eq!(cocoa_facing(id), Some(Facing::West));
         cache.set_block(1, y, 0, BLOCKS.air);
-        run(&mut cache, 1);
+        run(&mut cache, 2);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
     }
 

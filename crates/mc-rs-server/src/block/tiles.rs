@@ -328,6 +328,14 @@ fn set_plant(w: &mut BlockWorld, pos: [i32; 3], id: u32, plant: Option<u32>) {
 pub struct FlowerPot;
 
 impl Behavior for FlowerPot {
+    /// PMMP `FlowerPot::canBeSupportedAt` (`StaticSupportTrait`) : un appui au centre du bloc du dessous, sinon le
+    /// pot tombe (BDS 1.26.70.3, harnais `appui/pot-de-fleurs`).
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if !physics::support(w.side(pos, Facing::Down), Facing::Up).has_center_support() {
+            w.break_naturally(pos);
+        }
+    }
+
     /// PMMP `FlowerPot::onInteract` : une plante tenue se plante dans un pot vide ; un pot garni rend sa plante au
     /// joueur, sauf si l'objet tenu est lui-même une plante (le clic devient alors une pose).
     fn on_interact(

@@ -468,6 +468,7 @@ mod tests {
         let marked = block(&cache, [1, y, 0]);
         assert_eq!(state::get_bool(marked, "update_bit"), Some(true));
         Leaves.on_random_tick(&mut BlockWorld::new(&mut cache), [1, y, 0], marked);
+        run(&mut cache, 1);
         assert_eq!(block(&cache, [1, y, 0]), BLOCKS.air);
         // Des feuilles posées à la main ne tombent pas.
         use_item(

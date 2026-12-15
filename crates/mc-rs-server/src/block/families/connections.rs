@@ -292,16 +292,10 @@ impl Behavior for ChorusPlant {
     }
 
     /// Connexions mises à jour d'abord, même quand la plante va casser (BDS envoie la connexion vers la nouvelle
-    /// fleur, puis l'air au tick suivant).
+    /// fleur, puis l'air au tick suivant) ; la particule part tout de suite (`appui/plante-de-chorus`).
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         let new = Self::compute(w, pos, id);
         update(w, pos, id, new);
-        if !Self::can_survive(w, pos) {
-            w.schedule(pos, 1);
-        }
-    }
-
-    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         if !Self::can_survive(w, pos) {
             w.break_naturally(pos);
         }

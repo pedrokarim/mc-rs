@@ -958,7 +958,7 @@ mod tests {
         assert_eq!(block(&cache, [0, y + 3, 0]), BLOCKS.air);
         // L'eau retirée : la canne tombe, et tout ce qu'elle portait.
         cache.set_block(1, y - 1, 0, BLOCKS.get("minecraft:sand"));
-        run(&mut cache, 3);
+        run(&mut cache, 6);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
         assert_eq!(block(&cache, [0, y + 2, 0]), BLOCKS.air);
     }

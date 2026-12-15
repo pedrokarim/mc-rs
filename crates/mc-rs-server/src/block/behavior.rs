@@ -300,6 +300,19 @@ pub fn on_nearby_block_change(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     }
 }
 
+/// Mise à jour d'un bloc que `/setblock` ou `/fill` vient de poser, sans changement de ses voisins : BDS ne la
+/// fait pas, le bloc reste même sans appui, sauf les plantes aquatiques hors de l'eau (`block::support`). Les
+/// autres blocs gardent la mise à jour de PMMP.
+pub fn on_command_placed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    use super::support::{command_placement, leave_water, CommandPlacement};
+    match command_placement(state::short_name(id)) {
+        Some(CommandPlacement::Stays) => {}
+        Some(CommandPlacement::LeavesWater) => leave_water(w, pos),
+        Some(CommandPlacement::Resent) => w.set_without_update(pos, id),
+        None => on_nearby_block_change(w, pos, id),
+    }
+}
+
 pub fn on_random_tick(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
     if let Some(b) = of(id) {
         b.on_random_tick(w, pos, id);

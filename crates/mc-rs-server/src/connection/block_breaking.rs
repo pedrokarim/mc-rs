@@ -127,16 +127,21 @@ impl Connection {
                 }
                 self.last_block_attacked = Some(pos);
             }
-            ABORT_BREAK | STOP_BREAK => {
-                // BDS poursuit un cassage dont la prédiction a été refusée : le StopBreak envoyé avec la
-                // prédiction ne l'arrête pas.
-                let keep = action == STOP_BREAK
-                    && self
-                        .block_break_handler
-                        .as_ref()
-                        .is_some_and(|h| h.pos == pos && h.predicted);
-                if !keep {
-                    self.stop_break_block(pos, responses);
+            ABORT_BREAK => {
+                self.stop_break_block(pos, responses);
+                self.last_block_attacked = None;
+            }
+            STOP_BREAK => {
+                // BDS 1.26.70.3 répond au StopBreak par la fin des fissures (`LevelEvent` 3601 en (0, 0, 0)), que
+                // le bloc soit cassé ou non, et poursuit un cassage dont la prédiction a été refusée
+                // (`casse-duree`, `blocs/casse-terre-main-nue`).
+                self.broadcast_level_event(LevelEvent::BLOCK_STOP_BREAK, [0.0; 3], 0, responses);
+                if self
+                    .block_break_handler
+                    .as_ref()
+                    .is_some_and(|h| h.pos == pos && !h.predicted)
+                {
+                    self.block_break_handler = None;
                 }
                 self.last_block_attacked = None;
             }
@@ -416,32 +421,77 @@ impl Connection {
             .lock()
             .map(|mut cache| cache.get_block(pos[0], pos[1], pos[2]))
             .unwrap_or(BLOCKS.air);
-        // BDS commence aussi le cassage d'un bloc instantané (LevelEvent 3600 à 65 535).
-        if self.gamemode != 1 {
-            let break_speed = self.break_progress_per_tick(target);
-            if break_speed > 0.0 {
-                self.broadcast_level_event(
-                    LevelEvent::BLOCK_START_BREAK,
-                    level_event_position(pos),
-                    (65535.0 * break_speed) as i32,
-                    responses,
-                );
+        // En créatif, BDS casse le bloc dès le StartBreak ; la prédiction qui suit trouve de l'air et reçoit les
+        // blocs de `sync_predicted_break` (`blocs/casse-creatif`).
+        if self.gamemode == 1 {
+            if self.break_block(pos, responses) {
+                self.sync_server_break(pos, responses);
             }
-            self.replace_block_break_handler(
-                Some(BlockBreakHandler {
-                    pos,
-                    runtime_id: target,
-                    face,
-                    break_speed,
-                    // Le tick du StartBreak compte.
-                    progress: f64::from(break_speed),
-                    fx_ticker: 0,
-                    predicted: false,
-                }),
+            return true;
+        }
+        // Clic sur l'air (`casse-vitesses/vitesses-23` : cacao tombé avant le clic) : BDS envoie le 3600 à 0, sans
+        // commencer de cassage (ni fissures, ni vitesse, ni 3601 au bloc suivant).
+        if target == BLOCKS.air {
+            self.broadcast_level_event(
+                LevelEvent::BLOCK_START_BREAK,
+                level_event_position(pos),
+                0,
+                responses,
+            );
+            return true;
+        }
+        // BDS commence aussi le cassage d'un bloc instantané (LevelEvent 3600 à 65 535).
+        let break_speed = self.break_progress_per_tick(target);
+        if break_speed > 0.0 {
+            self.broadcast_level_event(
+                LevelEvent::BLOCK_START_BREAK,
+                level_event_position(pos),
+                (65535.0 * break_speed) as i32,
                 responses,
             );
         }
+        self.replace_block_break_handler(
+            Some(BlockBreakHandler {
+                pos,
+                runtime_id: target,
+                face,
+                break_speed,
+                // Le tick du StartBreak compte.
+                progress: f64::from(break_speed),
+                fx_ticker: 0,
+                predicted: false,
+            }),
+            responses,
+        );
+        if f64::from(break_speed) < 1.0 - PROGRESS_EPSILON {
+            self.send_crack_effects(pos, target, face, break_speed, responses);
+        }
         true
+    }
+
+    /// Effets de chaque pas de cassage sous 1, StartBreak compris, comme BDS 1.26.70.3 (`blocs/casse-terre-main-nue`) :
+    /// particules de fissure sur la face visée (`LevelEvent` 3603 + face, état du bloc au centre du bloc), puis la
+    /// vitesse (3602). Le pas qui casse le bloc n'en envoie pas.
+    fn send_crack_effects(
+        &mut self,
+        pos: [i32; 3],
+        runtime_id: u32,
+        face: i32,
+        speed: f32,
+        responses: &mut Vec<Vec<u8>>,
+    ) {
+        self.broadcast_level_event(
+            LevelEvent::PARTICLE_CRACK_BLOCK_DOWN + face,
+            block_center(pos),
+            runtime_id as i32,
+            responses,
+        );
+        self.broadcast_level_event(
+            LevelEvent::BLOCK_BREAK_SPEED,
+            level_event_position(pos),
+            (65535.0 * speed) as i32,
+            responses,
+        );
     }
 
     /// PMMP `Player::stopBreakBlock`.
@@ -462,12 +512,7 @@ impl Connection {
         let Some(handler) = &self.block_break_handler else {
             return;
         };
-        let (pos, runtime_id, face, old_speed) = (
-            handler.pos,
-            handler.runtime_id,
-            handler.face,
-            handler.break_speed,
-        );
+        let (pos, runtime_id, face) = (handler.pos, handler.runtime_id, handler.face);
         let feet = [
             self.position[0],
             self.position[1] - EYE_HEIGHT,
@@ -478,58 +523,53 @@ impl Connection {
             return;
         }
         let new_speed = self.break_progress_per_tick(runtime_id);
-        if (new_speed - old_speed).abs() > 0.0001 {
-            self.broadcast_level_event(
-                LevelEvent::BLOCK_BREAK_SPEED,
-                level_event_position(pos),
-                (65535.0 * new_speed) as i32,
-                responses,
-            );
-        }
         let Some(handler) = &mut self.block_break_handler else {
             return;
         };
         handler.break_speed = new_speed;
         handler.progress += f64::from(new_speed);
         if handler.progress < 1.0 - PROGRESS_EPSILON {
+            self.send_crack_effects(pos, runtime_id, face, new_speed, responses);
             return;
         }
-        if !self.break_block(pos, responses) {
+        if self.break_block(pos, responses) {
+            self.sync_server_break(pos, responses);
+        } else {
             self.replace_block_break_handler(None, responses);
             self.sync_blocks_nearby(pos, Some(face), responses);
         }
     }
 
     /// Effets du cassage en cours à chaque tick de jeu (PMMP `SurvivalBlockBreakHandler::update`, appelé par
-    /// `Player::onUpdate`) : particule et son de coup tous les 5 ticks, arrêt au-delà de 16 blocs.
-    pub(super) fn tick_block_break(&mut self) -> Vec<Vec<u8>> {
-        let mut responses = Vec::new();
+    /// `Player::onUpdate`) : particule et son de coup tous les 5 ticks, pour les autres joueurs.
+    pub(super) fn tick_block_break(&mut self) {
         let Some(handler) = &mut self.block_break_handler else {
-            return responses;
+            return;
         };
         let (pos, runtime_id, face) = (handler.pos, handler.runtime_id, handler.face);
         let fx = handler.fx_ticker % FX_INTERVAL_TICKS == 0 && handler.progress < 1.0;
         handler.fx_ticker += 1;
         if fx {
-            // BlockPunchParticle, BlockPunchSound, ArmSwingAnimation aux autres joueurs.
-            self.broadcast_level_event(
-                LevelEvent::PARTICLE_PUNCH_BLOCK,
+            // BlockPunchParticle, BlockPunchSound, ArmSwingAnimation aux autres joueurs. BDS 1.26.70.3 n'envoie ni
+            // la particule ni le son au joueur qui casse (`blocs/casse-terre-main-nue`).
+            // shortcut: ce que reçoivent les autres joueurs n'est pas relevé (PMMP gardé), à mesurer avec deux bots.
+            let punch = LevelEvent {
+                event_id: LevelEvent::PARTICLE_PUNCH_BLOCK,
+                position: level_event_position(pos),
+                event_data: runtime_id as i32 | (face << 24),
+            }
+            .encode();
+            self.broadcasts.push((packet_id::LEVEL_EVENT, punch));
+            let hit = LevelSoundEvent::block_sound(
+                LevelSoundEvent::HIT,
                 level_event_position(pos),
-                runtime_id as i32 | (face << 24),
-                &mut responses,
-            );
-            self.broadcast_sound(
-                LevelSoundEvent::block_sound(
-                    LevelSoundEvent::HIT,
-                    level_event_position(pos),
-                    runtime_id as i32,
-                ),
-                &mut responses,
-            );
+                runtime_id as i32,
+            )
+            .encode();
+            self.broadcasts.push((packet_id::LEVEL_SOUND_EVENT, hit));
             let swing = crate::combat_packets::arm_swing(self.entity_runtime_id);
             self.broadcasts.push((packet_id::ANIMATE, swing));
         }
-        responses
     }
 
     /// PMMP `Player::breakBlock` : le client a cassé le bloc ; `false` s'il faut le resynchroniser.
@@ -545,7 +585,14 @@ impl Connection {
         }
         let swing = crate::combat_packets::arm_swing(self.entity_runtime_id);
         self.broadcasts.push((packet_id::ANIMATE, swing));
-        self.stop_break_block(pos, responses);
+        // Cassage terminé sans fin de fissures : BDS l'envoie au StopBreak qui suit.
+        if self
+            .block_break_handler
+            .as_ref()
+            .is_some_and(|h| h.pos == pos)
+        {
+            self.block_break_handler = None;
+        }
         if self.use_break_on(pos, responses) {
             // PMMP `HungerManager::exhaust(0.005, CAUSE_MINING)`.
             if self.gamemode == 0 || self.gamemode == 2 {
@@ -627,10 +674,12 @@ impl Connection {
             target as i32,
             responses,
         );
-        self.broadcast_sound(
-            LevelSoundEvent::block_sound(LevelSoundEvent::BREAK, block_center(pos), target as i32),
-            responses,
-        );
+        // Le son de casse ne part qu'aux autres joueurs : BDS 1.26.70.3 ne l'envoie pas à celui qui casse, dont le
+        // client le joue (`blocs/casse-*`, `casse-duree`).
+        let sound =
+            LevelSoundEvent::block_sound(LevelSoundEvent::BREAK, block_center(pos), target as i32)
+                .encode();
+        self.broadcasts.push((packet_id::LEVEL_SOUND_EVENT, sound));
         // `Block::onBreak` : le bloc et ses autres parties (porte, lit) ; les voisins sans appui tombent à la
         // mise à jour des voisins suivante.
         if let Ok(mut cache) = self.chunk_cache.lock() {
@@ -742,6 +791,15 @@ impl Connection {
     fn sync_predicted_break(&mut self, pos: [i32; 3], face: i32, responses: &mut Vec<Vec<u8>>) {
         let target = side(pos, face);
         self.send_blocks(&[pos, side(pos, 1), target, side(target, 1)], responses);
+    }
+
+    /// Blocs que BDS 1.26.70.3 envoie quand il casse lui-même le bloc, au bout de la progression ou au clic en
+    /// créatif (suites `casse-duree`, `blocs/casse-terre-main-nue`, `casse-pierre-pioche`, `casse-creatif`) :
+    /// le bloc et celui du dessus, deux fois, avec la particule de destruction ; le changement du monde renvoie le
+    /// bloc ensuite. Une prédiction acceptée n'envoie que ce dernier.
+    fn sync_server_break(&mut self, pos: [i32; 3], responses: &mut Vec<Vec<u8>>) {
+        let above = side(pos, 1);
+        self.send_blocks(&[pos, above, pos, above], responses);
     }
 
     /// Renvoie au joueur l'état actuel de `blocks`, dans l'ordre (UpdateBlock, couche 0).

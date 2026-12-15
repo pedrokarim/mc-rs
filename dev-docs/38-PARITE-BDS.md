@@ -353,6 +353,24 @@ Panneaux :
   barre, alignée à droite (une étagère : cases 6 à 8), son `multi_swap`. Chaque changement d'état renvoie la tuile.
 - Casse : l'étagère et ses objets tombent (harnais `casse-tuiles/etagere`).
 
+### Appui des blocs
+
+Suite `appui` (`67-appui.json`, 141 harnais, écrite par un script de génération) : blocs à appui posés par
+`/setblock` en l'air puis bloc de lumière posé à côté ou du côté de l'appui, états explicites, échelle contre un
+mur, poses du joueur au sol et contre un mur. Les changements de blocs sont comparés à un tick près (`tolerance`
+1) : BDS traite la commande au début de son tick, mc-rs à son arrivée. Règles relevées et portées :
+[`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 1 quater.
+
+- `/setblock` ne met pas à jour le bloc posé, seulement ses voisins ; bouton, torches, rails, crochet,
+  bannières, cadre et plantes doubles tombent quand même à la pose, les plantes aquatiques aussi en laissant de
+  l'eau.
+- Un bloc qui perd son appui envoie la particule tout de suite et disparaît au tick suivant ; une porte tombe
+  moitié par moitié, une plante double d'un coup.
+- Écarts connus : âge des lianes tiré au hasard par BDS, échafaudage, eau qui gorge un bloc en coulant.
+
+Le 15 décembre 2026 : 130 harnais sur 141, les 11 échecs sont les écarts connus. `survie-redstone` (34 sur
+34) vérifie que les fils posés par un même `/fill` se raccordent toujours.
+
 ### Limites du banc
 
 - Le bot joue le client comme `scenario.go` : il acquitte chaque `MovePlayer` par le drapeau

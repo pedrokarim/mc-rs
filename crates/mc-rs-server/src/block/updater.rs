@@ -13,6 +13,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 use rand::Rng;
 
 use super::behavior;
+use super::facing::Facing;
 use super::world::{BlockWorld, Effects, Rules};
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::{block_registry::BLOCKS, chunk_serializer::SubChunk};
@@ -43,6 +44,25 @@ pub struct BlockUpdates {
     /// `/setblock` ne coule pas chez BDS 1.26.66.1 tant qu'un voisin ne change pas (banc de parité,
     /// `survie-liquides/galet`, `pierre`, `eau-infinie`).
     pub no_self_update: HashSet<[i32; 3]>,
+    /// Blocs posés par une commande (`/setblock`, `/fill`) depuis le dernier tick : BDS ne met à jour que leurs
+    /// voisins. Une mise à jour qui ne vient que de ce changement passe par `behavior::on_command_placed`
+    /// (`block::support`).
+    pub command_placed: HashSet<[i32; 3]>,
+    /// Provenance des mises à jour de voisins en attente, par position : un bit par face du voisin changé
+    /// (indice de `Facing`), `SELF_UPDATE` pour le bloc lui-même, `COMMAND_UPDATE` pour le bloc posé par commande.
+    sources: HashMap<[i32; 3], u16>,
+    /// Positions changées entre deux ticks (commande, joueur), relevées au début du tick : BDS met à jour leurs
+    /// voisins sur le moment, mc-rs au tick qui suit.
+    external: HashSet<[i32; 3]>,
+    /// Instant du dernier changement fait entre deux ticks.
+    last_external_change: Option<std::time::Instant>,
+    /// Le dernier changement fait entre deux ticks date d'au moins une demi-période de tick au début de celui-ci.
+    external_late: bool,
+    /// Vrai pendant la mise à jour d'un voisin d'un changement fait entre deux ticks, assez ancien : un bloc qui
+    /// tombe alors est retiré dans ce tick (`PendingPop::due`).
+    pub immediate_pops: bool,
+    /// Blocs tombés faute d'appui dont la particule est partie, retirés au tick suivant (`BlockWorld::break_naturally`).
+    pub pending_pops: Vec<PendingPop>,
     /// État passager du moteur de redstone (récepteurs alimentés, torches grillées).
     pub redstone: crate::block::redstone::RedstoneState,
     pub effects: Effects,
@@ -51,7 +71,36 @@ pub struct BlockUpdates {
     pub events: Option<std::sync::Arc<std::sync::Mutex<crate::event::EventManager>>>,
 }
 
+/// Bloc qui tombe en deux temps, comme chez BDS 1.26.70.3 (suite `appui`, `panneaux/casse-support`) : particule de
+/// destruction au tick où l'appui manque, bloc retiré et objets lâchés au tick suivant, où ses voisins sont prévenus
+/// à leur tour (porte : moitié basse puis moitié haute, un tick plus tard).
+#[derive(Debug, Clone, Copy)]
+pub struct PendingPop {
+    pub pos: [i32; 3],
+    /// État vu à la particule : un bloc d'un autre type entre-temps ne tombe plus.
+    pub id: u32,
+    /// Plante aquatique hors de l'eau : remplacée par une source d'eau.
+    pub leaves_water: bool,
+    /// Tick où le bloc est retiré. BDS traite commandes et actions des joueurs au début de son tick, y décide la
+    /// chute et retire le bloc au tick suivant, 50 ms après l'action. mc-rs les traite à leur arrivée et ne décide
+    /// la chute qu'au tick de jeu suivant : le bloc est retiré au tick le plus proche de l'action + 50 ms, celui-ci
+    /// si l'action date d'au moins 25 ms, sinon le suivant. Une chute en chaîne, décidée pendant un tick, attend
+    /// le tick suivant.
+    pub due: u64,
+}
+
+/// Demi-période d'un tick de jeu : au-delà, un changement fait entre deux ticks est plus près du tick en cours que
+/// du suivant.
+const HALF_TICK: std::time::Duration = std::time::Duration::from_millis(25);
+
 impl BlockUpdates {
+    /// Un bloc vient de changer : hors d'un tick, l'instant est gardé pour `PendingPop::due`.
+    pub fn note_change(&mut self) {
+        if !self.in_tick {
+            self.last_external_change = Some(std::time::Instant::now());
+        }
+    }
+
     /// PMMP `World::scheduleDelayedBlockUpdate` : garde l'échéance la plus proche.
     pub fn schedule(&mut self, pos: [i32; 3], delay: u64) {
         let at = self.now() + delay;
@@ -113,6 +162,13 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
     cache.block_updates.in_tick = true;
     cache.release_generation_ticks();
+    cache.block_updates.external = cache.pending_changes().iter().copied().collect();
+    cache.block_updates.external_late = cache
+        .block_updates
+        .last_external_change
+        .take()
+        .is_some_and(|at| at.elapsed() >= HALF_TICK);
+    pending_pops(cache);
     // Évaluation du circuit de redstone avant les mises à jour programmées : l'impulsion de 2 ticks d'un
     // observateur y est toujours vue (BDS). Les répéteurs de 1 tick et les comparateurs qui y voient leur entrée
     // changer passent dans les mises à jour programmées qui suivent.
@@ -131,9 +187,36 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     // Fours, alambics, balises (PMMP `World::tick` : `Tile::onUpdate` après les blocs).
     crate::station::tick(cache, players);
     neighbour_updates(cache);
+    // Blocs tombés à cause d'un changement fait entre deux ticks : retirés dans ce tick, voisins prévenus.
+    pending_pops(cache);
+    neighbour_updates(cache);
+    cache.block_updates.external.clear();
+    // Un bloc posé par commande que le circuit de redstone prévient lui-même (levier, répéteur) garde jusqu'à la
+    // fin du tick la provenance « commande » de ses propres mises à jour.
+    cache.block_updates.command_placed.clear();
     // PMMP `World::doTick` : la lumière se propage en fin de tick.
     cache.execute_light_updates();
     cache.block_updates.in_tick = false;
+}
+
+/// Retire les blocs tombés dont le tick est venu (`PendingPop`).
+fn pending_pops(cache: &mut ChunkCache) {
+    let now = cache.block_updates.tick;
+    let (pops, later): (Vec<_>, Vec<_>) = std::mem::take(&mut cache.block_updates.pending_pops)
+        .into_iter()
+        .partition(|pop| pop.due <= now);
+    cache.block_updates.pending_pops = later;
+    let mut world = BlockWorld::new(cache);
+    for pop in pops {
+        if !world.is_loaded(pop.pos) {
+            continue;
+        }
+        // L'état peut avoir changé entre-temps (connexions d'un chorus) : seul un autre bloc annule la chute.
+        let id = world.get(pop.pos);
+        if super::state::same_type(id, pop.id) {
+            world.remove_popped(PendingPop { id, ..pop });
+        }
+    }
 }
 
 fn scheduled_updates(cache: &mut ChunkCache) {
@@ -191,14 +274,37 @@ fn neighbour_updates(cache: &mut ChunkCache) {
             if cache.block_updates.redstone.quiet.remove(&changed) {
                 continue;
             }
-            let skip_self = cache.block_updates.no_self_update.remove(&changed);
-            for d in NEIGHBOURHOOD {
-                if skip_self && d == [0, 0, 0] {
+            let changed_id = cache.get_block(changed[0], changed[1], changed[2]);
+            let updates = &mut cache.block_updates;
+            let skip_self = updates.no_self_update.remove(&changed);
+            let by_command = updates.command_placed.contains(&changed);
+            let pair = by_command
+                .then(|| super::support::command_pair_partner(changed, changed_id))
+                .flatten();
+            let external = if updates.external.contains(&changed) {
+                EXTERNAL_UPDATE
+            } else {
+                0
+            };
+            for (d, source) in NEIGHBOURHOOD.iter().zip(SOURCES) {
+                if skip_self && source == SELF_UPDATE {
                     continue;
                 }
+                let source = if by_command && source == SELF_UPDATE {
+                    COMMAND_UPDATE
+                } else {
+                    source
+                };
                 let pos = [changed[0] + d[0], changed[1] + d[1], changed[2] + d[2]];
+                // Les deux moitiés d'une porte ou d'une plante double posées par `/setblock` ne se mettent pas à
+                // jour l'une l'autre : elles restent en l'air chez BDS (`appui/porte`). Les blocs d'un même `/fill`
+                // se mettent à jour entre eux (fils raccordés, `survie-redstone/plaque`).
+                if pair == Some(pos) && updates.command_placed.contains(&pos) {
+                    continue;
+                }
+                *updates.sources.entry(pos).or_insert(0) |= source | external;
                 if queued.insert(pos) {
-                    cache.block_updates.neighbours.push_back(pos);
+                    updates.neighbours.push_back(pos);
                 }
             }
         }
@@ -210,6 +316,10 @@ fn neighbour_updates(cache: &mut ChunkCache) {
         };
         queued.remove(&pos);
         processed += 1;
+        let sources = cache.block_updates.sources.remove(&pos).unwrap_or(0);
+        cache.block_updates.immediate_pops =
+            sources & EXTERNAL_UPDATE != 0 && cache.block_updates.external_late;
+        let sources = sources & !EXTERNAL_UPDATE;
         let mut world = BlockWorld::new(cache);
         if !world.is_loaded(pos) {
             continue;
@@ -218,11 +328,16 @@ fn neighbour_updates(cache: &mut ChunkCache) {
         if crate::liquid_flow::Liquid::from_id(id).is_some() {
             crate::liquid_flow::nearby_block_change(&mut world, pos);
         } else {
-            behavior::on_nearby_block_change(&mut world, pos, id);
+            if sources == COMMAND_UPDATE {
+                behavior::on_command_placed(&mut world, pos, id);
+            } else if reacts(id, sources) {
+                behavior::on_nearby_block_change(&mut world, pos, id);
+            }
             if crate::liquid_flow::is_waterlogged(&world, pos) {
                 crate::liquid_flow::nearby_block_change(&mut world, pos);
             }
         }
+        cache.block_updates.immediate_pops = false;
     }
 }
 
@@ -235,6 +350,37 @@ const NEIGHBOURHOOD: [[i32; 3]; 7] = [
     [-1, 0, 0],
     [1, 0, 0],
 ];
+
+/// Mise à jour du bloc lui-même, après son propre changement.
+const SELF_UPDATE: u16 = 1 << 6;
+/// Mise à jour du bloc lui-même, posé par une commande.
+const COMMAND_UPDATE: u16 = 1 << 7;
+/// Mise à jour venue d'un changement fait entre deux ticks (`BlockUpdates::external`).
+const EXTERNAL_UPDATE: u16 = 1 << 8;
+
+/// Provenance de chaque entrée de `NEIGHBOURHOOD`, vue du bloc mis à jour : le bloc changé est sous lui quand il
+/// est mis à jour par le décalage `[0, 1, 0]`, etc.
+const SOURCES: [u16; 7] = [
+    SELF_UPDATE,
+    1 << Facing::Up as u16,
+    1 << Facing::Down as u16,
+    1 << Facing::South as u16,
+    1 << Facing::North as u16,
+    1 << Facing::East as u16,
+    1 << Facing::West as u16,
+];
+
+/// Le bloc réagit-il aux changements venus de `sources` ? Les blocs qui ne vérifient que leur appui
+/// (`support::support_side_only`) ignorent les autres faces ; une provenance inconnue (0) compte toujours.
+fn reacts(id: u32, sources: u16) -> bool {
+    if sources == 0 || sources & (SELF_UPDATE | COMMAND_UPDATE) != 0 {
+        return true;
+    }
+    match super::support::support_side_only(id) {
+        Some(face) => sources & (1 << face as u16) != 0,
+        None => true,
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SectionTicks {

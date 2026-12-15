@@ -1289,6 +1289,10 @@ impl LevelEvent {
     pub const BLOCK_STOP_BREAK: i32 = 3601;
     /// Update block break speed mid-break.
     pub const BLOCK_BREAK_SPEED: i32 = 3602;
+    /// Particules de fissure du bloc en cours de cassage, sur sa face basse (gophertunnel
+    /// `LevelEventParticlesCrackBlockDown`) ; `+ face` pour les autres faces (3604 haut… 3608 est). Data = état
+    /// du bloc, position = centre du bloc.
+    pub const PARTICLE_CRACK_BLOCK_DOWN: i32 = 3603;
 
     pub fn encode(&self) -> Vec<u8> {
         let mut w = ProtoWriter::with_capacity(20);

@@ -101,6 +101,10 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(block) = block_arg(cx, parsed, "tileName", "blockStates") else {
         return;
     };
+    // État réellement posé par BDS (échelle tournée vers le bas : vers le sud, etc.).
+    let block = crate::block::support::command_state(block);
+    let below = env.rt.world_block_at(pos[0], pos[1] - 1, pos[2]);
+    let block = crate::block::support::command_trip_wire(block, below);
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
     // `destroy` réussit toujours, même sur un bloc identique ou de l'air (relevé sur BDS).
@@ -116,7 +120,12 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         cx.out.error("commands.setblock.failed", Vec::new());
         return;
     }
-    let changes = halves.map_or_else(|| vec![(pos, block)], |h| h.to_vec());
+    let mut changes = halves.map_or_else(|| vec![(pos, block)], |h| h.to_vec());
+    if let Some(upper) = crate::block::support::command_upper_half(pos, block) {
+        if in_world(upper.0) {
+            changes.push(upper);
+        }
+    }
     env.rt.set_blocks(&changes, false, mode == "destroy");
     cx.out.success("commands.setblock.success", Vec::new());
     cx.out.count(1);
@@ -146,6 +155,7 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(block) = block_arg(cx, parsed, "tileName", "blockStates") else {
         return;
     };
+    let block = crate::block::support::command_state(block);
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let filter = parsed.text("replaceTileName").map(|name| {
         (

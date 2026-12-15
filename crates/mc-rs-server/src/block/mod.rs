@@ -19,6 +19,7 @@ pub mod server;
 pub mod shelf;
 pub mod sign;
 pub mod state;
+pub mod support;
 pub mod tiles;
 pub mod updater;
 pub mod world;

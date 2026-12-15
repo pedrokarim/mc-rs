@@ -7,21 +7,37 @@ use super::adjacent_support;
 use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::Facing;
 use crate::block::state;
+use crate::block::support;
 use crate::block::world::BlockWorld;
 use crate::block_attachment;
 
 pub struct Attached;
 
 impl Behavior for Attached {
+    /// PMMP `Flower::canBeSupportedAt` : une fleur ne se pose que sur de la terre ou de la boue.
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let below = w.side(ctx.replace_pos, Facing::Down);
+        if support::is_flower(state::short_name(ctx.block))
+            && !support::is_flower_soil(state::short_name(below))
+        {
+            return false;
+        }
+        tx.add(ctx.replace_pos, ctx.block);
+        true
+    }
+
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         let Some(mut rule) = block_attachment::attachment_rule(state::name(id)) else {
             return;
         };
         // Pointe de dripstone posée debout : elle tient sur le bloc du dessous (BDS 1.26.70.3, pointe sur un bloc
         // de dripstone intacte au harnais `survie-regles/projectiles-cassent`).
-        if state::short_name(id) == "pointed_dripstone"
-            && state::get_bool(id, "hanging") == Some(false)
-        {
+        if state::short_name(id) == "pointed_dripstone" {
+            // Une stalactite reste accrochée sans appui chez BDS 1.26.70.3, même quand le bloc du dessus change
+            // (`appui/stalactite`, `appui/stalactite-appui`).
+            if state::get_bool(id, "hanging") != Some(false) {
+                return;
+            }
             rule = block_attachment::AttachmentRule::NeedsBlockBelow;
         }
         let get = |x: i32, y: i32, z: i32| w.get([x, y, z]);
@@ -137,6 +153,76 @@ impl Behavior for Ladder {
     }
 }
 
+/// Corail vivant (tube, cerveau, bulle, feu, corne) : sans appui plein dessous, il tombe quatre ticks après le
+/// changement d'un voisin (BDS 1.26.70.3, `appui/corail` : particule 202 ms après le bloc de lumière voisin).
+pub struct CoralPlant;
+
+/// Délai de la chute d'un corail sans appui, en ticks de jeu.
+const CORAL_DROP_DELAY: u64 = 4;
+
+impl CoralPlant {
+    fn supported(w: &BlockWorld, pos: [i32; 3]) -> bool {
+        adjacent_support(w, pos, Facing::Down).is_full()
+    }
+}
+
+impl Behavior for CoralPlant {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if !Self::supported(w, pos) {
+            w.schedule(pos, CORAL_DROP_DELAY);
+        }
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        if !Self::supported(w, pos) {
+            w.break_naturally(pos);
+        }
+    }
+}
+
+/// Bloc à faces multiples (lichen lumineux, veine de sculk, grappe de résine), `multi_face_direction_bits` : bit
+/// `i` = face `Facing::from_index(i)`.
+///
+/// Relevé sur BDS 1.26.70.3 (`appui/lichen`, `veine-de-sculk`, `grappe-de-resine`, `lichen-appui`) : un tick
+/// après le changement d'un voisin, BDS écrit, pour chaque face sans appui, l'état d'origine privé de cette seule
+/// face, dans l'ordre haut, bas, ouest, nord, sud, est. Chaque écriture repart de l'état d'origine : un lichen à
+/// six faces en l'air reçoit six états (61, 62, 47, 59, 55, 31) et garde le dernier, sans tomber.
+pub struct MultiFace;
+
+/// Ordre des faces retirées par BDS, en bits de `multi_face_direction_bits`.
+const MULTI_FACE_ORDER: [i32; 6] = [1, 0, 4, 2, 3, 5];
+
+impl Behavior for MultiFace {
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        w.schedule(pos, 1);
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        let Some(bits) = state::get_int(id, "multi_face_direction_bits") else {
+            return;
+        };
+        for index in MULTI_FACE_ORDER {
+            let bit = 1 << index;
+            let Some(face) = Facing::from_index(index) else {
+                continue;
+            };
+            if bits & bit == 0 || adjacent_support(w, pos, face).is_full() {
+                continue;
+            }
+            // shortcut: un bloc réduit à sa dernière face sans appui n'a pas été relevé sur BDS ; il tombe ici
+            // comme chez PMMP, à mesurer avec un lichen à une seule face.
+            if bits & !bit == 0 {
+                w.break_naturally(pos);
+                return;
+            }
+            // Sans mise à jour du bloc lui-même : BDS ne recommence pas au tick suivant.
+            if let Some(next) = state::with_int(id, "multi_face_direction_bits", bits & !bit) {
+                w.set_without_update(pos, next);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,7 +246,7 @@ mod tests {
         let id = block(&cache, [0, y, 0]);
         assert_eq!(state::get_str(id, "torch_facing_direction"), Some("east"));
         cache.set_block(1, y, 0, BLOCKS.air);
-        run(&mut cache, 1);
+        run(&mut cache, 2);
         assert_eq!(block(&cache, [0, y, 0]), BLOCKS.air);
         let drops = cache.block_updates.take_effects().drops;
         assert_eq!(drops.len(), 1);

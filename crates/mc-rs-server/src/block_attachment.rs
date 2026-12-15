@@ -44,6 +44,7 @@ pub fn attachment_rule(block_name: &str) -> Option<AttachmentRule> {
         | "seagrass"
         | "poppy" | "dandelion" | "blue_orchid" | "allium" | "azure_bluet"
         | "oxeye_daisy" | "cornflower" | "lily_of_the_valley" | "wither_rose"
+        | "orange_tulip" | "pink_tulip" | "red_tulip" | "white_tulip"
         | "sunflower" | "lilac" | "rose_bush" | "peony" | "pitcher_plant"
         | "torchflower" | "pink_petals" | "cactus_flower"
         | "wildflowers" | "leaf_litter"
@@ -67,25 +68,19 @@ pub fn attachment_rule(block_name: &str) -> Option<AttachmentRule> {
         | "crimson_roots" | "warped_roots" | "nether_sprouts"
         // Dripleaf
         | "big_dripleaf" | "small_dripleaf_block" | "dripleaf"
-        // Candles / cake / campfire / cauldron / bell
-        | "candle" | "white_candle" | "orange_candle" | "magenta_candle"
-        | "light_blue_candle" | "yellow_candle" | "lime_candle" | "pink_candle"
-        | "gray_candle" | "light_gray_candle" | "cyan_candle" | "purple_candle"
-        | "blue_candle" | "brown_candle" | "green_candle" | "red_candle" | "black_candle"
+        | "firefly_bush"
+        // Gâteaux, cloche
         | "cake" | "candle_cake"
         | "white_candle_cake" | "orange_candle_cake" | "magenta_candle_cake"
         | "light_blue_candle_cake" | "yellow_candle_cake" | "lime_candle_cake"
         | "pink_candle_cake" | "gray_candle_cake" | "light_gray_candle_cake"
         | "cyan_candle_cake" | "purple_candle_cake" | "blue_candle_cake"
         | "brown_candle_cake" | "green_candle_cake" | "red_candle_cake" | "black_candle_cake"
-        | "campfire" | "soul_campfire"
-        | "cauldron" | "lava_cauldron"
         | "bell"
         | "sea_pickle"
         // Attachements solides
         | "torch" | "soul_torch" | "redstone_torch" | "colored_torch_rg"
         | "colored_torch_bp" | "underwater_torch"
-        | "snow_layer"
         | "rail" | "golden_rail" | "detector_rail" | "activator_rail"
         | "wooden_pressure_plate" | "stone_pressure_plate"
         | "light_weighted_pressure_plate" | "heavy_weighted_pressure_plate"
@@ -102,7 +97,6 @@ pub fn attachment_rule(block_name: &str) -> Option<AttachmentRule> {
         | "dark_oak_door" | "mangrove_door" | "cherry_door" | "bamboo_door"
         | "crimson_door" | "warped_door" | "copper_door"
         | "standing_banner" | "wall_banner"
-        | "end_rod" | "lightning_rod"
         | "carpet" | "white_carpet" | "black_carpet" | "red_carpet" | "blue_carpet"
         | "green_carpet" | "yellow_carpet" | "orange_carpet" | "purple_carpet"
         | "pink_carpet" | "light_blue_carpet" | "light_gray_carpet" | "gray_carpet"
@@ -116,9 +110,9 @@ pub fn attachment_rule(block_name: &str) -> Option<AttachmentRule> {
         | "brown_bed" | "green_bed" | "red_bed" | "black_bed"
         // Coral fans (floor) — les "coral_fan" sans "wall_" sont floor
         | "coral_fan" | "coral_fan_dead"
-        // Frosted ice — tombe si support en dessous retiré
-        | "frosted_ice"
     );
+    // Bougies, couche de neige, feu de camp, chaudron, barre de l'End, paratonnerre et glace givrée tiennent sans
+    // appui chez BDS 1.26.70.3, même quand le bloc du dessous change (suite `appui`, harnais `*-appui`).
     if below {
         return Some(AttachmentRule::NeedsBlockBelow);
     }
@@ -170,7 +164,8 @@ pub fn attachment_rule(block_name: &str) -> Option<AttachmentRule> {
 /// `Block::isSolid()`. On considère l'air et les plantes comme non-solide.
 pub fn is_solid_support(block_name: &str) -> bool {
     let short = block_name.strip_prefix("minecraft:").unwrap_or(block_name);
-    if short.is_empty() || short == "air" {
+    // Un bloc de lumière ne tient rien (BDS 1.26.70.3, harnais `appui/*-appui`).
+    if short.is_empty() || short == "air" || short.starts_with("light_block") {
         return false;
     }
     // Liste non-exhaustive d'éléments non-solides (pour ne pas gêner les

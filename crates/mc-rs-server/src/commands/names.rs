@@ -75,6 +75,11 @@ fn full_id(name: &str) -> String {
     }
 }
 
+/// États par défaut de `/setblock` relevés sur BDS 1.26.70.3 hors du relevé de `command_names.json`, dont le
+/// script ne teste que les blocs où le dump d'Allay donne un autre état que le premier de la palette (suite
+/// `appui`, harnais `cadre` : `/setblock … frame` pose un cadre tourné vers l'est).
+const MEASURED_DEFAULTS: &[(&str, &str, &str)] = &[("minecraft:frame", "facing_direction", "5")];
+
 /// Bloc que `/setblock` et `/fill` posent pour `name` écrit avec les états `written` : un ancien nom
 /// devient le bloc actuel relevé sur BDS, et les états non écrits prennent la valeur de l'état par
 /// défaut de BDS (qui n'est pas toujours le premier de la palette : un coffre regarde le nord).
@@ -87,8 +92,14 @@ pub fn placed_block(name: &str, written: &[(String, String)]) -> (String, Vec<(S
     let (name, base) = match data().block_aliases.get(&id) {
         Some(alias) => (alias.name.clone(), alias.states.clone()),
         None => {
-            let defaults = data().block_defaults.get(&id).cloned();
-            (id, defaults.unwrap_or_default())
+            let defaults = data().block_defaults.get(&id).cloned().unwrap_or_else(|| {
+                MEASURED_DEFAULTS
+                    .iter()
+                    .filter(|(name, _, _)| *name == id)
+                    .map(|(_, key, value)| (key.to_string(), value.to_string()))
+                    .collect()
+            });
+            (id, defaults)
         }
     };
     let mut states = written.to_vec();

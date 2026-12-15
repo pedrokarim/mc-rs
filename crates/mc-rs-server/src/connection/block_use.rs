@@ -148,7 +148,8 @@ impl Connection {
                 "[{}] pose de {item_name} refusée en {clicked:?} face {face:?}",
                 self.addr
             );
-            self.sync_blocks_nearby(clicked, Some(interaction.face), responses);
+            // BDS renvoie les mêmes blocs qu'après une pose réussie (`appui/joueur-sol-echelle`, `joueur-mur-cacao`).
+            self.sync_used_blocks(clicked, interaction.face, responses);
             return;
         };
         // shortcut: pas de refus quand une entité occupe la place du bloc (PMMP `collidesWithBB`), à faire quand les entités auront des boîtes de collision communes

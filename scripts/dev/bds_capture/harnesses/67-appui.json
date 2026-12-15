@@ -1,0 +1,5261 @@
+{
+  "suite": "appui",
+  "description": "Blocs à appui posés sans appui : chaque bloc est posé par /setblock en l'air, loin de tout bloc, puis un bloc de lumière (sans appui ni comportement) est posé à côté, ce qui met à jour ses voisins. Le bloc reste-t-il, change-t-il d'état, tombe-t-il, et à quel tick ? Les ticks sont comparés à un tick près : BDS met à jour les voisins pendant la commande, mc-rs au tick de jeu suivant.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -6 198 -6 6 199 6 stone"
+    },
+    {
+      "command": "/fill -6 200 -6 6 205 6 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -23 201 -17 23 205 17 air"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "echelle",
+      "domain": "blocs",
+      "description": "/setblock -21 203 -15 ladder dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 -15 ladder"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              -16
+            ],
+            "to": [
+              -20,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-nord",
+      "domain": "blocs",
+      "description": "/setblock -18 203 -15 ladder [\"facing_direction\"=2] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 -15 ladder [\"facing_direction\"=2]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              -16
+            ],
+            "to": [
+              -17,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bambou",
+      "domain": "blocs",
+      "description": "/setblock -15 203 -15 bamboo dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 -15 bamboo"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              -16
+            ],
+            "to": [
+              -14,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pousse-de-bambou",
+      "domain": "blocs",
+      "description": "/setblock -12 203 -15 bamboo_sapling dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 -15 bamboo_sapling"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              -16
+            ],
+            "to": [
+              -11,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cacao",
+      "domain": "blocs",
+      "description": "/setblock -9 203 -15 cocoa dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 -15 cocoa"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              -16
+            ],
+            "to": [
+              -8,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "stalactite",
+      "domain": "blocs",
+      "description": "/setblock -6 203 -15 pointed_dripstone dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 -15 pointed_dripstone"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              -16
+            ],
+            "to": [
+              -5,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "stalagmite",
+      "domain": "blocs",
+      "description": "/setblock -3 203 -15 pointed_dripstone [\"hanging\"=false] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 -15 pointed_dripstone [\"hanging\"=false]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              -16
+            ],
+            "to": [
+              -2,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "plante-de-chorus",
+      "domain": "blocs",
+      "description": "/setblock 0 203 -15 chorus_plant dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 -15 chorus_plant"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              -16
+            ],
+            "to": [
+              1,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fleur-de-chorus",
+      "domain": "blocs",
+      "description": "/setblock 3 203 -15 chorus_flower dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 -15 chorus_flower"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              -16
+            ],
+            "to": [
+              4,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bouton",
+      "domain": "blocs",
+      "description": "/setblock 6 203 -15 stone_button dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 -15 stone_button"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              -16
+            ],
+            "to": [
+              7,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bouton-haut",
+      "domain": "blocs",
+      "description": "/setblock 9 203 -15 stone_button [\"facing_direction\"=1] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 -15 stone_button [\"facing_direction\"=1]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              -16
+            ],
+            "to": [
+              10,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "levier",
+      "domain": "blocs",
+      "description": "/setblock 12 203 -15 lever dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 -15 lever"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              -16
+            ],
+            "to": [
+              13,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "liane",
+      "domain": "blocs",
+      "description": "/setblock 15 203 -15 vine dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 -15 vine"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 16 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              -16
+            ],
+            "to": [
+              16,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "liane-sud",
+      "domain": "blocs",
+      "description": "/setblock 18 203 -15 vine [\"vine_direction_bits\"=1] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 -15 vine [\"vine_direction_bits\"=1]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 19 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              -16
+            ],
+            "to": [
+              19,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lichen",
+      "domain": "blocs",
+      "description": "/setblock 21 203 -15 glow_lichen dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 -15 glow_lichen"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 22 203 -15 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              -16
+            ],
+            "to": [
+              22,
+              204,
+              -14
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "torche",
+      "domain": "blocs",
+      "description": "/setblock -21 203 -12 torch dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 -12 torch"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              -13
+            ],
+            "to": [
+              -20,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "torche-nord",
+      "domain": "blocs",
+      "description": "/setblock -18 203 -12 torch [\"torch_facing_direction\"=\"north\"] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 -12 torch [\"torch_facing_direction\"=\"north\"]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              -13
+            ],
+            "to": [
+              -17,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "torche-de-redstone",
+      "domain": "blocs",
+      "description": "/setblock -15 203 -12 redstone_torch dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 -12 redstone_torch"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              -13
+            ],
+            "to": [
+              -14,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "torche-des-ames",
+      "domain": "blocs",
+      "description": "/setblock -12 203 -12 soul_torch dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 -12 soul_torch"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              -13
+            ],
+            "to": [
+              -11,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "tapis",
+      "domain": "blocs",
+      "description": "/setblock -9 203 -12 white_carpet dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 -12 white_carpet"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              -13
+            ],
+            "to": [
+              -8,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "tapis-de-mousse",
+      "domain": "blocs",
+      "description": "/setblock -6 203 -12 moss_carpet dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 -12 moss_carpet"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              -13
+            ],
+            "to": [
+              -5,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pissenlit",
+      "domain": "blocs",
+      "description": "/setblock -3 203 -12 dandelion dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 -12 dandelion"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              -13
+            ],
+            "to": [
+              -2,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "coquelicot",
+      "domain": "blocs",
+      "description": "/setblock 0 203 -12 poppy dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 -12 poppy"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              -13
+            ],
+            "to": [
+              1,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "herbe",
+      "domain": "blocs",
+      "description": "/setblock 3 203 -12 short_grass dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 -12 short_grass"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              -13
+            ],
+            "to": [
+              4,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "hautes-herbes",
+      "domain": "blocs",
+      "description": "/setblock 6 203 -12 tall_grass dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 -12 tall_grass"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              -13
+            ],
+            "to": [
+              7,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "tournesol",
+      "domain": "blocs",
+      "description": "/setblock 9 203 -12 sunflower dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 -12 sunflower"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              -13
+            ],
+            "to": [
+              10,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "baies",
+      "domain": "blocs",
+      "description": "/setblock 12 203 -12 sweet_berry_bush dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 -12 sweet_berry_bush"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              -13
+            ],
+            "to": [
+              13,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "ble",
+      "domain": "blocs",
+      "description": "/setblock 15 203 -12 wheat dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 -12 wheat"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 16 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              -13
+            ],
+            "to": [
+              16,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pousse-de-chene",
+      "domain": "blocs",
+      "description": "/setblock 18 203 -12 oak_sapling dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 -12 oak_sapling"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 19 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              -13
+            ],
+            "to": [
+              19,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "propagule",
+      "domain": "blocs",
+      "description": "/setblock 21 203 -12 mangrove_propagule dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 -12 mangrove_propagule"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 22 203 -12 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              -13
+            ],
+            "to": [
+              22,
+              204,
+              -11
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "champignon",
+      "domain": "blocs",
+      "description": "/setblock -21 203 -9 brown_mushroom dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 -9 brown_mushroom"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              -10
+            ],
+            "to": [
+              -20,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "verrue",
+      "domain": "blocs",
+      "description": "/setblock -18 203 -9 nether_wart dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 -9 nether_wart"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              -10
+            ],
+            "to": [
+              -17,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "champignon-carmin",
+      "domain": "blocs",
+      "description": "/setblock -15 203 -9 crimson_fungus dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 -9 crimson_fungus"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              -10
+            ],
+            "to": [
+              -14,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "racines-carmin",
+      "domain": "blocs",
+      "description": "/setblock -12 203 -9 crimson_roots dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 -9 crimson_roots"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              -10
+            ],
+            "to": [
+              -11,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "canne-a-sucre",
+      "domain": "blocs",
+      "description": "/setblock -9 203 -9 reeds dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 -9 reeds"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              -10
+            ],
+            "to": [
+              -8,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cactus",
+      "domain": "blocs",
+      "description": "/setblock -6 203 -9 cactus dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 -9 cactus"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              -10
+            ],
+            "to": [
+              -5,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fleur-de-cactus",
+      "domain": "blocs",
+      "description": "/setblock -3 203 -9 cactus_flower dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 -9 cactus_flower"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              -10
+            ],
+            "to": [
+              -2,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "neige",
+      "domain": "blocs",
+      "description": "/setblock 0 203 -9 snow_layer dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 -9 snow_layer"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              -10
+            ],
+            "to": [
+              1,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "rail",
+      "domain": "blocs",
+      "description": "/setblock 3 203 -9 rail dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 -9 rail"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              -10
+            ],
+            "to": [
+              4,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "rail-de-propulsion",
+      "domain": "blocs",
+      "description": "/setblock 6 203 -9 golden_rail dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 -9 golden_rail"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              -10
+            ],
+            "to": [
+              7,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "plaque-de-pression",
+      "domain": "blocs",
+      "description": "/setblock 9 203 -9 stone_pressure_plate dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 -9 stone_pressure_plate"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              -10
+            ],
+            "to": [
+              10,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "redstone",
+      "domain": "blocs",
+      "description": "/setblock 12 203 -9 redstone_wire dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 -9 redstone_wire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              -10
+            ],
+            "to": [
+              13,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "repeteur",
+      "domain": "blocs",
+      "description": "/setblock 15 203 -9 unpowered_repeater dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 -9 unpowered_repeater"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 16 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              -10
+            ],
+            "to": [
+              16,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "comparateur",
+      "domain": "blocs",
+      "description": "/setblock 18 203 -9 unpowered_comparator dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 -9 unpowered_comparator"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 19 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              -10
+            ],
+            "to": [
+              19,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "crochet",
+      "domain": "blocs",
+      "description": "/setblock 21 203 -9 tripwire_hook dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 -9 tripwire_hook"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 22 203 -9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              -10
+            ],
+            "to": [
+              22,
+              204,
+              -8
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fil-de-declenchement",
+      "domain": "blocs",
+      "description": "/setblock -21 203 -6 trip_wire dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 -6 trip_wire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              -7
+            ],
+            "to": [
+              -20,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lanterne",
+      "domain": "blocs",
+      "description": "/setblock -18 203 -6 lantern dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 -6 lantern"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              -7
+            ],
+            "to": [
+              -17,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lanterne-suspendue",
+      "domain": "blocs",
+      "description": "/setblock -15 203 -6 lantern [\"hanging\"=true] dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 -6 lantern [\"hanging\"=true]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              -7
+            ],
+            "to": [
+              -14,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cloche",
+      "domain": "blocs",
+      "description": "/setblock -12 203 -6 bell dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 -6 bell"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              -7
+            ],
+            "to": [
+              -11,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bourgeon-d-amethyste",
+      "domain": "blocs",
+      "description": "/setblock -9 203 -6 small_amethyst_bud dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 -6 small_amethyst_bud"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              -7
+            ],
+            "to": [
+              -8,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "amethyste",
+      "domain": "blocs",
+      "description": "/setblock -6 203 -6 amethyst_cluster dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 -6 amethyst_cluster"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              -7
+            ],
+            "to": [
+              -5,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "nenuphar",
+      "domain": "blocs",
+      "description": "/setblock -3 203 -6 waterlily dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 -6 waterlily"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              -7
+            ],
+            "to": [
+              -2,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "grande-foliole",
+      "domain": "blocs",
+      "description": "/setblock 0 203 -6 big_dripleaf dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 -6 big_dripleaf"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              -7
+            ],
+            "to": [
+              1,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "petite-foliole",
+      "domain": "blocs",
+      "description": "/setblock 3 203 -6 small_dripleaf_block dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 -6 small_dripleaf_block"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              -7
+            ],
+            "to": [
+              4,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fleur-de-spore",
+      "domain": "blocs",
+      "description": "/setblock 6 203 -6 spore_blossom dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 -6 spore_blossom"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              -7
+            ],
+            "to": [
+              7,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "racines-suspendues",
+      "domain": "blocs",
+      "description": "/setblock 9 203 -6 hanging_roots dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 -6 hanging_roots"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              -7
+            ],
+            "to": [
+              10,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lianes-des-cavernes",
+      "domain": "blocs",
+      "description": "/setblock 12 203 -6 cave_vines dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 -6 cave_vines"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              -7
+            ],
+            "to": [
+              13,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS tire au hasard l'âge des lianes posées par commande et envoie le bloc deux fois ; mc-rs pose l'âge demandé (0), une fois."
+    },
+    {
+      "name": "lianes-pleureuses",
+      "domain": "blocs",
+      "description": "/setblock 15 203 -6 weeping_vines dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 -6 weeping_vines"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 16 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              -7
+            ],
+            "to": [
+              16,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS tire au hasard l'âge des lianes posées par commande et envoie le bloc deux fois ; mc-rs pose l'âge demandé (0), une fois."
+    },
+    {
+      "name": "lianes-tordues",
+      "domain": "blocs",
+      "description": "/setblock 18 203 -6 twisting_vines dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 -6 twisting_vines"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 19 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              -7
+            ],
+            "to": [
+              19,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS tire au hasard l'âge des lianes posées par commande et envoie le bloc deux fois ; mc-rs pose l'âge demandé (0), une fois."
+    },
+    {
+      "name": "bougie",
+      "domain": "blocs",
+      "description": "/setblock 21 203 -6 candle dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 -6 candle"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 22 203 -6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              -7
+            ],
+            "to": [
+              22,
+              204,
+              -5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pot-de-fleurs",
+      "domain": "blocs",
+      "description": "/setblock -21 203 -3 flower_pot dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 -3 flower_pot"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              -4
+            ],
+            "to": [
+              -20,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "gateau",
+      "domain": "blocs",
+      "description": "/setblock -18 203 -3 cake dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 -3 cake"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              -4
+            ],
+            "to": [
+              -17,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "feu-de-camp",
+      "domain": "blocs",
+      "description": "/setblock -15 203 -3 campfire dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 -3 campfire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              -4
+            ],
+            "to": [
+              -14,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cornichon-de-mer",
+      "domain": "blocs",
+      "description": "/setblock -12 203 -3 sea_pickle dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 -3 sea_pickle"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              -4
+            ],
+            "to": [
+              -11,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Liquides : l'eau laissée par la plante a coulé là où le bloc de lumière est posé ensuite ; BDS la garde dans la seconde couche du bloc de lumière, mc-rs la fait couler à nouveau en première couche et remplace la lumière (pas encore d'eau qui gorge un bloc en coulant)."
+    },
+    {
+      "name": "algue",
+      "domain": "blocs",
+      "description": "/setblock -9 203 -3 kelp dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 -3 kelp"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              -4
+            ],
+            "to": [
+              -8,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Liquides : l'eau laissée par la plante a coulé là où le bloc de lumière est posé ensuite ; BDS la garde dans la seconde couche du bloc de lumière, mc-rs la fait couler à nouveau en première couche et remplace la lumière (pas encore d'eau qui gorge un bloc en coulant)."
+    },
+    {
+      "name": "herbe-marine",
+      "domain": "blocs",
+      "description": "/setblock -6 203 -3 seagrass dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 -3 seagrass"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              -4
+            ],
+            "to": [
+              -5,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Liquides : l'eau laissée par la plante a coulé là où le bloc de lumière est posé ensuite ; BDS la garde dans la seconde couche du bloc de lumière, mc-rs la fait couler à nouveau en première couche et remplace la lumière (pas encore d'eau qui gorge un bloc en coulant)."
+    },
+    {
+      "name": "barre-de-l-end",
+      "domain": "blocs",
+      "description": "/setblock -3 203 -3 end_rod dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 -3 end_rod"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              -4
+            ],
+            "to": [
+              -2,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "paratonnerre",
+      "domain": "blocs",
+      "description": "/setblock 0 203 -3 lightning_rod dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 -3 lightning_rod"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              -4
+            ],
+            "to": [
+              1,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "chaudron",
+      "domain": "blocs",
+      "description": "/setblock 3 203 -3 cauldron dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 -3 cauldron"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              -4
+            ],
+            "to": [
+              4,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "glace-givree",
+      "domain": "blocs",
+      "description": "/setblock 6 203 -3 frosted_ice dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 -3 frosted_ice"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              -4
+            ],
+            "to": [
+              7,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "corail",
+      "domain": "blocs",
+      "description": "/setblock 9 203 -3 tube_coral dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 -3 tube_coral"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              -4
+            ],
+            "to": [
+              10,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "eventail-de-corail",
+      "domain": "blocs",
+      "description": "/setblock 12 203 -3 tube_coral_fan dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 -3 tube_coral_fan"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              -4
+            ],
+            "to": [
+              13,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Liquides : l'eau laissée par la plante a coulé là où le bloc de lumière est posé ensuite ; BDS la garde dans la seconde couche du bloc de lumière, mc-rs la fait couler à nouveau en première couche et remplace la lumière (pas encore d'eau qui gorge un bloc en coulant)."
+    },
+    {
+      "name": "eventail-mural",
+      "domain": "blocs",
+      "description": "/setblock 15 203 -3 tube_coral_wall_fan dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 -3 tube_coral_wall_fan"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 16 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              -4
+            ],
+            "to": [
+              16,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Liquides : l'eau laissée par la plante a coulé là où le bloc de lumière est posé ensuite ; BDS la garde dans la seconde couche du bloc de lumière, mc-rs la fait couler à nouveau en première couche et remplace la lumière (pas encore d'eau qui gorge un bloc en coulant)."
+    },
+    {
+      "name": "banniere",
+      "domain": "blocs",
+      "description": "/setblock 18 203 -3 standing_banner dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 -3 standing_banner"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 19 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              -4
+            ],
+            "to": [
+              19,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "banniere-murale",
+      "domain": "blocs",
+      "description": "/setblock 21 203 -3 wall_banner dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 -3 wall_banner"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 22 203 -3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              -4
+            ],
+            "to": [
+              22,
+              204,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cadre",
+      "domain": "blocs",
+      "description": "/setblock -21 203 3 frame dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 3 frame"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -20 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              2
+            ],
+            "to": [
+              -20,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "azalee",
+      "domain": "blocs",
+      "description": "/setblock -18 203 3 azalea dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 3 azalea"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -17 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              2
+            ],
+            "to": [
+              -17,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "buisson-mort",
+      "domain": "blocs",
+      "description": "/setblock -15 203 3 deadbush dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 3 deadbush"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -14 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              2
+            ],
+            "to": [
+              -14,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "petales",
+      "domain": "blocs",
+      "description": "/setblock -12 203 3 pink_petals dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 3 pink_petals"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -11 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              2
+            ],
+            "to": [
+              -11,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "litiere",
+      "domain": "blocs",
+      "description": "/setblock -9 203 3 leaf_litter dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 3 leaf_litter"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -8 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              2
+            ],
+            "to": [
+              -8,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fleurs-sauvages",
+      "domain": "blocs",
+      "description": "/setblock -6 203 3 wildflowers dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 3 wildflowers"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -5 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              2
+            ],
+            "to": [
+              -5,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "veine-de-sculk",
+      "domain": "blocs",
+      "description": "/setblock -3 203 3 sculk_vein dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 3 sculk_vein"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -2 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              2
+            ],
+            "to": [
+              -2,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "grappe-de-resine",
+      "domain": "blocs",
+      "description": "/setblock 0 203 3 resin_clump dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 3 resin_clump"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 1 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              2
+            ],
+            "to": [
+              1,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echafaudage",
+      "domain": "blocs",
+      "description": "/setblock 3 203 3 scaffolding dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 3 scaffolding"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 4 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              2
+            ],
+            "to": [
+              4,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS pose l'échafaudage avec bottom=1, puis calcule sa stabilité (7, envoyée deux fois) et le fait tomber ; mc-rs n'a pas encore de comportement d'échafaudage."
+    },
+    {
+      "name": "porte",
+      "domain": "blocs",
+      "description": "/setblock 6 203 3 wooden_door dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 3 wooden_door"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 7 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              2
+            ],
+            "to": [
+              7,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "buisson-a-lucioles",
+      "domain": "blocs",
+      "description": "/setblock 9 203 3 firefly_bush dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 3 firefly_bush"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 10 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              2
+            ],
+            "to": [
+              10,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pot-decore",
+      "domain": "blocs",
+      "description": "/setblock 12 203 3 decorated_pot dans le vide, puis bloc de lumière posé à l'est.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 3 decorated_pot"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 13 203 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              2
+            ],
+            "to": [
+              13,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "stalactite-appui",
+      "domain": "blocs",
+      "description": "/setblock 15 203 3 pointed_dripstone dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 3 pointed_dripstone"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 15 204 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              2
+            ],
+            "to": [
+              16,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "stalagmite-appui",
+      "domain": "blocs",
+      "description": "/setblock 18 203 3 pointed_dripstone [\"hanging\"=false] dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 3 pointed_dripstone [\"hanging\"=false]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 18 202 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              2
+            ],
+            "to": [
+              19,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "levier-appui",
+      "domain": "blocs",
+      "description": "/setblock 21 203 3 lever dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 3 lever"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 21 204 3 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              2
+            ],
+            "to": [
+              22,
+              204,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "torche-des-ames-appui",
+      "domain": "blocs",
+      "description": "/setblock -21 203 6 soul_torch dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 6 soul_torch"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -21 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              5
+            ],
+            "to": [
+              -20,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "neige-appui",
+      "domain": "blocs",
+      "description": "/setblock -18 203 6 snow_layer dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 6 snow_layer"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -18 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              5
+            ],
+            "to": [
+              -17,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bourgeon-d-amethyste-appui",
+      "domain": "blocs",
+      "description": "/setblock -15 203 6 small_amethyst_bud dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 6 small_amethyst_bud"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -15 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              5
+            ],
+            "to": [
+              -14,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "amethyste-appui",
+      "domain": "blocs",
+      "description": "/setblock -12 203 6 amethyst_cluster dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 6 amethyst_cluster"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -12 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              5
+            ],
+            "to": [
+              -11,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "grande-foliole-appui",
+      "domain": "blocs",
+      "description": "/setblock -9 203 6 big_dripleaf dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 6 big_dripleaf"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -9 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              5
+            ],
+            "to": [
+              -8,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "bougie-appui",
+      "domain": "blocs",
+      "description": "/setblock -6 203 6 candle dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 6 candle"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -6 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              5
+            ],
+            "to": [
+              -5,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "feu-de-camp-appui",
+      "domain": "blocs",
+      "description": "/setblock -3 203 6 campfire dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 6 campfire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -3 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              5
+            ],
+            "to": [
+              -2,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "barre-de-l-end-appui",
+      "domain": "blocs",
+      "description": "/setblock 0 203 6 end_rod dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 6 end_rod"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 0 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              5
+            ],
+            "to": [
+              1,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "paratonnerre-appui",
+      "domain": "blocs",
+      "description": "/setblock 3 203 6 lightning_rod dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 6 lightning_rod"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 3 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              5
+            ],
+            "to": [
+              4,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "chaudron-appui",
+      "domain": "blocs",
+      "description": "/setblock 6 203 6 cauldron dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 6 cauldron"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 6 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              5
+            ],
+            "to": [
+              7,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "glace-givree-appui",
+      "domain": "blocs",
+      "description": "/setblock 9 203 6 frosted_ice dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 6 frosted_ice"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 9 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              5
+            ],
+            "to": [
+              10,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pot-decore-appui",
+      "domain": "blocs",
+      "description": "/setblock 12 203 6 decorated_pot dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 6 decorated_pot"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 12 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              5
+            ],
+            "to": [
+              13,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fil-de-declenchement-appui",
+      "domain": "blocs",
+      "description": "/setblock 15 203 6 trip_wire dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 6 trip_wire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 15 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              5
+            ],
+            "to": [
+              16,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echafaudage-appui",
+      "domain": "blocs",
+      "description": "/setblock 18 203 6 scaffolding dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 6 scaffolding"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 18 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              5
+            ],
+            "to": [
+              19,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS pose l'échafaudage avec bottom=1, puis calcule sa stabilité (7, envoyée deux fois) et le fait tomber ; mc-rs n'a pas encore de comportement d'échafaudage."
+    },
+    {
+      "name": "redstone-appui",
+      "domain": "blocs",
+      "description": "/setblock 21 203 6 redstone_wire dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 6 redstone_wire"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock 21 202 6 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              5
+            ],
+            "to": [
+              22,
+              204,
+              7
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "repeteur-appui",
+      "domain": "blocs",
+      "description": "/setblock -21 203 9 unpowered_repeater dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 9 unpowered_repeater"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -21 202 9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              8
+            ],
+            "to": [
+              -20,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "comparateur-appui",
+      "domain": "blocs",
+      "description": "/setblock -18 203 9 unpowered_comparator dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 9 unpowered_comparator"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -18 202 9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              8
+            ],
+            "to": [
+              -17,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-appui",
+      "domain": "blocs",
+      "description": "/setblock -15 203 9 ladder dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -15 203 9 ladder"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -15 203 8 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              8
+            ],
+            "to": [
+              -14,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "pissenlit-appui",
+      "domain": "blocs",
+      "description": "/setblock -12 203 9 dandelion dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -12 203 9 dandelion"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -12 202 9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              8
+            ],
+            "to": [
+              -11,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lichen-appui",
+      "domain": "blocs",
+      "description": "/setblock -9 203 9 glow_lichen dans le vide, puis bloc de lumière posé du côté de l'appui.",
+      "steps": [
+        {
+          "command": "/setblock -9 203 9 glow_lichen"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/setblock -9 202 9 light_block_15"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -10,
+              202,
+              8
+            ],
+            "to": [
+              -8,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-0",
+      "domain": "blocs",
+      "description": "/setblock -6 203 9 ladder [\"facing_direction\"=0] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock -6 203 9 ladder [\"facing_direction\"=0]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -7,
+              202,
+              8
+            ],
+            "to": [
+              -5,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-1",
+      "domain": "blocs",
+      "description": "/setblock -3 203 9 ladder [\"facing_direction\"=1] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock -3 203 9 ladder [\"facing_direction\"=1]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              202,
+              8
+            ],
+            "to": [
+              -2,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-5",
+      "domain": "blocs",
+      "description": "/setblock 0 203 9 ladder [\"facing_direction\"=5] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 0 203 9 ladder [\"facing_direction\"=5]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -1,
+              202,
+              8
+            ],
+            "to": [
+              1,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "liane-0",
+      "domain": "blocs",
+      "description": "/setblock 3 203 9 vine [\"vine_direction_bits\"=0] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 3 203 9 vine [\"vine_direction_bits\"=0]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              202,
+              8
+            ],
+            "to": [
+              4,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cadre-0",
+      "domain": "blocs",
+      "description": "/setblock 6 203 9 frame [\"facing_direction\"=0] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 6 203 9 frame [\"facing_direction\"=0]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              5,
+              202,
+              8
+            ],
+            "to": [
+              7,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "cadre-1",
+      "domain": "blocs",
+      "description": "/setblock 9 203 9 frame [\"facing_direction\"=1] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 9 203 9 frame [\"facing_direction\"=1]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              8,
+              202,
+              8
+            ],
+            "to": [
+              10,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echafaudage-bas-0",
+      "domain": "blocs",
+      "description": "/setblock 12 203 9 scaffolding [\"bottom\"=false] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 12 203 9 scaffolding [\"bottom\"=false]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              11,
+              202,
+              8
+            ],
+            "to": [
+              13,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ],
+      "known": "Blocs : BDS pose l'échafaudage avec bottom=1 même demandé à false, puis calcule sa stabilité ; mc-rs n'a pas encore de comportement d'échafaudage."
+    },
+    {
+      "name": "veine-de-sculk-0",
+      "domain": "blocs",
+      "description": "/setblock 15 203 9 sculk_vein [\"multi_face_direction_bits\"=0] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 15 203 9 sculk_vein [\"multi_face_direction_bits\"=0]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              14,
+              202,
+              8
+            ],
+            "to": [
+              16,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "fil-suspendu-0",
+      "domain": "blocs",
+      "description": "/setblock 18 203 9 trip_wire [\"suspended_bit\"=false] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 18 203 9 trip_wire [\"suspended_bit\"=false]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              17,
+              202,
+              8
+            ],
+            "to": [
+              19,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lichen-0",
+      "domain": "blocs",
+      "description": "/setblock 21 203 9 glow_lichen [\"multi_face_direction_bits\"=0] dans le vide : état posé.",
+      "steps": [
+        {
+          "command": "/setblock 21 203 9 glow_lichen [\"multi_face_direction_bits\"=0]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              20,
+              202,
+              8
+            ],
+            "to": [
+              22,
+              204,
+              10
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-mur-nord",
+      "domain": "blocs",
+      "description": "Pierre en (-21, 203, 11), puis /setblock -21 203 12 ladder : orientation posée.",
+      "steps": [
+        {
+          "command": "/setblock -21 203 11 stone"
+        },
+        {
+          "command": "/setblock -21 203 12 ladder"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -22,
+              202,
+              11
+            ],
+            "to": [
+              -20,
+              204,
+              13
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-mur-sud",
+      "domain": "blocs",
+      "description": "Pierre en (-18, 203, 13), puis /setblock -18 203 12 ladder : orientation posée.",
+      "steps": [
+        {
+          "command": "/setblock -18 203 13 stone"
+        },
+        {
+          "command": "/setblock -18 203 12 ladder"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -19,
+              202,
+              11
+            ],
+            "to": [
+              -17,
+              204,
+              13
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-mur-ouest",
+      "domain": "blocs",
+      "description": "Pierre en (-16, 203, 12), puis /setblock -15 203 12 ladder : orientation posée.",
+      "steps": [
+        {
+          "command": "/setblock -16 203 12 stone"
+        },
+        {
+          "command": "/setblock -15 203 12 ladder"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -16,
+              202,
+              11
+            ],
+            "to": [
+              -14,
+              204,
+              13
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "echelle-mur-est",
+      "domain": "blocs",
+      "description": "Pierre en (-11, 203, 12), puis /setblock -12 203 12 ladder : orientation posée.",
+      "steps": [
+        {
+          "command": "/setblock -11 203 12 stone"
+        },
+        {
+          "command": "/setblock -12 203 12 ladder"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -13,
+              202,
+              11
+            ],
+            "to": [
+              -11,
+              204,
+              13
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-echelle",
+      "domain": "blocs",
+      "description": "ladder posé par le joueur sur le dessus du sol de pierre en (-3, 199, -3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 ladder 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -3,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              199,
+              -4
+            ],
+            "to": [
+              -2,
+              201,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-bouton",
+      "domain": "blocs",
+      "description": "stone_button posé par le joueur sur le dessus du sol de pierre en (-3, 199, -1).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 stone_button 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -3,
+            199,
+            -1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              199,
+              -2
+            ],
+            "to": [
+              -2,
+              201,
+              0
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-torche",
+      "domain": "blocs",
+      "description": "torch posé par le joueur sur le dessus du sol de pierre en (-3, 199, 1).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 torch 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -3,
+            199,
+            1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              199,
+              0
+            ],
+            "to": [
+              -2,
+              201,
+              2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-liane",
+      "domain": "blocs",
+      "description": "vine posé par le joueur sur le dessus du sol de pierre en (-3, 199, 3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 vine 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -3,
+            199,
+            3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -4,
+              199,
+              2
+            ],
+            "to": [
+              -2,
+              201,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-cacao",
+      "domain": "blocs",
+      "description": "cocoa_beans posé par le joueur sur le dessus du sol de pierre en (-1, 199, -3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 cocoa_beans 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -1,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -2,
+              199,
+              -4
+            ],
+            "to": [
+              0,
+              201,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-bambou",
+      "domain": "blocs",
+      "description": "bamboo posé par le joueur sur le dessus du sol de pierre en (-1, 199, 3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 bamboo 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -1,
+            199,
+            3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -2,
+              199,
+              2
+            ],
+            "to": [
+              0,
+              201,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-tapis",
+      "domain": "blocs",
+      "description": "white_carpet posé par le joueur sur le dessus du sol de pierre en (1, 199, -3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 white_carpet 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            1,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              0,
+              199,
+              -4
+            ],
+            "to": [
+              2,
+              201,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-pissenlit",
+      "domain": "blocs",
+      "description": "dandelion posé par le joueur sur le dessus du sol de pierre en (1, 199, 3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 dandelion 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            1,
+            199,
+            3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              0,
+              199,
+              2
+            ],
+            "to": [
+              2,
+              201,
+              4
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-baies",
+      "domain": "blocs",
+      "description": "sweet_berries posé par le joueur sur le dessus du sol de pierre en (3, 199, -3).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 sweet_berries 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            3,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              199,
+              -4
+            ],
+            "to": [
+              4,
+              201,
+              -2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-stalagmite",
+      "domain": "blocs",
+      "description": "pointed_dripstone posé par le joueur sur le dessus du sol de pierre en (3, 199, -1).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 pointed_dripstone 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            3,
+            199,
+            -1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              199,
+              -2
+            ],
+            "to": [
+              4,
+              201,
+              0
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-ble",
+      "domain": "blocs",
+      "description": "wheat_seeds posé par le joueur sur le dessus du sol de pierre en (3, 199, 1).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 wheat_seeds 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            3,
+            199,
+            1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              2,
+              199,
+              0
+            ],
+            "to": [
+              4,
+              201,
+              2
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-sol-canne-a-sucre",
+      "domain": "blocs",
+      "description": "sugar_cane posé par le joueur sur le dessus du sol de pierre en (-5, 199, 5).",
+      "steps": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 sugar_cane 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            -5,
+            199,
+            5
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              -6,
+              199,
+              4
+            ],
+            "to": [
+              -4,
+              201,
+              6
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-mur-echelle",
+      "domain": "blocs",
+      "description": "ladder posé par le joueur sur la face ouest d'un bloc de pierre en (5, 200, -4).",
+      "steps": [
+        {
+          "command": "/setblock 5 200 -4 stone"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 ladder 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            5,
+            200,
+            -4
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              -5
+            ],
+            "to": [
+              5,
+              201,
+              -3
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-mur-torche",
+      "domain": "blocs",
+      "description": "torch posé par le joueur sur la face ouest d'un bloc de pierre en (5, 200, -2).",
+      "steps": [
+        {
+          "command": "/setblock 5 200 -2 stone"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 torch 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            5,
+            200,
+            -2
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              5,
+              201,
+              -1
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-mur-bouton",
+      "domain": "blocs",
+      "description": "stone_button posé par le joueur sur la face ouest d'un bloc de pierre en (5, 200, 0).",
+      "steps": [
+        {
+          "command": "/setblock 5 200 0 stone"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 stone_button 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            5,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              5,
+              201,
+              1
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-mur-liane",
+      "domain": "blocs",
+      "description": "vine posé par le joueur sur la face ouest d'un bloc de pierre en (5, 200, 2).",
+      "steps": [
+        {
+          "command": "/setblock 5 200 2 stone"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 vine 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            5,
+            200,
+            2
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              5,
+              201,
+              3
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "joueur-mur-cacao",
+      "domain": "blocs",
+      "description": "cocoa_beans posé par le joueur sur la face ouest d'un bloc de pierre en (5, 200, 4).",
+      "steps": [
+        {
+          "command": "/setblock 5 200 4 stone"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 cocoa_beans 4"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "place": [
+            5,
+            200,
+            4
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "changes": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          },
+          "tolerance": 1
+        }
+      ]
+    }
+  ]
+}

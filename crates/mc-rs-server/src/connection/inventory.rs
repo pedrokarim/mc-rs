@@ -548,7 +548,7 @@ impl Connection {
         let mut out = Vec::new();
         // Cassage en cours (PMMP `Player::onUpdate` → `SurvivalBlockBreakHandler::update`).
         if self.is_alive() {
-            out.extend(self.tick_block_break());
+            self.tick_block_break();
             // Animation de consommation (`Player::onUpdate`).
             self.tick_item_use(&mut out);
             self.update_blocking_flag();

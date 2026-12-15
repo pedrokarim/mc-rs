@@ -77,6 +77,8 @@ static CAKE_WITH_CANDLE: cake::CakeWithCandle = cake::CakeWithCandle;
 static NOTE: note::Note = note::Note;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
+static CORAL_PLANT: attached::CoralPlant = attached::CoralPlant;
+static MULTI_FACE: attached::MultiFace = attached::MultiFace;
 static FENCE: connections::Fence = connections::Fence;
 static THIN: connections::Thin = connections::Thin;
 static WALL: connections::Wall = connections::Wall;
@@ -149,6 +151,10 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "cake" => return Some(&CAKE),
         s if s.ends_with("candle_cake") => return Some(&CAKE_WITH_CANDLE),
         "noteblock" => return Some(&NOTE),
+        "tube_coral" | "brain_coral" | "bubble_coral" | "fire_coral" | "horn_coral" => {
+            return Some(&CORAL_PLANT)
+        }
+        "glow_lichen" | "sculk_vein" | "resin_clump" => return Some(&MULTI_FACE),
         _ if state::has(id, "persistent_bit") && state::has(id, "update_bit") => {
             return Some(&LEAVES)
         }
