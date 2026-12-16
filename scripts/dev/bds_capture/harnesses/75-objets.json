@@ -27444,7 +27444,7 @@
     {
       "name": "sur-bloc-compass",
       "domain": "objets",
-      "description": "Boussole liée à une magnétite. Blocs, sons et inventaire comparés.",
+      "description": "Boussole liée à une magnétite, puis position de la magnétite demandée. Blocs, sons, inventaire et réponse du serveur comparés.",
       "prepare": [
         {
           "command": "/tp @s 0.5 200 0.5"
@@ -27485,19 +27485,21 @@
             0
           ],
           "face": 4
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "send": {
+            "packet": "PositionTrackingDBClientRequest",
+            "fields": {
+              "RequestAction": 0,
+              "TrackingID": 1
+            }
+          }
         }
       ],
       "compare": [
-        {
-          "packets": [
-            "PositionTrackingDBServerBroadcast"
-          ],
-          "fields": [
-            "BroadcastAction",
-            "TrackingID",
-            "Payload"
-          ]
-        },
         {
           "blocks": {
             "from": [
@@ -27535,6 +27537,16 @@
         },
         {
           "inventory": true
+        },
+        {
+          "packets": [
+            "PositionTrackingDBServerBroadcast"
+          ],
+          "fields": [
+            "BroadcastAction",
+            "TrackingID",
+            "Payload"
+          ]
         }
       ],
       "settle": "1500ms"

@@ -632,8 +632,16 @@ def block_use_harness(item):
         steps = [*prelude(True), setblock(T, "water"), give(item), {"hotbar": 0}, use(T, TOP)]
         description = "Fiole remplie dans l'eau : fiole d'eau."
     elif item == "compass":
-        steps = [*prelude(True), setblock(A, "lodestone"), give(item), {"hotbar": 0}, use(A, WEST)]
-        description = "Boussole liée à une magnétite."
+        # Le vrai client demande la position de la magnétite quand il tient la boussole liée ; le bot le fait à sa
+        # place (poignée 1, la première donnée par le serveur).
+        steps = [*prelude(True), setblock(A, "lodestone"), give(item), {"hotbar": 0}, use(A, WEST), wait("300ms"),
+                 {"send": {"packet": "PositionTrackingDBClientRequest",
+                           "fields": {"RequestAction": 0, "TrackingID": 1}}}]
+        return harness("sur-bloc-compass", "Boussole liée à une magnétite, puis position de la magnétite demandée. "
+                       "Blocs, sons, inventaire et réponse du serveur comparés.", steps,
+                       [BLOCKS, SOUNDS, INVENTORY,
+                        {"packets": ["PositionTrackingDBServerBroadcast"],
+                         "fields": ["BroadcastAction", "TrackingID", "Payload"]}], settle="1500ms")
     elif item in ("trial_key", "ominous_trial_key"):
         vault = 'vault ["ominous"=true]' if item == "ominous_trial_key" else "vault"
         steps = [*prelude(True), setblock(A, vault), give(item), {"hotbar": 0}, use(A, WEST)]

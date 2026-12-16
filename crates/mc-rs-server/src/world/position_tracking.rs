@@ -6,6 +6,9 @@
 //! `/fill` au harnais suivant), BDS envoie au tick du changement l'action `Destroy` avec `status` 2.
 //!
 //! mc-rs garde la liste dans `worlds/<monde>/position_tracking.json`.
+// shortcut: le stockage de BDS n'est pas relevé (le monde `parity` du banc est remis à neuf à chaque passe, la base
+// lue après le harnais n'a plus aucune clé de suivi) ; à relever en lisant la LevelDB d'un monde BDS gardé après le
+// lien d'une boussole, pour une migration des mondes entre les deux serveurs.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
