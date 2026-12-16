@@ -862,7 +862,14 @@ func (b *botSession) itemText(it protocol.ItemInstance, pal *blockPalette) strin
 		extra = append(extra, "bloc "+pal.blockState(uint32(it.Stack.BlockRuntimeID), b.hashes))
 	}
 	if len(it.Stack.NBTData) > 0 {
-		extra = append(extra, fmt.Sprintf("nbt %v", it.Stack.NBTData))
+		nbt := it.Stack.NBTData
+		// Numéro de conteneur d'un sac : compteur du serveur, qui dépend des sacs donnés avant (harnais lancés seuls
+		// ou dans la suite) ; seule sa présence se compare.
+		if _, ok := nbt["bundle_id"]; ok {
+			nbt = maps.Clone(nbt)
+			nbt["bundle_id"] = "$bundle"
+		}
+		extra = append(extra, fmt.Sprintf("nbt %v", nbt))
 	}
 	s := fmt.Sprintf("%s x%d", name, it.Stack.Count)
 	if len(extra) > 0 {

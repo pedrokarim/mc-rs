@@ -18,6 +18,7 @@ pub mod block_entities;
 pub mod block_liquid;
 #[allow(dead_code)]
 pub mod brewing;
+pub mod bundle;
 #[allow(dead_code)]
 pub mod combat_packets;
 #[allow(dead_code)]

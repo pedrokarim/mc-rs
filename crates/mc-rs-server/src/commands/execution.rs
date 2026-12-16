@@ -2141,6 +2141,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 let add = left.min(max_stack);
                 let mut stack = item.clone();
                 stack.count = add as u16;
+                crate::bundle::assign_id(&mut stack);
                 let stack_id = connection.inventory.next_stack_id();
                 connection.inventory.slots[i] =
                     mc_rs_proto::packets::player::ItemStackWrapper::new(stack, stack_id);
