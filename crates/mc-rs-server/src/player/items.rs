@@ -25,6 +25,9 @@ pub enum OnConsume {
     BottleEmptySound,
     /// `Medicine::onConsume` : retire l'effet que soigne le médicament (méta = type).
     Cure,
+    /// Fiole sinistre : sons du Mauvais présage reçu et de la fiole bue (BDS 1.26.70.3,
+    /// `objets/dans-le-vide-ominous_bottle`).
+    OminousBottle,
 }
 
 /// Condition pour commencer à consommer (`Releasable::canStartUsingItem`).
@@ -96,6 +99,12 @@ impl Consumable {
         self
     }
 
+    /// Rien n'est rendu une fois bu (la fiole sinistre disparaît).
+    const fn no_residue(mut self) -> Self {
+        self.residue = None;
+        self
+    }
+
     const fn residue(mut self, residue: &'static str) -> Self {
         self.residue = Some(residue);
         self
@@ -133,6 +142,7 @@ pub mod cooldown_tag {
     pub const CHORUS_FRUIT: &str = "chorusfruit";
     pub const ENDER_PEARL: &str = "ender_pearl";
     pub const GOAT_HORN: &str = "goat_horn";
+    pub const WIND_CHARGE: &str = "wind_charge";
 }
 
 const BOWL: &str = "minecraft:bowl";
@@ -221,6 +231,18 @@ const CONSUMABLES: &[(&str, Consumable)] = &[
             OnConsume::BottleEmptySound,
             StartCondition::Always,
         ),
+    ),
+    // Bue sans rien rendre, méthode `CONSUME` comme une potion (BDS 1.26.70.3, `objets/dans-le-vide-ominous_bottle`).
+    // shortcut: durée d'usage de la potion (32 ticks), celle de la fiole n'est pas mesurée ; à reprendre avec un relevé
+    // de BDS qui note le début de l'usage.
+    (
+        "minecraft:ominous_bottle",
+        Consumable::drink(
+            GLASS_BOTTLE,
+            OnConsume::OminousBottle,
+            StartCondition::Always,
+        )
+        .no_residue(),
     ),
     (
         "minecraft:milk_bucket",
@@ -335,6 +357,12 @@ fn throwable(name: &str) -> Option<Throw> {
             throw(ProjectileKind::Egg, 1.5)
         }
         "minecraft:ender_pearl" => throw(ProjectileKind::EnderPearl, 1.5),
+        // Lancée comme une boule de neige : même vitesse, mêmes sons (BDS 1.26.70.3, `objets/projectile-ice_ball`).
+        "minecraft:ice_ball" => throw(ProjectileKind::IceBall, 1.5),
+        // `minecraft:throwable` de l'objet (1,5) fois la puissance du projectile (1,5), bedrock-samples 1.26.70.3.
+        // shortcut: ni l'imprécision (`uncertainty_base` 1) ni le souffle à l'impact (`wind_burst_on_hit`) ; à
+        // reprendre avec un relevé de BDS d'une charge qui touche un bloc et un mob.
+        "minecraft:wind_charge" => throw(ProjectileKind::Charge(WIND_CHARGE), 2.25),
         // BDS 1.26.70.3 lance la fiole d'expérience à 0,5 comme les potions (PMMP : 0,7, sans relèvement).
         "minecraft:experience_bottle" => flask(ProjectileKind::ExperienceBottle),
         "minecraft:splash_potion" => flask(ProjectileKind::SplashPotion),
@@ -345,6 +373,12 @@ fn throwable(name: &str) -> Option<Throw> {
         _ => return None,
     })
 }
+
+/// Charge de vent lancée par un joueur.
+pub const WIND_CHARGE: &str = "minecraft:wind_charge_projectile";
+
+/// Recharge de la charge de vent : `minecraft:cooldown` de 0,5 s (bedrock-samples 1.26.70.3).
+pub const WIND_CHARGE_COOLDOWN: u64 = 10;
 
 /// Recharge de la perle de l'Ender (`EnderPearl::getCooldownTicks`).
 pub const ENDER_PEARL_COOLDOWN: u64 = 20;
@@ -391,7 +425,18 @@ pub fn consumption_effects(name: &str, meta: u32, rng: &mut impl Rng) -> Vec<Eff
         "minecraft:rotten_flesh" if rng.gen::<f32>() <= 0.8 => vec![effect(E::Hunger, 600, 0)],
         // 5 s chez BDS 1.26.70.3 (composant `minecraft:food`), 4 s chez PMMP.
         "minecraft:spider_eye" => vec![effect(E::Poison, 100, 0)],
-        "minecraft:suspicious_stew" => suspicious_stew_effects(meta),
+        // BDS 1.26.70.3 donne l'effet du ragoût deux fois : `MobEffect` ajouté puis modifié, mêmes valeurs, au même
+        // tick (`objets/nourriture-suspicious_stew`).
+        "minecraft:suspicious_stew" => {
+            let effects = suspicious_stew_effects(meta);
+            effects.iter().chain(&effects).cloned().collect()
+        }
+        // Mauvais présage 100 minutes, niveau = méta de la fiole (0 à 4), sans particules (BDS 1.26.70.3).
+        "minecraft:ominous_bottle" => {
+            let mut omen = effect(E::BadOmen, 120_000, meta.min(4) as u8);
+            omen.visible = false;
+            vec![omen]
+        }
         "minecraft:potion" | "minecraft:splash_potion" | "minecraft:lingering_potion" => {
             potion_effects(meta)
         }

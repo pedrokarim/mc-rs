@@ -403,6 +403,47 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
             nbt.insert("Damage".to_string(), mc_rs_nbt::NbtTag::Int(data));
         });
     }
+    // Fusée et étoile de feu d'artifice données par /give (BDS 1.26.70.3, suite `objets`, `pile-13`) : la fusée vole
+    // une fois sans explosion, l'étoile est noire (couleur 0, `customColor` 0xFF1D1D21).
+    // shortcut: relevé avec la donnée 0 seulement ; la couleur de l'étoile pour une autre donnée reste à mesurer.
+    if identifier == "minecraft:firework_rocket" {
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| {
+            let mut fireworks = mc_rs_nbt::NbtCompound::new();
+            fireworks.insert(
+                "Explosions".to_string(),
+                mc_rs_nbt::NbtTag::List(Vec::new()),
+            );
+            fireworks.insert("Flight".to_string(), mc_rs_nbt::NbtTag::Byte(1));
+            nbt.insert(
+                "Fireworks".to_string(),
+                mc_rs_nbt::NbtTag::Compound(fireworks),
+            );
+        });
+    }
+    if identifier == "minecraft:firework_star" {
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| {
+            let mut star = mc_rs_nbt::NbtCompound::new();
+            star.insert(
+                "FireworkColor".to_string(),
+                mc_rs_nbt::NbtTag::ByteArray(vec![0]),
+            );
+            star.insert(
+                "FireworkFade".to_string(),
+                mc_rs_nbt::NbtTag::ByteArray(Vec::new()),
+            );
+            star.insert("FireworkFlicker".to_string(), mc_rs_nbt::NbtTag::Byte(0));
+            star.insert("FireworkTrail".to_string(), mc_rs_nbt::NbtTag::Byte(0));
+            star.insert("FireworkType".to_string(), mc_rs_nbt::NbtTag::Byte(0));
+            nbt.insert(
+                "FireworksItem".to_string(),
+                mc_rs_nbt::NbtTag::Compound(star),
+            );
+            nbt.insert(
+                "customColor".to_string(),
+                mc_rs_nbt::NbtTag::Int(0xFF1D1D21_u32 as i32),
+            );
+        });
+    }
     if identifier == "minecraft:banner" {
         // BDS 1.26.70.3 donne la bannière avec `Type` 0 (suite `objets`, `pile-02`).
         crate::item_extra_data::edit_nbt(&mut stack, |nbt| {

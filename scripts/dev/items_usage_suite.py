@@ -316,7 +316,9 @@ def plant_harness(item, cat):
         steps = [*prelude(True), setblock(T, PLANT_ON[item]), give(item), {"hotbar": 0}, use(T, TOP)]
         where = f"sur {PLANT_ON[item]}"
     name = f"{cat}-plante-{item}" if cat != "graine" else f"graine-{item}"
-    return harness(name, f"{item} planté {where} : bloc posé, objet retiré.", steps, [BLOCKS, SOUNDS, INVENTORY])
+    # La liane des cavernes prend un âge au hasard (`growing_plant_age`) : seul le nom du bloc se compare.
+    blocks = {"blocks": {**REGION, "names_only": True}} if item == "glow_berries" else BLOCKS
+    return harness(name, f"{item} planté {where} : bloc posé, objet retiré.", steps, [blocks, SOUNDS, INVENTORY])
 
 
 ARMOR_GROUPS = ["leather", "chainmail", "iron", "golden", "diamond", "netherite", "copper"]
@@ -567,7 +569,9 @@ def entity_use_harness(item, cat):
     mob = {"warped_fungus_on_a_stick": "strider"}.get(item, "pig")
     steps = [*prelude(), give(item), {"hotbar": 0}, cmd(f"/summon {mob} 2.5 200 0.5"), wait("200ms")]
     if item in ("carrot_on_a_stick", "warped_fungus_on_a_stick"):
-        steps = [*prelude(), give("saddle"), give(item), {"hotbar": 0}, cmd(f"/summon {mob} 2.5 200 0.5"),
+        # Zone remise à neuf pour le cochon : celui de BDS se noyait dans l'eau laissée par un harnais précédent et
+        # mourait avant d'être sellé. L'arpenteur ne se noie pas, et BDS ne le relevait plus après la remise à neuf.
+        steps = [*prelude(item == "carrot_on_a_stick"), give("saddle"), give(item), {"hotbar": 0}, cmd(f"/summon {mob} 2.5 200 0.5"),
                  wait("200ms"), {"interact": f"minecraft:{mob}"}, wait("300ms"), {"hotbar": 1},
                  {"interact": f"minecraft:{mob}"}, wait("500ms"), {"use_air": True}]
         description = f"{mob} sellé, monté, puis {item} utilisé : monture, accélération, usure."
@@ -673,7 +677,10 @@ def air_use_harness(item):
     steps = base + [{"use_air": True}, wait("500ms"), {"release": True}]
     compare = [SOUNDS, INVENTORY]
     if item == "empty_map":
-        compare = [SOUNDS, {"label": "carte remplie", "packets": ["InventorySlot"],
+        # Sons écoutés autour du joueur seulement : le coffre-fort laissé par `sur-bloc-trial_key` en (2, 200, 0)
+        # ferme son volet pendant ce harnais chez BDS.
+        sounds = {**SOUNDS, "within": {"from": [-1, 199, -1], "to": [1, 203, 1]}}
+        compare = [sounds, {"label": "carte remplie", "packets": ["InventorySlot"],
                             "fields": ["NewItem.Stack.NetworkID", "NewItem.Stack.Count"]}]
     return harness(f"dans-le-vide-{item}", f"{item} utilisé dans le vide puis relâché.", steps, compare)
 

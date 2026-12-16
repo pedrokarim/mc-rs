@@ -250,8 +250,11 @@ impl Farmland {
 }
 
 impl Behavior for Farmland {
+    /// Un bloc solide au-dessus la rend en terre, pas une culture : la tige de pichet a une boîte de collision et
+    /// BDS 1.26.70.3 garde pourtant la terre labourée (`objets/graine-pitcher_pod`).
     fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
-        if physics::is_solid(w.get(up(pos))) {
+        let above = w.get(up(pos));
+        if physics::is_solid(above) && !Self::maintained_by(above) {
             w.set(pos, BLOCKS.get("minecraft:dirt"));
         }
     }

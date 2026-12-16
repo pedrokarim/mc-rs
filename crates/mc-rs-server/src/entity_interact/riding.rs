@@ -124,6 +124,50 @@ fn steerable(kind: MobKind, saddled: bool, tamed: bool) -> bool {
     }
 }
 
+/// Canne à carotte (cochon) ou à champignon (arpenteur) utilisée dans le vide en selle : la canne s'use d'un point
+/// et la monture fait le son `boost` (BDS 1.26.70.3, `objets/sur-entite-warped_fungus_on_a_stick`).
+// shortcut: la poussée de vitesse de la monture n'est pas appliquée (le client conduit la monture) ; à reprendre avec
+// un relevé des positions d'un arpenteur relancé sur BDS.
+pub fn boost(ctx: &mut Ctx, addr: SocketAddr, stick: &'static str) {
+    let Some(vehicle) = ctx
+        .connections
+        .get(&addr)
+        .and_then(|c| c.entity_link.vehicle)
+    else {
+        return;
+    };
+    let Some(mob) = ctx.mobs.get(vehicle) else {
+        return;
+    };
+    // `minecraft:boostable` de `pig.json` et `strider.json` (bedrock-samples 1.26.70.3) : usure par accélération,
+    // canne à pêche rendue quand le bâton casse (`replace_item`).
+    // shortcut: le son de l'objet cassé et la canne rendue ne sont pas relevés sur BDS, à mesurer avec un bâton usé.
+    let damage = match mob.kind {
+        MobKind::Pig if stick == "minecraft:carrot_on_a_stick" => 2,
+        MobKind::Strider if stick == "minecraft:warped_fungus_on_a_stick" => 1,
+        _ => return,
+    };
+    if !mob.state.saddled {
+        return;
+    }
+    if let Some(conn) = ctx.connections.get_mut(&addr) {
+        conn.damage_held_item(damage);
+        let slot = conn.inventory.held_slot as usize;
+        if conn.has_finite_resources() && conn.inventory.slots[slot].item.is_air() {
+            if let Some(rod) = crate::block::world::item_stack("minecraft:fishing_rod", 1) {
+                conn.inventory_manager.set_slot(
+                    &mut conn.inventory,
+                    crate::inventory_manager::InvKey::Main,
+                    slot,
+                    rod,
+                );
+                conn.player.held_item_dirty = true;
+            }
+        }
+    }
+    ctx.mob_sound(vehicle, "boost");
+}
+
 pub(super) fn send_link(ctx: &mut Ctx, dimension: i32, link: EntityLink) {
     let bytes = SetActorLink { link }.encode();
     ctx.send_dimension(dimension, packet_id::SET_ACTOR_LINK, &bytes);

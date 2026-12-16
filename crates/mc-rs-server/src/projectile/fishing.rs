@@ -8,7 +8,7 @@
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{entity_flags, ItemStack, MetadataValue};
-use mc_rs_proto::packets::world::LevelEvent;
+use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
 use rand::Rng;
 
 use super::ray::{self, Aabb, Vec3};
@@ -96,6 +96,8 @@ pub struct FishingHook {
     age: u32,
     pub despawn: bool,
     pending: Vec<(u32, Vec<u8>)>,
+    /// AddActor déjà envoyé : les sons du lancer partent juste après, au premier passage de `sync`.
+    announced: bool,
     metadata_dirty: bool,
 }
 
@@ -118,11 +120,35 @@ fn water_at(cache: &ChunkCache, pos: [i32; 3]) -> bool {
 }
 
 impl FishingHook {
-    /// `ItemFishingRodBaseComponentImpl::cast` : hameçon 0,3 bloc sous les yeux, lancé dans le regard.
+    /// `ItemFishingRodBaseComponentImpl::cast` : hameçon 0,3 bloc sous les yeux, lancé dans le regard. Sons de
+    /// l'hameçon après son AddActor, relevés sur BDS 1.26.70.3 (`objets/dans-le-vide-fishing_rod`) : `disappeared`
+    /// 0,52 bloc au-dessus des yeux, puis `throw` 0,3 bloc sous les yeux, l'un et l'autre 0,15 bloc devant.
     pub fn new(rod: &ItemStack, eye: Vec3, direction: Vec3, dimension: i32, owner: u64) -> Self {
         let enchantment = |kind| crate::item_extra_data::enchantment_level(rod, kind);
+        let unique_id = crate::player_registry::next_entity_id();
+        let horizontal = (direction[0] * direction[0] + direction[2] * direction[2]).sqrt();
+        let ahead = |dy: f64| {
+            let (fx, fz) = if horizontal > 0.0 {
+                (direction[0] / horizontal, direction[2] / horizontal)
+            } else {
+                (0.0, 0.0)
+            };
+            [eye[0] + fx * 0.15, eye[1] + dy, eye[2] + fz * 0.15]
+        };
+        let pending = [
+            (LevelSoundEvent::DISAPPEARED, ahead(0.52)),
+            (LevelSoundEvent::THROW, ahead(-0.3)),
+        ]
+        .into_iter()
+        .map(|(sound, at)| {
+            (
+                packet_id::LEVEL_SOUND_EVENT,
+                hook_sound(sound, at, unique_id),
+            )
+        })
+        .collect();
         Self {
-            unique_id: crate::player_registry::next_entity_id(),
+            unique_id,
             position: [eye[0], eye[1] - 0.3, eye[2]],
             motion: direction.map(|c| c * THROW_FORCE),
             yaw: 0.0,
@@ -140,7 +166,8 @@ impl FishingHook {
             open_water_check_counter: 0,
             age: 0,
             despawn: false,
-            pending: Vec::new(),
+            pending,
+            announced: false,
             metadata_dirty: false,
         }
     }
@@ -182,6 +209,11 @@ impl FishingHook {
         if self.age == 1 {
             // Étiquette visible dès le premier tick (voir `metadata`).
             self.metadata_dirty = true;
+        }
+        // `reappeared` deux ticks après le lancer, là où est l'hameçon, comme une flèche (BDS 1.26.70.3).
+        if self.age == super::ARROW_REAPPEARED_TICKS {
+            let sound = hook_sound(LevelSoundEvent::REAPPEARED, self.position, self.unique_id);
+            self.pending.push((packet_id::LEVEL_SOUND_EVENT, sound));
         }
         if self.age > MAX_AGE {
             self.despawn = true;
@@ -544,6 +576,24 @@ impl FishingHook {
     pub fn sync(&mut self, world: &mut World) {
         let base = self.base();
         let mut packets = std::mem::take(&mut self.pending);
+        if !self.announced {
+            // `sync_entity` n'envoie que l'AddActor à qui découvre l'hameçon : les sons du lancer (`disappeared`,
+            // `throw`) suivent dans un second passage, comme chez BDS 1.26.70.3 (`objets/dans-le-vide-fishing_rod`).
+            self.announced = true;
+            let add = || base.add_actor_packet();
+            let at = to_f32(self.position);
+            super::sync_entity(world, self.unique_id, self.dimension, at, false, &[], add);
+            super::sync_entity(
+                world,
+                self.unique_id,
+                self.dimension,
+                at,
+                false,
+                &packets,
+                add,
+            );
+            return;
+        }
         if !self.despawn {
             packets.push((
                 packet_id::MOVE_ACTOR_ABSOLUTE,
@@ -565,6 +615,18 @@ impl FishingHook {
             || base.add_actor_packet(),
         );
     }
+}
+
+/// Son de l'hameçon, au type `minecraft:fishing_hook`.
+fn hook_sound(sound: &'static str, at: Vec3, unique_id: i64) -> Vec<u8> {
+    LevelSoundEvent::actor_sound(
+        sound,
+        to_f32(at),
+        "minecraft:fishing_hook",
+        unique_id,
+        false,
+    )
+    .encode()
 }
 
 /// Le tirage en secondes précède la réduction d'Appât et le plancher d'une seconde.

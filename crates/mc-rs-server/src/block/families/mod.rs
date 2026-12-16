@@ -67,6 +67,7 @@ static CACTUS: plants::Cactus = plants::Cactus;
 static BAMBOO: plants::Bamboo = plants::Bamboo;
 static BAMBOO_SAPLING: plants::BambooSapling = plants::BambooSapling;
 static KELP: plants::Kelp = plants::Kelp;
+static CAVE_VINES: plants::CaveVines = plants::CaveVines;
 static VINE: plants::Vine = plants::Vine;
 static GRASS: ground::Grass = ground::Grass;
 static MYCELIUM: ground::Mycelium = ground::Mycelium;
@@ -150,6 +151,7 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "bamboo" => return Some(&BAMBOO),
         "bamboo_sapling" => return Some(&BAMBOO_SAPLING),
         "kelp" => return Some(&KELP),
+        "cave_vines" => return Some(&CAVE_VINES),
         "vine" => return Some(&VINE),
         "grass_block" => return Some(&GRASS),
         "fire" => return Some(&FIRE),

@@ -244,10 +244,15 @@ pub fn on_entity_inside(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
 }
 
 impl Behavior for Tripwire {
+    /// Fil posé par le joueur sur la pierre : BDS 1.26.70.3 le rend suspendu (`suspended_bit` 1, dès la réponse au
+    /// clic, `objets/pose-de-bloc-string`), comme le fil posé en l'air par commande (`support::command_trip_wire`).
+    // shortcut: relevé sur la pierre seulement ; le fil posé par le joueur sur un autre appui (dalle, fil voisin)
+    // reste à mesurer.
     fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let id = with_connections(w, ctx.replace_pos, ctx.block);
         tx.add(
             ctx.replace_pos,
-            with_connections(w, ctx.replace_pos, ctx.block),
+            state::with_bool(id, "suspended_bit", true).unwrap_or(id),
         );
         true
     }

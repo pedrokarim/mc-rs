@@ -165,6 +165,8 @@ impl ProjectileKind {
         match self {
             Self::Arrow => 2.0,
             Self::Trident => 8.0,
+            // `impact_damage` 1 de `wind_charge_projectile.json` (bedrock-samples 1.26.70.3).
+            Self::Charge(crate::player::items::WIND_CHARGE) => 1.0,
             _ => 0.0,
         }
     }
@@ -1959,6 +1961,7 @@ impl ProjectileManager {
                     if owner.player.fishing_hook == Some(hook.unique_id()) {
                         owner.player.fishing_hook = None;
                     }
+                    owner.release_fishing_rod(hook.unique_id());
                 }
             }
         }

@@ -551,6 +551,19 @@ impl Behavior for BambooSapling {
 
 // --------------------------------------------------------------------------------------------------- Kelp
 
+/// Lianes des cavernes posées par des baies lumineuses : âge tiré au hasard, comme le varech (BDS 1.26.70.3 pose
+/// `growing_plant_age` 3 dans `objets/nourriture-plante-glow_berries` ; Java tire de 0 à 24).
+pub struct CaveVines;
+
+impl Behavior for CaveVines {
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let block = state::with_int(ctx.block, "growing_plant_age", w.rand_range(0, 24))
+            .unwrap_or(ctx.block);
+        tx.add(ctx.replace_pos, block);
+        true
+    }
+}
+
 /// Varech (`kelp_age` 0 à 25), toujours dans une source d'eau (seconde couche), d'après dragonfly.
 pub struct Kelp;
 

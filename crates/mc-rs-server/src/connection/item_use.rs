@@ -6,6 +6,7 @@
 use rand::Rng;
 use tracing::debug;
 
+use mc_rs_nbt::NbtTag;
 use mc_rs_proto::packets::combat;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::ItemStack;
@@ -144,6 +145,12 @@ fn cooldown_of(name: &str) -> Option<(&'static str, u64)> {
             items::cooldown_tag::ENDER_PEARL,
             items::ENDER_PEARL_COOLDOWN,
         )),
+        ItemUse::Throw(throw) if throw.kind == ProjectileKind::Charge(items::WIND_CHARGE) => {
+            Some((
+                items::cooldown_tag::WIND_CHARGE,
+                items::WIND_CHARGE_COOLDOWN,
+            ))
+        }
         _ => None,
     }
 }
@@ -161,6 +168,25 @@ impl Connection {
         self.inventory.slots[self.inventory.held_slot as usize]
             .item
             .clone()
+    }
+
+    /// L'hameçon `hook_id` a disparu : la canne qui le portait perd son `FishingHookId` (BDS 1.26.70.3,
+    /// `objets/dans-le-vide-fishing_rod`).
+    pub fn release_fishing_rod(&mut self, hook_id: i64) {
+        let held = |item: &ItemStack| {
+            crate::item_extra_data::nbt_of(item).is_some_and(
+                |nbt| matches!(nbt.get("FishingHookId"), Some(NbtTag::Long(id)) if *id == hook_id),
+            )
+        };
+        let Some(slot) = self.inventory.slots.iter().position(|s| held(&s.item)) else {
+            return;
+        };
+        let mut rod = self.inventory.slots[slot].item.clone();
+        crate::item_extra_data::edit_nbt(&mut rod, |nbt| {
+            nbt.remove("FishingHookId");
+        });
+        self.inventory_manager
+            .set_slot(&mut self.inventory, InvKey::Main, slot, rod);
     }
 
     /// `PlayerInventory::setItemInHand`.
@@ -300,6 +326,17 @@ impl Connection {
             return false;
         }
         let name = item_name(&old);
+        if let Some(
+            stick @ ("minecraft:carrot_on_a_stick" | "minecraft:warped_fungus_on_a_stick"),
+        ) = name
+        {
+            if self.entity_link.vehicle.is_some() {
+                self.entity_link
+                    .requests
+                    .push(crate::entity_interact::PlayerRequest::BoostMount { stick });
+                return true;
+            }
+        }
         let usage = name.map_or(ItemUse::None, items::item_use);
         let mut item = old.clone();
         let mut returned = Vec::new();
@@ -419,19 +456,15 @@ impl Connection {
                         self.current_dimension,
                         self.entity_runtime_id,
                     );
-                    self.player.fishing_hook = Some(hook.unique_id());
+                    // BDS 1.26.70.3 n'use pas la canne au lancer ; elle garde l'identifiant de son hameçon tant qu'il
+                    // est dehors (`objets/dans-le-vide-fishing_rod`). Les sons partent avec l'hameçon.
+                    let hook_id = hook.unique_id();
+                    crate::item_extra_data::edit_nbt(item, |nbt| {
+                        nbt.entry("Damage".into()).or_insert(NbtTag::Int(0));
+                        nbt.insert("FishingHookId".into(), NbtTag::Long(hook_id));
+                    });
+                    self.player.fishing_hook = Some(hook_id);
                     self.player.cast_hook = Some(hook);
-                    if self.has_finite_resources() {
-                        crate::durability::apply_damage_with_unbreaking(
-                            item,
-                            projectile::fishing::DURABILITY_COST_CAST,
-                            &mut rand::thread_rng(),
-                        );
-                    }
-                    self.broadcast_sound_all(LevelSoundEvent::player_sound(
-                        LevelSoundEvent::THROW,
-                        self.feet_position(),
-                    ));
                 }
                 let swing =
                     combat::animate(combat::animate_action::SWING_ARM, self.entity_runtime_id);
@@ -559,6 +592,19 @@ impl Connection {
             OnConsume::BottleEmptySound => {
                 self.broadcast_sound_all(LevelSoundEvent::non_actor(
                     LevelSoundEvent::BOTTLE_EMPTY,
+                    self.feet_position(),
+                ));
+            }
+            OnConsume::OminousBottle => {
+                self.broadcast_sound_all(LevelSoundEvent::actor_sound(
+                    "apply_effect.bad_omen",
+                    self.feet_position(),
+                    "minecraft:player",
+                    self.entity_unique_id,
+                    false,
+                ));
+                self.broadcast_sound_all(LevelSoundEvent::world_sound(
+                    "ominous_bottle.end_use",
                     self.feet_position(),
                 ));
             }

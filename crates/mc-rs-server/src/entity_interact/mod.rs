@@ -73,6 +73,8 @@ pub enum PlayerRequest {
         position: [f32; 3],
         spawn_sound: bool,
     },
+    /// Canne à carotte ou à champignon utilisée dans le vide par un joueur en selle (`riding::boost`).
+    BoostMount { stick: &'static str },
     /// Golem construit (blocs déjà retirés par la pose).
     SpawnGolem {
         kind: crate::mob_entities::MobKind,
@@ -433,6 +435,7 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
                 position,
                 spawn_sound,
             } => eggs::spawn_from_bucket(ctx, addr, kind, position, spawn_sound),
+            PlayerRequest::BoostMount { stick } => riding::boost(ctx, addr, stick),
             PlayerRequest::SpawnGolem { kind, position } => {
                 golems::spawn(ctx, addr, kind, position)
             }
