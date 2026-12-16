@@ -267,6 +267,10 @@ impl Connection {
         let eyes = self.position;
         let feet = [eyes[0], eyes[1] - PLAYER_EYE_HEIGHT, eyes[2]];
         let mut responses = Vec::new();
+        // Joueur qui revient : ses options d'affichage, avant la recherche du point d'apparition.
+        for (id, payload) in self.screen_options.packets_after_commands() {
+            responses.push(self.encode_compressed_packet(id, &payload));
+        }
         for position in [eyes, feet] {
             let searching = Respawn {
                 position,

@@ -2465,6 +2465,21 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 mod tests {
     use super::*;
 
+    /// Octets de BDS 1.26.70.3 (suite `objets`, `pile-03`) : les conteneurs des deux premiers sacs.
+    #[test]
+    fn container_registry_cleanup_round_trips_bds_bytes() {
+        let bds = [
+            0x02, 0x3f, 0x01, 0x00, 0x00, 0x00, 0x00, 0x3f, 0x01, 0x01, 0x00, 0x00, 0x00,
+        ];
+        let packet = ContainerRegistryCleanup::decode(&mut ProtoReader::new(&bds)).unwrap();
+        let bundle = |id| FullContainerName {
+            container_id: 63,
+            dynamic_id: Some(id),
+        };
+        assert_eq!(packet.removed, vec![bundle(0), bundle(1)]);
+        assert_eq!(packet.encode(), bds);
+    }
+
     /// Champs relus dans l'ordre du schéma, avec les valeurs d'une peinture posée sur BDS 1.26.66.1.
     #[test]
     fn add_painting_round_trips_bds_values() {
@@ -2872,7 +2887,7 @@ mod tests {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FullContainerName {
     pub container_id: u8,
     pub dynamic_id: Option<u32>,
@@ -2892,6 +2907,45 @@ impl FullContainerName {
         if let Some(dynamic_id) = self.dynamic_id {
             w.write_u32_le(dynamic_id);
         }
+    }
+}
+
+/// `ContainerRegistryCleanup` (S→C, 317) : conteneurs dynamiques que le serveur a retirés. BDS 1.26.70.3 l'envoie
+/// toutes les 300 ticks environ avec les conteneurs des sacs disparus (conteneur 63, identifiant dynamique), et
+/// rien quand la liste est vide (suite `objets`, harnais `pile-*`). Schéma Mojang
+/// `ContainerRegistryCleanupPacketPayload.json` (liste de `FullContainerName`, 1 000 au plus), gophertunnel
+/// `container_registry_cleanup.go`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContainerRegistryCleanup {
+    pub removed: Vec<FullContainerName>,
+}
+
+impl ContainerRegistryCleanup {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(1 + self.removed.len() * 6);
+        w.write_var_u32(self.removed.len() as u32);
+        for name in &self.removed {
+            name.encode(&mut w);
+        }
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let count = r.read_var_u32()?;
+        let mut removed = Vec::with_capacity(count.min(1000) as usize);
+        for _ in 0..count {
+            let container_id = r.read_u8()?;
+            let dynamic_id = if r.read_bool()? {
+                Some(r.read_u32_le()?)
+            } else {
+                None
+            };
+            removed.push(FullContainerName {
+                container_id,
+                dynamic_id,
+            });
+        }
+        Ok(Self { removed })
     }
 }
 

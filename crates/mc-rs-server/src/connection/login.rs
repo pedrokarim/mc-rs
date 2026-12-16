@@ -13,6 +13,21 @@ use crate::player_data;
 use super::{Connection, ConnectionState};
 
 impl Connection {
+    /// `ClientCacheStatus` : le client dit s'il sait recevoir les chunks par le cache de blobs. BDS 1.26.70.3 ne
+    /// répond rien (aucun paquet de cache dans les relevés du banc).
+    // shortcut: chunks toujours envoyés entiers, sans cache de blobs ; à reprendre avec le chantier du
+    // chargement par sous-chunks (`SubChunkPacket`), qui le porte chez BDS
+    pub(super) fn handle_client_cache_status(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
+        match ClientCacheStatus::decode(reader) {
+            Ok(status) => debug!(
+                "[{}] cache de blobs du client : {}",
+                self.addr, status.enabled
+            ),
+            Err(e) => debug!("[{}] ClientCacheStatus illisible : {e}", self.addr),
+        }
+        Vec::new()
+    }
+
     pub(super) fn handle_request_network_settings(
         &mut self,
         reader: &mut ProtoReader,
@@ -143,6 +158,10 @@ impl Connection {
                         self.restore_saved_health(save.health, save.hunger);
                         self.tags = save.tags.into_iter().collect();
                         self.seen_credits = save.seen_credits;
+                        self.screen_options = super::screen_options::ScreenOptions::from_save(
+                            save.inventory_options,
+                            &save.furnace_options,
+                        );
                         if let Some(unique) = save.unique_id {
                             self.entity_unique_id = unique;
                         }

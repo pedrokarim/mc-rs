@@ -19,12 +19,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 73 | 90 | 0 | 51 | 9 | 73 % |
+| Paquets | 223 | 76 | 93 | 0 | 50 | 4 | 76 % |
 | Commandes | 82 | 24 | 52 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 51 | 77 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
-| Objets | 525 | 240 | 187 | 98 | 0 | 0 | 81 % |
+| Objets | 525 | 241 | 187 | 97 | 0 | 0 | 82 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
@@ -46,14 +46,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Paquets
 
-- `SetLastHurtBy (96)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 15 paquet(s), suites entites, evenements, survie-combat et 1 autre(s))
-- `ClientCacheStatus (129)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (statistiques réseau de BDS)
-- `PositionTrackingDBServerBroadcast (153)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 2 paquet(s), suites objets)
 - `CorrectPlayerMovePredictionPacket (161)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 375 paquet(s), suites administration, appui, blocs et 41 autre(s))
 - `SubChunkPacket (174)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 14041 paquet(s), suites administration, appui, blocs et 50 autre(s))
-- `SetPlayerInventoryOptions (307)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 17 paquet(s), suites administration, casse-tuiles, dimensions et 9 autre(s))
-- `ContainerRegistryCleanup (317)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 12 paquet(s), suites objets)
-- `PlayerLocation (326)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 104 paquet(s), suites administration, panneaux, paquets-du-client et 1 autre(s))
+- `ContainerRegistryCleanup (317)` (absent) : décrit dans mc-rs-proto, jamais utilisé par le serveur ; BDS l'utilise (banc : 12 paquet(s), suites objets)
 - `RecordStarted (352)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 23 paquet(s), suites objets)
 
 ### Commandes
@@ -165,7 +160,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:bundle` (partiel) : sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])", mc-rs = "fenêtre 0, slot 9 : minecraft:bundle x1" (2 écarts))
 - `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
 - `minecraft:cod_bucket` (partiel) : seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:compass` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
 - `minecraft:cyan_bundle` (partiel) : sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])", mc-rs = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1" (2 éca)
 - `minecraft:cyan_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-cyan_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:cyan_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))

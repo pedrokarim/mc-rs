@@ -1042,6 +1042,27 @@ async fn main() {
                 for (dimension, position) in effects.notes {
                     crate::entity_interact::allay::hear_note(&mut mob_entities, dimension, position);
                 }
+                // Magnétites des boussoles liées disparues : `Destroy` à tous les joueurs (`position_tracking.rs`).
+                if world_gametick_fired {
+                    let destroyed = worlds
+                        .position_tracking()
+                        .lock()
+                        .map(|mut tracking| tracking.check_destroyed(&worlds))
+                        .unwrap_or_default();
+                    for payload in destroyed {
+                        for (addr, conn) in connections.iter_mut() {
+                            if !conn.is_in_game() {
+                                continue;
+                            }
+                            let packet = conn.encode_compressed_packet(
+                                mc_rs_proto::packets::packet_id::POSITION_TRACKING_DB_SERVER_BROADCAST,
+                                &payload,
+                            );
+                            let prepared = conn.prepare_for_send(packet);
+                            raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+                        }
+                    }
+                }
                 for (dimension, center, radius) in effects.explosions {
                     tnt_minecarts.on_explosion(dimension, center, radius);
                     crate::object_entities::blast(

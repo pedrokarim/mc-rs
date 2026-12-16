@@ -82,6 +82,7 @@
         {"wait": "1s"}
       ],
       "compare": [
+        {"packets": ["SetLastHurtBy"], "fields": ["EntityType"], "order": "set"},
         {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
         {"attributes": ["minecraft:health"], "tolerance": 3}
       ]

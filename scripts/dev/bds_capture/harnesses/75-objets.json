@@ -27479,6 +27479,16 @@
       ],
       "compare": [
         {
+          "packets": [
+            "PositionTrackingDBServerBroadcast"
+          ],
+          "fields": [
+            "BroadcastAction",
+            "TrackingID",
+            "Payload"
+          ]
+        },
+        {
           "blocks": {
             "from": [
               1,

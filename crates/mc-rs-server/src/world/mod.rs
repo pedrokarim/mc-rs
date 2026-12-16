@@ -38,6 +38,7 @@ pub mod palette_migration;
 pub mod palette_migration_data;
 pub mod player_roster;
 pub mod portal_records;
+pub mod position_tracking;
 pub mod random;
 pub mod storage;
 pub mod structure;

@@ -4,11 +4,11 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 73,
-   "fait": 90,
+   "vérifié": 76,
+   "fait": 93,
    "partiel": 0,
-   "à évaluer": 51,
-   "absent": 9
+   "à évaluer": 50,
+   "absent": 4
   },
   "Commandes": {
    "vérifié": 24,
@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 240,
+   "vérifié": 241,
    "fait": 187,
-   "partiel": 98,
+   "partiel": 97,
    "à évaluer": 0,
    "absent": 0
   },
@@ -778,9 +778,9 @@
   {
    "domain": "Paquets",
    "id": "SetLastHurtBy (96)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 15 paquet(s), suites entites, evenements, survie-combat et 1 autre(s))",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "utilisé par le serveur (SET_LAST_HURT_BY)",
+   "evidence": "banc : survie-combat/zombie-attaque"
   },
   {
    "domain": "Paquets",
@@ -974,8 +974,8 @@
   {
    "domain": "Paquets",
    "id": "ClientCacheStatus (129)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (statistiques réseau de BDS)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (CLIENT_CACHE_STATUS)",
    "evidence": ""
   },
   {
@@ -1142,15 +1142,15 @@
   {
    "domain": "Paquets",
    "id": "PositionTrackingDBServerBroadcast (153)",
-   "status": "absent",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 2 paquet(s), suites objets)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (POSITION_TRACKING_DB_SERVER_BROADCAST)",
+   "evidence": "banc : objets/sur-bloc-compass"
   },
   {
    "domain": "Paquets",
    "id": "PositionTrackingDBClientRequest (154)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (POSITION_TRACKING_DB_CLIENT_REQUEST)",
    "evidence": ""
   },
   {
@@ -1478,8 +1478,8 @@
   {
    "domain": "Paquets",
    "id": "SetPlayerInventoryOptions (307)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 17 paquet(s), suites administration, casse-tuiles, dimensions et 9 autre(s))",
+   "status": "fait",
+   "detail": "utilisé par le serveur (SET_PLAYER_INVENTORY_OPTIONS)",
    "evidence": ""
   },
   {
@@ -1542,7 +1542,7 @@
    "domain": "Paquets",
    "id": "ContainerRegistryCleanup (317)",
    "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 12 paquet(s), suites objets)",
+   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; BDS l'utilise (banc : 12 paquet(s), suites objets)",
    "evidence": ""
   },
   {
@@ -1604,9 +1604,9 @@
   {
    "domain": "Paquets",
    "id": "PlayerLocation (326)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 104 paquet(s), suites administration, panneaux, paquets-du-client et 1 autre(s))",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "utilisé par le serveur (PLAYER_LOCATION)",
+   "evidence": "banc : paquets-du-client/couleurs-des-joueurs"
   },
   {
    "domain": "Paquets",
@@ -14582,9 +14582,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:compass",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))",
-   "evidence": "banc : objets/sur-bloc-compass"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/sur-bloc-compass"
   },
   {
    "domain": "Objets",

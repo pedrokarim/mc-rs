@@ -163,10 +163,29 @@ pub fn mob_armor_equipment_with_body(
     w.into_bytes()
 }
 
+/// `SetLastHurtBy` (S→C, 96) : type de l'entité qui vient de blesser le joueur, envoyé par BDS 1.26.70.3 juste
+/// avant le recul (suites `survie-combat`, `entites`, `survie-deux-joueurs`). C'est le type complet, drapeaux
+/// compris (zombie 199456, joueur 319), et pour un projectile celui du tireur (blaze pour sa boule de feu).
+/// Schéma Mojang `SetLastHurtByPacketPayload.json` (`ActorType`, entier « Compression »), gophertunnel
+/// `set_last_hurt_by.go` (VarInt signé).
+pub fn set_last_hurt_by(actor_type: i32) -> Vec<u8> {
+    let mut w = ProtoWriter::with_capacity(5);
+    w.write_var_i32(actor_type);
+    w.into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::io::ProtoReader;
+
+    /// Octets de BDS 1.26.70.3 : zombie (`c0 ac 18`), joueur (`fe 04`), squelette (`c4 ac 88 01`).
+    #[test]
+    fn set_last_hurt_by_matches_bds_bytes() {
+        assert_eq!(set_last_hurt_by(199_456), [0xc0, 0xac, 0x18]);
+        assert_eq!(set_last_hurt_by(319), [0xfe, 0x04]);
+        assert_eq!(set_last_hurt_by(1_116_962), [0xc4, 0xac, 0x88, 0x01]);
+    }
 
     #[test]
     fn translation_layout() {

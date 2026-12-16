@@ -58,6 +58,7 @@
       "description": "Déconnexion, 2 s, reconnexion : inventaire, armure, santé, faim, XP, effet et position retrouvés.",
       "steps": [{"reconnect": "2s"}, {"wait": "2s"}],
       "compare": [
+        {"packets": ["SetPlayerInventoryOptions"]},
         {"inventory": true},
         {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
         {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier", "Operation"]},

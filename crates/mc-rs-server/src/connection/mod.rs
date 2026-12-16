@@ -17,11 +17,13 @@ mod sleep;
 #[cfg(test)]
 pub(crate) use forms::{legacy_click, legacy_form, LegacyClick};
 mod inventory;
+mod lodestone;
 mod login;
 mod menu_forge;
 mod movement;
 mod pick;
 pub(crate) mod requests;
+mod screen_options;
 mod spawn;
 pub(crate) use spawn::PLAYER_EYE_HEIGHT;
 mod windows;
@@ -334,6 +336,8 @@ pub struct Connection {
     pub(super) pending_portal_arrival: Option<[i32; 3]>,
     /// Générique de fin déjà vu, et générique ouvert en attente de la réponse du client.
     pub(super) seen_credits: bool,
+    /// Options d'affichage de l'inventaire et des fours, renvoyées à un joueur qui revient.
+    pub(super) screen_options: screen_options::ScreenOptions,
     pub(super) credits_pending: bool,
 
     // Server config subset for this connection
@@ -463,6 +467,7 @@ impl Connection {
             loading_screens: 0,
             pending_portal_arrival: None,
             seen_credits: false,
+            screen_options: screen_options::ScreenOptions::default(),
             credits_pending: false,
             config,
             resource_packs,
@@ -689,11 +694,18 @@ impl Connection {
             | (_, packet_id::SERVERBOUND_LOADING_SCREEN)
             | (_, packet_id::ANIMATE)
             | (_, packet_id::INTERACT)
-            | (ConnectionState::SpawnResponse, packet_id::PLAYER_AUTH_INPUT)
-            | (_, 0x081) => Vec::new(),
-            // Préférence d'interface du four (2193) : dragonfly l'ignore
-            // aussi (handler `nil`), le serveur n'a rien à en faire.
-            (_, packet_id::SET_PLAYER_FURNACE_OPTIONS) => Vec::new(),
+            | (ConnectionState::SpawnResponse, packet_id::PLAYER_AUTH_INPUT) => Vec::new(),
+            (_, packet_id::CLIENT_CACHE_STATUS) => self.handle_client_cache_status(reader),
+            (ConnectionState::InGame, packet_id::POSITION_TRACKING_DB_CLIENT_REQUEST) => {
+                self.handle_position_tracking_request(reader)
+            }
+            // Options d'affichage gardées avec le joueur (`screen_options.rs`).
+            (_, packet_id::SET_PLAYER_INVENTORY_OPTIONS) => {
+                self.handle_set_player_inventory_options(reader)
+            }
+            (_, packet_id::SET_PLAYER_FURNACE_OPTIONS) => {
+                self.handle_set_player_furnace_options(reader)
+            }
             // Paquets C→S de 2225 sans effet serveur, ignorés comme dragonfly
             // (`session.go`, handlers `nil`) : la recette du tailleur de pierre
             // est relue dans l'ItemStackRequest, le reste ne concerne pas un

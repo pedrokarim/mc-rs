@@ -16,6 +16,7 @@ use std::net::SocketAddr;
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{PlayerList, PlayerListAdd, RemoveEntity};
+use mc_rs_proto::packets::tracking::PlayerLocation;
 use mc_rs_raknet::protocol::datagram::Reliability;
 use mc_rs_raknet::RakNetServer;
 
@@ -102,9 +103,27 @@ fn send(
     raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
 }
 
-/// Arrivée d'un joueur : il reçoit la liste des joueurs déjà en jeu (PMMP `syncPlayerList`, sa propre entrée
+/// Hauteur des yeux d'un joueur que BDS 1.26.70.3 n'a pas encore placé (32768 + 1,62), celle de son StartGame.
+const UNPLACED_EYE_Y: f32 = 32_769.62;
+
+fn player_location(subject: &Connection, position: [f32; 3]) -> Vec<u8> {
+    PlayerLocation {
+        target_unique_id: subject.entity_unique_id,
+        position: Some(position),
+    }
+    .encode()
+}
+
+/// Arrivée d'un joueur : il reçoit la liste des joueurs déjà en jeu (PMMP `syncPlayerList`, sa propre entrée
 /// est partie avant l'apparition) et les autres reçoivent son entrée (`onPlayerAdded`). Les entités suivent au
 /// prochain [`sync`].
+///
+/// `PlayerLocation` comme BDS 1.26.70.3 (`paquets-du-client/couleurs-des-joueurs`, huit arrivées) : chaque joueur
+/// déjà là reçoit la position du nouveau, pas encore placé (son x et son z, y à 32769,62), et le nouveau reçoit
+/// la position des yeux de chacun des autres.
+// shortcut: PlayerLocation envoyé à l'arrivée seulement ; BDS en envoie aussi en jeu (position, puis « caché »
+// quand un joueur passe dans le Nether, `survie-regles`), règle à relever avec un harnais qui éloigne le
+// second joueur et le fait changer de dimension
 pub fn on_join(
     connections: &mut HashMap<SocketAddr, Connection>,
     raknet: &mut RakNetServer,
@@ -118,10 +137,19 @@ pub fn on_join(
         entries: vec![list_entry(joined)],
     }
     .encode();
+    let joined_location = player_location(
+        joined,
+        [joined.position[0], UNPLACED_EYE_Y, joined.position[2]],
+    );
     let others: Vec<PlayerListAdd> = connections
         .iter()
         .filter(|(a, c)| **a != addr && c.is_in_game())
         .map(|(_, c)| list_entry(c))
+        .collect();
+    let other_locations: Vec<Vec<u8>> = connections
+        .iter()
+        .filter(|(a, c)| **a != addr && c.is_in_game())
+        .map(|(_, c)| player_location(c, c.position))
         .collect();
     if !others.is_empty() {
         let list = PlayerList {
@@ -131,6 +159,9 @@ pub fn on_join(
         .encode();
         if let Some(conn) = connections.get_mut(&addr) {
             send(raknet, &addr, conn, packet_id::PLAYER_LIST, &list);
+            for location in &other_locations {
+                send(raknet, &addr, conn, packet_id::PLAYER_LOCATION, location);
+            }
         }
     }
     for (other_addr, other) in connections.iter_mut() {
@@ -141,6 +172,13 @@ pub fn on_join(
                 other,
                 packet_id::PLAYER_LIST,
                 &joined_entry,
+            );
+            send(
+                raknet,
+                other_addr,
+                other,
+                packet_id::PLAYER_LOCATION,
+                &joined_location,
             );
         }
     }

@@ -221,7 +221,10 @@
         {"join": {"name": "Juliet", "stay": true}},
         {"wait": "1s"}
       ],
-      "compare": [{"packets": ["PlayerList"], "each": "Entries", "fields": ["ActionType", "Username", "PlayerColour", "BuildPlatform"], "order": "set"}]
+      "compare": [
+        {"packets": ["PlayerList"], "each": "Entries", "fields": ["ActionType", "Username", "PlayerColour", "BuildPlatform"], "order": "set"},
+        {"packets": ["PlayerLocation"], "fields": ["Type"], "order": "any"}
+      ]
     }
   ]
 }

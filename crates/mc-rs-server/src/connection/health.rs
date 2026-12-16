@@ -385,6 +385,13 @@ impl Connection {
             return;
         }
         self.player.last_damage = Some(source.clone());
+        // BDS 1.26.70.3 : type de l'attaquant au blessé, avant le recul (suites `survie-combat`, `entites`).
+        if let Some(actor_type) = source.attacker.as_ref().and_then(attacker_actor_type) {
+            self.player.out.to_self.push((
+                packet_id::SET_LAST_HURT_BY,
+                mc_rs_proto::packets::combat::set_last_hurt_by(actor_type),
+            ));
+        }
         if source.final_damage() > 0.0 && source.cause != DamageCause::Suicide {
             let mut center = self.feet_position();
             center[1] += 0.9;
@@ -814,17 +821,10 @@ impl Connection {
     // shortcut: variante de l'instigateur 0 (relevé pour un zombie) et mort hors raid, à relever sur BDS pour un
     // mob à variantes (chat, cheval) et pendant un raid
     fn player_died_event(&self) -> Vec<u8> {
-        use crate::player::damage::AttackerKind;
         let damage = self.player.last_damage.as_ref();
         let instigator = damage
             .and_then(|d| d.attacker.as_ref())
-            .and_then(|attacker| match &attacker.kind {
-                AttackerKind::Player { .. } => crate::actor_types::value("minecraft:player"),
-                AttackerKind::Mob { actor_type } | AttackerKind::Object { actor_type } => {
-                    crate::actor_types::value(actor_type)
-                }
-                AttackerKind::Firework => crate::actor_types::value("minecraft:fireworks_rocket"),
-            })
+            .and_then(attacker_actor_type)
             .unwrap_or(crate::actor_types::UNDEFINED);
         mc_rs_proto::packets::telemetry::PlayerDiedEvent {
             actor_unique_id: self.entity_unique_id,
@@ -1163,6 +1163,10 @@ impl Connection {
         .with_seen_credits(self.seen_credits)
         .with_unique_id(self.entity_unique_id)
         .with_spawn_point(self.spawn_dimension, self.spawn_anchor)
+        .with_screen_options(
+            self.screen_options.saved_inventory(),
+            self.screen_options.saved_furnaces(),
+        )
     }
 
     /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
@@ -2171,6 +2175,19 @@ fn coprime_step(count: i64) -> i64 {
         count - 1
     } else {
         17
+    }
+}
+
+/// Type complet (`ActorType`, drapeaux compris) de l'attaquant, tel que BDS l'envoie dans `SetLastHurtBy` et
+/// dans la statistique `PlayerDied`.
+fn attacker_actor_type(attacker: &crate::player::damage::Attacker) -> Option<i32> {
+    use crate::player::damage::AttackerKind;
+    match &attacker.kind {
+        AttackerKind::Player { .. } => crate::actor_types::value("minecraft:player"),
+        AttackerKind::Mob { actor_type } | AttackerKind::Object { actor_type } => {
+            crate::actor_types::value(actor_type)
+        }
+        AttackerKind::Firework => crate::actor_types::value("minecraft:fireworks_rocket"),
     }
 }
 

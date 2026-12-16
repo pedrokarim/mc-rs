@@ -18,6 +18,7 @@ use super::chunk_cache::{ChunkCache, SharedStorage};
 use super::default_spawn::DefaultSpawn;
 use super::player_roster::PlayerRoster;
 use super::portal_records::PortalRecords;
+use super::position_tracking::PositionTracking;
 
 /// Identifiant de générateur pour chaque dimension : celui de l'Overworld vient de la configuration, le Nether et
 /// l'End ont toujours le leur (voir `ChunkCache::ensure_chunk_loaded`).
@@ -38,6 +39,8 @@ pub struct Worlds {
     end: Arc<Mutex<ChunkCache>>,
     /// Portails du Nether connus, toutes dimensions.
     portals: Arc<Mutex<PortalRecords>>,
+    /// Magnétites des boussoles liées, toutes dimensions.
+    position_tracking: Arc<Mutex<PositionTracking>>,
     /// Joueurs en jeu et leur sommeil.
     roster: PlayerRoster,
     /// Point d'apparition de l'Overworld quand le monde n'en a pas, cherché hors de la boucle.
@@ -50,6 +53,7 @@ impl Worlds {
         let storage = ChunkCache::open_shared_storage(world_dir);
         let mut worlds = Self::from_shared_storage(storage, seed, overworld_generator);
         worlds.portals = Arc::new(Mutex::new(PortalRecords::load(Some(world_dir))));
+        worlds.position_tracking = Arc::new(Mutex::new(PositionTracking::load(Some(world_dir))));
         worlds
     }
 
@@ -72,6 +76,7 @@ impl Worlds {
             nether: mk(NETHER_GENERATOR, 1),
             end: mk(END_GENERATOR, 2),
             portals: Arc::new(Mutex::new(PortalRecords::load(None))),
+            position_tracking: Arc::new(Mutex::new(PositionTracking::load(None))),
             roster: PlayerRoster::default(),
             default_spawn: Arc::default(),
         }
@@ -93,6 +98,10 @@ impl Worlds {
 
     pub fn portals(&self) -> &Arc<Mutex<PortalRecords>> {
         &self.portals
+    }
+
+    pub fn position_tracking(&self) -> &Arc<Mutex<PositionTracking>> {
+        &self.position_tracking
     }
 
     pub fn roster(&self) -> &PlayerRoster {

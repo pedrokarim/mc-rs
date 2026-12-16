@@ -1143,6 +1143,45 @@ entrées de métadonnées, celui de mc-rs 11. L'entonnoir, le distributeur, le d
 ne sont pas relevés, et mc-rs les traite comme le four. Pendant la cuisson, le four de BDS renvoie d'autres cases,
 que le banc ne compare pas une à une (`postes/four` passe).
 
+### Paquets restants
+
+Relevés du 16 décembre 2026 sur BDS 1.26.70.3, dans les relevés des suites où le banc les avait vus. Le format de
+chaque paquet vient du schéma Mojang du tag `v1.26.70`, croisé avec gophertunnel ; un test de mc-rs-proto relit les
+octets de BDS.
+
+`SetLastHurtBy` part au joueur touché par une entité, juste avant le recul : coup de zombie, de squelette, de
+joueur, projectile du blaze, du ghast, du shulker, de la brise ou du wither. Il porte le type complet de l'attaquant,
+drapeaux compris (zombie 199456, joueur 319), et pour un projectile celui du tireur.
+
+`SetPlayerInventoryOptions`, puis un `SetPlayerFurnaceOptions` par type de four (four, haut fourneau, fumoir),
+partent juste après `AvailableCommands`, et seulement pour un joueur dont la sauvegarde existe : reconnexion,
+redémarrage, jamais une première connexion (aucun dans la suite `connexion`). Sans choix du joueur, BDS envoie
+l'onglet de gauche 5 et celui de droite 2 pour l'inventaire, l'onglet 4 pour les fours. mc-rs garde ce que le
+client envoie dans la sauvegarde du joueur et le lui renvoie à la connexion suivante.
+
+Boussole et magnétite (`objets/sur-bloc-compass`). Une boussole cliquée sur une magnétite devient
+`lodestone_compass` avec l'entier `trackingHandle` (1 pour la première magnétite). Le joueur reçoit, dans cet ordre,
+`PositionTrackingDBServerBroadcast` (action 0, NBT `dim`, `id` en `0x00000001`, `pos`, `status` 0, `version` 1),
+tout l'inventaire, puis le son `lodestone_compass.link_compass_to_lodestone` au centre du bloc. Quand la magnétite
+est remplacée (`/fill` du harnais suivant), BDS envoie au même tick l'action 1 avec `status` 2. mc-rs garde les
+magnétites suivies dans `worlds/<monde>/position_tracking.json` et répond à `PositionTrackingDBClientRequest`.
+
+`PlayerLocation` (`paquets-du-client/couleurs-des-joueurs`, huit arrivées). Pendant la connexion d'un joueur,
+avant son `StartGame`, chaque joueur déjà là reçoit sa position à la hauteur 32769,62 : BDS ne l'a pas encore
+placé (32768 + 1,62). Le nouveau reçoit ensuite, après les `AddPlayer`, la position des yeux de chacun des autres.
+BDS en envoie aussi en jeu, sans règle relevée : une position pendant `survie-regles/creeper-decroissance`, l'état
+« caché » (type 1, sans position) quand le joueur passe dans le Nether (`lit-nether`). mc-rs ne fait que l'échange
+de l'arrivée.
+
+`ContainerRegistryCleanup` part toutes les 300 ticks environ avec les conteneurs de sacs disparus (conteneur 63,
+identifiants dynamiques 0, 1, 2… dans l'ordre de création) ; rien quand la liste est vide. mc-rs-proto l'encode,
+le serveur ne l'envoie pas encore : il viendra avec le registre des sacs. `ClientCacheStatus` arrive du client une
+fois à la connexion ; mc-rs le lit et envoie toujours les chunks entiers, sans cache de blobs.
+
+Écarts restants. BDS place les yeux à 201,62 et mc-rs à 201,61998 (un dernier bit de différence, arrondi f32 de sa
+position). Avec une seule boussole et une seule magnétite relevées, mc-rs garde pour une magnétite déjà suivie
+son identifiant, lie une seule boussole d'un tas et envoie `Destroy` à tous les joueurs.
+
 ### Limites du banc
 
 - Le bot joue le client comme `scenario.go` : il acquitte chaque `MovePlayer` par le drapeau

@@ -249,6 +249,22 @@ impl Login {
     }
 }
 
+/// `ClientCacheStatus` (C→S, 129) : le client dit, une fois à la connexion, s'il sait recevoir les chunks par le
+/// cache de blobs. Schéma Mojang `ClientCacheStatusPacketPayload.json` (un booléen), gophertunnel
+/// `client_cache_status.go`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientCacheStatus {
+    pub enabled: bool,
+}
+
+impl ClientCacheStatus {
+    pub fn decode(r: &mut ProtoReader) -> Result<Self, crate::io::reader::ProtoReadError> {
+        Ok(Self {
+            enabled: r.read_bool()?,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

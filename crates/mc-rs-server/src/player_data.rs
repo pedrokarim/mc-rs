@@ -88,6 +88,31 @@ pub struct PlayerSaveData {
     /// Ancre de réapparition qui porte ce point, s'il vient d'une ancre.
     #[serde(default)]
     pub spawn_anchor: Option<[i32; 3]>,
+    /// Onglets et disposition de l'inventaire (`SetPlayerInventoryOptions`), absents des sauvegardes antérieures.
+    #[serde(default)]
+    pub inventory_options: Option<SavedInventoryOptions>,
+    /// Options de chaque type de four (`SetPlayerFurnaceOptions`).
+    #[serde(default)]
+    pub furnace_options: Vec<SavedFurnaceOptions>,
+}
+
+/// Options de l'inventaire choisies par le joueur, champs de `SetPlayerInventoryOptions`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedInventoryOptions {
+    pub left_tab: i32,
+    pub right_tab: i32,
+    pub filtering: bool,
+    pub inventory_layout: i32,
+    pub crafting_layout: i32,
+}
+
+/// Options d'un type de four choisies par le joueur, champs de `SetPlayerFurnaceOptions`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedFurnaceOptions {
+    pub furnace_type: u8,
+    pub left_tab: i32,
+    pub filtering: bool,
+    pub layout: i32,
 }
 
 /// XP, nourriture, effets, feu et air d'un joueur sauvegardé.
@@ -138,6 +163,8 @@ impl Default for PlayerSaveData {
             unique_id: None,
             spawn_dimension: 0,
             spawn_anchor: None,
+            inventory_options: None,
+            furnace_options: Vec::new(),
         }
     }
 }
@@ -321,7 +348,20 @@ impl PlayerSaveData {
             unique_id: None,
             spawn_dimension: 0,
             spawn_anchor: None,
+            inventory_options: None,
+            furnace_options: Vec::new(),
         }
+    }
+
+    /// Options d'affichage de l'inventaire et des fours.
+    pub fn with_screen_options(
+        mut self,
+        inventory: SavedInventoryOptions,
+        furnaces: Vec<SavedFurnaceOptions>,
+    ) -> Self {
+        self.inventory_options = Some(inventory);
+        self.furnace_options = furnaces;
+        self
     }
 
     /// Ajoute l'XP, la nourriture, les effets, le feu et l'air.

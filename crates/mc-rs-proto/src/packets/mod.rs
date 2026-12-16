@@ -6,11 +6,13 @@ pub mod entity;
 pub mod forms;
 pub mod login;
 pub mod maps;
+pub mod options;
 pub mod player;
 pub mod presentation;
 pub mod requests;
 pub mod station;
 pub mod telemetry;
+pub mod tracking;
 pub mod world;
 
 /// Packet IDs for Minecraft Bedrock protocol version 924.
@@ -116,6 +118,15 @@ pub mod packet_id {
     /// Options d'affichage du four choisies par le joueur (2193, C→S et S→C ;
     /// gophertunnel `IDSetPlayerFurnaceOptions`, Cloudburst ID 351).
     pub const SET_PLAYER_FURNACE_OPTIONS: u32 = 0x15F;
+    /// Paquets relevés chez BDS 1.26.70.3 et ajoutés avec le chantier « Paquets restants » (schéma
+    /// `MinecraftPacketIds.json`, tag `v1.26.70`).
+    pub const SET_LAST_HURT_BY: u32 = 0x60;
+    pub const CLIENT_CACHE_STATUS: u32 = 0x81;
+    pub const POSITION_TRACKING_DB_SERVER_BROADCAST: u32 = 0x99;
+    pub const POSITION_TRACKING_DB_CLIENT_REQUEST: u32 = 0x9A;
+    pub const SET_PLAYER_INVENTORY_OPTIONS: u32 = 0x133;
+    pub const CONTAINER_REGISTRY_CLEANUP: u32 = 0x13D;
+    pub const PLAYER_LOCATION: u32 = 0x146;
     /// Paquets C→S ajoutés en 2225 (schéma `MinecraftPacketIds.json`,
     /// gophertunnel `packet/id.go`, CloudburstProtocol `Bedrock_v2225`) :
     /// recette choisie dans le tailleur de pierre (354), annulation de

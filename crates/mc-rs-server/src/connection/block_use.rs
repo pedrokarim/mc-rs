@@ -121,6 +121,12 @@ impl Connection {
                 self.request_end_crystal(interaction, responses);
                 return;
             }
+            "minecraft:compass" | "minecraft:lodestone_compass"
+                if crate::block::state::short_name(clicked_id) == "lodestone" =>
+            {
+                self.link_compass_to_lodestone(clicked, slot, responses);
+                return;
+            }
             _ => {}
         }
         if self.try_use_bucket(interaction, responses) || self.try_fill_bottle(interaction) {
