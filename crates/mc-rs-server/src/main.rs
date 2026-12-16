@@ -1064,6 +1064,36 @@ async fn main() {
                         }
                     }
                 }
+                // Sacs disparus : ContainerRegistryCleanup toutes les 300 ticks (`bundle.rs`).
+                if world_gametick_fired {
+                    let held = connections.values().flat_map(|conn| {
+                        let inv = &conn.inventory;
+                        inv.slots
+                            .iter()
+                            .chain(&inv.armor)
+                            .chain([&inv.offhand, &inv.cursor])
+                            .chain(&inv.craft_grid)
+                            .chain(&inv.trade_input)
+                            .chain(&inv.window)
+                            .chain(&inv.station)
+                            .map(|wrapper| &wrapper.item)
+                            .chain(&inv.ender_chest)
+                    });
+                    let on_ground = item_entities.all().map(|entity| &entity.item);
+                    if let Some(payload) = crate::bundle::cleanup_tick(held.chain(on_ground)) {
+                        for (addr, conn) in connections.iter_mut() {
+                            if !conn.is_in_game() {
+                                continue;
+                            }
+                            let packet = conn.encode_compressed_packet(
+                                mc_rs_proto::packets::packet_id::CONTAINER_REGISTRY_CLEANUP,
+                                &payload,
+                            );
+                            let prepared = conn.prepare_for_send(packet);
+                            raknet.send_to_session(addr, prepared, Reliability::ReliableOrdered, true);
+                        }
+                    }
+                }
                 for (dimension, center, radius) in effects.explosions {
                     tnt_minecarts.on_explosion(dimension, center, radius);
                     crate::object_entities::blast(
