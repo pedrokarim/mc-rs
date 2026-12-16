@@ -51,7 +51,7 @@ func capture(args []string) {
 			})
 		},
 	}
-	conn, err := dialer.Dial(*network, *addr)
+	conn, err := dialXBL(dialer, *network, *addr, 30*time.Second)
 	if err != nil {
 		log.Fatalf("connexion : %v", err)
 	}

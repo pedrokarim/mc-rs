@@ -87,13 +87,13 @@ func openBlockSession(addr, name, out, exe, tokenPath string) *blockSession {
 			log.Fatalf("authentification : %v", err)
 		}
 		for attempt := 1; attempt <= 3; attempt++ {
-			if s.conn, err = (minecraft.Dialer{TokenSource: src}).DialTimeout("nethernet", addr, time.Minute); err == nil {
+			if s.conn, err = dialXBL(minecraft.Dialer{TokenSource: src}, "nethernet", addr, time.Minute); err == nil {
 				break
 			}
 			log.Printf("connexion, essai %d : %v", attempt, err)
 		}
 	} else {
-		s.conn, err = minecraft.Dialer{IdentityData: login.IdentityData{DisplayName: name}}.Dial("raknet", addr)
+		s.conn, err = dialXBL(minecraft.Dialer{IdentityData: login.IdentityData{DisplayName: name}}, "raknet", addr, 30*time.Second)
 	}
 	if err != nil {
 		s.stopServer()

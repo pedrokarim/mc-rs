@@ -375,7 +375,7 @@ func (b *botSession) redial(pause time.Duration) string {
 		b.recMu.Lock()
 		first := len(b.records)
 		b.recMu.Unlock()
-		if conn, err = dialer.DialTimeout(network, addr, time.Minute); err == nil {
+		if conn, err = dialXBL(dialer, network, addr, time.Minute); err == nil {
 			break
 		}
 		log.Printf("[%s] reconnexion, essai %d : %v", b.target, attempt, err)

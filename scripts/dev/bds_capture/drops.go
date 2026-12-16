@@ -270,7 +270,7 @@ func drops(args []string) {
 	// La connexion NetherNet expire parfois (« context deadline exceeded ») : trois essais.
 	var conn *minecraft.Conn
 	for attempt := 1; attempt <= 3; attempt++ {
-		if conn, err = (minecraft.Dialer{TokenSource: src}).DialTimeout(*network, *addr, time.Minute); err == nil {
+		if conn, err = dialXBL(minecraft.Dialer{TokenSource: src}, *network, *addr, time.Minute); err == nil {
 			break
 		}
 		log.Printf("connexion, essai %d : %v", attempt, err)

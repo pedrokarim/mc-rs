@@ -147,7 +147,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 	var err error
 	// La connexion NetherNet expire parfois : trois essais (comme `drops`).
 	for attempt := 1; attempt <= 3; attempt++ {
-		if b.conn, err = dialer.DialTimeout(network, addr, time.Minute); err == nil {
+		if b.conn, err = dialXBL(dialer, network, addr, time.Minute); err == nil {
 			break
 		}
 		log.Printf("[%s] connexion, essai %d : %v", target, attempt, err)

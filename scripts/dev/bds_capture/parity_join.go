@@ -52,7 +52,7 @@ func (b *botSession) joinAttempt(j joinStep) string {
 	if j.Protocol != 0 {
 		dialer.Protocol = announcedProtocol{Protocol: minecraft.DefaultProtocol, id: j.Protocol}
 	}
-	conn, err := dialer.DialTimeout(network, addr, 15*time.Second)
+	conn, err := dialXBL(dialer, network, addr, 15*time.Second)
 	if err != nil {
 		return "connexion de " + j.Name + " refusée"
 	}

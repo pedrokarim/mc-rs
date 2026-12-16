@@ -316,7 +316,7 @@ func scenario(args []string) {
 	}
 	var conn *minecraft.Conn
 	for attempt := 1; attempt <= 3; attempt++ {
-		if conn, err = dialer.DialTimeout(*network, *addr, time.Minute); err == nil {
+		if conn, err = dialXBL(dialer, *network, *addr, time.Minute); err == nil {
 			break
 		}
 		log.Printf("connexion, essai %d : %v", attempt, err)
