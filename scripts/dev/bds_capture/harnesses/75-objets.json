@@ -27020,7 +27020,7 @@
           "hotbar": 0
         },
         {
-          "command": "/summon pig 2.5 200 0.5"
+          "command": "/summon pig 2.5 200 0.5 minecraft:spawn_adult"
         },
         {
           "wait": "200ms"
@@ -27285,7 +27285,7 @@
           "hotbar": 0
         },
         {
-          "command": "/summon strider 2.5 200 0.5"
+          "command": "/summon strider 2.5 200 0.5 spawn_adult"
         },
         {
           "wait": "200ms"

@@ -571,7 +571,11 @@ def entity_use_harness(item, cat):
     if item in ("carrot_on_a_stick", "warped_fungus_on_a_stick"):
         # Zone remise à neuf pour le cochon : celui de BDS se noyait dans l'eau laissée par un harnais précédent et
         # mourait avant d'être sellé. L'arpenteur ne se noie pas, et BDS ne le relevait plus après la remise à neuf.
-        steps = [*prelude(item == "carrot_on_a_stick"), give("saddle"), give(item), {"hotbar": 0}, cmd(f"/summon {mob} 2.5 200 0.5"),
+        # Adulte forcé : `/summon` donne un petit arpenteur une fois sur deux et un porcelet une fois sur vingt
+        # (`minecraft:entity_spawned` de strider.json et pig.json, bedrock-samples 1.26.70.3), qui ne se sellent pas.
+        adult = {"strider": "spawn_adult", "pig": "minecraft:spawn_adult"}[mob]
+        steps = [*prelude(item == "carrot_on_a_stick"), give("saddle"), give(item), {"hotbar": 0},
+                 cmd(f"/summon {mob} 2.5 200 0.5 {adult}"),
                  wait("200ms"), {"interact": f"minecraft:{mob}"}, wait("300ms"), {"hotbar": 1},
                  {"interact": f"minecraft:{mob}"}, wait("500ms"), {"use_air": True}]
         description = f"{mob} sellé, monté, puis {item} utilisé : monture, accélération, usure."

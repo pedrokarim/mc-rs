@@ -515,11 +515,20 @@ Mise en place, dans le champ `prepare` de chaque harnais :
 - le cochon qui reçoit la selle, la laisse ou l'étiquette est immobilisé par Lenteur 255 : celui de BDS sortait
   parfois de portée avant le clic. Seul le drapeau ou le champ que l'objet change est comparé ;
 - les objets jetés sont ramassés sur deux cases, une seconde chacune : la vitesse du jet est tirée au hasard et
-  un objet passait parfois la case unique de départ.
+  un objet passait parfois la case unique de départ ;
+- le cochon et l'arpenteur à seller sont invoqués adultes (`minecraft:spawn_adult`, `spawn_adult`) : `/summon` donne
+  un porcelet une fois sur vingt et un petit arpenteur une fois sur deux, qui ne se sellent pas. Le cochon de la
+  carotte a de plus une zone remise à neuf : celui de BDS se noyait dans l'eau d'un harnais précédent ;
+- la carte vide n'écoute les sons qu'autour du joueur : le coffre-fort laissé par `sur-bloc-trial_key` ferme son
+  volet pendant ce harnais chez BDS.
 
 Le banc a deux options de plus pour ces comparaisons (« Ajouter un harnais ») : `present`, pour les métadonnées
 envoyées par morceaux, et `bits`, pour ne garder que le drapeau d'entité que l'objet change (mc-rs pose NO_AI sur ses
 mobs et BDS lève Moving quand le mob marche).
+
+`names_only` vaut aussi pour la comparaison `blocks` (liane des cavernes d'âge tiré au hasard), et le numéro
+`bundle_id` d'un sac est remplacé par `$bundle` dans le texte de l'inventaire : c'est un compteur du serveur, qui
+dépend des sacs donnés avant, selon que le harnais tourne seul ou dans la suite.
 
 Corrigé dans mc-rs :
 
@@ -545,16 +554,33 @@ Le 15 décembre 2026 : 234 harnais sur 335. Dans l'inventaire, les 436 objets �
 (pile et usage identiques à BDS), 184 « fait » (ingrédients : pile, jet et ramassage identiques) et 104 « partiel » ;
 un harnais qui groupe plusieurs objets ne compte un échec que contre les objets que son détail nomme.
 
+Le 16 décembre 2026 (neuf passes de 40 harnais, voir [`inventaire/banc-objets.md`](inventaire/banc-objets.md)) :
+332 harnais sur 335. Corrigé ce jour-là, d'après les relevés de BDS 1.26.70.3 et les fichiers d'entité et d'objet de
+bedrock-samples :
+
+- coussins posés, seaux à créature (poissons, axolotl, têtard, cube de soufre), seau de neige poudreuse, harnais du
+  ghast heureux, armure de loup portée avec son son ;
+- juke-box et disques (suite `juke-box`, 26 harnais) : son à poignée, `RecordStarted`, titre affiché, disque éjecté
+  au clic suivant ou à la casse, son arrêté par `ClientboundUpdateSoundData`, signal du comparateur propre à chaque
+  disque, tuile vidée par `/setblock` et `/fill` ;
+- boussole liée à une magnétite (travail de la session des paquets), avec en plus la position demandée par le
+  client ;
+- fiole inquiétante (Mauvais présage 100 minutes, sans particules), ragoût suspect (effet ajouté puis modifié),
+  canne à pêche (pas d'usure au lancer, `FishingHookId`, sons du lancer), carotte et champignon sur un bâton
+  (accélération, usure de 2 sur le cochon et de 1 sur l'arpenteur, canne rendue à la casse), lianes de baies
+  lumineuses d'âge tiré au hasard, ficelle posée suspendue, terre labourée gardée sous la gousse de sarracénie,
+  boule de glace et charge de vent lancées, fusée et étoile de feu d'artifice avec leur NBT ;
+- sacs : `bundle_id` posé par `/give`, `ContainerRegistryCleanup` toutes les 300 ticks pour les sacs disparus.
+
 Écarts restants (objets « partiel » dans l'inventaire) :
 
-- absents de mc-rs : sacs (identifiant `bundle_id` du `/give` et usage), carte remplie (`map_uuid`), harnais du
-  ghast heureux, coussins, disques et juke-box, seaux à créature (poissons, axolotl, têtard, cube de soufre), seau
-  de neige poudreuse, clés des épreuves et coffre-fort, boule de glace et charge de vent lancées, accélération de
-  la carotte et du champignon sur un bâton ;
-- sons absents : armure de loup portée, aimantation de la boussole, carte vide, canne à pêche, arbalète, trident ;
-- fusée ramassée sans sa NBT `FireworksItem`, pinceau sans progression, ficelle posée, gousse de sarracénie (la
-  terre labourée redevient de la terre), âge tiré au hasard des lianes de baies lumineuses, effet de la fiole
-  inquiétante, effets du ragoût suspect autres que le coquelicot.
+- usage des 17 sacs : leur contenu n'est pas fait, et la suite n'a pas de harnais d'usage pour eux ;
+- pinceau : BDS joue `brush`, puis passe le sable suspect à `brushed_progress` 1 avec une tuile `BrushableBlock` ;
+  rien chez mc-rs ;
+- clés des épreuves : BDS ouvre le coffre-fort (`unlocking`, puis `ejecting`) ou refuse la clé sinistre
+  (`vault.insert_item_fail`) ; rien chez mc-rs ;
+- la charge de vent n'a ni imprécision de tir ni souffle à l'impact ; l'impact de la boule de glace et de la charge
+  n'est pas relevé ;
 - intermittent : BDS refuse parfois la laisse au cochon immobilisé. Les objets ramassés qui manquaient de temps en
   temps dans l'inventaire du bot (un ou deux harnais `ramassage-*` par passe) venaient du banc, pas de mc-rs : voir
   « Déroulement d'une suite ».

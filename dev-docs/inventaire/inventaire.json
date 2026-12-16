@@ -4,11 +4,11 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 77,
+   "vérifié": 79,
    "fait": 93,
    "partiel": 0,
    "à évaluer": 49,
-   "absent": 4
+   "absent": 2
   },
   "Commandes": {
    "vérifié": 24,
@@ -25,8 +25,8 @@
    "absent": 5
   },
   "Entités": {
-   "vérifié": 52,
-   "fait": 76,
+   "vérifié": 54,
+   "fait": 74,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 1
@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 241,
-   "fait": 187,
-   "partiel": 97,
+   "vérifié": 317,
+   "fait": 188,
+   "partiel": 20,
    "à évaluer": 0,
    "absent": 0
   },
@@ -421,9 +421,9 @@
   {
    "domain": "Paquets",
    "id": "SetActorLink (41)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_ACTOR_LINK)",
-   "evidence": ""
+   "evidence": "banc : objets/sur-entite-carrot_on_a_stick"
   },
   {
    "domain": "Paquets",
@@ -1149,9 +1149,9 @@
   {
    "domain": "Paquets",
    "id": "PositionTrackingDBClientRequest (154)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (POSITION_TRACKING_DB_CLIENT_REQUEST)",
-   "evidence": ""
+   "evidence": "banc : objets/sur-bloc-compass"
   },
   {
    "domain": "Paquets",
@@ -1541,8 +1541,8 @@
   {
    "domain": "Paquets",
    "id": "ContainerRegistryCleanup (317)",
-   "status": "absent",
-   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; BDS l'utilise (banc : 12 paquet(s), suites objets)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (CONTAINER_REGISTRY_CLEANUP)",
    "evidence": ""
   },
   {
@@ -1639,8 +1639,8 @@
   {
    "domain": "Paquets",
    "id": "RecordStarted (352)",
-   "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 23 paquet(s), suites objets)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (RECORD_STARTED)",
    "evidence": ""
   },
   {
@@ -3270,9 +3270,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:strider",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : objets/sur-entite-warped_fungus_on_a_stick"
   },
   {
    "domain": "Entités",
@@ -3424,9 +3424,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:wolf",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Neutral »",
-   "evidence": ""
+   "evidence": "banc : objets/equipement-de-monture-wolf_armor"
   },
   {
    "domain": "Entités",
@@ -8381,7 +8381,7 @@
    "domain": "Blocs",
    "id": "minecraft:jukebox",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
+   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -14036,9 +14036,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:axolotl_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-axolotl_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-axolotl_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-01, banc : objets/seau-axolotl_bucket"
   },
   {
    "domain": "Objets",
@@ -14142,15 +14142,15 @@
    "domain": "Objets",
    "id": "minecraft:black_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-02 : inventaire : [19] : BDS = \"fenêtre 0, slot 19 : minecraft:black_bundle x1 (nbt map[bundle_id:0])\", mc-rs = \"fenêtre 0, slot 19 : minecraft:black_bundle x1\" (2 é)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-02"
   },
   {
    "domain": "Objets",
    "id": "minecraft:black_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-black_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-black_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/pose-d-entite-black_cushion"
   },
   {
    "domain": "Objets",
@@ -14162,9 +14162,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:black_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-black_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/equipement-de-monture-black_harness"
   },
   {
    "domain": "Objets",
@@ -14198,15 +14198,15 @@
    "domain": "Objets",
    "id": "minecraft:blue_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-03 : inventaire : [8] : BDS = \"fenêtre 0, slot 8 : minecraft:blue_bundle x1 (nbt map[bundle_id:2])\", mc-rs = \"fenêtre 0, slot 8 : minecraft:blue_bundle x1\" (2 écarts)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-03"
   },
   {
    "domain": "Objets",
    "id": "minecraft:blue_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-blue_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/pose-d-entite-blue_cushion"
   },
   {
    "domain": "Objets",
@@ -14225,9 +14225,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:blue_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-blue_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : objets/equipement-de-monture-blue_harness"
   },
   {
    "domain": "Objets",
@@ -14324,15 +14324,15 @@
    "domain": "Objets",
    "id": "minecraft:brown_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-04 : inventaire : [12] : BDS = \"fenêtre 0, slot 12 : minecraft:brown_bundle x1 (nbt map[bundle_id:4])\", mc-rs = \"fenêtre 0, slot 12 : minecraft:brown_bundle x1\" (2 é)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:brown_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-brown_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-brown_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : objets/pose-d-entite-brown_cushion"
   },
   {
    "domain": "Objets",
@@ -14351,9 +14351,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:brown_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-brown_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/equipement-de-monture-brown_harness"
   },
   {
    "domain": "Objets",
@@ -14373,7 +14373,7 @@
    "domain": "Objets",
    "id": "minecraft:bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = \"fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])\", mc-rs = \"fenêtre 0, slot 9 : minecraft:bundle x1\" (2 écarts))",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-05"
   },
   {
@@ -14407,9 +14407,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:carrot_on_a_stick",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
-   "evidence": "banc : objets/sur-entite-carrot_on_a_stick"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/sur-entite-carrot_on_a_stick"
   },
   {
    "domain": "Objets",
@@ -14554,9 +14554,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:cod_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-cod_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-07, banc : objets/seau-cod_bucket"
   },
   {
    "domain": "Objets",
@@ -14793,15 +14793,15 @@
    "domain": "Objets",
    "id": "minecraft:cyan_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = \"fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])\", mc-rs = \"fenêtre 0, slot 14 : minecraft:cyan_bundle x1\" (2 éca)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-09"
   },
   {
    "domain": "Objets",
    "id": "minecraft:cyan_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-cyan_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-cyan_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/pose-d-entite-cyan_cushion"
   },
   {
    "domain": "Objets",
@@ -14813,9 +14813,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:cyan_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-cyan_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/equipement-de-monture-cyan_harness"
   },
   {
    "domain": "Objets",
@@ -15023,9 +15023,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:empty_map",
-   "status": "partiel",
-   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
-   "evidence": "banc : objets/dans-le-vide-empty_map"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/dans-le-vide-empty_map"
   },
   {
    "domain": "Objets",
@@ -15149,23 +15149,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:firework_rocket",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [2] : BDS = \"fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])\", mc-rs = \"fenêtre 0, slot 2 : mine)",
-   "evidence": "banc : objets/pile-13"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/sur-bloc-firework_rocket"
   },
   {
    "domain": "Objets",
    "id": "minecraft:firework_star",
-   "status": "partiel",
-   "detail": "ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [2] : BDS = \"fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])\", mc-rs = \"fenêtre 0, slot 2 : mine ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {\"compound\":{\"FireworkColor\":{\"byte_array\":[0]},\"FireworkFade\":{\"byte_a)",
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
    "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
    "domain": "Objets",
    "id": "minecraft:fishing_rod",
-   "status": "partiel",
-   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-fishing_rod : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
-   "evidence": "banc : objets/dans-le-vide-fishing_rod"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-13, banc : objets/dans-le-vide-fishing_rod"
   },
   {
    "domain": "Objets",
@@ -15275,9 +15275,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:glow_berries",
-   "status": "partiel",
-   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=16]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
-   "evidence": "banc : objets/nourriture-plante-glow_berries"
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-14, banc : objets/nourriture-glow_berries, banc : objets/nourriture-plante-glow_berries"
   },
   {
    "domain": "Objets",
@@ -15430,15 +15430,15 @@
    "domain": "Objets",
    "id": "minecraft:gray_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1\" (4 écart)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-16"
   },
   {
    "domain": "Objets",
    "id": "minecraft:gray_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-gray_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/pose-d-entite-gray_cushion"
   },
   {
    "domain": "Objets",
@@ -15450,23 +15450,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:gray_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-gray_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/equipement-de-monture-gray_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:gray_bundle x1\" (4 écart)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-16"
   },
   {
    "domain": "Objets",
    "id": "minecraft:green_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-green_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-green_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/pose-d-entite-green_cushion"
   },
   {
    "domain": "Objets",
@@ -15597,9 +15597,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:ice_ball",
-   "status": "partiel",
-   "detail": "objet qu'on lance, écart avec BDS (projectile-ice_ball : entités créées : 1 valeur(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/projectile-ice_ball"
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-17, banc : objets/projectile-ice_ball"
   },
   {
    "domain": "Objets",
@@ -15751,9 +15751,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:lead",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
-   "evidence": "banc : objets/sur-entite-lead"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : objets/sur-entite-lead"
   },
   {
    "domain": "Objets",
@@ -15801,15 +15801,15 @@
    "domain": "Objets",
    "id": "minecraft:light_blue_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-19 : inventaire : [19] : BDS = \"fenêtre 0, slot 19 : minecraft:light_blue_bundle x1 (nbt map[bundle_id:14])\", mc-rs = \"fenêtre 0, slot 19 : minecraft:light_blue_bund)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-19"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-light_blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-light_blue_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/pose-d-entite-light_blue_cushion"
   },
   {
    "domain": "Objets",
@@ -15821,23 +15821,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-light_blue_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/equipement-de-monture-light_blue_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle )",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-20"
   },
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-light_gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-light_gray_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/pose-d-entite-light_gray_cushion"
   },
   {
    "domain": "Objets",
@@ -15849,23 +15849,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-light_gray_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/equipement-de-monture-light_gray_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:light_gray_bundle )",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-20"
   },
   {
    "domain": "Objets",
    "id": "minecraft:lime_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-lime_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-lime_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/pose-d-entite-lime_cushion"
   },
   {
    "domain": "Objets",
@@ -15877,9 +15877,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:lime_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-lime_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : objets/equipement-de-monture-lime_harness"
   },
   {
    "domain": "Objets",
@@ -15913,15 +15913,15 @@
    "domain": "Objets",
    "id": "minecraft:magenta_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-21 : inventaire : [3] : BDS = \"fenêtre 0, slot 3 : minecraft:magenta_bundle x1 (nbt map[bundle_id:20])\", mc-rs = \"fenêtre 0, slot 3 : minecraft:magenta_bundle x1\" (2)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-21"
   },
   {
    "domain": "Objets",
    "id": "minecraft:magenta_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-magenta_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-magenta_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/pose-d-entite-magenta_cushion"
   },
   {
    "domain": "Objets",
@@ -15933,9 +15933,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:magenta_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-magenta_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : objets/equipement-de-monture-magenta_harness"
   },
   {
    "domain": "Objets",
@@ -16045,163 +16045,163 @@
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_11",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_11 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_11"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_11"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_13",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_13 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_13"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_5",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_5 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_5"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_5"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_blocks",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_blocks : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_blocks"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_blocks"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_bounce",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_bounce : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_bounce"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_bounce"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_cat",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_cat : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_cat"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-22, banc : objets/disque-music_disc_cat"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_chirp",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_chirp : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_chirp"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_chirp"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_creator",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_creator : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_creator"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_creator"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_creator_music_box",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_creator_music_box : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_creator_music_box"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_creator_music_box"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_far",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_far : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_far"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_far"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_flurry",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_flurry : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_flurry"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_flurry"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_lava_chicken",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_lava_chicken : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_lava_chicken"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_lava_chicken"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_mall",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_mall : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_mall"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_mall"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_mellohi",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_mellohi : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_mellohi"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_mellohi"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_otherside",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_otherside : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_otherside"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_otherside"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_pigstep",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_pigstep : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_pigstep"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_pigstep"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_precipice",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_precipice : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_precipice"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_precipice"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_relic",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_relic : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_relic"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-23, banc : objets/disque-music_disc_relic"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_stal",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_stal : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_stal"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/disque-music_disc_stal"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_strad",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_strad : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_strad"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/disque-music_disc_strad"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_tears",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_tears : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_tears"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/disque-music_disc_tears"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_wait",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_wait : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_wait"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/disque-music_disc_wait"
   },
   {
    "domain": "Objets",
    "id": "minecraft:music_disc_ward",
-   "status": "partiel",
-   "detail": "disque, écart avec BDS (disque-music_disc_ward : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/disque-music_disc_ward"
+   "status": "vérifié",
+   "detail": "disque : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-24, banc : objets/disque-music_disc_ward"
   },
   {
    "domain": "Objets",
@@ -16381,9 +16381,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:ominous_bottle",
-   "status": "partiel",
-   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-ominous_bottle : MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/dans-le-vide-ominous_bottle"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise dans le vide : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/dans-le-vide-ominous_bottle"
   },
   {
    "domain": "Objets",
@@ -16396,15 +16396,15 @@
    "domain": "Objets",
    "id": "minecraft:orange_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-26 : inventaire : [9] : BDS = \"fenêtre 0, slot 9 : minecraft:orange_bundle x1 (nbt map[bundle_id:22])\", mc-rs = \"fenêtre 0, slot 9 : minecraft:orange_bundle x1\" (2 é)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-26"
   },
   {
    "domain": "Objets",
    "id": "minecraft:orange_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-orange_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-orange_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/pose-d-entite-orange_cushion"
   },
   {
    "domain": "Objets",
@@ -16416,9 +16416,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:orange_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-orange_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/equipement-de-monture-orange_harness"
   },
   {
    "domain": "Objets",
@@ -16529,15 +16529,15 @@
    "domain": "Objets",
    "id": "minecraft:pink_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-27 : inventaire : [8] : BDS = \"fenêtre 0, slot 8 : minecraft:pink_bundle x1 (nbt map[bundle_id:24])\", mc-rs = \"fenêtre 0, slot 8 : minecraft:pink_bundle x1\" (2 écart)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-27"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pink_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-pink_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-pink_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/pose-d-entite-pink_cushion"
   },
   {
    "domain": "Objets",
@@ -16549,16 +16549,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:pink_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-pink_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/equipement-de-monture-pink_harness"
   },
   {
    "domain": "Objets",
    "id": "minecraft:pitcher_pod",
-   "status": "partiel",
-   "detail": "graine, écart avec BDS (graine-pitcher_pod : blocs [1 198 -1] → [3 202 1] : [21] : BDS = \"2 199 0 minecraft:farmland[moisturized_amount=0]\", mc-rs = \"2 199 0 minecraft:dirt\")",
-   "evidence": "banc : objets/graine-pitcher_pod"
+   "status": "vérifié",
+   "detail": "graine : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : objets/graine-pitcher_pod"
   },
   {
    "domain": "Objets",
@@ -16633,9 +16633,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:powder_snow_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-powder_snow_bucket : blocs [1 198 -1] → [3 202 1] : [21] : BDS = \"2 199 0 minecraft:powder_snow\", mc-rs = \"2 199 0 minecraft:air\" (4 écarts))",
-   "evidence": "banc : objets/seau-powder_snow_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-28, banc : objets/seau-powder_snow_bucket"
   },
   {
    "domain": "Objets",
@@ -16668,9 +16668,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:pufferfish_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-pufferfish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-pufferfish_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/seau-pufferfish_bucket"
   },
   {
    "domain": "Objets",
@@ -16697,15 +16697,15 @@
    "domain": "Objets",
    "id": "minecraft:purple_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-29 : inventaire : [4] : BDS = \"fenêtre 0, slot 4 : minecraft:purple_bundle x1 (nbt map[bundle_id:26])\", mc-rs = \"fenêtre 0, slot 4 : minecraft:purple_bundle x1\" (2 é)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-29"
   },
   {
    "domain": "Objets",
    "id": "minecraft:purple_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-purple_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-purple_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/pose-d-entite-purple_cushion"
   },
   {
    "domain": "Objets",
@@ -16717,9 +16717,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:purple_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-purple_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : objets/equipement-de-monture-purple_harness"
   },
   {
    "domain": "Objets",
@@ -16809,15 +16809,15 @@
    "domain": "Objets",
    "id": "minecraft:red_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-30 : inventaire : [5] : BDS = \"fenêtre 0, slot 5 : minecraft:red_bundle x1 (nbt map[bundle_id:28])\", mc-rs = \"fenêtre 0, slot 5 : minecraft:red_bundle x1\" (2 écarts))",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-30"
   },
   {
    "domain": "Objets",
    "id": "minecraft:red_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-red_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-red_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/pose-d-entite-red_cushion"
   },
   {
    "domain": "Objets",
@@ -16829,9 +16829,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:red_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-red_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : objets/equipement-de-monture-red_harness"
   },
   {
    "domain": "Objets",
@@ -16885,9 +16885,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:salmon_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-salmon_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-salmon_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-31, banc : objets/seau-salmon_bucket"
   },
   {
    "domain": "Objets",
@@ -17186,9 +17186,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:string",
-   "status": "partiel",
-   "detail": "objet qui pose un bloc, écart avec BDS (pose-de-bloc-string : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:trip_wire[attached_bit=0,disarmed_bit=0,minecraft:connection_east=0,minecraft:connection_north=0,)",
-   "evidence": "banc : objets/pose-de-bloc-string"
+   "status": "vérifié",
+   "detail": "objet qui pose un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-33, banc : objets/pose-de-bloc-string"
   },
   {
    "domain": "Objets",
@@ -17207,9 +17207,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:sulfur_cube_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-sulfur_cube_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (7 écarts))",
-   "evidence": "banc : objets/seau-sulfur_cube_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/seau-sulfur_cube_bucket"
   },
   {
    "domain": "Objets",
@@ -17221,9 +17221,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:suspicious_stew",
-   "status": "partiel",
-   "detail": "nourriture, écart avec BDS (nourriture-suspicious_stew : MobEffect : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
-   "evidence": "banc : objets/nourriture-suspicious_stew"
+   "status": "vérifié",
+   "detail": "nourriture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/nourriture-suspicious_stew"
   },
   {
    "domain": "Objets",
@@ -17235,9 +17235,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tadpole_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-tadpole_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-tadpole_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/seau-tadpole_bucket"
   },
   {
    "domain": "Objets",
@@ -17305,9 +17305,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tropical_fish_bucket",
-   "status": "partiel",
-   "detail": "seau, écart avec BDS (seau-tropical_fish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))",
-   "evidence": "banc : objets/seau-tropical_fish_bucket"
+   "status": "vérifié",
+   "detail": "seau : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/seau-tropical_fish_bucket"
   },
   {
    "domain": "Objets",
@@ -17389,9 +17389,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:warped_fungus_on_a_stick",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs (5 écarts))",
-   "evidence": "banc : objets/sur-entite-warped_fungus_on_a_stick"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/sur-entite-warped_fungus_on_a_stick"
   },
   {
    "domain": "Objets",
@@ -17425,15 +17425,15 @@
    "domain": "Objets",
    "id": "minecraft:white_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-35 : inventaire : [15] : BDS = \"fenêtre 0, slot 15 : minecraft:white_bundle x1 (nbt map[bundle_id:30])\", mc-rs = \"fenêtre 0, slot 15 : minecraft:white_bundle x1\" (2 )",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-35"
   },
   {
    "domain": "Objets",
    "id": "minecraft:white_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-white_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-white_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : objets/pose-d-entite-white_cushion"
   },
   {
    "domain": "Objets",
@@ -17445,9 +17445,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:white_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-white_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/equipement-de-monture-white_harness"
   },
   {
    "domain": "Objets",
@@ -17459,9 +17459,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:wind_charge",
-   "status": "partiel",
-   "detail": "objet qu'on lance, écart avec BDS (projectile-wind_charge : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (12 écarts))",
-   "evidence": "banc : objets/projectile-wind_charge"
+   "status": "vérifié",
+   "detail": "objet qu'on lance : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/projectile-wind_charge"
   },
   {
    "domain": "Objets",
@@ -17487,9 +17487,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:wolf_armor",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (5 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-wolf_armor"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-36, banc : objets/equipement-de-monture-wolf_armor"
   },
   {
    "domain": "Objets",
@@ -17551,15 +17551,15 @@
    "domain": "Objets",
    "id": "minecraft:yellow_bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (pile-37 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:yellow_bundle x1 (nbt map[bundle_id:32])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:yellow_bundle x1\" (2 é)",
+   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
    "evidence": "banc : objets/pile-37"
   },
   {
    "domain": "Objets",
    "id": "minecraft:yellow_cushion",
-   "status": "partiel",
-   "detail": "objet qui pose une entité, écart avec BDS (pose-d-entite-yellow_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))",
-   "evidence": "banc : objets/pose-d-entite-yellow_cushion"
+   "status": "vérifié",
+   "detail": "objet qui pose une entité : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-37, banc : objets/pose-d-entite-yellow_cushion"
   },
   {
    "domain": "Objets",
@@ -17571,9 +17571,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:yellow_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-yellow_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-37, banc : objets/equipement-de-monture-yellow_harness"
   },
   {
    "domain": "Objets",

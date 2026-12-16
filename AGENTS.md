@@ -203,9 +203,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   cases, mode alimenté, comparateur, clic accroupi, tuile renvoyée au
   chargement du chunk, casse ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Panneaux et étagères »)
 - Usage des 436 objets qui ne sont ni des blocs ni des œufs d'apparition mesuré contre BDS 1.26.70.3 par la suite
-  `objets` (234 harnais sur 335) : taille des piles, `/give`, ramassage, repas, lancers, pose, clics sur un bloc ou une
-  entité. Classement par usage dans `dev-docs/inventaire/objets.toml`, écarts restants (sacs, disques, coussins, seaux à
-  créature, clés des épreuves…) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Usage des objets »
+  `objets` (332 harnais sur 335) : taille des piles, `/give`, ramassage, repas, lancers, pose, clics sur un bloc ou une
+  entité ; juke-box et disques par la suite `juke-box` (26 sur 26). Classement par usage dans
+  `dev-docs/inventaire/objets.toml`, écarts restants (contenu des sacs, pinceau, clés des épreuves) :
+  [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Usage des objets »
 - Alambic et cartes mesurés contre BDS 1.26.70.3 : les 218 mélanges de l'alambic (suite `alambic`, 14 harnais sur
   14) ; carte vide, carte remplie, image demandée, copie, agrandissement et verrou à la table de cartographie, carte
   dans un cadre (suite `cartes`, 6 sur 6), pixels du terrain non comparés
