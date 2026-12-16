@@ -17,11 +17,29 @@ cd scripts\dev\bds_capture; $env:GOARCH = "amd64"; go build -o bds-capture.exe .
 scripts\dev\bds_capture\bds-capture.exe parity
 ```
 
-Sans option, toutes les suites de `scripts/dev/bds_capture/harnesses/` sont jouées (une vingtaine de minutes)
+Sans option, toutes les suites de `scripts/dev/bds_capture/harnesses/` sont jouées (2 h 42 pour 1 009 harnais le 16/12, BDS rejoué)
 et le tableau ci-dessous est réécrit. `-only commandes,mobs/cochons-errants` ne joue que des suites ou des
 harnais ; le rapport va alors dans `run/parity/results/rapport.md`, pour ne pas écraser le tableau complet avec
 un résultat partiel. Autres options : `bds-capture parity -h` (ports, chemins des serveurs, fichier du
 rapport).
+
+BDS ne rejoue pas une suite qui n'a pas changé depuis sa dernière passe : ses paquets, ses fenêtres et ses
+observations sont relus dans `run/parity/bds-cache/<suite>/`, BDS ne démarre pas et seul mc-rs joue. La clé d'un
+relevé couvre la suite telle qu'elle est jouée : réglages du monde, `setup`, puis chaque harnais joué, dans l'ordre et
+après le filtre `-only`, avec son `prepare`, ses étapes, son `settle`, son `expectDeath` et ses comparaisons vivantes
+(blocs, recensement, biomes, surface, inventaire, attributs, position : le bot les relève pendant le jeu). Y entrent
+aussi l'exécutable de BDS, celui de `bds-capture` (jeu du bot et format des observations), la palette de mc-rs et les
+ports du banc. Les harnais d'une suite partagent un bot et un monde, et l'état laissé par l'un sert au suivant : un
+harnais changé fait rejouer toute sa suite à BDS. Une comparaison de paquets se recalcule sur les paquets gardés, la
+modifier ne fait pas rejouer BDS. Un jeu `-only` a ses propres relevés (six gardés par suite). `-refresh-bds` fait
+rejouer BDS malgré le relevé, pour toutes les suites jouées ou celles de `-only`. Un tirage au hasard de BDS
+(fréquences, butin) reste celui de la passe gardée : sa comparaison le tolère déjà.
+
+BDS et mc-rs jouent chacun leur suite en même temps, avec un bot chacun. La suite `objets` (335 harnais) est passée
+de 76 min, quand mc-rs jouait après BDS (15/12), à 38 min (16/12). Avec le relevé gardé, elle prend encore 38 min :
+les attentes des harnais côté mc-rs fixent la durée, et le relevé épargne surtout le processeur et la mémoire que
+prend BDS. Il garde aussi une passe où BDS peinait (texte `multiplayer.serverPerformanceWarning` envoyé au joueur,
+ticks en retard) : `-refresh-bds` la refait.
 
 Ports : mc-rs 19145, BDS 19150 et 19151 (IPv6), 19152 pour la découverte NetherNet de BDS. Le monde de chaque
 serveur s'appelle `parity` et est recréé à chaque suite : `run/bds/worlds/parity/`, `run/parity/worlds/parity/`.
@@ -45,13 +63,23 @@ Pour chaque suite, `run/parity/results/<suite>/` garde de quoi rejouer l'analyse
    de la suite (`world`), triche permise, joueurs opérateurs, distance de vue 6, chunks calculés par le
    serveur (`client-side-chunk-generation-enabled=false` chez BDS, qui envoie alors des `LevelChunk` vides et
    répond aux `SubChunkRequest` du bot).
-2. Le bot se connecte à BDS (NetherNet), joue la mise en place (`setup`) puis chaque harnais ; ensuite il se
-   connecte à mc-rs (RakNet par défaut, NetherNet avec `-mcrs-network nethernet`, après un `op` à la console)
-   et rejoue exactement la même chose.
+2. Un bot se connecte à BDS (NetherNet) et joue la mise en place (`setup`) puis chaque harnais ; en même temps, un
+   second bot se connecte à mc-rs (RakNet par défaut, NetherNet avec `-mcrs-network nethernet`, après un `op` à la
+   console) et joue exactement la même chose. mc-rs rend opérateur le joueur que BDS a vu, dont le nom est gardé
+   dans `run/parity/bds-cache/account.json` : à la toute première passe, sans ce nom, BDS joue d'abord. Avec un
+   relevé gardé, seul le bot de mc-rs joue.
 3. La fenêtre d'un harnais va de sa première étape à la fin de son attente (`settle`, 1 s par défaut). La
    fenêtre `login` va de la connexion à 3 s après l'apparition.
 4. Les deux serveurs sont arrêtés (mc-rs est tué après 3 s : sa sauvegarde d'arrêt prend une trentaine de
    secondes et ne sert à rien ici).
+
+Le bot traite les paquets du serveur dans leur ordre d'arrivée. gophertunnel peut en inverser deux à la lecture
+(`ReadPacket`) quand le bot lit moins vite qu'ils n'arrivent : un paquet qui attendait dans sa file en est retiré pour
+être mis de côté, et une lecture qui passe entre les deux rend d'abord le suivant. mc-rs envoie, comme PMMP, deux
+`InventorySlot` par case changée (vide, puis le contenu) : inversés, la case restait vide dans le modèle du bot, et un
+objet ramassé sur neuf manquait de temps en temps dans la suite `objets`, plus souvent quand les deux serveurs jouent
+en même temps. Le bot décode donc lui-même les paquets que gophertunnel lui montre à leur arrivée (`PacketFunc`, dans
+`parity_order.go`), et `ReadPacket` ne sert plus qu'à vider la file.
 
 Le bot envoie un `PlayerAuthInput` toutes les 50 ms, comme un client immobile. Après son apparition, il annonce la fin de l'écran de chargement (`ServerBoundLoadingScreen`) comme le vrai client : sans elle, BDS ignore ses clics sur les blocs et ses demandes de pile. Une commande part en
 `CommandRequest` avec un UUID tiré du nom de la suite, du harnais et du rang de l'étape : il est le même pour
@@ -120,6 +148,18 @@ les villages s'étendent sur plus de 64 blocs). Le
 Un harnais peut aussi avoir sa propre mise en place, `prepare` : mêmes étapes, jouées avant l'ouverture de sa
 fenêtre et suivies de 600 ms d'attente. Ce qu'elles provoquent (son de `/give`, entités tuées, blocs posés par
 `/fill`) ne compte pas, et le premier paquet comparé est celui du geste mesuré.
+
+Le banc suit la vie du bot sur les deux serveurs : santé tombée à 0, `Respawn` à l'état 0 hors de la connexion,
+lecture de la connexion en échec. Un bot mort pendant un harnais fait échouer le harnais (« bot mort sur BDS »,
+« bot mort sur mc-rs »), puis il réapparaît avant le harnais suivant ; une connexion perdue donne « bot déconnecté
+de BDS » (ou de mc-rs) et le bot se reconnecte. Sans reconnexion possible, les harnais suivants de la suite
+échouent sans être joués. Un harnais qui tue le joueur exprès le déclare par `"expectDeath": true` : sa mort n'est
+pas un échec, et s'il n'a pas d'étape `respawn`, le bot reste mort pour le harnais suivant, qui mesure la
+réapparition (`joueur/mort` puis `joueur/reapparition`). Avant ce suivi, un bot tué par les poissons d'argent du
+harnais `infestes` ne faisait plus rien dans les harnais suivants, et le banc comparait du vide sans le dire. Le suivi
+fait aussi échouer `dimensions/mort-dans-le-nether` : à la réapparition, BDS envoie un `ChangeDimension` sans
+identifiant d'écran de chargement, le bot y répond et BDS le déconnecte (49, `UnexpectedPacket`). Le banc n'a pas de
+capture du vrai client qui montre sa réponse à ce paquet.
 
 Étapes (une action par entrée) :
 
@@ -504,9 +544,9 @@ un harnais qui groupe plusieurs objets ne compte un échec que contre les objets
 - fusée ramassée sans sa NBT `FireworksItem`, pinceau sans progression, ficelle posée, gousse de sarracénie (la
   terre labourée redevient de la terre), âge tiré au hasard des lianes de baies lumineuses, effet de la fiole
   inquiétante, effets du ragoût suspect autres que le coquelicot.
-- intermittents : après neuf objets ramassés dans le même tick, il manque parfois un objet dans l'inventaire que
-  le bot tient pour mc-rs, alors que mc-rs a envoyé ses neuf `TakeItemActor` et ses `InventorySlot` dans l'ordre (un ou
-  deux harnais `ramassage-*` par passe complète, jamais les mêmes, cause non trouvée) ; BDS refuse parfois la laisse au cochon immobilisé.
+- intermittent : BDS refuse parfois la laisse au cochon immobilisé. Les objets ramassés qui manquaient de temps en
+  temps dans l'inventaire du bot (un ou deux harnais `ramassage-*` par passe) venaient du banc, pas de mc-rs : voir
+  « Déroulement d'une suite ».
 
 ### Entités et mobs
 

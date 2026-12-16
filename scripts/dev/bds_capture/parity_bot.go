@@ -103,6 +103,10 @@ type botSession struct {
 	enchantOptions []int32
 	// surv : état des étapes de survie (parity_survival.go).
 	surv survivalState
+	// life : morts et connexion perdue (parity_life.go).
+	life lifeState
+	// feed : paquets reçus, passés à handle dans leur ordre d'arrivée (parity_order.go).
+	feed *packetFeed
 	// sneaking : joueur baissé ; sneakEdge : changement à signaler au prochain PlayerAuthInput (étape sneak).
 	sneaking  bool
 	sneakEdge bool
@@ -122,17 +126,19 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
 		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
 		stackResponses: map[int32]protocol.ItemStackResponse{}, itemBlocks: map[int32]int32{},
-		loggingIn: true,
+		loggingIn: true, feed: newPacketFeed(),
 	}
 	dialer := minecraft.Dialer{
 		TokenSource: src,
 		PacketFunc: func(h packet.Header, payload []byte, from, _ net.Addr) {
+			data := append([]byte(nil), payload...)
 			b.recMu.Lock()
 			b.records = append(b.records, dirRecord{
-				record: record{ms: b.ms(), id: h.PacketID, payload: append([]byte(nil), payload...)},
+				record: record{ms: b.ms(), id: h.PacketID, payload: data},
 				src:    from.String(),
 			})
 			b.recMu.Unlock()
+			b.feed.push(from.String(), h.PacketID, data)
 		},
 	}
 	if len(offlineName) > 0 {
@@ -174,6 +180,8 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 		b.itemNames[int32(e.RuntimeID)] = e.Name
 	}
 	b.surv.network, b.surv.addr, b.surv.token = network, addr, src
+	b.feed.open(b.remote, shieldID(gd.Items))
+	go b.dispatch()
 	go b.readLoop()
 	go b.tickLoop()
 	return b, nil
@@ -241,6 +249,7 @@ func (b *botSession) close() {
 	default:
 		close(b.closed)
 	}
+	b.feed.close()
 	b.conn.Close()
 }
 
@@ -258,23 +267,27 @@ func (b *botSession) split() (s2c, c2s []record) {
 	return
 }
 
+// readLoop vide la file de gophertunnel et repère la perte de la connexion ; handle reçoit les paquets dans
+// leur ordre d'arrivée par dispatch (parity_order.go).
 func (b *botSession) readLoop() {
+	conn := b.conn
 	for {
-		pk, err := b.conn.ReadPacket()
+		_, err := conn.ReadPacket()
 		if err != nil {
 			select {
 			case <-b.closed:
 			default:
 				log.Printf("[%s] lecture : %v", b.target, err)
+				b.noteDisconnect(conn, err)
 			}
 			return
 		}
-		b.handle(pk)
 	}
 }
 
 func (b *botSession) handle(pk packet.Packet) {
 	b.trackEntities(pk)
+	b.trackLife(pk)
 	switch p := pk.(type) {
 	case *packet.LevelChunk:
 		w := b.view(p.Dimension)

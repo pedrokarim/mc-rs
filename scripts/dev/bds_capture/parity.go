@@ -34,6 +34,8 @@ type parityConfig struct {
 	token       oauth2.TokenSource
 	palette     *blockPalette
 	bdsHashes   bool
+	// refreshBDS : BDS rejoue les suites même quand leur relevé est gardé (parity_cache.go).
+	refreshBDS bool
 }
 
 // targetRun : ce qu'un serveur a envoyé pendant la suite, et les observations vivantes de chaque harnais.
@@ -46,6 +48,7 @@ type targetRun struct {
 	packets  []decodedPacket
 	norm     *normalizer
 	steps    map[string][]string // incidents d'étapes par harnais
+	life     map[string]string   // bot mort ou déconnecté pendant le harnais (parity_life.go)
 }
 
 type harnessResult struct {
@@ -70,6 +73,7 @@ func parity(args []string) {
 	bdsUDP := fs.Int("bds-udp", 19152, "port UDP WebRTC de BDS (server-udp-ports)")
 	report := fs.String("report", "", "rapport Markdown (défaut : dev-docs/38-PARITE-BDS.md si toutes les suites sont jouées)")
 	tokenPath := fs.String("token", defaultTokenPath(), "jeton Microsoft enregistré (hors du dépôt)")
+	refreshBDS := fs.Bool("refresh-bds", false, "rejouer BDS même pour les suites dont le relevé est gardé (avec -only : celles-là seulement)")
 	fs.Parse(args)
 
 	r := *root
@@ -85,7 +89,8 @@ func parity(args []string) {
 			udpPort: *bdsUDP, levelName: "parity", viewDistance: 6},
 		mcrs: mcrsServer{exe: pick(*mcrsExe, "target/release/mc-rs-server.exe"), dir: pick(*mcrsDir, "run/parity"),
 			port: *mcrsPort, viewDistance: 6, world: "parity"},
-		bdsHashes: true,
+		bdsHashes:  true,
+		refreshBDS: *refreshBDS,
 	}
 	cfg.outDir = filepath.Join(cfg.mcrs.dir, "results")
 	var onlyList []string
@@ -192,16 +197,25 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 		return fail(err.Error())
 	}
 
+	// Relevé de BDS gardé : BDS ne démarre pas (parity_cache.go).
+	cache := newBDSCache(cfg, s)
+	var cached *targetRun
+	if !cfg.refreshBDS {
+		cached = cache.load(cfg, s, out)
+	}
 	var bds, mcrs *serverProc
 	var bdsErr, mcrsErr error
 	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		if bds, bdsErr = cfg.bds.start(s.World, filepath.Join(out, "bds.log")); bdsErr == nil {
-			bdsErr = bds.waitReady(3 * time.Minute)
-		}
-	}()
+	wg.Add(1)
+	if cached == nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if bds, bdsErr = cfg.bds.start(s.World, filepath.Join(out, "bds.log")); bdsErr == nil {
+				bdsErr = bds.waitReady(3 * time.Minute)
+			}
+		}()
+	}
 	go func() {
 		defer wg.Done()
 		if mcrs, mcrsErr = cfg.mcrs.start(s.World, filepath.Join(out, "mcrs.log"), nil); mcrsErr == nil {
@@ -234,8 +248,7 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 	}
 	lanAddrs["bds"] = fmt.Sprintf("127.0.0.1:%d", lanDiscoveryPort)
 	lanAddrs["mcrs"] = fmt.Sprintf("127.0.0.1:%d", mcrsLanPort(cfg.mcrs.port))
-	ref := playTarget(cfg, s, "bds", bds, bdsNetwork, bdsAddr, cfg.bdsHashes, out, "")
-	mine := playTarget(cfg, s, "mcrs", mcrs, mcrsNetwork, mcrsAddr, false, out, ref.opName())
+	ref, mine := playPair(cfg, s, cache, cached, bds, mcrs, bdsNetwork, bdsAddr, mcrsNetwork, mcrsAddr, out)
 
 	var results []harnessResult
 	for _, h := range s.Harnesses {
@@ -251,6 +264,7 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 			results = append(results, res)
 			continue
 		}
+		res.Diffs = lifeDiffs(h.Name, ref, mine)
 		// Un incident d'étape vu des deux côtés (une commande qui reste sans réponse chez BDS comme chez mc-rs)
 		// est un même comportement : seuls ceux d'un seul serveur sont des écarts.
 		seen := map[string]int{}
@@ -393,7 +407,9 @@ func toAny(items []any) any {
 
 // playTarget joue la suite contre un serveur.
 func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, network, addr string, hashes bool, out, opName string) *targetRun {
-	run := &targetRun{target: target, windows: map[string][2]uint64{}, live: map[string][]any{}, steps: map[string][]string{}}
+	run := &targetRun{target: target, windows: map[string][2]uint64{}, live: map[string][]any{}, steps: map[string][]string{},
+		life: map[string]string{}}
+	serverName := map[string]string{"bds": "BDS", "mcrs": "mc-rs"}[target]
 	if opName != "" {
 		server.console(fmt.Sprintf("op %q", opName), 3*time.Second)
 	}
@@ -428,7 +444,14 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 		}
 	}
 	time.Sleep(time.Second)
+	lost := ""
 	for _, h := range s.Harnesses {
+		if lost != "" {
+			// Bot perdu et reconnexion impossible : les harnais suivants ne sont pas joués.
+			run.life[h.Name] = lost
+			continue
+		}
+		mark := b.markLife()
 		for i, st := range h.Prepare {
 			id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/%s/prepare/%d", s.Suite, h.Name, i)))
 			if inc := playStep(b, server, st, id); inc != "" {
@@ -452,6 +475,15 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 				run.live[fmt.Sprintf("%s#%d", h.Name, i)] = liveObservation(b, c, cfg.palette)
 			}
 		}
+		if inc := b.lifeIncident(mark, h.ExpectDeath, serverName); inc != "" {
+			run.life[h.Name] = inc
+			log.Printf("[%s] %s : %s", target, h.Name, inc)
+		}
+		if inc := b.recoverBot(leavesDead(h)); inc != "" {
+			// L'erreur reste dans le journal : elle porte les adresses de la machine.
+			lost = "bot perdu sur " + serverName + " avant ce harnais, reconnexion impossible"
+			log.Printf("[%s] %s : %s", target, lost, inc)
+		}
 		log.Printf("[%s] %s joué", target, h.Name)
 	}
 	b.close()
@@ -460,14 +492,7 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 	writeRecords(filepath.Join(out, target+"_s2c.bin"), s2c)
 	writeRecords(filepath.Join(out, target+"_c2s.bin"), c2s)
 	run.packets = decodeRecords(s2c)
-	windows, _ := json.MarshalIndent(map[string]any{"login_end": run.loginEnd, "windows": run.windows}, "", "  ")
-	os.WriteFile(filepath.Join(out, target+"_windows.json"), windows, 0o644)
-	// Paquets de chaque fenêtre, normalisés, pour écrire ou déboguer un harnais (hors chunks, volumineux).
-	dumpWindow(filepath.Join(out, target+"_login.jsonl"), run.packets, 0, run.loginEnd, run.norm)
-	for _, h := range s.Harnesses {
-		w := run.windows[h.Name]
-		dumpWindow(filepath.Join(out, target+"_"+h.Name+".jsonl"), run.packets, w[0], w[1], run.norm)
-	}
+	dumpTarget(out, s, run)
 	return run
 }
 

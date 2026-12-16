@@ -257,6 +257,7 @@
     },
     {
       "name": "mort-dans-le-nether",
+      "expectDeath": true,
       "domain": "dimensions",
       "description": "Mort dans le Nether (/kill), réapparition au point d'apparition de l'Overworld où il pleut toujours : ChangeDimension au clic sur « Réapparaître », Respawn, compte des joueurs endormis, position.",
       "steps": [

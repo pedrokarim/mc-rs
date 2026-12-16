@@ -354,6 +354,8 @@ func (b *botSession) redial(pause time.Duration) string {
 	b.mu.Unlock()
 	b.conn.Close()
 	time.Sleep(pause)
+	// Les paquets de la nouvelle connexion attendent la remise à zéro du bot (feed.open plus bas).
+	b.feed.newConn()
 
 	oldRemote := b.remote
 	dialer := minecraft.Dialer{TokenSource: src, PacketFunc: b.recordPacket}
@@ -400,6 +402,7 @@ func (b *botSession) redial(pause time.Duration) string {
 	b.surv.entities, b.surv.falling = nil, false
 	b.loggingIn, b.respawnRequested, b.teleportAck = true, false, false
 	b.mu.Unlock()
+	b.feed.open(newRemote, shieldID(gd.Items))
 	go b.readLoop()
 	go b.tickLoop()
 	time.Sleep(3 * time.Second)
@@ -409,12 +412,14 @@ func (b *botSession) redial(pause time.Duration) string {
 
 // recordPacket enregistre un paquet de la connexion (PacketFunc du Dialer).
 func (b *botSession) recordPacket(h packet.Header, payload []byte, from, _ net.Addr) {
+	data := append([]byte(nil), payload...)
 	b.recMu.Lock()
 	b.records = append(b.records, dirRecord{
-		record: record{ms: b.ms(), id: h.PacketID, payload: append([]byte(nil), payload...)},
+		record: record{ms: b.ms(), id: h.PacketID, payload: data},
 		src:    from.String(),
 	})
 	b.recMu.Unlock()
+	b.feed.push(from.String(), h.PacketID, data)
 }
 
 // restartServer arrête le serveur par sa console (sauvegarde du monde), le relance sur le même monde et

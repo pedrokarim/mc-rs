@@ -111,6 +111,7 @@
     },
     {
       "name": "reapparition-au-lit",
+      "expectDeath": true,
       "domain": "survie",
       "description": "Mort puis réapparition : le joueur revient à côté du lit.",
       "steps": [

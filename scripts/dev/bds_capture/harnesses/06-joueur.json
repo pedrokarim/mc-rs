@@ -45,6 +45,7 @@
     },
     {
       "name": "mort",
+      "expectDeath": true,
       "domain": "joueur",
       "description": "/kill du joueur : message de mort, paquets de mort.",
       "settle": "2s",

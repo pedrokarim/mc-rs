@@ -98,6 +98,7 @@
     },
     {
       "name": "point-de-reapparition",
+      "expectDeath": true,
       "domain": "sauvegarde",
       "description": "Mort après le redémarrage : réapparition au point fixé avant (3, 200, 3).",
       "steps": [{"command": "/kill @s"}, {"wait": "2s"}, {"respawn": true}, {"wait": "3s"}],

@@ -39,6 +39,7 @@
     },
     {
       "name": "mort-par-kill",
+      "expectDeath": true,
       "domain": "evenements",
       "description": "/kill @s : statistique PlayerDied sans instigateur, cause 13.",
       "steps": [
@@ -53,6 +54,7 @@
     },
     {
       "name": "mort-par-chute",
+      "expectDeath": true,
       "domain": "evenements",
       "description": "Chute de 30 blocs sur la dalle : statistique PlayerDied sans instigateur, cause 5.",
       "steps": [
@@ -70,6 +72,7 @@
     },
     {
       "name": "mort-par-un-zombie",
+      "expectDeath": true,
       "domain": "evenements",
       "description": "/damage de 100 points porté par un zombie : statistique PlayerDied avec le type d'acteur du zombie.",
       "steps": [

@@ -215,6 +215,7 @@
     },
     {
       "name": "garde-inventaire",
+      "expectDeath": true,
       "domain": "regles",
       "description": "keepInventory à vrai : mort avec des galets et cinq niveaux ; rien ne tombe, tout est gardé.",
       "steps": [
@@ -241,6 +242,7 @@
     },
     {
       "name": "sans-message-de-mort",
+      "expectDeath": true,
       "domain": "regles",
       "description": "showDeathMessages à faux : mort sans message.",
       "steps": [
@@ -255,6 +257,7 @@
     },
     {
       "name": "reapparition-immediate",
+      "expectDeath": true,
       "domain": "regles",
       "description": "doImmediateRespawn à vrai, spawnRadius à 0 : mort puis réapparition au point du monde, dont la hauteur n'est pas fixée ; paquets Respawn.",
       "steps": [
@@ -278,6 +281,7 @@
     },
     {
       "name": "rayon-zero",
+      "expectDeath": true,
       "domain": "regles",
       "description": "spawnRadius à 0, point du monde en (0, 200, 6) : le joueur réapparaît sur ce bloc.",
       "steps": [
@@ -296,6 +300,7 @@
     },
     {
       "name": "rayon-deux",
+      "expectDeath": true,
       "domain": "regles",
       "description": "spawnRadius à 2, point du monde en (0, 200, 0) : réapparition sur une colonne tirée à deux blocs au plus du point, toutes sur la plateforme. La colonne tirée diffère d'un serveur à l'autre : la tolérance couvre la diagonale du carré, la hauteur reste exacte.",
       "steps": [
@@ -809,6 +814,7 @@
     },
     {
       "name": "ancre-nether",
+      "expectDeath": true,
       "domain": "regles",
       "description": "Ancre de réapparition à deux charges, utilisée main vide dans le Nether, deux fois : elle devient le point de réapparition ; mort plus loin, réapparition à côté d'elle, une charge prise.",
       "steps": [

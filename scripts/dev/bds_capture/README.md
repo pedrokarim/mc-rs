@@ -27,7 +27,7 @@ bds-capture blocks -addr 127.0.0.1:19141 -name blockbot -out blocks.jsonl -growt
 bds-capture blocks -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19176 -out blocks.jsonl
 bds-capture connections -bds <copie>/bedrock_server.exe -addr http://127.0.0.1:19256 -out bds-connections.jsonl
 bds-capture connections -addr 127.0.0.1:19249 -name blockbot -out mcrs-connections.jsonl
-bds-capture parity [-only <suite>[/<harnais>],…]
+bds-capture parity [-only <suite>[/<harnais>],…] [-refresh-bds]
 bds-capture load [-targets mcrs,bds] [-scenarios vol-30]
 bds-capture nethernet -target mcrs -n 300 -parallel 10
 ```
@@ -35,7 +35,13 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
 - `parity` joue les harnais de `harnesses/` contre BDS et contre mc-rs et écrit le tableau de
   [`dev-docs/38-PARITE-BDS.md`](../../../dev-docs/38-PARITE-BDS.md), qui décrit aussi le format des harnais. Code :
   `parity.go` (déroulement), `parity_server.go` (lancement des deux serveurs), `parity_bot.go` (client),
-  `parity_world.go` (chunks reçus), `parity_compare.go` (normalisation et comparaison), `parity_report.go`.
+  `parity_world.go` (chunks reçus), `parity_compare.go` (normalisation et comparaison), `parity_report.go`,
+  `parity_cache.go` (relevés de BDS gardés), `parity_life.go` (bot mort ou déconnecté) et `parity_order.go`
+  (paquets passés au bot dans leur ordre d'arrivée).
+  BDS ne rejoue une suite que si elle a changé depuis sa dernière passe (harnais joués, BDS, banc ou palette) :
+  sinon ses paquets sont relus dans `run/parity/bds-cache/<suite>/` et seul mc-rs joue. Quand BDS rejoue, les deux
+  serveurs jouent en même temps, chacun avec son bot. `-refresh-bds` fait rejouer BDS malgré le relevé gardé (avec
+  `-only`, pour les suites choisies seulement).
 - `load` mesure mc-rs et BDS sous charge (bots qui volent, mobs) : méthode et résultats dans
   [`dev-docs/40-PERFORMANCE.md`](../../../dev-docs/40-PERFORMANCE.md).
 - `genbench` compare le chargement des chunks de mc-rs et de BDS du point de vue d'un client, sur un monde neuf

@@ -152,6 +152,7 @@
     },
     {
       "name": "mort-et-objets",
+      "expectDeath": true,
       "domain": "joueur",
       "description": "Mort (/kill) avec 10 pierres taillées (pain retiré avant : l'ordre de ramassage de deux sortes d'objets, et donc leurs cases, change d'un lancement à l'autre) et 5 niveaux d'XP : objets et orbes lâchés dans la case de verre, réapparition au même point, tout ramassé.",
       "steps": [

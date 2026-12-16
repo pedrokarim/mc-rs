@@ -36,6 +36,9 @@ type harness struct {
 	Compare []compareSpec `json:"compare"`
 	// Attente après la dernière étape avant de fermer la fenêtre d'observation (défaut 1 s).
 	Settle string `json:"settle"`
+	// Le harnais tue le joueur exprès : sa mort n'est pas un échec, et le banc le laisse mort pour le harnais
+	// suivant (parity_life.go).
+	ExpectDeath bool `json:"expectDeath"`
 	// Blocs posés par les harnais précédents de la suite (parity_villages.go), lus avant tout filtre `-only`.
 	earlierBlocks []poiBlock
 }
