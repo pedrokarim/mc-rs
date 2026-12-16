@@ -70,6 +70,7 @@ impl Connection {
         self.pending_commands.push(super::PendingCommand {
             line: request.command_line,
             origin: Some(request.origin),
+            quiet: false,
         });
         Vec::new()
     }
@@ -137,6 +138,10 @@ impl Connection {
     pub(super) fn apply_gamemode(&mut self, mode: i32) -> Vec<Vec<u8>> {
         let previous = self.gamemode;
         self.gamemode = mode;
+        // PMMP `Player::setGamemode` : un mode sans vol arrête le vol.
+        if !matches!(mode, 1 | 3) {
+            self.player.flying = false;
+        }
         let mut responses = Vec::new();
 
         // Drapeaux de l'entité quand le joueur entre en spectateur (sans collision) ou en sort.

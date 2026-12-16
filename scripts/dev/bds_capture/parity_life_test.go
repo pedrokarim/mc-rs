@@ -88,3 +88,40 @@ func TestKeepRefusal(t *testing.T) {
 		t.Fatal("essai sans paquet compté comme refus")
 	}
 }
+
+// Étape send : les paquets du client se trouvent par leur nom gophertunnel, et "$self" devient l'identifiant du
+// joueur.
+func TestSendStep(t *testing.T) {
+	if _, ok := clientPackets["BlockPickRequest"]; !ok {
+		t.Fatal("BlockPickRequest absent des paquets du client")
+	}
+	cow := func(kind string) int64 {
+		if kind == "minecraft:cow" {
+			return 42
+		}
+		return 0
+	}
+	got := string(sendFields([]byte(`{"EntityRuntimeID":"$self","EntityUniqueID":"$self_unique","Target":"$unique:minecraft:cow"}`), 7, -3, cow))
+	if got != `{"EntityRuntimeID":7,"EntityUniqueID":-3,"Target":42}` {
+		t.Fatalf("champs : %s", got)
+	}
+}
+
+func TestZeroStateStack(t *testing.T) {
+	pal := &blockPalette{states: []string{"minecraft:cyan_terracotta", "minecraft:stone"}}
+	bot := &botSession{itemNames: map[int32]string{-732: "minecraft:cyan_terracotta", 1: "minecraft:stone"}}
+	n := &normalizer{palette: pal, bot: bot}
+	stack := func(id int64) map[string]any {
+		return map[string]any{"BlockRuntimeID": int64(0), "ItemType": map[string]any{"NetworkID": id}}
+	}
+	if got := n.tree("Stack", stack(-732)).(map[string]any)["BlockRuntimeID"]; got != "minecraft:cyan_terracotta" {
+		t.Fatalf("terre cuite cyan : %v", got)
+	}
+	if got := n.tree("Stack", stack(1)).(map[string]any)["BlockRuntimeID"]; got != int64(0) {
+		t.Fatalf("objet sans bloc : %v", got)
+	}
+	n.hashes = true
+	if got := n.tree("Stack", stack(-732)).(map[string]any)["BlockRuntimeID"]; got == "minecraft:cyan_terracotta" {
+		t.Fatalf("côté BDS, 0 n'est pas un état : %v", got)
+	}
+}

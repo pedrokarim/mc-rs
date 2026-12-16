@@ -22,10 +22,8 @@
 //!   (`writeItemInstance`) et PMMP (`ItemStackExtraData`) écrivent la NBT d'un
 //!   item. Ce sont les tags vanilla (`ench`, `Type`, `Fireworks`…) : sans eux,
 //!   les 125 livres enchantés seraient 125 livres identiques.
-//! - `block_properties` est ignoré : notre registre de blocs ne résout qu'un
-//!   nom vers son premier état (`BLOCKS.get`), pas un état précis. Les items
-//!   qui désignent un état particulier reçoivent le block runtime id de ce
-//!   premier état.
+//! - `block_properties` donne l'état exact du bloc de l'entrée, comme BDS (coffre tourné vers le nord,
+//!   feuille tombante du haut) ; une entrée sans ce champ n'a pas de bloc.
 
 use std::sync::LazyLock;
 
@@ -34,7 +32,6 @@ use mc_rs_proto::packets::player::ItemStack;
 use mc_rs_proto::packets::world::{item_user_data, CreativeGroupEntry, CreativeItemEntry};
 
 use crate::item_registry;
-use crate::world::block_registry::BLOCKS;
 
 const CREATIVE_ITEMS_NBT: &[u8] = include_bytes!("../data/creative_items.nbt");
 
@@ -78,6 +75,8 @@ pub struct OwnedItem {
 pub struct CreativeData {
     pub groups: Vec<OwnedGroup>,
     pub items: Vec<OwnedItem>,
+    /// État de bloc que BDS donne à chaque objet-bloc (première entrée de l'objet sans valeur auxiliaire).
+    pub block_states: std::collections::HashMap<i32, u32>,
     /// Entrées ignorées (nom inconnu du registre d'items ou groupe invalide).
     pub skipped: usize,
 }
@@ -140,6 +139,7 @@ fn parse_creative_data(root: &NbtCompound) -> CreativeData {
         .collect();
 
     let mut items = Vec::with_capacity(raw_items.len());
+    let mut block_states = std::collections::HashMap::new();
     let mut skipped = 0;
     for tag in raw_items {
         let Some(entry) = tag.as_compound() else {
@@ -165,6 +165,11 @@ fn parse_creative_data(root: &NbtCompound) -> CreativeData {
             skipped += 1;
             continue;
         };
+        if stack.meta == 0 {
+            if let Some(state) = entry_block_state(entry) {
+                block_states.entry(stack.item_id).or_insert(state);
+            }
+        }
         items.push(OwnedItem {
             // Identifiants à partir de 1, comme BDS 1.26.66.1 et dragonfly
             // (`session/player.go` : `uint32(index) + 1`).
@@ -177,8 +182,37 @@ fn parse_creative_data(root: &NbtCompound) -> CreativeData {
     CreativeData {
         groups,
         items,
+        block_states,
         skipped,
     }
+}
+
+/// État du bloc `name` (ou du bloc que pose l'objet `name`) avec les propriétés `properties`.
+fn block_state(name: &str, properties: &NbtCompound) -> Option<u32> {
+    let block = if crate::block::state::default_state(name).is_some() {
+        name.to_string()
+    } else {
+        crate::block::state::name(crate::block::interact::block_for_item(name)?).to_string()
+    };
+    let mut state = NbtCompound::new();
+    state.insert("name".to_string(), NbtTag::String(block));
+    state.insert("states".to_string(), NbtTag::Compound(properties.clone()));
+    crate::block::state::from_nbt(&state)
+}
+
+/// État de bloc d'une entrée (`block_properties`), `None` pour un objet qui n'est pas un bloc.
+fn entry_block_state(entry: &NbtCompound) -> Option<u32> {
+    let name = entry.get("name").and_then(NbtTag::as_string)?;
+    let properties = entry
+        .get("block_properties")
+        .and_then(NbtTag::as_compound)?;
+    block_state(name, properties)
+}
+
+/// État de bloc que BDS donne à l'objet `item_id` (coffre tourné vers le nord, piston vers le haut), relevé dans
+/// son contenu créatif ; BDS donne le même aux sorties de recettes.
+pub fn item_block_state(item_id: i32) -> Option<u32> {
+    CREATIVE_DATA.block_states.get(&item_id).copied()
 }
 
 /// Résout une entrée `{name, meta, nbt}` en pile réseau. `None` si le nom est
@@ -188,13 +222,9 @@ fn resolve_stack(entry: &NbtCompound) -> Option<OwnedStack> {
     let item_id = item_registry::network_id(name)?;
     // dragonfly lit `meta` en int16 et l'envoie en `uint32(meta)`.
     let meta = entry.get("meta").and_then(NbtTag::as_short).unwrap_or(0) as u32;
-    // Bloc → premier état connu pour ce nom (voir la limite en tête de module).
-    let brid = BLOCKS.get(name);
-    let block_runtime_id = if brid != BLOCKS.air && crate::inventory::is_block_item(item_id, name) {
-        brid as i32
-    } else {
-        0
-    };
+    // Bloc : l'état exact que BDS envoie (`block_properties`, présent seulement quand BDS donne un bloc), sous
+    // le nom de l'objet ou du bloc qu'il pose.
+    let block_runtime_id = entry_block_state(entry).map_or(0, |state| state as i32);
     let nbt_le = entry
         .get("nbt")
         .and_then(NbtTag::as_compound)

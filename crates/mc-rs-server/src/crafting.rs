@@ -53,9 +53,19 @@ const DESCRIPTOR_VARIANT_TYPED: u32 = 1;
 const DESCRIPTOR_NAME_ITEM: &str = "name";
 const DESCRIPTOR_NAME_TAG: &str = "item_tag";
 
-/// `RecipeUnlockingRequirement` : contexte AlwaysUnlocked (gophertunnel
-/// `RecipeUnlockContextAlwaysUnlocked`).
+/// `RecipeUnlockingRequirement` : contextes None (débloquée par ses ingrédients) et AlwaysUnlocked
+/// (gophertunnel `RecipeUnlockContextNone`, `RecipeUnlockContextAlwaysUnlocked`).
+const UNLOCK_CONTEXT_NONE: i32 = 0;
 const UNLOCK_CONTEXT_ALWAYS_UNLOCKED: i32 = 1;
+
+/// Condition de déblocage d'une recette dans le livre de recettes du client, reprise de BDS.
+#[derive(Debug, Clone)]
+pub enum RecipeUnlock {
+    /// Contexte None : le client débloque la recette quand le joueur obtient un de ces ingrédients.
+    Ingredients(Vec<RecipeIngredient>),
+    /// Autre contexte : 1 toujours débloquée, 2 joueur dans l'eau, 3 inventaire bien rempli.
+    Context(i32),
+}
 
 /// Priorité par défaut d'une recette sans origine BDS (PMMP
 /// `CraftingDataCache` hardcode 50 partout ; BDS va de -1 à 50).
@@ -77,6 +87,7 @@ pub struct RecipeInfo {
     pub uuid: [u8; 16],
     pub block: String,
     pub priority: i32,
+    pub unlock: RecipeUnlock,
 }
 
 impl Default for RecipeInfo {
@@ -87,6 +98,7 @@ impl Default for RecipeInfo {
             uuid: [0; 16],
             block: CRAFTING_TABLE.to_string(),
             priority: RECIPE_PRIORITY,
+            unlock: RecipeUnlock::Context(UNLOCK_CONTEXT_ALWAYS_UNLOCKED),
         }
     }
 }
@@ -468,10 +480,7 @@ impl CraftingManager {
     /// `blast_furnace` et `smoker` du manager ne sont pas envoyées.
     ///
     /// Chaque recette part avec son `RecipeInfo` (identifiant, UUID, bloc,
-    /// priorité, identifiant réseau), repris de BDS. La condition de déblocage
-    /// reste « toujours débloquée » : BDS en décrit une par recette (stockée
-    /// dans `bds.json`) mais débloque ensuite par le paquet UnlockedRecipes,
-    /// que mc-rs n'envoie pas.
+    /// priorité, identifiant réseau, condition de déblocage), repris de BDS.
     ///
     /// Les ingrédients désignent l'item par son identifiant texte : une recette
     /// dont un ingrédient n'a pas de nom dans le registre d'items est omise.
@@ -499,12 +508,15 @@ impl CraftingManager {
         // Vecteur 0 : shaped.
         let mut shaped = RecipeVector::new();
         for r in &self.shaped {
-            match encoder.resolve_all(&r.input) {
-                Some(input) => {
-                    encoder.encode_shaped_recipe(&mut shaped.body, r, &input);
+            match (
+                encoder.resolve_all(&r.input),
+                encoder.resolve_unlock(&r.info.unlock),
+            ) {
+                (Some(input), Some(unlock)) => {
+                    encoder.encode_shaped_recipe(&mut shaped.body, r, &input, &unlock);
                     shaped.count += 1;
                 }
-                None => skipped += 1,
+                _ => skipped += 1,
             }
         }
         shaped.write_to(&mut w);
@@ -707,6 +719,12 @@ enum WireIngredient<'a> {
     Tag { tag: &'a str, count: i32 },
 }
 
+/// Condition de déblocage prête pour le wire.
+enum WireUnlock<'a> {
+    Ingredients(Vec<WireIngredient<'a>>),
+    Context(i32),
+}
+
 /// Contexte d'encodage : résolution id réseau → identifiant texte (registre
 /// d'items en production, table fixe en test) et id réseau du bouclier.
 struct RecipeEncoder<'r> {
@@ -744,17 +762,27 @@ impl RecipeEncoder<'_> {
         ings.iter().map(|ing| self.resolve(ing)).collect()
     }
 
+    fn resolve_unlock<'a>(&self, unlock: &'a RecipeUnlock) -> Option<WireUnlock<'a>> {
+        Some(match unlock {
+            RecipeUnlock::Ingredients(ings) => WireUnlock::Ingredients(self.resolve_all(ings)?),
+            RecipeUnlock::Context(context) => WireUnlock::Context(*context),
+        })
+    }
+
     /// Un vecteur de recettes sans forme ; retourne aussi le nombre d'omises.
     fn shapeless_vector(&self, recipes: &[ShapelessRecipe]) -> (RecipeVector, usize) {
         let mut v = RecipeVector::new();
         let mut skipped = 0;
         for r in recipes {
-            match self.resolve_all(&r.ingredients) {
-                Some(input) => {
-                    self.encode_shapeless_recipe(&mut v.body, r, &input);
+            match (
+                self.resolve_all(&r.ingredients),
+                self.resolve_unlock(&r.info.unlock),
+            ) {
+                (Some(input), Some(unlock)) => {
+                    self.encode_shapeless_recipe(&mut v.body, r, &input, &unlock);
                     v.count += 1;
                 }
-                None => skipped += 1,
+                _ => skipped += 1,
             }
         }
         (v, skipped)
@@ -767,6 +795,7 @@ impl RecipeEncoder<'_> {
         w: &mut ProtoWriter,
         r: &ShapedRecipe,
         input: &[WireIngredient],
+        unlock: &WireUnlock,
     ) {
         write_recipe_id(w, &r.info);
         w.write_var_i32(r.width as i32);
@@ -785,7 +814,7 @@ impl RecipeEncoder<'_> {
         w.write_string(&r.info.block);
         w.write_var_i32(r.info.priority);
         w.write_bool(r.assume_symmetry);
-        write_always_unlocked(w);
+        write_unlock(w, unlock);
         w.write_var_u32(r.info.net_id); // recipeNetId
     }
 
@@ -798,6 +827,7 @@ impl RecipeEncoder<'_> {
         w: &mut ProtoWriter,
         r: &ShapelessRecipe,
         input: &[WireIngredient],
+        unlock: &WireUnlock,
     ) {
         write_recipe_id(w, &r.info);
         w.write_var_u32(input.len() as u32);
@@ -811,7 +841,7 @@ impl RecipeEncoder<'_> {
         w.write_uuid(&r.info.uuid);
         w.write_string(&r.info.block);
         w.write_var_i32(r.info.priority);
-        write_always_unlocked(w);
+        write_unlock(w, unlock);
         w.write_var_u32(r.info.net_id); // recipeNetId
     }
 
@@ -924,16 +954,25 @@ fn write_recipe_ingredient(w: &mut ProtoWriter, ing: &WireIngredient) {
     }
 }
 
-/// Pas de condition de déblocage : `bool hasUnlock = true`, contexte
-/// AlwaysUnlocked en VarInt32 zigzag (`02`), puis `bool false` (la liste
-/// d'ingrédients n'est présente que pour le contexte None). Octets `01 02 00`
-/// (gophertunnel `RecipeUnlockRequirement::Marshal`, Cloudburst
-/// `CraftingDataSerializer_v2168::writeRequirement`) ; même sémantique que le
-/// `bool true` de PMMP 1001.
-fn write_always_unlocked(w: &mut ProtoWriter) {
+/// Condition de déblocage : `bool hasUnlock = true`, contexte en VarInt32 zigzag, puis la liste d'ingrédients,
+/// optionnelle, présente pour le seul contexte None (Cloudburst `CraftingDataSerializer_v2168::writeRequirement`).
+/// Toujours débloquée : octets `01 02 00`.
+fn write_unlock(w: &mut ProtoWriter, unlock: &WireUnlock) {
     w.write_bool(true);
-    w.write_var_i32(UNLOCK_CONTEXT_ALWAYS_UNLOCKED);
-    w.write_bool(false);
+    match unlock {
+        WireUnlock::Ingredients(ings) => {
+            w.write_var_i32(UNLOCK_CONTEXT_NONE);
+            w.write_bool(true);
+            w.write_var_u32(ings.len() as u32);
+            for ing in ings {
+                write_recipe_ingredient(w, ing);
+            }
+        }
+        WireUnlock::Context(context) => {
+            w.write_var_i32(*context);
+            w.write_bool(false);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1056,6 +1095,26 @@ mod tests {
     /// hasUnlock + contexte AlwaysUnlocked (zigzag 1 = 0x02) + pas de liste.
     fn assert_always_unlocked(r: &mut ProtoReader) {
         assert_eq!(r.read_raw(3).unwrap(), vec![0x01, 0x02, 0x00]);
+    }
+
+    #[test]
+    fn unlock_by_ingredients_lists_them_after_context_none() {
+        let mut w = ProtoWriter::new();
+        let log = [RecipeIngredient::AnyMeta {
+            item_id: 5,
+            count: 1,
+        }];
+        let encoder = RecipeEncoder {
+            item_name: &test_item_name,
+            shield_id: None,
+        };
+        let unlock = RecipeUnlock::Ingredients(log.to_vec());
+        write_unlock(&mut w, &encoder.resolve_unlock(&unlock).unwrap());
+        let bytes = w.into_bytes();
+        let mut r = ProtoReader::new(&bytes);
+        assert_eq!(r.read_raw(4).unwrap(), vec![0x01, 0x00, 0x01, 0x01]);
+        assert_item_ingredient(&mut r, "minecraft:oak_log", RECIPE_INPUT_WILDCARD_META, 1);
+        assert_eq!(r.remaining(), 0);
     }
 
     #[test]

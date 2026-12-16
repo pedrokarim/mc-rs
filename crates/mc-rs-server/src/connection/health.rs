@@ -1125,6 +1125,12 @@ impl Connection {
             entity_unique_id: self.entity_unique_id,
             permission_level: if self.is_op { 2 } else { 1 },
             command_permission: if self.is_op { 1 } else { 0 },
+            build_platform: self.build_platform,
+            metadata: {
+                let mut metadata = self.player_metadata();
+                metadata.extend(mc_rs_proto::packets::player::add_player_extra_metadata());
+                metadata
+            },
         }
         .encode()
     }
@@ -1894,7 +1900,7 @@ impl Connection {
         .encode()
     }
 
-    fn player_metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
+    pub(crate) fn player_metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
         let name = self.display_name.clone().unwrap_or_default();
         let player = &self.player;
         // Spectateur : drapeaux du joueur sans collision, comme BDS 1.26.70.3 (`commandes/gamemode-spectator`).
@@ -1925,10 +1931,10 @@ impl Connection {
             flag::AFFECTED_BY_GRAVITY,
             !player.effects.has(EffectKind::Levitation),
         );
-        let mut flags2 = 0i64;
+        let mut flags2 = entity_flags::PLAYER_BASE_2;
         set(&mut flags2, flag::BLOCKING - 64, player.blocking);
 
-        let mut md = player_metadata(&name, flags);
+        let mut md = player_metadata(&name, flags, self.player_index);
         let mut put = |key: u32, ty: u32, value: MetadataValue| match md
             .iter_mut()
             .find(|(k, _, _)| *k == key)

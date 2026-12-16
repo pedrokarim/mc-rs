@@ -50,13 +50,26 @@ pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.62;
 pub(super) use crate::world::default_spawn::find_surface_in_loaded_world;
 
 impl Connection {
+    /// Paquets d'avant l'apparition, dans l'ordre de BDS 1.26.70.3 (harnais `connexion/paquets-de-connexion`) :
+    /// joueurs endormis, entrée du joueur dans la liste, horloge, structures, StartGame, registres, réglages et
+    /// capacités, liste et capacités renvoyées, biomes, entités, brouillard, caméras, attributs, créatif,
+    /// garnitures, inventaire, case de barre, recettes. AvailableCommands part ensuite de la boucle principale,
+    /// suivi de `after_commands_packets`.
     pub(super) fn send_pre_spawn_packets(&mut self) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
 
-        // Compte des joueurs endormis, premier paquet du lot de StartGame chez BDS 1.26.66.1.
-        self.worlds.roster().join(self.entity_runtime_id);
+        // Compte des joueurs endormis, premier paquet du lot de StartGame chez BDS.
+        let rank = self.worlds.roster().join(self.entity_runtime_id);
+        self.list_colour = crate::world::player_roster::PlayerRoster::list_colour(rank);
+        self.player_index = rank as i32 + 1;
         let sleeping = self.sleeping_players_packet();
         responses.push(self.encode_compressed_packet(packet_id::LEVEL_EVENT_GENERIC, &sleeping));
+
+        // Le joueur dans la liste des joueurs, avant StartGame comme chez BDS, renvoyé après les règles de jeu.
+        let player_list = self.self_player_list();
+        if !super::prespawn_debug_empty("playerlist") {
+            responses.push(self.encode_compressed_packet(packet_id::PLAYER_LIST, &player_list));
+        }
 
         // Horloge du monde : état avant StartGame, registre après ItemRegistry (ordre de BDS, voir
         // `world_clock`).
@@ -116,23 +129,54 @@ impl Connection {
         responses.push(
             self.encode_compressed_packet(packet_id::ITEM_REGISTRY, item_registry::payload()),
         );
+        // Point de réapparition du joueur. Sans point propre, BDS 1.26.70.3 envoie un point indéfini : positions
+        // `i32::MIN`, dimension 3 (harnais `connexion/paquets-de-connexion`).
+        // shortcut: point propre (lit, ancre) non relevé à la connexion, rien n'est envoyé ; à mesurer avec un
+        // joueur qui se reconnecte après avoir dormi
+        if !self.has_personal_spawn {
+            let spawn = SetSpawnPosition {
+                spawn_type: 0,
+                position: [i32::MIN; 3],
+                dimension: 3,
+                spawn_position: [i32::MIN; 3],
+            };
+            responses.push(
+                self.encode_compressed_packet(packet_id::SET_SPAWN_POSITION, &spawn.encode()),
+            );
+        }
         responses.push(self.encode_compressed_packet(
             packet_id::SYNC_WORLD_CLOCKS,
             &crate::world_clock::registry(time),
         ));
-        // Puis, chez BDS 1.26.66.1 : difficulté, commandes permises et règles de jeu (déjà dans StartGame,
-        // renvoyées en entier par GameRulesChanged).
+        // Puis, chez BDS : difficulté, commandes permises (faux sans triches, harnais `sans-triche`), réglages
+        // d'aventure, capacités et règles de jeu (déjà dans StartGame, renvoyées en entier par GameRulesChanged).
         let difficulty = mc_rs_proto::packets::world::SetDifficulty {
             difficulty: self.current_difficulty.max(0) as u32,
         };
         responses
             .push(self.encode_compressed_packet(packet_id::SET_DIFFICULTY, &difficulty.encode()));
-        responses.push(self.encode_compressed_packet(packet_id::SET_COMMANDS_ENABLED, &[1]));
+        responses.push(self.encode_compressed_packet(
+            packet_id::SET_COMMANDS_ENABLED,
+            &[u8::from(self.config.allow_cheats)],
+        ));
+        let adventure = UpdateAdventureSettings::default_survival();
+        responses.push(
+            self.encode_compressed_packet(
+                packet_id::UPDATE_ADVENTURE_SETTINGS,
+                &adventure.encode(),
+            ),
+        );
+        let abilities = self.abilities(self.gamemode).encode();
+        responses.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities));
         let rules = mc_rs_proto::packets::world::GameRulesChanged {
             rules: self.game_rules.wire_rules(),
         };
         responses
             .push(self.encode_compressed_packet(packet_id::GAME_RULES_CHANGED, &rules.encode()));
+        if !super::prespawn_debug_empty("playerlist") {
+            responses.push(self.encode_compressed_packet(packet_id::PLAYER_LIST, &player_list));
+        }
+        responses.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities));
 
         // BiomeDefinitionList complète de BDS, à sa place dans l'ordre de BDS (après
         // GameRulesChanged). Une liste vide remplaçait les définitions du client
@@ -151,65 +195,29 @@ impl Connection {
             ENTITY_IDENTIFIERS_NBT,
         ));
 
-        // Préréglages de caméra vanilla, comme BDS : `/camera … set <préréglage>` les désigne par indice.
+        // Brouillard du joueur (pile vide), préréglages de caméra, visée assistée vanilla et trajectoires de
+        // caméra (liste vide), comme BDS. `/camera … set <préréglage>` désigne les préréglages par indice.
+        responses.push(self.encode_compressed_packet(packet_id::PLAYER_FOG, &[0]));
         responses.push(self.encode_compressed_packet(
             packet_id::CAMERA_PRESETS,
             &mc_rs_proto::packets::presentation::encode_camera_presets(
                 &mc_rs_proto::packets::presentation::vanilla_camera_presets(),
             ),
         ));
+        responses.push(self.encode_compressed_packet(
+            packet_id::CAMERA_AIM_ASSIST_PRESETS,
+            crate::bds_packets::CAMERA_AIM_ASSIST_PRESETS,
+        ));
+        responses.push(self.encode_compressed_packet(packet_id::CAMERA_SPLINE, &[0]));
 
-        // 5. UpdateAttributes : tous les attributs, comme PMMP (voir
-        //    `AttributeMap::sync_all`).
+        // Tous les attributs du joueur, comme BDS et PMMP (`AttributeMap::sync_all`).
         let all_attributes = self.attributes.sync_all();
         let payload = encode_update_attrs_inline(self.entity_runtime_id, &all_attributes);
         responses.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &payload));
 
-        // 6. AvailableCommands : la liste complète part juste après ces paquets,
-        //    envoyée par la boucle principale qui connaît les commandes (BDS
-        //    1.26.66.1 l'envoie une fois, après CraftingData ; une liste vide
-        //    ici laissait le client sans commandes jusqu'à l'apparition).
-
-        // 7. UpdateAbilities
-        let abilities = self.abilities(self.gamemode);
-        responses
-            .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
-
-        // 8. UpdateAdventureSettings
-        let adventure = UpdateAdventureSettings::default_survival();
-        responses.push(
-            self.encode_compressed_packet(
-                packet_id::UPDATE_ADVENTURE_SETTINGS,
-                &adventure.encode(),
-            ),
-        );
-
-        // 9. SetActorData
-        let player_name = self.display_name.clone().unwrap_or_default();
-        let actor_data = SetActorData::player_in_game(self.entity_runtime_id, &player_name);
-        responses
-            .push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
-
-        // 10. Inventory sync (Main / UI 124 / Offhand / Armor)
-        self.push_inventory_sync(&mut responses);
-
-        // 11. MobEquipment (PMMP syncSelectedHotbarSlot — held item du player).
-        //     Sans ce paquet, le client ne sait pas quel item est "en main"
-        //     au spawn.
-        let held_slot = self.inventory.held_slot;
-        let held_stack_id = self
-            .inventory_manager
-            .stack_id_of(crate::inventory_manager::InvKey::Main, held_slot as usize);
-        let held_wrapper = ItemStackWrapper {
-            stack_id: held_stack_id,
-            item: self.inventory.slots[held_slot as usize].item.clone(),
-        };
-        let mob_eq = MobEquipment::encode_item(self.entity_runtime_id, &held_wrapper, held_slot);
-        responses.push(self.encode_compressed_packet(packet_id::MOB_EQUIPMENT, &mob_eq));
-
-        // 12. CreativeContent — inventaire créatif vanilla 1.26.50 chargé
-        //     depuis `data/creative_items.nbt` (dragonfly v0.11.5) : groupes
-        //     avec icônes et noms i18n, entrées numérotées dans l'ordre.
+        // CreativeContent — inventaire créatif vanilla 1.26.50 chargé
+        // depuis `data/creative_items.nbt` (dragonfly v0.11.5) : groupes
+        // avec icônes et noms i18n, entrées numérotées dans l'ordre.
         let (creative_groups, creative_items) = if super::prespawn_debug_empty("creative") {
             (Vec::new(), Vec::new())
         } else {
@@ -218,26 +226,29 @@ impl Connection {
                 crate::creative_content::items(),
             )
         };
-        let (n_groups, n_items) = crate::creative_content::stats();
-        info!(
-            "[{}] CreativeContent: {} groups + {} items (vanilla PMMP)",
-            self.addr, n_groups, n_items
-        );
         responses.push(self.encode_compressed_packet(
             packet_id::CREATIVE_CONTENT,
             &CreativeContent::encode(&creative_groups, &creative_items),
         ));
 
-        // TrimData — garnitures d'armure de BDS, juste après CreativeContent
-        // comme BDS 1.26.52.3 (voir `trim_data.rs`).
+        // TrimData — garnitures d'armure de BDS, juste après CreativeContent (voir `trim_data.rs`).
         if !super::prespawn_debug_empty("trim") {
             responses.push(
                 self.encode_compressed_packet(packet_id::TRIM_DATA, crate::trim_data::payload()),
             );
         }
 
-        // 13. CraftingData — recettes de BDS (`recipes_bds`) encodées au boot.
-        //     Fallback sur un paquet vide si le payload n'a pas été initialisé.
+        // Inventaire, puis la case tenue sélectionnée par PlayerHotbar comme chez BDS (pas de MobEquipment).
+        self.push_inventory_sync(&mut responses);
+        let hotbar = mc_rs_proto::packets::requests::PlayerHotbar {
+            selected_slot: u32::from(self.inventory.held_slot),
+            window_id: 0,
+            select: true,
+        };
+        responses.push(self.encode_compressed_packet(packet_id::PLAYER_HOTBAR, &hotbar.encode()));
+
+        // CraftingData — recettes de BDS (`recipes_bds`) encodées au boot.
+        // Fallback sur un paquet vide si le payload n'a pas été initialisé.
         let crafting_payload = crate::crafting::CRAFTING_DATA_PAYLOAD
             .get()
             .filter(|_| !super::prespawn_debug_empty("crafting"));
@@ -248,45 +259,70 @@ impl Connection {
         };
         responses.push(crafting_data);
 
-        // 14. PlayerList (PMMP syncPlayerList — self-entry + autres joueurs).
-        //     Protocol 944 ajoute un champ `color` u32 LE ARGB par entry (fix
-        //     appliqué dans PlayerList::encode ; sans ça le client désaligne
-        //     la boucle des verified-skins et crash juste après PreSpawn).
-        let uuid_bytes: [u8; 16] = self
-            .uuid
-            .as_ref()
-            .map(|u| *u.as_bytes())
-            .unwrap_or([0u8; 16]);
-        let self_xuid = self.xuid.clone().unwrap_or_default();
-        let self_skin = self
-            .skin
-            .as_ref()
-            .map(|s| s.to_serialized())
-            .unwrap_or_default();
-        let self_entry = PlayerListAdd {
-            uuid: uuid_bytes,
-            entity_id: self.entity_unique_id,
-            username: self.display_name.clone().unwrap_or_default(),
-            xuid: self_xuid,
-            platform_chat_id: String::new(),
-            build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
-            skin: self_skin,
-            is_teacher: false,
-            is_host: false,
-            is_subclient: false,
-        };
-        let player_list = PlayerList {
-            action: 0,
-            entries: vec![self_entry],
-        };
-        if !super::prespawn_debug_empty("playerlist") {
-            responses
-                .push(self.encode_compressed_packet(packet_id::PLAYER_LIST, &player_list.encode()));
-        }
-
         info!("[{}] Sent {} PreSpawn packets", self.addr, responses.len());
 
         responses
+    }
+
+    /// Paquets que BDS 1.26.70.3 envoie juste après AvailableCommands, avant que le client demande sa distance
+    /// de vue : recherche du point d'apparition annoncée deux fois (`Respawn` état 0, aux yeux puis aux pieds),
+    /// son d'apparition du joueur, métadonnées, structure où il se trouve (aucune).
+    pub fn prepared_after_commands_packets(&mut self) -> Vec<Vec<u8>> {
+        use mc_rs_proto::packets::dimension::{respawn_state, Respawn};
+        let eyes = self.position;
+        let feet = [eyes[0], eyes[1] - PLAYER_EYE_HEIGHT, eyes[2]];
+        let mut responses = Vec::new();
+        for position in [eyes, feet] {
+            let searching = Respawn {
+                position,
+                respawn_state: respawn_state::SEARCHING_FOR_SPAWN,
+                actor_runtime_id: 0,
+            };
+            responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &searching.encode()));
+        }
+        let sound = LevelSoundEvent {
+            sound: LevelSoundEvent::SPAWN,
+            position: [0.0; 3],
+            extra_data: -1,
+            entity_type: "minecraft:player".to_string(),
+            is_baby_mob: false,
+            disable_relative_volume: false,
+            actor_unique_id: self.entity_unique_id,
+        };
+        responses
+            .push(self.encode_compressed_packet(packet_id::LEVEL_SOUND_EVENT, &sound.encode()));
+        // Métadonnées complètes, sans « respire » : BDS 1.26.70.3 ne pose ce drapeau qu'à l'initialisation du joueur
+        // (`handle_set_local_player_as_initialized`).
+        let mut metadata = self.player_metadata();
+        if let Some((_, _, MetadataValue::Long(flags))) =
+            metadata.iter_mut().find(|(key, _, _)| *key == 0)
+        {
+            *flags &= !entity_flags::BREATHING;
+        }
+        let actor_data = SetActorData {
+            runtime_entity_id: self.entity_runtime_id,
+            metadata,
+            tick: 0,
+        };
+        responses
+            .push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
+        responses.push(self.encode_compressed_packet(packet_id::CURRENT_STRUCTURE_FEATURE, &[0]));
+        let resync =
+            encode_update_attrs_inline(self.entity_runtime_id, &self.attributes.spawn_resync());
+        responses.push(self.encode_compressed_packet(packet_id::UPDATE_ATTRIBUTES, &resync));
+        responses
+            .into_iter()
+            .map(|response| self.prepare_for_send(response))
+            .collect()
+    }
+
+    /// Entrée du joueur dans la liste des joueurs, telle qu'il la reçoit à la connexion.
+    fn self_player_list(&self) -> Vec<u8> {
+        PlayerList {
+            action: PlayerList::ACTION_ADD,
+            entries: vec![crate::player::presence::list_entry(self)],
+        }
+        .encode()
     }
 
     pub(super) fn handle_request_chunk_radius(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
@@ -334,6 +370,14 @@ impl Connection {
             self.chunk_load_queue.len()
         );
 
+        // Point d'apparition trouvé (`Respawn` état 1, aux yeux), puis SetHealth juste avant PLAYER_SPAWN, comme
+        // BDS 1.26.70.3.
+        let ready = mc_rs_proto::packets::dimension::Respawn {
+            position: self.position,
+            respawn_state: mc_rs_proto::packets::dimension::respawn_state::READY_TO_SPAWN,
+            actor_runtime_id: 0,
+        };
+        responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &ready.encode()));
         // SetHealth juste avant PLAYER_SPAWN, comme BDS 1.26.66.1.
         let mut health = mc_rs_proto::io::ProtoWriter::with_capacity(4);
         health.write_var_i32(
@@ -432,6 +476,17 @@ impl Connection {
             self.display_name.as_deref().unwrap_or("Player")
         );
         self.state = ConnectionState::InGame;
-        Vec::new()
+        // BDS 1.26.70.3 renvoie alors les seuls drapeaux du joueur, « respire » compris (connexion/login).
+        let flags = self
+            .player_metadata()
+            .into_iter()
+            .filter(|(key, _, _)| *key == 0)
+            .collect();
+        let actor_data = SetActorData {
+            runtime_entity_id: self.entity_runtime_id,
+            metadata: flags,
+            tick: 0,
+        };
+        vec![self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode())]
     }
 }

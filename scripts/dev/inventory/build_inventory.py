@@ -170,6 +170,8 @@ def bench():
             steps = h.get("prepare", []) + h.get("steps", [])
             commands = [s["command"] for s in steps if isinstance(s, dict) and "command" in s]
             packets = {p for c in h.get("compare", []) for p in c.get("packets", [])}
+            # Paquet du client envoyé par l'étape send : la réponse du serveur est mesurée avec lui.
+            packets |= {s["send"]["packet"] for s in steps if isinstance(s, dict) and "send" in s}
             harnesses.append(
                 {
                     "suite": spec["suite"],
@@ -204,12 +206,81 @@ BDS_REFERENCE = os.path.join(ROOT, ".reference", "bds")
 # Bornes de l'énumération de Mojang, pas des paquets.
 PACKET_MARKERS = {"TitleSpecificPacketsStart", "TitleSpecificPacketsEnd"}
 
+# Paquets dont BDS ne se sert pas en partie normale, comptés « fait » sur le modèle de NEVER_CREATED : chacun avec
+# sa source (description du schéma Mojang, commentaire de gophertunnel, ou harnais qui provoque la situation où BDS
+# emploie un autre paquet).
+UNUSED_BY_BDS = {
+    "Camera": "réservé à l'Education Edition (Mojang : « Used only in EDU », appareil photo) : BDS ne s'en sert pas, mc-rs non plus",
+    "PhotoTransfer": "réservé à l'Education Edition (Mojang : appareil photo et album) : BDS ne s'en sert pas, mc-rs non plus",
+    "LabTable": "réservé à l'Education Edition (Mojang : table de laboratoire de chimie) : BDS ne s'en sert pas, mc-rs non plus",
+    "CreatePhotoPacket": "réservé à l'Education Edition (Mojang : photos du portfolio, « EDU ») : BDS ne s'en sert pas, mc-rs non plus",
+    "CodeBuilderSourcePacket": "réservé à l'Education Edition (Mojang : « EDU exclusive ») : BDS ne s'en sert pas, mc-rs non plus",
+    "EducationSettingsPacket": "réservé à l'Education Edition (Mojang : EducationLevelSettings) : BDS ne s'en sert pas, mc-rs non plus",
+    "EduUriResourcePacket": "réservé à l'Education Edition (Mojang : Edu Shared Uri Resource) : BDS ne s'en sert pas, mc-rs non plus",
+    "CodeBuilderPacket": "réservé à l'Education Edition (gophertunnel `code_builder.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "LessonProgressPacket": "réservé à l'Education Edition (gophertunnel `lesson_progress.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "AgentAction": "agent du Code Builder, Education Edition (gophertunnel `agent_action.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "AgentAnimation": "agent du Code Builder, Education Edition (gophertunnel `agent_animation.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "EditorNetworkPacket": "mode éditeur seulement (Mojang : « Editor specific ») : BDS ne s'en sert pas, mc-rs non plus",
+    "ServerboundDiagnosticsPacket": "télémétrie du profileur des créateurs (Mojang : ProfilerLite et option créateur) : BDS ne s'en sert pas, mc-rs non plus",
+    "PlayerVideoCapturePacket": "commande de test (Mojang : « Used by a test command ») : BDS ne s'en sert pas, mc-rs non plus",
+    "SimulationTypePacket": "mode boîte à outils, pas encore pris en charge (Mojang) : BDS ne s'en sert pas, mc-rs non plus",
+    "DebugInfoPacket": "informations de débogage (Mojang : affichage ImGui) : BDS ne s'en sert pas, mc-rs non plus",
+    "ClientBoundDebugRendererPacket": "cube de débogage (gophertunnel `client_bound_debug_renderer.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "PurchaseReceipt": "achats du Marketplace des serveurs partenaires (gophertunnel `purchase_receipt.go`) : BDS ne s'en sert pas, mc-rs non plus",
+    "SetTime": "/time set : BDS 1.26.70.3 envoie SyncWorldClocks (harnais commandes et evenements), SetTime absent des 52 suites",
+    "SetPlayerGameType": "/gamemode : BDS 1.26.70.3 envoie UpdatePlayerGameType (suite joueur), SetPlayerGameType absent des 52 suites",
+    "SpawnExperienceOrb": "orbes d'expérience : BDS 1.26.70.3 les crée par AddActor (minecraft:xp_orb, huit suites dont survie-vie et invocations), SpawnExperienceOrb absent des 52 suites",
+    "HurtArmor": "armure abîmée : BDS 1.26.70.3 envoie PlayerArmourDamage (survie-combat/armure-brisee), HurtArmor absent des 52 suites",
+}
 
-def bds_observed_packets():
-    """Paquets que BDS a envoyés ou reçus dans une capture ou ses statistiques réseau (`.reference/bds`)."""
-    seen = set()
+
+GOPHERTUNNEL_IDS = os.path.join(ROOT, ".reference", "gophertunnel", "minecraft", "protocol", "packet", "id.go")
+BDS_PACKETS = os.path.join(ROOT, "dev-docs", "inventaire", "paquets-bds.json")
+
+
+def gophertunnel_ids():
+    """Identifiant de chaque paquet sous son nom gophertunnel (`IDSubChunk` : 174), lu dans `id.go` : les captures
+    et le banc nomment les paquets comme gophertunnel, qui n'emploie pas toujours le nom Mojang (`SubChunkPacket`,
+    `LegacyTelemetryEvent`)."""
+    ids = {}
+    iota, offset = 0, 0
+    block = open(GOPHERTUNNEL_IDS, encoding="utf-8").read()
+    block = block[block.index("const (") + len("const (") : block.index("\n)")]
+    for line in block.splitlines():
+        line = line.split("//")[0].strip()
+        if not line:
+            continue
+        m = re.match(r"(ID\w+|_)(?:\s*=\s*iota\s*\+\s*(\d+))?$", line)
+        if not m:
+            continue
+        if m.group(2) is not None:
+            offset = int(m.group(2))
+        if m.group(1) != "_":
+            ids[m.group(1)[2:]] = iota + offset
+        iota += 1
+    return ids
+
+
+def bds_observed_packets(mojang_ids):
+    """Identifiants des paquets que BDS a envoyés ou reçus : banc de parité (`paquets-bds.json`, écrit par
+    `bds_packets.py`), captures et statistiques réseau de `.reference/bds`. Rend {identifiant: preuve}."""
+    seen = {}
+    if os.path.exists(BDS_PACKETS):
+        bench = read_json(BDS_PACKETS)
+        for value, e in bench["packets"].items():
+            suites = e["suites"]
+            seen[int(value)] = f"banc : {e['count']} paquet(s), suites {', '.join(suites[:3])}" + (
+                f" et {len(suites) - 3} autre(s)" if len(suites) > 3 else ""
+            )
+    by_name = gophertunnel_ids()
+    for name, value in mojang_ids.items():
+        by_name.setdefault(name, value)
+        by_name.setdefault(name.removesuffix("Packet"), value)
     for path in glob.glob(os.path.join(BDS_REFERENCE, "**", "packet-statistics.txt"), recursive=True):
-        seen |= set(re.findall(r"^\d+\s+([A-Za-z]+)Packet\b", open(path, encoding="utf-8", errors="replace").read(), re.M))
+        for name in re.findall(r"^\d+\s+([A-Za-z]+)Packet\b", open(path, encoding="utf-8", errors="replace").read(), re.M):
+            if name in by_name:
+                seen.setdefault(by_name[name], "statistiques réseau de BDS")
     for path in glob.glob(os.path.join(BDS_REFERENCE, "captures", "**", "*.jsonl"), recursive=True):
         # Le même dossier garde les captures de mc-rs, faites pour comparer (`mcrs_…`, `mc-rs-…`).
         rel = os.path.relpath(path, BDS_REFERENCE).lower()
@@ -217,8 +288,8 @@ def bds_observed_packets():
             continue
         for line in open(path, encoding="utf-8", errors="replace"):
             m = re.search(r'"name":"([A-Za-z]+)"', line)
-            if m:
-                seen.add(m.group(1))
+            if m and m.group(1) in by_name:
+                seen.setdefault(by_name[m.group(1)], "captures de BDS")
     return seen
 
 
@@ -230,20 +301,29 @@ def packets(sources, harnesses):
     module = proto[proto.index("pub mod packet_id") :]
     constants = {int(v, 0): n for n, v in re.findall(r"pub const ([A-Z0-9_]+): u32 = (0x[0-9a-fA-F]+|\d+);", module)}
     server_text = "\n".join(sources.values())
+    mojang_ids = dict(zip(ids["enum"], ids["x-enum-binary-value"]))
+    # Les harnais nomment les paquets comme gophertunnel (`PlayerHotBar`, `SubChunk`) : rapprochés par identifiant.
+    by_name = gophertunnel_ids()
+    for name, value in mojang_ids.items():
+        by_name.setdefault(name, value)
     compared = {}
     for h in passing(harnesses):
         for p in h["packets"]:
-            compared.setdefault(p, h)
-    observed = bds_observed_packets()
+            if p in by_name:
+                compared.setdefault(by_name[p], h)
+    observed = bds_observed_packets(mojang_ids)
     out = []
     for name, value in zip(ids["enum"], ids["x-enum-binary-value"]):
         if name in PACKET_MARKERS:
             continue
-        try:
-            schema = json.loads(git_show(PROTOCOL_DOCS, tag, f"json/{name}Packet.json"))
-            description = schema.get("description", "")
-        except subprocess.CalledProcessError:
-            description = ""
+        description = ""
+        # Schéma `<nom>Packet.json`, ou `<nom>.json` quand le nom Mojang finit déjà par Packet.
+        for schema_name in (f"{name}Packet", name):
+            try:
+                description = json.loads(git_show(PROTOCOL_DOCS, tag, f"json/{schema_name}.json")).get("description", "")
+                break
+            except subprocess.CalledProcessError:
+                continue
         lower = description.lower()
         if "server to client" in lower or "from the server" in lower or "server sends" in lower:
             direction = "envoyé par le serveur"
@@ -260,11 +340,14 @@ def packets(sources, harnesses):
         else:
             status, detail = "fait", " ; ".join(filter(None, [direction, f"utilisé par le serveur ({constant})"]))
         evidence = ""
-        if status == "fait" and name in compared:
-            status, evidence = "vérifié", proof(compared[name])
+        # Un harnais réussi prouve la parité, même pour un paquet que mc-rs ignore comme BDS (emote, enclume).
+        if value in compared:
+            status, evidence = "vérifié", proof(compared[value])
+        if status != "vérifié" and name in UNUSED_BY_BDS:
+            status, detail = "fait", " ; ".join(filter(None, [direction, UNUSED_BY_BDS[name]]))
         if status == "absent":
-            if name in observed:
-                detail += " ; BDS l'utilise (captures)"
+            if value in observed:
+                detail += f" ; BDS l'utilise ({observed[value]})"
             else:
                 status = "à évaluer"
                 detail += " ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)"

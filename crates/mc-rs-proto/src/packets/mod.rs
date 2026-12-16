@@ -8,6 +8,7 @@ pub mod login;
 pub mod maps;
 pub mod player;
 pub mod presentation;
+pub mod requests;
 pub mod station;
 pub mod telemetry;
 pub mod world;
@@ -185,4 +186,21 @@ pub mod packet_id {
     pub const SET_DEFAULT_GAME_TYPE: u32 = 105;
     /// Mojang `CameraPresetsPacket` (`[cereal:packet]` 198).
     pub const CAMERA_PRESETS: u32 = 198;
+    /// Demandes du client (`packets::requests`), identifiants de `MinecraftPacketIds.json` 1.26.70.
+    pub const BLOCK_PICK_REQUEST: u32 = 34;
+    pub const ACTOR_PICK_REQUEST: u32 = 35;
+    pub const SETTINGS_COMMAND: u32 = 140;
+    pub const EMOTE: u32 = 138;
+    pub const GUI_DATA_PICK_ITEM: u32 = 54;
+    pub const REQUEST_ABILITY: u32 = 184;
+    pub const REQUEST_PERMISSIONS: u32 = 185;
+    /// Mojang `PlayerHotbar` (48) : case de barre sélectionnée par le serveur.
+    pub const PLAYER_HOTBAR: u32 = 48;
+    /// Mojang `CameraAimAssistPresets` (320) : catégories de visée assistée vanilla.
+    pub const CAMERA_AIM_ASSIST_PRESETS: u32 = 320;
+    /// Mojang `CurrentStructureFeaturePacket` (314) : structure où se trouve le joueur (chaîne).
+    pub const CURRENT_STRUCTURE_FEATURE: u32 = 314;
+    /// `CameraSpline` (338) : absent de `MinecraftPacketIds.json` 1.26.70, identifiant de gophertunnel
+    /// (`IDCameraSpline`) et des captures de BDS 1.26.70.3, qui l'envoie vide à la connexion.
+    pub const CAMERA_SPLINE: u32 = 338;
 }

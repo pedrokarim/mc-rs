@@ -26,7 +26,9 @@ OUTPUT = ROOT / "crates" / "mc-rs-server" / "data" / "bds_packets"
 # Identifiant (gophertunnel `packet/id.go`) → nom du fichier.
 PACKETS = {
     122: "biome_definition_list",
+    162: "item_registry",
     313: "jigsaw_structure_data",
+    320: "camera_aim_assist_presets",
     337: "voxel_shapes",
 }
 

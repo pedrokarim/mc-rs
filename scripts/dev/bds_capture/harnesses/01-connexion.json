@@ -5,7 +5,7 @@
     {
       "name": "paquets-de-connexion",
       "domain": "réseau",
-      "known": "Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData.",
+      "known": "Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf trois écarts. L'inventaire part en paires vidage puis contenu (forme de l'inventaire, chantier à part) ; mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.",
       "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.",
       "compare": [
         {
@@ -25,7 +25,7 @@
     {
       "name": "startgame",
       "domain": "réseau",
-      "known": "Choix assumé : inventaire non autoritaire comme PMMP (enableNewInventorySystem). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs).",
+      "known": "Inventaire : BDS annonce un inventaire tenu par le serveur (ServerAuthoritativeInventory), mc-rs pas encore (forme de l'inventaire, chantier à part).",
       "description": "Champs de StartGame, hors identifiants, graine d’enchantement, heure, position de départ (BDS attend que le client trouve le sol, y = 32 769) et indices de blocs séquentiels de mc-rs.",
       "compare": [
         {
@@ -41,21 +41,18 @@
     {
       "name": "item-registry",
       "domain": "réseau",
-      "known": "Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs).",
       "description": "Liste des items (ItemRegistry).",
       "compare": [{"window": "login", "packets": ["ItemRegistry"]}]
     },
     {
       "name": "creative-content",
       "domain": "objets",
-      "known": "Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS.",
       "description": "Inventaire créatif : groupes et entrées.",
       "compare": [{"window": "login", "packets": ["CreativeContent"]}]
     },
     {
       "name": "crafting-data",
       "domain": "objets",
-      "known": "Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge.",
       "description": "Recettes (CraftingData), sans leurs UUID que BDS tire au hasard à chaque lancement.",
       "compare": [{"window": "login", "packets": ["CraftingData"], "ignore": ["*.*.UUID"]}]
     },
@@ -93,21 +90,19 @@
     {
       "name": "liste-des-joueurs",
       "domain": "réseau",
-      "known": "Choix assumé : plateforme inconnue (-1) comme PMMP (PlayerListEntry::createAdditionEntry sans plateforme ; Human::sendSpawnPacket la tait aussi, pour ne pas divulguer le système du joueur) ; BDS renvoie celle du client. Couleur du joueur : gris 237 chez BDS, blanc chez mc-rs, attribution par BDS non relevée (un seul joueur).",
       "description": "Entrée du joueur dans PlayerList (skin exclue).",
       "compare": [{"window": "login", "packets": ["PlayerList"], "ignore": ["Entries.*.Skin"], "order": "first"}]
     },
     {
       "name": "inventaire-initial",
       "domain": "réseau",
-      "known": "Choix assumé : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements, emplacement tenu par MobEquipment. BDS envoie un InventoryContent par fenêtre, l'interface entière (57), 5 emplacements d'armure et PlayerHotBar.",
+      "known": "Inventaire : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements. BDS envoie un InventoryContent par fenêtre (conteneur 0), l'interface entière (57) et 5 emplacements d'armure. Forme de l'inventaire, chantier à part.",
       "description": "Contenu des fenêtres envoyé à la connexion.",
       "compare": [{"window": "login", "packets": ["InventoryContent"], "order": "any"}]
     },
     {
       "name": "metadonnees-joueur",
       "domain": "entités",
-      "known": "Entités : BDS envoie 73 clés de métadonnées dans le premier SetActorData du joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742).",
       "description": "Métadonnées du joueur : premier SetActorData le concernant, le seul complet (BDS n'envoie ensuite que des clés modifiées).",
       "compare": [{"window": "login", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"], "order": "first"}]
     },

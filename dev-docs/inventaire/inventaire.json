@@ -4,11 +4,11 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 46,
-   "fait": 82,
+   "vérifié": 67,
+   "fait": 96,
    "partiel": 0,
-   "à évaluer": 91,
-   "absent": 4
+   "à évaluer": 51,
+   "absent": 9
   },
   "Commandes": {
    "vérifié": 22,
@@ -151,9 +151,9 @@
    "absent": 0
   },
   "Mécaniques : Réseau et serveur": {
-   "vérifié": 1,
+   "vérifié": 2,
    "fait": 3,
-   "partiel": 3,
+   "partiel": 4,
    "à évaluer": 0,
    "absent": 0
   }
@@ -232,9 +232,9 @@
   {
    "domain": "Paquets",
    "id": "SetTime (10)",
-   "status": "à évaluer",
-   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur",
+   "evidence": "banc : commandes/time-set"
   },
   {
    "domain": "Paquets",
@@ -288,9 +288,9 @@
   {
    "domain": "Paquets",
    "id": "MoveAbsoluteActor (18)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (MOVE_ACTOR_ABSOLUTE)",
-   "evidence": ""
+   "evidence": "banc : mobs/cochons-errants"
   },
   {
    "domain": "Paquets",
@@ -323,9 +323,9 @@
   {
    "domain": "Paquets",
    "id": "TileEvent (26)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (BLOCK_EVENT)",
-   "evidence": ""
+   "evidence": "banc : postes/coffre-ouvre"
   },
   {
    "domain": "Paquets",
@@ -367,7 +367,7 @@
    "id": "MobArmorEquipment (32)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_ARMOR_EQUIPMENT)",
-   "evidence": "banc : objets/equipement-de-monture-copper_horse_armor"
+   "evidence": "banc : survie-combat/armure-pose"
   },
   {
    "domain": "Paquets",
@@ -379,15 +379,15 @@
   {
    "domain": "Paquets",
    "id": "BlockPickRequest (34)",
-   "status": "à évaluer",
-   "detail": "envoyé par le client ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le client ; utilisé par le serveur (BLOCK_PICK_REQUEST)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "ActorPickRequest (35)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (ACTOR_PICK_REQUEST)",
    "evidence": ""
   },
   {
@@ -400,8 +400,8 @@
   {
    "domain": "Paquets",
    "id": "HurtArmor (38)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "armure abîmée : BDS 1.26.70.3 envoie PlayerArmourDamage (survie-combat/armure-brisee), HurtArmor absent des 52 suites",
    "evidence": ""
   },
   {
@@ -409,7 +409,7 @@
    "id": "SetActorData (39)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (SET_ACTOR_DATA)",
-   "evidence": "banc : commandes/gamemode-creative"
+   "evidence": "banc : connexion/metadonnees-joueur"
   },
   {
    "domain": "Paquets",
@@ -470,8 +470,8 @@
   {
    "domain": "Paquets",
    "id": "PlayerHotbar (48)",
-   "status": "absent",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (PLAYER_HOTBAR)",
    "evidence": ""
   },
   {
@@ -498,15 +498,15 @@
   {
    "domain": "Paquets",
    "id": "CraftingData (52)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (CRAFTING_DATA)",
-   "evidence": ""
+   "evidence": "banc : connexion/crafting-data"
   },
   {
    "domain": "Paquets",
    "id": "GuiDataPickItem (54)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (GUI_DATA_PICK_ITEM)",
    "evidence": ""
   },
   {
@@ -547,16 +547,16 @@
   {
    "domain": "Paquets",
    "id": "SetPlayerGameType (62)",
-   "status": "à évaluer",
-   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur",
+   "evidence": "banc : commandes/gamemode-creative"
   },
   {
    "domain": "Paquets",
    "id": "PlayerList (63)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (PLAYER_LIST)",
-   "evidence": ""
+   "evidence": "banc : connexion/liste-des-joueurs"
   },
   {
    "domain": "Paquets",
@@ -568,23 +568,23 @@
   {
    "domain": "Paquets",
    "id": "LegacyTelemetryEvent (65)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (LEGACY_TELEMETRY_EVENT)",
-   "evidence": ""
+   "evidence": "banc : dimensions/portail-vers-le-nether"
   },
   {
    "domain": "Paquets",
    "id": "SpawnExperienceOrb (66)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "orbes d'expérience : BDS 1.26.70.3 les crée par AddActor (minecraft:xp_orb, huit suites dont survie-vie et invocations), SpawnExperienceOrb absent des 52 suites",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "MapData (67)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (CLIENTBOUND_MAP_ITEM_DATA)",
-   "evidence": ""
+   "evidence": "banc : cartes/carte-vide"
   },
   {
    "domain": "Paquets",
@@ -617,8 +617,8 @@
   {
    "domain": "Paquets",
    "id": "Camera (73)",
-   "status": "à évaluer",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; réservé à l'Education Edition (Mojang : « Used only in EDU », appareil photo) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -750,8 +750,8 @@
   {
    "domain": "Paquets",
    "id": "PurchaseReceipt (92)",
-   "status": "à évaluer",
-   "detail": "envoyé par le client ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le client ; achats du Marketplace des serveurs partenaires (gophertunnel `purchase_receipt.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -778,8 +778,8 @@
   {
    "domain": "Paquets",
    "id": "SetLastHurtBy (96)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 15 paquet(s), suites entites, evenements, survie-combat et 1 autre(s))",
    "evidence": ""
   },
   {
@@ -799,16 +799,16 @@
   {
    "domain": "Paquets",
    "id": "PhotoTransfer (99)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : appareil photo et album) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "ShowModalForm (100)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (MODAL_FORM_REQUEST)",
-   "evidence": ""
+   "evidence": "banc : paquets-du-client/reglages-du-serveur"
   },
   {
    "domain": "Paquets",
@@ -820,16 +820,16 @@
   {
    "domain": "Paquets",
    "id": "ServerSettingsRequest (102)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-du-client/reglages-du-serveur"
   },
   {
    "domain": "Paquets",
    "id": "ServerSettingsResponse (103)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-du-client/reglages-du-serveur"
   },
   {
    "domain": "Paquets",
@@ -869,8 +869,8 @@
   {
    "domain": "Paquets",
    "id": "LabTable (109)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : table de laboratoire de chimie) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -883,9 +883,9 @@
   {
    "domain": "Paquets",
    "id": "MoveDeltaActor (111)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (MOVE_ACTOR_DELTA)",
-   "evidence": ""
+   "evidence": "banc : mobs/cochons-errants"
   },
   {
    "domain": "Paquets",
@@ -975,7 +975,7 @@
    "domain": "Paquets",
    "id": "ClientCacheStatus (129)",
    "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (statistiques réseau de BDS)",
    "evidence": ""
   },
   {
@@ -1017,22 +1017,22 @@
    "domain": "Paquets",
    "id": "ClientCacheMissResponsePacket (136)",
    "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "EducationSettingsPacket (137)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : EducationLevelSettings) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "Emote (138)",
-   "status": "à évaluer",
-   "detail": "envoyé par le client ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "envoyé par le client ; utilisé par le serveur (EMOTE)",
+   "evidence": "banc : paquets-du-client/emote"
   },
   {
    "domain": "Paquets",
@@ -1044,16 +1044,16 @@
   {
    "domain": "Paquets",
    "id": "SettingsCommandPacket (140)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "utilisé par le serveur (SETTINGS_COMMAND)",
+   "evidence": "banc : paquets-du-client/commande-de-reglage"
   },
   {
    "domain": "Paquets",
    "id": "AnvilDamage (141)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-du-client/enclume"
   },
   {
    "domain": "Paquets",
@@ -1086,9 +1086,9 @@
   {
    "domain": "Paquets",
    "id": "CreativeContent (145)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (CREATIVE_CONTENT)",
-   "evidence": ""
+   "evidence": "banc : connexion/creative-content"
   },
   {
    "domain": "Paquets",
@@ -1121,8 +1121,8 @@
   {
    "domain": "Paquets",
    "id": "CodeBuilderPacket (150)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (gophertunnel `code_builder.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1142,8 +1142,8 @@
   {
    "domain": "Paquets",
    "id": "PositionTrackingDBServerBroadcast (153)",
-   "status": "à évaluer",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 2 paquet(s), suites objets)",
    "evidence": ""
   },
   {
@@ -1156,8 +1156,8 @@
   {
    "domain": "Paquets",
    "id": "DebugInfoPacket (155)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "informations de débogage (Mojang : affichage ImGui) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1198,22 +1198,22 @@
   {
    "domain": "Paquets",
    "id": "CorrectPlayerMovePredictionPacket (161)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 375 paquet(s), suites administration, appui, blocs et 41 autre(s))",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "ItemRegistryPacket (162)",
-   "status": "fait",
-   "detail": "utilisé par le serveur (ITEM_REGISTRY)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (ITEM_REGISTRY)",
+   "evidence": "banc : connexion/item-registry"
   },
   {
    "domain": "Paquets",
    "id": "ClientBoundDebugRendererPacket (164)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "cube de débogage (gophertunnel `client_bound_debug_renderer.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1226,29 +1226,29 @@
   {
    "domain": "Paquets",
    "id": "SimulationTypePacket (168)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; mode boîte à outils, pas encore pris en charge (Mojang) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "NpcDialoguePacket (169)",
    "status": "fait",
-   "detail": "utilisé par le serveur (NPC_DIALOGUE)",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (NPC_DIALOGUE)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "EduUriResourcePacket (170)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : Edu Shared Uri Resource) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "CreatePhotoPacket (171)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : photos du portfolio, « EDU ») : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1261,15 +1261,15 @@
   {
    "domain": "Paquets",
    "id": "SubChunkPacket (174)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 14041 paquet(s), suites administration, appui, blocs et 50 autre(s))",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "SubChunkRequestPacket (175)",
    "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
    "evidence": ""
   },
   {
@@ -1289,8 +1289,8 @@
   {
    "domain": "Paquets",
    "id": "CodeBuilderSourcePacket (178)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (Mojang : « EDU exclusive ») : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1310,8 +1310,8 @@
   {
    "domain": "Paquets",
    "id": "AgentAction (181)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "agent du Code Builder, Education Edition (gophertunnel `agent_action.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1324,23 +1324,23 @@
   {
    "domain": "Paquets",
    "id": "LessonProgressPacket (183)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "réservé à l'Education Edition (gophertunnel `lesson_progress.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "RequestAbilityPacket (184)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "envoyé par le client ; utilisé par le serveur (REQUEST_ABILITY)",
+   "evidence": "banc : paquets-du-client/capacite-demandee"
   },
   {
    "domain": "Paquets",
    "id": "RequestPermissionsPacket (185)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "envoyé par le client ; utilisé par le serveur (REQUEST_PERMISSIONS)",
+   "evidence": "banc : paquets-du-client/permissions-demandees"
   },
   {
    "domain": "Paquets",
@@ -1352,16 +1352,16 @@
   {
    "domain": "Paquets",
    "id": "UpdateAbilitiesPacket (187)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_ABILITIES)",
-   "evidence": ""
+   "evidence": "banc : connexion/capacites"
   },
   {
    "domain": "Paquets",
    "id": "UpdateAdventureSettingsPacket (188)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_ADVENTURE_SETTINGS)",
-   "evidence": ""
+   "evidence": "banc : connexion/capacites"
   },
   {
    "domain": "Paquets",
@@ -1373,15 +1373,15 @@
   {
    "domain": "Paquets",
    "id": "EditorNetworkPacket (190)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "mode éditeur seulement (Mojang : « Editor specific ») : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "FeatureRegistryPacket (191)",
    "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
    "evidence": ""
   },
   {
@@ -1457,8 +1457,8 @@
   {
    "domain": "Paquets",
    "id": "AgentAnimation (304)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "agent du Code Builder, Education Edition (gophertunnel `agent_animation.go`) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1479,7 +1479,7 @@
    "domain": "Paquets",
    "id": "SetPlayerInventoryOptions (307)",
    "status": "absent",
-   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 17 paquet(s), suites administration, casse-tuiles, dimensions et 9 autre(s))",
    "evidence": ""
   },
   {
@@ -1507,7 +1507,7 @@
    "domain": "Paquets",
    "id": "ServerboundLoadingScreenPacket (312)",
    "status": "fait",
-   "detail": "utilisé par le serveur (SERVERBOUND_LOADING_SCREEN)",
+   "detail": "envoyé par le client ; utilisé par le serveur (SERVERBOUND_LOADING_SCREEN)",
    "evidence": ""
   },
   {
@@ -1520,15 +1520,15 @@
   {
    "domain": "Paquets",
    "id": "CurrentStructureFeaturePacket (314)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (CURRENT_STRUCTURE_FEATURE)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "ServerboundDiagnosticsPacket (315)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le client ; télémétrie du profileur des créateurs (Mojang : ProfilerLite et option créateur) : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1541,8 +1541,8 @@
   {
    "domain": "Paquets",
    "id": "ContainerRegistryCleanup (317)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 12 paquet(s), suites objets)",
    "evidence": ""
   },
   {
@@ -1562,8 +1562,8 @@
   {
    "domain": "Paquets",
    "id": "CameraAimAssistPresets (320)",
-   "status": "absent",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (CAMERA_AIM_ASSIST_PRESETS)",
    "evidence": ""
   },
   {
@@ -1590,8 +1590,8 @@
   {
    "domain": "Paquets",
    "id": "PlayerVideoCapturePacket (324)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "commande de test (Mojang : « Used by a test command ») : BDS ne s'en sert pas, mc-rs non plus",
    "evidence": ""
   },
   {
@@ -1604,8 +1604,8 @@
   {
    "domain": "Paquets",
    "id": "PlayerLocation (326)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 104 paquet(s), suites administration, panneaux, paquets-du-client et 1 autre(s))",
    "evidence": ""
   },
   {
@@ -1639,8 +1639,8 @@
   {
    "domain": "Paquets",
    "id": "RecordStarted (352)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "absent",
+   "detail": "aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 23 paquet(s), suites objets)",
    "evidence": ""
   },
   {
@@ -36038,8 +36038,22 @@
    "domain": "Mécaniques : Réseau et serveur",
    "id": "Séquence de connexion et paquets de départ",
    "status": "partiel",
-   "detail": "9 harnais sur 13 échouent : ordre des paquets, registre d'objets, inventaire créatif repris de dragonfly",
-   "evidence": "doc 38, suite connexion"
+   "detail": "ordre de BDS, registre d'objets, créatif, recettes et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 4 harnais sur 13 échouent : forme de l'inventaire (chantier à part), UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS",
+   "evidence": "banc : connexion/item-registry, connexion/crafting-data, connexion/metadonnees-joueur ; doc 38"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Demandes du client hors des gestes de jeu",
+   "status": "partiel",
+   "detail": "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP",
+   "evidence": "banc : paquets-du-client/emote, paquets-du-client/capacite-demandee, paquets-du-client/permissions-demandees"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Couleur et rang des joueurs dans la liste",
+   "status": "vérifié",
+   "detail": "plus petit rang libre, palette de dix couleurs relevée avec dix joueurs, même rang dans l'index du joueur (métadonnée 27)",
+   "evidence": "banc : paquets-du-client/couleurs-des-joueurs"
   },
   {
    "domain": "Mécaniques : Réseau et serveur",

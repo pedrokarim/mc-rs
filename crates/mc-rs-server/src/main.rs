@@ -2097,6 +2097,7 @@ async fn main() {
                             CommandSource::Console,
                             &line,
                             None,
+                            false,
                             &command_system,
                             &mut connections,
                             &mut peers,
@@ -2134,6 +2135,7 @@ async fn main() {
                         CommandSource::Rcon,
                         &cmd.command,
                         None,
+                        false,
                         &command_system,
                         &mut connections,
                         &mut peers,
@@ -3454,6 +3456,17 @@ fn process_peer_events(
                             should_stop,
                         )
                         .sync_available_commands_for_addr(addr);
+                        // Puis, comme BDS, la recherche du point d'apparition et le son d'apparition.
+                        if let Some(connection) = connections.get_mut(&addr) {
+                            for packet in connection.prepared_after_commands_packets() {
+                                raknet.send_to_session(
+                                    &addr,
+                                    packet,
+                                    Reliability::ReliableOrdered,
+                                    true,
+                                );
+                            }
+                        }
                     }
 
                     // If player just joined, broadcast to others
@@ -3665,6 +3678,7 @@ fn process_peer_events(
                             CommandSource::Player(addr),
                             &command.line,
                             command.origin.as_ref(),
+                            command.quiet,
                             command_system,
                             connections,
                             peers,
@@ -3680,12 +3694,78 @@ fn process_peer_events(
                         );
                     }
 
-                    // Commandes `as: console` des menus Menu Forge.
+                    // Emote relayée aux autres joueurs de la dimension (`connection/requests.rs`).
+                    // shortcut: tous les joueurs de la dimension, pas seulement ceux qui voient l'émetteur ; à
+                    // restreindre quand un harnais mesure deux joueurs éloignés
+                    let emote = connections
+                        .get_mut(&addr)
+                        .and_then(|c| c.take_emote().map(|e| (e, c.current_dimension)));
+                    if let Some((emote, dimension)) = emote {
+                        let payload = emote.encode();
+                        for (other, conn) in connections.iter_mut() {
+                            if *other != addr
+                                && conn.is_in_game()
+                                && conn.current_dimension == dimension
+                            {
+                                let packet =
+                                    conn.encode_compressed_packet(packet_id::EMOTE, &payload);
+                                let prepared = conn.prepare_for_send(packet);
+                                raknet.send_to_session(
+                                    other,
+                                    prepared,
+                                    Reliability::ReliableOrdered,
+                                    true,
+                                );
+                            }
+                        }
+                    }
+
+                    // Entité choisie (ActorPickRequest) et permissions demandées (RequestPermissions), qui
+                    // ont besoin des entités et des autres joueurs (`connection/requests.rs`).
+                    let (actor_pick, permission_requests, sender_is_op) = connections
+                        .get_mut(&addr)
+                        .map_or((None, Vec::new(), false), |c| {
+                            (c.take_actor_pick(), c.take_permission_requests(), c.is_op)
+                        });
+                    if let Some(unique) = actor_pick {
+                        let kind = mob_entities
+                            .find_by_unique(unique)
+                            .map(|mob| mob.base.actor_type.clone());
+                        if let (Some(kind), Some(connection)) = (kind, connections.get_mut(&addr)) {
+                            for packet in connection.pick_entity_item(&kind) {
+                                raknet.send_to_session(
+                                    &addr,
+                                    packet,
+                                    Reliability::ReliableOrdered,
+                                    true,
+                                );
+                            }
+                        }
+                    }
+                    let mut pending_console_commands = pending_console_commands;
+                    // Seul un opérateur change les permissions d'un joueur.
+                    for request in permission_requests.into_iter().filter(|_| sender_is_op) {
+                        let target = connections
+                            .values()
+                            .find(|c| c.entity_unique_id == request.target_unique_id)
+                            .and_then(|c| c.display_name.clone());
+                        if let Some(command) = target.and_then(|name| {
+                            crate::connection::requests::permission_command(
+                                request.permission_level,
+                                &name,
+                            )
+                        }) {
+                            pending_console_commands.push(command);
+                        }
+                    }
+
+                    // Commandes `as: console` des menus Menu Forge, et permissions demandées.
                     for command in pending_console_commands {
                         dispatch_command_line(
                             CommandSource::Console,
                             &command,
                             None,
+                            false,
                             command_system,
                             connections,
                             peers,

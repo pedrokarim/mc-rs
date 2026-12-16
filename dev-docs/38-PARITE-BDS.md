@@ -876,6 +876,51 @@ Réglages de `server.properties` qui changent ce que voit le client, et leur éq
 | `compression-threshold`, `compression-algorithm` | aucun (seuil fixe de 512 octets, `mc-rs-proto/src/batch.rs`) | non mesuré |
 | `block-network-ids-are-hashes` | aucun (indices séquentiels, choix de mc-rs) | sans effet visible |
 
+### Paquets et séquence de connexion
+
+Relevés du 16 décembre 2026 sur BDS 1.26.70.3 : suites `connexion` (`01-connexion.json`) et `paquets-du-client`
+(`85-paquets-du-client.json`), rapport dans `dev-docs/inventaire/banc-paquets-connexion.md`. La suite
+`connexion` passe de 4 à 9 harnais réussis sur 13, `paquets-du-client` en réussit 7 sur 10.
+
+Séquence. mc-rs envoie maintenant les paquets d'avant l'entrée en jeu dans l'ordre de BDS : `LevelEventGeneric`
+(joueurs endormis) et l'entrée du joueur dans `PlayerList` avant `StartGame`, `SetSpawnPosition` à la position
+indéfinie (joueur sans point d'apparition à lui), `SetCommandsEnabled`, deux `UpdateAbilities` autour de la seconde `PlayerList`, `PlayerFog`,
+`CameraAimAssistPresets` (repris tel quel de BDS) et `CameraSpline` vides, `PlayerHotBar` après l'inventaire. Après
+`AvailableCommands` viennent deux `Respawn` (aux yeux, puis aux pieds), le son d'apparition, les métadonnées du
+joueur, `CurrentStructureFeature` vide et un `UpdateAttributes` de 57 entrées : BDS y répète les mêmes attributs,
+dans un ordre fixe, et mc-rs le reproduit. Le troisième `Respawn` (état 1) part juste avant `SetHealth`.
+
+Données. Le registre des objets est celui de BDS, octets compris (2 109 objets ; un test vérifie qu'il annonce
+les identifiants et composants de `vanilla_items.nbt`). L'inventaire créatif donne à chaque objet-bloc l'état
+exact relevé chez BDS (coffre tourné vers le nord, piston vers le haut), et les sorties de recettes reprennent
+cet état. Chaque recette part avec sa condition de déblocage relevée chez BDS : contexte 0 pour 4 763
+recettes, dont 4 223 avec la liste des ingrédients qui les débloquent, contextes 1 à 3 pour 32 autres. Côté banc, la terre cuite cyan est l'état 0
+de la palette de mc-rs : une pile de cet objet porte `BlockRuntimeID` 0, que le banc lit maintenant comme ce bloc.
+
+Joueur. Le premier `SetActorData` du joueur porte les 74 entrées de métadonnées de BDS (types et valeurs lus dans ses octets) ;
+l'`AddPlayer` vu par les autres en a 81 (échelle, largeur, hauteur et quatre entrées à zéro en plus). Les drapeaux
+de ce premier envoi n'ont pas « respire » : BDS le pose à l'initialisation du joueur, par un `SetActorData` qui
+ne porte que les drapeaux (entrée 0). La seconde série de drapeaux (entrée 92) a toujours les bits 25 et 45. L'entrée 27 est le rang
+du joueur dans la liste plus un, le même rang que sa couleur : BDS donne au joueur qui entre le plus petit rang
+libre, et sa couleur dans `PlayerList` suit une palette de dix couleurs relevée avec dix joueurs (harnais
+`couleurs-des-joueurs`). La plateforme annoncée est celle du client (`DeviceOS`), ramenée à -1 hors des valeurs
+du schéma Mojang.
+
+Paquets du client. `BlockPickRequest` et `ActorPickRequest` donnent l'objet de BDS (pierre, œuf de vache) dans
+la case de BDS, avec `GuiDataPickItem` (nom de l'objet à traduire) puis l'inventaire et `PlayerHotBar`.
+`RequestAbility` (vol) renvoie `UpdateAbilities`. `SettingsCommand` exécute la commande, sans réponse quand le
+client demande le silence. `RequestPermissions` d'un opérateur change le niveau du joueur visé. Une emote est
+relayée aux autres joueurs, drapeau « côté serveur » seul, sans retour à celui qui l'a lancée. `Emote`,
+`AnvilDamage` et `ServerSettingsRequest` n'ont aucune réponse chez BDS ni chez mc-rs.
+
+Écarts restants. La forme de l'inventaire (paires vidage puis contenu, conteneur 1, interface 124 incomplète,
+inventaire non tenu par le serveur) fait échouer `startgame`, `inventaire-initial` et les trois harnais de choix,
+dont l'objet et la case sont pourtant ceux de BDS : c'est un chantier à part. mc-rs n'envoie pas
+`UnlockedRecipes`, faute de déblocage des recettes par joueur. Il renvoie les attributs des mobs qu'il montre au
+joueur (`UpdateAttributes` après chaque `AddActor`), que BDS n'envoie pas pour les mobs vus à l'arrivée. Il annonce
+18 commandes de plus que BDS (choix assumé). Hors de ce chantier, `refus-plein/ping-plein` échoue côté BDS : sa
+découverte LAN ne répond pas sur le port 7551 pendant que mc-rs annonce un joueur sur un.
+
 ### Limites du banc
 
 - Le bot joue le client comme `scenario.go` : il acquitte chaque `MovePlayer` par le drapeau
@@ -1744,7 +1789,7 @@ consigné dans [Graine du monde dans StartGame](#graine-du-monde-dans-startgame)
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**221 harnais, 190 réussis, 31 échoués.**
+**221 harnais, 195 réussis, 26 échoués.**
 
 ### Suite `connexion`
 
@@ -1752,18 +1797,18 @@ Séquence de connexion et paquets de départ, monde neuf en survie. Fichier : `
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `paquets-de-connexion` | réseau | **échoué** | Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData. ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après LevelEventGeneric) (31 écarts) |
-| `startgame` | réseau | **échoué** | Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs). StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4 (6 écarts) |
-| `item-registry` | réseau | **échoué** | Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs). ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat" (4631 écarts) |
-| `creative-content` | objets | **échoué** | Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS. CreativeContent : [0].Groups[92].Icon.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]" (31 écarts) |
-| `crafting-data` | objets | **échoué** | Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge. CraftingData : [0].ShapedRecipes[0].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1 (13330 écarts) |
+| `paquets-de-connexion` | réseau | **échoué** | Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf trois écarts. L'inventaire part en paires vidage puis contenu (forme de l'inventaire, chantier à part) ; mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée. ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après InventoryContent) (7 écarts) |
+| `startgame` | réseau | **échoué** | Inventaire : BDS annonce un inventaire tenu par le serveur (ServerAuthoritativeInventory), mc-rs pas encore (forme de l'inventaire, chantier à part). StartGame : [0].ServerAuthoritativeInventory : BDS = true, mc-rs = false |
+| `item-registry` | réseau | réussi |  |
+| `creative-content` | objets | réussi |  |
+| `crafting-data` | objets | réussi |  |
 | `biome-definitions` | génération | réussi |  |
-| `commandes-disponibles` | commandes | **échoué** | Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf). AvailableCommands, commandes : 82 valeur(s) chez BDS, 100 chez mc-rs (19 écarts) |
+| `commandes-disponibles` | commandes | **échoué** | Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf). AvailableCommands, commandes : 82 valeur(s) chez BDS, 101 chez mc-rs (20 écarts) |
 | `attributs-initiaux` | réseau | réussi |  |
 | `capacites` | réseau | réussi |  |
-| `liste-des-joueurs` | réseau | **échoué** | Choix assumé : plateforme inconnue (-1) comme PMMP (PlayerListEntry::createAdditionEntry sans plateforme ; Human::sendSpawnPacket la tait aussi, pour ne pas divulguer le système du joueur) ; BDS renvoie celle du client. Couleur du joueur : gris 237 chez BDS, blanc chez mc-rs, attribution par BDS non relevée (un seul joueur). PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1 (4 écarts) |
-| `inventaire-initial` | réseau | **échoué** | Choix assumé : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements, emplacement tenu par MobEquipment. BDS envoie un InventoryContent par fenêtre, l'interface entière (57), 5 emplacements d'armure et PlayerHotBar. InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs (19 écarts) |
-| `metadonnees-joueur` | entités | **échoué** | Entités : BDS envoie 73 clés de métadonnées dans le premier SetActorData du joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742). SetActorData : [0].EntityMetadata.0 : BDS = 844424930656256, mc-rs = 844459290394624 (67 écarts) |
+| `liste-des-joueurs` | réseau | réussi |  |
+| `inventaire-initial` | réseau | **échoué** | Inventaire : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements. BDS envoie un InventoryContent par fenêtre (conteneur 0), l'interface entière (57) et 5 emplacements d'armure. Forme de l'inventaire, chantier à part. InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs (19 écarts) |
+| `metadonnees-joueur` | entités | réussi |  |
 | `reglages-initiaux` | réseau | réussi |  |
 
 ### Suite `chunks`
@@ -2139,155 +2184,26 @@ Règles de jeu mesurées contre BDS : chaque harnais change une règle depuis l
 
 Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.
 
-Écart connu : Connexion : mc-rs suit l'ordre de PMMP (PreSpawnPacketHandler, puis InventoryManager à l'apparition). Il n'envoie ni LevelEventGeneric, ni PlayerFog, CameraAimAssistPresets, CameraSpline, PlayerHotBar, ni les trois Respawn de BDS ; PlayerList, UpdateAbilities et UpdateAdventureSettings partent une fois, après les attributs, là où BDS les envoie dès StartGame, et l'inventaire passe avant CreativeContent et TrimData.
+Écart connu : Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf trois écarts. L'inventaire part en paires vidage puis contenu (forme de l'inventaire, chantier à part) ; mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.
 
 ```text
-ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après LevelEventGeneric)
-ordre des paquets (40 types suivis) : absent de mc-rs : SetSpawnPosition (après ItemRegistry)
-ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAdventureSettings (après SetCommandsEnabled)
-ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAbilities (après UpdateAdventureSettings)
-ordre des paquets (40 types suivis) : absent de mc-rs : PlayerList (après GameRulesChanged)
-ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAbilities (après PlayerList)
-ordre des paquets (40 types suivis) : absent de mc-rs : PlayerFog (après AvailableActorIdentifiers)
-ordre des paquets (40 types suivis) : absent de mc-rs : CameraAimAssistPresets (après CameraPresets)
-ordre des paquets (40 types suivis) : absent de mc-rs : CameraSpline (après CameraAimAssistPresets)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAbilities (après UpdateAttributes)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAdventureSettings (après UpdateAttributes)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après UpdateAttributes)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après UpdateAttributes)
-ordre des paquets (40 types suivis) : absent de mc-rs : CreativeContent (après UpdateAttributes)
-ordre des paquets (40 types suivis) : absent de mc-rs : TrimData (après CreativeContent)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : MobEquipment (après InventoryContent)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : CreativeContent (après InventoryContent)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : TrimData (après InventoryContent)
-ordre des paquets (40 types suivis) : absent de mc-rs : PlayerHotBar (après InventoryContent)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : PlayerList (après CraftingData)
-ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après AvailableCommands)
-ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après Respawn)
-ordre des paquets (40 types suivis) : absent de mc-rs : UpdateAttributes (après Respawn)
-ordre des paquets (40 types suivis) : absent de mc-rs : Respawn (après ChunkRadiusUpdated)
+ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après InventoryContent)
+ordre des paquets (40 types suivis) : en trop chez mc-rs : InventoryContent (après InventoryContent)
 ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
-… 6 écart(s) de plus
+ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
+ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
+ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
+ordre des paquets (40 types suivis) : absent de mc-rs : UnlockedRecipes (après PlayStatus)
 ```
 
 #### `connexion/startgame`
 
-Champs de StartGame, hors identifiants, graines et heure du monde propres à chaque session, position de départ (BDS attend que le client trouve le sol, y = 32 769) et choix assumé des indices de blocs séquentiels de mc-rs.
+Champs de StartGame, hors identifiants, graine d’enchantement, heure, position de départ (BDS attend que le client trouve le sol, y = 32 769) et indices de blocs séquentiels de mc-rs.
 
-Écart connu : Choix assumés : mode de jeu du joueur donné en clair comme PMMP (BDS envoie 5, « celui du monde ») ; inventaire non autoritaire comme PMMP (enableNewInventorySystem) ; graine non envoyée (PMMP : -1). Réglages propres au BDS du banc : permission par défaut d'opérateur (default-player-permission-level) et diffusion Xbox et plateforme (0 ici, 3 dans la capture de BDS 1.26.52.3, 4 chez PMMP et mc-rs).
+Écart connu : Inventaire : BDS annonce un inventaire tenu par le serveur (ServerAuthoritativeInventory), mc-rs pas encore (forme de l'inventaire, chantier à part).
 
 ```text
-StartGame : [0].PlatformBroadcastMode : BDS = 0, mc-rs = 4
-StartGame : [0].PlayerGameMode : BDS = 5, mc-rs = 0
-StartGame : [0].PlayerPermissions : BDS = 2, mc-rs = 1
 StartGame : [0].ServerAuthoritativeInventory : BDS = true, mc-rs = false
-StartGame : [0].WorldSeed : BDS = 4817747595384169343, mc-rs = 0
-StartGame : [0].XBLBroadcastMode : BDS = 0, mc-rs = 4
-```
-
-#### `connexion/item-registry`
-
-Liste des items (ItemRegistry).
-
-Écart connu : Objets : ordre et contenu du registre d'items repris de dragonfly v0.11.6, différents de ceux de BDS (premier item : minecraft:red_concrete_slab chez BDS, minecraft:acacia_boat chez mc-rs).
-
-```text
-ItemRegistry : [0].Items[0].Name : BDS = "minecraft:red_concrete_slab", mc-rs = "minecraft:acacia_boat"
-ItemRegistry : [0].Items[0].RuntimeID : BDS = -1220, mc-rs = 382
-ItemRegistry : [0].Items[1].Name : BDS = "minecraft:bow", mc-rs = "minecraft:acacia_button"
-ItemRegistry : [0].Items[1].RuntimeID : BDS = 302, mc-rs = -140
-ItemRegistry : [0].Items[2].Name : BDS = "minecraft:brain_coral_fan", mc-rs = "minecraft:acacia_chest_boat"
-ItemRegistry : [0].Items[2].RuntimeID : BDS = -840, mc-rs = 657
-ItemRegistry : [0].Items[3].Data.compound.components : absent chez mc-rs, BDS = {"compound":{"minecraft:food":{"compound":{"can_always_eat":{"byte":0},"cooldown_time":{"int":0},"cooldown_type":{"string":""},"nutrition":{"int":5},"on_use_action":{"int":-1},"on_use_range":{"list":[… (401 car.)
-ItemRegistry : [0].Items[3].Name : BDS = "minecraft:cooked_cod", mc-rs = "minecraft:acacia_door"
-ItemRegistry : [0].Items[3].RuntimeID : BDS = 268, mc-rs = 566
-ItemRegistry : [0].Items[3].Version : BDS = 0, mc-rs = 2
-ItemRegistry : [0].Items[4].Name : BDS = "minecraft:pink_cushion", mc-rs = "minecraft:acacia_double_slab"
-ItemRegistry : [0].Items[4].RuntimeID : BDS = 786, mc-rs = -812
-ItemRegistry : [0].Items[5].Name : BDS = "minecraft:purpur_block", mc-rs = "minecraft:acacia_fence"
-ItemRegistry : [0].Items[5].RuntimeID : BDS = 201, mc-rs = -575
-ItemRegistry : [0].Items[6].Name : BDS = "minecraft:waxed_exposed_copper_bulb", mc-rs = "minecraft:acacia_fence_gate"
-ItemRegistry : [0].Items[6].RuntimeID : BDS = -781, mc-rs = 187
-ItemRegistry : [0].Items[7].Name : BDS = "minecraft:enderman_spawn_egg", mc-rs = "minecraft:acacia_hanging_sign"
-ItemRegistry : [0].Items[7].RuntimeID : BDS = 446, mc-rs = -504
-ItemRegistry : [0].Items[8].Name : BDS = "minecraft:air", mc-rs = "minecraft:acacia_leaves"
-ItemRegistry : [0].Items[8].RuntimeID : BDS = -158, mc-rs = 161
-ItemRegistry : [0].Items[9].ComponentBased : BDS = true, mc-rs = false
-ItemRegistry : [0].Items[9].Name : BDS = "minecraft:music_disc_ward", mc-rs = "minecraft:acacia_log"
-ItemRegistry : [0].Items[9].RuntimeID : BDS = 553, mc-rs = 162
-ItemRegistry : [0].Items[10].ComponentBased : BDS = true, mc-rs = false
-ItemRegistry : [0].Items[10].Data.compound.components : absent chez mc-rs, BDS = {"compound":{"item_properties":{"compound":{"allow_off_hand":{"byte":0},"can_destroy_in_creative":{"byte":1},"creative_category":{"int":3},"creative_group":{"string":""},"damage":{"int":5},"enchantabl… (3344 car.)
-… 4606 écart(s) de plus
-```
-
-#### `connexion/creative-content`
-
-Inventaire créatif : groupes et entrées.
-
-Écart connu : Objets : contenu créatif repris de dragonfly, groupes et icônes différents de BDS.
-
-```text
-CreativeContent : [0].Groups[92].Icon.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[541].Item.BlockRuntimeID : BDS = "minecraft:cyan_terracotta", mc-rs = 0
-CreativeContent : [0].Items[818].Item.BlockRuntimeID : BDS = "minecraft:pointed_dripstone[dripstone_thickness=\"tip\",hanging=1]", mc-rs = "minecraft:pointed_dripstone[dripstone_thickness=\"tip\",hanging=0]"
-CreativeContent : [0].Items[829].Item.BlockRuntimeID : BDS = "minecraft:big_dripleaf[big_dripleaf_head=1,big_dripleaf_tilt=\"none\",minecraft:cardinal_direction=\"south\"]", mc-rs = "minecraft:big_dripleaf[big_dripleaf_head=0,big_dripleaf_tilt=\"none\",minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[830].Item.BlockRuntimeID : BDS = "minecraft:small_dripleaf_block[minecraft:cardinal_direction=\"east\",upper_block_bit=1]", mc-rs = "minecraft:small_dripleaf_block[minecraft:cardinal_direction=\"south\",upper_block_bit=0]"
-CreativeContent : [0].Items[838].Item.BlockRuntimeID : BDS = "minecraft:amethyst_cluster[minecraft:block_face=\"up\"]", mc-rs = "minecraft:amethyst_cluster[minecraft:block_face=\"down\"]"
-CreativeContent : [0].Items[839].Item.BlockRuntimeID : BDS = "minecraft:large_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:large_amethyst_bud[minecraft:block_face=\"down\"]"
-CreativeContent : [0].Items[840].Item.BlockRuntimeID : BDS = "minecraft:medium_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:medium_amethyst_bud[minecraft:block_face=\"down\"]"
-CreativeContent : [0].Items[841].Item.BlockRuntimeID : BDS = "minecraft:small_amethyst_bud[minecraft:block_face=\"up\"]", mc-rs = "minecraft:small_amethyst_bud[minecraft:block_face=\"down\"]"
-CreativeContent : [0].Items[843].Item.BlockRuntimeID : BDS = "minecraft:sulfur_spike[dripstone_thickness=\"tip\",hanging=1]", mc-rs = "minecraft:sulfur_spike[dripstone_thickness=\"tip\",hanging=0]"
-CreativeContent : [0].Items[857].Item.BlockRuntimeID : BDS = "minecraft:brown_mushroom_block[huge_mushroom_bits=14]", mc-rs = "minecraft:brown_mushroom_block[huge_mushroom_bits=0]"
-CreativeContent : [0].Items[858].Item.BlockRuntimeID : BDS = "minecraft:red_mushroom_block[huge_mushroom_bits=14]", mc-rs = "minecraft:red_mushroom_block[huge_mushroom_bits=0]"
-CreativeContent : [0].Items[859].Item.BlockRuntimeID : BDS = "minecraft:mushroom_stem[huge_mushroom_bits=15]", mc-rs = "minecraft:mushroom_stem[huge_mushroom_bits=0]"
-CreativeContent : [0].Items[1443].Item.BlockRuntimeID : BDS = "minecraft:suspicious_sand[brushed_progress=0,hanging=1]", mc-rs = "minecraft:suspicious_sand[brushed_progress=0,hanging=0]"
-CreativeContent : [0].Items[1444].Item.BlockRuntimeID : BDS = "minecraft:suspicious_gravel[brushed_progress=0,hanging=1]", mc-rs = "minecraft:suspicious_gravel[brushed_progress=0,hanging=0]"
-CreativeContent : [0].Items[1475].Item.BlockRuntimeID : BDS = "minecraft:chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1476].Item.BlockRuntimeID : BDS = "minecraft:trapped_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:trapped_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1477].Item.BlockRuntimeID : BDS = "minecraft:ender_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:ender_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1478].Item.BlockRuntimeID : BDS = "minecraft:copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1479].Item.BlockRuntimeID : BDS = "minecraft:exposed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:exposed_copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1480].Item.BlockRuntimeID : BDS = "minecraft:weathered_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:weathered_copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1481].Item.BlockRuntimeID : BDS = "minecraft:oxidized_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:oxidized_copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1482].Item.BlockRuntimeID : BDS = "minecraft:waxed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1483].Item.BlockRuntimeID : BDS = "minecraft:waxed_exposed_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_exposed_copper_chest[minecraft:cardinal_direction=\"south\"]"
-CreativeContent : [0].Items[1484].Item.BlockRuntimeID : BDS = "minecraft:waxed_weathered_copper_chest[minecraft:cardinal_direction=\"north\"]", mc-rs = "minecraft:waxed_weathered_copper_chest[minecraft:cardinal_direction=\"south\"]"
-… 6 écart(s) de plus
-```
-
-#### `connexion/crafting-data`
-
-Recettes (CraftingData), sans leurs UUID que BDS tire au hasard à chaque lancement.
-
-Écart connu : Objets : recettes de PMMP (identifiants numériques, UUID et priorités propres) ; BDS envoie environ deux fois plus de recettes, dont les potions et la forge.
-
-```text
-CraftingData : [0].ShapedRecipes[0].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[1].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[2].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[3].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[4].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[5].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[6].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[7].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[8].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[9].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[10].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[11].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[12].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[13].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[14].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[14].UnlockRequirement.val.Ingredients : 1 élément(s) chez BDS, 0 chez mc-rs
-CraftingData : [0].ShapedRecipes[14].UnlockRequirement.val.Ingredients[0] : seulement chez BDS : {"Count":1,"Descriptor":{"MetadataValue":32767,"Name":"minecraft:stripped_mangrove_log"}}
-CraftingData : [0].ShapedRecipes[15].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[15].UnlockRequirement.val.Ingredients : 1 élément(s) chez BDS, 0 chez mc-rs
-CraftingData : [0].ShapedRecipes[15].UnlockRequirement.val.Ingredients[0] : seulement chez BDS : {"Count":1,"Descriptor":{"MetadataValue":0,"Name":"minecraft:acacia_planks:0"}}
-CraftingData : [0].ShapedRecipes[16].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[16].UnlockRequirement.val.Ingredients : 1 élément(s) chez BDS, 0 chez mc-rs
-CraftingData : [0].ShapedRecipes[16].UnlockRequirement.val.Ingredients[0] : seulement chez BDS : {"Count":1,"Descriptor":{"MetadataValue":0,"Name":"minecraft:birch_planks:0"}}
-CraftingData : [0].ShapedRecipes[17].UnlockRequirement.val.Context : BDS = 0, mc-rs = 1
-CraftingData : [0].ShapedRecipes[17].UnlockRequirement.val.Ingredients : 1 élément(s) chez BDS, 0 chez mc-rs
-… 13305 écart(s) de plus
 ```
 
 #### `connexion/commandes-disponibles`
@@ -2297,7 +2213,7 @@ Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.
 Écart connu : Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf).
 
 ```text
-AvailableCommands, commandes : 82 valeur(s) chez BDS, 100 chez mc-rs
+AvailableCommands, commandes : 82 valeur(s) chez BDS, 101 chez mc-rs
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ability"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban-ip"}
@@ -2307,6 +2223,7 @@ AvailableCommands, commandes : seulement chez mc-rs : {"Name":"defaultgamemode"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dimension"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dumpmemory"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"gc"}
+AvailableCommands, commandes : seulement chez mc-rs : {"Name":"genbench"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"menu"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"mf"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"pardon"}
@@ -2318,24 +2235,11 @@ AvailableCommands, commandes : seulement chez mc-rs : {"Name":"timings"}
 AvailableCommands, commandes : seulement chez mc-rs : {"Name":"version"}
 ```
 
-#### `connexion/liste-des-joueurs`
-
-Entrée du joueur dans PlayerList (skin exclue).
-
-Écart connu : Choix assumé : plateforme inconnue (-1) comme PMMP (PlayerListEntry::createAdditionEntry sans plateforme ; Human::sendSpawnPacket la tait aussi, pour ne pas divulguer le système du joueur) ; BDS renvoie celle du client. Couleur du joueur : gris 237 chez BDS, blanc chez mc-rs, attribution par BDS non relevée (un seul joueur).
-
-```text
-PlayerList : [0].Entries[0].BuildPlatform : BDS = 1, mc-rs = -1
-PlayerList : [0].Entries[0].PlayerColour.B : BDS = 237, mc-rs = 255
-PlayerList : [0].Entries[0].PlayerColour.G : BDS = 237, mc-rs = 255
-PlayerList : [0].Entries[0].PlayerColour.R : BDS = 237, mc-rs = 255
-```
-
 #### `connexion/inventaire-initial`
 
 Contenu des fenêtres envoyé à la connexion.
 
-Écart connu : Choix assumé : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements, emplacement tenu par MobEquipment. BDS envoie un InventoryContent par fenêtre, l'interface entière (57), 5 emplacements d'armure et PlayerHotBar.
+Écart connu : Inventaire : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements. BDS envoie un InventoryContent par fenêtre (conteneur 0), l'interface entière (57) et 5 emplacements d'armure. Forme de l'inventaire, chantier à part.
 
 ```text
 InventoryContent : (liste) : 4 élément(s) chez BDS, 6 chez mc-rs
@@ -2357,41 +2261,6 @@ InventoryContent : [3].Content[3] : seulement chez mc-rs : {"Stack":{"BlockRunti
 InventoryContent : [3].WindowID : BDS = 119, mc-rs = 120
 InventoryContent : [4] : seulement chez mc-rs : {"Container":{"ContainerID":1,"DynamicContainerID":{"set":false,"val":0}},"Content":[{"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue… (477 car.)
 InventoryContent : [5] : seulement chez mc-rs : {"Container":{"ContainerID":1,"DynamicContainerID":{"set":false,"val":0}},"Content":[{"Stack":{"BlockRuntimeID":0,"BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":0,"ItemType":{"MetadataValue… (477 car.)
-```
-
-#### `connexion/metadonnees-joueur`
-
-Métadonnées du joueur : premier SetActorData le concernant, le seul complet (BDS n'envoie ensuite que des clés modifiées).
-
-Écart connu : Entités : BDS envoie 73 clés de métadonnées dans le premier SetActorData du joueur, mc-rs les 13 que PMMP et BDS 1.26.52.3 ont en commun (commit 9983742).
-
-```text
-SetActorData : [0].EntityMetadata.0 : BDS = 844424930656256, mc-rs = 844459290394624
-SetActorData : [0].EntityMetadata.1 : absent chez mc-rs, BDS = 1
-SetActorData : [0].EntityMetadata.100 : absent chez mc-rs, BDS = ""
-SetActorData : [0].EntityMetadata.101 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.102 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.103 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.104 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.106 : absent chez mc-rs, BDS = 3
-SetActorData : [0].EntityMetadata.107 : absent chez mc-rs, BDS = 1
-SetActorData : [0].EntityMetadata.108 : absent chez mc-rs, BDS = 8
-SetActorData : [0].EntityMetadata.109 : absent chez mc-rs, BDS = 16
-SetActorData : [0].EntityMetadata.110 : absent chez mc-rs, BDS = "ambient"
-SetActorData : [0].EntityMetadata.111 : absent chez mc-rs, BDS = 1
-SetActorData : [0].EntityMetadata.114 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.115 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.116 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.117 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.118 : absent chez mc-rs, BDS = {"compound":{}}
-SetActorData : [0].EntityMetadata.119 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.120 : absent chez mc-rs, BDS = 0
-SetActorData : [0].EntityMetadata.124 : absent chez mc-rs, BDS = 1
-SetActorData : [0].EntityMetadata.125 : absent chez mc-rs, BDS = 20
-SetActorData : [0].EntityMetadata.126 : absent chez mc-rs, BDS = 615
-SetActorData : [0].EntityMetadata.127 : absent chez mc-rs, BDS = [0,0,0]
-SetActorData : [0].EntityMetadata.128 : absent chez mc-rs, BDS = 0
-… 42 écart(s) de plus
 ```
 
 #### `chunks/surface`

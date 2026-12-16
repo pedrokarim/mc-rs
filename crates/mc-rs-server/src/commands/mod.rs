@@ -101,6 +101,8 @@ pub fn dispatch_command_line(
     source: CommandSource,
     line: &str,
     request: Option<&CommandOrigin>,
+    // Sortie tue (`SettingsCommand` du client) : ni CommandOutput ni événement de commande.
+    quiet: bool,
     command_system: &ServerCommandSystem,
     connections: &mut HashMap<SocketAddr, Connection>,
     peers: &mut HashMap<SocketAddr, RakNetPeer>,
@@ -137,10 +139,12 @@ pub fn dispatch_command_line(
     info!("[CMD] {}: {}", runtime.sender_name(), trimmed);
     let mut cx = CommandCx::new(runtime.exec_origin());
     engine::run_line(command_system, &mut runtime, &mut cx, trimmed);
-    if let CommandSource::Player(addr) = source {
-        runtime.send_slash_command_event(addr, &cx);
+    if !quiet {
+        if let CommandSource::Player(addr) = source {
+            runtime.send_slash_command_event(addr, &cx);
+        }
+        runtime.deliver_output(source, request, cx.out);
     }
-    runtime.deliver_output(source, request, cx.out);
     runtime.flush_world_changes();
     std::mem::take(&mut runtime.rcon_output)
 }

@@ -1231,6 +1231,8 @@ pub struct PlayerListAdd {
     pub is_teacher: bool,
     pub is_host: bool,
     pub is_subclient: bool,
+    /// Couleur du joueur dans la liste, ARGB.
+    pub colour: u32,
 }
 
 pub struct PlayerList {
@@ -1244,6 +1246,16 @@ impl PlayerListAdd {
     /// `BuildPlatform.json`, PMMP `PlayerListEntry::createAdditionEntry`,
     /// dragonfly `session_list.go` (`protocol.DeviceUnknown`).
     pub const BUILD_PLATFORM_UNKNOWN: i32 = -1;
+
+    /// Plateforme annoncée à partir du `DeviceOS` du login : la valeur elle-même si l'énumération
+    /// `BuildPlatform.json` 1.26.70 la contient, sinon `Unknown`. Le client refuse une valeur hors liste
+    /// (écran « Block »), et `DeviceOS` en a d'autres (7 Windows 10 chez gophertunnel).
+    pub fn build_platform(device_os: i64) -> i32 {
+        match device_os {
+            1..=4 | 8 | 9 | 11..=13 | 15 => device_os as i32,
+            _ => Self::BUILD_PLATFORM_UNKNOWN,
+        }
+    }
 }
 
 impl PlayerList {
@@ -1278,8 +1290,8 @@ impl PlayerList {
                 w.write_bool(entry.is_teacher);
                 w.write_bool(entry.is_host);
                 w.write_bool(entry.is_subclient);
-                // Couleur du joueur, ARGB (blanc opaque).
-                w.write_u32_le(0xFFFF_FFFF);
+                // Couleur du joueur, ARGB.
+                w.write_u32_le(entry.colour);
             } else {
                 w.write_var_u32(0); // variante Remove
                 w.write_u8(Self::ACTION_REMOVE);
@@ -1388,6 +1400,10 @@ pub struct AddPlayer {
     pub entity_unique_id: i64,
     pub permission_level: u8,
     pub command_permission: u8,
+    /// Plateforme du joueur, même énumération que dans PlayerList.
+    pub build_platform: i32,
+    /// `player_metadata` à l'état du joueur, plus `add_player_extra_metadata`.
+    pub metadata: Vec<(u32, u32, MetadataValue)>,
 }
 
 impl AddPlayer {
@@ -1415,13 +1431,9 @@ impl AddPlayer {
         // (changelog Mojang 2168, `getStrippedNetworkItem`).
         ItemStackWrapper::air().encode_descriptor(&mut w);
         w.write_var_i32(self.gamemode);
-        // Métadonnées complètes, comme PMMP `Human::sendSpawnPacket`
-        // (`getAllNetworkData`) : sans drapeaux, le client n'affichait ni nom
-        // ni gravité pour les autres joueurs.
-        write_actor_metadata(
-            &mut w,
-            &player_metadata(&self.username, entity_flags::PLAYER_BASE),
-        );
+        // Métadonnées complètes, comme BDS et PMMP `Human::sendSpawnPacket` : sans drapeaux, le client
+        // n'affichait ni nom ni gravité pour les autres joueurs.
+        write_actor_metadata(&mut w, &self.metadata);
         // PropertySyncData (entiers, flottants) : vide.
         w.write_var_u32(0);
         w.write_var_u32(0);
@@ -1446,7 +1458,7 @@ impl AddPlayer {
         w.write_bool(false);
         w.write_string(""); // device_id
                             // Build Platform : même énumération que dans PlayerList.
-        w.write_i32_le(PlayerListAdd::BUILD_PLATFORM_UNKNOWN);
+        w.write_i32_le(self.build_platform);
         w.into_bytes()
     }
 }
@@ -2161,29 +2173,114 @@ pub mod entity_flags {
     /// PMMP le pose, BDS 1.26.66.1 ne l'envoie ni au joueur lui-même ni aux
     /// autres (bits 19, 35, 48 et 49 seulement, après l'apparition).
     pub const PLAYER_BASE: i64 = BREATHING | HAS_GRAVITY | HAS_COLLISION | CAN_CLIMB;
+    /// Seconde série de drapeaux d'un joueur (clé 92) : bits 25 et 45, toujours posés par BDS 1.26.70.3.
+    pub const PLAYER_BASE_2: i64 = (1 << 25) | (1 << 45);
 }
 
-/// Métadonnées complètes d'un joueur : clés envoyées à la fois par PMMP
-/// (`Entity`, `Living`, `Player::syncNetworkData`) et par BDS 1.26.52.3
-/// (`dev-docs/34-BDS-RETRO-INGENIERIE.md`). Les positions de lit et de mort
-/// (type position de bloc) ne sont pas encore envoyées.
-pub fn player_metadata(name: &str, flags: i64) -> Vec<(u32, u32, MetadataValue)> {
+/// Métadonnées complètes d'un joueur, clé par clé comme le premier SetActorData que BDS 1.26.70.3 envoie au joueur
+/// (74 clés, types et valeurs relevés dans ses octets, harnais `connexion/metadonnees-joueur`). Le serveur remplace
+/// ensuite les clés qui suivent l'état du joueur (air, sommeil, mort, effets…). `player_index` (clé 27) : rang du
+/// joueur dans la liste des joueurs, à partir de 1.
+pub fn player_metadata(
+    name: &str,
+    flags: i64,
+    player_index: i32,
+) -> Vec<(u32, u32, MetadataValue)> {
+    use MetadataValue::{Byte, Compound, Float, Int, Long, Pos, Short, String as Text, Vec3};
     /// Réserve d'air d'un joueur, en ticks (PMMP `Living::maxBreathTicks`, BDS).
     const MAX_AIR_TICKS: i16 = 300;
+    let empty = || Text(String::new());
     vec![
-        (0, 7, MetadataValue::Long(flags)),
-        (3, 0, MetadataValue::Byte(0)),                  // COLOR
-        (4, 4, MetadataValue::String(name.to_string())), // NAMETAG
-        (5, 7, MetadataValue::Long(-1)),                 // OWNER_EID
-        (6, 7, MetadataValue::Long(0)),                  // TARGET_EID
-        (7, 1, MetadataValue::Short(MAX_AIR_TICKS)),     // AIR
-        (38, 3, MetadataValue::Float(1.0)),              // SCALE
-        (42, 1, MetadataValue::Short(MAX_AIR_TICKS)),    // MAX_AIR
-        (53, 3, MetadataValue::Float(0.6)),              // BOUNDING_BOX_WIDTH
-        (54, 3, MetadataValue::Float(1.8)),              // BOUNDING_BOX_HEIGHT
-        (81, 0, MetadataValue::Byte(1)),                 // ALWAYS_SHOW_NAMETAG (PMMP `Player`)
-        (84, 4, MetadataValue::String(String::new())),   // SCORE_TAG
-        (131, 7, MetadataValue::Long(0)),                // VISIBLE_MOB_EFFECTS
+        (0, 7, Long(flags)),
+        (1, 2, Int(1)),
+        (2, 2, Int(0)),
+        (3, 0, Byte(0)), // couleur
+        (4, 4, Text(name.to_string())),
+        (5, 7, Long(-1)), // propriétaire
+        (6, 7, Long(0)),  // cible
+        (7, 1, Short(MAX_AIR_TICKS)),
+        (22, 0, Byte(0)),
+        (26, 0, Byte(0)), // drapeaux du joueur (sommeil)
+        (27, 2, Int(player_index)),
+        (28, 6, Pos([0; 3])), // lit
+        (37, 7, Long(0)),
+        (39, 0, Byte(0)),
+        (42, 1, Short(MAX_AIR_TICKS)),
+        (43, 2, Int(0)),
+        (44, 0, Byte(0)),
+        (45, 2, Int(0)),
+        (46, 2, Int(0)),
+        (55, 2, Int(-1)),
+        (57, 0, Byte(0)),
+        (58, 3, Float(0.0)),
+        (59, 0, Byte(0)),
+        (60, 3, Float(0.0)),
+        (70, 0, Byte(0)),
+        (71, 4, empty()),
+        (72, 4, empty()),
+        (73, 0, Byte(1)),
+        (75, 2, Int(0)),
+        (76, 2, Int(0)),
+        (77, 2, Int(0)),
+        (78, 2, Int(-1)),
+        (81, 0, Byte(1)), // nom toujours affiché
+        (82, 0, Byte(0)),
+        (84, 4, empty()), // score
+        (88, 7, Long(-1)),
+        (91, 2, Int(0)),
+        (92, 7, Long(entity_flags::PLAYER_BASE_2)),
+        (100, 4, empty()),
+        (101, 2, Int(0)),
+        (102, 2, Int(0)),
+        (103, 2, Int(0)),
+        (104, 2, Int(0)),
+        (106, 2, Int(3)),
+        (107, 0, Byte(1)),
+        (108, 3, Float(8.0)),
+        (109, 3, Float(16.0)),
+        (110, 4, Text("ambient".to_string())),
+        (111, 3, Float(1.0)),
+        (114, 2, Int(0)),
+        (115, 2, Int(0)),
+        (116, 2, Int(0)),
+        (117, 2, Int(0)),
+        // Compound vide en NBT réseau : type 10, nom vide, fin.
+        (118, 5, Compound(vec![0x0a, 0x00, 0x00])),
+        (119, 0, Byte(0)),
+        (120, 3, Float(0.0)), // gel
+        (124, 3, Float(1.0)),
+        (125, 2, Int(20)),
+        (126, 2, Int(620)),
+        (127, 6, Pos([0; 3])),           // lieu de la dernière mort
+        (128, 2, Int(0)),                // sa dimension
+        (129, 0, Byte(0)),               // déjà mort
+        (130, 8, Vec3([0.6, 1.8, 0.0])), // boîte de collision
+        (131, 7, Long(0)),               // effets visibles
+        (132, 4, empty()),
+        (133, 8, Vec3([0.0; 3])),
+        (134, 3, Float(0.0)),
+        (135, 3, Float(0.0)),
+        (136, 2, Int(-1)),
+        (137, 2, Int(-1)),
+        (138, 2, Int(-1)),
+        (140, 3, Float(64.0)),
+        (141, 0, Byte(2)),
+        (142, 0, Byte(0)),
+    ]
+}
+
+/// Clés que BDS 1.26.70.3 ajoute dans l'AddPlayer d'un joueur vu par les autres (81 clés au lieu de 74, harnais
+/// `panneaux/texte-autre-joueur` et `paquets-du-client/couleurs-des-joueurs`) : échelle, largeur, hauteur et quatre
+/// clés à zéro.
+pub fn add_player_extra_metadata() -> [(u32, u32, MetadataValue); 7] {
+    [
+        (10, 0, MetadataValue::Byte(0)),
+        (38, 3, MetadataValue::Float(1.0)),
+        (53, 3, MetadataValue::Float(0.6)),
+        (54, 3, MetadataValue::Float(1.8)),
+        (56, 8, MetadataValue::Vec3([0.0; 3])),
+        (74, 0, MetadataValue::Byte(0)),
+        (139, 7, MetadataValue::Long(0)),
     ]
 }
 
@@ -2216,7 +2313,7 @@ impl SetActorData {
         let flags = entity_flags::PLAYER_BASE | entity_flags::NO_AI;
         Self {
             runtime_entity_id,
-            metadata: player_metadata(name, flags),
+            metadata: player_metadata(name, flags, 1),
             tick: 0,
         }
     }
@@ -2226,7 +2323,7 @@ impl SetActorData {
         // Sans NO_AI : le client applique sa physique.
         Self {
             runtime_entity_id,
-            metadata: player_metadata(name, entity_flags::PLAYER_BASE),
+            metadata: player_metadata(name, entity_flags::PLAYER_BASE, 1),
             tick: 0,
         }
     }
@@ -2510,6 +2607,15 @@ mod tests {
     }
 
     #[test]
+    fn build_platform_keeps_only_schema_values() {
+        // Android (1) et Windows (8) sont dans `BuildPlatform.json`, Windows 10 (7) de `DeviceOS` non.
+        assert_eq!(PlayerListAdd::build_platform(1), 1);
+        assert_eq!(PlayerListAdd::build_platform(8), 8);
+        assert_eq!(PlayerListAdd::build_platform(7), -1);
+        assert_eq!(PlayerListAdd::build_platform(0), -1);
+    }
+
+    #[test]
     fn skin_colour_parses_hex_claims() {
         assert_eq!(skin_color_argb("#b37b62"), 0xFFB3_7B62_u32 as i32);
         assert_eq!(skin_color_argb("#80b37b62"), 0x80B3_7B62_u32 as i32);
@@ -2525,6 +2631,7 @@ mod tests {
             xuid: String::new(),
             platform_chat_id: String::new(),
             build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
+            colour: 0xFFFF_FFFF,
             skin: SerializedSkin {
                 play_fab_id: "pf".into(),
                 ..SerializedSkin::default()
@@ -2567,6 +2674,7 @@ mod tests {
             xuid: String::new(),
             platform_chat_id: String::new(),
             build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
+            colour: 0xFFFF_FFFF,
             skin: SerializedSkin::default(),
             is_teacher: false,
             is_host: false,
@@ -2645,6 +2753,17 @@ mod tests {
         assert_eq!(pai.input_flags, (1u128 << 25) | (1u128 << 65));
         assert_eq!(pai.block_actions.len(), 1);
         assert_eq!(pai.block_actions[0].position, [1, 64, -3]);
+    }
+
+    #[test]
+    fn player_metadata_has_the_keys_of_bds() {
+        let own = player_metadata("Steve", entity_flags::PLAYER_BASE, 1);
+        assert_eq!(own.len(), 74);
+        let mut keys: Vec<u32> = own.iter().map(|(key, _, _)| *key).collect();
+        keys.extend(add_player_extra_metadata().iter().map(|(key, _, _)| *key));
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), 81);
     }
 
     #[test]

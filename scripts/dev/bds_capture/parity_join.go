@@ -17,6 +17,8 @@ import (
 type joinStep struct {
 	Name     string `json:"name"`
 	Protocol int32  `json:"protocol"`
+	// Stay : le joueur reste connecté jusqu'à la fin du harnais au lieu de repartir aussitôt entré.
+	Stay bool `json:"stay"`
 }
 
 // announcedProtocol : le protocole du bot, annoncé sous un autre numéro.
@@ -35,10 +37,17 @@ func (b *botSession) joinAttempt(j joinStep) string {
 	b.mu.Lock()
 	network, addr := b.surv.network, b.surv.addr
 	b.mu.Unlock()
+	// Adresse du joueur ajouté : source du premier paquet, qu'il envoie lui-même (RequestNetworkSettings). Ses
+	// paquets ne sont pas rangés : seuls ceux du serveur le sont (le 16 décembre 2026, ClientCacheStatus et Login
+	// passaient pour des paquets de BDS en NetherNet).
+	var local string
 	dialer := minecraft.Dialer{
 		IdentityData: login.IdentityData{DisplayName: j.Name},
 		PacketFunc: func(h packet.Header, payload []byte, from, _ net.Addr) {
-			if network == "raknet" && from.String() != addr {
+			if local == "" {
+				local = from.String()
+			}
+			if from.String() == local {
 				return
 			}
 			b.recMu.Lock()
@@ -56,12 +65,27 @@ func (b *botSession) joinAttempt(j joinStep) string {
 	if err != nil {
 		return "connexion de " + j.Name + " refusée"
 	}
-	defer conn.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := conn.DoSpawnContext(ctx); err != nil {
+		conn.Close()
 		return "connexion de " + j.Name + " refusée à l'apparition"
 	}
+	if !j.Stay {
+		conn.Close()
+		return "connexion de " + j.Name + " acceptée"
+	}
+	// Le joueur resté doit lire ses paquets, sinon la connexion se bloque ; close les ferme tous.
+	go func() {
+		for {
+			if _, err := conn.ReadPacket(); err != nil {
+				return
+			}
+		}
+	}()
+	b.recMu.Lock()
+	b.joined = append(b.joined, conn)
+	b.recMu.Unlock()
 	return "connexion de " + j.Name + " acceptée"
 }
 

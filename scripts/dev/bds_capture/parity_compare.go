@@ -116,11 +116,37 @@ func (n *normalizer) text(s string) string {
 	return s
 }
 
+// zeroStateStack : côté mc-rs (palette en index), l'état 0 est un vrai bloc (la terre cuite cyan). Une pile de cet
+// objet porte BlockRuntimeID 0, que value prend pour « pas de bloc » ; rend alors le nom de l'état, vide sinon.
+func (n *normalizer) zeroStateStack(x map[string]any) string {
+	if n.hashes || n.palette == nil || n.bot == nil || x["BlockRuntimeID"] != int64(0) {
+		return ""
+	}
+	itemType, ok := x["ItemType"].(map[string]any)
+	if !ok {
+		return ""
+	}
+	id, ok := itemType["NetworkID"].(int64)
+	if !ok {
+		return ""
+	}
+	state := n.palette.blockState(0, false)
+	if name := n.bot.itemNames[int32(id)]; name == "" || name != strings.SplitN(state, "[", 2)[0] {
+		return ""
+	}
+	return state
+}
+
 func (n *normalizer) tree(key string, v any) any {
 	switch x := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(x))
+		zeroState := n.zeroStateStack(x)
 		for k, e := range x {
+			if k == "BlockRuntimeID" && zeroState != "" {
+				out[k] = zeroState
+				continue
+			}
 			if k == "LockedForEditingBy" {
 				out[k] = n.nbtEntityID(e)
 				continue

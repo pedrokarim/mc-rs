@@ -119,6 +119,8 @@ type step struct {
 	BookPage *bookPageStep `json:"book_page"`
 	// Page tournée sur un pupitre (LecternUpdate) : position, page ouverte, nombre de pages.
 	LecternPage *[5]int32 `json:"lectern_page"`
+	// Send : paquet quelconque du client, sous son nom gophertunnel, champs en JSON (parity_send.go).
+	Send *sendStep `json:"send"`
 }
 
 // bookPageStep est une page écrite dans le livre tenu.
@@ -186,6 +188,8 @@ func (s step) String() string {
 		return "ping"
 	case s.MapInfo:
 		return "demande de l'image de la carte"
+	case s.Send != nil:
+		return "paquet " + s.Send.Packet
 	case s.OpenInventory:
 		return "ouverture de l'inventaire"
 	case s.CrafterSlot != nil:

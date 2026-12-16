@@ -626,8 +626,22 @@ evidence = "dev-docs/39-NETHERNET.md"
 group = "Réseau et serveur"
 name = "Séquence de connexion et paquets de départ"
 status = "partiel"
-detail = "9 harnais sur 13 échouent : ordre des paquets, registre d'objets, inventaire créatif repris de dragonfly"
-evidence = "doc 38, suite connexion"
+detail = "ordre de BDS, registre d'objets, créatif, recettes et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 4 harnais sur 13 échouent : forme de l'inventaire (chantier à part), UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS"
+evidence = "banc : connexion/item-registry, connexion/crafting-data, connexion/metadonnees-joueur ; doc 38"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Demandes du client hors des gestes de jeu"
+status = "partiel"
+detail = "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP"
+evidence = "banc : paquets-du-client/emote, paquets-du-client/capacite-demandee, paquets-du-client/permissions-demandees"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Couleur et rang des joueurs dans la liste"
+status = "vérifié"
+detail = "plus petit rang libre, palette de dix couleurs relevée avec dix joueurs, même rang dans l'index du joueur (métadonnée 27)"
+evidence = "banc : paquets-du-client/couleurs-des-joueurs"
 
 [[mechanic]]
 group = "Réseau et serveur"

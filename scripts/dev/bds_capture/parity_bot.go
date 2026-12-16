@@ -38,7 +38,9 @@ type botSession struct {
 
 	recMu   sync.Mutex
 	records []dirRecord
-	remote  string
+	// Joueurs ajoutés par une étape join restés connectés (parity_join.go), fermés avec la session.
+	joined []*minecraft.Conn
+	remote string
 
 	// Vue des chunks de chaque dimension (0 Overworld, 1 Nether, 2 End) et dimension du joueur, sous worldMu.
 	// LevelChunk et SubChunk vont dans la vue de leur dimension ; UpdateBlock, la chute et les collisions
@@ -253,6 +255,12 @@ func (b *botSession) close() {
 		close(b.closed)
 	}
 	b.feed.close()
+	b.recMu.Lock()
+	for _, c := range b.joined {
+		c.Close()
+	}
+	b.joined = nil
+	b.recMu.Unlock()
 	b.conn.Close()
 }
 

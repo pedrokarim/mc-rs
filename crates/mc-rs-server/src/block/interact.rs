@@ -17,30 +17,38 @@ use crate::world::block_registry::BLOCKS;
 /// Bloc posé par un item, PMMP `Item::getBlock` : le bloc du même nom, sauf les items dont le bloc porte un
 /// autre nom (graines, fruits plantables : `VanillaItems` / `ItemBlock`) et ceux qui ne se posent pas bien que
 /// leur nom soit aussi celui d'un bloc (blé et betterave récoltés).
+/// Objets qui posent un bloc d'un autre nom (sans `minecraft:`), lus dans les deux sens : pose
+/// ([`block_for_item`]) et bloc choisi ([`picked_item`]).
+const ITEM_BLOCK_NAMES: &[(&str, &str)] = &[
+    ("wheat_seeds", "wheat"),
+    ("beetroot_seeds", "beetroot"),
+    ("carrot", "carrots"),
+    ("potato", "potatoes"),
+    ("melon_seeds", "melon_stem"),
+    ("pumpkin_seeds", "pumpkin_stem"),
+    ("sweet_berries", "sweet_berry_bush"),
+    ("cocoa_beans", "cocoa"),
+    ("sugar_cane", "reeds"),
+    ("bamboo", "bamboo_sapling"),
+    ("glow_berries", "cave_vines"),
+    ("torchflower_seeds", "torchflower_crop"),
+    ("pitcher_pod", "pitcher_crop"),
+    ("string", "trip_wire"),
+    ("redstone", "redstone_wire"),
+    ("repeater", "unpowered_repeater"),
+    ("comparator", "unpowered_comparator"),
+    // Bannière murale choisie à la pose (`tiles::Banner`).
+    ("banner", "standing_banner"),
+];
+
 pub fn block_for_item(item_name: &str) -> Option<u32> {
     let short = item_name.strip_prefix("minecraft:").unwrap_or(item_name);
+    if let Some((_, block)) = ITEM_BLOCK_NAMES.iter().find(|(item, _)| *item == short) {
+        return state::default_state(block);
+    }
     let block = match short {
         // Récoltes : l'item et le bloc portent le même nom, l'item ne se pose pas.
         "wheat" | "beetroot" | "air" => return None,
-        "wheat_seeds" => "wheat",
-        "beetroot_seeds" => "beetroot",
-        "carrot" => "carrots",
-        "potato" => "potatoes",
-        "melon_seeds" => "melon_stem",
-        "pumpkin_seeds" => "pumpkin_stem",
-        "sweet_berries" => "sweet_berry_bush",
-        "cocoa_beans" => "cocoa",
-        "sugar_cane" => "reeds",
-        "bamboo" => "bamboo_sapling",
-        "glow_berries" => "cave_vines",
-        "torchflower_seeds" => "torchflower_crop",
-        "pitcher_pod" => "pitcher_crop",
-        "string" => "trip_wire",
-        "redstone" => "redstone_wire",
-        "repeater" => "unpowered_repeater",
-        "comparator" => "unpowered_comparator",
-        // Bannière murale choisie à la pose (`tiles::Banner`).
-        "banner" => "standing_banner",
         // L'objet pose l'état par défaut de BDS, celui de `/setblock`, quand il diffère du premier de la palette :
         // tige sur les six faces (`huge_mushroom_bits` 15), sable et gravier suspects `hanging` (`blocs-masse`,
         // harnais `vegetaux-2`).
@@ -55,6 +63,24 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         other => other,
     };
     state::default_state(block)
+}
+
+/// Objet du bloc choisi par le joueur (bouton du milieu), PMMP `Block::getPickedItem` : l'objet qui pose ce
+/// bloc, avec l'état que l'objet pose (pierre, graines de blé pour le blé).
+// shortcut: seuls les blocs dont l'objet porte le même nom ou figure dans `ITEM_BLOCK_NAMES` ont un objet ; les
+// variantes allumées, murales ou doubles (four allumé, torche murale, double dalle, panneau mural) n'en ont pas, à
+// relever sur BDS avec un harnais par famille
+pub fn picked_item(block_runtime_id: u32) -> Option<ItemStack> {
+    let name = BLOCKS.name_for(block_runtime_id)?;
+    let short = name.strip_prefix("minecraft:").unwrap_or(name);
+    let item = ITEM_BLOCK_NAMES
+        .iter()
+        .find(|(_, block)| *block == short)
+        .map_or(short, |(item, _)| *item);
+    let item = format!("minecraft:{item}");
+    let id = crate::item_registry::network_id(&item)?;
+    let block = block_for_item(&item)?;
+    Some(ItemStack::new(id, 1, block as i32))
 }
 
 /// État que BDS 1.26.70.3 met dans le son de pose quand ce n'est ni l'état posé ni l'état de l'objet : l'état
@@ -240,6 +266,23 @@ pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction, item_block: u32) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picked_block_gives_the_item_that_places_it() {
+        let stone = state::default_state("minecraft:stone").unwrap();
+        let item = picked_item(stone).unwrap();
+        assert_eq!(
+            item.id,
+            crate::item_registry::network_id("minecraft:stone").unwrap()
+        );
+        assert_eq!(item.block_runtime_id, stone as i32);
+        let wheat = state::default_state("minecraft:wheat").unwrap();
+        assert_eq!(
+            picked_item(wheat).unwrap().id,
+            crate::item_registry::network_id("minecraft:wheat_seeds").unwrap()
+        );
+        assert!(picked_item(state::default_state("minecraft:air").unwrap()).is_none());
+    }
 
     #[test]
     fn seeds_place_their_crop() {

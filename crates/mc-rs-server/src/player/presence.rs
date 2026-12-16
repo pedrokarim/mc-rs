@@ -47,15 +47,16 @@ fn should_see(viewer: &Connection, subject: &Connection) -> bool {
         && subject.current_dimension == viewer.current_dimension
 }
 
-/// Entrée de liste d'un joueur (PMMP `PlayerListEntry::createAdditionEntry`).
-fn list_entry(conn: &Connection) -> PlayerListAdd {
+/// Entrée de liste d'un joueur (PMMP `PlayerListEntry::createAdditionEntry`), avec sa plateforme et sa couleur
+/// comme BDS 1.26.70.3.
+pub(crate) fn list_entry(conn: &Connection) -> PlayerListAdd {
     PlayerListAdd {
         uuid: conn.uuid.map(|u| *u.as_bytes()).unwrap_or([0u8; 16]),
         entity_id: conn.entity_unique_id,
         username: conn.display_name.clone().unwrap_or_default(),
         xuid: conn.xuid.clone().unwrap_or_default(),
         platform_chat_id: String::new(),
-        build_platform: PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
+        build_platform: conn.build_platform,
         skin: conn
             .skin
             .as_ref()
@@ -64,6 +65,7 @@ fn list_entry(conn: &Connection) -> PlayerListAdd {
         is_teacher: false,
         is_host: false,
         is_subclient: false,
+        colour: conn.list_colour,
     }
 }
 

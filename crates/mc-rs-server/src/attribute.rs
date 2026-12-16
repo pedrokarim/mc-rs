@@ -94,6 +94,68 @@ impl Attribute {
     }
 }
 
+/// Attributs que BDS 1.26.70.3 renvoie au joueur après les deux Respawn de la connexion, dans cet ordre, doublons
+/// compris (57 entrées de même valeur, harnais `connexion/paquets-de-connexion`).
+const SPAWN_RESYNC_ORDER: [&str; 57] = [
+    "minecraft:health",
+    "minecraft:absorption",
+    "minecraft:movement",
+    "minecraft:underwater_movement",
+    "minecraft:lava_movement",
+    "minecraft:luck",
+    "minecraft:friction_modifier",
+    "minecraft:bounciness",
+    "minecraft:air_drag_modifier",
+    "minecraft:health",
+    "minecraft:movement",
+    "minecraft:underwater_movement",
+    "minecraft:lava_movement",
+    "minecraft:absorption",
+    "minecraft:luck",
+    "minecraft:friction_modifier",
+    "minecraft:bounciness",
+    "minecraft:air_drag_modifier",
+    "minecraft:health",
+    "minecraft:player.hunger",
+    "minecraft:player.exhaustion",
+    "minecraft:player.saturation",
+    "minecraft:player.level",
+    "minecraft:player.experience",
+    "minecraft:movement",
+    "minecraft:movement",
+    "minecraft:player.exhaustion",
+    "minecraft:player.hunger",
+    "minecraft:player.saturation",
+    "minecraft:player.exhaustion",
+    "minecraft:player.level",
+    "minecraft:player.experience",
+    "minecraft:health",
+    "minecraft:movement",
+    "minecraft:underwater_movement",
+    "minecraft:lava_movement",
+    "minecraft:absorption",
+    "minecraft:luck",
+    "minecraft:friction_modifier",
+    "minecraft:bounciness",
+    "minecraft:air_drag_modifier",
+    "minecraft:player.hunger",
+    "minecraft:player.saturation",
+    "minecraft:player.exhaustion",
+    "minecraft:player.level",
+    "minecraft:player.experience",
+    "minecraft:health",
+    "minecraft:movement",
+    "minecraft:underwater_movement",
+    "minecraft:lava_movement",
+    "minecraft:absorption",
+    "minecraft:luck",
+    "minecraft:friction_modifier",
+    "minecraft:bounciness",
+    "minecraft:air_drag_modifier",
+    "minecraft:player.level",
+    "minecraft:player.experience",
+];
+
 /// Ordre des attributs du joueur dans l'UpdateAttributes de spawn de BDS.
 const PLAYER_ATTRIBUTE_ORDER: &[&str] = &[
     ids::HUNGER,
@@ -191,6 +253,14 @@ impl AttributeMap {
 
     pub fn get_mut(&mut self, id: &str) -> Option<&mut Attribute> {
         self.attrs.get_mut(id)
+    }
+
+    /// Renvoi des attributs qui suit les deux Respawn de la connexion, comme BDS (`SPAWN_RESYNC_ORDER`).
+    pub fn spawn_resync(&self) -> Vec<Attribute> {
+        SPAWN_RESYNC_ORDER
+            .iter()
+            .map(|id| self.must_get(id).clone())
+            .collect()
     }
 
     pub fn must_get(&self, id: &str) -> &Attribute {

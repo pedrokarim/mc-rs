@@ -6,6 +6,7 @@ use mc_rs_crypto::jwt;
 use mc_rs_proto::io::ProtoReader;
 use mc_rs_proto::packets::login::*;
 use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::player::PlayerListAdd;
 
 use crate::player_data;
 
@@ -206,6 +207,13 @@ impl Connection {
         // si ça échoue — broadcast tombera sur SerializedSkin::default.
         if !pkt.client_data_jwt.is_empty() {
             if let Ok(decoded) = jwt::decode_jwt(&pkt.client_data_jwt) {
+                self.build_platform = decoded
+                    .claims
+                    .get("DeviceOS")
+                    .and_then(|v| v.as_i64())
+                    .map_or(PlayerListAdd::BUILD_PLATFORM_UNKNOWN, |os| {
+                        PlayerListAdd::build_platform(os)
+                    });
                 if let Some(skin) = crate::skins::Skin::from_client_data(&decoded.claims) {
                     let claims = &decoded.claims;
                     let count = |key: &str| {

@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use mc_rs_nbt::tag::{NbtRoot, NbtTag};
-use mc_rs_proto::io::ProtoWriter;
 
 use crate::item_migration_data::LEGACY_ITEM_TABLES;
 
@@ -13,6 +12,8 @@ use crate::item_migration_data::LEGACY_ITEM_TABLES;
 /// PMMP/BedrockData s'arrête à 1.26.30 (fin de support de PocketMine-MP).
 const VANILLA_ITEMS_NBT: &[u8] = include_bytes!("../data/vanilla_items.nbt");
 
+// Composants, version et drapeau ne servent qu'à vérifier le registre envoyé (`ItemRegistry` de BDS, tests).
+#[cfg_attr(not(test), allow(dead_code))]
 struct ItemTypeEntry {
     string_id: String,
     runtime_id: i32,
@@ -23,7 +24,6 @@ struct ItemTypeEntry {
 
 pub struct ItemRegistryData {
     entries: Vec<ItemTypeEntry>,
-    payload: Vec<u8>,
     by_name: HashMap<String, i32>,
     by_runtime_id: HashMap<i32, String>,
 }
@@ -40,7 +40,7 @@ impl ItemRegistryData {
         let mut cursor = VANILLA_ITEMS_NBT;
         let root = mc_rs_nbt::read_nbt_network(&mut cursor).expect("vanilla_items.nbt valide");
 
-        let mut entries: Vec<ItemTypeEntry> = root
+        let entries: Vec<ItemTypeEntry> = root
             .compound
             .into_iter()
             .map(|(string_id, tag)| {
@@ -67,24 +67,6 @@ impl ItemRegistryData {
             })
             .collect();
 
-        entries.sort_by(|left, right| left.string_id.cmp(&right.string_id));
-
-        let mut payload = ProtoWriter::with_capacity(VANILLA_ITEMS_NBT.len());
-        payload.write_var_u32(entries.len() as u32);
-        for entry in &entries {
-            payload.write_string(&entry.string_id);
-            payload.write_i16_le(
-                i16::try_from(entry.runtime_id).expect("item runtime ID must fit in i16"),
-            );
-            payload.write_bool(entry.component_based);
-            payload.write_var_i32(entry.version);
-            // gophertunnel ItemEntry.Marshal : le component NBT est écrit
-            // directement en NBT réseau (pas de ByteArray englobant).
-            let mut nbt = Vec::new();
-            mc_rs_nbt::write_nbt_network(&mut nbt, &entry.component_nbt);
-            payload.write_raw(&nbt);
-        }
-
         let by_name: std::collections::HashMap<_, _> = entries
             .iter()
             .map(|entry| (entry.string_id.clone(), entry.runtime_id))
@@ -100,7 +82,6 @@ impl ItemRegistryData {
 
         Self {
             entries,
-            payload: payload.into_bytes(),
             by_name,
             by_runtime_id,
         }
@@ -109,8 +90,10 @@ impl ItemRegistryData {
 
 pub static ITEM_REGISTRY: LazyLock<ItemRegistryData> = LazyLock::new(ItemRegistryData::load);
 
+/// Charge utile d'ItemRegistry : celle de BDS 1.26.70.3 telle quelle (`bds_packets`), dans son ordre. Ses noms,
+/// identifiants et composants sont ceux de `vanilla_items.nbt` (test `bds_payload_matches_the_item_table`).
 pub fn payload() -> &'static [u8] {
-    &ITEM_REGISTRY.payload
+    crate::bds_packets::ITEM_REGISTRY
 }
 
 pub fn item_name_by_id(id: i32) -> Option<&'static str> {
@@ -319,5 +302,31 @@ mod tests {
         let mut reader = ProtoReader::new(payload());
         let count = reader.read_var_u32().unwrap() as usize;
         assert_eq!(count, ITEM_REGISTRY.entries.len());
+    }
+
+    #[test]
+    fn bds_payload_matches_the_item_table() {
+        let mut reader = ProtoReader::new(payload());
+        let count = reader.read_var_u32().unwrap() as usize;
+        for _ in 0..count {
+            let name = reader.read_string().unwrap();
+            let runtime_id = i32::from(reader.read_i16_le().unwrap());
+            let component_based = reader.read_bool().unwrap();
+            let version = reader.read_var_i32().unwrap();
+            let mut cursor = reader.remaining_bytes();
+            let before = cursor.len();
+            let nbt = mc_rs_nbt::read_nbt_network(&mut cursor).unwrap();
+            reader.read_raw(before - cursor.len()).unwrap();
+            let entry = ITEM_REGISTRY
+                .entries
+                .iter()
+                .find(|entry| entry.string_id == name)
+                .unwrap_or_else(|| panic!("{name} absent de vanilla_items.nbt"));
+            assert_eq!(entry.runtime_id, runtime_id, "{name}");
+            assert_eq!(entry.component_based, component_based, "{name}");
+            assert_eq!(entry.version, version, "{name}");
+            assert_eq!(entry.component_nbt.compound, nbt.compound, "{name}");
+        }
+        assert_eq!(reader.remaining(), 0);
     }
 }

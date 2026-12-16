@@ -318,8 +318,9 @@ impl StartGame {
             confirmed_platform_locked: false,
             multiplayer_game: true,
             lan_broadcast: true,
-            xbox_live_broadcast_mode: 4,
-            platform_broadcast_mode: 4,
+            // Diffusion Xbox et plateforme : 0 chez BDS 1.26.70.3 (harnais `connexion/startgame`), 4 chez PMMP.
+            xbox_live_broadcast_mode: 0,
+            platform_broadcast_mode: 0,
             commands_enabled: true,
             texture_packs_required: false,
             game_rules: Vec::new(),

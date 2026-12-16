@@ -20,6 +20,8 @@ mod inventory;
 mod login;
 mod menu_forge;
 mod movement;
+mod pick;
+pub(crate) mod requests;
 mod spawn;
 pub(crate) use spawn::PLAYER_EYE_HEIGHT;
 mod windows;
@@ -141,11 +143,17 @@ pub struct PendingEntityAttack {
 pub struct PendingCommand {
     pub line: String,
     pub origin: Option<mc_rs_proto::packets::commands::CommandOrigin>,
+    /// Sortie tue (`SettingsCommand` avec `suppress_output`).
+    pub quiet: bool,
 }
 
 impl From<String> for PendingCommand {
     fn from(line: String) -> Self {
-        Self { line, origin: None }
+        Self {
+            line,
+            origin: None,
+            quiet: false,
+        }
     }
 }
 
@@ -169,6 +177,12 @@ pub struct Connection {
     /// Skin parsée depuis le `client_data_jwt` au login. `None` si offline ou
     /// parse échoué — le broadcast tombe alors sur `SerializedSkin::default`.
     pub skin: Option<crate::skins::Skin>,
+    /// Plateforme du client (`DeviceOS` du login), renvoyée dans PlayerList et AddPlayer comme BDS.
+    pub build_platform: i32,
+    /// Couleur du joueur dans la liste des joueurs (ARGB), donnée par son rang à l'entrée (`PlayerRoster::join`).
+    pub list_colour: u32,
+    /// Index du joueur dans ses métadonnées (clé 27) : son rang dans la liste des joueurs, à partir de 1.
+    pub player_index: i32,
 
     // Player state
     /// Point de réapparition : celui du joueur (lit, `/spawnpoint`) s'il en a un, sinon le point du monde
@@ -256,6 +270,12 @@ pub struct Connection {
     /// Commandes à exécuter en console, poussées par une action `command` de
     /// Menu Forge (`as: console`) ; `main.rs` les exécute comme `pending_commands`.
     pub pending_console_commands: Vec<String>,
+    /// Demandes de permissions reçues, appliquées par la boucle principale (`requests.rs`).
+    pending_permission_requests: Vec<mc_rs_proto::packets::requests::RequestPermissions>,
+    /// Identifiant unique de l'entité choisie par le joueur, en attente de la boucle principale (`pick.rs`).
+    pending_actor_pick: Option<i64>,
+    /// Emote du joueur, relayée aux autres par la boucle principale (`requests.rs`).
+    pending_emote: Option<mc_rs_proto::packets::requests::Emote>,
 
     // Server keypair (shared across connections)
     pub(super) server_keypair: std::sync::Arc<ServerKeyPair>,
@@ -366,6 +386,9 @@ impl Connection {
             xuid: None,
             client_pub_key_b64: None,
             skin: None,
+            build_platform: mc_rs_proto::packets::player::PlayerListAdd::BUILD_PLATFORM_UNKNOWN,
+            list_colour: 0xFFFF_FFFF,
+            player_index: 1,
             spawn_position,
             has_personal_spawn: false,
             spawn_dimension: 0,
@@ -427,6 +450,9 @@ impl Connection {
             pending_form: None,
             menu_forge_session: None,
             pending_console_commands: Vec::new(),
+            pending_permission_requests: Vec::new(),
+            pending_actor_pick: None,
+            pending_emote: None,
             server_keypair,
             chunk_cache,
             worlds,
@@ -618,6 +644,22 @@ impl Connection {
                 }
                 Vec::new()
             }
+            (ConnectionState::InGame, packet_id::BLOCK_PICK_REQUEST) => {
+                self.handle_block_pick_request(reader)
+            }
+            (ConnectionState::InGame, packet_id::ACTOR_PICK_REQUEST) => {
+                self.handle_actor_pick_request(reader)
+            }
+            (ConnectionState::InGame, packet_id::REQUEST_ABILITY) => {
+                self.handle_request_ability(reader)
+            }
+            (ConnectionState::InGame, packet_id::EMOTE) => self.handle_emote(reader),
+            (ConnectionState::InGame, packet_id::SETTINGS_COMMAND) => {
+                self.handle_settings_command(reader)
+            }
+            (ConnectionState::InGame, packet_id::REQUEST_PERMISSIONS) => {
+                self.handle_request_permissions(reader)
+            }
             (ConnectionState::InGame, packet_id::LECTERN_UPDATE) => {
                 if let (Ok(update), Ok(mut cache)) = (
                     mc_rs_proto::packets::world::LecternUpdate::decode(reader),
@@ -749,6 +791,10 @@ impl Connection {
         };
         for layer in &mut abilities.layers {
             layer.fly_speed *= self.fly_speed_multiplier;
+            // Vol en cours (`RequestAbility`, harnais `paquets-du-client/capacite-demandee`).
+            if self.player.flying {
+                layer.abilities_values |= mc_rs_proto::packets::player::ability::FLYING;
+            }
         }
         abilities
     }

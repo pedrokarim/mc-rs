@@ -8,10 +8,20 @@
    "size": 7834,
    "sha256": "ac25d3551c48fc5efe651b30a7d10cd980dee3c23e16791882a9206c0098c027"
   },
+  "item_registry": {
+   "id": 162,
+   "size": 116729,
+   "sha256": "4076a0328ea5c9ff8973912dd49476b2b495d6d0b4678512ecab0f75a9e2107e"
+  },
   "jigsaw_structure_data": {
    "id": 313,
    "size": 209535,
    "sha256": "61b1f6a0f292f9f618f72f91e971cedf959eb8c414f37ac80328fd09c8b78e61"
+  },
+  "camera_aim_assist_presets": {
+   "id": 320,
+   "size": 1096,
+   "sha256": "64a8b0b85a7b728848ba3747aa25b6933e6ea025110478f2116f1b228fb0b13a"
   },
   "voxel_shapes": {
    "id": 337,

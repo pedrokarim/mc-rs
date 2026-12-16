@@ -168,6 +168,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   cinq modes, réapparition, `op`, `deop`, `kick`, liste d'autorisation (joueur absent refusé au `Login`), réglages
   `allow_cheats` et `default_permission_level` de `server.toml`. Écarts restants (délai d'inactivité, événements de
   succès) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Joueur et administration »
+- Séquence de connexion et paquets de départ mesurés contre BDS 1.26.70.3 (suite `connexion`, 9 harnais sur 13) :
+  ordre des paquets, registre d'objets de BDS, états de blocs du créatif et des recettes, déblocage des recettes,
+  métadonnées du joueur, couleur et rang dans la liste. Réponses aux demandes du client (choix de bloc ou d'entité,
+  emote, vol, commande des réglages, permissions) mesurées par la suite `paquets-du-client` (7 sur 10). Restent la
+  forme de l'inventaire et `UnlockedRecipes` : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Paquets et
+  séquence de connexion »
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)
 - Cycle jour/nuit (20 minutes)
 - Chargement des chunks au niveau de BDS (banc `bds-capture genbench`, 13 décembre) : vue complète en 7,7 à 8,7 s

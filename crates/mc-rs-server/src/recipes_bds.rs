@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use crate::crafting::{
     ContainerMix, CraftingManager, FurnaceRecipe, MultiRecipe, PotionMix, RecipeInfo,
-    RecipeIngredient, ShapedRecipe, ShapelessRecipe, SmithingRecipe,
+    RecipeIngredient, RecipeUnlock, ShapedRecipe, ShapelessRecipe, SmithingRecipe,
 };
 use crate::item_registry;
 
@@ -57,6 +57,14 @@ struct RawInfo {
     uuid: String,
     block: String,
     priority: i32,
+    unlock: RawUnlock,
+}
+
+/// Condition de déblocage de BDS : contexte, et pour le contexte 0 les ingrédients qui débloquent la recette.
+#[derive(Deserialize)]
+struct RawUnlock {
+    context: i32,
+    ingredients: Vec<RawIngredient>,
 }
 
 #[derive(Deserialize)]
@@ -214,7 +222,9 @@ impl Loader {
     fn output(raw: &RawItem) -> Result<ItemStack, String> {
         let id = Self::item_id(&raw.item)?;
         let block_runtime_id = if raw.block {
-            crate::inventory::item_to_block(id)
+            // L'état que BDS donne à l'objet (relevé dans le créatif), sinon l'état par défaut de son bloc.
+            crate::creative_content::item_block_state(id)
+                .or_else(|| crate::inventory::item_to_block(id))
                 .map(|b| b as i32)
                 .ok_or_else(|| format!("item-bloc sans bloc connu : {}", raw.item))?
         } else {
@@ -246,13 +256,24 @@ impl Loader {
     }
 }
 
-fn info(raw: &RawInfo) -> Result<RecipeInfo, String> {
+fn info(loader: &Loader, raw: &RawInfo) -> Result<RecipeInfo, String> {
+    let unlock = match raw.unlock.context {
+        0 => RecipeUnlock::Ingredients(
+            raw.unlock
+                .ingredients
+                .iter()
+                .map(|ing| loader.ingredient(Some(ing)))
+                .collect::<Result<_, _>>()?,
+        ),
+        context => RecipeUnlock::Context(context),
+    };
     Ok(RecipeInfo {
         id: raw.id.clone(),
         net_id: raw.net_id,
         uuid: parse_uuid(&raw.uuid)?,
         block: raw.block.clone(),
         priority: raw.priority,
+        unlock,
     })
 }
 
@@ -323,7 +344,7 @@ pub fn register_all(mgr: &mut CraftingManager) -> LoadSummary {
     for raw in &data.shaped {
         let recipe = (|| {
             Ok::<_, String>(ShapedRecipe {
-                info: info(&raw.info)?,
+                info: info(&loader, &raw.info)?,
                 width: raw.width,
                 height: raw.height,
                 assume_symmetry: raw.assume_symmetry,
@@ -344,7 +365,7 @@ pub fn register_all(mgr: &mut CraftingManager) -> LoadSummary {
         for raw in raw_list {
             let recipe = (|| {
                 Ok::<_, String>(ShapelessRecipe {
-                    info: info(&raw.info)?,
+                    info: info(&loader, &raw.info)?,
                     ingredients: loader.ingredients(&raw.input)?,
                     output: Loader::outputs(&raw.output)?,
                 })

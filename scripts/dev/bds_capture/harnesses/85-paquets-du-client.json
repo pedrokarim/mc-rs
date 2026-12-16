@@ -1,0 +1,230 @@
+{
+  "suite": "paquets-du-client",
+  "description": "Paquets que le client envoie hors des gestes que le banc joue déjà (emote, enclume, réglages, choix de bloc ou d'entité, capacités, commande de réglage, permissions) et couleur donnée aux joueurs qui entrent : ce que le serveur répond.",
+  "world": {
+    "transport": "raknet",
+    "max_players": 10
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -3 199 -3 6 199 6 stone"},
+    {"wait": "500ms"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait": "1s"}
+  ],
+  "harnesses": [
+    {
+      "name": "emote",
+      "domain": "réseau",
+      "description": "Le joueur lance une emote (Emote, drapeau 0), puis un second joueur en lance une : ce que le serveur renvoie au premier dans les deux cas. Le second joueur se connecte avant l'enregistrement et part (kick) avant le harnais suivant.",
+      "prepare": [
+        {
+          "player2": {
+            "wait": "1s"
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "send": {
+            "packet": "Emote",
+            "fields": {
+              "EntityRuntimeID": "$self",
+              "EmoteLength": 40,
+              "EmoteID": "4c8ae710-df2e-47cd-814d-cc7bf21a3d67",
+              "XUID": "",
+              "PlatformID": "",
+              "Flags": 0
+            }
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "player2": {
+            "send": {
+              "packet": "Emote",
+              "fields": {
+                "EntityRuntimeID": "$self",
+                "EmoteLength": 40,
+                "EmoteID": "4c8ae710-df2e-47cd-814d-cc7bf21a3d67",
+                "XUID": "",
+                "PlatformID": "",
+                "Flags": 0
+              }
+            }
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "Emote",
+            "Text"
+          ],
+          "fields": [
+            "EmoteLength",
+            "EmoteID",
+            "XUID",
+            "PlatformID",
+            "Flags"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "enclume",
+      "domain": "réseau",
+      "description": "Enclume posée à côté du joueur, puis AnvilDamage (2 crans) sur elle : l'état de l'enclume.",
+      "prepare": [{"console": "kick Survivant2"}, {"wait": "2s"}, {"command": "/setblock 2 200 2 anvil"}],
+      "steps": [
+        {"send": {"packet": "AnvilDamage", "fields": {"Damage": 2, "AnvilPosition": [2, 200, 2]}}},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [2, 200, 2], "to": [2, 200, 2]}},
+        {"packets": ["UpdateBlock", "LevelEvent", "LevelSoundEvent"], "where": {"Position": [2, 200, 2]}}
+      ]
+    },
+    {
+      "name": "reglages-du-serveur",
+      "domain": "réseau",
+      "description": "Le client demande les réglages du serveur (ServerSettingsRequest), comme à l'ouverture de ses réglages.",
+      "steps": [
+        {"send": {"packet": "ServerSettingsRequest"}},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["ServerSettingsResponse", "ModalFormRequest"]}]
+    },
+    {
+      "name": "choix-de-bloc-creatif",
+      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
+      "domain": "réseau",
+      "description": "En créatif, barre vide : le joueur choisit le bloc de pierre sous lui (BlockPickRequest, case 0 de la barre).",
+      "prepare": [{"command": "/gamemode creative"}, {"command": "/clear @s"}],
+      "steps": [
+        {"send": {"packet": "BlockPickRequest", "fields": {"Position": [2, 199, 2], "AddBlockNBT": false, "HotBarSlot": 0}}},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["GUIDataPickItem", "PlayerHotBar", "InventorySlot", "InventoryContent", "MobEquipment"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "choix-de-bloc-survie",
+      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
+      "domain": "réseau",
+      "description": "En survie, pierre dans la case 9 de l'inventaire, case 0 de la barre vide : le joueur choisit le bloc de pierre sous lui.",
+      "prepare": [
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"command": "/replaceitem entity @s slot.inventory 0 stone 5"}
+      ],
+      "steps": [
+        {"send": {"packet": "BlockPickRequest", "fields": {"Position": [2, 199, 2], "AddBlockNBT": false, "HotBarSlot": 0}}},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["GUIDataPickItem", "PlayerHotBar", "InventorySlot", "InventoryContent", "MobEquipment"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "choix-d-entite-creatif",
+      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
+      "domain": "réseau",
+      "description": "En créatif, barre vide, une vache invoquée à côté du joueur : il la choisit (ActorPickRequest, case 0 de la barre).",
+      "prepare": [
+        {"command": "/gamemode creative"},
+        {"command": "/clear @s"},
+        {"command": "/summon cow 2.5 200 0.5"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"send": {"packet": "ActorPickRequest", "fields": {"EntityUniqueID": "$unique:minecraft:cow", "HotBarSlot": 0, "WithData": false}}},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"packets": ["GUIDataPickItem", "PlayerHotBar", "InventorySlot", "InventoryContent", "MobEquipment"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "capacite-demandee",
+      "domain": "réseau",
+      "description": "En survie, le joueur demande à voler (RequestAbility, capacité 9 « flying », vrai), puis à ne plus voler.",
+      "prepare": [{"command": "/kill @e[type=cow]"}, {"command": "/gamemode survival"}],
+      "steps": [
+        {"send": {"packet": "RequestAbility", "fields": {"Ability": 9, "Value": true}}},
+        {"wait": "1s"},
+        {"send": {"packet": "RequestAbility", "fields": {"Ability": 9, "Value": false}}},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["UpdateAbilities", "UpdateAdventureSettings"]}]
+    },
+    {
+      "name": "commande-de-reglage",
+      "domain": "réseau",
+      "description": "Le client opérateur active l'affichage des coordonnées dans ses réglages (SettingsCommand : /gamerule showcoordinates true, sortie tue).",
+      "steps": [
+        {"send": {"packet": "SettingsCommand", "fields": {"CommandLine": "/gamerule showcoordinates true", "SuppressOutput": true}}},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["GameRulesChanged", "CommandOutput", "Text"]}]
+    },
+    {
+      "name": "permissions-demandees",
+      "domain": "réseau",
+      "description": "Le joueur opérateur se donne le niveau membre avec toutes les permissions (RequestPermissions, niveau 1, 511), puis la console le refait opérateur.",
+      "prepare": [{"console": "gamerule showcoordinates false"}],
+      "steps": [
+        {"send": {"packet": "RequestPermissions", "fields": {"EntityUniqueID": "$self_unique", "PermissionLevel": 1, "RequestedPermissions": 511}}},
+        {"wait": "1s"},
+        {"console": "op {bot}"},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["UpdateAbilities", "UpdateAdventureSettings"]}]
+    },
+    {
+      "name": "couleurs-des-joueurs",
+      "domain": "réseau",
+      "description": "Trois joueurs hors ligne entrent et restent, le premier est expulsé, un quatrième prend sa place (couleur du rang libéré ou du nombre de connectés), puis six autres remplissent le serveur : couleur et plateforme de chacun dans PlayerList (le joueur du banc est le premier).",
+      "steps": [
+        {"join": {"name": "Alpha", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Bravo", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Charlie", "stay": true}},
+        {"wait": "1s"},
+        {"console": "kick Alpha"},
+        {"wait": "1s"},
+        {"join": {"name": "Delta", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Echo", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Foxtrot", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Golf", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Hotel", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "India", "stay": true}},
+        {"wait": "1s"},
+        {"join": {"name": "Juliet", "stay": true}},
+        {"wait": "1s"}
+      ],
+      "compare": [{"packets": ["PlayerList"], "each": "Entries", "fields": ["ActionType", "Username", "PlayerColour", "BuildPlatform"], "order": "set"}]
+    }
+  ]
+}

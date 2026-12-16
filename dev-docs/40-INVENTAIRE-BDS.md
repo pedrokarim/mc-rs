@@ -19,7 +19,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 46 | 82 | 0 | 91 | 4 | 57 % |
+| Paquets | 223 | 67 | 96 | 0 | 51 | 9 | 73 % |
 | Commandes | 82 | 22 | 54 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
@@ -40,16 +40,21 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Réseau et serveur | 7 | 1 | 3 | 3 | 0 | 0 | 57 % |
+| Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
 
 ## Éléments absents ou partiels
 
 ### Paquets
 
-- `PlayerHotbar (48)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
-- `ClientCacheStatus (129)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
-- `SetPlayerInventoryOptions (307)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
-- `CameraAimAssistPresets (320)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (captures)
+- `SetLastHurtBy (96)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 15 paquet(s), suites entites, evenements, survie-combat et 1 autre(s))
+- `ClientCacheStatus (129)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (statistiques réseau de BDS)
+- `PositionTrackingDBServerBroadcast (153)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 2 paquet(s), suites objets)
+- `CorrectPlayerMovePredictionPacket (161)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 375 paquet(s), suites administration, appui, blocs et 41 autre(s))
+- `SubChunkPacket (174)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 14041 paquet(s), suites administration, appui, blocs et 50 autre(s))
+- `SetPlayerInventoryOptions (307)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 17 paquet(s), suites administration, casse-tuiles, dimensions et 9 autre(s))
+- `ContainerRegistryCleanup (317)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 12 paquet(s), suites objets)
+- `PlayerLocation (326)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 104 paquet(s), suites administration, panneaux, paquets-du-client et 1 autre(s))
+- `RecordStarted (352)` (absent) : aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 23 paquet(s), suites objets)
 
 ### Commandes
 
@@ -363,5 +368,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Réseau et serveur
 
 - `Transport NetherNet (client 1.26.6x)` (partiel) : un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65
-- `Séquence de connexion et paquets de départ` (partiel) : 9 harnais sur 13 échouent : ordre des paquets, registre d'objets, inventaire créatif repris de dragonfly
+- `Séquence de connexion et paquets de départ` (partiel) : ordre de BDS, registre d'objets, créatif, recettes et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 4 harnais sur 13 échouent : forme de l'inventaire (chantier à part), UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS
+- `Demandes du client hors des gestes de jeu` (partiel) : emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP
 - `Réglages de server.properties` (partiel) : max-players, online-mode, allow-cheats, default-player-permission-level mesurés ; force-gamemode, tick-distance, player-idle-timeout et d'autres absents (doc 38)
