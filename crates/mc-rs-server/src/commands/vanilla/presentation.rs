@@ -690,12 +690,12 @@ pub fn playsound(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
             ];
             sound_volume = minimum;
         }
-        let packet = mc_rs_proto::packets::world::PlaySound {
-            sound_name: sound.clone(),
-            position: to_f32(source),
-            volume: sound_volume,
+        let packet = mc_rs_proto::packets::world::PlaySound::simple(
+            sound.clone(),
+            to_f32(source),
+            sound_volume,
             pitch,
-        };
+        );
         if let Some(addr) = addr_of(env, player) {
             env.rt
                 .send_packet(addr, packet_id::PLAY_SOUND, &packet.encode());

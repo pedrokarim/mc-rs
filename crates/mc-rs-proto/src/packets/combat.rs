@@ -24,10 +24,20 @@ pub const MAX_TEXT_PARAMETERS: usize = 4;
 /// bool   message filtré absent
 /// ```
 pub fn text_translation(key: &str, params: &[String]) -> Vec<u8> {
+    text_with_parameters(2, key, params)
+}
+
+/// Message du juke-box au-dessus de la barre d'objets (type 4, `JukeboxPopup`), même forme que
+/// [`text_translation`] : BDS 1.26.70.3 envoie « record.nowPlaying » avec le nom du morceau (suite `juke-box`).
+pub fn text_jukebox_popup(key: &str, params: &[String]) -> Vec<u8> {
+    text_with_parameters(4, key, params)
+}
+
+fn text_with_parameters(text_type: u8, key: &str, params: &[String]) -> Vec<u8> {
     let mut w = ProtoWriter::with_capacity(32 + key.len());
     w.write_bool(true);
     w.write_u8(2);
-    w.write_u8(2);
+    w.write_u8(text_type);
     w.write_string(key);
     let params = &params[..params.len().min(MAX_TEXT_PARAMETERS)];
     w.write_var_u32(params.len() as u32);

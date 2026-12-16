@@ -73,8 +73,10 @@ impl Connection {
                 ];
                 self.mark_predicted(&[clicked, other]);
             }
-            // Livre posé sur un pupitre : BDS renvoie les blocs du clic (`capteurs/pupitre-livre`).
-            if crate::block::state::short_name(clicked_id) == "lectern"
+            // Livre posé sur un pupitre : BDS renvoie les blocs du clic (`capteurs/pupitre-livre`), comme pour un
+            // disque posé dans un juke-box (`juke-box/pose-*`), pas pour un disque qui en sort (`retrait`).
+            let short = crate::block::state::short_name(clicked_id);
+            if matches!(short, "lectern" | "jukebox")
                 && matches!(outcome.ctx.item_change, ItemChange::Consume(_))
             {
                 self.sync_used_blocks(clicked, interaction.face, responses);
@@ -368,6 +370,14 @@ impl Connection {
                 self.open_sign_editor(pos, front, false, responses)
             }
             None => {}
+        }
+        if let Some(title) = ctx.jukebox_title {
+            let popup = mc_rs_proto::packets::combat::text_jukebox_popup(
+                crate::block::jukebox::NOW_PLAYING,
+                &[title.to_string()],
+            );
+            responses
+                .push(self.encode_compressed_packet(mc_rs_proto::packets::packet_id::TEXT, &popup));
         }
         if let Some(message) = ctx.message {
             let text = match message.strip_prefix('%') {

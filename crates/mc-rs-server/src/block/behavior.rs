@@ -121,6 +121,8 @@ pub struct InteractContext {
     /// Étagères alimentées dont les cases s'échangent avec la barre du joueur, de gauche à droite (Allay
     /// `BlockShelfBaseComponentImpl::performMultiSwap`).
     pub hotbar_swap: Option<Vec<[i32; 3]>>,
+    /// Disque posé dans un juke-box : nom du morceau, annoncé au joueur (« record.nowPlaying »).
+    pub jukebox_title: Option<&'static str>,
 }
 
 impl InteractContext {
@@ -139,6 +141,7 @@ impl InteractContext {
             message: None,
             food: None,
             hotbar_swap: None,
+            jukebox_title: None,
         }
     }
 

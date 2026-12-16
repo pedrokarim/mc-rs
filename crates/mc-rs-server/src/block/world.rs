@@ -588,6 +588,15 @@ impl<'a> BlockWorld<'a> {
         self.updates().effects.drops.push((position, item));
     }
 
+    /// Objet lâché au hasard dans le bloc `pos`, comme un bloc cassé (`PendingItemEntitySpawn::from_block`), après
+    /// les objets du bloc cassé par le joueur.
+    pub fn drop_in_block(&mut self, pos: [i32; 3], item: ItemStack) {
+        if item.is_air() {
+            return;
+        }
+        self.updates().effects.block_drops.push((pos, item));
+    }
+
     pub fn spawn(&mut self, request: EntityRequest) {
         self.updates().effects.entities.push(request);
     }

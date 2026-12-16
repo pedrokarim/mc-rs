@@ -115,6 +115,12 @@ pub mod packet_id {
     pub const GAME_RULES_CHANGED: u32 = 0x48;
     pub const PLAY_SOUND: u32 = 0x56;
     pub const STOP_SOUND: u32 = 0x57;
+    /// Changement d'un son lancé avec une poignée (arrêt, volume, fondu…) : 348 depuis 1001
+    /// (`MinecraftPacketIds.json`, gophertunnel `IDClientboundUpdateSoundData`, CloudburstProtocol `Bedrock_v1001`).
+    pub const CLIENTBOUND_UPDATE_SOUND_DATA: u32 = 0x15C;
+    /// Disque qui commence dans un juke-box : 352 depuis 2193 (`MinecraftPacketIds.json`, gophertunnel
+    /// `IDRecordStarted`, CloudburstProtocol `Bedrock_v2193`).
+    pub const RECORD_STARTED: u32 = 0x160;
     /// Options d'affichage du four choisies par le joueur (2193, C→S et S→C ;
     /// gophertunnel `IDSetPlayerFurnaceOptions`, Cloudburst ID 351).
     pub const SET_PLAYER_FURNACE_OPTIONS: u32 = 0x15F;

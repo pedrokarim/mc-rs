@@ -95,13 +95,7 @@ impl Connection {
                     volume,
                     pitch,
                 } => {
-                    let payload = PlaySound {
-                        sound_name: name,
-                        position: self.position,
-                        volume,
-                        pitch,
-                    }
-                    .encode();
+                    let payload = PlaySound::simple(name, self.position, volume, pitch).encode();
                     batches.push(self.encode_compressed_packet(packet_id::PLAY_SOUND, &payload));
                 }
                 Effect::Custom { id, args } => info!(

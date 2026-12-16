@@ -2554,6 +2554,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 for &(pos, _) in changes {
                     crate::block::shelf::on_command_set(&mut world, pos);
                     crate::block::sign::on_command_set(&mut world, pos);
+                    crate::block::jukebox::on_command_set(&mut world, pos);
                     if !batch {
                         crate::block::support::command_place_sound(&mut world, pos);
                     }

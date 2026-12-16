@@ -455,6 +455,30 @@ pub struct PlaySound {
     pub position: [f32; 3],
     pub volume: f32,
     pub pitch: f32,
+    /// Nombre de répétitions (0 : une fois).
+    pub loop_count: i32,
+    /// Entendu sans limite de distance (musique du juke-box chez BDS 1.26.70.3).
+    pub bypass_listener_range_check: bool,
+    /// Poignée du son, reprise par `RecordStarted` et `ClientboundUpdateSoundData`.
+    pub handle: Option<u64>,
+    /// Position de départ de la lecture, en secondes.
+    pub playback_position_seconds: Option<f32>,
+}
+
+impl PlaySound {
+    /// Son simple : une lecture, à portée d'écoute, sans poignée.
+    pub fn simple(sound_name: String, position: [f32; 3], volume: f32, pitch: f32) -> Self {
+        Self {
+            sound_name,
+            position,
+            volume,
+            pitch,
+            loop_count: 0,
+            bypass_listener_range_check: false,
+            handle: None,
+            playback_position_seconds: None,
+        }
+    }
 }
 
 impl PlaySound {
@@ -474,14 +498,54 @@ impl PlaySound {
         // optionnels absents (CloudburstProtocol `PlaySoundSerializer_v2193`).
         // Protocole 2259 : délai avant la lecture (f32) et options d'attache à une
         // entité, optionnels absents (CloudburstProtocol `PlaySoundSerializer_v2259`).
-        w.write_var_i32(0);
-        w.write_bool(false);
-        w.write_bool(false);
-        w.write_bool(false);
+        w.write_var_i32(self.loop_count);
+        w.write_bool(self.bypass_listener_range_check);
+        w.write_bool(self.handle.is_some());
+        if let Some(handle) = self.handle {
+            w.write_u64_le(handle);
+        }
+        w.write_bool(self.playback_position_seconds.is_some());
+        if let Some(seconds) = self.playback_position_seconds {
+            w.write_f32_le(seconds);
+        }
+        // Délai avant la lecture et attache à une entité : absents.
         w.write_bool(false);
         w.write_bool(false);
         w.into_bytes()
     }
+}
+
+/// RecordStarted (S→C, 352) : position du juke-box (`BlockPos`, trois VarInt signés) puis poignée du son (u64 LE).
+/// Schéma Mojang `RecordStartedPacketPayload.json`, gophertunnel `packet/record_started.go`, CloudburstProtocol
+/// `RecordStartedSerializer_v2193`.
+pub struct RecordStarted {
+    pub position: [i32; 3],
+    pub handle: u64,
+}
+
+impl RecordStarted {
+    pub fn encode(&self) -> Vec<u8> {
+        use crate::io::ProtoWriter;
+        let mut w = ProtoWriter::with_capacity(24);
+        for v in self.position {
+            w.write_var_i32(v);
+        }
+        w.write_u64_le(self.handle);
+        w.into_bytes()
+    }
+}
+
+/// ClientboundUpdateSoundData (S→C, 348) réduit à l'arrêt d'un son : poignée (u64 LE), indice de la variante
+/// (VarUInt32), type (u8), sans charge pour `Stop` (0). Schéma Mojang `ClientboundUpdateSoundDataPacketPayload.json`
+/// et `Stop.json`, gophertunnel `protocol/sound.go`, CloudburstProtocol `ClientboundUpdateSoundDataSerializer_v2225`.
+pub fn stop_sound_handle(handle: u64) -> Vec<u8> {
+    use crate::io::ProtoWriter;
+    const STOP: u8 = 0;
+    let mut w = ProtoWriter::with_capacity(12);
+    w.write_u64_le(handle);
+    w.write_var_u32(STOP as u32);
+    w.write_u8(STOP);
+    w.into_bytes()
 }
 
 // ── TrimData (S→C, 0x12E) ──

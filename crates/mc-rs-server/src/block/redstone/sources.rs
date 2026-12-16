@@ -521,6 +521,7 @@ pub fn comparator_value(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
         }
         "beehive" | "bee_nest" => Some(state::get_int(id, "honey_level").unwrap_or(0) as u8),
         "lectern" => Some(super::lectern::comparator_value(w, pos)),
+        "jukebox" => Some(crate::block::jukebox::comparator_value(w, pos)),
         "sculk_sensor" | "calibrated_sculk_sensor" => {
             Some(super::sculk::comparator_value(w, pos, id))
         }

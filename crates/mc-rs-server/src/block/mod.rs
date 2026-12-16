@@ -13,6 +13,7 @@ pub mod entities;
 pub mod facing;
 pub mod families;
 pub mod interact;
+pub mod jukebox;
 pub mod physics;
 pub mod projectile_hit;
 pub mod redstone;

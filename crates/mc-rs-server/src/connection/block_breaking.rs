@@ -748,10 +748,14 @@ impl Connection {
         // Objets et XP partent avec le changement du monde, au tick de jeu qui suit (`block::server::drain`).
         if let Ok(mut cache) = self.chunk_cache.lock() {
             let updates = &mut cache.block_updates;
+            // Les objets du bloc d'abord, puis ceux que sa casse a lâchés dans le même tick (disque du juke-box,
+            // BDS 1.26.70.3, `juke-box/casse`).
+            let released = std::mem::take(&mut updates.effects.block_drops);
             updates
                 .effects
                 .block_drops
                 .extend(ev.drops.into_iter().map(|drop| (pos, drop)));
+            updates.effects.block_drops.extend(released);
             if ev.xp_drop > 0 {
                 updates.effects.block_xp.push((pos, ev.xp_drop));
             }

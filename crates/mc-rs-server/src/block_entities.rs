@@ -159,8 +159,8 @@ pub struct BlockEntity {
     pub custom_name: Option<String>,
     /// Fours, alambic, feu de camp, balise, coffre double, crafteur (`station::BlockData`).
     pub data: crate::station::BlockData,
-    /// Musique disc (pour jukebox) — network ID de l'item record en cours.
-    pub record_item_id: Option<i32>,
+    /// Juke-box : poignée du son du disque qui joue (non sauvegardée), le disque est `items[0]`.
+    pub record_handle: Option<u64>,
     /// Pour MobSpawner : identifiant de l'entité à faire apparaître
     /// (`minecraft:blaze`…). Sert au rendu (mob qui tourne) et au tick de spawn.
     pub spawn_entity: Option<String>,
@@ -196,7 +196,7 @@ impl BlockEntity {
             items,
             custom_name: None,
             data: crate::station::BlockData::for_kind(kind),
-            record_item_id: None,
+            record_handle: None,
             spawn_entity: None,
             note: 0,
             output_signal: 0,
@@ -244,7 +244,7 @@ impl BlockEntity {
         if !self.kind.is_sign()
             && !matches!(
                 self.kind,
-                BlockEntityKind::Shelf | BlockEntityKind::ItemFrame
+                BlockEntityKind::Shelf | BlockEntityKind::ItemFrame | BlockEntityKind::Jukebox
             )
         {
             c.insert("isMovable".into(), NbtTag::Byte(1));
@@ -355,6 +355,24 @@ impl BlockEntity {
                     };
                     c.insert("ItemRotation".into(), NbtTag::Float(rotation));
                 }
+            }
+            // Juke-box (BDS 1.26.70.3, suite `juke-box`) : sans `isMovable` ; avec un disque, `RecordItem`
+            // (`WasPickedUp` 0), `TicksPlaying` et `FinishedRecording` 0 ; sans disque, `TicksPlaying` 0 et
+            // `FinishedRecording` 1.
+            // shortcut: `TicksPlaying` reste à 1 pendant la musique (BDS compte les ticks) et le morceau ne finit jamais ; à reprendre avec la durée des disques relevée sur BDS.
+            BlockEntityKind::Jukebox => {
+                c.insert("BlockEntityVersion".into(), NbtTag::Int(0));
+                let item = self.items.first().filter(|it| !it.is_air());
+                c.insert(
+                    "FinishedRecording".into(),
+                    NbtTag::Byte(item.is_none() as i8),
+                );
+                if let Some(mut tag) = item.and_then(|it| item_compound(it, 0)) {
+                    tag.remove("Slot");
+                    tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
+                    c.insert("RecordItem".into(), NbtTag::Compound(tag));
+                }
+                c.insert("TicksPlaying".into(), NbtTag::Long(item.is_some() as i64));
             }
             BlockEntityKind::ChiseledBookshelf => {
                 c.insert(
@@ -524,6 +542,12 @@ impl BlockEntity {
                 }
             }
             return Some(be);
+        }
+        if let (BlockEntityKind::Jukebox, Some(NbtTag::Compound(ic))) = (kind, c.get("RecordItem"))
+        {
+            be.items = item_from_compound(ic)
+                .map(|(_, it)| vec![it])
+                .unwrap_or_default();
         }
         if let (BlockEntityKind::ItemFrame, Some(NbtTag::Compound(ic))) = (kind, c.get("Item")) {
             be.items = item_from_compound(ic)

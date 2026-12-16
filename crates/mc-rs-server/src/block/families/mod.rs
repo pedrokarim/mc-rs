@@ -138,6 +138,7 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         return Some(&CHORUS_PLANT);
     }
     match short {
+        "jukebox" => return Some(&super::jukebox::JUKEBOX),
         "wheat" | "carrots" | "potatoes" | "beetroot" => return Some(&CROP),
         "melon_stem" | "pumpkin_stem" => return Some(&STEM),
         "nether_wart" => return Some(&NETHER_WART),
