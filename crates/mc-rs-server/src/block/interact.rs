@@ -41,6 +41,12 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         "comparator" => "unpowered_comparator",
         // Bannière murale choisie à la pose (`tiles::Banner`).
         "banner" => "standing_banner",
+        // L'objet pose l'état par défaut de BDS, celui de `/setblock`, quand il diffère du premier de la palette :
+        // tige sur les six faces (`huge_mushroom_bits` 15), sable et gravier suspects `hanging` (`blocs-masse`,
+        // harnais `vegetaux-2`).
+        // shortcut: relevé sur ces trois blocs seulement ; les autres blocs de `block_defaults` (coffres, lichen,
+        // améthyste, petite feuille tombante) choisissent leur état à la pose, à relever avant de les y ajouter.
+        "mushroom_stem" | "suspicious_sand" | "suspicious_gravel" => return bds_default(short),
         // Panneaux : variante murale ou suspendue choisie à la pose (`sign::Sign`).
         sign if sign.ends_with("_sign") => {
             return super::sign::block_for_item(sign)
@@ -49,6 +55,26 @@ pub fn block_for_item(item_name: &str) -> Option<u32> {
         other => other,
     };
     state::default_state(block)
+}
+
+/// État que BDS 1.26.70.3 met dans le son de pose quand ce n'est ni l'état posé ni l'état de l'objet : l'état
+/// par défaut de `/setblock` pour la stalactite et le pic de soufre (suspendus, quel que soit le sens de la pose ;
+/// suites `appui`, harnais `joueur-sol-stalagmite`, et `blocs-masse`, harnais `cinabre-et-soufre`), le chapeau
+/// (`huge_mushroom_bits` 14) pour les blocs de champignon brun et rouge, posés pourtant à 0 (`vegetaux-*`).
+fn place_sound_state(id: u32) -> Option<u32> {
+    match state::short_name(id) {
+        "pointed_dripstone" | "sulfur_spike" => bds_default(state::name(id)),
+        "brown_mushroom_block" | "red_mushroom_block" => {
+            state::with_int(id, "huge_mushroom_bits", 14)
+        }
+        _ => None,
+    }
+}
+
+/// État par défaut d'un bloc chez BDS, celui que pose `/setblock` sans état écrit.
+fn bds_default(name: &str) -> Option<u32> {
+    let (name, states) = crate::commands::names::placed_block(name, &[]);
+    crate::world::block_state_lookup::resolve_states(&name, &states).ok()
 }
 
 /// Contexte d'un clic droit sur un bloc.
@@ -178,6 +204,29 @@ pub fn apply_placement(w: &mut BlockWorld, tx: &Transaction, item_block: u32) ->
         if super::sign::is_sign(id) {
             let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
             w.block_sound_at(LevelSoundEvent::PLACE, corner, id);
+        } else if state::short_name(id).ends_with("double_slab") && replaced != BLOCKS.air {
+            // Dalle posée sur une dalle : le son porte l'état par défaut de la double dalle (`blocs-masse`,
+            // harnais `doubles-dalles-*`).
+            let double = state::default_state(state::name(id)).unwrap_or(id);
+            w.block_sound(LevelSoundEvent::PLACE, pos, double);
+        } else if super::support::places_with_sound(state::short_name(id))
+            || super::families::oriented::is_mob_head(state::short_name(id))
+        {
+            // Tête et éventail de corail : l'état posé (tête tournée, éventail mort hors de l'eau), comme BDS
+            // (`blocs-masse`, harnais `tetes` et `coraux-*`).
+            w.block_sound(LevelSoundEvent::PLACE, pos, id);
+            // Plante de corail morte : BDS joue la pose deux fois, dans le même tick (`coraux-*`).
+            let short = state::short_name(id);
+            if short.starts_with("dead_") && short.ends_with("_coral") {
+                w.block_sound(LevelSoundEvent::PLACE, pos, id);
+            }
+        } else if matches!(state::short_name(id), "candle")
+            || state::short_name(id).ends_with("_candle")
+        {
+            // Bougie posée : son d'objet utilisé sur un bloc, pas de pose (`blocs-masse`, harnais `bougies-*`).
+            w.block_sound("item.use.on", pos, item_block);
+        } else if let Some(sound) = place_sound_state(id) {
+            w.block_sound(LevelSoundEvent::PLACE, pos, sound);
         } else {
             w.block_sound(LevelSoundEvent::PLACE, pos, item_block);
         }

@@ -49,7 +49,8 @@ pub fn drop_stacks(
             })
             .into_iter()
             .collect(),
-        // Le pied du lit de paille n'a pas de relevé (`setblock` le pose sans tête) : BDS rend le lit de la tête.
+        // Le pied du lit de paille n'a pas de relevé (`setblock` pose toujours la tête au bloc visé, comme pour le
+        // lit) : BDS rend le lit de la tête.
         "straw_bed" => {
             let head = state::with_bool(id, "head_piece_bit", true).unwrap_or(id);
             crate::block_break::drop_stacks(head, tool, rng)
@@ -82,6 +83,26 @@ pub fn drop_stacks(
                     if let Some(sherds) = sherds {
                         nbt.insert("sherds".into(), sherds.clone());
                     }
+                });
+            }
+            drops
+        }
+        // Statue de golem de cuivre : l'objet porte la tuile, golem (`minecraft:copper_golem<>`, sans données) et
+        // pose (BDS 1.26.70.3, `blocs-masse/cuivre-*`).
+        // shortcut: pose toujours 0, la statue posée ne garde pas sa pose (pas de tuile chez mc-rs), à reprendre
+        // quand la statue aura sa tuile et ses poses
+        name if name.ends_with("copper_golem_statue") => {
+            let mut drops = crate::block_break::drop_stacks(id, tool, rng);
+            for drop in &mut drops {
+                edit_nbt(drop, |nbt| {
+                    let mut actor = NbtCompound::new();
+                    actor.insert(
+                        "ActorIdentifier".into(),
+                        NbtTag::String("minecraft:copper_golem<>".into()),
+                    );
+                    actor.insert("SaveData".into(), NbtTag::Compound(NbtCompound::new()));
+                    nbt.insert("Actor".into(), NbtTag::Compound(actor));
+                    nbt.insert("Pose".into(), NbtTag::Int(0));
                 });
             }
             drops

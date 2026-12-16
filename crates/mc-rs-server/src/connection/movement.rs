@@ -186,8 +186,20 @@ impl Connection {
             }
         }
 
-        // Cassage en cours : un pas de progression par PlayerAuthInput, avant les actions (BDS).
-        if self.is_alive() {
+        // Cassage en cours : un pas de progression par PlayerAuthInput, avant les actions (BDS). Un PlayerAuthInput
+        // qui commence le cassage d'un autre bloc n'avance pas l'ancien : BDS n'envoie plus ses fissures
+        // (`blocs-masse/blocs-de-lumiere-*`).
+        let starts_elsewhere = pkt.block_actions.iter().any(|action| {
+            matches!(
+                action.action_type,
+                super::block_breaking::player_action::START_BREAK
+                    | super::block_breaking::player_action::CONTINUE_DESTROY_BLOCK
+            ) && self
+                .block_break_handler
+                .as_ref()
+                .is_some_and(|h| h.pos != action.position)
+        });
+        if self.is_alive() && !starts_elsewhere {
             self.advance_block_break(&mut responses);
         }
 

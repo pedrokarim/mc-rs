@@ -5,7 +5,7 @@ use mc_rs_proto::packets::player::ItemStack;
 use mc_rs_proto::packets::world::UpdateBlock;
 
 use super::redstone::sources::{EntityBox, EntityKind};
-use super::world::{EntityRequest, Rules};
+use super::world::{Effects, EntityRequest, Rules};
 use crate::world::block_registry::BLOCKS;
 use crate::world::worlds::Worlds;
 
@@ -138,6 +138,8 @@ pub struct Outgoing {
     /// Paquets à envoyer aux joueurs de la dimension (`UpdateBlock`, sons, particules).
     pub packets: Vec<(u32, Vec<u8>)>,
     pub drops: Vec<([f32; 3], ItemStack)>,
+    pub block_drops: Vec<([i32; 3], ItemStack)>,
+    pub block_xp: Vec<([i32; 3], u32)>,
     pub entities: Vec<EntityRequest>,
     /// Paquets de `packets` (par indice) à ne pas envoyer à un joueur, dont le client a prédit le changement.
     pub skip: Vec<(usize, std::net::SocketAddr)>,
@@ -147,8 +149,16 @@ pub struct Outgoing {
 /// `survie-redstone`) : chaque écriture est envoyée, un UpdateBlock pour un sous-chunk où un seul bloc a été
 /// écrit, sinon un UpdateSubChunkBlocks avec toutes les écritures du sous-chunk (le piston y met l'air puis le
 /// bloc en mouvement à la même position). Seconde couche : une mise à jour par position, dans son état final.
-pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
+///
+/// Rien ne part entre deux ticks de jeu : les changements faits entre deux ticks (joueur, commande) partent avec
+/// ceux du tick qui suit. BDS traite ces actions dans son tick et n'envoie le changement du monde (second
+/// UpdateBlock, objets et orbes d'un bloc cassé, son de pose, UpdateBlock d'un `/setblock`) qu'à la fin de ce tick,
+/// 15 à 63 ms après sa réponse au joueur (banc de parité, suite `blocs-masse`).
+pub fn drain(worlds: &Worlds, game_tick: bool) -> Vec<Outgoing> {
     let mut out = Vec::new();
+    if !game_tick {
+        return out;
+    }
     for dim in 0..3 {
         let Ok(mut cache) = worlds.get(dim).lock() else {
             continue;
@@ -156,8 +166,25 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
         if cache.block_updates.effects.is_empty() {
             continue;
         }
-        let effects = cache.block_updates.take_effects();
-        let mut packets = Vec::new();
+        let mut effects = cache.block_updates.take_effects();
+        let later = std::mem::take(&mut effects.next_tick);
+        let later_drops = std::mem::take(&mut effects.block_drops_next_tick);
+        out.push(outgoing(&mut cache, dim, effects));
+        let next = &mut cache.block_updates.effects;
+        next.packets.extend(later);
+        next.block_drops.extend(later_drops);
+    }
+    out
+}
+
+/// Paquets et demandes d'un lot d'effets d'une dimension.
+fn outgoing(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    dim: i32,
+    effects: Effects,
+) -> Outgoing {
+    {
+        let mut packets = effects.leading;
         let mut skip = Vec::new();
         let mut groups: Vec<([i32; 3], Vec<BlockWrite>)> = Vec::new();
         let mut predicted_sent = std::collections::HashSet::new();
@@ -221,15 +248,16 @@ pub fn drain(worlds: &Worlds) -> Vec<Outgoing> {
             }
         }
         packets.extend(effects.packets);
-        out.push(Outgoing {
+        Outgoing {
             dimension: dim,
             packets,
             drops: effects.drops,
+            block_drops: effects.block_drops,
+            block_xp: effects.block_xp,
             entities: effects.entities,
             skip,
-        });
+        }
     }
-    out
 }
 
 /// Bloc écrit : position, état, et l'entité qui tombe liée à l'écriture (identifiant, transition).

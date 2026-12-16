@@ -5,8 +5,9 @@
 //! 0 sur un bloc à face pleine, celle de l'échafaudage du dessous, sinon un de plus que le moins stable des quatre
 //! voisins, au plus 7.
 //!
-//! - Pose : par le joueur, dans l'état calculé ; par commande, l'état demandé avec `bottom` recalculé, puis l'état
-//!   calculé, envoyé deux fois dans le même tick s'il diffère. Deux ticks après, la vérification pose
+//! - Pose : par le joueur, dans l'état calculé ; par `/setblock`, l'état demandé avec `bottom` recalculé, puis
+//!   l'état calculé, envoyé deux fois dans le même tick s'il diffère ; par `/fill`, `bottom` puis la stabilité,
+//!   bloc après bloc, et le paquet du `/fill` avec l'état final. Deux ticks après, la vérification pose
 //!   `stability_check`, ou fait tomber l'échafaudage (entité `falling_block`) s'il est à 7.
 //! - Voisin changé : `bottom` suit tout de suite ; une nouvelle stabilité est posée au tick suivant et se propage
 //!   ainsi de proche en proche ; un échafaudage qui passe à 7 tombe comme un bloc sans appui (particule tout de
@@ -96,6 +97,84 @@ pub fn on_command_placed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         w.resend(pos, None);
     }
     w.schedule(pos, CHECK_DELAY);
+}
+
+/// Échafaudages posés par `/fill` : dans l'ordre du `/fill`, `bottom` recalculé puis la stabilité, chacun gardé s'il
+/// change. Un échafaudage voit la stabilité des précédents ; ceux que le `/fill` n'a pas encore traités ne le portent
+/// pas (`blocs-restes/fill-echafaudage` : pont à 1, 2 et 3 au même tick). Rend, pour chaque bloc changé, les états
+/// intermédiaires : BDS les envoie aux drapeaux 3 dans le paquet du `/fill`, juste avant l'état final aux drapeaux 2.
+pub fn after_fill(w: &mut BlockWorld, changes: &[([i32; 3], u32)]) -> Vec<([i32; 3], Vec<u32>)> {
+    let mut pending: Vec<[i32; 3]> = changes
+        .iter()
+        .map(|&(pos, _)| pos)
+        .filter(|&pos| is_scaffolding(w.get(pos)))
+        .collect();
+    let mut steps = Vec::new();
+    for &(pos, _) in changes {
+        let Some(index) = pending.iter().position(|&p| p == pos) else {
+            continue;
+        };
+        pending.swap_remove(index);
+        let mut id = w.get(pos);
+        let mut states = Vec::new();
+        let below = bottom_at(w, pos);
+        if below != bottom(id) {
+            id = with_state(id, below, stability(id), checked(id));
+            states.push(id);
+            w.set_silently(pos, id);
+            notify_filled(w, pos, &pending);
+        }
+        let computed = stability_among(w, pos, &pending);
+        if computed != stability(id) && computed != UNSTABLE {
+            id = with_state(id, below, computed, checked(id));
+            states.push(id);
+            w.set_silently(pos, id);
+            notify_filled(w, pos, &pending);
+        }
+        if !states.is_empty() {
+            steps.push((pos, states));
+        }
+    }
+    steps
+}
+
+/// Voisins déjà traités par le `/fill` d'un échafaudage qui vient de changer : BDS les prévient à chaque état
+/// intermédiaire, et un voisin dont la stabilité calculée diffère alors de la sienne se vérifie au tick suivant
+/// (`Scaffolding::on_nearby_block_change`). Au pont de `blocs-restes/fill-echafaudage`, le bloc du milieu voit son
+/// voisin encore à la stabilité 0 et se vérifie un tick avant les deux autres.
+fn notify_filled(w: &mut BlockWorld, pos: [i32; 3], pending: &[[i32; 3]]) {
+    for face in Facing::ALL {
+        let side = face.side(pos);
+        let id = w.get(side);
+        if is_scaffolding(id)
+            && !pending.contains(&side)
+            && stability_among(w, side, pending) != stability(id)
+        {
+            w.schedule(side, 1);
+        }
+    }
+}
+
+/// [`stability_at`], sans compter les échafaudages de `ignored` comme appui.
+fn stability_among(w: &BlockWorld, pos: [i32; 3], ignored: &[[i32; 3]]) -> i32 {
+    let carries = |side: [i32; 3], id: u32| is_scaffolding(id) && !ignored.contains(&side);
+    let below_pos = Facing::Down.side(pos);
+    let below = w.get(below_pos);
+    let mut stability = if carries(below_pos, below) {
+        stability(below)
+    } else if !is_scaffolding(below) && physics::support(below, Facing::Up).is_full() {
+        return 0;
+    } else {
+        UNSTABLE
+    };
+    for face in Facing::HORIZONTAL {
+        let side_pos = face.side(pos);
+        let side = w.get(side_pos);
+        if carries(side_pos, side) {
+            stability = stability.min(self::stability(side) + 1);
+        }
+    }
+    stability.min(UNSTABLE)
 }
 
 /// Bloc du dessus d'un bloc cassé par le joueur : BDS change son `bottom` dans le tick de la casse, avant de renvoyer

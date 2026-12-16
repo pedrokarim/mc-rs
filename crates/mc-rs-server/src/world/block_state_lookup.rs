@@ -150,10 +150,24 @@ fn full_name(name: &str) -> String {
     }
 }
 
+/// États par défaut de BDS 1.26.70.3 qui diffèrent du premier état de la palette : `/setblock ice_crystal` pose la
+/// face du haut, `/setblock icicle` un glaçon suspendu (suite `blocs-tuiles`, premier UpdateBlock de chaque bloc).
+const BDS_DEFAULTS: &[(&str, &str, &str)] = &[
+    ("minecraft:ice_crystal", "minecraft:block_face", "up"),
+    ("minecraft:icicle", "hanging", "1"),
+];
+
 /// Runtime ID d'un bloc et de ses états écrits (`clé`, `valeur` en texte) ; les états non écrits
 /// prennent la valeur de l'état par défaut.
 pub fn resolve_states(name: &str, written: &[(String, String)]) -> Result<u32, BlockStateError> {
     let name = full_name(name);
+    let mut written = written.to_vec();
+    for &(block, key, value) in BDS_DEFAULTS {
+        if block == name && !written.iter().any(|(k, _)| k == key) {
+            written.push((key.to_owned(), value.to_owned()));
+        }
+    }
+    let written = written.as_slice();
     let candidates = PALETTE
         .by_name
         .get(&name)
@@ -317,6 +331,20 @@ pub fn block_version() -> i32 {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn bds_defaults_apply_to_commands() {
+        let crystal = resolve_states("ice_crystal", &[]).unwrap();
+        assert_eq!(
+            crate::block::state::get_str(crystal, "minecraft:block_face"),
+            Some("up")
+        );
+        let icicle = resolve_states("icicle", &[]).unwrap();
+        assert_eq!(crate::block::state::get_int(icicle, "hanging"), Some(1));
+        let written = [("hanging".to_owned(), "false".to_owned())];
+        let icicle = resolve_states("icicle", &written).unwrap();
+        assert_eq!(crate::block::state::get_int(icicle, "hanging"), Some(0));
+    }
     use super::*;
 
     #[test]

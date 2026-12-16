@@ -23,20 +23,41 @@ pub enum CommandPlacement {
     /// Hors de l'eau, il tombe et laisse une source d'eau (cornichon de mer, varech, herbe marine, éventails de
     /// corail).
     LeavesWater,
-    /// Il reste, et BDS le renvoie au tick suivant, inchangé (feu de camp, chaudron, fil de déclenchement).
-    // shortcut: renvoi relevé sans cause connue (tuile ? calcul d'état ?), seulement à la pose par commande ; à
+    /// Il reste, et BDS le renvoie au tick suivant, inchangé (fil de déclenchement). Les blocs à tuile renvoyés
+    /// (feu de camp, chaudron) passent par `block::command_tiles`.
+    // shortcut: renvoi du fil relevé sans cause connue (calcul d'état ?), seulement à la pose par commande ; à
     // relever à la pose par le joueur.
     Resent,
+}
+
+/// Son de pose joué par BDS 1.26.70.3 au `/setblock` d'une tête, d'un crâne, d'un éventail de corail (vivant ou
+/// mort, au sol ou mural) ou d'une plante de corail morte, seuls blocs à le faire dans `blocs-masse`. Pas mesuré au
+/// `/fill`.
+pub fn command_place_sound(w: &mut BlockWorld, pos: [i32; 3]) {
+    let id = w.get(pos);
+    let short = super::state::short_name(id);
+    if places_with_sound(short) || super::families::oriented::is_mob_head(short) {
+        w.block_sound(mc_rs_proto::packets::world::LevelSoundEvent::PLACE, pos, id);
+    }
+}
+
+/// Éventail de corail ou plante de corail morte : son de pose au `/setblock`, état posé dans le son de pose du
+/// joueur.
+pub fn places_with_sound(short: &str) -> bool {
+    short.ends_with("_coral_fan")
+        || short.ends_with("_coral_wall_fan")
+        || (short.starts_with("dead_") && short.ends_with("_coral"))
 }
 
 /// Comportement à la pose par commande ; `None` : la mise à jour du bloc posé reste celle de PMMP (le bloc
 /// vérifie son appui comme après le changement d'un voisin).
 pub fn command_placement(short: &str) -> Option<CommandPlacement> {
-    if matches!(
-        short,
-        "campfire" | "soul_campfire" | "cauldron" | "trip_wire"
-    ) {
+    if short == "trip_wire" {
         return Some(CommandPlacement::Resent);
+    }
+    // Feux de camp et chaudron : renvoyés au tick suivant avec leur tuile (`block::command_tiles`).
+    if matches!(short, "campfire" | "soul_campfire" | "cauldron") {
+        return Some(CommandPlacement::Stays);
     }
     if stays_on_command(short) {
         return Some(CommandPlacement::Stays);
@@ -118,12 +139,24 @@ fn stays_on_command(short: &str) -> bool {
             | "bubble_coral"
             | "fire_coral"
             | "horn_coral"
+            // Relevés par la suite `blocs-tuiles` : un seul UpdateBlock chez BDS, l'état posé.
+            | "border_block"
+            | "lit_furnace"
+            | "lit_blast_furnace"
+            | "lit_smoker"
+            | "melon_stem"
+            | "pumpkin_stem"
+            | "daylight_detector_inverted"
+            | "azalea_leaves_flowered"
     ) || is_flower(short)
+        || short.ends_with("_leaves")
         || short.ends_with("_sapling")
         || short.ends_with("_carpet")
         || short.ends_with("_pressure_plate")
         || short.ends_with("_door")
         || short.ends_with("candle")
+        // Panneau mural posé dans le vide : BDS le garde (`blocs-tuiles`).
+        || short.ends_with("wall_sign")
 }
 
 /// Fleurs simples (PMMP `Flower`) : posées par le joueur, seulement sur de la terre ou de la boue
@@ -283,10 +316,24 @@ pub fn command_trip_wire(id: u32, below: u32) -> u32 {
 
 /// Plante aquatique posée hors de l'eau : elle tombe (particule, puis objets au tick suivant) et laisse une source
 /// d'eau, qui coule aussitôt (`appui/cornichon-de-mer`, `algue`, `herbe-marine`, `eventail-*`).
+///
+/// Un éventail de corail au sol qui a un appui (PMMP `FloorCoralFan::canBeSupportedAt`) reste, gorgé d'une source
+/// d'eau en seconde couche, qui coule ensuite (`blocs-masse/coraux-*`).
+// shortcut: appui relevé pour l'éventail au sol seulement ; varech, herbe marine, cornichon de mer et éventail
+// mural posés sur un appui restent à mesurer.
 pub fn leave_water(w: &mut BlockWorld, pos: [i32; 3]) {
-    if w.get_liquid(pos) == BLOCKS.air {
-        w.pop_to_water(pos);
+    if w.get_liquid(pos) != BLOCKS.air {
+        return;
     }
+    let id = w.get(pos);
+    let below = w.get([pos[0], pos[1] - 1, pos[2]]);
+    if super::state::has(id, "coral_fan_direction")
+        && super::physics::support(below, super::facing::Facing::Up).has_center_support()
+    {
+        w.set_liquid(pos, BLOCKS.water);
+        return;
+    }
+    w.pop_to_water(pos);
 }
 
 #[cfg(test)]

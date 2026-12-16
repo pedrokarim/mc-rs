@@ -1021,7 +1021,6 @@ impl ChunkCache {
         let old = sub.get_block(local_x, local_y, local_z);
         sub.set_block(local_x, local_y, local_z, runtime_id);
         self.changes.push([world_x, world_y, world_z]);
-        self.block_updates.note_change();
         if old != runtime_id {
             self.block_updates
                 .state_changes
@@ -1173,7 +1172,6 @@ impl ChunkCache {
         self.block_updates
             .forget_tickable([world_x, world_y, world_z], sub_idx);
         self.changes.push([world_x, world_y, world_z]);
-        self.block_updates.note_change();
         chunk.payload_dirty = true;
         chunk.cached_zlib_batch = None;
         self.dirty.insert((cx, cz));
@@ -1193,7 +1191,6 @@ impl ChunkCache {
     /// `World::notifyNeighbourBlockUpdate`).
     pub fn notify_neighbours(&mut self, pos: [i32; 3]) {
         self.changes.push(pos);
-        self.block_updates.note_change();
     }
 
     /// Vrai si le chunk contenant la colonne est en mémoire (sans le charger ni le générer).

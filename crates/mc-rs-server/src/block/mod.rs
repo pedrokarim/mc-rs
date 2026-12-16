@@ -7,6 +7,7 @@
 
 pub mod bed;
 pub mod behavior;
+pub mod command_tiles;
 pub mod container;
 pub mod entities;
 pub mod facing;

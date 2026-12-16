@@ -404,7 +404,29 @@ def entities(dump, sources, harnesses):
     return out
 
 
-def blocks(dump):
+def mass_verdicts():
+    """Verdict de chaque bloc du banc `blocs-masse` et réussite de son harnais, écrits par
+    `scripts/dev/block_mass_suite.py report` (la suite se lance seule, hors du bloc « parity » de la doc 38)."""
+    path = os.path.join(ROOT, "dev-docs", "inventaire", "blocs-masse.json")
+    if not os.path.exists(path):
+        return {}
+    return {f"minecraft:{name}": v for name, v in read_json(path).items()}
+
+
+def mass_status(status, detail, verdict):
+    """Statut d'un bloc d'après le banc `blocs-masse` : harnais réussi, vérifié ; comparaisons du bloc conformes
+    dans un harnais en écart, fait ; écart du bloc, partiel avec son premier écart."""
+    if verdict is None or verdict["status"] == "non joué":
+        return status, detail, ""
+    evidence = f"banc : blocs-masse/{verdict['harness']}"
+    if verdict["status"] == "conforme":
+        return ("vérifié" if verdict["harness_passed"] else "fait"), detail + " ; pose et casse conformes à BDS", evidence
+    first = verdict["diffs"][0] if verdict["diffs"] else "écart"
+    return "partiel", f"{detail} ; écart avec BDS : {first}", evidence
+
+
+def blocks(dump, harnesses=()):
+    mass = mass_verdicts()
     out = []
     for b in vanilla_data("blocks"):
         name = b["name"]
@@ -420,11 +442,13 @@ def blocks(dump):
             drops_note = "drops repris de PMMP"
         if info["with_behavior"]:
             share = "" if info["with_behavior"] == info["states"] else f", {info['with_behavior']}/{info['states']} états"
-            out.append(item("Blocs", name, "fait", f"comportement codé{share} ; {drops_note}"))
+            status, detail = "fait", f"comportement codé{share} ; {drops_note}"
         else:
             # Citer le nom ne prouve rien : la génération et les tables citent presque tous les blocs.
             where = "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant"
-            out.append(item("Blocs", name, "à évaluer", f"{where} ; {drops_note}"))
+            status, detail = "à évaluer", f"{where} ; {drops_note}"
+        status, detail, evidence = mass_status(status, detail, mass.get(name))
+        out.append(item("Blocs", name, status, detail, evidence))
     return out
 
 
@@ -539,7 +563,8 @@ def recipes():
     return out
 
 
-def loot_tables(dump):
+def loot_tables(dump, harnesses=()):
+    mass = mass_verdicts()
     keys = set()
     for path in glob.glob(os.path.join(DATA, "loot_tables", "*.json")):
         keys |= set(read_json(path))
@@ -554,6 +579,11 @@ def loot_tables(dump):
                 out.append(item("Tables de butin", rel, "absent", "bloc absent de la palette"))
             elif info["bds_drops"]:
                 out.append(item("Tables de butin", rel, "fait", "drops du bloc relevés sur BDS"))
+            elif mass.get(f"minecraft:{stem}") and mass[f"minecraft:{stem}"]["status"] != "non joué":
+                status, detail, evidence = mass_status(
+                    "à évaluer", "table du pack vanilla ; casse relevée par le banc", mass[f"minecraft:{stem}"]
+                )
+                out.append(item("Tables de butin", rel, status, detail, evidence))
             else:
                 out.append(item("Tables de butin", rel, "à évaluer", "drops du bloc repris de PMMP, pas relevés sur BDS"))
             continue
@@ -946,10 +976,10 @@ def main():
         + commands(harnesses)
         + game_rules(mechanics, harnesses)
         + entities(dump, sources, harnesses)
-        + blocks(dump)
+        + blocks(dump, harnesses)
         + items(dump, harnesses)
         + recipes()
-        + loot_tables(dump)
+        + loot_tables(dump, harnesses)
         + trading()
         + spawn_rules(dump)
         + biomes(dump)

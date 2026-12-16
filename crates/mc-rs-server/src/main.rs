@@ -1016,6 +1016,16 @@ async fn main() {
                     &mut block_entities,
                     world_gametick_fired,
                 );
+                for (dimension, position, xp) in effects.orbs {
+                    spawn_and_broadcast_xp_orb(
+                        &mut connections,
+                        &mut raknet,
+                        &mut passive_entities,
+                        dimension,
+                        position,
+                        xp,
+                    );
+                }
                 for (dimension, position) in effects.notes {
                     crate::entity_interact::allay::hear_note(&mut mob_entities, dimension, position);
                 }
@@ -2186,11 +2196,13 @@ fn broadcast_xp_orb(
     }
 }
 
-/// Ce que `send_block_effects` laisse à la boucle : explosions des entités de blocs (dimension, centre, rayon) et
-/// blocs musicaux joués (dimension, position), que les allays entendent.
+/// Ce que `send_block_effects` laisse à la boucle : explosions des entités de blocs (dimension, centre, rayon),
+/// blocs musicaux joués (dimension, position), que les allays entendent, et orbes d'XP des blocs cassés
+/// (dimension, position, valeur).
 struct BlockEffects {
     explosions: Vec<(i32, [f32; 3], f32)>,
     notes: Vec<(i32, [i32; 3])>,
+    orbs: Vec<(i32, [f32; 3], u32)>,
 }
 
 /// Envoie aux joueurs de chaque dimension ce que les blocs ont produit (blocs changés, sons, particules) et
@@ -2206,6 +2218,7 @@ fn send_block_effects(
 ) -> BlockEffects {
     let mut explosions = Vec::new();
     let mut notes = Vec::new();
+    let mut orbs = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
     if game_tick {
@@ -2223,7 +2236,7 @@ fn send_block_effects(
             }
         }
     }
-    for out in crate::block::server::drain(worlds) {
+    for out in crate::block::server::drain(worlds, game_tick) {
         send_to_dimension_except(connections, raknet, out.dimension, &out.packets, &out.skip);
         for request in out.entities {
             use crate::block::world::EntityRequest;
@@ -2316,8 +2329,29 @@ fn send_block_effects(
                 PendingItemEntitySpawn::with_scatter(drop, center).with_dimension(out.dimension),
             );
         }
+        for (pos, drop) in out.block_drops {
+            spawn_and_broadcast_item_entity(
+                "blocks",
+                connections,
+                raknet,
+                item_entities,
+                PendingItemEntitySpawn::from_block(drop, pos).with_dimension(out.dimension),
+            );
+        }
+        // XP d'un bloc cassé par un joueur : PMMP `World::dropExperience`, une orbe par part de
+        // `ExperienceOrb::splitIntoOrbSizes`, en (x − 0,125 ; y ; z) du bloc chez BDS 1.26.70.3 (`blocs-masse`).
+        for (pos, xp) in out.block_xp {
+            let position = [pos[0] as f32 - 0.125, pos[1] as f32, pos[2] as f32];
+            for size in crate::passive_entities::split_into_orb_sizes(xp) {
+                orbs.push((out.dimension, position, size));
+            }
+        }
     }
-    BlockEffects { explosions, notes }
+    BlockEffects {
+        explosions,
+        notes,
+        orbs,
+    }
 }
 
 /// Envoie des paquets à tous les joueurs en jeu d'une dimension.

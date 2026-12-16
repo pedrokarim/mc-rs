@@ -2,6 +2,7 @@
 //! labourée (`Farmland`), chemin (`GrassPath`), feuilles qui se décomposent loin d'un tronc (`Leaves`).
 
 use super::crops::{is_bone_meal, use_bone_meal};
+use super::is_water;
 use crate::block::behavior::{Behavior, InteractContext, ItemChange, PlaceContext, Transaction};
 use crate::block::facing::Facing;
 use crate::block::physics;
@@ -203,10 +204,6 @@ impl Behavior for Dirt {
 pub struct Farmland;
 
 const MAX_WETNESS: i32 = 7;
-
-fn is_water(id: u32) -> bool {
-    matches!(state::short_name(id), "water" | "flowing_water")
-}
 
 impl Farmland {
     /// PMMP `canHydrate` : de l'eau dans le pavé 9 × 2 × 9 centré sur le bloc, à sa hauteur ou au-dessus.

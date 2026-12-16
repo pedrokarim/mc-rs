@@ -109,15 +109,29 @@ et repris par mc-rs :
 - à chaque pas de progression sous 1, StartBreak compris : `LevelEvent` 3603 + face (particules de fissure sur
   la face visée, donnée = état du bloc, position = centre du bloc), puis 3602 (vitesse × 65 535) ; le pas qui
   casse le bloc n'en envoie pas (`send_crack_effects`) ;
-- au StopBreak : 3601 en (0, 0, 0), que le bloc soit cassé ou non ;
+- au StopBreak : 3601 en (0, 0, 0), que le bloc soit cassé ou non ; jamais de 3601 à la position du bloc
+  (1 921 relevés dans les suites `blocs-*`), pas même quand le joueur passe à un autre bloc sans StopBreak
+  (`replace_block_break_handler`) ;
 - clic sur de l'air (bloc tombé juste avant, `casse-vitesses/vitesses-23`) : 3600 à 0, sans fissures ni
   vitesse ;
 - quand le serveur casse le bloc lui-même (progression à 1, ou StartBreak en créatif, où BDS casse aussitôt) :
   `UpdateBlock` du bloc et de celui du dessus, deux fois, avec la particule 2001, puis le bloc encore une fois
   au tick suivant (`sync_server_break`). Une prédiction acceptée n'envoie que ce dernier ;
-- ni particule de coup (2014) ni son de coup ou de casse au joueur qui casse : son client les joue. mc-rs les
-  garde pour les autres joueurs, au rythme de PMMP (`shortcut:` dans `tick_block_break`, non relevé avec deux
-  joueurs).
+- ni particule de coup (2014) ni son de coup ou de casse au joueur qui casse : son client les joue ;
+- aux autres joueurs (suite `blocs-vus`, un second bot regarde le premier casser huit blocs) : les mêmes
+  fissures et vitesses, plus le son de coup tous les 5 ticks au centre du bloc ; ni particule de coup, ni son de
+  casse, ni geste du bras (BDS relaie l'`Animate` du client, il n'en fabrique pas) ;
+- à un bloc incassable (barrière, bedrock, bloc de lumière) : 3600 à 0, puis fissures et vitesse 0 à chaque
+  pas, comme un bloc ordinaire, y compris après le StopBreak, jusqu'à ce que le bloc disparaisse. PMMP n'envoie
+  rien à vitesse nulle.
+
+Le changement du monde (second UpdateBlock, objets, orbes d'XP) part à la fin du tick de BDS, 15 à 63 ms après
+sa réponse au joueur. mc-rs l'envoie au tick de jeu suivant (`block::server::drain`). Les objets d'un bloc cassé
+partent d'un point tiré au hasard dans le bloc (0,15 + 0,7 × hasard sur chaque axe) avec un élan de
+(±0,1 ; 0,2 ; ±0,1) ; les orbes d'XP partent de (x − 0,125, y, z). Un bloc cassé par un projectile (fleur de
+chorus, pointe de dripstone touchée par un trident) lâche ses objets un tick plus tard que la particule (suite
+`blocs-restes`). Aux autres joueurs, BDS envoie la particule 2001 à la réception du paquet du joueur et les
+objets au tick suivant, comme au joueur qui casse (`blocs-vus/cassage-vu`).
 
 ## 1 quater. Appui des blocs
 
@@ -143,9 +157,9 @@ et fil de déclenchement sont renvoyés une seconde fois au tick suivant, sans c
 
 **Voisin qui change.** La particule de destruction part au tick du changement, le bloc disparaît et lâche ses
 objets au tick suivant, où ses voisins sont prévenus à leur tour (`PendingPop`) : la moitié haute d'une porte
-tombe un tick après la basse. BDS traite commandes et actions des joueurs au début de son tick ; mc-rs les traite
-à leur arrivée et ne met à jour les voisins qu'au tick de jeu suivant. Pour garder les 50 ms de BDS entre
-l'action et le retrait du bloc, mc-rs retire le bloc au tick le plus proche de l'action + 50 ms. Les deux moitiés d'une plante double tombent ensemble. Un bloc de lumière ne
+tombe un tick après la basse. BDS traite commandes et actions des joueurs dans son tick et
+envoie le changement et la particule à la fin de ce tick ; mc-rs envoie le changement fait entre deux ticks avec
+le tick de jeu suivant, y met à jour les voisins et retire le bloc au tick d'après. Les deux moitiés d'une plante double tombent ensemble. Un bloc de lumière ne
 tient rien. Levier, torche des âmes, améthystes, grande foliole et stalagmite ne réagissent qu'au changement de
 leur appui (`support_side_only`). Couche de neige, bougies, stalactite, feu de camp, chaudron, barre de l'End,
 paratonnerre, glace givrée, pot décoré et fil de déclenchement ne tombent jamais, même quand leur appui change ;
@@ -196,7 +210,9 @@ deux ticks après la pose.
 **Pose.** Le joueur pose l'état calculé, envoyé au tick suivant avec le son de pose. Un clic sur le dessus d'un
 échafaudage couvert par un autre pose le nouveau au premier bloc libre au-dessus de la colonne ; un clic sur une
 face de côté couverte ne pose rien. `/setblock` pose l'état demandé avec `bottom` recalculé, puis, si l'état
-calculé diffère, l'envoie deux fois dans le même tick. À la vérification, un échafaudage à 7 tombe en entité.
+calculé diffère, l'envoie deux fois dans le même tick. `/fill` recalcule `bottom` puis la stabilité bloc après bloc,
+dans l'ordre du remplissage (un pont posé d'un coup prend 1, 2 et 3), et son UpdateSubChunkBlocks part ensuite avec
+l'état final (`blocs-restes/fill-echafaudage`). À la vérification, un échafaudage à 7 tombe en entité.
 
 **Voisin qui change.** `bottom` suit tout de suite. Une stabilité qui devient 7 fait tomber le bloc comme un bloc
 sans appui : particule au tick du changement, puis au tick suivant la stabilité 7, l'air et un échafaudage lâché.
@@ -216,6 +232,110 @@ descendre et s'accroupir dans l'échafaudage se jouent chez le client et ne sont
 
 Écart vu en passant : un piston qui pousse une pierre portant une torche pousse quatre ticks après le bloc de
 redstone chez BDS, deux ou trois chez mc-rs ; le harnais compare à partir de la poussée.
+
+## 1 sexies. Blocs simples mesurés en masse
+
+Les blocs sans comportement codé (562 « à évaluer » dans l'inventaire du 15 décembre 2026) et les 37 doubles dalles
+des tables de butin sont mesurés contre BDS 1.26.70.3 par des suites générées par `scripts/dev/block_mass_suite.py`
+(`build` écrit les suites, `report <dossier>` écrit `dev-docs/inventaire/blocs-masse.json`, que lit l'inventaire).
+
+**`blocs-masse`** (`74-blocs-masse.json`, 599 blocs, 63 harnais). Chaque bloc est posé par `/setblock` sur une case
+de l'anneau autour du joueur, posé par le joueur sur la case voisine quand il a un objet, puis les deux sont cassés
+en survie avec le meilleur outil (Efficacité V). Comparés par bloc : changements (tolérance de 5 ticks, la réponse
+de BDS à une commande variant de 2 à 4 ticks), sons, événements, objets lâchés (nombre, objet, moment, point de
+départ) et tuile. Les blocs aux drops aléatoires ne comparent que les noms des objets. Les deux cases sont vidées par
+`/fill … air` à la fin de chaque bloc, pour qu'un bloc que le joueur ne casse pas ne reste pas sur l'anneau.
+
+**`blocs-vus`** (`74-blocs-vus.json`) : un second bot, en RakNet, regarde le premier casser huit blocs (§ 1 ter,
+« Paquets du cassage »).
+
+**`blocs-tuiles`** (`74-blocs-tuiles.json`) : les blocs à tuile posés par `/setblock`, UpdateBlock et
+BlockActorData. Avec `build --toute-la-palette`, la suite pose les 1 493 blocs de la palette ; cette passe, faite
+une fois, a donné trois tables :
+
+- la tuile que BDS envoie au `/setblock` (`data/command_tiles_bds.json`, écrit par `scripts/dev/build_command_tiles.py`,
+  72 blocs, dont 21 renvoyés au tick suivant avec un UpdateBlock en drapeaux 19 : feux de camp, chaudron, blocs
+  de commande, têtes, statues de golem de cuivre) ; lue par `block::command_tiles`. Lits, panneaux et étagères ont
+  leur propre code ;
+- les états par défaut de BDS qui diffèrent du premier état de la palette (`ice_crystal` tourné vers le haut,
+  `icicle` suspendu) : `block_state_lookup::BDS_DEFAULTS` ;
+- les blocs que BDS laisse tels quels après un `/setblock` (feuilles sans `update_bit`, fourneaux allumés, tiges de
+  melon et de citrouille, capteur de lumière inversé, `border_block`) : `support::stays_on_command`.
+
+Les UpdateBlock d'une commande partent avant les changements que le monde fait ensuite dans le même tick
+(`Effects::leading`) : un bouton posé en l'air arrive, puis l'air qui le remplace.
+
+**`blocs-restes`** (`74-blocs-restes.json`) : fleur de chorus et pointe de dripstone cassées par un projectile,
+`/fill` d'échafaudage (§ 1 quinquies).
+
+Corrigés dans mc-rs par ces suites : son de pose des bougies (`item.use.on`), tuile de la statue de golem de cuivre
+au `/setblock` et objet qui garde son `Actor` et sa `Pose`, lit de paille à deux moitiés (sans tuile),
+particule 2021 sur l'autre moitié d'un lit cassé, minerai de redstone allumé au clic et éteint au tick aléatoire
+(`families::ores`), paratonnerres et tige de l'End tournés vers la face cliquée, éventail de corail au sol posé
+selon l'angle du joueur (PMMP `FloorCoralFan`), fissures à vitesse 0 sur un bloc incassable.
+
+Corrigés ensuite (harnais `coraux-*`, `tetes`, `cuivre-*`, `tuiles-*`) :
+
+- bloc de corail hors de l'eau : mort 45 ticks après sa pose, par commande comme par le joueur (`CoralBlock`) ;
+- éventail de corail au sol posé par `/setblock` sur un appui : il reste, une source d'eau en seconde couche, qui
+  coule (sans appui, il tombe et laisse l'eau comme avant) ; posé par le joueur hors de l'eau, il est mort dès la
+  pose (PMMP `dead = !isCoveredWithWater()`) ; cassé d'un coup, il laisse son eau, et BDS poursuit le cassage sur
+  cette eau (fissures et vitesse à chaque tick) jusqu'au clic suivant, même sur de l'air ;
+- son de pose au `/setblock` des têtes, des éventails de corail et des plantes de corail mortes, seuls blocs à le
+  jouer ; à la pose par le joueur, le son porte l'état posé pour les têtes et les éventails (l'état de l'objet pour
+  les autres blocs), deux fois pour une plante de corail morte ;
+- tête posée par le joueur : refusée sur la face du dessous, `facing_direction` de la face cliquée, rotation au sol
+  arrondie au seizième de tour (PMMP `MobHead`) ; tuile envoyée avec le bloc puis renvoyée au tick suivant avec un
+  UpdateBlock en drapeaux 19, comme pour une statue de golem de cuivre (`command_tiles::on_player_placed`) ;
+- statue de golem de cuivre tournée vers le joueur ;
+- clic de la main vide sur un bloc sans interaction : BDS renvoie les blocs du clic, comme après une pose refusée ;
+- tige de champignon, sable et gravier suspects posés par le joueur : l'état par défaut de BDS, celui de
+  `/setblock` (tige sur les six faces, `hanging`), au lieu du premier état de la palette (`interact::block_for_item`) ;
+- son de pose de la stalactite et du pic de soufre : l'état par défaut de BDS (suspendu), quel que soit le sens de la
+  pose ; celui des blocs de champignon brun et rouge porte `huge_mushroom_bits` 14, le bloc posé restant à 0
+  (`interact::place_sound_state`).
+
+Moment des objets lâchés : BDS les envoie presque toujours au tick qui suit la particule de destruction, mais
+parfois dans le même lot qu'elle (26 objets sur 746 dans la passe du 15 décembre, mc-rs 1 sur 743). Un harnais d'une
+dizaine d'objets en tombait un sur deux. Dans une capture où les trois quarts au moins des objets arrivent au tick
+suivant, ceux arrivés avec la particule sont comptés au tick suivant (`mostlyNextTick` dans `parity_drops.go`) ; un
+serveur qui lâcherait tout avec la particule reste signalé.
+
+Écarts nommés dans le générateur (champ `known` des harnais) :
+
+- `blocs-de-lumiere-*`, `ardoises` (ardoise renforcée), barrière et bedrock dans `commandes`, générateur d'épreuve
+  dans `divers-2` : bloc incassable ; mc-rs exécute les commandes après les paquets du même lot, le PlayerAuthInput
+  arrivé avec le `/fill` qui vide la case avance encore la casse, d'où une fissure de plus par bloc ;
+- `commandes` : BDS refuse la pose d'`allow` et de `deny` par un joueur en survie et ne les casse pas, mc-rs les pose
+  et les casse ; pose, orientation et tuiles des blocs de commande, de structure et du jigsaw ne sont pas relevées ;
+- `plantes-1` : BDS refuse la pose par le joueur, sur le dessus de la terre, du frai de grenouille (hors de l'eau),
+  du champignon d'étagère et de la mousse pâle suspendue ;
+- `divers-1`, `vegetaux-2` : bloc à tuile posé par le joueur (chaudron, juke-box, conduit, magnétite, générateur de
+  monstres, sable et gravier suspects), BDS renvoie sa tuile avec le bloc au tick suivant, mc-rs le bloc seul ; bloc
+  orienté (citrouille, ghast desséché) posé sur la case que le bot regarde sur la diagonale exacte, tourné vers
+  l'ouest par BDS, vers le sud par mc-rs. Dans la passe complète seulement, BDS casse aussi la bibliothèque posée
+  par le joueur dans le lot de la pose ;
+- `vegetaux-1` : BDS joue le son `land` d'un objet qui retombe sur le bloc de miel ; les blocs de champignon lâchent
+  0 à 2 champignons tirés au hasard ;
+- `divers-2` : coffre-fort (états animés envoyés par BDS), sons de la casse de l'œuf de tortue ;
+- `sculk` : XP du sculk et du catalyseur (plusieurs orbes chez BDS), orientation et phases des capteurs ;
+- `infestes` : le poisson d'argent ne sort pas du bloc cassé chez mc-rs ;
+- `techniques` : liquides posés par `/setblock` (source immobile pour `flowing_*`), colonne de bulles sans eau
+  changée en air, réponse `noChange` ;
+- `blocs-vus/cassage-vu` : BDS traite le paquet du joueur au début de son tick et envoie le changement du monde au
+  tick d'après (47 ms après la particule) ; mc-rs traite le paquet à sa réception et l'envoie au tick de jeu
+  suivant, 0 à 50 ms plus tard selon la phase. Les objets vus par l'autre joueur arrivent alors parfois moins de
+  5 ms après la particule. Chez le joueur qui casse, ces objets se comptent au tick suivant (voir plus haut) ;
+- `minerais-2` : le minerai de redstone que le joueur casse s'allume chez les deux serveurs, mais mc-rs envoie l'état
+  allumé dès le début de la casse, BDS seulement au moment de la casse, dans le même UpdateSubChunkBlocks que l'air ;
+- `tuiles-epreuve` : le coffre de l'épreuve ne s'active pas chez mc-rs à l'approche du joueur.
+
+Résultats du 16 décembre 2026 : `blocs-masse` passe 47 harnais sur 63, et 532 blocs sur 599 ont toutes leurs
+comparaisons conformes ; `blocs-tuiles`, `blocs-vus` et `blocs-restes` passent. Quatre harnais n'échouent que sur un
+décalage de tick de quelques blocs, non nommé (détail et passe de chaque verdict :
+[`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Blocs simples en masse »). Dans l'inventaire, les 562 blocs « à évaluer »
+deviennent 429 « vérifié », 71 « fait » et 62 « partiel » ; les 37 doubles dalles des tables de butin, 25
+« vérifié », 7 « fait » et 5 « partiel ».
 
 ## 2. Données : `data/block_break.json`
 
@@ -309,6 +429,14 @@ cultures, tiges) gagnent ou perdent une issue rare, vue au plus 5 fois sur 272. 
 Des 1 043 états des 28 blocs nouveaux, 1 033 en ont une ; les 10 autres sont les doubles dalles des familles
 calcite, glace compactée et neige, que `setblock` refuse comme les autres doubles dalles data-driven.
 
+Relevé du 2026-12-15 (`edu-1.26.70.jsonl`), sur un monde où `educationFeaturesEnabled` est mis à 1 dans le
+`level.dat` avant le relevé : les 180 états refusés le 9 décembre, 2 tirages par outil (5 760 tirages, 7 minutes).
+BDS pose alors les 119 éléments (`element_0` à `element_118`), le créateur de composés, le constructeur d'éléments, la table de laboratoire, le
+réducteur de matériaux, la TNT sous-marine, le cristal de glace et le glaçon : 163 états de plus ont une table,
+soit 23 511 sur 25 047 (1 442 tables). Les verres durcis, les torches colorées, la torche sous-marine, la chaleur
+chimique, l'appareil photo, le tableau noir, l'obsidienne luisante et les blocs obsolètes ou techniques (`info_update`,
+`reserved6`, réacteur du Nether, ancien tailleur de pierre) restent refusés, même dans ce monde (52 noms).
+
 1. **Plan** (`plan_bds_drops.py`) : les états de la palette sont regroupés par nom et par propriétés qui peuvent
    changer les drops ; orientation, connexions, alimentation en redstone, phases d'animation sont ignorées
    (liste `IGNORED`). 2 049 états représentants, 16 outils : main nue, pioches des 5 rangs, hache, pelle, houe
@@ -343,8 +471,8 @@ Constats :
   (`behavior_packs/vanilla*/loot_tables/blocks/`) par `scripts/dev/build_block_loot.py`, qui écrit
   `data/block_loot_tables.json` : deux dalles, en une seule pile comme sur BDS (harnais
   `casse-tuiles/double-dalle-de-beton`), avec l'outil requis par le profil.
-- Restent sur PMMP (pas de table) : les autres états que `setblock` refuse (chimie, verres durcis, blocs
-  obsolètes ; liste dans `<relevé>.rejected.json`) et ceux qui ne tiennent pas seuls (moitié haute des portes,
+- Restent sur PMMP (pas de table) : les états que `setblock` refuse même dans un monde éducatif (verres durcis,
+  torches colorées, blocs obsolètes ; liste dans `edu-1.26.70.jsonl.rejected.json`) et ceux qui ne tiennent pas seuls (moitié haute des portes,
   cœur de grinçant, soufre puissant). Les blocs dont l'objet lâché se lit dans la tuile passent par
   `block::tiles` (§ 2 ter) : `/loot` ne voit que la tuile par défaut d'un bloc posé par commande.
 
@@ -410,11 +538,8 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 
 ## 4. Ce qui manque encore
 
-- **Cassage vu par les autres joueurs** : particule et son de coup tous les 5 ticks, son de casse, comme PMMP ;
-  non relevé sur BDS avec deux joueurs.
-- **Appui** : écarts connus et cas non relevés de la suite `appui` (§ 1 quater) ; objets du bloc cassé par le
-  joueur envoyés un tick plus tôt que BDS.
-- **Échafaudage** : `/fill` garde le `bottom` demandé, montée et descente du joueur non relevées (§ 1 quinquies).
+- Appui : écarts connus et cas non relevés de la suite `appui` (§ 1 quater).
+- Échafaudage : montée et descente du joueur non relevées (§ 1 quinquies).
 - **Cassage, cas non relevés** : prédiction sans StartBreak (refusée par mc-rs hors bloc instantané,
   `shortcut:` dans `prediction_too_early`), StopBreak sans prédiction et AbortBreak (arrêtent le cassage,
   comme PMMP) ; le bot ne sait pas encore envoyer ces séquences. Épée avec Efficacité : `/enchant` la refuse,
@@ -427,7 +552,7 @@ Tout nouvel écart fait échouer le script tant qu'il n'est pas tranché dans `B
 - Pot décoré : une face de brique s'écrit `""` dans `sherds` comme chez Allay, non relevé ; le pot à
   tessons brisé par un projectile non plus.
 - Coffre en cuivre : coffre simple, sans appariement en coffre double ni oxydation.
-- **États sans relevé de BDS** (§ 2 bis) : blocs de chimie, verres durcis, moitiés hautes de portes, cœur de
+- États sans relevé de BDS (§ 2 bis) : verres durcis, torches colorées, moitiés hautes de portes, cœur de
   grinçant, soufre puissant : données de PMMP ou repli.
 - **XP** : celle de PMMP, `/loot` ne la produisant pas.
 - **Réactions au clic** (`Block::onAttack`) : cadre, pupitre et œuf de dragon portés. L'œuf de dragon suit

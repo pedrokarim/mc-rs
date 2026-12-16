@@ -1,0 +1,3997 @@
+{
+ "acacia_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "air": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "allow": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 13 élément(s) chez BDS, 23 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:allow\"",
+   "changements : [3].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:allow\"",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:allow\"",
+   "changements : [4].Tick : BDS = 47, mc-rs = 25",
+   "changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:allow\"",
+   "changements : [5].Tick : BDS = 76, mc-rs = 46",
+   "changements : [6].Tick : BDS = 25, mc-rs = 71"
+  ]
+ },
+ "amethyst_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "ancient_debris": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "andesite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bamboo_mosaic": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bamboo_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "barrier": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bedrock": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bee_nest": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "beehive": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "birch_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [2].Tick : BDS = 12, mc-rs = 3",
+   "changements : [6].Tick : BDS = 12, mc-rs = 3",
+   "changements : [7].Tick : BDS = 12, mc-rs = 3",
+   "changements : [8].Tick : BDS = 13, mc-rs = 4",
+   "changements : [9].Tick : BDS = 49, mc-rs = 87",
+   "changements : [10].Tick : BDS = 69, mc-rs = 87",
+   "changements : [11].Tick : BDS = 69, mc-rs = 87",
+   "changements : [12].Tick : BDS = 70, mc-rs = 87"
+  ]
+ },
+ "black_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "black_wool_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blackstone": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [0].Tick : BDS = 52, mc-rs = 45",
+   "changements : [1].Tick : BDS = 52, mc-rs = 45",
+   "changements : [11].Tick : BDS = 71, mc-rs = 64",
+   "changements : [12].Tick : BDS = 71, mc-rs = 64",
+   "changements : [13].Tick : BDS = 72, mc-rs = 64",
+   "changements : [14].Tick : BDS = 75, mc-rs = 68",
+   "changements : [15].Tick : BDS = 171, mc-rs = 155",
+   "changements : [19].Tick : BDS = 71, mc-rs = 64"
+  ]
+ },
+ "blue_ice": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "blue_wool_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [9].Tick : BDS = 76, mc-rs = 61",
+   "changements : [10].Tick : BDS = 76, mc-rs = 61",
+   "changements : [11].Tick : BDS = 76, mc-rs = 61",
+   "changements : [12].Tick : BDS = 80, mc-rs = 65",
+   "changements : [13].Tick : BDS = 52, mc-rs = 44",
+   "changements : [17].Tick : BDS = 76, mc-rs = 61",
+   "changements : [18].Tick : BDS = 76, mc-rs = 61",
+   "changements : [19].Tick : BDS = 80, mc-rs = 65"
+  ]
+ },
+ "bookshelf": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bookshelf\"",
+   "changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bookshelf\"",
+   "changements : [5].Tick : BDS = 24, mc-rs = 56",
+   "changements : [6].Block : BDS = \"minecraft:bookshelf\", mc-rs = \"minecraft:air\"",
+   "changements : [6].Tick : BDS = 24, mc-rs = 73",
+   "changements : [7].Tick : BDS = 24, mc-rs = 73",
+   "changements : [8].Tick : BDS = 56, mc-rs = 74",
+   "changements : [11].Tick : BDS = 24, mc-rs = 56"
+  ]
+ },
+ "brain_coral_block": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brain_coral_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brain_coral_wall_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brick_block": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brittle_ice": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [3].Tick : BDS = 52, mc-rs = 45",
+   "changements : [10].Tick : BDS = 71, mc-rs = 64",
+   "changements : [11].Tick : BDS = 71, mc-rs = 64",
+   "changements : [12].Tick : BDS = 73, mc-rs = 64",
+   "changements : [13].Tick : BDS = 77, mc-rs = 68",
+   "changements : [14].Tick : BDS = 52, mc-rs = 45",
+   "changements : [18].Tick : BDS = 71, mc-rs = 64",
+   "changements : [19].Tick : BDS = 71, mc-rs = 64"
+  ]
+ },
+ "brown_mushroom_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "brown_wool_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [3].Tick : BDS = 52, mc-rs = 44",
+   "changements : [10].Tick : BDS = 69, mc-rs = 61",
+   "changements : [11].Tick : BDS = 69, mc-rs = 61",
+   "changements : [12].Tick : BDS = 69, mc-rs = 61",
+   "changements : [13].Tick : BDS = 73, mc-rs = 65",
+   "changements : [14].Tick : BDS = 52, mc-rs = 44",
+   "changements : [18].Tick : BDS = 69, mc-rs = 61",
+   "changements : [19].Tick : BDS = 69, mc-rs = 61"
+  ]
+ },
+ "bubble_column": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [0].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bubble_column[drag_down=0]\"",
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "bubble_coral_block": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bubble_coral_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bubble_coral_wall_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "budding_amethyst": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "bush": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "calcite": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "calcite_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "calibrated_sculk_sensor": {
+  "harness": "sculk",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=0]\", mc-rs = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"south\\\",sculk_sensor_phase=0]\"",
+   "changements : [3].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=0]\", mc-rs = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"south\\\",sculk_sensor_phase=0]\"",
+   "changements : [4].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=0]\", mc-rs = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"south\\\",sculk_sensor_phase=0]\"",
+   "changements : [5].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=1]\", mc-rs = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"south\\\",sculk_sensor_phase=0]\"",
+   "changements : [6].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=1]\", mc-rs = \"minecraft:air\"",
+   "changements : [6].Tick : BDS = 57, mc-rs = 73",
+   "changements : [7].Block : BDS = \"minecraft:calibrated_sculk_sensor[minecraft:cardinal_direction=\\\"north\\\",sculk_sensor_phase=2]\", mc-rs = \"minecraft:air\""
+  ]
+ },
+ "camera": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cauldron": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
+   "changements : [14].Block : BDS = \"minecraft:cauldron[cauldron_liquid=\\\"water\\\",fill_level=0]\", mc-rs = \"minecraft:air\"",
+   "changements : [14].Tick : BDS = 26, mc-rs = 76",
+   "changements : [18].Tick : BDS = 81, mc-rs = 24",
+   "changements : [19].Tick : BDS = 25, mc-rs = 76",
+   "changements : [22] : seulement chez BDS : {\"Block\":\"minecraft:air\",\"Position\":[0,201,-3],\"Tick\":81}",
+   "tuiles : (liste) : 4 élément(s) chez BDS, 2 chez mc-rs",
+   "tuiles : [2] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"Items\":{\"list\":[]},\"PotionId\":{\"short\":-1},\"PotionType\":{\"short\":-1},\"id\":{\"string\":\"Cauldron\"},\"x\":{\"int\":0},\"y\":{\"int\":200},\"z\":{\"int\":-3}}},\"… (221 car.)"
+  ]
+ },
+ "chain_command_block": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:chain_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [3].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:chain_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:chain_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [4].Tick : BDS = 70, mc-rs = 25",
+   "changements : [5].Tick : BDS = 0, mc-rs = 69",
+   "changements : [6].Block : BDS = \"minecraft:chain_command_block[conditional_bit=0,facing_direction=0]\", mc-rs = \"minecraft:air\"",
+   "changements : [6].Tick : BDS = 1, mc-rs = 83"
+  ]
+ },
+ "chemical_heat": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cherry_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_cinnabar": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_copper": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_deepslate": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_nether_bricks": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_packed_ice": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_polished_blackstone": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_red_sandstone": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_resin_bricks": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_sandstone": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_soulshale": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_stone_bricks": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_sulfur": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_tuff": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "chiseled_tuff_bricks": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cinnabar": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cinnabar_bricks": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "clay": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "closed_eyeblossom": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "coal_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "coal_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cobbled_deepslate": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cobblestone": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "command_block": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs",
+   "changements : [6].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [7].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [8].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [8].Tick : BDS = 70, mc-rs = 25",
+   "changements : [9].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [9].Tick : BDS = 45, mc-rs = 69",
+   "changements : [10].Tick : BDS = 25, mc-rs = 82"
+  ]
+ },
+ "composter": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "compound_creator": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "conduit": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"Active\":{\"byte\":0},\"BlockEntityVersion\":{\"int\":0},\"Target\":{\"long\":-1},\"id\":{\"string\":\"Conduit\"},\"x\":{\"int\":3},\"y\":{\"int\":200},\"z\":{\"int\":-2}}},\"Position\":[3,200,-2]}"
+  ]
+ },
+ "copper_block": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "copper_golem_statue": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "copper_grate": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "copper_lantern": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "copper_ore": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cracked_deepslate_bricks": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cracked_deepslate_tiles": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cracked_nether_bricks": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cracked_polished_blackstone_bricks": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cracked_stone_bricks": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "creeper_head": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "crimson_nylium": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "crimson_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "crying_obsidian": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cut_copper": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cut_red_sandstone": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cut_sandstone": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "cyan_wool_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dark_oak_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dark_prismarine": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_brain_coral": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_brain_coral_block": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_brain_coral_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_brain_coral_wall_fan": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_bubble_coral": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_bubble_coral_block": {
+  "harness": "coraux-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_bubble_coral_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_bubble_coral_wall_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_fire_coral": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_fire_coral_block": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_fire_coral_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_fire_coral_wall_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_horn_coral": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_horn_coral_block": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_horn_coral_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_horn_coral_wall_fan": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_tube_coral": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_tube_coral_block": {
+  "harness": "coraux-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_tube_coral_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dead_tube_coral_wall_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_bricks": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_coal_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_copper_ore": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_diamond_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_emerald_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_gold_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_iron_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_lapis_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_redstone_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deepslate_tiles": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "deny": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 11 élément(s) chez BDS, 21 chez mc-rs",
+   "changements : [3].Block : BDS = \"minecraft:deny\", mc-rs = \"minecraft:air\"",
+   "changements : [4].Tick : BDS = 91, mc-rs = 42",
+   "changements : [5].Tick : BDS = 25, mc-rs = 43",
+   "changements : [6].Tick : BDS = 25, mc-rs = 46",
+   "changements : [7].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:deny\"",
+   "changements : [7].Tick : BDS = 76, mc-rs = 24",
+   "changements : [8].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:deny\""
+  ]
+ },
+ "diamond_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [1].Tick : BDS = 60, mc-rs = 42",
+   "changements : [2].Tick : BDS = 60, mc-rs = 42",
+   "changements : [3].Tick : BDS = 60, mc-rs = 42",
+   "changements : [4].Tick : BDS = 61, mc-rs = 46",
+   "changements : [5].Tick : BDS = 60, mc-rs = 42",
+   "changements : [6].Tick : BDS = 60, mc-rs = 42",
+   "changements : [7].Tick : BDS = 60, mc-rs = 46",
+   "changements : [8].Tick : BDS = 60, mc-rs = 25"
+  ]
+ },
+ "diamond_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "diorite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dragon_head": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dried_ghast": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [7].Block : BDS = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"west\\\",rehydration_level=0]\", mc-rs = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"south\\\",rehydration_level=0]\"",
+   "changements : [8].Block : BDS = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"west\\\",rehydration_level=0]\", mc-rs = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"south\\\",rehydration_level=0]\"",
+   "changements : [9].Block : BDS = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"west\\\",rehydration_level=0]\", mc-rs = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"south\\\",rehydration_level=0]\"",
+   "événements : [3].EventData : BDS = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"west\\\",rehydration_level=0]\", mc-rs = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"south\\\",rehydration_level=0]\""
+  ]
+ },
+ "dried_kelp_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "dripstone_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_0": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_1": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_10": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_100": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_101": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_102": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_103": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_104": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_105": {
+  "harness": "education-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_106": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_107": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_108": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_109": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_11": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_110": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_111": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_112": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_113": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_114": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_115": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_116": {
+  "harness": "education-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_117": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_118": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_12": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_13": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_14": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_15": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_16": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_17": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_18": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_19": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_2": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_20": {
+  "harness": "education-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_21": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_22": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_23": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_24": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_25": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_26": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_27": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_28": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_29": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_3": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_30": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_31": {
+  "harness": "education-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_32": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_33": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_34": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_35": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_36": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_37": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_38": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_39": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_4": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_40": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_41": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_42": {
+  "harness": "education-5",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_43": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_44": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_45": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_46": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_47": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_48": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_49": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_5": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_50": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_51": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_52": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_53": {
+  "harness": "education-6",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_54": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_55": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_56": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_57": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_58": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_59": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_6": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_60": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_61": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_62": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_63": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_64": {
+  "harness": "education-7",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_65": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_66": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_67": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_68": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_69": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_7": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_70": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_71": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_72": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_73": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_74": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_75": {
+  "harness": "education-8",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_76": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_77": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_78": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_79": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_8": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_80": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_81": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_82": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_83": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_84": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_85": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_86": {
+  "harness": "education-9",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_87": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_88": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_89": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_9": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_90": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_91": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_92": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_93": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_94": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_95": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_96": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_97": {
+  "harness": "education-10",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_98": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_99": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "element_constructor": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "emerald_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "emerald_ore": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "end_bricks": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "end_portal": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "end_rod": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "end_stone": {
+  "harness": "sables-et-briques-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_chiseled_copper": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_copper": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_copper_golem_statue": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_copper_grate": {
+  "harness": "cuivre-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_copper_lantern": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_cut_copper": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "exposed_lightning_rod": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "fire_coral_block": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "fire_coral_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "fire_coral_wall_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "fletching_table": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "flowing_lava": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "changements : [0].Block : BDS = \"minecraft:lava[liquid_depth=0]\", mc-rs = \"minecraft:flowing_lava[liquid_depth=0]\"",
+   "changements : [1] : seulement chez BDS : {\"Block\":\"minecraft:lava[liquid_depth=0]\",\"Position\":[3,200,-3],\"Tick\":0}",
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "flowing_water": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "changements : [0].Block : BDS = \"minecraft:water[liquid_depth=0]\", mc-rs = \"minecraft:flowing_water[liquid_depth=0]\"",
+   "changements : [1] : seulement chez BDS : {\"Block\":\"minecraft:water[liquid_depth=0]\",\"Position\":[3,200,-1],\"Tick\":0}",
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "frog_spawn": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 17 élément(s) chez BDS, 23 chez mc-rs",
+   "changements : [10].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:frog_spawn\"",
+   "changements : [11].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:frog_spawn\"",
+   "changements : [12].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:frog_spawn\"",
+   "changements : [12].Tick : BDS = 55, mc-rs = 25",
+   "changements : [13].Tick : BDS = 109, mc-rs = 53",
+   "changements : [14].Tick : BDS = 25, mc-rs = 53",
+   "changements : [16].Tick : BDS = 109, mc-rs = 54"
+  ]
+ },
+ "gilded_blackstone": {
+  "harness": "minerais-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "glowstone": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gold_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gold_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "golden_dandelion": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "granite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "gray_wool_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_concrete_double_slab": {
+  "harness": "doubles-dalles-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "green_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_black_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_blue_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_brown_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_cyan_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_gray_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_green_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_light_blue_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_light_gray_stained_glass": {
+  "harness": "education-11",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_lime_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_magenta_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_orange_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_pink_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_purple_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_red_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_white_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hard_yellow_stained_glass": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "hardened_clay": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "heavy_core": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "honey_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "honeycomb_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [0].Tick : BDS = 38, mc-rs = 25",
+   "changements : [1].Tick : BDS = 38, mc-rs = 25",
+   "changements : [2].Tick : BDS = 38, mc-rs = 25",
+   "changements : [3].Tick : BDS = 38, mc-rs = 25",
+   "changements : [4].Tick : BDS = 39, mc-rs = 25",
+   "changements : [14].Tick : BDS = 38, mc-rs = 25"
+  ]
+ },
+ "horn_coral_block": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "horn_coral_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "horn_coral_wall_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "ice_crystal": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "icicle": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "infested_chiseled_stone_bricks": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[-3,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[-2,200.2550048828125,-3],\"SoundType\":\"spawn\"}"
+  ]
+ },
+ "infested_cobblestone": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[-1,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[0,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [3] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[0.7999999523162842,200.2550048828125,-3],\"SoundType\":\"mob.warning\"}"
+  ]
+ },
+ "infested_cracked_stone_bricks": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[1,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[2,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [3] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[1.7999999523162842,200.2550048828125,-3],\"SoundType\":\"mob.warning\"}"
+  ]
+ },
+ "infested_mossy_stone_bricks": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,-3],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,-2],\"SoundType\":\"spawn\"}"
+  ]
+ },
+ "infested_stone": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,-1],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,0],\"SoundType\":\"spawn\"}"
+  ]
+ },
+ "infested_stone_bricks": {
+  "harness": "infestes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,1],\"SoundType\":\"spawn\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[3,200.2550048828125,2],\"SoundType\":\"spawn\"}"
+  ]
+ },
+ "iron_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "iron_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "jigsaw": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [2].Block : BDS = \"minecraft:jigsaw[facing_direction=2,rotation=0]\", mc-rs = \"minecraft:jigsaw[facing_direction=0,rotation=0]\"",
+   "changements : [3].Block : BDS = \"minecraft:jigsaw[facing_direction=2,rotation=0]\", mc-rs = \"minecraft:jigsaw[facing_direction=0,rotation=0]\"",
+   "changements : [4].Block : BDS = \"minecraft:jigsaw[facing_direction=2,rotation=0]\", mc-rs = \"minecraft:jigsaw[facing_direction=0,rotation=0]\"",
+   "changements : [5].Block : BDS = \"minecraft:jigsaw[facing_direction=2,rotation=0]\", mc-rs = \"minecraft:jigsaw[facing_direction=0,rotation=0]\"",
+   "changements : [6].Block : BDS = \"minecraft:jigsaw[facing_direction=2,rotation=0]\", mc-rs = \"minecraft:jigsaw[facing_direction=0,rotation=0]\"",
+   "tuiles : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs",
+   "tuiles : [0] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"final_state\":{\"string\":\"minecraft:air\"},\"id\":{\"string\":\"JigsawBlock\"},\"joint\":{\"string\":\"rollable\"},\"name\":{\"string\":\"minecraft:empty\"},\"placeme… (402 car.)",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"final_state\":{\"string\":\"minecraft:air\"},\"id\":{\"string\":\"JigsawBlock\"},\"joint\":{\"string\":\"rollable\"},\"name\":{\"string\":\"minecraft:empty\"},\"placeme… (402 car.)"
+  ]
+ },
+ "jukebox": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
+   "changements : [5].Block : BDS = \"minecraft:jukebox\", mc-rs = \"minecraft:air\"",
+   "changements : [5].Tick : BDS = 26, mc-rs = 76",
+   "changements : [9].Tick : BDS = 80, mc-rs = 24",
+   "changements : [10].Tick : BDS = 25, mc-rs = 76",
+   "changements : [13].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:jukebox\"",
+   "changements : [13].Tick : BDS = 80, mc-rs = 0",
+   "changements : [15].Block : BDS = \"minecraft:jukebox\", mc-rs = \"minecraft:air\""
+  ]
+ },
+ "jungle_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lab_table": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lapis_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lapis_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lava": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "light_block_0": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_0\",\"EventType\":3606,\"Position\":[-1.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-2,200,-3]}"
+  ]
+ },
+ "light_block_1": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_1\",\"EventType\":3606,\"Position\":[0.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[0,200,-3]}"
+  ]
+ },
+ "light_block_10": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_10\",\"EventType\":3606,\"Position\":[2.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[2,200,-3]}"
+  ]
+ },
+ "light_block_11": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_11\",\"EventType\":3607,\"Position\":[3.5,200.5,-1.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[3,200,-2]}"
+  ]
+ },
+ "light_block_12": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_block_13": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_13\",\"EventType\":3607,\"Position\":[3.5,200.5,2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[3,200,2]}"
+  ]
+ },
+ "light_block_14": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_14\",\"EventType\":3605,\"Position\":[2.5,200.5,3.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[2,200,3]}"
+  ]
+ },
+ "light_block_15": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_15\",\"EventType\":3605,\"Position\":[0.5,200.5,3.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[0,200,3]}"
+  ]
+ },
+ "light_block_2": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_2\",\"EventType\":3605,\"Position\":[-1.5,200.5,3.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-2,200,3]}"
+  ]
+ },
+ "light_block_3": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_3\",\"EventType\":3608,\"Position\":[-2.5,200.5,2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-3,200,2]}"
+  ]
+ },
+ "light_block_4": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_4\",\"EventType\":3608,\"Position\":[-2.5,200.5,0.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-3,200,0]}"
+  ]
+ },
+ "light_block_5": {
+  "harness": "blocs-de-lumiere-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_5\",\"EventType\":3608,\"Position\":[-2.5,200.5,-1.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-3,200,-2]}"
+  ]
+ },
+ "light_block_6": {
+  "harness": "blocs-de-lumiere-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_6\",\"EventType\":3606,\"Position\":[-1.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[-2,200,-3]}"
+  ]
+ },
+ "light_block_7": {
+  "harness": "blocs-de-lumiere-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_7\",\"EventType\":3606,\"Position\":[0.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[0,200,-3]}"
+  ]
+ },
+ "light_block_8": {
+  "harness": "blocs-de-lumiere-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "événements : [88] : seulement chez mc-rs : {\"EventData\":\"minecraft:light_block_8\",\"EventType\":3606,\"Position\":[2.5,200.5,-2.5]}",
+   "événements : [89] : seulement chez mc-rs : {\"EventData\":0,\"EventType\":3602,\"Position\":[2,200,-3]}"
+  ]
+ },
+ "light_block_9": {
+  "harness": "blocs-de-lumiere-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_concrete_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_blue_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_concrete_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "light_gray_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lightning_rod": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_concrete_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lime_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lit_deepslate_redstone_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lit_redstone_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "lodestone": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"id\":{\"string\":\"Lodestone\"},\"x\":{\"int\":-2},\"y\":{\"int\":200},\"z\":{\"int\":3}}},\"Position\":[-2,200,3]}"
+  ]
+ },
+ "magenta_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_concrete_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magenta_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "magma": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mangrove_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mangrove_roots": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "material_reducer": {
+  "harness": "education-12",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "melon_block": {
+  "harness": "vegetaux-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mob_spawner": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"Delay\":{\"short\":20},\"DisplayEntityHeight\":{\"float\":1.7999999523162842},\"DisplayEntityScale\":{\"float\":1},\"DisplayEntityWidth\":{\"float\":0.80000001… (517 car.)"
+  ]
+ },
+ "moss_block": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mossy_cobblestone": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mossy_stone_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mud": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mud_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "mushroom_stem": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "nether_brick": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "nether_gold_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "nether_wart_block": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "netherite_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "netherrack": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oak_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "obsidian": {
+  "harness": "pierres-du-nether-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "open_eyeblossom": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_candle": {
+  "harness": "bougies-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_concrete_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_stained_glass": {
+  "harness": "verres-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_terracotta": {
+  "harness": "terres-cuites-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "orange_wool_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_chiseled_copper": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_copper": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_copper_golem_statue": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_copper_grate": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_copper_lantern": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_cut_copper": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "oxidized_lightning_rod": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "packed_ice": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "packed_ice_brick_double_slab": {
+  "harness": "doubles-dalles-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "packed_ice_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "packed_mud": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pale_hanging_moss": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 16 élément(s) chez BDS, 21 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:pale_hanging_moss[tip=0]\"",
+   "changements : [3].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:pale_hanging_moss[tip=0]\"",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:pale_hanging_moss[tip=0]\"",
+   "changements : [4].Tick : BDS = 55, mc-rs = 25",
+   "changements : [5].Tick : BDS = 25, mc-rs = 53",
+   "changements : [7].Block : BDS = \"minecraft:pale_hanging_moss[tip=1]\", mc-rs = \"minecraft:air\"",
+   "changements : [7].Tick : BDS = 0, mc-rs = 54"
+  ]
+ },
+ "pale_moss_block": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pale_oak_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "piglin_head": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_candle": {
+  "harness": "bougies-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_concrete": {
+  "harness": "betons-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_concrete_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_stained_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_terracotta": {
+  "harness": "terres-cuites-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_wool": {
+  "harness": "laines-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pink_wool_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "player_head": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "podzol": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_andesite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_blackstone": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_blackstone_bricks": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_calcite": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_calcite_brick_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_calcite_bricks": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_calcite_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_cinnabar": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_deepslate": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_diorite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_granite": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_sulfur": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "polished_tuff": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "poplar_planks": {
+  "harness": "planches-1",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "portal": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "potent_sulfur": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "powder_snow": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "prismarine": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "prismarine_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "pumpkin": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [7].Block : BDS = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"west\\\"]\", mc-rs = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "changements : [8].Block : BDS = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"west\\\"]\", mc-rs = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "changements : [9].Block : BDS = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"west\\\"]\", mc-rs = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "événements : [3].EventData : BDS = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"west\\\"]\", mc-rs = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"south\\\"]\""
+  ]
+ },
+ "purple_candle": {
+  "harness": "bougies-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_concrete": {
+  "harness": "betons-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_concrete_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_stained_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_terracotta": {
+  "harness": "terres-cuites-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_wool": {
+  "harness": "laines-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purple_wool_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "purpur_block": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "quartz_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "quartz_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "raw_copper_block": {
+  "harness": "cuivre-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "raw_gold_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "raw_iron_block": {
+  "harness": "metaux",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_candle": {
+  "harness": "bougies-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_concrete": {
+  "harness": "betons-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_concrete_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_mushroom_block": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_nether_brick": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_sandstone": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_shrub": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_stained_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_terracotta": {
+  "harness": "terres-cuites-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_wool": {
+  "harness": "laines-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "red_wool_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "redstone_ore": {
+  "harness": "minerais-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:lit_redstone_ore\"",
+   "changements : [7].Block : BDS = \"minecraft:lit_redstone_ore\", mc-rs = \"minecraft:air\"",
+   "changements : [15].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:lit_redstone_ore\"",
+   "changements : [17].Block : BDS = \"minecraft:lit_redstone_ore\", mc-rs = \"minecraft:air\""
+  ]
+ },
+ "reinforced_deepslate": {
+  "harness": "ardoises",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "événements : (liste) : 1008 élément(s) chez BDS, 1010 chez mc-rs",
+   "événements : [1008] : seulement chez mc-rs : {\"EventData\":\"minecraft:reinforced_deepslate\",\"EventType\":3605,\"Position\":[0.5,200.5,3.5]}",
+   "événements : [1009] : seulement chez mc-rs : {\"EventData\":55,\"EventType\":3602,\"Position\":[0,200,3]}"
+  ]
+ },
+ "repeating_command_block": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:repeating_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [3].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:repeating_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:repeating_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [4].Tick : BDS = 70, mc-rs = 25",
+   "changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:repeating_command_block[conditional_bit=0,facing_direction=0]\"",
+   "changements : [5].Tick : BDS = 25, mc-rs = 69",
+   "changements : [6].Tick : BDS = 70, mc-rs = 82"
+  ]
+ },
+ "resin_block": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "resin_bricks": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sandstone": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sculk": {
+  "harness": "sculk",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "orbes d'XP : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "orbes d'XP : [1] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[0.875,200,-3]}",
+   "orbes d'XP : [2] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[0.875,200,-3]}",
+   "orbes d'XP : [3] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[0.875,200,-3]}"
+  ]
+ },
+ "sculk_catalyst": {
+  "harness": "sculk",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "orbes d'XP : (liste) : 6 élément(s) chez BDS, 0 chez mc-rs",
+   "orbes d'XP : [0] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[1.875,200,-3]}",
+   "orbes d'XP : [1] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[1.875,200,-3]}",
+   "orbes d'XP : [2] : seulement chez BDS : {\"EntityType\":\"minecraft:xp_orb\",\"Position\":[1.875,200,-3]}"
+  ]
+ },
+ "sculk_sensor": {
+  "harness": "sculk",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs",
+   "changements : [5].Block : BDS = \"minecraft:sculk_sensor[sculk_sensor_phase=1]\", mc-rs = \"minecraft:air\"",
+   "changements : [5].Tick : BDS = 41, mc-rs = 59",
+   "changements : [9].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:sculk_sensor[sculk_sensor_phase=0]\"",
+   "changements : [9].Tick : BDS = 63, mc-rs = 0",
+   "changements : [10].Block : BDS = \"minecraft:sculk_sensor[sculk_sensor_phase=0]\", mc-rs = \"minecraft:air\"",
+   "changements : [10].Tick : BDS = 0, mc-rs = 38",
+   "changements : [11].Block : BDS = \"minecraft:sculk_sensor[sculk_sensor_phase=1]\", mc-rs = \"minecraft:air\""
+  ]
+ },
+ "sculk_shrieker": {
+  "harness": "sculk",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sea_lantern": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "shelf_mushroom": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 15 élément(s) chez BDS, 21 chez mc-rs",
+   "changements : [2].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:shelf_mushroom[growth=0,minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "changements : [3].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:shelf_mushroom[growth=0,minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:shelf_mushroom[growth=0,minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "changements : [4].Tick : BDS = 55, mc-rs = 25",
+   "changements : [5].Block : BDS = \"minecraft:shelf_mushroom[growth=0,minecraft:cardinal_direction=\\\"south\\\"]\", mc-rs = \"minecraft:air\"",
+   "changements : [5].Tick : BDS = 0, mc-rs = 53",
+   "changements : [6].Tick : BDS = 39, mc-rs = 53"
+  ]
+ },
+ "short_dry_grass": {
+  "harness": "plantes-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "shroomlight": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "skeleton_skull": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "slime": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "smooth_basalt": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "smooth_red_sandstone": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "smooth_sandstone": {
+  "harness": "sables-et-briques-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "smooth_stone": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sniffer_egg": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "snow": {
+  "harness": "glaces-et-neige",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "snow_brick_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "snow_bricks": {
+  "harness": "sables-et-briques-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "soul_sand": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "soul_soil": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sponge": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "spruce_planks": {
+  "harness": "planches-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "stone": {
+  "harness": "pierres",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "stone_bricks": {
+  "harness": "sables-et-briques-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "straw_bed": {
+  "harness": "divers-1",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "structure_block": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 14 élément(s) chez BDS, 15 chez mc-rs",
+   "changements : [1].Block : BDS = \"minecraft:structure_block[structure_block_type=\\\"save\\\"]\", mc-rs = \"minecraft:structure_block[structure_block_type=\\\"data\\\"]\"",
+   "changements : [1].Tick : BDS = 1, mc-rs = 44",
+   "changements : [2].Block : BDS = \"minecraft:structure_block[structure_block_type=\\\"save\\\"]\", mc-rs = \"minecraft:air\"",
+   "changements : [2].Tick : BDS = 45, mc-rs = 82",
+   "changements : [3].Tick : BDS = 82, mc-rs = 44",
+   "changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:dirt\"",
+   "changements : [4].Tick : BDS = 45, mc-rs = 24"
+  ]
+ },
+ "structure_void": {
+  "harness": "commandes",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sulfur": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sulfur_bricks": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "sulfur_spike": {
+  "harness": "cinabre-et-soufre",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "suspicious_gravel": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"LootTable\":{\"string\":\"loot_tables/entities/empty_brushable_block.json\"},\"LootTableSeed\":{\"int\":0},\"brush_count\":{\"int\":0},\"brush_direction\":{\"by… (357 car.)"
+  ]
+ },
+ "suspicious_sand": {
+  "harness": "vegetaux-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{\"BlockEntityVersion\":{\"int\":0},\"LootTable\":{\"string\":\"loot_tables/entities/empty_brushable_block.json\"},\"LootTableSeed\":{\"int\":0},\"brush_count\":{\"int\":0},\"brush_direction\":{\"by… (357 car.)"
+  ]
+ },
+ "tall_dry_grass": {
+  "harness": "plantes-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "tinted_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "trial_spawner": {
+  "harness": "divers-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "tuiles : [1] : seulement chez BDS : {\"NBTData\":{\"compound\":{}},\"Position\":[-2,200,-3]}",
+   "événements : (liste) : 1008 élément(s) chez BDS, 1010 chez mc-rs",
+   "événements : [1008] : seulement chez mc-rs : {\"EventData\":\"minecraft:trial_spawner[ominous=0,trial_spawner_state=0]\",\"EventType\":3606,\"Position\":[-1.5,200.5,-2.5]}",
+   "événements : [1009] : seulement chez mc-rs : {\"EventData\":61,\"EventType\":3602,\"Position\":[-2,200,-3]}"
+  ]
+ },
+ "tube_coral_block": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "tube_coral_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "tube_coral_wall_fan": {
+  "harness": "coraux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "tuff": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "tuff_bricks": {
+  "harness": "tuf-et-calcite",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "turtle_egg": {
+  "harness": "divers-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "sons : [1] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[-1,200,-3],\"SoundType\":\"block.turtle_egg.break\"}",
+   "sons : [2] : seulement chez BDS : {\"ExtraData\":-1,\"Position\":[0,200,-3],\"SoundType\":\"block.turtle_egg.break\"}",
+   "événements : (liste) : 34 élément(s) chez BDS, 44 chez mc-rs",
+   "événements : [11].EventType : BDS = 2001, mc-rs = 3606",
+   "événements : [12].EventType : BDS = 3600, mc-rs = 3602",
+   "événements : [12].Position[0] : BDS = 0, mc-rs = -1",
+   "événements : [13].Position[0] : BDS = 0.5, mc-rs = -0.5"
+  ]
+ },
+ "unknown": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "vault": {
+  "harness": "divers-2",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : (liste) : 69 élément(s) chez BDS, 13 chez mc-rs",
+   "changements : [1].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"inactive\\\"]\"",
+   "changements : [1].Tick : BDS = 0, mc-rs = 159",
+   "changements : [2].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:air\"",
+   "changements : [2].Tick : BDS = 0, mc-rs = 543",
+   "changements : [3].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:air\"",
+   "changements : [3].Tick : BDS = 3, mc-rs = 159",
+   "changements : [4].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:dirt\""
+  ]
+ },
+ "warped_nylium": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "warped_planks": {
+  "harness": "planches-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "warped_wart_block": {
+  "harness": "pierres-du-nether-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "water": {
+  "harness": "techniques",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
+   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
+  ]
+ },
+ "waxed_chiseled_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_copper_golem_statue": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_copper_grate": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_copper_lantern": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_cut_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_chiseled_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_copper_golem_statue": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_copper_grate": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_copper_lantern": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_cut_copper": {
+  "harness": "cuivre-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_exposed_lightning_rod": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_lightning_rod": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_chiseled_copper": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_copper": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_copper_golem_statue": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_copper_grate": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_copper_lantern": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_cut_copper": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_oxidized_lightning_rod": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_chiseled_copper": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_copper": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_copper_golem_statue": {
+  "harness": "cuivre-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_copper_grate": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_copper_lantern": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [1].Tick : BDS = 55, mc-rs = 41",
+   "changements : [2].Tick : BDS = 55, mc-rs = 41",
+   "changements : [3].Tick : BDS = 56, mc-rs = 41",
+   "changements : [4].Tick : BDS = 59, mc-rs = 45",
+   "changements : [5].Tick : BDS = 55, mc-rs = 41",
+   "changements : [6].Tick : BDS = 55, mc-rs = 41",
+   "changements : [7].Tick : BDS = 59, mc-rs = 45",
+   "changements : [8].Tick : BDS = 39, mc-rs = 25"
+  ]
+ },
+ "waxed_weathered_cut_copper": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "waxed_weathered_lightning_rod": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_chiseled_copper": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_copper": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_copper_golem_statue": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_copper_grate": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_copper_lantern": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "weathered_cut_copper": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "écart",
+  "diffs": [
+   "changements : [8].Tick : BDS = 67, mc-rs = 73",
+   "changements : [17].Tick : BDS = 67, mc-rs = 73"
+  ]
+ },
+ "weathered_lightning_rod": {
+  "harness": "cuivre-5",
+  "harness_passed": false,
+  "status": "conforme",
+  "diffs": []
+ },
+ "web": {
+  "harness": "plantes-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "wet_sponge": {
+  "harness": "vegetaux-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_candle": {
+  "harness": "bougies-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_concrete": {
+  "harness": "betons-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_concrete_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_stained_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_terracotta": {
+  "harness": "terres-cuites-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_wool": {
+  "harness": "laines-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "white_wool_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "wither_skeleton_skull": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_candle": {
+  "harness": "bougies-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_concrete": {
+  "harness": "betons-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_concrete_double_slab": {
+  "harness": "doubles-dalles-3",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_stained_glass": {
+  "harness": "verres-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_terracotta": {
+  "harness": "terres-cuites-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_wool": {
+  "harness": "laines-2",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "yellow_wool_double_slab": {
+  "harness": "doubles-dalles-4",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ },
+ "zombie_head": {
+  "harness": "tetes",
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
+ }
+}

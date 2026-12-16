@@ -1,0 +1,930 @@
+{
+  "suite": "blocs-vus",
+  "description": "Effets du cassage vus par un autre joueur : « Survivant2 » (hors ligne, en survie sous Célérité II, outil adapté) casse des blocs posés par le premier joueur, qui reçoit les fissures, les particules, les sons, le geste du bras et les objets. Généré par scripts/dev/block_mass_suite.py.",
+  "world": {
+    "transport": "raknet"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -5 197 -5 5 198 5 stone"
+    },
+    {
+      "command": "/fill -5 199 -5 5 199 5 dirt"
+    },
+    {
+      "command": "/fill -5 200 -5 5 205 5 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "cassage-vu",
+      "domain": "blocs",
+      "description": "stone, oak_planks, glass, iron_ore, white_wool, sand, coal_ore, dirt : cassés par le second joueur.",
+      "steps": [
+        {
+          "player2": {
+            "wait": "1s"
+          }
+        },
+        {
+          "console": "tp Survivant2 0.5 200 0.5"
+        },
+        {
+          "console": "gamemode survival Survivant2"
+        },
+        {
+          "console": "effect Survivant2 haste 100000 1 true"
+        },
+        {
+          "console": "clear Survivant2"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock -3 200 -3 stone"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_pickaxe"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              -3,
+              200,
+              -3
+            ],
+            "face": 5,
+            "ticks": 6
+          }
+        },
+        {
+          "wait": "700ms"
+        },
+        {
+          "command": "/setblock -1 200 -3 oak_planks"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_axe"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              -1,
+              200,
+              -3
+            ],
+            "face": 3,
+            "ticks": 7
+          }
+        },
+        {
+          "wait": "750ms"
+        },
+        {
+          "command": "/setblock 1 200 -3 glass"
+        },
+        {
+          "console": "clear Survivant2"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              1,
+              200,
+              -3
+            ],
+            "face": 3,
+            "ticks": 9
+          }
+        },
+        {
+          "wait": "850ms"
+        },
+        {
+          "command": "/setblock 3 200 -3 iron_ore"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_pickaxe"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              3,
+              200,
+              -3
+            ],
+            "face": 4,
+            "ticks": 10
+          }
+        },
+        {
+          "wait": "900ms"
+        },
+        {
+          "command": "/setblock 3 200 -1 white_wool"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 shears"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              3,
+              200,
+              -1
+            ],
+            "face": 4,
+            "ticks": 4
+          }
+        },
+        {
+          "wait": "600ms"
+        },
+        {
+          "command": "/setblock 3 200 1 sand"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_shovel"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              3,
+              200,
+              1
+            ],
+            "face": 4,
+            "ticks": 4
+          }
+        },
+        {
+          "wait": "600ms"
+        },
+        {
+          "command": "/setblock 3 200 3 coal_ore"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_pickaxe"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              3,
+              200,
+              3
+            ],
+            "face": 4,
+            "ticks": 10
+          }
+        },
+        {
+          "wait": "900ms"
+        },
+        {
+          "command": "/setblock 1 200 3 dirt"
+        },
+        {
+          "console": "replaceitem entity Survivant2 slot.hotbar 0 netherite_shovel"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "player2": {
+            "hotbar": 0
+          }
+        },
+        {
+          "player2": {
+            "break": [
+              1,
+              200,
+              3
+            ],
+            "face": 2,
+            "ticks": 4
+          }
+        },
+        {
+          "wait": "600ms"
+        }
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {
+          "label": "stone : changements",
+          "changes": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -3,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "stone : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -3,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "stone : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -3,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "stone : objets lâchés",
+          "drops": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -3,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "oak_planks : changements",
+          "changes": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              -1,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "oak_planks : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              -1,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "oak_planks : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              -1,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "oak_planks : objets lâchés",
+          "drops": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              -1,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "glass : changements",
+          "changes": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              1,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "glass : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              1,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "glass : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              1,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "glass : objets lâchés",
+          "drops": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              1,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "iron_ore : changements",
+          "changes": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "iron_ore : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "iron_ore : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "iron_ore : objets lâchés (tirés au hasard)",
+          "drops": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -3
+            ],
+            "names_only": true
+          }
+        },
+        {
+          "label": "white_wool : changements",
+          "changes": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              -1
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "white_wool : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              -1
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "white_wool : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              -1
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "white_wool : objets lâchés",
+          "drops": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              -1
+            ]
+          }
+        },
+        {
+          "label": "sand : changements",
+          "changes": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "sand : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "sand : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "sand : objets lâchés",
+          "drops": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "label": "coal_ore : changements",
+          "changes": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "coal_ore : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "coal_ore : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "coal_ore : objets lâchés (tirés au hasard)",
+          "drops": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ],
+            "names_only": true
+          }
+        },
+        {
+          "label": "dirt : changements",
+          "changes": {
+            "from": [
+              1,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "dirt : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "dirt : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "dirt : objets lâchés",
+          "drops": {
+            "from": [
+              1,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          }
+        },
+        {
+          "label": "bras du second joueur",
+          "packets": [
+            "Animate"
+          ],
+          "fields": [
+            "ActionType"
+          ],
+          "order": "count"
+        }
+      ],
+      "known": "Moment des objets vus par l'autre joueur : BDS traite le paquet du joueur au début de son tick et envoie le changement du monde au tick d'après (47 ms après la particule) ; mc-rs traite le paquet à sa réception et envoie le changement au tick de jeu suivant, 0 à 50 ms plus tard selon la phase, parfois moins de 5 ms après la particule."
+    }
+  ]
+}

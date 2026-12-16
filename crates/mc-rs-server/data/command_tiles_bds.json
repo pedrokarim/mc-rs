@@ -1,0 +1,1625 @@
+{
+ "minecraft:barrel": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Barrel"
+    }
+   }
+  }
+ },
+ "minecraft:beacon": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Beacon"
+    },
+    "primary": {
+     "int": 0
+    },
+    "secondary": {
+     "int": 0
+    }
+   }
+  }
+ },
+ "minecraft:bell": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Direction": {
+     "int": 255
+    },
+    "Ringing": {
+     "byte": 0
+    },
+    "Ticks": {
+     "int": 0
+    },
+    "id": {
+     "string": "Bell"
+    }
+   }
+  }
+ },
+ "minecraft:black_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:blue_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:brown_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:campfire": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "ItemTime1": {
+     "int": 0
+    },
+    "ItemTime2": {
+     "int": 0
+    },
+    "ItemTime3": {
+     "int": 0
+    },
+    "ItemTime4": {
+     "int": 0
+    },
+    "id": {
+     "string": "Campfire"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:cauldron": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "PotionId": {
+     "short": -1
+    },
+    "PotionType": {
+     "short": -1
+    },
+    "id": {
+     "string": "Cauldron"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:chain_command_block": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Command": {
+     "string": ""
+    },
+    "CustomName": {
+     "string": ""
+    },
+    "ExecuteOnFirstTick": {
+     "byte": 0
+    },
+    "LPCommandMode": {
+     "int": 0
+    },
+    "LPCondionalMode": {
+     "byte": 0
+    },
+    "LPRedstoneMode": {
+     "byte": 0
+    },
+    "LastExecution": {
+     "long": 0
+    },
+    "LastOutput": {
+     "string": ""
+    },
+    "LastOutputIsRawMessage": {
+     "byte": 0
+    },
+    "LastOutputParams": {
+     "list": []
+    },
+    "SuccessCount": {
+     "int": 0
+    },
+    "TickDelay": {
+     "int": 0
+    },
+    "TrackOutput": {
+     "byte": 1
+    },
+    "Version": {
+     "int": 57
+    },
+    "auto": {
+     "byte": 1
+    },
+    "conditionMet": {
+     "byte": 0
+    },
+    "conditionalMode": {
+     "byte": 0
+    },
+    "id": {
+     "string": "CommandBlock"
+    },
+    "powered": {
+     "byte": 0
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:chiseled_bookshelf": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "ChiseledBookshelf"
+    }
+   }
+  }
+ },
+ "minecraft:command_block": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Command": {
+     "string": ""
+    },
+    "CustomName": {
+     "string": ""
+    },
+    "ExecuteOnFirstTick": {
+     "byte": 0
+    },
+    "LPCommandMode": {
+     "int": 0
+    },
+    "LPCondionalMode": {
+     "byte": 0
+    },
+    "LPRedstoneMode": {
+     "byte": 0
+    },
+    "LastExecution": {
+     "long": 0
+    },
+    "LastOutput": {
+     "string": ""
+    },
+    "LastOutputIsRawMessage": {
+     "byte": 0
+    },
+    "LastOutputParams": {
+     "list": []
+    },
+    "SuccessCount": {
+     "int": 0
+    },
+    "TickDelay": {
+     "int": 0
+    },
+    "TrackOutput": {
+     "byte": 1
+    },
+    "Version": {
+     "int": 57
+    },
+    "auto": {
+     "byte": 0
+    },
+    "conditionMet": {
+     "byte": 0
+    },
+    "conditionalMode": {
+     "byte": 0
+    },
+    "id": {
+     "string": "CommandBlock"
+    },
+    "powered": {
+     "byte": 0
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:conduit": {
+  "nbt": {
+   "compound": {
+    "Active": {
+     "byte": 0
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Target": {
+     "long": -1
+    },
+    "id": {
+     "string": "Conduit"
+    }
+   }
+  }
+ },
+ "minecraft:copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:crafter": {
+  "nbt": {
+   "compound": {
+    "crafting_ticks_remaining": {
+     "int": 0
+    },
+    "disabled_slots": {
+     "short": 0
+    }
+   }
+  },
+  "position": false
+ },
+ "minecraft:creeper_head": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:cyan_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:decorated_pot": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "animation": {
+     "byte": 0
+    },
+    "id": {
+     "string": "DecoratedPot"
+    },
+    "item": {
+     "compound": {
+      "Count": {
+       "byte": 0
+      },
+      "Damage": {
+       "short": 0
+      },
+      "Name": {
+       "string": ""
+      },
+      "WasPickedUp": {
+       "byte": 0
+      }
+     }
+    }
+   }
+  }
+ },
+ "minecraft:dragon_head": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:enchanting_table": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "EnchantTable"
+    },
+    "rott": {
+     "float": 0
+    }
+   }
+  }
+ },
+ "minecraft:ender_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "EnderChest"
+    }
+   }
+  }
+ },
+ "minecraft:exposed_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:exposed_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:flower_pot": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "FlowerPot"
+    }
+   }
+  }
+ },
+ "minecraft:frame": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "ItemFrame"
+    }
+   }
+  }
+ },
+ "minecraft:glow_frame": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "GlowItemFrame"
+    }
+   }
+  }
+ },
+ "minecraft:gray_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:green_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:jukebox": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "FinishedRecording": {
+     "byte": 0
+    },
+    "TicksPlaying": {
+     "long": 0
+    },
+    "id": {
+     "string": "Jukebox"
+    }
+   }
+  },
+  "again": 3,
+  "again_nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "FinishedRecording": {
+     "byte": 1
+    },
+    "TicksPlaying": {
+     "long": 0
+    },
+    "id": {
+     "string": "Jukebox"
+    }
+   }
+  }
+ },
+ "minecraft:lectern": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Lectern"
+    }
+   }
+  },
+  "again": 3
+ },
+ "minecraft:light_blue_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:light_gray_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:lime_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:lodestone": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Lodestone"
+    }
+   }
+  }
+ },
+ "minecraft:magenta_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:mob_spawner": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Delay": {
+     "short": 20
+    },
+    "DisplayEntityHeight": {
+     "float": 1.7999999523162842
+    },
+    "DisplayEntityScale": {
+     "float": 1
+    },
+    "DisplayEntityWidth": {
+     "float": 0.800000011920929
+    },
+    "EntityIdentifier": {
+     "string": ""
+    },
+    "MaxNearbyEntities": {
+     "short": 6
+    },
+    "MaxSpawnDelay": {
+     "short": 800
+    },
+    "MinSpawnDelay": {
+     "short": 200
+    },
+    "RequiredPlayerRange": {
+     "short": 16
+    },
+    "SpawnCount": {
+     "short": 4
+    },
+    "SpawnRange": {
+     "short": 4
+    },
+    "id": {
+     "string": "MobSpawner"
+    }
+   }
+  }
+ },
+ "minecraft:orange_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:oxidized_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:oxidized_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:piglin_head": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:pink_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:piston": {
+  "nbt": {
+   "compound": {
+    "AttachedBlocks": {
+     "list": []
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "BreakBlocks": {
+     "list": []
+    },
+    "LastProgress": {
+     "float": 0
+    },
+    "NewState": {
+     "byte": 0
+    },
+    "Progress": {
+     "float": 0
+    },
+    "State": {
+     "byte": 0
+    },
+    "Sticky": {
+     "byte": 0
+    },
+    "id": {
+     "string": "PistonArm"
+    },
+    "isMovable": {
+     "byte": 1
+    }
+   }
+  }
+ },
+ "minecraft:player_head": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:purple_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:red_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:repeating_command_block": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Command": {
+     "string": ""
+    },
+    "CustomName": {
+     "string": ""
+    },
+    "ExecuteOnFirstTick": {
+     "byte": 1
+    },
+    "LPCommandMode": {
+     "int": 0
+    },
+    "LPCondionalMode": {
+     "byte": 0
+    },
+    "LPRedstoneMode": {
+     "byte": 0
+    },
+    "LastExecution": {
+     "long": 0
+    },
+    "LastOutput": {
+     "string": ""
+    },
+    "LastOutputIsRawMessage": {
+     "byte": 0
+    },
+    "LastOutputParams": {
+     "list": []
+    },
+    "SuccessCount": {
+     "int": 0
+    },
+    "TickDelay": {
+     "int": 0
+    },
+    "TrackOutput": {
+     "byte": 1
+    },
+    "Version": {
+     "int": 57
+    },
+    "auto": {
+     "byte": 0
+    },
+    "conditionMet": {
+     "byte": 0
+    },
+    "conditionalMode": {
+     "byte": 0
+    },
+    "id": {
+     "string": "CommandBlock"
+    },
+    "powered": {
+     "byte": 0
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:skeleton_skull": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:soul_campfire": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "ItemTime1": {
+     "int": 0
+    },
+    "ItemTime2": {
+     "int": 0
+    },
+    "ItemTime3": {
+     "int": 0
+    },
+    "ItemTime4": {
+     "int": 0
+    },
+    "id": {
+     "string": "Campfire"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:standing_banner": {
+  "nbt": {
+   "compound": {
+    "Base": {
+     "int": 0
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Type": {
+     "int": 0
+    },
+    "id": {
+     "string": "Banner"
+    }
+   }
+  }
+ },
+ "minecraft:sticky_piston": {
+  "nbt": {
+   "compound": {
+    "AttachedBlocks": {
+     "list": []
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "BreakBlocks": {
+     "list": []
+    },
+    "LastProgress": {
+     "float": 0
+    },
+    "NewState": {
+     "byte": 0
+    },
+    "Progress": {
+     "float": 0
+    },
+    "State": {
+     "byte": 0
+    },
+    "Sticky": {
+     "byte": 1
+    },
+    "id": {
+     "string": "PistonArm"
+    },
+    "isMovable": {
+     "byte": 1
+    }
+   }
+  }
+ },
+ "minecraft:suspicious_gravel": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "LootTable": {
+     "string": "loot_tables/entities/empty_brushable_block.json"
+    },
+    "LootTableSeed": {
+     "int": 0
+    },
+    "brush_count": {
+     "int": 0
+    },
+    "brush_direction": {
+     "byte": 6
+    },
+    "id": {
+     "string": "BrushableBlock"
+    },
+    "type": {
+     "string": "minecraft:suspicious_gravel"
+    }
+   }
+  }
+ },
+ "minecraft:suspicious_sand": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "LootTable": {
+     "string": "loot_tables/entities/empty_brushable_block.json"
+    },
+    "LootTableSeed": {
+     "int": 0
+    },
+    "brush_count": {
+     "int": 0
+    },
+    "brush_direction": {
+     "byte": 6
+    },
+    "id": {
+     "string": "BrushableBlock"
+    },
+    "type": {
+     "string": "minecraft:suspicious_sand"
+    }
+   }
+  }
+ },
+ "minecraft:trapped_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:trial_spawner": {
+  "nbt": {
+   "compound": {}
+  },
+  "position": false
+ },
+ "minecraft:undyed_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:vault": {
+  "nbt": {
+   "compound": {
+    "connected_particle_range": {
+     "float": 4.5
+    },
+    "connected_players": {
+     "list": []
+    },
+    "display_item": {
+     "compound": {
+      "Count": {
+       "byte": 0
+      },
+      "Damage": {
+       "short": 0
+      },
+      "Name": {
+       "string": ""
+      },
+      "WasPickedUp": {
+       "byte": 0
+      }
+     }
+    }
+   }
+  },
+  "position": false
+ },
+ "minecraft:wall_banner": {
+  "nbt": {
+   "compound": {
+    "Base": {
+     "int": 0
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Type": {
+     "int": 0
+    },
+    "id": {
+     "string": "Banner"
+    }
+   }
+  }
+ },
+ "minecraft:waxed_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:waxed_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:waxed_exposed_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:waxed_exposed_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:waxed_oxidized_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:waxed_oxidized_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:waxed_weathered_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:waxed_weathered_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:weathered_copper_chest": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "id": {
+     "string": "Chest"
+    }
+   }
+  }
+ },
+ "minecraft:weathered_copper_golem_statue": {
+  "nbt": {
+   "compound": {
+    "Actor": {
+     "compound": {
+      "ActorIdentifier": {
+       "string": "minecraft:copper_golem<>"
+      },
+      "SaveData": {
+       "compound": {}
+      }
+     }
+    },
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Pose": {
+     "int": 0
+    },
+    "id": {
+     "string": "CopperGolemStatue"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:white_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:wither_skeleton_skull": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ },
+ "minecraft:yellow_shulker_box": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "Findable": {
+     "byte": 0
+    },
+    "Items": {
+     "list": []
+    },
+    "facing": {
+     "byte": 1
+    },
+    "id": {
+     "string": "ShulkerBox"
+    }
+   }
+  }
+ },
+ "minecraft:zombie_head": {
+  "nbt": {
+   "compound": {
+    "BlockEntityVersion": {
+     "int": 0
+    },
+    "DoingAnimation": {
+     "byte": 0
+    },
+    "MouthTickCount": {
+     "int": 0
+    },
+    "Rotation": {
+     "float": 0
+    },
+    "SkullType": {
+     "byte": 255
+    },
+    "id": {
+     "string": "Skull"
+    }
+   }
+  },
+  "again": 19
+ }
+}

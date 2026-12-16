@@ -4,10 +4,13 @@
 //! Pose par commande relevée sur BDS 1.26.66.1 (`/setblock` et `/fill`, captures `bds_bedcmd` 1 à 5 de l'agent
 //! mobs) : la tête au bloc visé quel que soit `head_piece_bit`, le pied derrière elle, écrit sur ce qui s'y
 //! trouve, couleur 14 (rouge) sur les deux moitiés.
+//!
+//! Le lit de paille (`straw_bed`, direction en `minecraft:cardinal_direction`) a les mêmes deux moitiés, sans block
+//! entity : BDS 1.26.70.3 pose les deux par `/setblock` et retire l'autre moitié au cassage (`blocs-masse`).
 
 use mc_rs_nbt::NbtTag;
 
-use crate::block::facing::{self, Facing};
+use crate::block::facing::Facing;
 use crate::block::state;
 use crate::block_entities::{BlockEntity, BlockEntityKind};
 use crate::world::block_registry::BLOCKS;
@@ -15,9 +18,17 @@ use crate::world::block_registry::BLOCKS;
 /// Couleur d'un lit posé par commande (rouge), et d'un lit qui n'a pas de block entity.
 pub const DEFAULT_COLOR: i8 = crate::dyes::DyeColor::Red as i8;
 
-/// L'état est-il un lit ?
+/// L'état est-il un lit (block entity de couleur) ?
 pub fn is_bed(id: u32) -> bool {
     BLOCKS.name_for(id) == Some("minecraft:bed")
+}
+
+/// L'état est-il une moitié de lit, de couleur ou de paille ?
+pub fn has_halves(id: u32) -> bool {
+    matches!(
+        BLOCKS.name_for(id),
+        Some("minecraft:bed" | "minecraft:straw_bed")
+    )
 }
 
 /// Tête du lit (`head_piece_bit`).
@@ -27,12 +38,12 @@ pub fn is_head(id: u32) -> bool {
 
 /// Direction du lit : du pied vers la tête.
 pub fn facing(id: u32) -> Option<Facing> {
-    facing::from_swne_value(state::get_int(id, "direction")?)
+    super::families::oriented::read_horizontal(id)
 }
 
 /// Position de l'autre moitié, d'après l'état de celle-ci, sans lire le monde.
 pub fn other_half_pos(pos: [i32; 3], id: u32) -> Option<[i32; 3]> {
-    if !is_bed(id) {
+    if !has_halves(id) {
         return None;
     }
     let facing = facing(id)?;
@@ -45,13 +56,16 @@ pub fn other_half_pos(pos: [i32; 3], id: u32) -> Option<[i32; 3]> {
 
 /// `other` est-il l'autre moitié du lit `id` : un lit de même direction, l'autre moitié (PMMP `getOtherHalf`).
 pub fn pairs(id: u32, other: u32) -> bool {
-    is_bed(id) && is_bed(other) && is_head(id) != is_head(other) && facing(id) == facing(other)
+    has_halves(id)
+        && BLOCKS.name_for(id) == BLOCKS.name_for(other)
+        && is_head(id) != is_head(other)
+        && facing(id) == facing(other)
 }
 
 /// Les deux moitiés d'un lit posé par commande en `pos` : la tête au bloc visé, le pied en tête moins la
 /// direction. `None` si `id` n'est pas un lit.
 pub fn command_halves(pos: [i32; 3], id: u32) -> Option<[([i32; 3], u32); 2]> {
-    if !is_bed(id) {
+    if !has_halves(id) {
         return None;
     }
     let facing = facing(id)?;
@@ -111,5 +125,20 @@ mod tests {
         }
         assert!(!pairs(bed(0, true), bed(1, false)));
         assert!(command_halves([0, 0, 0], BLOCKS.air).is_none());
+    }
+
+    /// Relevé BDS 1.26.70.3 (`blocs-masse/divers-1`) : `/setblock -3 200 -1 straw_bed` pose la tête en z -1 et le
+    /// pied en z -2, tous deux tournés vers le sud.
+    #[test]
+    fn straw_bed_gets_both_halves_like_bds() {
+        let straw = state::default_state("minecraft:straw_bed").unwrap();
+        let halves = command_halves([-3, 200, -1], straw).unwrap();
+        assert_eq!(halves[0].0, [-3, 200, -1]);
+        assert!(is_head(halves[0].1));
+        assert_eq!(halves[1].0, [-3, 200, -2]);
+        assert!(!is_head(halves[1].1));
+        assert!(pairs(halves[0].1, halves[1].1));
+        assert!(!is_bed(straw));
+        assert!(!pairs(halves[0].1, bed(0, false)));
     }
 }

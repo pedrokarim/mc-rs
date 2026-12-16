@@ -140,6 +140,7 @@ static CARTOGRAPHY: Ui = ui(UiRequest::Station(Station::Cartography), Placement:
 static SMITHING: Ui = ui(UiRequest::Station(Station::Smithing), Placement::Plain);
 static BEACON: Ui = ui(UiRequest::Station(Station::Beacon), Placement::Plain);
 static BED: Bed = Bed;
+static STRAW_BED: StrawBed = StrawBed;
 
 pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
     Some(match short {
@@ -164,6 +165,7 @@ pub fn behavior_for(short: &str) -> Option<&'static dyn Behavior> {
         "campfire" | "soul_campfire" => &crate::station::campfire::CAMPFIRE,
         "crafter" => &crate::station::crafter::CRAFTER,
         "bed" => &BED,
+        "straw_bed" => &STRAW_BED,
         "respawn_anchor" => &RESPAWN_ANCHOR,
         _ => return None,
     })
@@ -287,6 +289,21 @@ impl Behavior for Bed {
             w.remove(other);
         }
         w.remove(pos);
+    }
+}
+
+/// Lit de paille : les deux moitiés du lit, posées et cassées ensemble (BDS 1.26.70.3, `blocs-masse`).
+// shortcut: le clic sur le lit de paille ne fait rien (sommeil et réapparition non relevés sur BDS), à mesurer dans
+// la suite `survie-blocs` avec un joueur qui s'y couche la nuit
+pub struct StrawBed;
+
+impl Behavior for StrawBed {
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        Bed.place(w, ctx, tx)
+    }
+
+    fn on_break(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        Bed.on_break(w, pos, id);
     }
 }
 

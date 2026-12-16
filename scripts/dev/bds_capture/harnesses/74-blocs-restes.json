@@ -1,0 +1,338 @@
+{
+  "suite": "blocs-restes",
+  "description": "Restes du cassage mesurés contre BDS 1.26.70.3 : fleur de chorus touchée par une flèche, pointe de dripstone touchée par un trident lancé, échafaudage posé par /fill.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -10 196 -10 10 199 10 stone"
+    },
+    {
+      "command": "/fill -10 200 -10 10 212 10 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/gamemode survival"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "projectile-chorus",
+      "domain": "blocs",
+      "description": "Flèche invoquée trois blocs au-dessus d'une fleur de chorus posée sur de la pierre de l'End en (4, 200, 4) : elle tombe sur la fleur (règle projectilesCanBreakBlocks).",
+      "steps": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/setblock 4 199 4 end_stone"
+        },
+        {
+          "command": "/setblock 4 200 4 chorus_flower"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon arrow 4.5 204 4.5"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=arrow]"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "label": "fleur de chorus : changements",
+          "changes": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "label": "fleur de chorus : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "fleur de chorus : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "fleur de chorus : objets lâchés",
+          "drops": {
+            "from": [
+              3,
+              199,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "projectile-dripstone",
+      "domain": "blocs",
+      "description": "Trident lancé par le joueur, de trois blocs, sur une pointe de dripstone debout en (-4, 200, 4). Les sons du trident (lancer, disparition et retour, deux chocs au sol chez BDS) ne sont pas comparés : ils relèvent du trident, pas du bloc.",
+      "steps": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/setblock -4 199 4 dripstone_block"
+        },
+        {
+          "command": "/setblock -4 200 4 pointed_dripstone [\"dripstone_thickness\"=\"tip\",\"hanging\"=false]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s trident"
+        },
+        {
+          "command": "/tp @s -6.5 200 4.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "look": [
+            25,
+            -90
+          ]
+        },
+        {
+          "use_air": true
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "release": true
+        },
+        {
+          "wait": "1500ms"
+        },
+        {
+          "command": "/kill @e[type=thrown_trident]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "label": "pointe de dripstone : changements",
+          "changes": {
+            "from": [
+              -5,
+              199,
+              3
+            ],
+            "to": [
+              -3,
+              201,
+              5
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "label": "pointe de dripstone : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -5,
+              199,
+              3
+            ],
+            "to": [
+              -3,
+              201,
+              5
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "pointe de dripstone : objets lâchés",
+          "drops": {
+            "from": [
+              -5,
+              199,
+              3
+            ],
+            "to": [
+              -3,
+              201,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-echafaudage",
+      "domain": "blocs",
+      "description": "/fill d'échafaudage sur la pierre : une colonne de trois avec bottom=true demandé, une de trois avec bottom=false, puis un pont de trois blocs en l'air à partir d'une colonne.",
+      "steps": [
+        {
+          "command": "/fill -4 200 -4 -4 202 -4 scaffolding [\"bottom\"=true]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/fill -2 200 -4 -2 202 -4 scaffolding [\"bottom\"=false]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/fill -1 202 -4 1 202 -4 scaffolding"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "settle": "2s",
+      "compare": [
+        {
+          "label": "échafaudage : changements",
+          "changes": {
+            "from": [
+              -5,
+              199,
+              -5
+            ],
+            "to": [
+              2,
+              204,
+              -3
+            ]
+          },
+          "tolerance": 1
+        },
+        {
+          "label": "échafaudage : blocs envoyés (dans n'importe quel ordre : BDS renvoie les blocs du pont dans un ordre qui change d'un lancement à l'autre)",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -5,
+              199,
+              -5
+            ],
+            "to": [
+              2,
+              204,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Position"
+          ]
+        }
+      ]
+    }
+  ]
+}

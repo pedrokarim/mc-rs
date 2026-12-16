@@ -175,15 +175,16 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Cassage de blocs porté de PMMP (outil, portée, XP, usure) ; vitesse et durée minimale **mesurées sur BDS
   1.26.70.3** (suites `casse-vitesses`, 950 cas sur 190 blocs, et `casse-duree` : prédiction refusée avant la
   fin, bloc cassé par le serveur au bout de sa progression) ; drops **observés sur BDS** pour
-  23 348 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), table du
+  23 511 états sur 25 047 (chaque outil, Toucher de soie, Fortune, fréquences des blocs aléatoires), table du
   pack vanilla pour les doubles dalles data-driven, PMMP pour le reste. Conteneurs et blocs à tuile (lit, bannière,
   pot de fleurs, cadre, pot décoré à tessons, bibliothèque sculptée, étagère) mesurés contre BDS par les suites
   `casse-conteneurs` et `casse-tuiles` (26 harnais sur 26). Appui des blocs à la pose par `/setblock`, par le
   joueur et quand un voisin change (chute un tick plus tard, plantes aquatiques, plantes doubles, corail, lichen)
   mesuré par la suite `appui` (133 harnais sur 141, les 8 autres sont des écarts connus). Échafaudage (stabilité,
   pose, chute en bloc qui tombe, casse en chaîne) et blocs qui tombent (`UpdateBlockSynced`, trajectoire de BDS)
-  mesurés par la suite `echafaudage` (21 harnais sur 21) :
-  [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
+  mesurés par la suite `echafaudage` (21 harnais sur 21). Les 599 blocs sans comportement codé, posés par
+  `/setblock` et par le joueur puis cassés, mesurés par la suite `blocs-masse` (47 harnais sur 63, 532 blocs
+  conformes) : [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - Panneaux (toutes essences, debout, au mur, suspendus) et étagères mesurés contre BDS 1.26.70.3 par les suites
   `panneaux` (42 harnais sur 42) et `etageres` (25 sur 25) : pose, éditeur et texte, cire, teinture et encres,
   cases, mode alimenté, comparateur, clic accroupi, tuile renvoyée au

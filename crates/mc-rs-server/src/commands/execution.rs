@@ -87,16 +87,10 @@ impl ExecutionContext<'_> {
         if pending.is_empty() {
             return;
         }
-        let targets: Vec<SocketAddr> = self
-            .connections
-            .iter()
-            .filter(|(_, c)| c.is_in_game() && Arc::ptr_eq(&c.chunk_cache, self.chunk_cache))
-            .map(|(addr, _)| *addr)
-            .collect();
-        for (id, payload) in pending {
-            for &addr in &targets {
-                self.send_compressed(addr, id, &payload);
-            }
+        // Avec le changement du monde, au tick de jeu qui suit (`block::server::drain`) : BDS 1.26.70.3 envoie
+        // l'UpdateBlock d'un `/setblock` après le CommandOutput, à la fin de son tick (suite `blocs-masse`).
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            cache.block_updates.effects.leading.extend(pending);
         }
     }
 
@@ -2504,11 +2498,11 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
 
         // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
         let drops = self.server_state.game_rules.bool("doTileDrops");
-        let (writes, broken_drops, bed_entities) = {
+        let (writes, broken_drops, bed_entities, command_tiles) = {
             let Ok(mut cache) = self.chunk_cache.lock() else {
                 return 0;
             };
-            let writes = {
+            let mut writes = {
                 let mut grid = CacheGrid(&mut cache);
                 block_writes::apply(&mut grid, changes, batch, destroy)
             };
@@ -2536,11 +2530,41 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 cache.remove_block_entity(pos);
             }
             // Étagère et panneau posés par commande : tuile neuve, envoyée comme BDS (`on_command_set`).
-            {
+            let scaffolding_steps = {
                 let mut world = crate::block::world::BlockWorld::new(&mut cache);
                 for &(pos, _) in changes {
                     crate::block::shelf::on_command_set(&mut world, pos);
                     crate::block::sign::on_command_set(&mut world, pos);
+                    if !batch {
+                        crate::block::support::command_place_sound(&mut world, pos);
+                    }
+                }
+                if batch {
+                    crate::block::families::scaffolding::after_fill(&mut world, changes)
+                } else {
+                    Vec::new()
+                }
+            };
+            // Le paquet d'un `/fill` porte l'état final de chaque bloc ; un échafaudage recalculé y est précédé de
+            // ses états intermédiaires, aux drapeaux 3 (BDS 1.26.70.3, `blocs-restes/fill-echafaudage`).
+            if !scaffolding_steps.is_empty() {
+                let mut entries =
+                    Vec::with_capacity(writes.entries.len() + scaffolding_steps.len());
+                for &(pos, _, flags) in &writes.entries {
+                    if let Some((_, states)) = scaffolding_steps.iter().find(|(p, _)| *p == pos) {
+                        entries.extend(states.iter().map(|&state| (pos, state, 3)));
+                    }
+                    entries.push((pos, cache.get_block(pos[0], pos[1], pos[2]), flags));
+                }
+                writes.entries = entries;
+            }
+            // Autres blocs à tuile : la tuile neuve relevée sur BDS, avec l'UpdateBlock (`command_tiles`).
+            let mut command_tiles = Vec::new();
+            for &(pos, _) in changes {
+                let id = cache.get_block(pos[0], pos[1], pos[2]);
+                if let Some(tile) = crate::block::command_tiles::packets(pos, id) {
+                    command_tiles.extend(tile.now);
+                    cache.block_updates.effects.next_tick.extend(tile.next_tick);
                 }
             }
             // Lit posé par commande : block entity rouge sur chaque moitié (BDS).
@@ -2551,7 +2575,14 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 }
                 cache.set_block_entity(bed::block_entity(pos, bed::DEFAULT_COLOR));
                 if let Some(be) = cache.block_entity(pos) {
-                    bed_entities.push((pos, block_actor_data(pos, &be.network_nbt())));
+                    // Tuile envoyée par BDS 1.26.70.3 au `/setblock` d'un lit : `BlockEntityVersion` à 0, sans
+                    // `isMovable` (`blocs-tuiles`).
+                    let mut tile = be.to_compound();
+                    tile.remove("isMovable");
+                    tile.insert("BlockEntityVersion".into(), mc_rs_nbt::NbtTag::Int(0));
+                    let mut nbt = Vec::new();
+                    mc_rs_nbt::write_nbt_network(&mut nbt, &mc_rs_nbt::NbtRoot::new("", tile));
+                    bed_entities.push((pos, block_actor_data(pos, &nbt)));
                 }
             }
             if !bed_entities.is_empty() {
@@ -2566,7 +2597,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                     })
                     .collect();
                 let entries: Vec<_> = resend.iter().map(|(e, _)| *e).collect();
-                let packets = &mut cache.block_updates.effects.packets;
+                let packets = &mut cache.block_updates.effects.next_tick;
                 packets.extend(sub_chunk_updates(&entries));
                 packets.extend(
                     resend
@@ -2574,7 +2605,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                         .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
                 );
             }
-            (writes, broken_drops, bed_entities)
+            (writes, broken_drops, bed_entities, command_tiles)
         };
         if writes.entries.is_empty() {
             return writes.changed;
@@ -2624,6 +2655,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 .into_iter()
                 .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
         );
+        self.pending_block_updates.extend(command_tiles);
         writes.changed
     }
 

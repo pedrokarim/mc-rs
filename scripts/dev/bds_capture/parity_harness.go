@@ -220,6 +220,9 @@ type compareSpec struct {
 	// Changements de blocs d'une région pendant le harnais, avec leur tick depuis le premier (parity_changes.go).
 	// Tolerance s'applique aux ticks (1 pour admettre un tick d'écart de réception).
 	Changes *region `json:"changes"`
+	// Objets lâchés dans une région : objet, tick depuis le premier changement de sa case, forme du départ et de
+	// l'élan (`parity_drops.go`).
+	Drops *region `json:"drops"`
 
 	// États de blocs d'une région (bornes incluses), lus dans les chunks reçus en fin de harnais.
 	Blocks *region `json:"blocks"`
@@ -266,6 +269,8 @@ func (c compareSpec) label() string {
 		return strings.Join(c.Packets, ", ")
 	case c.Changes != nil:
 		return fmt.Sprintf("changements %v → %v", c.Changes.From, c.Changes.To)
+	case c.Drops != nil:
+		return fmt.Sprintf("objets lâchés %v → %v", c.Drops.From, c.Drops.To)
 	case c.Blocks != nil:
 		return fmt.Sprintf("blocs %v → %v", c.Blocks.From, c.Blocks.To)
 	case c.Census != nil:

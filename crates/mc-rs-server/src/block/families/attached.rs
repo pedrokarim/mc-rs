@@ -213,6 +213,44 @@ impl Behavior for CoralPlant {
     }
 }
 
+/// Bloc de corail vivant (PMMP `CoralBlock`) : sans eau sur une de ses faces, il meurt. BDS 1.26.70.3 le fait mourir
+/// 45 ticks après sa pose, par `/setblock` comme par le joueur (`blocs-masse/coraux-1` et `coraux-3`, quatre mesures
+/// entre 44,8 et 45,9 ticks) ; PMMP tire un délai entre 40 et 200 ticks.
+// shortcut: délai relevé pour la pose seulement ; après le changement d'un voisin, il reste à mesurer sur BDS.
+pub struct CoralBlock;
+
+/// Délai de la mort d'un bloc de corail hors de l'eau, en ticks de jeu.
+const CORAL_DEATH_DELAY: u64 = 45;
+
+impl CoralBlock {
+    /// PMMP `BaseCoral::isCoveredWithWater` : de l'eau sur une des six faces.
+    pub(super) fn covered_with_water(w: &BlockWorld, pos: [i32; 3]) -> bool {
+        Facing::ALL
+            .into_iter()
+            .any(|face| super::is_water(w.side(pos, face)))
+    }
+}
+
+impl Behavior for CoralBlock {
+    fn on_post_place(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        w.schedule(pos, CORAL_DEATH_DELAY);
+    }
+
+    fn on_nearby_block_change(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
+        w.schedule(pos, CORAL_DEATH_DELAY);
+    }
+
+    fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+        if Self::covered_with_water(w, pos) {
+            return;
+        }
+        let dead = format!("minecraft:dead_{}", state::short_name(id));
+        if let Some(dead) = state::default_state(&dead) {
+            w.set(pos, dead);
+        }
+    }
+}
+
 /// Bloc à faces multiples (lichen lumineux, veine de sculk, grappe de résine), `multi_face_direction_bits` : bit
 /// `i` = face `Facing::from_index(i)`.
 ///

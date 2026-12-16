@@ -23,10 +23,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
-| Blocs | 1493 | 0 | 931 | 0 | 562 | 0 | 62 % |
+| Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 237 | 184 | 104 | 0 | 0 | 80 % |
 | Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
-| Tables de butin | 338 | 0 | 268 | 0 | 37 | 33 | 79 % |
+| Tables de butin | 338 | 25 | 275 | 5 | 0 | 33 | 89 % |
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
 | Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
@@ -75,6 +75,76 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:llama_spit` (absent) : crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)
 - `minecraft:ominous_item_spawner` (absent) : objet d'une cage d'épreuve sinistre : cages d'épreuve non portées
 - `minecraft:wither_skull_dangerous` (partiel) : crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans ai/species.rs)
+
+### Blocs
+
+- `minecraft:air` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:allow` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 13 élément(s) chez BDS, 23 chez mc-rs
+- `minecraft:black_concrete_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [2].Tick : BDS = 12, mc-rs = 3
+- `minecraft:blue_concrete_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [0].Tick : BDS = 52, mc-rs = 45
+- `minecraft:blue_wool_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [9].Tick : BDS = 76, mc-rs = 61
+- `minecraft:bookshelf` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [4].Block : BDS = "minecraft:air", mc-rs = "minecraft:bookshelf"
+- `minecraft:brown_concrete_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45
+- `minecraft:brown_wool_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44
+- `minecraft:bubble_column` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : [0].Block : BDS = "minecraft:air", mc-rs = "minecraft:bubble_column[drag_down=0]"
+- `minecraft:calibrated_sculk_sensor` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs
+- `minecraft:cauldron` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs
+- `minecraft:chain_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
+- `minecraft:command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
+- `minecraft:conduit` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:deny` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 11 élément(s) chez BDS, 21 chez mc-rs
+- `minecraft:diamond_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [1].Tick : BDS = 60, mc-rs = 42
+- `minecraft:dried_ghast` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [7].Block : BDS = "minecraft:dried_ghast[minecraft:cardinal_direction=\"west\",rehydration_level=0]", mc-rs = "minecraft:dried_ghast[minecraft:cardinal_direction=\"south\",rehydration_level=0]"
+- `minecraft:end_portal` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:flowing_lava` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:flowing_water` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:frog_spawn` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 17 élément(s) chez BDS, 23 chez mc-rs
+- `minecraft:honeycomb_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [0].Tick : BDS = 38, mc-rs = 25
+- `minecraft:infested_chiseled_stone_bricks` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:infested_cobblestone` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:infested_cracked_stone_bricks` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:infested_mossy_stone_bricks` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:infested_stone` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:infested_stone_bricks` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:jigsaw` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [2].Block : BDS = "minecraft:jigsaw[facing_direction=2,rotation=0]", mc-rs = "minecraft:jigsaw[facing_direction=0,rotation=0]"
+- `minecraft:jukebox` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs
+- `minecraft:lava` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:light_block_0` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_1` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_10` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_11` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_13` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_14` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_15` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_2` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_3` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_4` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_5` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_6` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_7` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:light_block_8` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs
+- `minecraft:lodestone` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:mob_spawner` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:pale_hanging_moss` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS pour 1/2 états ; écart avec BDS : changements : (liste) : 16 élément(s) chez BDS, 21 chez mc-rs
+- `minecraft:portal` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:pumpkin` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [7].Block : BDS = "minecraft:pumpkin[minecraft:cardinal_direction=\"west\"]", mc-rs = "minecraft:pumpkin[minecraft:cardinal_direction=\"south\"]"
+- `minecraft:redstone_ore` (partiel) : comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = "minecraft:air", mc-rs = "minecraft:lit_redstone_ore"
+- `minecraft:reinforced_deepslate` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 1008 élément(s) chez BDS, 1010 chez mc-rs
+- `minecraft:repeating_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
+- `minecraft:sculk` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:sculk_catalyst` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 6 élément(s) chez BDS, 0 chez mc-rs
+- `minecraft:sculk_sensor` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs
+- `minecraft:shelf_mushroom` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 15 élément(s) chez BDS, 21 chez mc-rs
+- `minecraft:structure_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 14 élément(s) chez BDS, 15 chez mc-rs
+- `minecraft:suspicious_gravel` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:suspicious_sand` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:trial_spawner` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:turtle_egg` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:unknown` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:vault` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 69 élément(s) chez BDS, 13 chez mc-rs
+- `minecraft:water` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
+- `minecraft:waxed_weathered_copper_lantern` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [1].Tick : BDS = 55, mc-rs = 41
+- `minecraft:weathered_cut_copper` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [8].Tick : BDS = 67, mc-rs = 73
 
 ### Objets
 
@@ -186,6 +256,11 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Tables de butin
 
 - `barrels/abandoned_camp_barrel` (absent)
+- `blocks/black_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [2].Tick : BDS = 12, mc-rs = 3
+- `blocks/blue_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [0].Tick : BDS = 52, mc-rs = 45
+- `blocks/blue_wool_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [9].Tick : BDS = 76, mc-rs = 61
+- `blocks/brown_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45
+- `blocks/brown_wool_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44
 - `blocks/shelf_mushroom_growth_0` (absent) : bloc absent de la palette
 - `blocks/shelf_mushroom_growth_1` (absent) : bloc absent de la palette
 - `chests/abandoned_camp_common_chest` (absent)

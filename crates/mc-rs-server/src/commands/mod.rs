@@ -60,7 +60,7 @@ mod inventory_query;
 mod lang;
 mod legacy;
 mod mcstructure;
-mod names;
+pub(crate) mod names;
 mod runtime;
 mod scores;
 mod state;

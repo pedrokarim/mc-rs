@@ -9,6 +9,7 @@ pub mod gravity;
 pub mod ground;
 pub mod note;
 pub mod openable;
+pub mod ores;
 pub mod oriented;
 pub mod plants;
 pub mod scaffolding;
@@ -35,6 +36,11 @@ pub fn player_facing(ctx: &PlaceContext) -> Option<Facing> {
         .map(|p| facing::horizontal_facing_from_yaw(p.yaw))
 }
 
+/// Eau, source ou courante.
+fn is_water(id: u32) -> bool {
+    matches!(state::short_name(id), "water" | "flowing_water")
+}
+
 static DOOR: openable::Door = openable::Door;
 static TRAPDOOR: openable::Trapdoor = openable::Trapdoor;
 static FENCE_GATE: openable::FenceGate = openable::FenceGate;
@@ -42,6 +48,9 @@ static BUTTON: switches::Button = switches::Button;
 static LEVER: switches::Lever = switches::Lever;
 static PILLAR: oriented::Pillar = oriented::Pillar;
 static FACES_OPPOSITE: oriented::FacesOppositePlayer = oriented::FacesOppositePlayer;
+static FACES_CLICKED: oriented::FacesClickedFace = oriented::FacesClickedFace;
+static FLOOR_CORAL_FAN: oriented::FloorCoralFan = oriented::FloorCoralFan;
+static MOB_HEAD: oriented::MobHead = oriented::MobHead;
 static ANVIL: oriented::Anvil = oriented::Anvil;
 static STAIRS: oriented::Stairs = oriented::Stairs;
 static SLAB: oriented::Slab = oriented::Slab;
@@ -80,6 +89,7 @@ static NOTE: note::Note = note::Note;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
 static CORAL_PLANT: attached::CoralPlant = attached::CoralPlant;
+static CORAL_BLOCK: attached::CoralBlock = attached::CoralBlock;
 static MULTI_FACE: attached::MultiFace = attached::MultiFace;
 static FENCE: connections::Fence = connections::Fence;
 static THIN: connections::Thin = connections::Thin;
@@ -98,6 +108,9 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         return Some(b);
     }
     if let Some(b) = super::redstone::behavior_for(short, id) {
+        return Some(b);
+    }
+    if let Some(b) = ores::behavior_for(short) {
         return Some(b);
     }
     if state::has(id, "door_hinge_bit") {
@@ -154,6 +167,8 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "cake" => return Some(&CAKE),
         s if s.ends_with("candle_cake") => return Some(&CAKE_WITH_CANDLE),
         "noteblock" => return Some(&NOTE),
+        "tube_coral_block" | "brain_coral_block" | "bubble_coral_block" | "fire_coral_block"
+        | "horn_coral_block" => return Some(&CORAL_BLOCK),
         "tube_coral" | "brain_coral" | "bubble_coral" | "fire_coral" | "horn_coral" => {
             return Some(&CORAL_PLANT)
         }
@@ -184,6 +199,15 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     }
     if oriented::faces_opposite_player(short) {
         return Some(&FACES_OPPOSITE);
+    }
+    if oriented::faces_clicked_face(short) {
+        return Some(&FACES_CLICKED);
+    }
+    if oriented::is_mob_head(short) && state::has(id, "facing_direction") {
+        return Some(&MOB_HEAD);
+    }
+    if state::has(id, "coral_fan_direction") {
+        return Some(&FLOOR_CORAL_FAN);
     }
     if state::has(id, "pillar_axis") && short != "purpur_block" {
         return Some(&PILLAR);

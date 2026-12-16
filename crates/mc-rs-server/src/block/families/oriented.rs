@@ -64,6 +64,8 @@ pub fn faces_opposite_player(short: &str) -> bool {
             | "stonecutter_block"
             | "chiseled_bookshelf"
     ) || short.ends_with("_glazed_terracotta")
+        // Statue du golem de cuivre : tournée vers le joueur chez BDS 1.26.70.3 (`blocs-masse/cuivre-*`).
+        || short.ends_with("copper_golem_statue")
 }
 
 /// PMMP `FacesOppositePlacingPlayerTrait::place`.
@@ -81,6 +83,84 @@ pub struct FacesOppositePlayer;
 impl Behavior for FacesOppositePlayer {
     fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
         place_facing_opposite(ctx, tx)
+    }
+}
+
+/// Tige de l'End et paratonnerres (PMMP `EndRod::place`, `LightningRod::place`) : tournés vers la face cliquée ; une
+/// tige posée sur une tige de même sens prend le sens opposé. Paratonnerre posé sur le dessus d'un bloc : vers le
+/// haut chez BDS 1.26.70.3 (`blocs-masse/cuivre-*`).
+pub struct FacesClickedFace;
+
+impl Behavior for FacesClickedFace {
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let mut facing = ctx.face;
+        if state::short_name(ctx.block) == "end_rod"
+            && state::short_name(ctx.clicked_id) == "end_rod"
+            && state::get_int(ctx.clicked_id, "facing_direction") == Some(facing.index() as i32)
+        {
+            facing = facing.opposite();
+        }
+        let id = state::with_int(ctx.block, "facing_direction", facing.index() as i32)
+            .unwrap_or(ctx.block);
+        tx.add(ctx.replace_pos, id);
+        true
+    }
+}
+
+/// Tête ou crâne (PMMP `MobHead::place`) : refusé sur la face du dessous, `facing_direction` = face cliquée. Sa
+/// rotation au sol part dans la tuile (`command_tiles::on_player_placed`).
+pub struct MobHead;
+
+impl Behavior for MobHead {
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        if ctx.face == Facing::Down {
+            return false;
+        }
+        let id = state::with_int(ctx.block, "facing_direction", ctx.face.index() as i32)
+            .unwrap_or(ctx.block);
+        tx.add(ctx.replace_pos, id);
+        true
+    }
+}
+
+/// Têtes et crânes de mob.
+pub fn is_mob_head(short: &str) -> bool {
+    short.ends_with("_head") || short.ends_with("_skull")
+}
+
+pub fn faces_clicked_face(short: &str) -> bool {
+    short == "end_rod" || short.ends_with("lightning_rod")
+}
+
+/// Éventail de corail au sol (PMMP `FloorCoralFan::place`) : posé par un joueur, axe Z selon l'angle entre le joueur
+/// et la case, défaut de Bedrock MCPE-125311 compris (tout angle négatif donne Z) ; relevé sur BDS 1.26.70.3
+/// (`blocs-masse/coraux-*`, `coral_fan_direction` à 1). Posé sans eau sur une face, il est mort dès la pose
+/// (`dead = !isCoveredWithWater()`), comme chez BDS.
+pub struct FloorCoralFan;
+
+impl Behavior for FloorCoralFan {
+    fn place(&self, w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let mut id = ctx.block;
+        let short = state::short_name(id);
+        if !short.starts_with("dead_")
+            && !super::attached::CoralBlock::covered_with_water(w, ctx.replace_pos)
+        {
+            let direction = state::get_int(id, "coral_fan_direction").unwrap_or(0);
+            if let Some(dead) = state::default_state(&format!("minecraft:dead_{short}")) {
+                id = state::with_int(dead, "coral_fan_direction", direction).unwrap_or(dead);
+            }
+        }
+        if let Some(player) = &ctx.player {
+            let dx = f64::from(ctx.replace_pos[0]) - f64::from(player.position[0]).floor();
+            let dz = f64::from(ctx.replace_pos[2]) - f64::from(player.position[2]).floor();
+            // Angle du vecteur normalisé de PMMP : la normalisation ne le change pas.
+            let angle = dz.atan2(dx).to_degrees();
+            if angle <= 45.0 || 315.0 <= angle || (135.0..=225.0).contains(&angle) {
+                id = state::with_int(id, "coral_fan_direction", 1).unwrap_or(id);
+            }
+        }
+        tx.add(ctx.replace_pos, id);
+        true
     }
 }
 

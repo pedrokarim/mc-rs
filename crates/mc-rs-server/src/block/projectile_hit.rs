@@ -20,14 +20,14 @@ pub fn break_on_impact(w: &mut BlockWorld, pos: [i32; 3], trident: bool) -> bool
             w.shatter_pot(pos);
             true
         }
-        // shortcut: fleur de chorus et pointe de dripstone cassées d'un coup, seul le pot est relevé en deux temps
-        // (`echafaudage/projectile-pot`), à relever sur BDS avec une fleur de chorus touchée
+        // Fleur de chorus et pointe de dripstone : relevées sur BDS (`blocs-restes/projectile-chorus` et
+        // `projectile-dripstone`).
         "chorus_flower" => {
-            w.break_naturally_now(pos);
+            w.break_by_projectile(pos);
             true
         }
         "pointed_dripstone" if trident => {
-            w.break_naturally_now(pos);
+            w.break_by_projectile(pos);
             true
         }
         _ => false,

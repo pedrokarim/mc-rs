@@ -232,7 +232,7 @@ pub fn on_command_set(w: &mut BlockWorld, pos: [i32; 3]) {
     }
     w.set_block_entity(new_tile(tile_kind(id), pos, NO_EDITOR));
     w.send_block_entity(pos);
-    w.send_block_entity(pos);
+    w.resend_with_tile_next_tick(pos);
 }
 
 /// Panneau posé par un joueur : tuile verrouillée pour lui et envoyée (PMMP `BaseSign::place`, puis la tuile créée

@@ -2,6 +2,7 @@
 //! couche de neige. Sans rien de solide dessous, le bloc devient une entité qui tombe (`EntityRequest::FallingBlock`,
 //! menée par `block::entities`) et se pose à l'arrivée.
 
+use super::is_water;
 use crate::block::behavior::{self, Behavior};
 use crate::block::facing::Facing;
 use crate::block::state;
@@ -129,10 +130,6 @@ pub fn is_concrete_powder(id: u32) -> bool {
 pub fn concrete_of(powder: u32) -> Option<u32> {
     let color = state::short_name(powder).strip_suffix("_concrete_powder")?;
     state::default_state(&format!("minecraft:{color}_concrete"))
-}
-
-fn is_water(id: u32) -> bool {
-    matches!(state::short_name(id), "water" | "flowing_water")
 }
 
 /// PMMP `ConcretePowder::getAdjacentWater` : de l'eau sur une face autre que celle du dessous.

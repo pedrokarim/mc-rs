@@ -127,8 +127,22 @@ pub struct Effects {
     pub liquid_changed: Vec<[i32; 3]>,
     /// Paquets à diffuser tels quels (sons, particules) : identifiant et charge utile.
     pub packets: Vec<(u32, Vec<u8>)>,
+    /// UpdateBlock des commandes (`/setblock`, `/fill`), envoyés avant les changements du tick : BDS écrit le bloc
+    /// dans le tick de la commande, puis le monde le met à jour (bouton posé en l'air puis retiré, `blocs-tuiles`).
+    pub leading: Vec<(u32, Vec<u8>)>,
+    /// Paquets à diffuser au tick de jeu suivant celui où partent ces effets : BDS renvoie la tuile et le bloc d'un
+    /// lit, d'un feu de camp ou d'un cadre posés par `/setblock` un tick après les avoir envoyés.
+    pub next_tick: Vec<(u32, Vec<u8>)>,
     /// Items à faire apparaître (position du centre, pile).
     pub drops: Vec<([f32; 3], ItemStack)>,
+    /// Objets d'un bloc cassé par un joueur (position du bloc, pile) : départ tiré au hasard dans le bloc
+    /// (`PendingItemEntitySpawn::from_block`).
+    pub block_drops: Vec<([i32; 3], ItemStack)>,
+    /// Objets d'un bloc cassé, à lâcher au tick de jeu suivant celui où partent ces effets (bloc cassé par un
+    /// projectile : BDS retire le bloc au tick de l'impact et lâche ses objets au suivant).
+    pub block_drops_next_tick: Vec<([i32; 3], ItemStack)>,
+    /// XP d'un bloc cassé par un joueur (position du bloc, points).
+    pub block_xp: Vec<([i32; 3], u32)>,
     pub entities: Vec<EntityRequest>,
     /// Changements que le client d'un joueur a prédits : la mise à jour de ces positions ne lui est pas envoyée,
     /// comme chez BDS (`Connection::mark_predicted`).
@@ -138,9 +152,14 @@ pub struct Effects {
 impl Effects {
     pub fn is_empty(&self) -> bool {
         self.changed.is_empty()
+            && self.leading.is_empty()
             && self.liquid_changed.is_empty()
             && self.packets.is_empty()
+            && self.next_tick.is_empty()
             && self.drops.is_empty()
+            && self.block_drops.is_empty()
+            && self.block_drops_next_tick.is_empty()
+            && self.block_xp.is_empty()
             && self.entities.is_empty()
     }
 }
@@ -437,6 +456,11 @@ impl<'a> BlockWorld<'a> {
         self.updates().effects.packets.push((id, payload));
     }
 
+    /// Paquet envoyé avec les changements du tick de jeu suivant.
+    pub fn packet_next_tick(&mut self, id: u32, payload: Vec<u8>) {
+        self.updates().effects.next_tick.push((id, payload));
+    }
+
     pub fn level_event(&mut self, event_id: i32, position: [f32; 3], data: i32) {
         let payload = LevelEvent {
             event_id,
@@ -525,6 +549,27 @@ impl<'a> BlockWorld<'a> {
         self.send_block_entity_nbt(pos, &nbt);
     }
 
+    /// Renvoie au tick de jeu suivant le bloc (UpdateBlock aux drapeaux 19) et sa tuile, comme BDS 1.26.70.3 après le
+    /// `/setblock` d'un panneau ou d'une étagère (`blocs-tuiles`).
+    pub fn resend_with_tile_next_tick(&mut self, pos: [i32; 3]) {
+        let Some(nbt) = self.block_entity(pos).map(|be| be.network_nbt()) else {
+            return;
+        };
+        let block = mc_rs_proto::packets::world::UpdateBlock {
+            position: pos,
+            runtime_id: self.get(pos),
+            flags: 19,
+            layer: 0,
+        };
+        let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
+        writer.write_var_i32(pos[0]);
+        writer.write_var_i32(pos[1]);
+        writer.write_var_i32(pos[2]);
+        writer.write_raw(&nbt);
+        self.packet_next_tick(packet_id::UPDATE_BLOCK, block.encode());
+        self.packet_next_tick(packet_id::BLOCK_ACTOR_DATA, writer.into_bytes());
+    }
+
     /// Envoie les données client d'une animation sans les sauvegarder avec le bloc.
     pub fn send_block_entity_nbt(&mut self, pos: [i32; 3], nbt: &[u8]) {
         let mut writer = mc_rs_proto::io::ProtoWriter::with_capacity(nbt.len() + 12);
@@ -571,9 +616,7 @@ impl<'a> BlockWorld<'a> {
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
         let updates = self.updates();
-        let due = if updates.immediate_pops {
-            updates.tick
-        } else if updates.in_tick {
+        let due = if updates.in_tick {
             updates.tick + 1
         } else {
             updates.now()
@@ -619,6 +662,22 @@ impl<'a> BlockWorld<'a> {
         }
         self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
         self.destroy_naturally(pos);
+    }
+
+    /// Bloc cassé par un projectile : particule et retrait tout de suite, objets au tick suivant, partis d'un point
+    /// tiré au hasard dans le bloc (BDS 1.26.70.3, `blocs-restes/projectile-*`).
+    pub fn break_by_projectile(&mut self, pos: [i32; 3]) {
+        let id = self.get(pos);
+        if id == BLOCKS.air {
+            return;
+        }
+        self.level_event(LevelEvent::PARTICLE_DESTROY, center(pos), id as i32);
+        let drops = self.natural_drops(pos, id);
+        super::behavior::on_break(self, pos, id);
+        let effects = &mut self.updates().effects;
+        effects
+            .block_drops_next_tick
+            .extend(drops.into_iter().filter(|d| !d.is_air()).map(|d| (pos, d)));
     }
 
     /// [`Self::break_naturally_now`] sans la particule, déjà envoyée (bloc fragile devant un piston).

@@ -78,7 +78,7 @@ pub fn apply(
         }
         // Un lit remplacé par un lit garde son autre moitié (relevé : lits vers l'est posés par `/fill`, chaque
         // pied écrase la tête précédente sans retirer son pied).
-        if bed::is_bed(previous) && !bed::is_bed(block) {
+        if bed::has_halves(previous) && !bed::has_halves(block) {
             if let Some(o) = bed::other_half_pos(pos, previous) {
                 orphans.push((o, previous));
             }

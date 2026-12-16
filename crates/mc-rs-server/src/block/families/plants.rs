@@ -6,6 +6,7 @@
 //! dragonfly (`kelp.go`, `vine.go`).
 
 use super::crops::{is_bone_meal, is_dirt, is_mud, is_sand, use_bone_meal};
+use super::is_water;
 use crate::block::behavior::{
     can_be_replaced, Behavior, InteractContext, PlaceContext, Transaction,
 };
@@ -21,10 +22,6 @@ fn below(w: &BlockWorld, pos: [i32; 3]) -> u32 {
 
 fn add(pos: [i32; 3], d: [i32; 3]) -> [i32; 3] {
     [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]]
-}
-
-fn is_water(id: u32) -> bool {
-    matches!(state::short_name(id), "water" | "flowing_water")
 }
 
 fn is_leaves(id: u32) -> bool {

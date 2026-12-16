@@ -123,7 +123,12 @@ func parity(args []string) {
 	var results []harnessResult
 	for _, s := range suites {
 		log.Printf("== suite %s (%d harnais)", s.Suite, len(s.Harnesses))
-		results = append(results, runSuite(cfg, s)...)
+		got := runSuite(cfg, s)
+		results = append(results, got...)
+		// Verdicts complets (écarts non tronqués), lus par les scripts qui attribuent un écart à son bloc
+		// (`block_mass_suite.py report`).
+		verdicts, _ := json.MarshalIndent(got, "", "  ")
+		os.WriteFile(filepath.Join(cfg.outDir, s.Suite, "verdicts.json"), verdicts, 0o644)
 	}
 	passed := 0
 	for _, res := range results {
@@ -333,6 +338,11 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 	if c.Mingle {
 		var diffs []string
 		diffTrees(toAny(mingleObservation(h, ref.packets, rf, rt)), toAny(mingleObservation(h, mine.packets, mf, mt)), "", &diffs, c.tolerance())
+		return prefix(diffs)
+	}
+	if c.Drops != nil {
+		var diffs []string
+		diffTrees(toAny(dropObservation(c, ref.packets, rf, rt, ref.norm)), toAny(dropObservation(c, mine.packets, mf, mt, mine.norm)), "", &diffs, c.tolerance())
 		return prefix(diffs)
 	}
 	if c.Changes != nil {

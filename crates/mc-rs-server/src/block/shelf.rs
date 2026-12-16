@@ -204,14 +204,15 @@ pub fn on_state_change(w: &mut BlockWorld, pos: [i32; 3], old: u32) {
     }
 }
 
-/// Étagère posée par commande : tuile neuve, envoyée deux fois comme BDS après `/setblock` (suite `etageres`).
+/// Étagère posée par commande : tuile neuve, envoyée avec le bloc puis renvoyée au tick suivant avec un UpdateBlock
+/// aux drapeaux 19, comme BDS après `/setblock` (suites `etageres` et `blocs-tuiles`).
 pub fn on_command_set(w: &mut BlockWorld, pos: [i32; 3]) {
     if !is_shelf(w.get(pos)) {
         return;
     }
     w.set_block_entity(BlockEntity::new(BlockEntityKind::Shelf, pos));
     w.send_block_entity(pos);
-    w.send_block_entity(pos);
+    w.resend_with_tile_next_tick(pos);
 }
 
 /// Échange les cases de la chaîne `members` avec la barre (Allay `performMultiSwap`) : une étagère prend les cases 6

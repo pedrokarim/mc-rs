@@ -158,8 +158,7 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     };
     let block = crate::block::support::command_state(block);
-    // shortcut: un échafaudage posé par `/fill` garde le `bottom` demandé (seul `/setblock` est relevé, suite
-    // `echafaudage`), à relever sur BDS si un harnais en pose par `/fill`
+    // Un échafaudage posé par `/fill` est recalculé à l'écriture (`scaffolding::after_fill`).
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let filter = parsed.text("replaceTileName").map(|name| {
         (

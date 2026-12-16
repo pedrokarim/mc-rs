@@ -35,6 +35,8 @@ Pour chaque suite, `run/parity/results/<suite>/` garde de quoi rejouer l'analyse
 - `bds_<harnais>.jsonl`, `mcrs_<harnais>.jsonl` : les paquets de la fenêtre de chaque harnais, normalisés
   (`bds_login.jsonl` pour la connexion) ;
 - `bds_windows.json` : début et fin de chaque fenêtre, en millisecondes depuis la connexion ;
+- `verdicts.json` : le résultat de chaque harnais et ses écarts, que lisent les scripts (par exemple
+  `scripts/dev/block_mass_suite.py report`) ;
 - `bds.log`, `mcrs.log` : la sortie des deux serveurs.
 
 ## Déroulement d'une suite
@@ -179,6 +181,7 @@ Observations (`compare`, une par entrée) :
 | `"attributes": ["minecraft:health"]` | les derniers attributs reçus (`["*"]` pour tous) |
 | `"position": true` | la position du joueur en fin de fenêtre |
 | `"changes": {"from": […], "to": […]}` | chaque changement de bloc de la région (`UpdateBlock`, entrées de la couche 0 des `UpdateSubChunkBlocks`) avec son tick de jeu compté depuis le premier changement de la région ; rangés par position puis par tick, `tolerance` en ticks |
+| `"drops": {"from": […], "to": […]}` | les objets lâchés dans la région (`AddItemActor`), un par ligne : case, objet (identifiant, données, nombre, état de bloc), moment par rapport à la dernière particule de destruction de la case (`LevelEvent` 2001 : avec elle, au tick suivant, plus tard), point de départ (centre de la case, ou tiré au hasard dans la plage de BDS, x + 0,15 à x + 0,85) et élan (± 0,1 ; 0,2 ; ± 0,1). Point et élan sont tirés au hasard par les deux serveurs : seule leur forme se compare. Avec `"names_only": true`, objet retiré et lignes dédoublées, pour les blocs aux drops tirés au hasard (`parity_drops.go`) |
 | `"census": {"from": […], "to": […]}` | le nombre de blocs de chaque état dans la région, à `tolerance` près (blocs soumis au hasard : stades d'un champ de blé, forme d'un arbre) ; avec `"names_only": true`, par nom de bloc, états ignorés |
 | `"motion": {"actor_type": "minecraft:parrot", "stat": "flights"}` | le mouvement des entités d'un type, d'après leurs `AddActor` et `MoveActor`, à `tolerance` près (relative, 0,3 par défaut) : `flights`, décollages par minute et par entité (pieds 0,2 bloc au-dessus de leur altitude de repos, vol fini après une seconde sans bouger, silence entre deux paquets compris : mc-rs n'envoie rien pour un perroquet posé) ; `far`, part du temps passée à plus de `radius` blocs du point d'apparition ; `spread`, distance horizontale moyenne entre le point d'apparition et la dernière position ; `first_link`, secondes jusqu'au premier `SetActorLink` qui implique le type (`parity_motion.go`). Les valeurs des deux serveurs vont au journal, accord compris |
 | `"claims": true` | les prises de points d'intérêt des villageois (lit, cloche, poste) et leurs colères : chaque rafale de particules (LevelEvent 2009, donnée 41 ou 40) devient « villageois (x, z) → bloc (x, z) », avec la colonne du villageois le plus proche des cinq premières particules (positions des AddActor et MoveActor) et celle du bloc posé par un `/setblock` du harnais le plus proche des cinq suivantes, les deux moitiés d'un lit comptant pour son pied. La moyenne des particules seule tombait parfois dans la colonne voisine : elles sont tirées au hasard autour du villageois, et BDS centre celles d'un lit sur la jonction de ses moitiés. Liste triée, sans l'heure ni l'ordre, que fixent les passages tirés au hasard des villageois (`parity_villages.go`) |
@@ -536,6 +539,56 @@ Relevés sur BDS 1.26.70.3 et portés :
 
 Le 15 décembre 2026 : 58 harnais sur 58. Les tirs de mob (`source-`) commencent par remettre le joueur à sa place :
 le souffle de la boule de feu du ghast l'emportait hors de portée du shulker et du breeze du harnais suivant.
+
+### Blocs simples en masse
+
+Suites `blocs-masse` (`74-blocs-masse.json`, 599 blocs en 63 harnais), `blocs-tuiles`, `blocs-vus` et
+`blocs-restes`, écrites par `scripts/dev/block_mass_suite.py` (sauf `blocs-restes`, écrite à la main). Chaque bloc
+que l'inventaire classait « à évaluer », et chaque double dalle dont la table de butin n'était pas relevée, est posé
+par `/setblock`, posé par le joueur quand il a un objet, puis cassé en survie avec l'outil adapté. Par bloc, le banc
+compare les changements de blocs, les tuiles, les sons, les événements, les objets lâchés et les orbes d'XP. Ce qui a
+été corrigé et ce qui reste : [`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md) § 1 sexies.
+
+Un échec que mc-rs ne corrige pas encore est nommé dans le générateur (`KNOWN_GAPS`, par famille ou par harnais),
+qui l'écrit dans le champ `known` du harnais. `block_mass_suite.py report <dossier>` lit ensuite `verdicts.json`,
+attribue chaque écart à son bloc par le libellé de la comparaison et écrit `dev-docs/inventaire/blocs-masse.json`.
+Il y note aussi la réussite du harnais : ces suites se lancent seules et n'entrent pas dans le tableau
+« parity » plus bas. L'inventaire en tire le statut du bloc : « vérifié » si son harnais passe, « fait » si ses
+comparaisons sont conformes dans un harnais en échec, « partiel » avec son premier écart sinon.
+
+Deux comparaisons tiennent compte de ce que BDS fait varier d'un lancement à l'autre :
+
+- le moment des objets lâchés : BDS envoie parfois les objets dans le même lot que la particule de destruction (26
+  sur 746 le 15 décembre). Dans une capture où les trois quarts au moins arrivent au tick suivant, ceux-là
+  comptent au tick suivant (`mostlyNextTick`, `parity_drops.go`) ;
+- les blocs du pont d'échafaudage posé par `/fill` (`blocs-restes/fill-echafaudage`) : BDS les renvoie dans un ordre
+  qui change, ils se comparent sans ordre (`"order": "any"`).
+
+Résultats du 16 décembre 2026 sur BDS 1.26.70.3. La passe complète des quatre suites (`masse9`) a tourné pendant
+qu'un jeu occupait la machine : BDS prenait du retard, et 13 harnais n'échouaient que sur le tick des changements,
+toujours plus tard chez BDS. Les 20 harnais suspects ont été rejoués machine libre (`relance10`) ; leur verdict
+remplace celui de `masse9`, sans tolérance de tick ajoutée. `blocs-tuiles`, `blocs-vus` et `blocs-restes` passent
+(6 harnais sur 6, `masse9`). `blocs-masse` passe 47 harnais sur 63 et 532 blocs sur 599 ont toutes leurs
+comparaisons conformes. Restent en échec :
+
+- 12 harnais à l'écart nommé : `blocs-de-lumiere-1` et `-2`, `ardoises`, `commandes`, `sculk`, `plantes-1`,
+  `vegetaux-2`, `divers-1`, `divers-2`, `infestes`, `techniques` (`masse9`) et `minerais-2` (`relance10`) ;
+- 4 harnais rejoués dans `relance10` qui n'échouent que sur le tick des changements de quelques blocs, décalé de 6
+  à 38 ticks dans un sens ou dans l'autre : `doubles-dalles-1` (cinq doubles dalles de laine et de béton),
+  `cuivre-5` (lanterne de cuivre altéré cirée, cuivre taillé altéré), `metaux` (bloc de diamant) et `vegetaux-1`
+  (bloc de rayon de miel). `metaux` et `vegetaux-1` passaient dans des passes précédentes. Ces écarts ne sont pas
+  nommés : il faut les rejouer pour savoir s'ils viennent de mc-rs.
+
+La non-régression a montré qu'après ce chantier, un bloc privé d'appui par un changement fait entre deux ticks
+tombait un tick trop tôt (`appui`, 122 harnais sur 141 ; § « Voisin qui change » de
+[`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md)). Après le correctif, seuls les harnais où BDS retire un bloc
+tombé au tick d'après (sa particule, puis l'air ou l'eau 20 à 150 ms plus tard) ont été rejoués : `appui` (133 sur
+141, les 8 écarts connus) et 21 autres harnais de `blocs-restes`, `blocs-tuiles`, `blocs-vus`, `casse-duree`,
+`casse-vitesses`, `echafaudage`, `panneaux`, `survie-cultures` et `survie-regles`, tous réussis (`cassage-vu` au
+second essai, un son de coup en moins chez le joueur qui regarde au premier). Les captures de BDS de `blocs-masse`
+n'ont aucun bloc tombé : ses verdicts restent ceux de `masse9` et `relance10`. `commandes` (23 sur 26, les 3 écarts
+connus), `blocs`, `casse-conteneurs`, `casse-tuiles`, `etageres`, `survie-blocs`, `survie-liquides` et
+`survie-redstone` (tous réussis) gardent aussi leur verdict d'avant le correctif.
 
 ### Redémarrage du serveur
 

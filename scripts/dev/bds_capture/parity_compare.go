@@ -131,6 +131,11 @@ func (n *normalizer) tree(key string, v any) any {
 				out[k] = n.value("NewBlockRuntimeID", e)
 				continue
 			}
+			// Particules de destruction (2001) et de fissure (3603 + face) : EventData porte l'état du bloc.
+			if k == "EventData" && blockLevelEvent(x["EventType"]) {
+				out[k] = n.value("NewBlockRuntimeID", e)
+				continue
+			}
 			out[k] = n.tree(k, e)
 		}
 		return out
@@ -142,6 +147,12 @@ func (n *normalizer) tree(key string, v any) any {
 		return out
 	}
 	return n.value(key, v)
+}
+
+// blockLevelEvent : LevelEvent dont EventData est un état de bloc.
+func blockLevelEvent(t any) bool {
+	f, ok := number(t)
+	return ok && (f == 2001 || f == 2021 || (f >= 3603 && f <= 3608))
 }
 
 // blockSound : son de LevelSoundEvent dont ExtraData est un état de bloc (-1 : sans bloc). Étagère (BDS 1.26.70.3) :

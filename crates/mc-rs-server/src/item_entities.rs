@@ -97,6 +97,19 @@ impl PendingItemEntitySpawn {
         }
     }
 
+    /// Objet d'un bloc cassé, comme BDS 1.26.70.3 (152 objets relevés, suites `casse-*` et `blocs-masse`) : départ
+    /// tiré au hasard dans le bloc, (x + 0,15 + 0,7 r ; y + 0,275 + 0,7 r ; z + 0,15 + 0,7 r), élan de
+    /// [`Self::with_scatter`].
+    pub fn from_block(item: ItemStack, pos: [i32; 3]) -> Self {
+        let mut rng = rand::thread_rng();
+        let position = [
+            pos[0] as f32 + 0.15 + rng.gen::<f32>() * 0.7,
+            pos[1] as f32 + 0.15 + rng.gen::<f32>() * 0.7,
+            pos[2] as f32 + 0.15 + rng.gen::<f32>() * 0.7,
+        ];
+        Self::with_scatter(item, position)
+    }
+
     /// Objet jeté par un joueur depuis `position` (pieds + `THROW_HEIGHT`) dans la direction du regard
     /// (PMMP `Player::dropItem`, vitesse de BDS).
     pub fn with_throw(item: ItemStack, position: [f32; 3], direction: [f32; 3]) -> Self {

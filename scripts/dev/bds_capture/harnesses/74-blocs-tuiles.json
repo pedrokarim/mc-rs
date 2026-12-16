@@ -1,0 +1,6506 @@
+{
+  "suite": "blocs-tuiles",
+  "description": "Chaque bloc de la palette posé par /setblock à son état par défaut, deux blocs d'écart : UpdateBlock envoyés et tuile neuve. Liquides, feu et blocs techniques exclus. Généré par scripts/dev/block_mass_suite.py.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule doFireTick false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -14 198 -14 14 198 14 stone"
+    },
+    {
+      "command": "/fill -14 199 -14 14 199 14 dirt"
+    },
+    {
+      "command": "/fill -14 200 -14 14 205 14 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/gamemode creative"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "tuiles-1",
+      "domain": "blocs",
+      "description": "acacia_hanging_sign à zombie_head : posés par /setblock.",
+      "steps": [
+        {
+          "command": "/fill -14 200 -14 14 203 14 air"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock -13 200 -13 acacia_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -13 acacia_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -13 acacia_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -13 acacia_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -13 bamboo_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -13 bamboo_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -13 bamboo_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -13 bamboo_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -13 barrel"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -13 beacon"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -13 bed"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -13 bell"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -13 birch_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -13 birch_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -11 birch_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -11 birch_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -11 black_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -11 blue_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -11 brown_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -11 campfire"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -11 cauldron"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -11 chain_command_block"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -11 cherry_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -11 cherry_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -11 cherry_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -11 cherry_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -11 chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -11 chiseled_bookshelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -9 command_block"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -9 conduit"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -9 copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -9 copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -9 crafter"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -9 creeper_head"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -9 crimson_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -9 crimson_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -9 crimson_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -9 crimson_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -9 cyan_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -9 dark_oak_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -9 dark_oak_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -9 darkoak_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -7 darkoak_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -7 decorated_pot"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -7 dragon_head"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -7 enchanting_table"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -7 ender_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -7 exposed_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -7 exposed_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -7 flower_pot"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -7 frame"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -7 glow_frame"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -7 gray_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -7 green_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -7 jukebox"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -7 jungle_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -5 jungle_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -5 jungle_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -5 jungle_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -5 lectern"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -5 light_blue_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -5 light_gray_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -5 lime_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -5 lodestone"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -5 magenta_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -5 mangrove_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -5 mangrove_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -5 mangrove_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -5 mangrove_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -5 mob_spawner"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -3 oak_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -3 oak_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -3 orange_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -3 oxidized_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -3 oxidized_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -3 pale_oak_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -3 pale_oak_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -3 pale_oak_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -3 pale_oak_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -3 piglin_head"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -3 pink_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -3 piston"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -3 player_head"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -3 poplar_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 -1 poplar_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -1 poplar_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 -1 poplar_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 -1 purple_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 -1 red_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 -1 repeating_command_block"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 -1 skeleton_skull"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 -1 soul_campfire"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 -1 spruce_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 -1 spruce_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 -1 spruce_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 -1 spruce_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 -1 standing_banner"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 -1 standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 1 sticky_piston"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 1 straw_bed"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 1 suspicious_gravel"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 1 suspicious_sand"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 1 trapped_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 1 undyed_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 1 wall_banner"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 1 wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 1 warped_hanging_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 1 warped_shelf"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 1 warped_standing_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 1 warped_wall_sign"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 11 200 1 waxed_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 13 200 1 waxed_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -13 200 3 waxed_exposed_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 3 waxed_exposed_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -9 200 3 waxed_oxidized_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -7 200 3 waxed_oxidized_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -5 200 3 waxed_weathered_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -3 200 3 waxed_weathered_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -1 200 3 weathered_copper_chest"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 1 200 3 weathered_copper_golem_statue"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 3 200 3 white_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 5 200 3 wither_skeleton_skull"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 7 200 3 yellow_shulker_box"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock 9 200 3 zombie_head"
+        },
+        {
+          "wait": "250ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "acacia_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -13
+            ],
+            "to": [
+              -13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "acacia_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -13
+            ],
+            "to": [
+              -13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "acacia_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -13
+            ],
+            "to": [
+              -11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "acacia_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -13
+            ],
+            "to": [
+              -11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "acacia_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -13
+            ],
+            "to": [
+              -9,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "acacia_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -13
+            ],
+            "to": [
+              -9,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "acacia_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -13
+            ],
+            "to": [
+              -7,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "acacia_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -13
+            ],
+            "to": [
+              -7,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bamboo_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -13
+            ],
+            "to": [
+              -5,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bamboo_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -13
+            ],
+            "to": [
+              -5,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bamboo_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -13
+            ],
+            "to": [
+              -3,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bamboo_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -13
+            ],
+            "to": [
+              -3,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bamboo_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -13
+            ],
+            "to": [
+              -1,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bamboo_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -13
+            ],
+            "to": [
+              -1,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bamboo_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -13
+            ],
+            "to": [
+              1,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bamboo_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -13
+            ],
+            "to": [
+              1,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "barrel : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -13
+            ],
+            "to": [
+              3,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "barrel : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -13
+            ],
+            "to": [
+              3,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "beacon : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -13
+            ],
+            "to": [
+              5,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "beacon : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -13
+            ],
+            "to": [
+              5,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bed : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -13
+            ],
+            "to": [
+              7,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bed : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -13
+            ],
+            "to": [
+              7,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "bell : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -13
+            ],
+            "to": [
+              9,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "bell : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -13
+            ],
+            "to": [
+              9,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "birch_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -13
+            ],
+            "to": [
+              11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "birch_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -13
+            ],
+            "to": [
+              11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "birch_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -13
+            ],
+            "to": [
+              13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "birch_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -13
+            ],
+            "to": [
+              13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "birch_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -11
+            ],
+            "to": [
+              -13,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "birch_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -11
+            ],
+            "to": [
+              -13,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "birch_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -11
+            ],
+            "to": [
+              -11,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "birch_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -11
+            ],
+            "to": [
+              -11,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "black_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -11
+            ],
+            "to": [
+              -9,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "black_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -11
+            ],
+            "to": [
+              -9,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "blue_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -11
+            ],
+            "to": [
+              -7,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "blue_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -11
+            ],
+            "to": [
+              -7,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "brown_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -11
+            ],
+            "to": [
+              -5,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "brown_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -11
+            ],
+            "to": [
+              -5,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "campfire : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -11
+            ],
+            "to": [
+              -3,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "campfire : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -11
+            ],
+            "to": [
+              -3,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cauldron : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -11
+            ],
+            "to": [
+              -1,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cauldron : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -11
+            ],
+            "to": [
+              -1,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "chain_command_block : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -11
+            ],
+            "to": [
+              1,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "chain_command_block : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -11
+            ],
+            "to": [
+              1,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cherry_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -11
+            ],
+            "to": [
+              3,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cherry_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -11
+            ],
+            "to": [
+              3,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cherry_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -11
+            ],
+            "to": [
+              5,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cherry_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -11
+            ],
+            "to": [
+              5,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cherry_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -11
+            ],
+            "to": [
+              7,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cherry_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -11
+            ],
+            "to": [
+              7,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cherry_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -11
+            ],
+            "to": [
+              9,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cherry_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -11
+            ],
+            "to": [
+              9,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -11
+            ],
+            "to": [
+              11,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -11
+            ],
+            "to": [
+              11,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "chiseled_bookshelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -11
+            ],
+            "to": [
+              13,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "chiseled_bookshelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -11
+            ],
+            "to": [
+              13,
+              201,
+              -11
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "command_block : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -9
+            ],
+            "to": [
+              -13,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "command_block : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -9
+            ],
+            "to": [
+              -13,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "conduit : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -9
+            ],
+            "to": [
+              -11,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "conduit : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -9
+            ],
+            "to": [
+              -11,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -9
+            ],
+            "to": [
+              -9,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -9
+            ],
+            "to": [
+              -9,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -9
+            ],
+            "to": [
+              -7,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -9
+            ],
+            "to": [
+              -7,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "crafter : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -9
+            ],
+            "to": [
+              -5,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "crafter : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -9
+            ],
+            "to": [
+              -5,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "creeper_head : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -9
+            ],
+            "to": [
+              -3,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "creeper_head : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -9
+            ],
+            "to": [
+              -3,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "crimson_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -9
+            ],
+            "to": [
+              -1,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "crimson_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -9
+            ],
+            "to": [
+              -1,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "crimson_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -9
+            ],
+            "to": [
+              1,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "crimson_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -9
+            ],
+            "to": [
+              1,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "crimson_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -9
+            ],
+            "to": [
+              3,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "crimson_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -9
+            ],
+            "to": [
+              3,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "crimson_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -9
+            ],
+            "to": [
+              5,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "crimson_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -9
+            ],
+            "to": [
+              5,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "cyan_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -9
+            ],
+            "to": [
+              7,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "cyan_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -9
+            ],
+            "to": [
+              7,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "dark_oak_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -9
+            ],
+            "to": [
+              9,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "dark_oak_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -9
+            ],
+            "to": [
+              9,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "dark_oak_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -9
+            ],
+            "to": [
+              11,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "dark_oak_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -9
+            ],
+            "to": [
+              11,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "darkoak_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -9
+            ],
+            "to": [
+              13,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "darkoak_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -9
+            ],
+            "to": [
+              13,
+              201,
+              -9
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "darkoak_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -7
+            ],
+            "to": [
+              -13,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "darkoak_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -7
+            ],
+            "to": [
+              -13,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "decorated_pot : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -7
+            ],
+            "to": [
+              -11,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "decorated_pot : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -7
+            ],
+            "to": [
+              -11,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "dragon_head : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -7
+            ],
+            "to": [
+              -9,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "dragon_head : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -7
+            ],
+            "to": [
+              -9,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "enchanting_table : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -7
+            ],
+            "to": [
+              -7,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "enchanting_table : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -7
+            ],
+            "to": [
+              -7,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "ender_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -7
+            ],
+            "to": [
+              -5,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "ender_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -7
+            ],
+            "to": [
+              -5,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "exposed_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -7
+            ],
+            "to": [
+              -3,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "exposed_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -7
+            ],
+            "to": [
+              -3,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "exposed_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -7
+            ],
+            "to": [
+              -1,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "exposed_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -7
+            ],
+            "to": [
+              -1,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "flower_pot : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -7
+            ],
+            "to": [
+              1,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "flower_pot : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -7
+            ],
+            "to": [
+              1,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "frame : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -7
+            ],
+            "to": [
+              3,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "frame : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -7
+            ],
+            "to": [
+              3,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "glow_frame : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -7
+            ],
+            "to": [
+              5,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "glow_frame : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -7
+            ],
+            "to": [
+              5,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "gray_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -7
+            ],
+            "to": [
+              7,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "gray_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -7
+            ],
+            "to": [
+              7,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "green_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -7
+            ],
+            "to": [
+              9,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "green_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -7
+            ],
+            "to": [
+              9,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "jukebox : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -7
+            ],
+            "to": [
+              11,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "jukebox : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -7
+            ],
+            "to": [
+              11,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "jungle_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -7
+            ],
+            "to": [
+              13,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "jungle_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -7
+            ],
+            "to": [
+              13,
+              201,
+              -7
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "jungle_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -5
+            ],
+            "to": [
+              -13,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "jungle_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -5
+            ],
+            "to": [
+              -13,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "jungle_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -5
+            ],
+            "to": [
+              -11,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "jungle_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -5
+            ],
+            "to": [
+              -11,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "jungle_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -5
+            ],
+            "to": [
+              -9,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "jungle_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -5
+            ],
+            "to": [
+              -9,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "lectern : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -5
+            ],
+            "to": [
+              -7,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "lectern : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -5
+            ],
+            "to": [
+              -7,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "light_blue_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -5
+            ],
+            "to": [
+              -5,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "light_blue_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -5
+            ],
+            "to": [
+              -5,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "light_gray_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -5
+            ],
+            "to": [
+              -3,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "light_gray_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -5
+            ],
+            "to": [
+              -3,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "lime_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -5
+            ],
+            "to": [
+              -1,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "lime_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -5
+            ],
+            "to": [
+              -1,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "lodestone : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -5
+            ],
+            "to": [
+              1,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "lodestone : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -5
+            ],
+            "to": [
+              1,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "magenta_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -5
+            ],
+            "to": [
+              3,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "magenta_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -5
+            ],
+            "to": [
+              3,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "mangrove_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -5
+            ],
+            "to": [
+              5,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "mangrove_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -5
+            ],
+            "to": [
+              5,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "mangrove_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -5
+            ],
+            "to": [
+              7,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "mangrove_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -5
+            ],
+            "to": [
+              7,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "mangrove_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -5
+            ],
+            "to": [
+              9,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "mangrove_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -5
+            ],
+            "to": [
+              9,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "mangrove_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -5
+            ],
+            "to": [
+              11,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "mangrove_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -5
+            ],
+            "to": [
+              11,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "mob_spawner : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -5
+            ],
+            "to": [
+              13,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "mob_spawner : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -5
+            ],
+            "to": [
+              13,
+              201,
+              -5
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "oak_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -3
+            ],
+            "to": [
+              -13,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "oak_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -3
+            ],
+            "to": [
+              -13,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "oak_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -3
+            ],
+            "to": [
+              -11,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "oak_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -3
+            ],
+            "to": [
+              -11,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "orange_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -3
+            ],
+            "to": [
+              -9,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "orange_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -3
+            ],
+            "to": [
+              -9,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "oxidized_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -3
+            ],
+            "to": [
+              -7,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "oxidized_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -3
+            ],
+            "to": [
+              -7,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "oxidized_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -3
+            ],
+            "to": [
+              -5,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "oxidized_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -3
+            ],
+            "to": [
+              -5,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "pale_oak_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -3
+            ],
+            "to": [
+              -3,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "pale_oak_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -3
+            ],
+            "to": [
+              -3,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "pale_oak_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -3
+            ],
+            "to": [
+              -1,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "pale_oak_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -3
+            ],
+            "to": [
+              -1,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "pale_oak_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -3
+            ],
+            "to": [
+              1,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "pale_oak_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -3
+            ],
+            "to": [
+              1,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "pale_oak_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -3
+            ],
+            "to": [
+              3,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "pale_oak_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -3
+            ],
+            "to": [
+              3,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "piglin_head : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -3
+            ],
+            "to": [
+              5,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "piglin_head : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -3
+            ],
+            "to": [
+              5,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "pink_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -3
+            ],
+            "to": [
+              7,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "pink_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -3
+            ],
+            "to": [
+              7,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "piston : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -3
+            ],
+            "to": [
+              9,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "piston : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -3
+            ],
+            "to": [
+              9,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "player_head : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -3
+            ],
+            "to": [
+              11,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "player_head : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -3
+            ],
+            "to": [
+              11,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "poplar_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -3
+            ],
+            "to": [
+              13,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "poplar_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -3
+            ],
+            "to": [
+              13,
+              201,
+              -3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "poplar_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -1
+            ],
+            "to": [
+              -13,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "poplar_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -1
+            ],
+            "to": [
+              -13,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "poplar_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -1
+            ],
+            "to": [
+              -11,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "poplar_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -1
+            ],
+            "to": [
+              -11,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "poplar_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -1
+            ],
+            "to": [
+              -9,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "poplar_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              -1
+            ],
+            "to": [
+              -9,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "purple_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -1
+            ],
+            "to": [
+              -7,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "purple_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              -1
+            ],
+            "to": [
+              -7,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "red_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -1
+            ],
+            "to": [
+              -5,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "red_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              -1
+            ],
+            "to": [
+              -5,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "repeating_command_block : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -1
+            ],
+            "to": [
+              -3,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "repeating_command_block : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              -1
+            ],
+            "to": [
+              -3,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "skeleton_skull : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -1
+            ],
+            "to": [
+              -1,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "skeleton_skull : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              -1
+            ],
+            "to": [
+              -1,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "soul_campfire : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -1
+            ],
+            "to": [
+              1,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "soul_campfire : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              -1
+            ],
+            "to": [
+              1,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "spruce_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -1
+            ],
+            "to": [
+              3,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "spruce_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              -1
+            ],
+            "to": [
+              3,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "spruce_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -1
+            ],
+            "to": [
+              5,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "spruce_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              -1
+            ],
+            "to": [
+              5,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "spruce_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -1
+            ],
+            "to": [
+              7,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "spruce_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              -1
+            ],
+            "to": [
+              7,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "spruce_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -1
+            ],
+            "to": [
+              9,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "spruce_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              -1
+            ],
+            "to": [
+              9,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "standing_banner : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -1
+            ],
+            "to": [
+              11,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "standing_banner : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              -1
+            ],
+            "to": [
+              11,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -1
+            ],
+            "to": [
+              13,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              -1
+            ],
+            "to": [
+              13,
+              201,
+              -1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "sticky_piston : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              1
+            ],
+            "to": [
+              -13,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "sticky_piston : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              1
+            ],
+            "to": [
+              -13,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "straw_bed : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              1
+            ],
+            "to": [
+              -11,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "straw_bed : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              1
+            ],
+            "to": [
+              -11,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "suspicious_gravel : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              1
+            ],
+            "to": [
+              -9,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "suspicious_gravel : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              1
+            ],
+            "to": [
+              -9,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "suspicious_sand : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              1
+            ],
+            "to": [
+              -7,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "suspicious_sand : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              1
+            ],
+            "to": [
+              -7,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "trapped_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              1
+            ],
+            "to": [
+              -5,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "trapped_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              1
+            ],
+            "to": [
+              -5,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "undyed_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              1
+            ],
+            "to": [
+              -3,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "undyed_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              1
+            ],
+            "to": [
+              -3,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "wall_banner : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              1
+            ],
+            "to": [
+              -1,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "wall_banner : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              1
+            ],
+            "to": [
+              -1,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              1
+            ],
+            "to": [
+              1,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              1
+            ],
+            "to": [
+              1,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "warped_hanging_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              1
+            ],
+            "to": [
+              3,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "warped_hanging_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              1
+            ],
+            "to": [
+              3,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "warped_shelf : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              1
+            ],
+            "to": [
+              5,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "warped_shelf : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              1
+            ],
+            "to": [
+              5,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "warped_standing_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              1
+            ],
+            "to": [
+              7,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "warped_standing_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              1
+            ],
+            "to": [
+              7,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "warped_wall_sign : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              1
+            ],
+            "to": [
+              9,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "warped_wall_sign : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              1
+            ],
+            "to": [
+              9,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              1
+            ],
+            "to": [
+              11,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              11,
+              200,
+              1
+            ],
+            "to": [
+              11,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              1
+            ],
+            "to": [
+              13,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              13,
+              200,
+              1
+            ],
+            "to": [
+              13,
+              201,
+              1
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_exposed_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              3
+            ],
+            "to": [
+              -13,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_exposed_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              3
+            ],
+            "to": [
+              -13,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_exposed_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              3
+            ],
+            "to": [
+              -11,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_exposed_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              3
+            ],
+            "to": [
+              -11,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_oxidized_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              3
+            ],
+            "to": [
+              -9,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_oxidized_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -9,
+              200,
+              3
+            ],
+            "to": [
+              -9,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_oxidized_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              3
+            ],
+            "to": [
+              -7,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_oxidized_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -7,
+              200,
+              3
+            ],
+            "to": [
+              -7,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_weathered_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              3
+            ],
+            "to": [
+              -5,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_weathered_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -5,
+              200,
+              3
+            ],
+            "to": [
+              -5,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "waxed_weathered_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              3
+            ],
+            "to": [
+              -3,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "waxed_weathered_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              200,
+              3
+            ],
+            "to": [
+              -3,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "weathered_copper_chest : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              3
+            ],
+            "to": [
+              -1,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "weathered_copper_chest : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              200,
+              3
+            ],
+            "to": [
+              -1,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "weathered_copper_golem_statue : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              3
+            ],
+            "to": [
+              1,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "weathered_copper_golem_statue : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              1,
+              200,
+              3
+            ],
+            "to": [
+              1,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "white_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              3
+            ],
+            "to": [
+              3,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "white_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              3,
+              200,
+              3
+            ],
+            "to": [
+              3,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "wither_skeleton_skull : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "wither_skeleton_skull : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              5,
+              200,
+              3
+            ],
+            "to": [
+              5,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "yellow_shulker_box : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              3
+            ],
+            "to": [
+              7,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "yellow_shulker_box : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              7,
+              200,
+              3
+            ],
+            "to": [
+              7,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "zombie_head : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              3
+            ],
+            "to": [
+              9,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "zombie_head : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              9,
+              200,
+              3
+            ],
+            "to": [
+              9,
+              201,
+              3
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tuiles-epreuve",
+      "domain": "blocs",
+      "description": "trial_spawner à vault : posés par /setblock.",
+      "steps": [
+        {
+          "command": "/fill -14 200 -14 14 203 14 air"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock -13 200 -13 trial_spawner"
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "command": "/setblock -11 200 -13 vault"
+        },
+        {
+          "wait": "250ms"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "trial_spawner : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -13
+            ],
+            "to": [
+              -13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "trial_spawner : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -13,
+              200,
+              -13
+            ],
+            "to": [
+              -13,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        },
+        {
+          "label": "vault : blocs envoyés",
+          "packets": [
+            "UpdateBlock"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -13
+            ],
+            "to": [
+              -11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer",
+            "Position"
+          ]
+        },
+        {
+          "label": "vault : tuile",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -11,
+              200,
+              -13
+            ],
+            "to": [
+              -11,
+              201,
+              -13
+            ]
+          },
+          "fields": [
+            "NBTData"
+          ]
+        }
+      ],
+      "known": "Le coffre de l'épreuve ne s'active pas chez mc-rs à l'approche du joueur (vault_state, connected_players, objet montré) : 11 envois chez BDS, 1 chez mc-rs."
+    }
+  ]
+}

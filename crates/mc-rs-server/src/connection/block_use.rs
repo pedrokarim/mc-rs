@@ -77,6 +77,9 @@ impl Connection {
             return;
         }
         if item.is_air() {
+            // Clic de la main vide sur un bloc sans interaction : BDS 1.26.70.3 renvoie les blocs du clic, comme
+            // après une pose refusée (`blocs-masse/coraux-*`, objet d'éventail mural refusé par `/replaceitem`).
+            self.sync_used_blocks(clicked, interaction.face, responses);
             return;
         }
 
@@ -180,6 +183,11 @@ impl Connection {
             let mut world = BlockWorld::new(&mut cache);
             let placed = interact::apply_placement(&mut world, &tx, block);
             crate::station::on_placed(&mut world, main.0, &item, ctx.face);
+            crate::block::command_tiles::on_player_placed(
+                &mut world,
+                main.0,
+                ctx.player.as_ref().map(|p| p.yaw),
+            );
             // PMMP `BaseSign::place` : le panneau est verrouillé pour le joueur qui le pose.
             if crate::block::sign::is_sign(main.1) {
                 crate::block::sign::on_placed(&mut world, main.0, self.entity_unique_id);

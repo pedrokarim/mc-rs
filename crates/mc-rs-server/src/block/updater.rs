@@ -51,16 +51,6 @@ pub struct BlockUpdates {
     /// Provenance des mises à jour de voisins en attente, par position : un bit par face du voisin changé
     /// (indice de `Facing`), `SELF_UPDATE` pour le bloc lui-même, `COMMAND_UPDATE` pour le bloc posé par commande.
     sources: HashMap<[i32; 3], u16>,
-    /// Positions changées entre deux ticks (commande, joueur), relevées au début du tick : BDS met à jour leurs
-    /// voisins sur le moment, mc-rs au tick qui suit.
-    external: HashSet<[i32; 3]>,
-    /// Instant du dernier changement fait entre deux ticks.
-    last_external_change: Option<std::time::Instant>,
-    /// Le dernier changement fait entre deux ticks date d'au moins une demi-période de tick au début de celui-ci.
-    external_late: bool,
-    /// Vrai pendant la mise à jour d'un voisin d'un changement fait entre deux ticks, assez ancien : un bloc qui
-    /// tombe alors est retiré dans ce tick (`PendingPop::due`).
-    pub immediate_pops: bool,
     /// Blocs tombés faute d'appui dont la particule est partie, retirés au tick suivant (`BlockWorld::break_naturally`).
     pub pending_pops: Vec<PendingPop>,
     /// État passager du moteur de redstone (récepteurs alimentés, torches grillées).
@@ -81,11 +71,11 @@ pub struct PendingPop {
     pub id: u32,
     /// Ce qui reste et ce qui tombe au retrait.
     pub kind: PopKind,
-    /// Tick où le bloc est retiré. BDS traite commandes et actions des joueurs au début de son tick, y décide la
-    /// chute et retire le bloc au tick suivant, 50 ms après l'action. mc-rs les traite à leur arrivée et ne décide
-    /// la chute qu'au tick de jeu suivant : le bloc est retiré au tick le plus proche de l'action + 50 ms, celui-ci
-    /// si l'action date d'au moins 25 ms, sinon le suivant. Une chute en chaîne, décidée pendant un tick, attend
-    /// le tick suivant.
+    /// Tick où le bloc est retiré : le suivant. BDS traite commandes et actions des joueurs dans son tick, envoie
+    /// le changement et la particule à la fin de ce tick et retire le bloc au tick d'après. mc-rs envoie le
+    /// changement fait entre deux ticks avec le tick de jeu suivant (`block::server::drain`), où il décide la
+    /// chute : le retrait part un tick plus tard, comme chez BDS (`appui/cacao` : une cinquantaine de ms entre la
+    /// particule et l'air chez BDS 1.26.70.3).
     pub due: u64,
 }
 
@@ -100,18 +90,7 @@ pub enum PopKind {
     ShatterPot,
 }
 
-/// Demi-période d'un tick de jeu : au-delà, un changement fait entre deux ticks est plus près du tick en cours que
-/// du suivant.
-const HALF_TICK: std::time::Duration = std::time::Duration::from_millis(25);
-
 impl BlockUpdates {
-    /// Un bloc vient de changer : hors d'un tick, l'instant est gardé pour `PendingPop::due`.
-    pub fn note_change(&mut self) {
-        if !self.in_tick {
-            self.last_external_change = Some(std::time::Instant::now());
-        }
-    }
-
     /// PMMP `World::scheduleDelayedBlockUpdate` : garde l'échéance la plus proche.
     pub fn schedule(&mut self, pos: [i32; 3], delay: u64) {
         let at = self.now() + delay;
@@ -173,12 +152,6 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     cache.block_updates.tick += 1;
     cache.block_updates.in_tick = true;
     cache.release_generation_ticks();
-    cache.block_updates.external = cache.pending_changes().iter().copied().collect();
-    cache.block_updates.external_late = cache
-        .block_updates
-        .last_external_change
-        .take()
-        .is_some_and(|at| at.elapsed() >= HALF_TICK);
     pending_pops(cache);
     // Évaluation du circuit de redstone avant les mises à jour programmées : l'impulsion de 2 ticks d'un
     // observateur y est toujours vue (BDS). Les répéteurs de 1 tick et les comparateurs qui y voient leur entrée
@@ -198,10 +171,6 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     // Fours, alambics, balises (PMMP `World::tick` : `Tile::onUpdate` après les blocs).
     crate::station::tick(cache, players);
     neighbour_updates(cache);
-    // Blocs tombés à cause d'un changement fait entre deux ticks : retirés dans ce tick, voisins prévenus.
-    pending_pops(cache);
-    neighbour_updates(cache);
-    cache.block_updates.external.clear();
     // Un bloc posé par commande que le circuit de redstone prévient lui-même (levier, répéteur) garde jusqu'à la
     // fin du tick la provenance « commande » de ses propres mises à jour.
     cache.block_updates.command_placed.clear();
@@ -294,14 +263,6 @@ fn neighbour_updates(cache: &mut ChunkCache) {
             let pair = by_command
                 .then(|| super::support::command_pair_partner(changed, changed_id))
                 .flatten();
-            // Seul un bloc changé par commande fait tomber ses voisins au tick le plus proche de l'action + 50 ms. Un
-            // bloc cassé par le joueur prévient ses voisins au tick suivant, qui tombent au tick d'après, où que la
-            // casse arrive dans le tick (`echafaudage/joueur-casse-appui`, `joueur-casse-appui-cacao`).
-            let external = if by_command && updates.external.contains(&changed) {
-                EXTERNAL_UPDATE
-            } else {
-                0
-            };
             for (d, source) in NEIGHBOURHOOD.iter().zip(SOURCES) {
                 if skip_self && source == SELF_UPDATE {
                     continue;
@@ -318,7 +279,7 @@ fn neighbour_updates(cache: &mut ChunkCache) {
                 if pair == Some(pos) && updates.command_placed.contains(&pos) {
                     continue;
                 }
-                *updates.sources.entry(pos).or_insert(0) |= source | external;
+                *updates.sources.entry(pos).or_insert(0) |= source;
                 if queued.insert(pos) {
                     updates.neighbours.push_back(pos);
                 }
@@ -333,9 +294,6 @@ fn neighbour_updates(cache: &mut ChunkCache) {
         queued.remove(&pos);
         processed += 1;
         let sources = cache.block_updates.sources.remove(&pos).unwrap_or(0);
-        cache.block_updates.immediate_pops =
-            sources & EXTERNAL_UPDATE != 0 && cache.block_updates.external_late;
-        let sources = sources & !EXTERNAL_UPDATE;
         let mut world = BlockWorld::new(cache);
         if !world.is_loaded(pos) {
             continue;
@@ -353,7 +311,6 @@ fn neighbour_updates(cache: &mut ChunkCache) {
                 crate::liquid_flow::nearby_block_change(&mut world, pos);
             }
         }
-        cache.block_updates.immediate_pops = false;
     }
 }
 
@@ -371,8 +328,6 @@ const NEIGHBOURHOOD: [[i32; 3]; 7] = [
 const SELF_UPDATE: u16 = 1 << 6;
 /// Mise à jour du bloc lui-même, posé par une commande.
 const COMMAND_UPDATE: u16 = 1 << 7;
-/// Mise à jour venue d'un changement fait entre deux ticks (`BlockUpdates::external`).
-const EXTERNAL_UPDATE: u16 = 1 << 8;
 
 /// Provenance de chaque entrée de `NEIGHBOURHOOD`, vue du bloc mis à jour : le bloc changé est sous lui quand il
 /// est mis à jour par le décalage `[0, 1, 0]`, etc.
