@@ -91,6 +91,9 @@ func openBlockSession(addr, name, out, exe, tokenPath string) *blockSession {
 				break
 			}
 			log.Printf("connexion, essai %d : %v", attempt, err)
+			if xblDeviceRefused() {
+				break
+			}
 		}
 	} else {
 		s.conn, err = dialXBL(minecraft.Dialer{IdentityData: login.IdentityData{DisplayName: name}}, "raknet", addr, 30*time.Second)

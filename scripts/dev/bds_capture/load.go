@@ -475,7 +475,7 @@ func dialLoadBot(network, addr, name string, src oauth2.TokenSource, requestSubC
 	var conn *minecraft.Conn
 	var err error
 	for attempt := 1; attempt <= 3; attempt++ {
-		if conn, err = dialXBL(dialer, network, addr, timeout); err == nil {
+		if conn, err = dialXBL(dialer, network, addr, timeout); err == nil || xblDeviceRefused() {
 			break
 		}
 	}

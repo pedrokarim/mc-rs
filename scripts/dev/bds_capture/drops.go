@@ -274,6 +274,9 @@ func drops(args []string) {
 			break
 		}
 		log.Printf("connexion, essai %d : %v", attempt, err)
+		if xblDeviceRefused() {
+			break
+		}
 	}
 	if err != nil {
 		fail("connexion impossible")
