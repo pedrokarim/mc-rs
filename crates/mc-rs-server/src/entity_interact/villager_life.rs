@@ -281,6 +281,9 @@ pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> 
         (MobKind::SkeletonHorse, None | Some("minecraft:entity_spawned")) => {
             rng.gen_range(0..45) < 9
         }
+        // wolf.json de bedrock-samples 1.26.70.3 (`minecraft:spawn_wild_baby_or_adult`) : petit une fois sur dix ; un
+        // louveteau relevé sur BDS (`objets/equipement-de-monture-wolf_armor`).
+        (MobKind::Wolf, None | Some("minecraft:entity_spawned")) => rng.gen_range(0..10) < 1,
         _ => false,
     }
 }

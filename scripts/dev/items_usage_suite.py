@@ -594,8 +594,11 @@ def mount_gear_harness(item):
     if item == "saddle":
         return entity_use_harness(item, "equipement-de-monture")
     if item == "wolf_armor":
-        mob, prep = "wolf", [give("bone", 64), {"hotbar": 1}, {"tame": "minecraft:wolf"}, {"hotbar": 0}]
-        summon = "/summon wolf 2.5 200 0.5"
+        # Os retirés après l'apprivoisement : leur nombre dépend du hasard, chez BDS comme chez mc-rs.
+        mob, prep = "wolf", [give("bone", 64), {"hotbar": 1}, {"tame": "minecraft:wolf"}, cmd("/clear @s bone"),
+                             {"hotbar": 0}]
+        # Adulte forcé : `/summon wolf` donne un louveteau une fois sur dix, qui ne porte pas d'armure.
+        summon = "/summon wolf 2.5 200 0.5 minecraft:spawn_wild_adult"
     elif item.endswith("_horse_armor"):
         mob, prep, summon = "horse", [], "/summon horse 2.5 200 0.5 minecraft:on_tame"
     elif item.endswith("_nautilus_armor"):

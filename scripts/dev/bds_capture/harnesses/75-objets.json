@@ -13349,7 +13349,7 @@
     {
       "name": "equipement-de-monture-wolf_armor",
       "domain": "objets",
-      "description": "wolf_armor mis à un wolf (/summon wolf 2.5 200 0.5) : équipement envoyé, objet retiré.",
+      "description": "wolf_armor mis à un wolf (/summon wolf 2.5 200 0.5 minecraft:spawn_wild_adult) : équipement envoyé, objet retiré.",
       "prepare": [
         {
           "command": "/tp @s 0.5 200 0.5"
@@ -13370,7 +13370,7 @@
           "command": "/give @s wolf_armor 1"
         },
         {
-          "command": "/summon wolf 2.5 200 0.5"
+          "command": "/summon wolf 2.5 200 0.5 minecraft:spawn_wild_adult"
         },
         {
           "wait": "200ms"
@@ -13383,6 +13383,9 @@
         },
         {
           "tame": "minecraft:wolf"
+        },
+        {
+          "command": "/clear @s bone"
         },
         {
           "hotbar": 0

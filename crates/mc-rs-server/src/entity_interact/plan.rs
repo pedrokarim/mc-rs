@@ -301,6 +301,15 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
             if eats(kind, held) && can_eat(mob) {
                 return Some(Action::Feed);
             }
+            // BDS 1.26.70.3 (suite `objets`, `equipement-de-monture-wolf_armor`) : l'armure va sur le loup du
+            // joueur.
+            if kind == MobKind::Wolf
+                && adult
+                && held == "minecraft:wolf_armor"
+                && mob.equipment.body.is_none()
+            {
+                return Some(Action::EquipBody("action.interact.equipwolfarmor"));
+            }
             if kind == MobKind::Wolf {
                 if let Some(color) = dye_color(held) {
                     if color != s.color {
@@ -353,6 +362,15 @@ pub fn plan(mob: &MobEntity, clicker: &Clicker) -> Option<Action> {
         if kind == MobKind::Llama && super::entity_inventory::is_llama_carpet(held) {
             return Some(Action::EquipBody("action.interact.equipcarpet"));
         }
+    }
+    // BDS 1.26.70.3 (suite `objets`, `equipement-de-monture-*_harness`) : harnais sur le happy ghast adulte, sans
+    // qu'il soit apprivoisé.
+    if kind == MobKind::HappyGhast
+        && adult
+        && mob.equipment.body.is_none()
+        && super::entity_inventory::is_harness(held)
+    {
+        return Some(Action::EquipBody("action.interact.equipharness"));
     }
     if eats(kind, held) && can_eat(mob) {
         return Some(Action::Feed);

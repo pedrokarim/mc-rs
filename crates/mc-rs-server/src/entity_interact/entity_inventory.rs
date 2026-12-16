@@ -173,6 +173,11 @@ pub fn is_horse_armor(name: &str) -> bool {
     HORSE_ARMORS.contains(&name)
 }
 
+/// Harnais tenu, qu'un clic pose sur le happy ghast.
+pub fn is_harness(name: &str) -> bool {
+    name.starts_with("minecraft:") && name.ends_with("_harness")
+}
+
 /// Tapis tenu, qu'un clic pose sur le lama.
 pub fn is_llama_carpet(name: &str) -> bool {
     is_carpet(name)
@@ -370,12 +375,33 @@ pub fn on_equip_body(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     };
     mob.equipment.body = Some(one);
     // shortcut: seule la case tenue est renvoyée ; BDS renvoie tout l'inventaire après le clic (`llamainv.json`), comme pour le porte-armure, à reprendre avec lui.
+    let kind = mob.kind;
+    if kind == MobKind::HappyGhast {
+        // Harnais : le happy ghast se dirige au clavier dans l'air, descend du joueur sur ordre du serveur et
+        // monte ou descend sur commande (drapeaux 122, 123 et 125 de la clé 92, BDS 1.26.70.3).
+        // shortcut: le happy ghast harnaché ne se monte pas encore (BDS propose « action.interact.ride.horse », quatre places) ; à reprendre avec un relevé de vol sur un happy ghast.
+        for flag in HARNESS_FLAGS {
+            mob.base.set_flag_two(flag, true);
+        }
+        ctx.sync_mob(target, keys::FLAG_KEYS);
+    }
     ctx.consume_held(addr, 1);
     show_body(ctx, target);
     ctx.swing_interact(addr, target);
-    armor_sound(ctx, target, "armor");
-    armor_sound(ctx, target, "armor.equip_generic");
+    // Un seul son pour le harnais et l'armure de loup (BDS 1.26.70.3), deux pour le cheval et le lama (1.26.66.1).
+    match kind {
+        MobKind::HappyGhast => armor_sound(ctx, target, "armor.equip_generic"),
+        MobKind::Wolf => armor_sound(ctx, target, "armor.equip_wolf"),
+        _ => {
+            armor_sound(ctx, target, "armor");
+            armor_sound(ctx, target, "armor.equip_generic");
+        }
+    }
 }
+
+/// Drapeaux levés par le harnais : `WASDAirControlled`, `DoesServerAuthOnlyDismount`,
+/// `CanUseVerticalMovementAction` (gophertunnel).
+const HARNESS_FLAGS: [u32; 3] = [122, 123, 125];
 
 /// Tire le contenu du coffre de l'entité depuis sa table de butin, s'il ne l'a pas encore été (BDS 1.26.66.1 : le
 /// wagonnet à coffre des mines garde `LootTable` et `LootTableSeed` et un `ChestItems` vide jusqu'à
