@@ -74,10 +74,7 @@ impl Connection {
         FullContainerName::new(self.inventory_manager.last_inventory_network_id)
     }
 
-    /// Sync ALL inventories to the client via `InventoryManager`.
-    /// Ordre dragonfly : Main → UI(124, 54 slots) → Offhand → Armor.
-    /// Pas de MobEquipment au spawn (dragonfly ne l'envoie qu'au changement
-    /// hotbar côté client).
+    /// Tout l'inventaire renvoyé au client (`InventoryManager::sync_all`, ordre et forme de BDS 1.26.70.3).
     pub(super) fn push_inventory_sync(&mut self, responses: &mut Vec<Vec<u8>>) {
         let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
         self.inventory_manager.sync_all(&self.inventory, &mut out);
@@ -110,11 +107,19 @@ impl Connection {
             .collect()
     }
 
-    /// Synchronisation après `/clear` : chaque case d'armure vidée part d'abord seule (`InventorySlot`,
-    /// fenêtre 120), puis tout l'inventaire. BDS 1.26.66.1 renvoie ainsi le casque et le plastron
-    /// retirés (harnais `commandes/clear-armure`) ; PMMP ne renvoyait que l'inventaire entier.
+    /// Synchronisation après `/clear` : le curseur (fenêtre 124, case 0) et chaque case d'armure vidée partent
+    /// d'abord seuls (`InventorySlot`), puis tout l'inventaire. BDS 1.26.70.3 renvoie ainsi le curseur, le casque
+    /// et le plastron retirés (harnais `commandes/clear` et `commandes/clear-armure`) ; PMMP ne renvoyait que
+    /// l'inventaire entier.
     pub fn prepared_clear_sync_packets(&mut self, emptied_armor: &[usize]) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
+        for (id, payload) in self.inventory_manager.sync_slot(
+            &self.inventory,
+            crate::inventory_manager::InvKey::Cursor,
+            0,
+        ) {
+            responses.push(self.encode_compressed_packet(id, &payload));
+        }
         for &slot in emptied_armor {
             for (id, payload) in self.inventory_manager.sync_slot(
                 &self.inventory,

@@ -238,14 +238,9 @@ impl Connection {
             );
         }
 
-        // Inventaire, puis la case tenue sélectionnée par PlayerHotbar comme chez BDS (pas de MobEquipment).
+        // Inventaire, puis la case tenue sélectionnée par PlayerHotbar (`sync_all`), comme chez BDS (pas de
+        // MobEquipment).
         self.push_inventory_sync(&mut responses);
-        let hotbar = mc_rs_proto::packets::requests::PlayerHotbar {
-            selected_slot: u32::from(self.inventory.held_slot),
-            window_id: 0,
-            select: true,
-        };
-        responses.push(self.encode_compressed_packet(packet_id::PLAYER_HOTBAR, &hotbar.encode()));
 
         // CraftingData — recettes de BDS (`recipes_bds`) encodées au boot.
         // Fallback sur un paquet vide si le payload n'a pas été initialisé.

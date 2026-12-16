@@ -5,7 +5,7 @@
     {
       "name": "paquets-de-connexion",
       "domain": "réseau",
-      "known": "Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf trois écarts. L'inventaire part en paires vidage puis contenu (forme de l'inventaire, chantier à part) ; mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.",
+      "known": "Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf deux écarts. mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.",
       "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.",
       "compare": [
         {
@@ -96,7 +96,6 @@
     {
       "name": "inventaire-initial",
       "domain": "réseau",
-      "known": "Inventaire : mc-rs suit PMMP (InventoryManager) : chaque fenêtre vidée puis renvoyée, conteneur nommé d'après lastInventoryNetworkId (1), interface 124 par InventorySlot, armure de 4 emplacements. BDS envoie un InventoryContent par fenêtre (conteneur 0), l'interface entière (57) et 5 emplacements d'armure. Forme de l'inventaire, chantier à part.",
       "description": "Contenu des fenêtres envoyé à la connexion.",
       "compare": [{"window": "login", "packets": ["InventoryContent"], "order": "any"}]
     },

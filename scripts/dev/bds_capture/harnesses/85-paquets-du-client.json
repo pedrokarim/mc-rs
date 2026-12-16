@@ -108,7 +108,6 @@
     },
     {
       "name": "choix-de-bloc-creatif",
-      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
       "domain": "réseau",
       "description": "En créatif, barre vide : le joueur choisit le bloc de pierre sous lui (BlockPickRequest, case 0 de la barre).",
       "prepare": [{"command": "/gamemode creative"}, {"command": "/clear @s"}],
@@ -123,7 +122,6 @@
     },
     {
       "name": "choix-de-bloc-survie",
-      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
       "domain": "réseau",
       "description": "En survie, pierre dans la case 9 de l'inventaire, case 0 de la barre vide : le joueur choisit le bloc de pierre sous lui.",
       "prepare": [
@@ -142,7 +140,6 @@
     },
     {
       "name": "choix-d-entite-creatif",
-      "known": "Inventaire : BDS renvoie l'inventaire principal en un seul InventoryContent (conteneur 0), mc-rs en vide puis le remplit (deux InventoryContent, conteneur 1), comme à chaque resynchronisation (forme de l'inventaire, chantier à part). L'objet choisi, sa case et la case sélectionnée (PlayerHotBar) sont ceux de BDS.",
       "domain": "réseau",
       "description": "En créatif, barre vide, une vache invoquée à côté du joueur : il la choisit (ActorPickRequest, case 0 de la barre).",
       "prepare": [

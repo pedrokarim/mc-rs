@@ -21,6 +21,7 @@ use mc_rs_proto::packets::player::{
     FullContainerName, InventoryContent, InventorySlot, ItemStack, ItemStackRequest,
     ItemStackWrapper, MobEquipment, SlotInfo, StackRequestAction,
 };
+use mc_rs_proto::packets::requests::PlayerHotbar;
 use mc_rs_proto::packets::world::{
     ContainerClose, ContainerOpen, ItemStackResponse, ItemStackResponseContainer,
     ItemStackResponseSlot,
@@ -148,7 +149,18 @@ pub struct InvEntry {
     pub pending_syncs: HashMap<usize, ItemStack>,
     /// `Some((net→core, core→net))` si l'inventaire est branché sur l'UI(124).
     pub complex_slot_map: Option<(HashMap<u32, usize>, HashMap<usize, u32>)>,
+    /// Objet de chaque case au moment où son identifiant de pile lui a été donné : tant que la case garde cet
+    /// objet, l'identifiant ne change pas, comme chez BDS 1.26.70.3 (harnais `commandes/clear-armure` : armure
+    /// et seconde main renvoyées avec les mêmes identifiants d'une resynchronisation à l'autre).
+    pub tracked_items: HashMap<usize, ItemStack>,
 }
+
+/// Cases de la fenêtre d'interface (124) envoyées par BDS 1.26.70.3 dans son InventoryContent (suite `connexion`).
+pub const UI_WINDOW_SIZE: usize = 57;
+
+/// Cases d'armure envoyées par BDS 1.26.70.3 (fenêtre 120) : tête, torse, jambes, pieds et corps, ce dernier
+/// toujours vide pour un joueur.
+pub const ARMOR_WINDOW_SIZE: usize = 5;
 
 pub type PacketOut = Vec<(u32, Vec<u8>)>;
 
@@ -300,47 +312,28 @@ impl InventoryManager {
         window_id
     }
 
+    /// Nom de conteneur des InventoryContent : BDS 1.26.70.3 envoie toujours le conteneur 0, sans identifiant
+    /// dynamique, pour toutes les fenêtres (PMMP y mettait `lastInventoryNetworkId`).
     fn full_container_name(&self) -> FullContainerName {
-        // PMMP 5.42.1 (protocol 944) `InventoryManager::sendInventoryContentPackets`
-        // passe `new FullContainerName($this->lastInventoryNetworkId)`. Au spawn
-        // `lastInventoryNetworkId = ContainerIds::FIRST`. Le commentaire précédent
-        // disait que `lastInventoryNetworkId` crashait le client — faux : c'était
-        // un autre bug (color manquant dans PlayerList). PMMP 944 EST la
-        // référence canonique confirmée fonctionnelle avec Bedrock 1.26.10.
-        FullContainerName::new(self.last_inventory_network_id)
+        FullContainerName::new(0)
     }
 
-    /// Port fidèle PMMP 5.42.1 `sendInventoryContentPackets` — envoie DEUX
-    /// paquets : un clear (air partout) puis le contenu réel. C'est un HACK
-    /// client Mojang : depuis 1.20.12, le client ignore le changement de
-    /// stackId quand old_item == new_item (notamment armor/offhand/enchanting).
-    /// Envoyer un air d'abord force le client à accepter le vrai contenu.
+    /// Contenu d'une fenêtre en un seul InventoryContent, comme BDS 1.26.70.3. PMMP l'envoyait vidé d'abord,
+    /// parce que le client ignore un nouvel identifiant de pile sur un objet inchangé ; BDS garde l'identifiant
+    /// tant que l'objet ne change pas (`stack_id_for`), le vidage n'a plus d'objet.
     fn send_inventory_content_packets(
         &self,
         window_id: u32,
         wrappers: &[ItemStackWrapper],
         out: &mut PacketOut,
     ) {
-        let fcn = self.full_container_name();
-        // Phase 1 : clear (air) — même longueur que le vrai contenu.
-        let air_wrappers: Vec<ItemStackWrapper> = (0..wrappers.len())
-            .map(|_| ItemStackWrapper::air())
-            .collect();
         out.push((
             packet_id::INVENTORY_CONTENT,
-            InventoryContent::encode_items(window_id, &air_wrappers, &fcn),
-        ));
-        // Phase 2 : vrai contenu.
-        out.push((
-            packet_id::INVENTORY_CONTENT,
-            InventoryContent::encode_items(window_id, wrappers, &fcn),
+            InventoryContent::encode_items(window_id, wrappers, &self.full_container_name()),
         ));
     }
 
-    /// Port fidèle PMMP 5.42.1 `sendInventorySlotPackets` : si stackId != 0,
-    /// envoie un clear (air) avant le vrai item (hack client 1.20.12+ : le
-    /// client ignore le changement de stackId sur armor/offhand si l'item
-    /// n'a pas changé). Pour un slot air (stackId=0), un seul paquet suffit.
+    /// Une case en un seul InventorySlot, sans nom de conteneur, comme BDS 1.26.70.3.
     fn send_inventory_slot_packets(
         &self,
         window_id: u32,
@@ -348,27 +341,46 @@ impl InventoryManager {
         wrapper: &ItemStackWrapper,
         out: &mut PacketOut,
     ) {
-        let fcn = self.full_container_name();
-        if wrapper.stack_id != 0 {
-            out.push((
-                packet_id::INVENTORY_SLOT,
-                InventorySlot::encode(window_id, net_slot, &ItemStackWrapper::air(), &fcn),
-            ));
-        }
         out.push((
             packet_id::INVENTORY_SLOT,
-            InventorySlot::encode(window_id, net_slot, wrapper, &fcn),
+            InventorySlot::encode(window_id, net_slot, wrapper),
         ));
+    }
+
+    /// Identifiant de pile d'une case qui porte `item` : le même tant que la case garde le même objet, un
+    /// nouveau sinon, 0 pour une case vide.
+    fn stack_id_for(&mut self, key: InvKey, slot: usize, item: &ItemStack) -> i32 {
+        if item.is_air() {
+            if let Some(entry) = self.inventories.get_mut(&key) {
+                entry.tracked_items.remove(&slot);
+            }
+            return 0;
+        }
+        let kept = self.inventories.get(&key).and_then(|entry| {
+            let info = entry.item_stack_infos.get(&slot)?;
+            let tracked = entry.tracked_items.get(&slot)?;
+            (info.stack_id != 0 && item_stack_equals(tracked, item)).then_some(info.stack_id)
+        });
+        let stack_id = match kept {
+            Some(id) => id,
+            None => self.new_item_stack_id(),
+        };
+        self.inventories
+            .entry(key)
+            .or_default()
+            .tracked_items
+            .insert(slot, item.clone());
+        stack_id
     }
 
     fn track_item_stack(
         &mut self,
         key: InvKey,
         slot: usize,
-        is_air: bool,
+        item: &ItemStack,
         request_id: Option<i32>,
     ) -> ItemStackInfo {
-        let stack_id = if is_air { 0 } else { self.new_item_stack_id() };
+        let stack_id = self.stack_id_for(key, slot, item);
         let info = ItemStackInfo {
             request_id,
             stack_id,
@@ -381,54 +393,86 @@ impl InventoryManager {
         info
     }
 
-    /// Équivalent de `syncContents()` — envoie le contenu complet d'un inventaire.
-    pub fn sync_contents(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
-        let size = inv.inventory_size(key);
-
-        // Reset predictions & pending_syncs AVANT de re-tracker (PMMP le fait aussi).
+    /// Cases d'un inventaire avec leurs identifiants de pile (`size` cases, vides au-delà de l'inventaire).
+    fn tracked_contents(
+        &mut self,
+        inv: &PlayerInventory,
+        key: InvKey,
+        size: usize,
+    ) -> Vec<ItemStackWrapper> {
+        // Prédictions et cases en attente oubliées avant de renvoyer l'inventaire (PMMP `syncContents`).
         if let Some(e) = self.inventories.get_mut(&key) {
             e.predictions.clear();
             e.pending_syncs.clear();
         }
+        let real_size = inv.inventory_size(key);
+        (0..size)
+            .map(|slot| {
+                let item = if slot < real_size {
+                    inv.slot_ref(key, slot)
+                        .map(|w| w.item.clone())
+                        .unwrap_or(ItemStack::AIR)
+                } else {
+                    ItemStack::AIR
+                };
+                let info = self.track_item_stack(key, slot, &item, None);
+                ItemStackWrapper {
+                    stack_id: info.stack_id,
+                    item,
+                }
+            })
+            .collect()
+    }
 
-        // Collecte les wrappers avec des stackId fraîchement générés.
-        let mut contents: Vec<ItemStackWrapper> = Vec::with_capacity(size);
-        for slot in 0..size {
-            let item_wrapper = inv
-                .slot_ref(key, slot)
-                .cloned()
-                .unwrap_or_else(ItemStackWrapper::air);
-            let info = self.track_item_stack(key, slot, item_wrapper.item.is_air(), None);
-            contents.push(ItemStackWrapper {
-                stack_id: info.stack_id,
-                item: item_wrapper.item,
-            });
-        }
-
-        // Complex vs simple.
-        let (is_complex, complex_map) = {
-            let e = self.inventories.get(&key).unwrap();
-            (e.complex_slot_map.is_some(), e.complex_slot_map.clone())
-        };
-
-        if is_complex {
-            // PMMP envoie *par slot individuel* pour les complex maps.
-            let (_net_to_core, core_to_net) = complex_map.unwrap();
-            for (core_slot, wrapper) in contents.iter().enumerate() {
-                if let Some(&net_slot) = core_to_net.get(&core_slot) {
-                    self.send_inventory_slot_packets(
-                        container_ids::UI as u32,
-                        net_slot,
-                        wrapper,
-                        out,
-                    );
+    /// Fenêtre d'interface (124) entière, comme BDS 1.26.70.3 : 57 cases où chaque inventaire branché sur
+    /// l'interface (curseur, grille 2 × 2, commerce, poste ouvert) pose ses cases.
+    fn sync_ui_window(&mut self, inv: &PlayerInventory, out: &mut PacketOut) {
+        let mut contents = vec![ItemStackWrapper::air(); UI_WINDOW_SIZE];
+        let keys: Vec<InvKey> = self
+            .inventories
+            .iter()
+            .filter(|(_, e)| e.complex_slot_map.is_some())
+            .map(|(k, _)| *k)
+            .collect();
+        for key in keys {
+            let size = inv.inventory_size(key);
+            let wrappers = self.tracked_contents(inv, key, size);
+            let Some((_, core_to_net)) = self
+                .inventories
+                .get(&key)
+                .and_then(|e| e.complex_slot_map.as_ref())
+            else {
+                continue;
+            };
+            for (core, wrapper) in wrappers.into_iter().enumerate() {
+                if let Some(&net) = core_to_net.get(&core) {
+                    if let Some(target) = contents.get_mut(net as usize) {
+                        *target = wrapper;
+                    }
                 }
             }
-        } else {
-            // Trouver le windowId associé à la key (la plus basse).
-            if let Some(window_id) = self.window_id_for(key) {
-                self.send_inventory_content_packets(window_id as u32, &contents, out);
-            }
+        }
+        self.send_inventory_content_packets(container_ids::UI as u32, &contents, out);
+    }
+
+    /// Équivalent de `syncContents()` : le contenu complet d'un inventaire, en un InventoryContent. Un inventaire
+    /// branché sur l'interface renvoie toute la fenêtre 124, comme BDS.
+    pub fn sync_contents(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
+        let is_complex = self
+            .inventories
+            .get(&key)
+            .is_some_and(|e| e.complex_slot_map.is_some());
+        if is_complex {
+            self.sync_ui_window(inv, out);
+            return;
+        }
+        let size = match key {
+            InvKey::Armor => ARMOR_WINDOW_SIZE,
+            _ => inv.inventory_size(key),
+        };
+        let contents = self.tracked_contents(inv, key, size);
+        if let Some(window_id) = self.window_id_for(key) {
+            self.send_inventory_content_packets(window_id as u32, &contents, out);
         }
     }
 
@@ -439,55 +483,20 @@ impl InventoryManager {
             .map(|(id, _)| *id)
     }
 
-    /// `syncAll()` — resync tous les inventaires trackés au spawn.
-    ///
-    /// Port fidèle de PMMP 5.42.1 `InventoryManager::syncAll` :
-    /// ```php
-    /// foreach($this->inventories as $entry){
-    ///     $this->syncContents($entry->inventory);
-    /// }
-    /// ```
-    /// `syncContents` route automatiquement vers slot-par-slot (complex =
-    /// Cursor/Craft) ou InventoryContent full (Main/Offhand/Armor).
+    /// `syncAll()` : tout l'inventaire renvoyé dans l'ordre de BDS 1.26.70.3 (à la connexion, après `/give`,
+    /// `/clear` ou `/replaceitem`) : fenêtres 0, 120, 124 et 119, puis `PlayerHotbar` qui sélectionne la case
+    /// tenue.
     pub fn sync_all(&mut self, inv: &PlayerInventory, out: &mut PacketOut) {
-        // Ordre identique à PMMP : Main → Offhand → Armor → Cursor → Craft2x2.
-        // (L'ordre vient de l'ordre d'insertion dans `inventories`, qui suit
-        // les appels `add`/`addComplex` du constructeur.)
-        for key in [
-            InvKey::Main,
-            InvKey::Offhand,
-            InvKey::Armor,
-            InvKey::Cursor,
-            InvKey::Craft2x2,
-        ] {
-            self.sync_contents(inv, key, out);
-        }
-    }
-
-    /// Sync un inventaire "simple" (non mappé sur UI). Envoie un InventoryContent
-    /// complet sur le windowId associé (0, 119 ou 120).
-    #[allow(dead_code)]
-    fn sync_contents_non_ui(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
-        let size = inv.inventory_size(key);
-        if let Some(e) = self.inventories.get_mut(&key) {
-            e.predictions.clear();
-            e.pending_syncs.clear();
-        }
-        let mut contents = Vec::with_capacity(size);
-        for slot in 0..size {
-            let item_wrapper = inv
-                .slot_ref(key, slot)
-                .cloned()
-                .unwrap_or_else(ItemStackWrapper::air);
-            let info = self.track_item_stack(key, slot, item_wrapper.item.is_air(), None);
-            contents.push(ItemStackWrapper {
-                stack_id: info.stack_id,
-                item: item_wrapper.item,
-            });
-        }
-        if let Some(window_id) = self.window_id_for(key) {
-            self.send_inventory_content_packets(window_id as u32, &contents, out);
-        }
+        self.sync_contents(inv, InvKey::Main, out);
+        self.sync_contents(inv, InvKey::Armor, out);
+        self.sync_ui_window(inv, out);
+        self.sync_contents(inv, InvKey::Offhand, out);
+        let hotbar = PlayerHotbar {
+            selected_slot: u32::from(inv.held_slot),
+            window_id: container_ids::INVENTORY,
+            select: true,
+        };
+        out.push((packet_id::PLAYER_HOTBAR, hotbar.encode()));
     }
 
     /// `syncSelectedHotbarSlot()` — MobEquipment avec le stackId tracké du slot main.
@@ -812,7 +821,6 @@ impl InventoryManager {
         core_slot: usize,
         new_item: ItemStack,
     ) {
-        let new_air = new_item.is_air();
         if let Some(slot) = inv.slot_mut(key, core_slot) {
             slot.item = new_item.clone();
             // Le stack_id réel sera réécrit par on_slot_change/track_item_stack.
@@ -822,17 +830,16 @@ impl InventoryManager {
             self.pending_window_writes
                 .push((core_slot, new_item.clone()));
         }
-        self.on_slot_change(inv, key, core_slot, new_item, new_air);
+        self.on_slot_change(inv, key, core_slot, new_item);
     }
 
     /// Une case de la fenêtre ouverte a changé côté bloc (entonnoir, four) : recopiée chez le joueur sans être
     /// réécrite dans le bloc.
     pub fn mirror_window_slot(&mut self, inv: &mut PlayerInventory, slot: usize, item: ItemStack) {
-        let new_air = item.is_air();
         if let Some(target) = inv.slot_mut(InvKey::Window, slot) {
             target.item = item.clone();
         }
-        self.on_slot_change(inv, InvKey::Window, slot, item, new_air);
+        self.on_slot_change(inv, InvKey::Window, slot, item);
     }
 
     /// Cases de la fenêtre ouverte changées depuis le dernier appel.
@@ -857,7 +864,6 @@ impl InventoryManager {
         key: InvKey,
         core_slot: usize,
         current_item: ItemStack,
-        is_air: bool,
     ) {
         let current_request = self.current_item_stack_request_id;
         let entry = self.inventories.entry(key).or_default();
@@ -869,10 +875,7 @@ impl InventoryManager {
             .unwrap_or(false);
 
         let request_id = if matches { current_request } else { None };
-        let stack_id = if is_air { 0 } else { self.next_item_stack_id };
-        if !is_air {
-            self.next_item_stack_id += 1;
-        }
+        let stack_id = self.stack_id_for(key, core_slot, &current_item);
         let info = ItemStackInfo {
             request_id,
             stack_id,
@@ -1418,11 +1421,12 @@ impl InventoryManager {
         // n'entre donc pas dans `pendingSyncs` ; BDS 1.26.66.1 n'en envoie pas
         // non plus (suite inventaire du banc).
         for (key, core) in &ex.touched_logical {
-            let item_air = inv
+            let item = inv
                 .slot_ref(*key, *core)
-                .map(|w| w.item.is_air())
-                .unwrap_or(true);
-            let info = self.track_item_stack(*key, *core, item_air, Some(request.request_id));
+                .map(|w| w.item.clone())
+                .unwrap_or(ItemStack::AIR);
+            let item_air = item.is_air();
+            let info = self.track_item_stack(*key, *core, &item, Some(request.request_id));
             if *key == InvKey::Window {
                 if let Some(wrapper) = inv.slot_ref(*key, *core) {
                     self.pending_window_writes
@@ -1441,12 +1445,7 @@ impl InventoryManager {
                 {
                     outcome.packets.push((
                         packet_id::INVENTORY_SLOT,
-                        InventorySlot::encode(
-                            window_id as u32,
-                            *core as u32,
-                            slot,
-                            &self.full_container_name(),
-                        ),
+                        InventorySlot::encode(window_id as u32, *core as u32, slot),
                     ));
                 }
             }
@@ -1860,30 +1859,13 @@ impl InventoryManager {
             }
         } else if let Some(window_id) = self.window_id_for(key) {
             if key == InvKey::Offhand {
-                // Main secondaire : un seul InventoryContent, sans le contenu vide qui le précède chez
-                // PMMP (BDS 1.26.66.1, `/replaceitem` du bouclier, du totem et des flèches dans
-                // `survie-combat/armure-pose`).
-                out.push((
-                    packet_id::INVENTORY_CONTENT,
-                    InventoryContent::encode_items(
-                        window_id as u32,
-                        std::slice::from_ref(wrapper),
-                        &self.full_container_name(),
-                    ),
-                ));
-            } else if key == InvKey::Armor {
-                // Case d'armure changée par le serveur : un seul InventorySlot, sans la case vidée qui
-                // le précède chez PMMP (BDS 1.26.66.1, `/replaceitem` sur les quatre cases dans
-                // `survie-combat/armure-pose`).
-                out.push((
-                    packet_id::INVENTORY_SLOT,
-                    InventorySlot::encode(
-                        window_id as u32,
-                        core_slot as u32,
-                        wrapper,
-                        &self.full_container_name(),
-                    ),
-                ));
+                // Main secondaire : sa fenêtre entière, une case, comme BDS (`/replaceitem` du bouclier, du totem
+                // et des flèches dans `survie-combat/armure-pose`).
+                self.send_inventory_content_packets(
+                    window_id as u32,
+                    std::slice::from_ref(wrapper),
+                    out,
+                );
             } else {
                 self.send_inventory_slot_packets(window_id as u32, core_slot as u32, wrapper, out);
             }
@@ -2060,31 +2042,53 @@ mod tests {
     }
 
     #[test]
-    fn sync_all_matches_pmmp_944_semantics() {
+    fn sync_all_sends_the_windows_of_bds() {
         let mut mgr = InventoryManager::new();
         let inv = crate::inventory::PlayerInventory::new();
         let mut out = PacketOut::new();
         mgr.sync_all(&inv, &mut out);
+        // BDS 1.26.70.3 (suite `connexion`) : fenêtres 0 (36 cases), 120 (5), 124 (57) et 119 (1), une seule fois
+        // chacune, puis PlayerHotbar.
+        let ids: Vec<u32> = out.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                packet_id::INVENTORY_CONTENT,
+                packet_id::INVENTORY_CONTENT,
+                packet_id::INVENTORY_CONTENT,
+                packet_id::INVENTORY_CONTENT,
+                packet_id::PLAYER_HOTBAR,
+            ]
+        );
+        let windows: Vec<(u32, u32)> = out[..4]
+            .iter()
+            .map(|(_, payload)| {
+                let mut reader = mc_rs_proto::io::ProtoReader::new(payload);
+                (
+                    reader.read_var_u32().unwrap(),
+                    reader.read_var_u32().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(windows, [(0, 36), (120, 5), (124, 57), (119, 1)]);
+    }
 
-        // PMMP 5.42.1 `syncAll` appelle `syncContents` sur chaque inventaire tracké.
-        // Main/Offhand/Armor : InventoryContent two-phase (clear + real) = 2 paquets.
-        // Cursor/Craft2x2 : InventorySlot per slot. Tous les slots au spawn
-        // sont air (stack_id=0) → un seul paquet par slot (pas de clear).
-        //   Main (36 slots)      → 2 InventoryContent
-        //   Offhand (1 slot)     → 2 InventoryContent
-        //   Armor (4 slots)      → 2 InventoryContent
-        //   Cursor (1 slot, air) → 1 InventorySlot
-        //   Craft2x2 (4 slots, air) → 4 InventorySlot
-        let content_packets = out
-            .iter()
-            .filter(|(pid, _)| *pid == packet_id::INVENTORY_CONTENT)
-            .count();
-        let slot_packets = out
-            .iter()
-            .filter(|(pid, _)| *pid == packet_id::INVENTORY_SLOT)
-            .count();
-        assert_eq!(content_packets, 6, "PMMP: 2 InventoryContent × 3 = 6");
-        assert_eq!(slot_packets, 5, "PMMP: 1 + 4 = 5 InventorySlot (air)");
+    /// BDS 1.26.70.3 garde l'identifiant de pile d'une case tant qu'elle garde le même objet (harnais
+    /// `commandes/clear-armure`), et en donne un nouveau quand l'objet change.
+    #[test]
+    fn stack_id_is_kept_while_the_item_is_unchanged() {
+        let mut mgr = InventoryManager::new();
+        let mut inv = crate::inventory::PlayerInventory::new();
+        inv.slots[0].item = ItemStack::new(5, 3, 0);
+        let mut out = PacketOut::new();
+        mgr.sync_all(&inv, &mut out);
+        let first = mgr.stack_id_of(InvKey::Main, 0);
+        assert_ne!(first, 0);
+        mgr.sync_all(&inv, &mut out);
+        assert_eq!(mgr.stack_id_of(InvKey::Main, 0), first);
+        inv.slots[0].item.count = 4;
+        mgr.sync_all(&inv, &mut out);
+        assert_ne!(mgr.stack_id_of(InvKey::Main, 0), first);
     }
 
     /// PMMP `executeInventoryTransaction` : les cases changées par une demande acceptée sont prédites par le

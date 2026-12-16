@@ -2939,12 +2939,7 @@ pub struct InventorySlot;
 
 impl InventorySlot {
     /// Encode a single slot update.
-    pub fn encode(
-        window_id: u32,
-        slot: u32,
-        item: &ItemStackWrapper,
-        full_container_name: &FullContainerName,
-    ) -> Vec<u8> {
+    pub fn encode(window_id: u32, slot: u32, item: &ItemStackWrapper) -> Vec<u8> {
         // Layout (PMMP `InventorySlotPacket::encodePayload`, gophertunnel
         // `packet/inventory_slot.go`) :
         //   VarU32 windowId + VarU32 inventorySlot
@@ -2954,9 +2949,9 @@ impl InventorySlot {
         let mut w = ProtoWriter::with_capacity(64);
         w.write_var_u32(window_id);
         w.write_var_u32(slot);
-        // containerName : toujours présent côté serveur → Optional(true).
-        w.write_bool(true);
-        full_container_name.encode(&mut w);
+        // containerName : absent chez BDS 1.26.70.3 pour toutes les fenêtres du joueur et des blocs (suites du
+        // banc), présent seulement pour un sac (fenêtre 125, conteneur dynamique).
+        w.write_bool(false);
         // storage : non utilisé (slots non-bundle) → Optional(false).
         w.write_bool(false);
         item.encode_descriptor(&mut w);
